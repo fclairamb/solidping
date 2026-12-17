@@ -17,6 +17,7 @@ import {
   isPassiveCheckType,
   isRowDirty,
   nextLongerStep,
+  periodLabel,
   periodOptionsFor,
   periodToHMS,
   proposeRebalance,
@@ -643,6 +644,47 @@ describe("describePeriod", () => {
   it("falls back to seconds for a period no larger unit divides", () => {
     expect(describePeriod(45)).toEqual({ unit: "seconds", count: 45 });
     expect(describePeriod(90)).toEqual({ unit: "seconds", count: 90 });
+  });
+});
+
+describe("periodLabel", () => {
+  // Stand-in translator that echoes the key and count it received, so the test
+  // proves both the unit selection and the plural count handed to i18n.
+  const stub = (key: string, { count }: { count: number }) => `${count}|${key}`;
+
+  it("maps each period to the largest whole unit and the scheduling key set", () => {
+    expect(periodLabel(stub, 10)).toBe("10|checks:scheduling.periodUnit.seconds");
+    expect(periodLabel(stub, 300)).toBe("5|checks:scheduling.periodUnit.minutes");
+    expect(periodLabel(stub, 3600)).toBe("1|checks:scheduling.periodUnit.hours");
+    expect(periodLabel(stub, 86400)).toBe("1|checks:scheduling.periodUnit.days");
+    expect(periodLabel(stub, 2592000)).toBe("30|checks:scheduling.periodUnit.days");
+    expect(periodLabel(stub, 604800)).toBe("1|checks:scheduling.periodUnit.weeks");
+  });
+
+  it("is exact for custom periods no larger unit divides", () => {
+    expect(periodLabel(stub, 90)).toBe("90|checks:scheduling.periodUnit.seconds");
+  });
+
+  it("returns an empty string for a missing or non-positive period", () => {
+    expect(periodLabel(stub, 0)).toBe("");
+    expect(periodLabel(stub, -5)).toBe("");
+    expect(periodLabel(stub, Number.NaN)).toBe("");
+    expect(periodLabel(stub, Number.POSITIVE_INFINITY)).toBe("");
+  });
+
+  it("renders the English words from the real catalog", () => {
+    const enT = (key: string, { count }: { count: number }) => {
+      const unit = key.split(".").pop()!;
+      const suffix = count === 1 ? "one" : "other";
+      const entry =
+        enChecks.scheduling.periodUnit[
+          `${unit}_${suffix}` as keyof typeof enChecks.scheduling.periodUnit
+        ];
+      return entry.replace("{{count}}", String(count));
+    };
+    expect(periodLabel(enT, 300)).toBe("5 minutes");
+    expect(periodLabel(enT, 3600)).toBe("1 hour");
+    expect(periodLabel(enT, 90)).toBe("90 seconds");
   });
 });
 

@@ -40,9 +40,9 @@ import { CheckRateMeter } from "@/components/shared/check-rate-meter";
 import {
   anchoredDemand,
   buildSchedulingRows,
-  describePeriod,
   formatRate,
   isRowDirty,
+  periodLabel,
   periodOptionsFor,
   periodToHMS,
   proposeRebalance,
@@ -64,10 +64,7 @@ export const Route = createFileRoute("/orgs/$org/checks/scheduling")({
 function usePeriodLabel() {
   const { t } = useTranslation(["checks"]);
 
-  return (seconds: number) => {
-    const { unit, count } = describePeriod(seconds);
-    return t(`checks:scheduling.periodUnit.${unit}`, { count });
-  };
+  return (seconds: number) => periodLabel(t, seconds);
 }
 
 interface SchedulingTableProps {
