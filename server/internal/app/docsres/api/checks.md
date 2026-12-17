@@ -1,0 +1,41 @@
+# Checks
+
+Monitoring check management
+
+- [Add a dependency edge to a check](/docs/api/create-check-dependency.md): `POST /api/v1/orgs/{org}/checks/{check}/dependencies`
+- [Aggregate check counters for an organization](/docs/api/get-check-stats.md): `GET /api/v1/orgs/{org}/checks/stats`
+- [Approve a proposed version](/docs/api/approve-check-version.md): `POST /api/v1/orgs/{org}/checks/{checkUid}/versions/{version}/approve`
+- [Cancel the run in progress of a multi-step check](/docs/api/cancel-check-run.md): `DELETE /api/v1/orgs/{org}/checks/{checkUid}/run`
+- [Capture a screenshot now](/docs/api/capture-check-screenshot.md): `POST /api/v1/orgs/{org}/checks/{checkUid}/screenshots/capture`
+- [Clone an existing check](/docs/api/clone-check.md): `POST /api/v1/orgs/{org}/checks/{checkUid}/clone`
+- [Create monitoring check](/docs/api/create-check.md): `POST /api/v1/orgs/{org}/checks`
+- [Create or update check by slug (upsert)](/docs/api/upsert-check.md): `PUT /api/v1/orgs/{org}/checks/{slug}`
+- [Delete several checks at once](/docs/api/bulk-delete-checks.md): `DELETE /api/v1/orgs/{org}/checks`
+- [Diff a version against another one](/docs/api/diff-check-version.md): `GET /api/v1/orgs/{org}/checks/{checkUid}/versions/{version}/diff`
+- [Export every kind as one manifest](/docs/api/export-manifest.md): `GET /api/v1/orgs/{org}/export`
+- [Get check details](/docs/api/get-check.md): `GET /api/v1/orgs/{org}/checks/{checkUid}`
+- [Get one version of a check](/docs/api/get-check-version.md): `GET /api/v1/orgs/{org}/checks/{checkUid}/versions/{version}`
+- [Get the run in progress of a multi-step check](/docs/api/get-check-run.md): `GET /api/v1/orgs/{org}/checks/{checkUid}/run`
+- [List a check's latest screenshots](/docs/api/list-check-screenshots.md): `GET /api/v1/orgs/{org}/checks/{checkUid}/screenshots`
+- [List a check's versions](/docs/api/list-check-versions.md): `GET /api/v1/orgs/{org}/checks/{checkUid}/versions`
+- [List dependencies for a check](/docs/api/list-check-dependencies.md): `GET /api/v1/orgs/{org}/checks/{check}/dependencies`
+- [List monitoring checks](/docs/api/list-checks.md): `GET /api/v1/orgs/{org}/checks`
+- [List the components of a vendor status page](/docs/api/list-vendor-status-components.md): `POST /api/v1/orgs/{org}/checks/vendor-status/components`
+- [List the crawl reports of a check](/docs/api/list-check-crawl-reports.md): `GET /api/v1/orgs/{org}/checks/{checkUid}/crawl-reports`
+- [Org-wide check dependency graph](/docs/api/get-org-dependency-graph.md): `GET /api/v1/orgs/{org}/dependencies`
+- [Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)](/docs/api/apply-manifest.md): `POST /api/v1/orgs/{org}/apply`
+- [Reject a proposed version](/docs/api/reject-check-version.md): `POST /api/v1/orgs/{org}/checks/{checkUid}/versions/{version}/reject`
+- [Remove a dependency edge](/docs/api/delete-check-dependency.md): `DELETE /api/v1/orgs/{org}/checks/{check}/dependencies/{uid}`
+- [Reset the history of a check before a date](/docs/api/reset-check-history.md): `DELETE /api/v1/orgs/{org}/checks/{checkUid}/results`
+- [Restore a version of a check](/docs/api/restore-check-version.md): `POST /api/v1/orgs/{org}/checks/{checkUid}/versions/{version}/restore`
+- [Rotate a heartbeat check's ping token](/docs/api/rotate-heartbeat-token.md): `POST /api/v1/orgs/{org}/checks/{checkUid}/rotate-token`
+- [Run a check once, now](/docs/api/run-check-now.md): `POST /api/v1/orgs/{org}/checks/{checkUid}/run-now`
+- [Run an unsaved js check once](/docs/api/check-test-run.md): `POST /api/v1/orgs/{org}/checks/test-run`
+- [Soft delete check](/docs/api/delete-check.md): `DELETE /api/v1/orgs/{org}/checks/{checkUid}`
+- [Switch pinned checks to automatic placement](/docs/api/switch-checks-to-auto-placement.md): `POST /api/v1/orgs/{org}/checks/auto-placement`
+- [Turn a prompt into a contract for an AI-authored js check](/docs/api/ai-check-contract.md): `POST /api/v1/orgs/{org}/checks/ai/contract`
+- [Update a dependency edge](/docs/api/update-check-dependency.md): `PATCH /api/v1/orgs/{org}/checks/{check}/dependencies/{uid}`
+- [Update monitoring check](/docs/api/update-check.md): `PATCH /api/v1/orgs/{org}/checks/{checkUid}`
+- [Update several checks at once](/docs/api/bulk-update-checks.md): `PATCH /api/v1/orgs/{org}/checks`
+- [Validate a check configuration, or a whole config-as-code document](/docs/api/validate-check.md): `POST /api/v1/orgs/{org}/checks/validate`
+- [Write and test a js check script from a confirmed contract](/docs/api/ai-check-generate.md): `POST /api/v1/orgs/{org}/checks/ai/generate`

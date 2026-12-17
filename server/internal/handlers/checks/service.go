@@ -1074,6 +1074,11 @@ type CheckResponse struct {
 	// check uses the default period/region_count spread.
 	RegionSpread *string           `json:"regionSpread,omitempty"`
 	Labels       map[string]string `json:"labels,omitempty"`
+	// Template is set on a check template, TemplateSource on a check made
+	// from one: read-only projections of the reserved template labels (spec
+	// 2026-12-17-30).
+	Template       *TemplateInfo       `json:"template,omitempty"`
+	TemplateSource *TemplateSourceInfo `json:"templateSource,omitempty"`
 	// Status is the synthesized check-level status: "up", "down",
 	// "validating" (failure observed but threshold not crossed), "created",
 	// or "degraded". Distinct from LastResult.Status, which echoes the raw
@@ -1327,7 +1332,10 @@ type ListChecksOptions struct {
 	// Sample filters on the first-boot sample marker (`?sample=true|false`,
 	// spec 2026-12-16-21); nil lists both.
 	Sample *bool
-	Cursor string
+	// Template lists the templates only (`?template=true`, spec
+	// 2026-12-17-30); nil or false leaves them out.
+	Template *bool
+	Cursor   string
 	Limit  int
 	// Sort opts into an alternate ordering. "group" = group sort_order asc,
 	// ungrouped last, then created_at DESC / uid DESC within a bucket.
@@ -1382,6 +1390,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		Statuses:         opts.Statuses,
 		StatusDisabled:   opts.StatusDisabled,
 		Sample:           opts.Sample,
+		Template:         opts.Template,
 		Limit:            opts.Limit,
 		SortByGroup:      sortByGroup,
 		SortByTargetHost: sortByTargetHost,
@@ -1433,6 +1442,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 					labelMap[label.Key] = label.Value
 				}
 				responses[i].Labels = labelMap
+				applyTemplateProjection(&responses[i], checks[i])
 			}
 		}
 	}
@@ -1961,6 +1971,7 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 	response := s.convertCheckToResponse(check)
 	if len(req.Labels) > 0 {
 		response.Labels = req.Labels
+		applyTemplateProjection(&response, check)
 	}
 
 	// The check is already written at this point — a region-capability mismatch
@@ -2024,6 +2035,7 @@ func (s *Service) GetCheck(
 			labelMap[label.Key] = label.Value
 		}
 		response.Labels = labelMap
+		applyTemplateProjection(&response, check)
 	}
 
 	// Fetch last result if requested
@@ -2330,6 +2342,8 @@ type checkUpdatePlan struct {
 	// configBefore is the stored config before this PATCH, to spot a dns
 	// baseline reset once the write landed.
 	configBefore models.JSONMap
+	// isTemplate is set when the check is a template (spec 2026-12-17-30).
+	isTemplate bool
 }
 
 // prepareCheckUpdate runs every validation of a PATCH on check and builds the
@@ -2376,6 +2390,17 @@ func (s *Service) prepareCheckUpdate(
 		if labelErr := models.ValidateLabels(*req.Labels); labelErr != nil {
 			return nil, labelErr
 		}
+	}
+
+	// The reserved template labels, and what a template refuses (spec
+	// 2026-12-17-30).
+	storedLabels, err := s.storedLabelMap(ctx, check.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	if templateErr := templateRules(ctx, check, storedLabels, req); templateErr != nil {
+		return nil, templateErr
 	}
 
 	// Build update object
@@ -2591,6 +2616,7 @@ func (s *Service) prepareCheckUpdate(
 	return &checkUpdatePlan{
 		check: check, update: update, placement: placement,
 		regionsChanged: regionsChanged, configBefore: configBefore,
+		isTemplate: isTemplateLabels(storedLabels),
 	}, nil
 }
 
@@ -2691,6 +2717,15 @@ func (s *Service) writeCheckUpdate(
 			labelMap[label.Key] = label.Value
 		}
 		response.Labels = labelMap
+		applyTemplateProjection(&response, updatedCheck)
+	}
+
+	// A renamed template takes the checks made from it along (spec
+	// 2026-12-17-30).
+	if plan.isTemplate && update.Slug != nil && check.Slug != nil && *update.Slug != *check.Slug {
+		if rewriteErr := s.rewriteTemplateRefs(ctx, check.OrganizationUID, *check.Slug, *update.Slug); rewriteErr != nil {
+			slog.WarnContext(ctx, "failed to rewrite template references", "check_uid", check.UID, "error", rewriteErr)
+		}
 	}
 
 	// Labels are replaced wholesale by UpdateCheck (SetCheckLabels), so this is
@@ -4780,7 +4815,7 @@ func (s *Service) importChecks(
 		action, changes, importErr := s.importSingleCheck(ctx, &importItem{
 			org: org, orgSlug: orgSlug, entry: &doc.Checks[i], index: i, dryRun: dryRun,
 			groupByName: groupByName, pendingCreates: pendingCreates, caveats: caveats,
-			snapshot: snapshot, diffOpts: diffOpts,
+			snapshot: snapshot, diffOpts: diffOpts, notes: &result.Warnings,
 		})
 		if importErr != nil {
 			result.Errors = append(result.Errors, *importErr)
@@ -5150,6 +5185,10 @@ func (s *Service) importSingleCheck(
 		}
 	}
 
+	if note := s.reconcileImportTemplateLabels(ctx, org.UID, exportedCheck); note != "" && item.notes != nil {
+		*item.notes = append(*item.notes, note)
+	}
+
 	upsertReq := buildImportUpsertRequest(exportedCheck, checkGroupUID)
 
 	// Computed from the PRE-write snapshot, so a real run reports the same
@@ -5232,6 +5271,9 @@ type importItem struct {
 	caveats        *caveatSet
 	snapshot       *orgCheckSnapshot
 	diffOpts       diffOptions
+	// notes collects the plan notes of the document (the reserved template
+	// labels kept or dropped, spec 2026-12-17-30).
+	notes *[]string
 }
 
 // planImportAction decides update-vs-unchanged for one entry against the
@@ -5498,6 +5540,16 @@ func (s *Service) CloneCheck(
 	clone := s.cloneBuildCheck(org.UID, source, req, finalSlug)
 	clone.CreatedBy = createdByForCaller(ctx)
 
+	// The clone of a template is a template (it copies the label): it never
+	// runs (spec 2026-12-17-30).
+	if isTemplateLabelsOf(ctx, s, source.UID) {
+		if req != nil && req.Enabled != nil && *req.Enabled {
+			return CheckResponse{}, ErrTemplateCannotRun
+		}
+
+		clone.Enabled = false
+	}
+
 	// Cloning is deliberately NOT ownership-gated, unlike PATCH and DELETE: it
 	// mutates nothing, and the spec's own rule ("cloning a seeded check
 	// produces an owned copy the visitor can then edit") is what turns the
@@ -5552,6 +5604,8 @@ func (s *Service) CloneCheck(
 		for _, lbl := range labels {
 			response.Labels[lbl.Key] = lbl.Value
 		}
+
+		applyTemplateProjection(&response, clone)
 	}
 
 	// A clone is a new check with the source's labels, so it can match a

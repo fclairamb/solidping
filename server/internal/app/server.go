@@ -1248,6 +1248,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// segment is never captured as a check UID.
 	orgChecks.GET("/stats", checksHandler.GetCheckStats)
 	orgTeamChecks.POST("", checksHandler.CreateCheck)
+	// A literal segment, ahead of the "/:checkUid" routes (spec 2026-12-17-30).
+	orgTeamChecks.POST("/from-template", checksHandler.CreateCheckFromTemplate)
 	// Components of a vendor status page, for the check form. Behind the same
 	// global rate limiter as /checks/validate (neither has a dedicated one).
 	orgChecks.POST("/vendor-status/components", checkTypesHandler.ListVendorStatusComponents)
@@ -1334,6 +1336,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgTeamChecks.PATCH("/:checkUid", checksHandler.UpdateCheck)
 	orgTeamChecks.DELETE("/:checkUid", checksHandler.DeleteCheck)
 	orgTeamChecks.POST("/:checkUid/clone", checksHandler.CloneCheck)
+	// Check templates (spec 2026-12-17-30): save a check as a template, and
+	// create a check from one.
+	orgTeamChecks.POST("/:checkUid/template", checksHandler.SaveAsTemplate)
 	// Heartbeat-only: mints a fresh ping token, invalidating every existing
 	// ping URL immediately (400 for non-heartbeat checks).
 	orgChecks.POST("/:checkUid/rotate-token", checksHandler.RotateHeartbeatToken)

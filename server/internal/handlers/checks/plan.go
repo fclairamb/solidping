@@ -134,6 +134,12 @@ func (s *Service) planCreateCheck(
 		return nil, labelErr
 	}
 
+	// Only the template endpoints write a reserved template label (spec
+	// 2026-12-17-30).
+	if guardErr := guardTemplateLabels(ctx, nil, req.Labels); guardErr != nil {
+		return nil, guardErr
+	}
+
 	if !s.isKnownTypeFor(ctx, org.UID, req.Type) {
 		return nil, ErrInvalidCheckType
 	}
@@ -427,6 +433,17 @@ func (s *Service) planUpdateCheck(
 
 	if labelErr := models.ValidateLabels(req.Labels); labelErr != nil {
 		return labelErr
+	}
+
+	storedLabels, storedErr := s.storedLabelMap(ctx, existing.UID)
+	if storedErr != nil {
+		return storedErr
+	}
+
+	if templateErr := templateRules(ctx, existing, storedLabels, &UpdateCheckRequest{
+		Labels: &req.Labels, Enabled: req.Enabled, Config: &req.Config,
+	}); templateErr != nil {
+		return templateErr
 	}
 
 	period, periodErr := s.plannedUpdatePeriod(ctx, existing, req)

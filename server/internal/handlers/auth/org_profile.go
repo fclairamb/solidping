@@ -143,6 +143,15 @@ func (s *Service) UpdateOrgProfile(
 		return nil, fmt.Errorf("failed to update organization: %w", updErr)
 	}
 
+	// Checks made from a template of this organization carry its address
+	// `<org>/<slug>` in a label: follow the move (spec 2026-12-17-30).
+	if newSlug != "" && newSlug != org.Slug {
+		if _, rewriteErr := s.db.RewriteTemplateRefLabels(ctx, org.Slug+"/", newSlug+"/", true); rewriteErr != nil {
+			slog.WarnContext(ctx, "failed to rewrite template references after an organization rename",
+				"error", rewriteErr, "orgUID", org.UID)
+		}
+	}
+
 	// Replacing or clearing an uploaded logo retires its file row, which is
 	// also what stops /pub/assets/:uid from serving it — that route reads LIVE
 	// rows only. Best-effort: the org already points elsewhere, so a surviving

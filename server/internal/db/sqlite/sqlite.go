@@ -2986,6 +2986,84 @@ func (s *Service) GetOrCreateLabel(ctx context.Context, orgUID, key, value strin
 	return label, nil
 }
 
+// RewriteTemplateRefLabels rewrites the template reference held by the
+// `solidping-template-linked` and `solidping-template-source` labels of every
+// organization (spec 2026-12-17-30): a value equal to oldRef becomes newRef,
+// or, when prefix is set, a value starting with oldRef gets newRef as its new
+// prefix (an organization slug change). When the organization already has a
+// label with the new value, its checks are moved onto it and the old label is
+// soft-deleted. Returns how many labels changed.
+func (s *Service) RewriteTemplateRefLabels(ctx context.Context, oldRef, newRef string, prefix bool) (int, error) {
+	changed := 0
+
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var labels []*models.Label
+		if err := tx.NewSelect().
+			Model(&labels).
+			Where("key IN (?)", bun.List([]string{models.TemplateLinkedLabelKey, models.TemplateSourceLabelKey})).
+			Where("deleted_at IS NULL").
+			Scan(ctx); err != nil {
+			return fmt.Errorf("list template reference labels: %w", err)
+		}
+
+		for _, label := range labels {
+			matches := label.Value == oldRef || (prefix && strings.HasPrefix(label.Value, oldRef))
+			if !matches {
+				continue
+			}
+
+			newValue := newRef + strings.TrimPrefix(label.Value, oldRef)
+			if newValue == label.Value {
+				continue
+			}
+
+			existing := new(models.Label)
+			findErr := tx.NewSelect().
+				Model(existing).
+				Where("organization_uid = ?", label.OrganizationUID).
+				Where("key = ?", label.Key).
+				Where("value = ?", newValue).
+				Where("deleted_at IS NULL").
+				Scan(ctx)
+
+			switch {
+			case findErr == nil:
+				if _, err := tx.NewUpdate().
+					Table("check_labels").
+					Set("label_uid = ?", existing.UID).
+					Where("label_uid = ?", label.UID).
+					Exec(ctx); err != nil {
+					return fmt.Errorf("move template reference label: %w", err)
+				}
+
+				if _, err := tx.NewUpdate().
+					Model((*models.Label)(nil)).
+					Set("deleted_at = ?", time.Now()).
+					Where("uid = ?", label.UID).
+					Exec(ctx); err != nil {
+					return fmt.Errorf("retire template reference label: %w", err)
+				}
+			case errors.Is(findErr, sql.ErrNoRows):
+				if _, err := tx.NewUpdate().
+					Model((*models.Label)(nil)).
+					Set("value = ?", newValue).
+					Where("uid = ?", label.UID).
+					Exec(ctx); err != nil {
+					return fmt.Errorf("rewrite template reference label: %w", err)
+				}
+			default:
+				return fmt.Errorf("find template reference label: %w", findErr)
+			}
+
+			changed++
+		}
+
+		return nil
+	})
+
+	return changed, err
+}
+
 func (s *Service) SetCheckLabels(ctx context.Context, checkUID string, labelUIDs []string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// Labels are part of the check's versioned definition (spec

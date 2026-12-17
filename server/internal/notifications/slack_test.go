@@ -1169,6 +1169,10 @@ func (m *mockDBService) GetOrCreateLabel(_ context.Context, _, _, _ string) (*mo
 	panic("not implemented")
 }
 
+func (m *mockDBService) RewriteTemplateRefLabels(_ context.Context, _, _ string, _ bool) (int, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) SetCheckLabels(_ context.Context, _ string, _ []string) error {
 	panic("not implemented")
 }
