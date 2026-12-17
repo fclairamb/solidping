@@ -401,6 +401,16 @@ func testReservedLabelGuard(t *testing.T, f *templateFixture) {
 		r.NoError(err)
 		r.False(db.IsTemplateCheck(f.ctx, f.db, imported.UID))
 		r.True(db.IsTemplateCheck(f.ctx, f.db, tmpl.UID), "an import keeps the stored reserved labels")
+
+		// A dry run that would enable a template says so.
+		enabling := &checks.ExportDocument{Version: checks.ExportVersionV1, Checks: []checks.ExportCheck{{
+			Name: "Template", Slug: *tmpl.Slug, Type: "js", Enabled: true,
+			Config: map[string]any{"script": "const r = http.get(env.BASE_URL); return { status: 'up' };"},
+		}}}
+		dry, err := f.svc.ImportChecks(f.ctx, f.org.Slug, enabling, true)
+		r.NoError(err)
+		r.Len(dry.Errors, 1)
+		r.Contains(dry.Errors[0].Error, "never runs")
 	})
 
 	t.Run("label suggestions leave the reserved keys out", func(t *testing.T) {

@@ -245,13 +245,6 @@ func templateConfig(checkType string, config map[string]any) map[string]any {
 			}
 
 			out[key] = emptied
-		case map[string]string:
-			emptied := make(map[string]any, len(typed))
-			for subKey := range typed {
-				emptied[subKey] = ""
-			}
-
-			out[key] = emptied
 		default:
 			out[key] = ""
 		}
