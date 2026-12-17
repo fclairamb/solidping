@@ -38,7 +38,7 @@ l'URL de l'app.
 
 Le service est construit depuis
 [`deploy/digitalocean/Dockerfile`](https://github.com/fclairamb/solidping/blob/main/deploy/digitalocean/Dockerfile),
-un `FROM ghcr.io/fclairamb/solidping:0.69` d'une ligne : le bouton n'accepte
+un `FROM ghcr.io/fclairamb/solidping:0.70` d'une ligne : le bouton n'accepte
 qu'une source Git, donc le build tire l'image publiée plutôt que de compiler
 SolidPing.
 

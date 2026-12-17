@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
 
 	"github.com/google/uuid"
 
@@ -21,6 +22,9 @@ import (
 // (S3, or the local directory, /data/files in the image), under
 // <nil uuid>/agent-images/. On S3 every replica shares the cache, and a new
 // pod without a volume can still serve the image while ghcr.io is down.
+// defaultLocalRoot is the local file storage directory when none is set.
+const defaultLocalRoot = "./data/files"
+
 type agentImageStore struct {
 	backend filestorage.FileStorage
 }
@@ -51,9 +55,70 @@ func newAgentImageStore(cfg *config.FileStorageConfig) agentregistry.Store {
 
 			return nil
 		}
+
+		root := cfg.LocalRoot
+		if root == "" {
+			root = defaultLocalRoot
+		}
+
+		return &localAgentImageStore{
+			agentImageStore: agentImageStore{backend: backend},
+			dir:             filepath.Join(root, uuid.Nil.String(), string(filestorage.GroupTypeAgentImages)),
+		}
 	}
 
 	return &agentImageStore{backend: backend}
+}
+
+// localAgentImageStore is the cache on the local directory. It also reports
+// the volume's free space, which the registry keeps a margin of so the cache
+// never fills the disk the database lives on, and lists its files, so the
+// registry can sweep the blobs its index lost track of (issue #1573).
+type localAgentImageStore struct {
+	agentImageStore
+
+	dir string
+}
+
+func (s *localAgentImageStore) FreeSpace(context.Context) (uint64, uint64, error) {
+	root := s.dir
+	for {
+		if _, err := os.Stat(root); err == nil || filepath.Dir(root) == root {
+			break
+		}
+
+		root = filepath.Dir(root)
+	}
+
+	return diskSpace(root)
+}
+
+func (s *localAgentImageStore) List(_ context.Context, dir string) ([]agentregistry.StoredFile, error) {
+	entries, err := os.ReadDir(filepath.Join(s.dir, filepath.FromSlash(dir)))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("list agent image files: %w", err)
+	}
+
+	files := make([]agentregistry.StoredFile, 0, len(entries))
+
+	for _, entry := range entries {
+		if !entry.Type().IsRegular() {
+			continue
+		}
+
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+
+		files = append(files, agentregistry.StoredFile{Name: entry.Name(), ModTime: info.ModTime()})
+	}
+
+	return files, nil
 }
 
 func (s *agentImageStore) Read(ctx context.Context, key string) (io.ReadCloser, error) {
@@ -91,7 +156,7 @@ func (s *agentImageStore) Delete(ctx context.Context, key string) error {
 // writes, then removes, a probe file in it.
 func checkLocalStorageWritable(root string) error {
 	if root == "" {
-		root = "./data/files"
+		root = defaultLocalRoot
 	}
 
 	if err := os.MkdirAll(root, 0o750); err != nil {

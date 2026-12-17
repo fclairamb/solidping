@@ -20045,6 +20045,33 @@ components:
             Hide the widget on the public page. The subscribe endpoints and the
             feeds keep answering. Default false.
 
+    RecentUpdatesSettings:
+      type: object
+      additionalProperties: false
+      description: >-
+        Recent updates timeline of a status page (including its "Show older
+        updates" control). Replaced as a whole on update; null resets it.
+      properties:
+        hidden:
+          type: boolean
+          description: >-
+            Hide the timeline on the public page and omit recentUpdates from the
+            public payload (even with include=updates). RSS/Atom feeds and
+            subscriber digests keep delivering updates. Default false.
+
+    PastIncidentsSettings:
+      type: object
+      additionalProperties: false
+      description: >-
+        Past-incidents history section of a status page (the collapsed "Show
+        past incidents" block). Replaced as a whole on update; null resets it.
+      properties:
+        hidden:
+          type: boolean
+          description: >-
+            Hide that section on the public page. The public incidents endpoint,
+            feeds and TV-mode resolved tiles keep answering. Default false.
+
     StatusPageSettings:
       type: object
       description: >-
@@ -20059,6 +20086,12 @@ components:
           nullable: true
         subscriptions:
           $ref: "#/components/schemas/SubscriptionsSettings"
+          nullable: true
+        recentUpdates:
+          $ref: "#/components/schemas/RecentUpdatesSettings"
+          nullable: true
+        pastIncidents:
+          $ref: "#/components/schemas/PastIncidentsSettings"
           nullable: true
 
     AvailabilityThresholds:

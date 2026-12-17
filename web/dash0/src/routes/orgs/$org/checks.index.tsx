@@ -94,6 +94,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { checkTargetOf } from "@/lib/check-target";
+import { periodLabel } from "@/lib/check-scheduling";
+import { hmsToSeconds } from "@/components/shared/check-form";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusDot } from "@/components/shared/status-dot";
 import { CheckGroupRail } from "@/components/checks/check-group-rail";
@@ -614,6 +616,8 @@ function CheckRow({
   };
 
   const durationMs = check.lastResult?.durationMs;
+  const periodSeconds = check.period ? hmsToSeconds(check.period) : 0;
+  const interval = periodLabel(t, periodSeconds);
   const selection = useChecksSelection();
   const preview = useChecksPreview();
   const previewed = preview.active && preview.previewUid === check.uid;
@@ -692,6 +696,15 @@ function CheckRow({
           {check.sample && <SampleBadge className="sm:hidden" />}
           {pausedSample && <CouldNotRunBadge />}
           <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{renderTarget()}</span>
+          {interval && (
+            <span
+              className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
+              data-testid="check-period-mobile"
+            >
+              <span aria-hidden="true">· </span>
+              {interval}
+            </span>
+          )}
         </div>
       </TableCell>
       <TableCell className="hidden sm:table-cell">
@@ -710,6 +723,14 @@ function CheckRow({
       </TableCell>
       <TableCell className="hidden md:table-cell">
         <CheckStatusBadge check={check} />
+      </TableCell>
+      <TableCell className="hidden md:table-cell whitespace-nowrap">
+        <span
+          className="text-xs text-muted-foreground"
+          data-testid="check-period"
+        >
+          {interval || "—"}
+        </span>
       </TableCell>
       <TableCell>
         {/* Plain tabular text: the status column already carries the color,
@@ -837,6 +858,7 @@ function ChecksTable({
           <TableHead className="hidden sm:table-cell">{t("table.type")}</TableHead>
           <TableHead className="hidden md:table-cell w-[25%]">{t("table.target")}</TableHead>
           <TableHead className="hidden md:table-cell">{t("table.status")}</TableHead>
+          <TableHead className="hidden md:table-cell whitespace-nowrap">{t("table.interval")}</TableHead>
           <TableHead className="w-20">{t("table.response")}</TableHead>
           <TableHead className="w-12" />
         </TableRow>

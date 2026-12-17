@@ -314,7 +314,7 @@ Si vous expédiez les logs Docker vers un collecteur, définissez `SP_LOG_FORMAT
 
 | Variable | Valeur par défaut | Description |
 |----------|---------|-------------|
-| `SP_AUTH_JWT_SECRET` | généré automatiquement | Secret de signature JWT |
+| `SP_AUTH_JWT_SECRET` | généré automatiquement | Secret de signature JWT ; laissez-le vide pour qu'il soit généré et stocké dans la base de données — voir [Configuration JWT](/configuration/authentication#jwt-configuration) |
 | `SP_AUTH_REGISTRATION_EMAIL_PATTERN` | - | Restreindre l'inscription par regex d'e-mail |
 | `SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP` | `0` (`10` en mode SaaS) | Inscriptions non confirmées autorisées par IP cliente sur 24 heures, plus au plus une inscription par minute ; `0` pour aucune limite — voir [Limiter les inscriptions non confirmées par IP](/configuration/authentication#limiting-unconfirmed-sign-ups-per-ip) |
 | `SP_AUTH_AUTO_PERSONAL_ORG` | `true` en mode SaaS, sinon `false` | Créer une organisation personnelle pour un utilisateur qui se connecte sans en appartenir à aucune — voir [Inscription et organisations](/configuration/authentication#sign-up-and-organizations) |
@@ -615,7 +615,7 @@ Le client CLI de SolidPing (`sp`) utilise sa propre configuration :
 
 :::warning Sécurité en production
 Changez toujours ceci en production :
-- Définissez `SP_AUTH_JWT_SECRET` à une valeur aléatoire forte
+- Ne copiez jamais un exemple de `SP_AUTH_JWT_SECRET` de ces docs : laissez-le vide pour que SolidPing en génère un, ou définissez une valeur aléatoire d'au moins 32 octets (voir [Configuration JWT](/configuration/authentication#jwt-configuration))
 - Mots de passe de la base de données - Utilisez des mots de passe forts et uniques
 - Définissez `SP_BASE_URL` à votre URL publique
 - Identifiants e-mail - Stockez-les de façon sécurisée, ne les commitez jamais dans un gestionnaire de versions

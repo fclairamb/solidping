@@ -46,15 +46,23 @@ SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP=10
 
 ### Configuration JWT {#jwt-configuration}
 
+`SP_AUTH_JWT_SECRET` signe les jetons de session. **Laissez-le vide** : au premier démarrage, SolidPing génère un secret aléatoire et le stocke dans sa base de données (chiffré quand une [clé maîtresse](/configuration/security) est configurée), il survit donc aux redémarrages et aux mises à jour. Un modèle de boutique d'applications ou un guide d'installation qui le demande peut rester vide, sans passer par un terminal.
+
+Le définir à la main est utile dans quelques cas :
+
+- plusieurs instances derrière un même répartiteur de charge, démarrées ensemble sur une base neuve : donnez-leur le même secret pour qu'une session ouverte sur l'une soit acceptée par les autres ;
+- garder la clé de signature hors de la base de données, quand aucune clé maîtresse n'est configurée (le journal de démarrage signale alors qu'elle est stockée en clair) ;
+- la renouveler volontairement : une nouvelle valeur met fin à toutes les sessions en cours.
+
 ```bash
-# Set a strong random secret for JWT signing (auto-generated if not set)
+# Optional: a random secret of at least 32 bytes
 SP_AUTH_JWT_SECRET=$(openssl rand -base64 48)
 ```
 
 Utilisez une valeur aléatoire d'au moins 32 octets : un secret plus court est accepté mais journalisé comme avertissement au démarrage. Les valeurs d'espace réservé publiques (`change-me-in-production` et les exemples que ces docs ont publiés un jour) ne sont jamais utilisées comme clés de signature : SolidPing les remplace par un secret généré au démarrage, ce qui met fin à toutes les sessions en cours.
 
-:::warning Production
-Définissez toujours `SP_AUTH_JWT_SECRET` en production. S'il n'est pas défini, un secret aléatoire est généré une fois et stocké dans la base de données, il est donc stable entre les redémarrages, mais il est perdu si la base de données est recréée, invalidant toutes les sessions existantes.
+:::note
+Un secret généré vit dans la base de données : recréer la base (et non la restaurer) en génère un nouveau et met fin à toutes les sessions, avec le reste des données.
 :::
 
 ### Hachage des mots de passe {#password-hashing}

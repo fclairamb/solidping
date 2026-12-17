@@ -449,6 +449,8 @@ Les pages de statut se gèrent par organisation depuis le tableau de bord
 | Par défaut | Marque une page comme celle par défaut de l'organisation |
 | Afficher la disponibilité | Affiche les pourcentages de disponibilité globaux et par jour |
 | Afficher le temps de réponse | Affiche l'historique du temps de réponse par contrôle |
+| Afficher les mises à jour récentes | Affiche la chronologie des mises à jour récentes (et son contrôle Afficher les mises à jour plus anciennes) sur la page publique |
+| Afficher les incidents passés | Permet aux visiteurs de déplier l'historique des incidents passés sur la page publique |
 | Jours d'historique | Taille de la fenêtre de recul (défaut 90 jours) |
 | Exclure la maintenance planifiée | Laisse hors des barres et des pourcentages de disponibilité les sondes exécutées pendant une fenêtre de maintenance active (activé par défaut, voir plus bas) |
 | Langue | Locale utilisée pour le formatage des dates sur la page publique |
@@ -1335,6 +1337,25 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/js
 Cela ne masque que le widget : les abonnés existants continuent de recevoir des
 mises à jour et les flux continuent de répondre. `"subscriptions": null` le
 montre à nouveau.
+
+Les interrupteurs **Afficher les mises à jour récentes** et **Afficher les
+incidents passés** masquent deux autres blocs de la page publique. Dans l'API,
+ils vivent dans le même objet `settings` :
+
+```bash
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"settings":{"recentUpdates":{"hidden":true},"pastIncidents":{"hidden":true}}}' \
+  http://localhost:4000/api/v1/orgs/default/status-pages/public
+```
+
+`recentUpdates.hidden` masque la chronologie de la page (ainsi que son contrôle
+**Afficher les mises à jour plus anciennes** ; la chronologie est aussi omise du
+payload public même lorsque `updates` est inclus). Les flux RSS/Atom et les
+digests d'abonnés continuent de livrer les mises à jour. `pastIncidents.hidden`
+ne masque que la section repliée **Afficher les incidents passés** : l'endpoint
+public des incidents, les flux et les tuiles résolues du mode TV continuent de
+répondre. Les incidents actifs et la maintenance planifiée ne sont pas affectés.
+`null` réinitialise l'une ou l'autre section à la valeur par défaut (affichée).
 
 ### Webhook et Slack — vous les configurez {#webhook-and-slack--you-set-these-up}
 

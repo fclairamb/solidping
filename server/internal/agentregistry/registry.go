@@ -164,10 +164,13 @@ type Registry struct {
 	// lastBackgroundCache is when the last background cache of a version
 	// other than the current one started (guarded by mu).
 	lastBackgroundCache time.Time
-	// pulled is set by the first manifest served by this process. Until
-	// then, or until the store holds a version, nothing is written to the
-	// store (see inUse).
-	pulled atomic.Bool
+	// lastPull is when this process last served a manifest (unix nanos, 0
+	// for never). With the index's LastPulledAt, it tells whether the image
+	// is worth caching (see inUse).
+	lastPull atomic.Int64
+	// lowSpaceWarned holds what a low-disk-space refusal was logged for as
+	// a warning already (see roomFor).
+	lowSpaceWarned sync.Map
 }
 
 // New creates a Registry.
@@ -319,7 +322,11 @@ func (r *Registry) serveManifest(writer http.ResponseWriter, req *http.Request, 
 		return
 	}
 
-	firstPull := !r.pulled.Swap(true)
+	firstPull := r.lastPull.Swap(time.Now().UnixNano()) == 0
+
+	if r.store != nil {
+		r.notePull(req.Context())
+	}
 
 	// A version asked by tag (an agent pinned to another release) may be
 	// cached too, in the background. The current one is cached by Run once
@@ -515,6 +522,10 @@ func (r *Registry) staleTag(ctx context.Context, ref string, isDigest bool) (str
 func (r *Registry) Run(ctx context.Context) {
 	ticker := time.NewTicker(r.tagTTL)
 	defer ticker.Stop()
+
+	if r.store != nil {
+		r.sweepOrphans(ctx)
+	}
 
 	for {
 		r.warm(ctx)
