@@ -278,19 +278,61 @@ test.describe("Checks list — type faceted filter", () => {
   });
 });
 
-test.describe("Checks list — validating status against the real backend", () => {
-  test("a validating check appears under ?status=validating", async ({ authenticatedPage }) => {
+test.describe("Checks list — disabled checks against the real backend", () => {
+  // Seeded by server/test/testdata/testdata.go's createTestValidatingCheck
+  // fixture: a disabled check whose stored status is validating. A paused check
+  // keeps its last status, but it must not show under that live status.
+  test("a paused check is out of the validating facet and under Disabled", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
-    // Seeded by server/test/testdata/testdata.go's createTestValidatingCheck
-    // fixture: a disabled check whose stored status is
-    // models.CheckStatusValidating, deterministic without racing the real
-    // confirmation-period timer. Proves the backend token end to end (the
-    // handler test in server/internal/handlers/checks covers the negative
-    // control and the union/unknown-token cases at the API layer).
     await page.goto("orgs/test/checks?status=validating");
-
-    await expect(checkNameLocator(page, "Validating Check")).toBeVisible();
+    await page.waitForLoadState("networkidle");
     await expect(page.getByTestId("status-filter")).toContainText("Validating");
+    await expect(checkNameLocator(page, "Validating Check")).not.toBeVisible();
+
+    await page.goto("orgs/test/checks?status=disabled");
+    await expect(checkNameLocator(page, "Validating Check")).toBeVisible();
+    await expect(page.getByTestId("status-filter")).toContainText("Disabled");
+    await page.getByTestId("status-filter").click();
+    await expect(page.getByTestId("status-filter-option-disabled").getByRole("checkbox")).toBeChecked();
+  });
+
+  // The seeded "Screenshot Check" is paused with a stored status of down, so
+  // before the fix the Down list showed it while the dashboard's Down KPI
+  // (enabled checks only) did not: the two counts disagreed.
+  test("dashboard Down KPI equals the rows at checks?status=down, with a paused down check seeded", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    // The Down KPI comes from the stats endpoint, cached server-side for up to
+    // a minute and not invalidated by status flips, while E2E shards share one
+    // backend and other specs flip checks. A single read can therefore lag the
+    // list, so compare both until the cache has refreshed: a real disagreement
+    // (a paused check counted on one side only) never converges and still fails.
+    const readCounts = async () => {
+      await page.goto("orgs/test");
+      const kpi = page.getByTestId("kpi-tile-down");
+      await expect(kpi).toBeVisible();
+      const kpiCount = Number.parseInt(
+        ((await kpi.locator('[data-slot="kpi-tile-value"]').textContent()) ?? "").trim(),
+        10,
+      );
+      await page.goto("orgs/test/checks?status=down");
+      await page.waitForLoadState("networkidle");
+      await expect(checkNameLocator(page, "Screenshot Check")).not.toBeVisible();
+      return { kpiCount, rows: await page.getByTestId("check-row").count() };
+    };
+
+    test.setTimeout(120_000);
+    await expect
+      .poll(
+        async () => {
+          const { kpiCount, rows } = await readCounts();
+          if (Number.isNaN(kpiCount)) return "KPI is not a number";
+          return kpiCount === rows ? "equal" : `KPI ${kpiCount} vs ${rows} rows`;
+        },
+        { timeout: 90_000, intervals: [2_000, 5_000, 10_000] },
+      )
+      .toBe("equal");
   });
 });
 

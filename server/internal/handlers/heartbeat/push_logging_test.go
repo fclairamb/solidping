@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -171,6 +172,12 @@ func TestListenerLoggingNeverLeaksCredentials(t *testing.T) {
 	r.Nil(w.sendUDP(t, signed))                                       // replay
 	r.Nil(w.sendUDP(t, sp1(w.org.Slug, slug, "a-wrong-token", "")))   // bad token
 	r.Nil(w.sendUDP(t, "SP1 "+w.org.Slug+"/"+slug+" "+testToken+"x")) // near-miss token
+
+	// UDP is fire-and-forget: under load the listener may still be handling the
+	// last datagrams when the reply windows expire, so wait for all 3 rejections.
+	r.Eventually(func() bool {
+		return strings.Count(sink.String(), "Heartbeat push beat rejected") >= 3
+	}, 10*time.Second, 20*time.Millisecond)
 
 	logged := sink.String()
 

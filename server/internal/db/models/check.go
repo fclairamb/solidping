@@ -932,16 +932,19 @@ func NewCheckLabel(checkUID, labelUID string) *CheckLabel {
 
 // ListChecksFilter provides filtering options for listing checks.
 type ListChecksFilter struct {
-	Labels          map[string]string // key:value pairs for AND filtering
-	CheckGroupUID   *string           // filter by check group UID; "none" = ungrouped checks only
-	Query           string            // search term for name/slug (case-insensitive substring)
-	Types           []string          // optional filter by check type (e.g. ["ssh"]); empty = every type
-	Internal        *string           // "true", "false", or "all" — filter by internal status
-	Statuses        []CheckStatus     // optional filter by current status (up/down/etc.)
-	Sample          *bool             // optional: true = samples only (sample_state set), false = no sample
-	Limit           int               // max results to return (0 = no limit)
-	CursorCreatedAt *time.Time        // cursor: created_at of last item from previous page
-	CursorUID       *string           // cursor: uid of last item from previous page
+	Labels        map[string]string // key:value pairs for AND filtering
+	CheckGroupUID *string           // filter by check group UID; "none" = ungrouped checks only
+	Query         string            // search term for name/slug (case-insensitive substring)
+	Types         []string          // optional filter by check type (e.g. ["ssh"]); empty = every type
+	Internal      *string           // "true", "false", or "all" — filter by internal status
+	Statuses      []CheckStatus     // optional filter by current status (up/down/etc.)
+	// StatusDisabled adds disabled checks (enabled = FALSE, whatever their stored
+	// status) to the status filter; the live statuses only match enabled checks.
+	StatusDisabled  bool
+	Sample          *bool      // optional: true = samples only (sample_state set), false = no sample
+	Limit           int        // max results to return (0 = no limit)
+	CursorCreatedAt *time.Time // cursor: created_at of last item from previous page
+	CursorUID       *string    // cursor: uid of last item from previous page
 
 	// SortByGroup opts into display-order pagination (sort=group): group
 	// sort_order asc, ungrouped last, then created_at DESC / uid DESC within a

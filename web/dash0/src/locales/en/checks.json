@@ -46,6 +46,7 @@
     "down": "Down",
     "warning": "Warning",
     "stale": "No data",
+    "disabled": "Disabled",
     "created": "Pending",
     "degraded": "Degraded",
     "abandoned": "Abandoned",

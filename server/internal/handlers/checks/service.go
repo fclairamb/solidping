@@ -1322,6 +1322,8 @@ type ListChecksOptions struct {
 	Types    []string
 	Internal *string
 	Statuses []models.CheckStatus
+	// StatusDisabled also matches disabled checks (`?status=disabled`).
+	StatusDisabled bool
 	// Sample filters on the first-boot sample marker (`?sample=true|false`,
 	// spec 2026-12-16-21); nil lists both.
 	Sample *bool
@@ -1378,6 +1380,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		Types:            opts.Types,
 		Internal:         opts.Internal,
 		Statuses:         opts.Statuses,
+		StatusDisabled:   opts.StatusDisabled,
 		Sample:           opts.Sample,
 		Limit:            opts.Limit,
 		SortByGroup:      sortByGroup,

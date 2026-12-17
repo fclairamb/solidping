@@ -46,6 +46,7 @@
     "down": "Ausfall",
     "warning": "Warnung",
     "stale": "Keine Daten",
+    "disabled": "Deaktiviert",
     "created": "Ausstehend",
     "degraded": "Beeinträchtigt",
     "abandoned": "Abgebrochen",
