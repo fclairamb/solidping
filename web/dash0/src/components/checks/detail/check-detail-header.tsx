@@ -17,6 +17,7 @@ import {
   Link2,
   Loader2,
   MapPin,
+  LayoutTemplate,
   Network,
   Pencil,
   Power,
@@ -131,6 +132,9 @@ export function CheckDetailHeader({
 
   // Absent on old servers and on caller-independent answers: editable.
   const editable = check.canEdit !== false;
+  // A template never runs (spec 2026-12-17-30): no run now, no enable, no
+  // badges, no status page.
+  const isTemplate = !!check.template;
 
   const deleteCheck = useDeleteCheck(org);
   const cloneCheck = useCloneCheck(org);
@@ -525,8 +529,8 @@ export function CheckDetailHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {check.enabled && <RunNowButton org={org} checkUid={checkUid} />}
-          {editable && (
+          {check.enabled && !isTemplate && <RunNowButton org={org} checkUid={checkUid} />}
+          {editable && !isTemplate && (
           <Button
             variant="outline"
             size="icon"
@@ -638,6 +642,19 @@ export function CheckDetailHeader({
                 <Copy className="mr-2 h-4 w-4" />
                 {t("checks:detail.clone")}
               </DropdownMenuItem>
+              {!isTemplate && (
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/orgs/$org/checks/$checkUid/save-as-template"
+                    params={{ org, checkUid }}
+                    data-testid="check-save-as-template-menu-item"
+                  >
+                    <LayoutTemplate className="mr-2 h-4 w-4" />
+                    {t("checks:templates.saveAs")}
+                  </Link>
+                </DropdownMenuItem>
+              )}
+              {!isTemplate && (<>
               {/*
                 Opens a dialog rather than navigating straight to the
                 CREATE-a-page form: for an operator who already has a status
@@ -662,6 +679,7 @@ export function CheckDetailHeader({
                   {t("checks:detail.badges")}
                 </Link>
               </DropdownMenuItem>
+              </>)}
               {hasDependencies && (
                 <DropdownMenuItem asChild>
                   <Link

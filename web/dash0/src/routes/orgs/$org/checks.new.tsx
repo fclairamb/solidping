@@ -16,6 +16,7 @@ import { loadLastPlacement, saveLastPlacement } from "@/lib/last-placement";
 import { toCreateCheckRequest } from "@/lib/check-request";
 import { isDemoReadOnlyError } from "@/lib/demo";
 import { CheckForm } from "@/components/shared/check-form";
+import { CheckFromTemplate, TemplatePickerCard } from "@/components/checks/check-from-template";
 import type { Check } from "@/api/hooks";
 
 function secondsToHMS(seconds: number): string {
@@ -102,11 +103,29 @@ export const Route = createFileRoute("/orgs/$org/checks/new")({
     recoveryPeriod: toInt(search.recoveryPeriod),
     // `?section=<name>` deep-link: expand + scroll that collapsible on load.
     section: typeof search.section === "string" ? search.section : undefined,
+    // A template address `<org>/<slug>` (spec 2026-12-17-30).
+    ...(typeof search.template === "string" && search.template ? { template: search.template } : {}),
   }),
   component: CheckNewPage,
 });
 
 function CheckNewPage() {
+  const { org } = Route.useParams();
+  const search = Route.useSearch();
+
+  if (search.template) {
+    return <CheckFromTemplate org={org} templateRef={search.template} />;
+  }
+
+  return (
+    <div className="space-y-6">
+      {!search.checkType && <TemplatePickerCard org={org} />}
+      <CheckNewForm />
+    </div>
+  );
+}
+
+function CheckNewForm() {
   useSubmitShortcut();
   const { t } = useTranslation(["checks", "dependencies"]);
   const { t: tOrg } = useTranslation(["org"]);

@@ -16,6 +16,7 @@ import {
 } from "@/hooks/use-check-validation";
 import { cn, slugify } from "@/lib/utils";
 import { resolveCheckRefLabel } from "@/lib/dependency-graph";
+import { splitReservedLabels } from "@/lib/check-templates";
 import {
   Ipv6CapabilityBadge,
   ipv6Capability,
@@ -507,6 +508,9 @@ interface CheckFormProps {
   isPending: boolean;
   onCancel: () => void;
   onTypeChange?: (type: CheckType) => void;
+  /** Create mode from a template (spec 2026-12-17-30): the type comes from
+   * the template and cannot be changed. */
+  lockType?: boolean;
   /** `?section=<name>` deep-link: expand + scroll that collapsible on mount. */
   initialSection?: string;
   /**
@@ -538,6 +542,7 @@ export function CheckForm({
   isPending,
   onCancel,
   onTypeChange,
+  lockType,
   initialSection,
   slowThresholdSuggestionMs,
   replaceSecrets,
@@ -712,7 +717,12 @@ const showSlugFromNameOffer =
   const [escalationPolicyUid, setEscalationPolicyUid] = useState(
     initialData?.escalationPolicyUid ?? "",
   );
-  const [labels, setLabels] = useState<Record<string, string>>(initialData?.labels ?? {});
+  // The reserved template labels are the server's (spec 2026-12-17-30): not
+  // editable, sent back unchanged so a PATCH keeps them.
+  const [reservedLabels] = useState(() => splitReservedLabels(initialData?.labels).reserved);
+  const [labels, setLabels] = useState<Record<string, string>>(
+    () => splitReservedLabels(initialData?.labels).editable,
+  );
   const [labelsDirty, setLabelsDirty] = useState(false);
 
   const { data: connections } = useIntegrations(org);
@@ -1675,7 +1685,7 @@ const showSlugFromNameOffer =
         // Degraded detection — see buildDegradedPayload for the 0-vs-blank
         // contract it enforces.
         ...buildDegradedPayload(degradedFields),
-        ...(mode === "create" || labelsDirty ? { labels } : {}),
+        ...(mode === "create" || labelsDirty ? { labels: { ...labels, ...reservedLabels } } : {}),
         ...(connectionUids !== null ? { connectionUids } : {}),
         ...(dependsOnParents !== null
           ? {
@@ -1989,7 +1999,7 @@ const showSlugFromNameOffer =
               {/* Check Type - searchable combobox + template button */}
               <div className="space-y-2">
                 <Label htmlFor="type">{t("form.type")}</Label>
-                {isEdit ? (
+                {isEdit || lockType ? (
                   <Input id="type" value={selectedTypeLabel} disabled data-testid="check-type-select" />
                 ) : (
                   <div className="flex gap-2">
@@ -2745,6 +2755,15 @@ const showSlugFromNameOffer =
                   }}
                 />
                 <p className="text-xs text-muted-foreground">{t("form.labelsHint")}</p>
+                {Object.keys(reservedLabels).length > 0 && (
+                  <div className="flex flex-wrap gap-1" data-testid="check-reserved-labels">
+                    {Object.entries(reservedLabels).map(([key, value]) => (
+                      <Badge key={key} variant="secondary" className="max-w-full truncate font-mono text-xs" title={t("templates.reservedLabel")}>
+                        {key}: {value}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2" data-testid="check-group-field" data-group-uid={checkGroupUid}>

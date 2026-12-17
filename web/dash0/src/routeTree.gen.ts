@@ -167,6 +167,7 @@ import { Route as OrgsOrgOrganizationDiscoveryJobUidRouteImport } from './routes
 import { Route as OrgsOrgOnCallUidEditRouteImport } from './routes/orgs/$org/on-call.$uid.edit'
 import { Route as OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRouteImport } from './routes/orgs/$org/maintenance-windows.$maintenanceWindowUid.edit'
 import { Route as OrgsOrgJobsCheckCheckJobUidRouteImport } from './routes/orgs/$org/jobs.check.$checkJobUid'
+import { Route as OrgsOrgChecksCheckUidSaveAsTemplateRouteImport } from './routes/orgs/$org/checks.$checkUid.save-as-template'
 import { Route as OrgsOrgChecksCheckUidHistoryRouteImport } from './routes/orgs/$org/checks.$checkUid.history'
 import { Route as OrgsOrgChecksCheckUidEditRouteImport } from './routes/orgs/$org/checks.$checkUid.edit'
 import { Route as OrgsOrgChecksCheckUidBadgesRouteImport } from './routes/orgs/$org/checks.$checkUid.badges'
@@ -1035,6 +1036,12 @@ const OrgsOrgJobsCheckCheckJobUidRoute =
     path: '/check/$checkJobUid',
     getParentRoute: () => OrgsOrgJobsRoute,
   } as any)
+const OrgsOrgChecksCheckUidSaveAsTemplateRoute =
+  OrgsOrgChecksCheckUidSaveAsTemplateRouteImport.update({
+    id: '/save-as-template',
+    path: '/save-as-template',
+    getParentRoute: () => OrgsOrgChecksCheckUidRoute,
+  } as any)
 const OrgsOrgChecksCheckUidHistoryRoute =
   OrgsOrgChecksCheckUidHistoryRouteImport.update({
     id: '/history',
@@ -1252,6 +1259,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
@@ -1399,6 +1407,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
@@ -1573,6 +1582,7 @@ export interface FileRoutesById {
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
@@ -1749,6 +1759,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/save-as-template'
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
@@ -1896,6 +1907,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/save-as-template'
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
@@ -2069,6 +2081,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/save-as-template'
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
@@ -3239,6 +3252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgJobsCheckCheckJobUidRouteImport
       parentRoute: typeof OrgsOrgJobsRoute
     }
+    '/orgs/$org/checks/$checkUid/save-as-template': {
+      id: '/orgs/$org/checks/$checkUid/save-as-template'
+      path: '/save-as-template'
+      fullPath: '/orgs/$org/checks/$checkUid/save-as-template'
+      preLoaderRoute: typeof OrgsOrgChecksCheckUidSaveAsTemplateRouteImport
+      parentRoute: typeof OrgsOrgChecksCheckUidRoute
+    }
     '/orgs/$org/checks/$checkUid/history': {
       id: '/orgs/$org/checks/$checkUid/history'
       path: '/history'
@@ -3390,6 +3410,7 @@ interface OrgsOrgChecksCheckUidRouteChildren {
   OrgsOrgChecksCheckUidBadgesRoute: typeof OrgsOrgChecksCheckUidBadgesRoute
   OrgsOrgChecksCheckUidEditRoute: typeof OrgsOrgChecksCheckUidEditRoute
   OrgsOrgChecksCheckUidHistoryRoute: typeof OrgsOrgChecksCheckUidHistoryRoute
+  OrgsOrgChecksCheckUidSaveAsTemplateRoute: typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
   OrgsOrgChecksCheckUidIndexRoute: typeof OrgsOrgChecksCheckUidIndexRoute
   OrgsOrgChecksCheckUidResultsResultUidRoute: typeof OrgsOrgChecksCheckUidResultsResultUidRoute
 }
@@ -3398,6 +3419,8 @@ const OrgsOrgChecksCheckUidRouteChildren: OrgsOrgChecksCheckUidRouteChildren = {
   OrgsOrgChecksCheckUidBadgesRoute: OrgsOrgChecksCheckUidBadgesRoute,
   OrgsOrgChecksCheckUidEditRoute: OrgsOrgChecksCheckUidEditRoute,
   OrgsOrgChecksCheckUidHistoryRoute: OrgsOrgChecksCheckUidHistoryRoute,
+  OrgsOrgChecksCheckUidSaveAsTemplateRoute:
+    OrgsOrgChecksCheckUidSaveAsTemplateRoute,
   OrgsOrgChecksCheckUidIndexRoute: OrgsOrgChecksCheckUidIndexRoute,
   OrgsOrgChecksCheckUidResultsResultUidRoute:
     OrgsOrgChecksCheckUidResultsResultUidRoute,
