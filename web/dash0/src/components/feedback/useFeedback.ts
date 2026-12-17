@@ -43,6 +43,11 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
   const [screenshot, setScreenshot] = useState<Blob | null>(null);
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
+  // Console errors as they were when the report was opened. The screenshot
+  // capture fetches every image of the page: one that cannot be fetched (a
+  // cross-origin avatar, a browser extension wrapping window.fetch) logs an
+  // error of its own, which is noise about the capture, not about the page.
+  const errorsAtOpenRef = useRef<string[]>([]);
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -51,6 +56,7 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
 
   const open = useCallback(async () => {
     if (!enabled || isOpenRef.current) return;
+    errorsAtOpenRef.current = getRecentConsoleErrors();
     setIsCapturing(true);
     try {
       const restoreCanvases = await swapCanvasesForImages();
@@ -133,7 +139,7 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
       form.set("url", window.location.href);
       form.set("comment", comment);
       if (org) form.set("org", org);
-      form.set("context", JSON.stringify(buildContext()));
+      form.set("context", JSON.stringify(buildContext(errorsAtOpenRef.current)));
       if (blob) {
         form.set("screenshot", blob, blob.type === "image/png" ? "screenshot.png" : "screenshot");
       }
@@ -244,7 +250,7 @@ function isEditable(node: HTMLElement): boolean {
   return false;
 }
 
-function buildContext(): Record<string, unknown> {
+function buildContext(recentErrors: string[]): Record<string, unknown> {
   return {
     userAgent: navigator.userAgent,
     viewport: `${window.innerWidth}x${window.innerHeight}`,
@@ -253,6 +259,6 @@ function buildContext(): Record<string, unknown> {
     platform: navigator.platform,
     language: navigator.language,
     build: import.meta.env.VITE_APP_VERSION || "dev",
-    recentErrors: getRecentConsoleErrors(),
+    recentErrors,
   };
 }
