@@ -4,13 +4,14 @@
 // dropdown of named entities instead of memorizing UUIDs.
 
 import { useTranslation } from "react-i18next";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, UserRound } from "lucide-react";
 
 import {
   type EscalationPolicyTarget,
   type EscalationTargetType,
   useIntegrations,
   useMembers,
+  useOnCallSchedule,
   useOnCallSchedules,
   canNotify,
 } from "@/api/hooks";
@@ -127,7 +128,42 @@ function ScheduleSelect({
         </SelectContent>
       </Select>
       {missing ? <MissingTargetWarning kind="schedule" /> : null}
+      {value && !missing ? <CurrentOnCall org={org} scheduleUid={value} /> : null}
     </div>
+  );
+}
+
+// Who the picked schedule pages right now. Fetched on its own, after the
+// picker renders, so the step shows a person rather than only a rotation name.
+function CurrentOnCall({ org, scheduleUid }: { org: string; scheduleUid: string }) {
+  const { t } = useTranslation(["escalation", "oncall"]);
+  const { data: schedule, isLoading, isError } = useOnCallSchedule(org, scheduleUid);
+
+  if (isError) {
+    return null;
+  }
+
+  const person = schedule?.currentlyOnCall;
+  const label = isLoading
+    ? t("escalation:editor.loadingTargets")
+    : person
+      ? person.name || person.email
+      : t("oncall:list.noOneOnCall");
+
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+      data-testid="escalation-step-current-on-call"
+    >
+      <UserRound className="h-3.5 w-3.5" />
+      <span>{t("oncall:list.currentlyOnCall")}</span>
+      <span
+        className={person ? "font-medium text-foreground" : undefined}
+        data-testid="escalation-step-current-on-call-name"
+      >
+        {label}
+      </span>
+    </span>
   );
 }
 
