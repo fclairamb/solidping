@@ -607,11 +607,14 @@ function SettingsPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>{t("settings.traceroute.title")}</CardTitle>
-          <CardDescription>
-            {t("settings.traceroute.description")}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("settings.traceroute.title")}</CardTitle>
+            <CardDescription>
+              {t("settings.traceroute.description")}
+            </CardDescription>
+          </div>
+          <DocsLink href="/docs/features/traceroute-diagnostics" className="shrink-0" testId="org-traceroute-docs-link" />
         </CardHeader>
         <CardContent className="space-y-4">
           {diagnosticsError && (
@@ -649,11 +652,14 @@ function SettingsPage() {
       </Card>
 
       <Card className="mt-6" data-testid="org-availability-maintenance-card">
-        <CardHeader>
-          <CardTitle>{t("settings.availabilityMaintenance.title")}</CardTitle>
-          <CardDescription>
-            {t("settings.availabilityMaintenance.description")}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("settings.availabilityMaintenance.title")}</CardTitle>
+            <CardDescription>
+              {t("settings.availabilityMaintenance.description")}
+            </CardDescription>
+          </div>
+          <DocsLink href="/docs/features/maintenance-windows#dashboard-availability" className="shrink-0" testId="org-availability-maintenance-docs-link" />
         </CardHeader>
         <CardContent className="space-y-4">
           {availabilityError && (
@@ -691,11 +697,14 @@ function SettingsPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>{t("settings.reminders.title")}</CardTitle>
-          <CardDescription>
-            {t("settings.reminders.description")}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("settings.reminders.title")}</CardTitle>
+            <CardDescription>
+              {t("settings.reminders.description")}
+            </CardDescription>
+          </div>
+          <DocsLink href="/docs/features/incidents#reminders" className="shrink-0" testId="org-reminders-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSaveReminderDefault} className="space-y-4">
