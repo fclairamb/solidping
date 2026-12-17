@@ -295,6 +295,28 @@ test.describe("Checks list — disabled checks against the real backend", () => 
     await page.getByTestId("status-filter").click();
     await expect(page.getByTestId("status-filter-option-disabled").getByRole("checkbox")).toBeChecked();
   });
+
+  // The seeded "Screenshot Check" is paused with a stored status of down, so
+  // before the fix the Down list showed it while the dashboard's Down KPI
+  // (enabled checks only) did not: the two counts disagreed.
+  test("dashboard Down KPI equals the rows at checks?status=down, with a paused down check seeded", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await page.goto("orgs/test");
+    const kpi = page.getByTestId("kpi-tile-down");
+    await expect(kpi).toBeVisible();
+    const kpiCount = Number.parseInt(
+      ((await kpi.locator('[data-slot="kpi-tile-value"]').textContent()) ?? "").trim(),
+      10,
+    );
+    expect(Number.isNaN(kpiCount)).toBe(false);
+
+    await page.goto("orgs/test/checks?status=down");
+    await page.waitForLoadState("networkidle");
+    await expect(checkNameLocator(page, "Screenshot Check")).not.toBeVisible();
+    await expect(page.getByTestId("check-row")).toHaveCount(kpiCount);
+  });
 });
 
 test.describe("Checks list — trigger look, result count and Reset", () => {
