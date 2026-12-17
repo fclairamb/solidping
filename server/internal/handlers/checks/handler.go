@@ -32,17 +32,21 @@ import (
 var errInvalidStatus = errors.New("invalid status filter token")
 
 // parseStatusFilter accepts a comma-separated list of status tokens
-// (up/down/created/validating/degraded/warning/stale) and returns the matching
-// CheckStatus values.
-func parseStatusFilter(s string) ([]models.CheckStatus, error) {
+// (up/down/created/validating/degraded/warning/stale/disabled) and returns the
+// matching CheckStatus values, plus whether `disabled` was asked for (it filters
+// on `enabled`, not on the status column).
+func parseStatusFilter(s string) ([]models.CheckStatus, bool, error) {
 	parts := strings.Split(s, ",")
 	out := make([]models.CheckStatus, 0, len(parts))
+	disabled := false
 
 	for _, raw := range parts {
 		token := strings.TrimSpace(strings.ToLower(raw))
 		switch token {
 		case "":
 			continue
+		case "disabled":
+			disabled = true
 		case "created":
 			out = append(out, models.CheckStatusCreated)
 		case "up":
@@ -58,11 +62,11 @@ func parseStatusFilter(s string) ([]models.CheckStatus, error) {
 		case models.WireStatusStale:
 			out = append(out, models.CheckStatusStale)
 		default:
-			return nil, fmt.Errorf("%w: %s", errInvalidStatus, token)
+			return nil, false, fmt.Errorf("%w: %s", errInvalidStatus, token)
 		}
 	}
 
-	return out, nil
+	return out, disabled, nil
 }
 
 const (
@@ -247,7 +251,7 @@ func parseTypeFilter(typeParam string) ([]string, error) {
 
 // ParseStatusFilter is parseStatusFilter for other list endpoints that take the
 // same `status` parameter (label suggestions).
-func ParseStatusFilter(statusParam string) ([]models.CheckStatus, error) {
+func ParseStatusFilter(statusParam string) ([]models.CheckStatus, bool, error) {
 	return parseStatusFilter(statusParam)
 }
 
@@ -447,12 +451,13 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 
 	// Parse status filter (comma-separated: up,down,created,validating,degraded,warning)
 	if statusParam := query.Get("status"); statusParam != "" {
-		statuses, err := parseStatusFilter(statusParam)
+		statuses, disabled, err := parseStatusFilter(statusParam)
 		if err != nil {
 			return h.WriteErrorErr(
 				writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 		}
 		opts.Statuses = statuses
+		opts.StatusDisabled = disabled
 	}
 
 	// Parse sort ordering (opt-in). "group" and "targetHost" are recognized

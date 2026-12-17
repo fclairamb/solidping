@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FilterTrigger } from "@/components/shared/filter-trigger";
 import { facetedFilterBadges, filterFacetedOptions } from "@/lib/faceted-filter";
@@ -8,6 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 export interface FacetedFilterOption {
   value: string;
   label: string;
+  /** Optional leading marker (e.g. a status dot) rendered before the label. */
+  icon?: ReactNode;
 }
 
 export interface FacetedFilterProps {
@@ -122,6 +124,7 @@ export function FacetedFilter({
                   checked={checked}
                   onCheckedChange={() => toggle(option.value)}
                 />
+                {option.icon}
                 <span className="truncate">{option.label}</span>
               </label>
             );
