@@ -63,7 +63,7 @@
       "translatedHash": "sha256:6b585eb9398e834440748206a49b0ed4b5fb895222a8681999db964ae9fa195d"
     },
     "configuration/sms.md": {
-      "sourceHash": "sha256:bcb8983a7f746403e8239667c83fc578d1a1bee307ae0d5a81257af2a898b5ef",
+      "sourceHash": "sha256:f0d3a7dd68cb1df61f9cd41b862a95d111a9e073adb3385f0af82c376fd80a42",
       "translatedHash": "sha256:d8d4f7fd0c478ba8401e3d6d15a30796a6177899e04cadf283766733b931af2c"
     },
     "configuration/telegram.md": {
@@ -87,7 +87,7 @@
       "translatedHash": "sha256:c5aa9dfc05dcfee7b5bb5d9ca4955a022c7bcd7e628636899221b591b79a8345"
     },
     "features/account-data.md": {
-      "sourceHash": "sha256:15c59ce243fa31018ee032c2d2b5a93a1aa63eec0fad36a9ee7bc53c075842a1",
+      "sourceHash": "sha256:53821db0b25ed91c0bb43cb48ddea3421f3a40de9af6085e33ba92791b5eb24a",
       "translatedHash": "sha256:11b2a627d036d2ec20f1ba8c9596630c7df837079c1d2a783e4382ece0ae592e"
     },
     "features/ai-agent-a2a.md": {
@@ -123,7 +123,7 @@
       "translatedHash": "sha256:be16bacf6e7ee6a4f8e7dfc00c47c8ebb324c7495e1a04d92dc23e1a63019e97"
     },
     "features/check-types.md": {
-      "sourceHash": "sha256:5d27a82499eb9a41d8808c013091242cce6a703bf88e7237fa1a0d324397e4af",
+      "sourceHash": "sha256:a710635a3127224e8adc42bd5ad5366273f8576ac8131e289ecd0272146efe36",
       "translatedHash": "sha256:d30351ba49851b45df5ffc109fa1866ec952e41b53cdb88a5be62fbf5c36785f"
     },
     "features/config-as-code.md": {
@@ -167,8 +167,8 @@
       "translatedHash": "sha256:1a42662b4c622f4f9a8a86f301878e615e476c5841c11266cccb5b2899c94aa2"
     },
     "features/incidents.md": {
-      "sourceHash": "sha256:8cd9507f8525dc5ee808255bb634f2a7ce47ab5fe358eaf40fa3fb9eb900f608",
-      "translatedHash": "sha256:26f9b7178ed3edabb4af1929db43e2445794a807904dab9cab9816ae538f145e"
+      "sourceHash": "sha256:6862f1288d1620ea720ec7ff74463d8ece7374c2b9415cefe42d10f30d4fd025",
+      "translatedHash": "sha256:0957ccf2d6b75f99bdf82941547d7754a07f98df56da65de67d7b30d4c9a7c94"
     },
     "features/javascript-checks.md": {
       "sourceHash": "sha256:fb34bd5e40fa011f26a610d58aad7de875a54fe3bd15c69b8d8565f6d2a88641",
