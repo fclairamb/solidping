@@ -453,7 +453,7 @@ func TestOldTagsDoNotChurnTheCache(t *testing.T) {
 
 	waitIdle(t, up)
 	r.Zero(up.cdnCalls.Load(), "no layer of an old release is downloaded")
-	r.False(store.has("index.json"), "no old release is recorded")
+	r.Empty(storedVersions(t, store), "no old release is recorded")
 
 	for range 2 {
 		for _, version := range recent {

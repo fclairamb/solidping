@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"net/http"
 	"slices"
@@ -34,6 +35,30 @@ type Store interface {
 	Delete(ctx context.Context, key string) error
 }
 
+// SpaceReporter is implemented by a Store on a local volume. Before
+// downloading layers, the registry checks that the volume keeps a free-space
+// margin, so the cache never takes the last bytes from the database sharing
+// the volume (issue #1573).
+type SpaceReporter interface {
+	// FreeSpace returns the bytes still available on the volume, and its size.
+	FreeSpace(ctx context.Context) (free, total uint64, err error)
+}
+
+// StoredFile is one entry of a Lister listing.
+type StoredFile struct {
+	// Name is the file name within the listed directory.
+	Name    string
+	ModTime time.Time
+}
+
+// Lister is implemented by a Store that can list a directory of keys. It lets
+// the registry sweep the blobs its index no longer references (a lost or
+// truncated index, a crash in the middle of a download).
+type Lister interface {
+	// List returns the files directly under dir; a missing dir is empty.
+	List(ctx context.Context, dir string) ([]StoredFile, error)
+}
+
 const (
 	// DefaultKeepVersions is how many versions of the image the store keeps.
 	DefaultKeepVersions = 3
@@ -53,12 +78,28 @@ const (
 	// before a request for it rewrites the index; a fresher one is only
 	// refreshed in memory (and persisted with the next index write).
 	touchPersistInterval = time.Minute
+	// inUseTTL is how long after the last pull the image stays worth
+	// caching. Past it, the cache is emptied and new releases are no longer
+	// downloaded, until an agent pulls again.
+	inUseTTL = 30 * 24 * time.Hour
+	// pullPersistInterval is how stale the persisted LastPulledAt must be
+	// before a pull rewrites the index.
+	pullPersistInterval = time.Hour
+	// minFreeBytes and minFreeDivisor set the free space a download must
+	// leave on the volume: the larger of 512 MiB and a tenth of the volume.
+	minFreeBytes   = 512 << 20
+	minFreeDivisor = 10
+	// staleTempAge is how old a temporary file of the store must be before
+	// the sweep deletes it: older than any download still running.
+	staleTempAge = 2 * blobDownloadTimeout
+	blobsDir     = "blobs"
 )
 
 var (
 	errBlobSize      = errors.New("upstream blob has an unexpected size")
 	errBlobDigest    = errors.New("upstream blob digest mismatch")
 	errBlobNotCached = errors.New("blob not cached")
+	errLowDiskSpace  = errors.New("not enough free disk space to cache the agent image")
 )
 
 // Store layout:
@@ -80,6 +121,9 @@ func storedTagBody(digest string) []byte { return []byte(digest) }
 // versions can be dropped without listing the store.
 type storeIndex struct {
 	Versions map[string]*storedVersion `json:"versions"`
+	// LastPulledAt is when an agent last pulled from this registry, across
+	// restarts (see inUse).
+	LastPulledAt time.Time `json:"lastPulledAt,omitzero"`
 }
 
 type storedVersion struct {
@@ -185,41 +229,121 @@ func sha256Digest(body []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// inUse reports whether the image is worth keeping in the store: something
-// pulled from this registry, now or before a restart (the store then holds a
-// version). Most servers never run an agent: they should not download a few
-// hundred MB of image on every upgrade (issue #1483).
+// inUse reports whether the image is worth keeping in the store: an agent
+// pulled from this registry, in this process or before a restart, less than
+// inUseTTL ago. Most servers never run an agent: they should not download a
+// few hundred MB of image on every upgrade (issue #1483), nor keep doing it
+// for good because an agent pulled once (issue #1573).
 func (r *Registry) inUse(ctx context.Context) bool {
-	if r.pulled.Load() {
-		return true
-	}
+	last := r.lastPulled()
 
 	index := r.loadIndex(ctx)
 
+	// The pull of this process is persisted with the next index write.
 	r.indexMu.Lock()
-	defer r.indexMu.Unlock()
+	if index.LastPulledAt.After(last) {
+		last = index.LastPulledAt
+	} else {
+		index.LastPulledAt = last.UTC()
+	}
+	r.indexMu.Unlock()
 
-	return len(index.Versions) > 0
+	return !last.IsZero() && time.Since(last) < inUseTTL
 }
 
-// loadIndex returns the store's index, read once.
+// lastPulled is when this process last served a manifest, or zero.
+func (r *Registry) lastPulled() time.Time {
+	nanos := r.lastPull.Load()
+	if nanos == 0 {
+		return time.Time{}
+	}
+
+	return time.Unix(0, nanos)
+}
+
+// notePull records a pull in the index, persisting it at most once per
+// pullPersistInterval, so that a restarted server knows the image is in use.
+func (r *Registry) notePull(ctx context.Context) {
+	index := r.loadIndex(ctx)
+	now := time.Now().UTC()
+
+	r.indexMu.Lock()
+
+	persist := now.Sub(index.LastPulledAt) > pullPersistInterval
+	index.LastPulledAt = now
+
+	var (
+		body []byte
+		err  error
+	)
+
+	if persist {
+		body, err = json.Marshal(index)
+	}
+
+	r.indexMu.Unlock()
+
+	if persist {
+		r.writeIndex(ctx, body, err)
+	}
+}
+
+// writeIndex stores a marshaled index, logging a failure.
+func (r *Registry) writeIndex(ctx context.Context, body []byte, err error) bool {
+	if err == nil {
+		err = r.store.Write(ctx, indexKey, bytes.NewReader(body))
+	}
+
+	if err != nil {
+		r.logger.WarnContext(ctx, "could not store the agent image index", "error", err)
+
+		return false
+	}
+
+	return true
+}
+
+// loadIndex returns the store's index, read once. An index written before
+// LastPulledAt existed, by a server that cached images, gets one inUseTTL of
+// grace from now, persisted so that restarts do not extend it.
 func (r *Registry) loadIndex(ctx context.Context) *storeIndex {
 	r.indexMu.Lock()
-	defer r.indexMu.Unlock()
 
 	if r.index != nil {
+		defer r.indexMu.Unlock()
+
 		return r.index
 	}
 
 	index := &storeIndex{Versions: map[string]*storedVersion{}}
 
-	if body, err := r.readStored(ctx, indexKey); err == nil {
+	body, err := r.readStored(ctx, indexKey)
+	if err == nil {
 		if json.Unmarshal(body, index) != nil || index.Versions == nil {
+			r.logger.WarnContext(ctx, "the agent image index is unreadable, starting from an empty one")
+
 			index = &storeIndex{Versions: map[string]*storedVersion{}}
 		}
 	}
 
 	r.index = index
+
+	var (
+		legacy  = len(index.Versions) > 0 && index.LastPulledAt.IsZero()
+		payload []byte
+		jsonErr error
+	)
+
+	if legacy {
+		index.LastPulledAt = time.Now().UTC()
+		payload, jsonErr = json.Marshal(index)
+	}
+
+	r.indexMu.Unlock()
+
+	if legacy {
+		r.writeIndex(ctx, payload, jsonErr)
+	}
 
 	return index
 }
@@ -270,17 +394,9 @@ func (r *Registry) recordVersion(
 	body, err := json.Marshal(index)
 	r.indexMu.Unlock()
 
-	if err == nil {
-		err = r.store.Write(ctx, indexKey, bytes.NewReader(body))
+	if r.writeIndex(ctx, body, err) {
+		r.deleteDropped(ctx, index, dropped)
 	}
-
-	if err != nil {
-		r.logger.WarnContext(ctx, "could not store the agent image index", "error", err)
-
-		return
-	}
-
-	r.deleteDropped(ctx, index, dropped)
 }
 
 // pruneLocked removes from index the versions beyond keepVersions, oldest
@@ -391,17 +507,158 @@ func (r *Registry) cacheVersion(ctx context.Context, version, indexDigest string
 		maps.Copy(blobs, imageRefs(manifest.body))
 	}
 
-	if r.store == nil || !r.inUse(ctx) {
+	if r.store == nil {
+		return
+	}
+
+	if !r.inUse(ctx) {
+		r.dropUnused(ctx)
+
 		return
 	}
 
 	r.recordVersion(ctx, version, manifests, blobs)
+
+	if !r.roomFor(ctx, version, r.missingBytes(ctx, blobs)) {
+		return
+	}
 
 	for digest, size := range blobs {
 		if err := r.ensureBlob(ctx, digest, size); err != nil {
 			r.logger.WarnContext(ctx, "could not cache an agent image layer", "version", version,
 				"digest", digest, "error", err)
 		}
+	}
+}
+
+// missingBytes sums the sizes of the blobs the store does not hold yet.
+func (r *Registry) missingBytes(ctx context.Context, blobs map[string]int64) int64 {
+	var missing int64
+
+	for digest, size := range blobs {
+		if !r.blobCached(ctx, digest) {
+			missing += size
+		}
+	}
+
+	return missing
+}
+
+// roomFor reports whether downloading need bytes leaves the volume its
+// free-space margin. A store that cannot tell (S3) always has room. A refusal
+// is logged as a warning once per version (what), then at debug level.
+func (r *Registry) roomFor(ctx context.Context, what string, need int64) bool {
+	reporter, ok := r.store.(SpaceReporter)
+	if !ok || need <= 0 {
+		return true
+	}
+
+	free, total, err := reporter.FreeSpace(ctx)
+	if err != nil {
+		r.logger.DebugContext(ctx, "could not read the free disk space", "error", err)
+
+		return true
+	}
+
+	margin := max(uint64(minFreeBytes), total/minFreeDivisor)
+	if free >= uint64(need)+margin {
+		return true
+	}
+
+	level := slog.LevelDebug
+	if _, warned := r.lowSpaceWarned.LoadOrStore(what, true); !warned {
+		level = slog.LevelWarn
+	}
+
+	r.logger.Log(ctx, level, "not caching the agent image: the disk would run low on free space, "+
+		"agents get the layers from the upstream registry instead",
+		"version", what, "needed_bytes", need, "free_bytes", free, "min_free_bytes", margin)
+
+	return false
+}
+
+// dropUnused empties the store once the image is no longer in use: every
+// version, the blobs, and the files the index lost track of.
+func (r *Registry) dropUnused(ctx context.Context) {
+	index := r.loadIndex(ctx)
+
+	r.indexMu.Lock()
+
+	if len(index.Versions) == 0 {
+		r.indexMu.Unlock()
+
+		return
+	}
+
+	dropped := index.Versions
+	index.Versions = map[string]*storedVersion{}
+	body, err := json.Marshal(index)
+
+	r.indexMu.Unlock()
+
+	if !r.writeIndex(ctx, body, err) {
+		return
+	}
+
+	r.logger.InfoContext(ctx, "no agent pulled the image for a while, emptying the agent image cache",
+		"since", index.LastPulledAt, "versions", len(dropped))
+	r.deleteDropped(ctx, index, dropped)
+	r.sweepOrphans(ctx)
+}
+
+// sweepOrphans deletes the blobs no indexed version references (left by a
+// lost or truncated index) and stale temporary files (a crash in the middle
+// of a write). Stores that cannot list are not swept.
+func (r *Registry) sweepOrphans(ctx context.Context) {
+	lister, ok := r.store.(Lister)
+	if !ok {
+		return
+	}
+
+	files, err := lister.List(ctx, blobsDir)
+	if err != nil {
+		r.logger.WarnContext(ctx, "could not list the agent image cache", "error", err)
+
+		return
+	}
+
+	index := r.loadIndex(ctx)
+
+	r.indexMu.Lock()
+
+	used := map[string]bool{}
+	for _, version := range index.Versions {
+		for digest := range version.Blobs {
+			used[strings.TrimPrefix(digest, "sha256:")] = true
+		}
+	}
+
+	r.indexMu.Unlock()
+
+	deleted := 0
+
+	for i := range files {
+		file := &files[i]
+
+		if strings.HasPrefix(file.Name, ".") {
+			if time.Since(file.ModTime) < staleTempAge {
+				continue
+			}
+		} else if used[strings.TrimSuffix(file.Name, ".ok")] {
+			continue
+		}
+
+		if err := r.store.Delete(ctx, blobsDir+"/"+file.Name); err != nil {
+			r.logger.WarnContext(ctx, "could not delete an orphaned agent image file", "name", file.Name, "error", err)
+
+			continue
+		}
+
+		deleted++
+	}
+
+	if deleted > 0 {
+		r.logger.InfoContext(ctx, "deleted orphaned files from the agent image cache", "files", deleted)
 	}
 }
 
@@ -463,12 +720,8 @@ func (r *Registry) touchVersion(ctx context.Context, version string) bool {
 
 	r.indexMu.Unlock()
 
-	if persist && err == nil {
-		err = r.store.Write(ctx, indexKey, bytes.NewReader(body))
-	}
-
-	if err != nil {
-		r.logger.WarnContext(ctx, "could not store the agent image index", "error", err)
+	if persist {
+		r.writeIndex(ctx, body, err)
 	}
 
 	return true
@@ -588,6 +841,10 @@ func (r *Registry) ensureBlob(ctx context.Context, digest string, size int64) er
 	_, err, _ := r.downloads.Do(digest, func() (any, error) {
 		if r.blobCached(ctx, digest) {
 			return struct{}{}, nil
+		}
+
+		if !r.roomFor(ctx, digest, size) {
+			return nil, errLowDiskSpace
 		}
 
 		// The download outlives the request that started it: a client giving
