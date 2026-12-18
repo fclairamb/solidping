@@ -3118,7 +3118,7 @@ func testCheckStatusCountsOldest(ctx context.Context, t *testing.T, svc db.Servi
 	newer := models.NewCheck(org.UID, "oldest-b", "http")
 	r.NoError(svc.CreateCheck(ctx, newer))
 
-	rows, err := svc.GetCheckStatusCounts(ctx, org.UID)
+	rows, err := svc.GetCheckStatusCounts(ctx, org.UID, nil)
 	r.NoError(err)
 
 	var oldest *time.Time

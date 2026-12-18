@@ -133,3 +133,81 @@ func orgAvailabilityIndexFor(sql string) string {
 		return ""
 	}
 }
+
+// TestGetMatchingChecksAvailabilityUsesPartialIndexes_Postgres is the plan
+// check of spec 2026-12-18-12: restricting each tier to the checks of a filter
+// through a sub-select on checks must keep every tier on a partial index of
+// its own tier, never a sequential scan of results.
+func TestGetMatchingChecksAvailabilityUsesPartialIndexes_Postgres(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+
+	s := newTier1ServicePG(t, testsupport.FreePort(t))
+
+	var (
+		target *models.Organization
+		group  *models.CheckGroup
+	)
+
+	for i := range 5 {
+		org := models.NewOrganization(fmt.Sprintf("match-plan-org-%d", i), fmt.Sprintf("Match Plan Org %d", i))
+		r.NoError(s.CreateOrganization(ctx, org))
+
+		orgGroup := models.NewCheckGroup(org.UID, "Production", "production")
+		r.NoError(s.CreateCheckGroup(ctx, orgGroup))
+
+		if i == 0 {
+			target, group = org, orgGroup
+		}
+
+		for j := range 4 {
+			check := models.NewCheck(org.UID, fmt.Sprintf("match-plan-check-%d-%d", i, j), "http")
+			if j%2 == 0 {
+				check.CheckGroupUID = &orgGroup.UID
+			}
+
+			r.NoError(s.CreateCheck(ctx, check))
+			seedPlanRaw(ctx, t, s, org.UID, check.UID, 8_640)
+			seedPlanRollups(ctx, t, s, org.UID, check.UID, 30)
+		}
+	}
+
+	_, err := s.db.ExecContext(ctx, "VACUUM (ANALYZE) results")
+	r.NoError(err)
+
+	_, err = s.db.ExecContext(ctx, "ANALYZE checks")
+	r.NoError(err)
+
+	capture := &sqlCapture{}
+	s.db.AddQueryHook(capture)
+
+	counts, err := s.GetMatchingChecksAvailability(ctx, target.UID,
+		&models.ListChecksFilter{CheckGroupUID: &group.UID}, time.Now().UTC(),
+		[]time.Duration{24 * time.Hour, 7 * 24 * time.Hour, 30 * 24 * time.Hour})
+	r.NoError(err)
+	r.Len(counts, 3)
+	r.Positive(counts[0].Total)
+
+	capture.mu.Lock()
+	sqls := append([]string(nil), capture.sqls...)
+	capture.mu.Unlock()
+
+	r.Len(sqls, 4, "one aggregate per tier, as unfiltered")
+
+	for _, sql := range sqls {
+		r.Contains(sql, `check_uid IN (SELECT "uid" FROM checks`, "restricted by a sub-select")
+
+		plan := explainSQL(ctx, t, s, sql)
+		t.Logf("%s\n%s", sql, plan)
+
+		r.NotContains(plan, "Seq Scan on results", "must not seq-scan results (plan:\n%s)", plan)
+
+		if strings.Contains(sql, "period_type = 'raw'") {
+			r.Regexp(`results_raw_(org_period_|org_maint_)?idx`, plan, "raw tier on a raw partial index")
+		} else {
+			r.Regexp(`results_aggregated_(org_period_|org_maint_)?idx`, plan, "rollup tier on a rollup partial index")
+		}
+	}
+}

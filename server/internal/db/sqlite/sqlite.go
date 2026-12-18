@@ -2430,6 +2430,10 @@ func applyChecksFilter(
 		}
 	}
 
+	if len(filter.ExcludeUIDs) > 0 {
+		query = query.Where("uid NOT IN (?)", bun.List(filter.ExcludeUIDs))
+	}
+
 	return query
 }
 
@@ -7536,12 +7540,17 @@ func (s *Service) GetCheckGroupStatusCounts(
 // the KPI tiles disagree with the list the user can open. Disabled checks ARE
 // counted (the enabled flag is a grouping dimension, not a filter) because the
 // dashboard's down/hard-down tiles filter on status alone.
+//
+// A non-nil filter narrows the histogram with applyChecksFilter, the predicate
+// ListChecks uses, so the counters of a filtered dashboard always describe the
+// rows its list shows (spec 2026-12-18-12). The scope stays non-internal
+// (db.CheckStatsScope).
 func (s *Service) GetCheckStatusCounts(
-	ctx context.Context, orgUID string,
+	ctx context.Context, orgUID string, filter *models.ListChecksFilter,
 ) ([]models.CheckStatusCount, error) {
 	var rows []models.CheckStatusCount
 
-	err := s.db.NewSelect().
+	query := s.db.NewSelect().
 		TableExpr("checks").
 		ColumnExpr("status").
 		ColumnExpr("enabled").
@@ -7549,8 +7558,9 @@ func (s *Service) GetCheckStatusCounts(
 		ColumnExpr("COUNT(sample_state) AS samples").
 		ColumnExpr("MIN(created_at) AS oldest_created_at").
 		Where("organization_uid = ?", orgUID).
-		Where("deleted_at IS NULL").
-		Where("internal = ?", false).
+		Where("deleted_at IS NULL")
+
+	err := applyChecksFilter(query, orgUID, db.CheckStatsScope(filter)).
 		GroupExpr("status, enabled").
 		Scan(ctx, &rows)
 	if err != nil {
@@ -7605,13 +7615,30 @@ func (s *Service) GetChecksAvailability(
 		return make([]models.AvailabilityCounts, len(windows)), nil
 	}
 
-	return s.availabilityCounts(ctx, orgUID, checkUIDs, now, windows)
+	return s.availabilityCounts(ctx, orgUID, bun.List(checkUIDs), now, windows)
 }
 
-// availabilityCounts is GetOrgAvailability's body; a non-nil checkUIDs
-// restricts both tiers to those checks.
+// GetMatchingChecksAvailability is GetOrgAvailability restricted to the
+// non-deleted, non-internal checks matching filter (spec 2026-12-18-12). The
+// restriction is a sub-select on checks with applyChecksFilter, the predicate
+// of ListChecks, never a literal list of UIDs.
+func (s *Service) GetMatchingChecksAvailability(
+	ctx context.Context, orgUID string, filter *models.ListChecksFilter, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
+	matching := s.db.NewSelect().
+		TableExpr("checks").
+		Column("uid").
+		Where("organization_uid = ?", orgUID).
+		Where("deleted_at IS NULL")
+
+	return s.availabilityCounts(ctx, orgUID, applyChecksFilter(matching, orgUID, db.CheckStatsScope(filter)), now, windows)
+}
+
+// availabilityCounts is GetOrgAvailability's body; a non-nil checkScope (a
+// bun.List of UIDs or a sub-select of check UIDs) restricts both tiers to
+// those checks.
 func (s *Service) availabilityCounts(
-	ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+	ctx context.Context, orgUID string, checkScope any, now time.Time, windows []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
 	out := make([]models.AvailabilityCounts, len(windows))
 	if len(windows) == 0 {
@@ -7637,9 +7664,9 @@ func (s *Service) availabilityCounts(
 		Where("period_start >= ?", now.Add(-widest)).
 		Where("period_start < ?", now)
 
-	if checkUIDs != nil {
-		rollup = rollup.Where("check_uid IN (?)", bun.List(checkUIDs))
-		raw = raw.Where("check_uid IN (?)", bun.List(checkUIDs))
+	if checkScope != nil {
+		rollup = rollup.Where("check_uid IN (?)", checkScope)
+		raw = raw.Where("check_uid IN (?)", checkScope)
 	}
 
 	// Four sums per window (availabilityWindowColumns). Whether the maintenance

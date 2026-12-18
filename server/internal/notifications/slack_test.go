@@ -1643,7 +1643,7 @@ func (m *mockDBService) GetCheckGroupStatusCounts(
 }
 
 func (m *mockDBService) GetCheckStatusCounts(
-	_ context.Context, _ string,
+	_ context.Context, _ string, _ *models.ListChecksFilter,
 ) ([]models.CheckStatusCount, error) {
 	panic("not implemented")
 }
@@ -1656,6 +1656,12 @@ func (m *mockDBService) GetOrgAvailability(
 
 func (m *mockDBService) GetChecksAvailability(
 	_ context.Context, _ string, _ []string, _ time.Time, _ []time.Duration,
+) ([]models.AvailabilityCounts, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetMatchingChecksAvailability(
+	_ context.Context, _ string, _ *models.ListChecksFilter, _ time.Time, _ []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
 	panic("not implemented")
 }
