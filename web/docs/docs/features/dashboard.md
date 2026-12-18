@@ -24,6 +24,38 @@ last 24 hours, 7 days and 30 days. The choice is saved on your account.
 
 Probes recorded during a planned [maintenance window](./maintenance-windows.md#dashboard-availability) are left out of the figures and of the glance strips by default (a setting in the organization settings).
 
+## Filters
+
+*Since v0.71.*
+
+The bar under the page header is the filter bar of the checks page: a search
+on the check name and slug, then the status, type, group and label filters.
+It scopes everything below it, like the availability window: the **Checks**
+card lists only the matching checks, and the banner and the counters (the
+number of checks, the checks down, the availability) are computed on them by
+the server, so the number of checks always equals the number of rows. A
+**Filtered** badge next to the organization name says the page shows part of
+it.
+
+The **Active incidents** card and counter do not follow the filter yet: they
+stay on every check of the organization and say "all checks" while a filter is
+active.
+
+The filter lives in the page address (`?group=production&status=down`, the
+same parameters as the checks page), so a filtered dashboard can be shared or
+bookmarked and survives a reload. It is not saved on your account: the
+**Dashboard** link of the sidebar always opens the whole organization. The
+links of the counters and of the banner open the checks page with the same
+filter, the **Down** counter adding `status=down`.
+
+**Reset** clears the status, type, group and label filters. A filter that
+matches no check says so, with a button that clears it.
+
+The counters come from
+`GET /api/v1/orgs/{org}/checks/stats`, which takes the
+same `q`, `status`, `type`, `checkGroupUid` and `labels` parameters as the
+checks list.
+
 ## Checks
 
 The **Checks** card lists every check of the organization, with the number of
