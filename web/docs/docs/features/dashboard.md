@@ -6,7 +6,7 @@ title: Dashboard
 # Dashboard
 
 The dashboard is the first page of an organization: the overall status, the
-availability figures, the active incidents, a "Checks at a glance" card and the
+availability figures, the active incidents, the list of every check and the
 recent activity.
 
 ## First steps
@@ -24,15 +24,27 @@ last 24 hours, 7 days and 30 days. The choice is saved on your account.
 
 Probes recorded during a planned [maintenance window](./maintenance-windows.md#dashboard-availability) are left out of the figures and of the glance strips by default (a setting in the organization settings).
 
-## Checks at a glance
+## Checks
 
-The card lists the checks that need attention first (most recent change first),
-then the healthy ones by name, then the disabled ones. It shows 10 checks by
-default. Use the **10 / 25 / 50 / 100** selector in the card header to show more
-of them, for example when you monitor a few dozen containers and want them all
-on the first page.
+The **Checks** card lists every check of the organization, with the number of
+checks next to its title. The order is computed by the server over the whole
+organization, so a failing check is always at the top, however many checks you
+have:
 
-The choice is saved on your account (`glanceRows` in the user preferences, see
-`PATCH /api/v1/auth/me`). In a demo or impersonation session it only applies to
-the page you are looking at. The "View all" link at the bottom of the card
-always opens the full list of checks, whatever the number of rows.
+1. the enabled checks that need attention (any status but up and created),
+   the most recent status change first;
+2. the other enabled checks, by name (case does not matter);
+3. the disabled checks, by name, whatever their last status.
+
+Each row shows the check's strip over the selected
+[availability window](#availability-window): click a cell to open the check's
+chart on that period. The list loads 50 checks at a time as you scroll, and its
+last line says when every check is shown. The **Manage checks** link opens the
+checks page, where you edit, group and import checks.
+
+The list follows the statuses while you read it: a check that changes status
+moves to its new place at the next refresh (every few seconds).
+
+The former 10 / 25 / 50 / 100 rows selector is gone, and with it the use of the
+`glanceRows` user preference: the API still accepts and returns it, but the
+dashboard ignores it.

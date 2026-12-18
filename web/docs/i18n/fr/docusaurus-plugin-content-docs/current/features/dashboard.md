@@ -6,8 +6,8 @@ title: Tableau de bord
 # Tableau de bord
 
 Le tableau de bord est la première page d'une organisation : l'état général, les
-chiffres de disponibilité, les incidents actifs, une carte « Contrôles en un
-coup d'œil » et l'activité récente.
+chiffres de disponibilité, les incidents actifs, la liste de tous les
+contrôles et l'activité récente.
 
 ## Premiers pas {#first-steps}
 
@@ -25,12 +25,30 @@ votre compte.
 
 Les sondes enregistrées pendant une [fenêtre de maintenance](./maintenance-windows.md#dashboard-availability) planifiée sont exclues par défaut des chiffres et des bandeaux de l'aperçu (un réglage dans les paramètres de l'organisation).
 
-## Contrôles en un coup d'œil {#checks-at-a-glance}
+## Contrôles {#checks}
 
-La carte liste d'abord les contrôles qui demandent votre attention (la modification la plus récente d'abord), puis les sains par nom, puis les désactivés. Elle affiche 10 contrôles par défaut. Utilisez le sélecteur **10 / 25 / 50 / 100** dans l'en-tête de la carte pour en afficher davantage, par exemple lorsque vous surveillez quelques dizaines de conteneurs et voulez tous les voir sur la première page.
+La carte **Contrôles** liste tous les contrôles de l'organisation, avec leur
+nombre à côté de son titre. L'ordre est calculé par le serveur sur toute
+l'organisation : un contrôle en échec est donc toujours en haut, quel que soit
+le nombre de contrôles :
 
-Le choix est enregistré sur votre compte (`glanceRows` dans les préférences
-utilisateur, voir `PATCH /api/v1/auth/me`). Dans une session de démo ou
-d'impersonnalisation, il ne s'applique qu'à la page que vous consultez. Le lien
-« Tout afficher » en bas de la carte ouvre toujours la liste complète des
-contrôles, quel que soit le nombre de lignes.
+1. les contrôles activés qui demandent votre attention (tout statut autre que
+   « up » et « créé »), le changement de statut le plus récent d'abord ;
+2. les autres contrôles activés, par nom (sans tenir compte de la casse) ;
+3. les contrôles désactivés, par nom, quel que soit leur dernier statut.
+
+Chaque ligne montre le bandeau du contrôle sur la
+[fenêtre de disponibilité](#availability-window) choisie : cliquez sur une
+case pour ouvrir le graphique du contrôle sur cette période. La liste charge
+50 contrôles à la fois pendant que vous faites défiler la page, et sa dernière
+ligne indique quand tous les contrôles sont affichés. Le lien **Gérer les
+sondes** ouvre la page des contrôles, où vous les modifiez, les groupez et les
+importez.
+
+La liste suit les statuts pendant que vous la lisez : un contrôle qui change
+de statut prend sa nouvelle place au rafraîchissement suivant (toutes les
+quelques secondes).
+
+L'ancien sélecteur 10 / 25 / 50 / 100 lignes a disparu, et avec lui l'usage de
+la préférence utilisateur `glanceRows` : l'API l'accepte et la renvoie
+toujours, mais le tableau de bord l'ignore.
