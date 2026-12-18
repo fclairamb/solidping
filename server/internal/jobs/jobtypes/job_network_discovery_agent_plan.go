@@ -12,6 +12,7 @@ import (
 	disc "github.com/fclairamb/solidping/server/internal/discovery"
 	"github.com/fclairamb/solidping/server/internal/discoverytask"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 // agentPlanInsertBatch bounds the tasks one INSERT carries.
@@ -93,6 +94,14 @@ func (r *NetworkDiscoveryAgentPlanJobRun) Run(ctx context.Context, jctx *jobdef.
 	})
 	if err != nil {
 		return err
+	}
+
+	// The agent claims tasks only when signaled (spec 2026-12-19-01): its
+	// first chunk leaves as soon as the plan is committed.
+	if jctx.Services != nil {
+		workertasks.Notify(ctx, jctx.Services.EventNotifier, workertasks.Signal{
+			Org: orgUID, Region: r.config.Region, Kind: discoverytask.Kind,
+		})
 	}
 
 	jctx.Job.Output = map[string]any{"totalChunks": len(chunks)}

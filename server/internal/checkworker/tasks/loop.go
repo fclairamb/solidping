@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -82,6 +83,12 @@ func (l *Loop) Run(ctx context.Context) {
 
 	slots := max(l.Slots, 1)
 
+	if signaler, ok := l.Client.(Signaler); ok && signaler.SignalsTasks() {
+		l.runSignaled(ctx, signaler.TaskSignals(), slots)
+
+		return
+	}
+
 	var group sync.WaitGroup
 
 	for _, executor := range l.Executors {
@@ -91,6 +98,150 @@ func (l *Loop) Run(ctx context.Context) {
 	}
 
 	group.Wait()
+}
+
+// runSignaled is the signal-driven mode: each executor's slots claim only
+// after a signal for its kind, drain until a claim answers nothing, and then
+// wait for the next signal. No timer starts a claim; only a failed claim is
+// retried after IdleDelay, with its signal kept.
+func (l *Loop) runSignaled(ctx context.Context, signals <-chan []string, slots int) {
+	dispatchers := make([]*dispatcher, len(l.Executors))
+	for i := range dispatchers {
+		dispatchers[i] = newDispatcher()
+	}
+
+	var group sync.WaitGroup
+
+	group.Go(func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case kinds := <-signals:
+				for i, executor := range l.Executors {
+					if len(kinds) == 0 || slices.Contains(kinds, executor.Kind()) {
+						dispatchers[i].signal()
+					}
+				}
+			}
+		}
+	})
+
+	for i, executor := range l.Executors {
+		for range slots {
+			group.Go(func() { l.signaledSlot(ctx, executor, dispatchers[i]) })
+		}
+	}
+
+	group.Wait()
+}
+
+// signaledSlot is one slot of the signal-driven mode.
+func (l *Loop) signaledSlot(ctx context.Context, executor Executor, work *dispatcher) {
+	kinds := []string{executor.Kind()}
+	draining := false
+
+	for ctx.Err() == nil {
+		if !draining && !work.wait(ctx) {
+			return
+		}
+
+		gen := work.generation()
+		claim, err := l.Client.Claim(ctx, kinds)
+
+		switch {
+		case err == nil && claim != nil:
+			l.runClaim(ctx, executor, claim)
+
+			// The end of a claim is not the end of the drain: claim again.
+			draining = true
+		case err != nil && !errors.Is(err, ErrNotSupported):
+			if ctx.Err() != nil {
+				return
+			}
+
+			// The signal is kept: a transient failure must not lose it.
+			l.Logger.WarnContext(ctx, "Worker task claim failed", "kind", executor.Kind(), "error", err)
+			l.pause(ctx, l.IdleDelay)
+		default:
+			// Nothing to claim: the drain ends unless a signal arrived
+			// while the claim ran.
+			work.settle(gen)
+
+			draining = false
+		}
+	}
+}
+
+// pause waits d or until ctx is done.
+func (l *Loop) pause(ctx context.Context, d time.Duration) {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+	case <-timer.C:
+	}
+}
+
+// dispatcher holds one executor's pending signal for its slots.
+type dispatcher struct {
+	mu      sync.Mutex
+	pending bool
+	gen     uint64
+	changed chan struct{}
+}
+
+func newDispatcher() *dispatcher {
+	return &dispatcher{changed: make(chan struct{})}
+}
+
+// signal marks work pending, moves the generation and wakes every idle slot.
+func (d *dispatcher) signal() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	d.pending = true
+	d.gen++
+	close(d.changed)
+	d.changed = make(chan struct{})
+}
+
+// wait blocks until work is pending; false when ctx ended first.
+func (d *dispatcher) wait(ctx context.Context) bool {
+	for {
+		d.mu.Lock()
+		pending, changed := d.pending, d.changed
+		d.mu.Unlock()
+
+		if pending {
+			return true
+		}
+
+		select {
+		case <-ctx.Done():
+			return false
+		case <-changed:
+		}
+	}
+}
+
+func (d *dispatcher) generation() uint64 {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.gen
+}
+
+// settle clears the pending work after an empty claim that started at
+// generation gen, unless a signal arrived since.
+func (d *dispatcher) settle(gen uint64) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if d.gen == gen {
+		d.pending = false
+	}
 }
 
 func (l *Loop) claimLoop(ctx context.Context, executor Executor) {

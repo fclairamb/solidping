@@ -448,6 +448,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	)
 	svcList.CheckJobs = checkJobService
 	svcList.WorkerTasks = workertasks.NewService(dbService.DB())
+	// Workers claim tasks only when signaled (spec 2026-12-19-01): the
+	// service raises worker_task.available on every replica's Watcher.
+	svcList.WorkerTasks.SetNotifier(eventNotifier)
 
 	// Create email services
 	// The sender resolves the effective email config (env over DB) on every
@@ -1618,6 +1621,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		agentsAdminSvc.ResealRegion,
 	)
 	agentWSHandler.SetLivenessMonitors(checksService)
+	agentWSHandler.SetWorkerTasks(s.services.WorkerTasks)
 	// Sealing key rotation (issue #1177 part B): the re-wrap of the blobs left
 	// on the old key, and the admin's rotation request down the socket.
 	agentWSHandler.SetRotationRewrapper(rewrapServer)
@@ -4256,6 +4260,12 @@ func (s *Server) Start(ctx context.Context) error {
 		slog.InfoContext(ctx, "Skipping job worker", "role", s.config.Node.Role)
 	}
 
+	// The worker-task Watcher signals claimable tasks to the agents connected
+	// to this replica and to its in-process check worker.
+	if s.config.ShouldRunChecks() || s.servesAPI() {
+		s.startWorkerTaskWatcher(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
+	}
+
 	// Start check worker (only if role allows)
 	if s.config.ShouldRunChecks() {
 		// Validate worker region against defined regions
@@ -4364,6 +4374,26 @@ func (s *Server) healthy() bool {
 
 // servesAPI reports whether this process runs the api role's inbound
 // surfaces: the role asks for them and the server is not headless.
+// startWorkerTaskWatcher runs this replica's worker-task Watcher (spec
+// 2026-12-19-01): workers claim tasks only when signaled, and the Watcher
+// signals the work no write announces (a retry delay or a lease running out,
+// a crawl becoming due) plus the worker_task.available events of every
+// replica.
+func (s *Server) startWorkerTaskWatcher(ctx context.Context) {
+	if s.services == nil || s.services.WorkerTasks == nil {
+		return
+	}
+
+	watcher := workertasks.NewWatcher(s.services.WorkerTasks, s.services.EventNotifier)
+
+	s.workersWg.Add(1)
+
+	go func() {
+		defer s.workersWg.Done()
+		watcher.Run(ctx)
+	}()
+}
+
 func (s *Server) servesAPI() bool {
 	return !s.headless && s.config.ShouldRunAPI()
 }

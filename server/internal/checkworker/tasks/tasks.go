@@ -30,6 +30,15 @@ type Client interface {
 	Fail(ctx context.Context, uid, errorCode string) error
 }
 
+// Signaler is a Client whose server signals claimable tasks (spec
+// 2026-12-19-01). TaskSignals returns a channel that receives the kinds with
+// work (nil: any kind); SignalsTasks reports whether the server announced the
+// signal. With it, the loop claims only after a signal, never on a timer.
+type Signaler interface {
+	TaskSignals() <-chan []string
+	SignalsTasks() bool
+}
+
 // Gated is a Client that learns at registration whether the server serves its
 // worker any task at all. The worker does not start the loop when it does not.
 type Gated interface {

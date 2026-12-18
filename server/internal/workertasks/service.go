@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
+	"github.com/fclairamb/solidping/server/internal/notifier"
 )
 
 // StateStore keeps the state a task carries between slices. The attachment
@@ -32,9 +34,12 @@ type Service struct {
 	isPG   bool
 	logger *slog.Logger
 
-	mu    sync.RWMutex
-	kinds map[string]TaskKind
-	store StateStore
+	mu     sync.RWMutex
+	kinds  map[string]TaskKind
+	store  StateStore
+	events notifier.EventNotifier
+
+	subscriptions
 }
 
 // NewService builds the service over the database.
@@ -168,8 +173,13 @@ func (s *Service) create(ctx context.Context, idb bun.IDB, task *models.WorkerTa
 	}
 
 	n, _ := res.RowsAffected()
+	if n == 0 {
+		return false, nil
+	}
 
-	return n > 0, nil
+	s.signalTask(ctx, task, task.NotBefore)
+
+	return true, nil
 }
 
 // Get returns a task as readers see it: a stale active task reads as failed
@@ -241,9 +251,14 @@ func (s *Service) Claim(ctx context.Context, identity *WorkerIdentity) (*Claim, 
 func (s *Service) claimRow(
 	ctx context.Context, identity *WorkerIdentity, kinds []string, slots int,
 ) (*models.WorkerTask, error) {
-	var task *models.WorkerTask
+	var (
+		task     *models.WorkerTask
+		deferred []Signal
+	)
 
-	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+	txCtx := context.WithValue(ctx, deferredSignalsKey{}, &deferred)
+
+	err := s.db.RunInTx(txCtx, nil, func(ctx context.Context, tx bun.Tx) error {
 		for _, name := range kinds {
 			if kind, ok := s.kind(name); ok && kind.Materialize != nil {
 				if err := kind.Materialize(ctx, tx, identity); err != nil {
@@ -262,6 +277,12 @@ func (s *Service) claimRow(
 		return nil, err
 	}
 
+	// The tasks Materialize created are committed now: the claimer takes
+	// one, the worker's other slots and its peers the rest.
+	for _, sig := range deferred {
+		s.Signal(ctx, sig)
+	}
+
 	return task, nil
 }
 
@@ -277,27 +298,11 @@ func (s *Service) claimRowIn(
 		Where("held.status = ?", models.WorkerTaskStatusClaimed).
 		Where("held.lease_until >= ?", current)
 
-	candidate := idb.NewSelect().
-		TableExpr("worker_tasks AS cand").
+	candidate := claimableFor(idb.NewSelect().TableExpr("worker_tasks AS cand"), identity, kinds, current).
 		ColumnExpr("cand.uid").
-		Where("cand.kind IN (?)", bun.List(kinds)).
-		Where("cand.region = ?", identity.Region).
-		Where("cand.not_before <= ?", current).
-		Where("cand.updated_at >= ?", current.Add(-models.WorkerTaskStaleAfter)).
-		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.
-				Where("cand.status = ?", models.WorkerTaskStatusPending).
-				WhereOr("(cand.status = ? AND cand.lease_until < ?)", models.WorkerTaskStatusClaimed, current)
-		}).
 		Where("(?) < ?", held, slots).
-		// A targeted task (spec 2026-11-10-03) goes to its worker only.
-		Where("(cand.target_worker_uid IS NULL OR cand.target_worker_uid = ?)", identity.UID).
 		OrderExpr("cand.not_before ASC, cand.created_at ASC").
 		Limit(1)
-
-	if identity.IsAgent {
-		candidate = candidate.Where("cand.organization_uid = ?", identity.OrgUID)
-	}
 
 	if s.isPG {
 		candidate = candidate.For("UPDATE SKIP LOCKED")
@@ -329,6 +334,101 @@ func (s *Service) claimRowIn(
 	}
 
 	return task, nil
+}
+
+// claimable restricts a select on worker_tasks AS cand to the rows a claim
+// may take at current: not_before reached, pending or claimed under an
+// expired lease, not stale.
+func claimable(query *bun.SelectQuery, current time.Time) *bun.SelectQuery {
+	return query.
+		Where("cand.not_before <= ?", current).
+		Where("cand.updated_at >= ?", current.Add(-models.WorkerTaskStaleAfter)).
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.
+				Where("cand.status = ?", models.WorkerTaskStatusPending).
+				WhereOr("(cand.status = ? AND cand.lease_until < ?)", models.WorkerTaskStatusClaimed, current)
+		})
+}
+
+// claimableFor is claimable restricted to what identity may claim: the
+// kinds, its exact region, its org (agents) and the tasks targeted at it.
+func claimableFor(
+	query *bun.SelectQuery, identity *WorkerIdentity, kinds []string, current time.Time,
+) *bun.SelectQuery {
+	query = claimable(query, current).
+		Where("cand.kind IN (?)", bun.List(kinds)).
+		Where("cand.region = ?", identity.Region).
+		// A targeted task (spec 2026-11-10-03) goes to its worker only.
+		Where("(cand.target_worker_uid IS NULL OR cand.target_worker_uid = ?)", identity.UID)
+
+	if identity.IsAgent {
+		query = query.Where("cand.organization_uid = ?", identity.OrgUID)
+	}
+
+	return query
+}
+
+// Kinds returns the registered kinds.
+func (s *Service) Kinds() []string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	out := make([]string, 0, len(s.kinds))
+	for name := range s.kinds {
+		out = append(out, name)
+	}
+
+	slices.Sort(out)
+
+	return out
+}
+
+// HasClaimable reports whether identity would find work of its kinds (every
+// registered kind when it names none) now: a claimable task, or a kind's due
+// work its claim would materialize. An agent connection asks it right after
+// the hello, so work created while the agent was away is signaled.
+func (s *Service) HasClaimable(ctx context.Context, identity *WorkerIdentity) (bool, error) {
+	if !identity.IsAgent && strings.HasPrefix(identity.Region, "@") {
+		return false, nil
+	}
+
+	kinds := s.Kinds()
+	if len(identity.Kinds) > 0 {
+		kinds = s.KnownKinds(identity.Kinds)
+	}
+
+	if len(kinds) == 0 {
+		return false, nil
+	}
+
+	found, err := claimableFor(s.db.NewSelect().TableExpr("worker_tasks AS cand"), identity, kinds, now()).
+		ColumnExpr("1").
+		Exists(ctx)
+	if err != nil {
+		return false, fmt.Errorf("look for claimable worker tasks: %w", err)
+	}
+
+	if found {
+		return true, nil
+	}
+
+	for _, name := range kinds {
+		kind, ok := s.kind(name)
+		if !ok || kind.HasDue == nil {
+			continue
+		}
+
+		due, err := kind.HasDue(ctx, s.db, identity)
+		if err != nil {
+			return false, fmt.Errorf("look for due %s work: %w", name, err)
+		}
+
+		if due {
+			return true, nil
+		}
+	}
+
+	return false, nil
 }
 
 // prepare turns a claimed row into a Claim. It returns (nil, nil) when the
@@ -395,7 +495,9 @@ func (s *Service) prepareKind(
 		// Released at once rather than left to expire: a held slot would
 		// starve the worker for a whole lease. The attempt stays counted, so
 		// a kind that always errors ends on max_attempts.
-		if releaseErr := s.release(ctx, task, worker, task.NotBefore, false); releaseErr != nil {
+		// No signal: the Watcher's next pass offers it again, which spaces
+		// the attempts out instead of burning them in a burst.
+		if _, releaseErr := s.releaseQuiet(ctx, task, worker, task.NotBefore, false); releaseErr != nil {
 			return nil, releaseErr
 		}
 
@@ -523,10 +625,26 @@ func (s *Service) held(ctx context.Context, uid, worker string) (*models.WorkerT
 }
 
 // release gives a claimed task back: pending, no lease, not before notBefore.
-// A deferral also gives the attempt back.
+// A deferral also gives the attempt back. It signals the task.
 func (s *Service) release(
 	ctx context.Context, task *models.WorkerTask, worker string, notBefore time.Time, giveBackAttempt bool,
 ) error {
+	released, err := s.releaseQuiet(ctx, task, worker, notBefore, giveBackAttempt)
+	if err != nil || !released {
+		return err
+	}
+
+	// Pending again: claimable now, or the Watcher recomputes its sleep.
+	s.signalTask(ctx, task, notBefore)
+
+	return nil
+}
+
+// releaseQuiet is release without the signal. It reports whether the task
+// was released (false: it was gone).
+func (s *Service) releaseQuiet(
+	ctx context.Context, task *models.WorkerTask, worker string, notBefore time.Time, giveBackAttempt bool,
+) (bool, error) {
 	query := s.fencedUpdate(task.UID, worker, now()).
 		Set("status = ?", models.WorkerTaskStatusPending).
 		Set("worker_uid = NULL").
@@ -543,11 +661,15 @@ func (s *Service) release(
 		}
 	}
 
-	if err := execFenced(ctx, query); err != nil && !errors.Is(err, ErrTaskGone) {
-		return err
+	if err := execFenced(ctx, query); err != nil {
+		if errors.Is(err, ErrTaskGone) {
+			return false, nil
+		}
+
+		return false, err
 	}
 
-	return nil
+	return true, nil
 }
 
 // terminate ends a held task with status and code, purges its state, and,
@@ -673,6 +795,9 @@ func (s *Service) Step(ctx context.Context, uid, worker string, req StepRequest)
 		return err
 	}
 
+	// The next slice is claimable now.
+	s.signalTask(ctx, task, current)
+
 	if kind, ok := s.kind(task.Kind); ok && kind.Step != nil {
 		if err := kind.Step(ctx, task, req); err != nil {
 			s.logger.WarnContext(ctx, "Worker task step hook failed", "task", uid, "kind", task.Kind, "error", err)
@@ -775,13 +900,21 @@ func (s *Service) FailSlice(ctx context.Context, uid, worker, errorCode string) 
 
 	current := now()
 
-	return execFenced(ctx, s.fencedUpdate(uid, worker, current).
+	if err := execFenced(ctx, s.fencedUpdate(uid, worker, current).
 		Set("slice_failures = slice_failures + 1").
 		Set("units_granted = 0").
 		Set("status = ?", models.WorkerTaskStatusPending).
 		Set("not_before = ?", current.Add(SliceRetryDelay)).
 		Set("worker_uid = NULL").
-		Set("lease_until = NULL"))
+		Set("lease_until = NULL")); err != nil {
+		return err
+	}
+
+	// Claimable after SliceRetryDelay: the Watcher wakes and recomputes its
+	// sleep, then signals the retry when it is due.
+	s.signalTask(ctx, task, current.Add(SliceRetryDelay))
+
+	return nil
 }
 
 // sanitizeErrorCode keeps a worker-sent code to [a-z0-9_-], 64 chars.

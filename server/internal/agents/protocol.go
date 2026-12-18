@@ -66,6 +66,12 @@ const (
 	MsgTypeAck           = "ack"
 	MsgTypeError         = "error"
 	MsgTypeJobsAvailable = "jobs-available"
+	// MsgTypeTasksAvailable tells the agent it may find worker tasks to claim
+	// (spec 2026-12-19-01), of the kinds in Kinds (absent: any kind). A nudge,
+	// never a count: the claim stays the authority. An agent that announced
+	// SignalsTasks claims only after one. Unsolicited and uncorrelated: an
+	// older agent ignores it and keeps polling.
+	MsgTypeTasksAvailable = "tasks-available"
 	// MsgTypeUploadRequest asks the agent to upload a binary capture it is
 	// holding (spec 2026-08-21-05). It is the server's half of the split the
 	// JSON control channel forces: the result frame carries only a marker
@@ -381,6 +387,11 @@ type ServerFrame struct {
 	// regions' tasks), so it never starts its task loop. Absent from old
 	// servers, which keeps the loop on.
 	NoWorkerTasks bool `json:"noWorkerTasks,omitempty"`
+	// SignalsTasks, on the identity hello, tells the agent the server sends
+	// tasks-available whenever worker tasks may be claimable, so its task
+	// loop claims only then and never on a timer. Absent from old servers,
+	// which keeps the agent's timer loop.
+	SignalsTasks bool `json:"signalsTasks,omitempty"`
 	// ReportsOnce, on the identity hello, tells the agent the server keeps its
 	// capability set and version for the whole connection: the agent sends
 	// them on its first claim, then the set again only when it changes.
@@ -460,6 +471,12 @@ type ServerFrame struct {
 	// on (its own). Informational: the agent does not pick an image, its
 	// supervisor does.
 	TargetVersion string `json:"targetVersion,omitempty"`
+
+	// tasks-available
+	//
+	// Kinds are the worker-task kinds that may have work. Absent or empty
+	// means any kind.
+	Kinds []string `json:"kinds,omitempty"`
 }
 
 // TraceRequestFrame is the payload of MsgTypeTraceRequest.

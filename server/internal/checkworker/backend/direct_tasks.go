@@ -3,6 +3,7 @@ package backend
 import (
 	"context"
 	"encoding/json"
+	"sync"
 
 	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
@@ -13,12 +14,43 @@ import (
 type DirectTaskClient struct {
 	svc      *workertasks.Service
 	identity func() workertasks.WorkerIdentity
+
+	subscribe sync.Once
+	sub       *workertasks.Subscription
 }
 
 // NewDirectTaskClient builds the client. identity is read on every claim: the
 // worker's uid is only known once it registered.
 func NewDirectTaskClient(svc *workertasks.Service, identity func() workertasks.WorkerIdentity) *DirectTaskClient {
 	return &DirectTaskClient{svc: svc, identity: identity}
+}
+
+// TaskSignals implements tasks.Signaler: the signals the replica's Watcher
+// publishes (the worker_task.available events of every replica, and the
+// work that became claimable with time) for the worker's region. The first
+// call subscribes, with one signal queued: the in-process counterpart of the
+// post-hello check of an agent connection, for work that was waiting before
+// the worker started. Called once the worker registered (its region known).
+func (c *DirectTaskClient) TaskSignals() <-chan []string {
+	c.subscribe.Do(func() {
+		region := c.identity().Region
+		c.sub = c.svc.Subscribe(func(sig workertasks.Signal) bool { return sig.MatchesCloud(region) })
+		c.sub.Nudge(nil)
+	})
+
+	return c.sub.C()
+}
+
+// SignalsTasks implements tasks.Signaler: always, in-process.
+func (*DirectTaskClient) SignalsTasks() bool {
+	return true
+}
+
+// Close ends the signal subscription.
+func (c *DirectTaskClient) Close() {
+	if c.sub != nil {
+		c.sub.Close()
+	}
 }
 
 // Claim implements tasks.Client.

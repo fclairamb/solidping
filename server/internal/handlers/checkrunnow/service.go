@@ -19,10 +19,12 @@ import (
 	"slices"
 	"time"
 
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 // "Run now" rate limits. Cheap types get 3 per check per minute; the types
@@ -320,6 +322,14 @@ func (s *Service) RunNow(ctx context.Context, orgSlug, identifier string) (*RunN
 		}
 
 		resp.Regions = append(resp.Regions, RegionRun{Region: regionOf(job), Status: StatusQueued})
+
+		// A crawl run starts on a worker-task claim, and workers claim only
+		// when signaled (spec 2026-12-19-01).
+		if job.Type == string(checkerdef.CheckTypeCrawl) {
+			workertasks.Notify(ctx, s.notifier, workertasks.Signal{
+				Org: job.OrganizationUID, Region: regionOf(job), Kind: job.Type,
+			})
+		}
 	}
 
 	if len(resp.Regions) == 0 {

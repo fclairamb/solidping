@@ -200,7 +200,7 @@ drain.
 | `SP_AGENT_WRAPPER_NAME` | unset | Set by an app that launches the agent binary and owns its lifecycle, such as the Android app (`android`). Shown next to the agent's system on the agents pages. Leave it unset for a binary, container or service you run yourself |
 | `SP_AGENT_WRAPPER_VERSION` | unset | That app's own version (not the agent's), shown with its name. Ignored without `SP_AGENT_WRAPPER_NAME` |
 | `SP_AGENT_OS_NAME` | the distribution's `PRETTY_NAME` (Linux) | Replaces the OS name the agent reports, for a host where it cannot read it (Android has no `/etc/os-release`) |
-| `SP_AGENT_MAX_IDLE` | unset | The longest silence the agent wants on its connection, as a duration (`4m`) or seconds (`240`). The server applies 25 s to 30 min, and counts the agent offline after 5 times the window (at least 5 min); the Private Locations page shows both. When set, the agent and the server only exchange traffic when there is something to say or the window ran out: an idle agent sends one claim per window instead of pings every 25 s, a claim every minute and a task poll every 15 s. New jobs still reach it at once (the server pushes a hint), but a missed hint or a new worker task can wait up to one window. Meant for agents on metered or battery-powered links, such as a phone |
+| `SP_AGENT_MAX_IDLE` | unset | The longest silence the agent wants on its connection, as a duration (`4m`) or seconds (`240`). The server applies 25 s to 30 min, and counts the agent offline after 5 times the window (at least 5 min); the Private Locations page shows both. When set, the agent and the server only exchange traffic when there is something to say or the window ran out: an idle agent sends one claim per window instead of pings every 25 s and a claim every minute. New jobs still reach it at once (the server pushes a hint), but a missed hint can wait up to one window. Worker tasks never wait for the window: the agent claims them when the server signals them. Meant for agents on metered or battery-powered links, such as a phone |
 | `SP_AGENT_PRINT_KEYS` | `false` | Prints the agent's **private key material** to stdout — opt-in bootstrap only (honoured on every start); unset it again afterwards |
 | `SP_SERVER_LISTEN` | `:4000` | Only its port is used: the agent answers its [container healthcheck](#container-healthcheck) on `127.0.0.1` at that port |
 
@@ -777,10 +777,23 @@ marketing:
   A shared (e.g. Redis/Postgres-backed) nonce store would close the multi-replica
   gap; until then, prefer terminating agent connections on a single replica if
   this is in your threat model.
-- **`jobs-available` hints are per-instance too.** An agent connected to replica
-  A is only nudged by check-creation events observed on replica A. This is a
+- **`jobs-available` hints reach every replica on PostgreSQL.** A check created
+  through replica B is announced with a PostgreSQL `NOTIFY`, which every
+  replica's listener receives, so an agent connected to replica A is nudged
+  too. On SQLite there is a single instance by construction. The hint is a
   latency optimization, not a correctness mechanism: the agent's regular claim
   poll picks the work up regardless.
+- **Worker tasks are claimed on a server signal, never on a timer.** An agent
+  claims a discovery scan or a crawl only after the server sends
+  `tasks-available` on its WebSocket: when a task is created or put back to
+  pending for its organization and region, when a crawl becomes due, and right
+  after each connection's hello when work is waiting. An idle agent sends no
+  task claim at all, and a scan started from the dashboard reaches it at once.
+  The signal travels between replicas over the same `NOTIFY`, and each replica
+  also watches for work that becomes claimable with time (a retry delay, a
+  dead agent's lease) for the agents connected to it. While the WebSocket is
+  down the agent claims no task; the hello of its next connection tells it
+  what it missed. An agent older than its server keeps polling every 15 s.
 - **Revocation is not retroactive.** See the rotation caveat above — revoking an
   agent stops it from receiving *new* work and *future* credentials, but
   anything it already decrypted is already known to it.

@@ -354,7 +354,8 @@ func (r *CheckWorker) startTasks(ctx context.Context) {
 		InfoLogs:  r.config.IsAgentMode(),
 	}
 
-	// An agent with an idle window polls tasks once per window.
+	// An agent with an idle window polls tasks once per window, when its
+	// server does not signal them (older server).
 	if idler, ok := r.taskClient.(tasks.IdleDelayer); ok {
 		loop.IdleDelayFunc = idler.IdleDelay
 	}
@@ -364,6 +365,11 @@ func (r *CheckWorker) startTasks(ctx context.Context) {
 	go func() {
 		defer r.wg.Done()
 		loop.Run(ctx)
+
+		// The in-process client holds a signal subscription.
+		if closer, ok := r.taskClient.(interface{ Close() }); ok {
+			closer.Close()
+		}
 	}()
 }
 

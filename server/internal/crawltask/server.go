@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -76,6 +77,8 @@ func Register(deps Deps) *Server {
 		Complete:     srv.complete,
 		Fail:         srv.fail,
 		End:          srv.end,
+		Due:          srv.due,
+		HasDue:       srv.hasDue,
 	})
 
 	return srv
@@ -94,23 +97,7 @@ func (s *Server) materialize(ctx context.Context, tx bun.IDB, identity *workerta
 
 	var jobs []*models.CheckJob
 
-	activeTask := tx.NewSelect().
-		TableExpr("worker_tasks AS wt").
-		ColumnExpr("1").
-		Where("wt.check_uid = check_job.check_uid").
-		Where("wt.status IN (?)", bun.List(activeTaskStatuses())).
-		Where("wt.updated_at >= ?", now.Add(-models.WorkerTaskStaleAfter))
-
-	query := tx.NewSelect().Model(&jobs).
-		Where("check_job.lane = ?", models.LaneBulk).
-		Where("check_job.type = ?", string(checkerdef.CheckTypeCrawl)).
-		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.Where("check_job.scheduled_at <= ?", now).WhereOr("check_job.run_requested_at IS NOT NULL")
-		}).
-		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.Where("check_job.lease_expires_at IS NULL").WhereOr("check_job.lease_expires_at < ?", now)
-		}).
-		Where("NOT EXISTS (?)", activeTask).
+	query := dueJobs(tx, tx.NewSelect().Model(&jobs), now).
 		OrderExpr("check_job.scheduled_at ASC").
 		Limit(materializeBatch)
 
@@ -131,6 +118,113 @@ func (s *Server) materialize(ctx context.Context, tx bun.IDB, identity *workerta
 	}
 
 	return nil
+}
+
+// dueJobs restricts a select on check_jobs to the bulk crawl jobs due at now
+// that no live task runs: what materialize turns into tasks.
+func dueJobs(idb bun.IDB, query *bun.SelectQuery, now time.Time) *bun.SelectQuery {
+	activeTask := idb.NewSelect().
+		TableExpr("worker_tasks AS wt").
+		ColumnExpr("1").
+		Where("wt.check_uid = check_job.check_uid").
+		Where("wt.status IN (?)", bun.List(activeTaskStatuses())).
+		Where("wt.updated_at >= ?", now.Add(-models.WorkerTaskStaleAfter))
+
+	return crawlJobs(query).
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where("check_job.scheduled_at <= ?", now).WhereOr("check_job.run_requested_at IS NOT NULL")
+		}).
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where("check_job.lease_expires_at IS NULL").WhereOr("check_job.lease_expires_at < ?", now)
+		}).
+		Where("NOT EXISTS (?)", activeTask)
+}
+
+func crawlJobs(query *bun.SelectQuery) *bun.SelectQuery {
+	return query.
+		Where("check_job.lane = ?", models.LaneBulk).
+		Where("check_job.type = ?", string(checkerdef.CheckTypeCrawl))
+}
+
+// due lists the crawl jobs due now without a task, for the worker-task
+// Watcher (only a claim materializes them, so no write signals them), and
+// the earliest future moment a job may become due: a scheduled_at, or the end
+// of a run's lease.
+func (s *Server) due(ctx context.Context, idb bun.IDB, now time.Time) ([]workertasks.DueWork, *time.Time, error) {
+	var jobs []*models.CheckJob
+
+	err := dueJobs(idb, idb.NewSelect().Model(&jobs), now).
+		Column("check_job.uid", "check_job.organization_uid", "check_job.region", "check_job.updated_at").
+		OrderExpr("check_job.updated_at DESC").
+		Limit(dueScanLimit).
+		Scan(ctx)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, fmt.Errorf("select due crawl jobs: %w", err)
+	}
+
+	work := make([]workertasks.DueWork, 0, len(jobs))
+
+	for _, job := range jobs {
+		work = append(work, workertasks.DueWork{
+			Org: job.OrganizationUID, Region: regionOf(job),
+			Key: job.UID + "@" + strconv.FormatInt(job.UpdatedAt.UnixNano(), 10),
+		})
+	}
+
+	next, err := s.nextDue(ctx, idb, now)
+
+	return work, next, err
+}
+
+// nextDue is the earliest scheduled_at or lease end after now of a crawl job.
+func (s *Server) nextDue(ctx context.Context, idb bun.IDB, now time.Time) (*time.Time, error) {
+	var next *time.Time
+
+	for _, column := range []string{"scheduled_at", "lease_expires_at"} {
+		job := new(models.CheckJob)
+
+		err := crawlJobs(idb.NewSelect().Model(job)).
+			Column("check_job."+column).
+			Where("check_job."+column+" > ?", now).
+			OrderExpr("check_job." + column + " ASC").
+			Limit(1).
+			Scan(ctx)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+
+		if err != nil {
+			return next, fmt.Errorf("select next crawl job: %w", err)
+		}
+
+		moment := job.ScheduledAt
+		if column == "lease_expires_at" {
+			moment = job.LeaseExpiresAt
+		}
+
+		if moment == nil {
+			continue
+		}
+
+		// A leased job is due once its lease is over (lease_expires_at < now).
+		wake := moment.Add(time.Millisecond)
+		if next == nil || wake.Before(*next) {
+			next = &wake
+		}
+	}
+
+	return next, nil
+}
+
+// hasDue reports whether identity's claim would materialize a crawl run now.
+func (s *Server) hasDue(ctx context.Context, idb bun.IDB, identity *workertasks.WorkerIdentity) (bool, error) {
+	found, err := scopeJobs(dueJobs(idb, idb.NewSelect().Model((*models.CheckJob)(nil)), time.Now().UTC()), identity).
+		Exists(ctx)
+	if err != nil {
+		return false, fmt.Errorf("look for due crawl jobs: %w", err)
+	}
+
+	return found, nil
 }
 
 // scopeJobs restricts the due jobs to the worker's scope: for an agent, its
@@ -567,7 +661,24 @@ func (s *Server) end(ctx context.Context, task *models.WorkerTask) {
 		Exec(ctx)
 	if err != nil {
 		s.logger.WarnContext(ctx, "Crawl job not released", "task", task.UID, "error", err)
+
+		return
 	}
+
+	// A "run now" parked during the run makes the job due at once; otherwise
+	// the Watchers learn its next due time (a later signal wakes no worker).
+	s.deps.Tasks.Signal(ctx, workertasks.Signal{
+		Org: job.OrganizationUID, Region: regionOf(job), Kind: Kind,
+		Later: job.RunRequestedAt == nil && next.After(time.Now()),
+	})
+}
+
+func regionOf(job *models.CheckJob) string {
+	if job.Region == nil {
+		return ""
+	}
+
+	return *job.Region
 }
 
 // nextRunAt is the job's next aligned run after anchor, the same phase the

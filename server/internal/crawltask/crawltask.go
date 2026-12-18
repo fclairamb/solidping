@@ -38,6 +38,8 @@ const (
 	rateDeferral = time.Minute
 	// materializeBatch bounds the due jobs one claim turns into tasks.
 	materializeBatch = 10
+	// dueScanLimit bounds the due jobs one Watcher pass reads.
+	dueScanLimit = 5000
 )
 
 // OutputKeyReportFileUID names the stored report of a finished run in the

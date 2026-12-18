@@ -3968,6 +3968,12 @@ func (s *Service) syncExistingJob(
 		return fmt.Errorf("failed to update check job: %w", err)
 	}
 
+	// A crawl run starts on a worker's claim: tell the workers its job may be
+	// due (spec 2026-12-19-01). A later due time only wakes the Watchers.
+	if (rerunNow || scheduleChanged) && check.Type == string(checkerdef.CheckTypeCrawl) {
+		s.signalCrawl(ctx, check.OrganizationUID, existing.Region, !rerunNow)
+	}
+
 	// A plan-weight drift alone changes nothing a run sees.
 	if !scheduleChanged && configEqual(existing.Config, check.Config) &&
 		optStrEqual(existing.ConfigPrivate, check.ConfigPrivate) &&
@@ -4265,6 +4271,18 @@ func (s *Service) reapCheckAttachments(ctx context.Context, orgUID, checkUID str
 	}
 }
 
+// signalCrawl raises the worker-task signal for a crawl job of org (region
+// nil: any region): workers claim tasks only when signaled, and a crawl run
+// is only materialized by a claim. later marks a job due at a future time.
+func (s *Service) signalCrawl(ctx context.Context, orgUID string, region *string, later bool) {
+	sig := workertasks.Signal{Org: orgUID, Kind: string(checkerdef.CheckTypeCrawl), Later: later}
+	if region != nil {
+		sig.Region = *region
+	}
+
+	workertasks.Notify(ctx, s.eventNotifier, sig)
+}
+
 // emitEvent creates an event for the check lifecycle.
 func (s *Service) emitEvent(
 	ctx context.Context,
@@ -4294,6 +4312,10 @@ func (s *Service) emitEvent(
 
 	if err := s.db.CreateEvent(ctx, event); err != nil {
 		return fmt.Errorf("failed to create event: %w", err)
+	}
+
+	if eventType == models.EventTypeCheckCreated && check.Type == string(checkerdef.CheckTypeCrawl) {
+		s.signalCrawl(ctx, orgUID, nil, false)
 	}
 
 	// Notify workers to pick up the new check immediately. The express
