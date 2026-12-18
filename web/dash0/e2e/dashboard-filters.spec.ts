@@ -147,7 +147,7 @@ test.describe("Dashboard filters", () => {
     await expect(page.getByTestId("group-filter")).toContainText("Staging");
   });
 
-  test("a search matching nothing shows the no-match state, never the onboarding", async ({ page }) => {
+  test("a search matching nothing keeps the widgets, shows the no-match state, never the onboarding", async ({ page }) => {
     const org = await seedFiltersOrg(page);
 
     // Positive control: the same org without the search shows its rows.
@@ -160,6 +160,12 @@ test.describe("Dashboard filters", () => {
     await expect(page.getByTestId("quick-start-input")).toHaveCount(0);
     await expect(page.getByTestId("glance-row")).toHaveCount(0);
     await expect(page.getByTestId("checks-search-input")).toHaveValue("no-such-check-anywhere");
+    // The widgets stay, with their zero state (fclairamb/solidping#1614).
+    await expect(page.getByTestId("kpi-tile-monitored")).toBeVisible();
+    await expect(page.getByTestId("kpi-tile-monitored")).toContainText("0");
+    await expect(page.getByTestId("kpi-tile-down")).toBeVisible();
+    await expect(page.getByTestId("kpi-tile-availability")).toBeVisible();
+    await expect(page.getByTestId("kpi-tile-incidents")).toBeVisible();
 
     await page.getByTestId("dashboard-no-match-reset").click();
     await expect(page.getByTestId("glance-row")).toHaveCount(ALL_CHECKS, { timeout: 15000 });

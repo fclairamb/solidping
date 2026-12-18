@@ -354,7 +354,11 @@ export function OrgDashboardPage({
   // page renders skeletons in the pending case, and a failed stats query is
   // better shown as zeros than as a wrong page-derived number.
   const orgStats: CheckStatsCounts = orgStatsQuery.data ?? EMPTY_CHECK_STATS;
-  const stats: CheckStatsCounts = statsQuery.data ?? EMPTY_CHECK_STATS;
+  // A group slug that names no group matches no check: every filtered query
+  // stays disabled, and the counters read zero.
+  const stats: CheckStatsCounts = filters.groupFilterUnknown
+    ? EMPTY_CHECK_STATS
+    : (statsQuery.data ?? EMPTY_CHECK_STATS);
 
   // The onboarding reads the unfiltered total: a filter that matches nothing
   // gets its own empty state, never the onboarding.
@@ -377,11 +381,12 @@ export function OrgDashboardPage({
   // Server-computed (specs 2026-08-26-09, 2026-11-09-02): one field per
   // window, all in the same availability response, so switching is instant.
   // Pending, it is not "no data": the tile and the banner show a skeleton.
-  const availabilityPending = availabilityQuery.isPending;
-  const availabilityPct = availabilityForWindow(
-    availabilityQuery.data,
-    availabilityWindow,
-  );
+  // An unknown group matches nothing: no availability, and no skeleton
+  // waiting on a query that never runs.
+  const availabilityPending = !filters.groupFilterUnknown && availabilityQuery.isPending;
+  const availabilityPct = filters.groupFilterUnknown
+    ? null
+    : availabilityForWindow(availabilityQuery.data, availabilityWindow);
   const availabilityTierValue = availabilityTier(availabilityPct);
 
   const uptimeByCheck = useMemo(
@@ -481,8 +486,6 @@ export function OrgDashboardPage({
         <DashboardSkeleton />
       ) : isEmptyOrg ? (
         <EmptyStateOnboarding org={org} />
-      ) : noMatch ? (
-        <DashboardNoMatch onReset={filters.resetFacets} onClearSearch={() => filters.setText("")} />
       ) : filteredLoading ? (
         <DashboardSkeleton />
       ) : (
@@ -660,7 +663,12 @@ export function OrgDashboardPage({
 
           <MyOnCallWidget org={org} />
 
-          {checksQuery.isPending ? (
+          {noMatch ? (
+            // A filter that matches nothing keeps every widget above with its
+            // zero state; only the checks list gives way to the reset
+            // (fclairamb/solidping#1614).
+            <DashboardNoMatch onReset={filters.resetFacets} onClearSearch={() => filters.setText("")} />
+          ) : checksQuery.isPending ? (
             <Skeleton
               data-testid="dashboard-glance-skeleton"
               className="h-96 rounded-xl"
@@ -703,8 +711,9 @@ function DashboardSkeleton() {
   );
 }
 
-// A filter that matches no check (spec 2026-12-18-12): says so and offers the
-// reset, never the empty-org onboarding.
+// A filter that matches no check (spec 2026-12-18-12): takes the place of the
+// checks list, says so and offers the reset, never the empty-org onboarding.
+// The widgets above it stay (fclairamb/solidping#1614).
 function DashboardNoMatch({ onReset, onClearSearch }: { onReset: () => void; onClearSearch: () => void }) {
   const { t } = useTranslation("dashboard");
   const { t: tChecks } = useTranslation("checks");
