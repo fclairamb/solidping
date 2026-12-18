@@ -277,3 +277,38 @@ func TestResolver_RefetchesWhenInvalidatedDuringFetch(t *testing.T) {
 	r.True(active)
 	r.Equal(2, lister.callCount())
 }
+
+// TestResolver_ReturnsUncachedWhenInvalidationKeepsRacing pins the bound: a
+// second invalidation during the retry is not chased forever — the caller gets
+// the last fetched rows and nothing is cached, so the next call refetches.
+func TestResolver_ReturnsUncachedWhenInvalidationKeepsRacing(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	ctx := t.Context()
+	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
+	clk := clock.NewFake(now)
+	in := now.Add(time.Minute)
+	window := &models.MaintenanceWindow{
+		UID: "w1", StartAt: now, EndAt: now.Add(time.Hour), Recurrence: models.RecurrenceNone,
+	}
+	lister := &sequenceLister{
+		windows: [][]*models.MaintenanceWindow{nil, nil, {window}},
+	}
+	resolver := NewResolver(lister, clk)
+	lister.onCall = func(call int) {
+		if call < 2 {
+			resolver.InvalidateAll()
+		}
+	}
+
+	active, err := resolver.IsActiveAt(ctx, "check-1", in)
+	r.NoError(err)
+	r.False(active, "the second racing fetch is returned as-is")
+	r.Equal(2, lister.callCount(), "at most two fetches per call")
+
+	active, err = resolver.IsActiveAt(ctx, "check-1", in)
+	r.NoError(err)
+	r.True(active, "nothing was cached, so the next call refetches the fresh rows")
+	r.Equal(3, lister.callCount())
+}
