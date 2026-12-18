@@ -31,6 +31,9 @@ const (
 	// ErrorCodeTemplateHasLinkedChecks refuses changing the type of a
 	// template that has linked checks (spec 2026-12-17-31).
 	ErrorCodeTemplateHasLinkedChecks ErrorCode = "TEMPLATE_HAS_LINKED_CHECKS"
+	// ErrorCodeTemplateSharingDisabled refuses sharing a check template on an
+	// instance whose operator turned sharing off (spec 2026-12-17-32).
+	ErrorCodeTemplateSharingDisabled ErrorCode = "TEMPLATE_SHARING_DISABLED"
 	ErrorCodeOrganizationNotFound    ErrorCode = "ORGANIZATION_NOT_FOUND"
 	ErrorCodeUserNotFound            ErrorCode = "USER_NOT_FOUND"
 	ErrorCodeCheckNotFound           ErrorCode = "CHECK_NOT_FOUND"

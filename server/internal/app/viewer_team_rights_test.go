@@ -30,10 +30,13 @@ var viewerTeamRightRoutes = map[string]bool{
 	"POST /api/v1/orgs/{org}/checks/{checkUid}/template":           true,
 	"POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate": true,
 	"DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link":    true,
-	"POST /api/v1/orgs/{org}/check-groups":                         true,
-	"POST /api/v1/orgs/{org}/check-groups/slug-suggestion":         true,
-	"PATCH /api/v1/orgs/{org}/check-groups/{uid}":                  true,
-	"DELETE /api/v1/orgs/{org}/check-groups/{uid}":                 true,
+	// Reads a template for review and creates nothing: the same role as
+	// creating a check from it (spec 2026-12-17-32).
+	"POST /api/v1/orgs/{org}/check-templates/resolve":      true,
+	"POST /api/v1/orgs/{org}/check-groups":                 true,
+	"POST /api/v1/orgs/{org}/check-groups/slug-suggestion": true,
+	"PATCH /api/v1/orgs/{org}/check-groups/{uid}":          true,
+	"DELETE /api/v1/orgs/{org}/check-groups/{uid}":         true,
 }
 
 // teamEnv is a viewerEnv where the viewer is in a team with the edit right on

@@ -123,7 +123,19 @@ const (
 	// TemplateVisibilityPrivate is the visibility of a template readable by
 	// the members of its organization only.
 	TemplateVisibilityPrivate = "private"
+	// TemplateVisibilityLink is the visibility of a template anyone with its
+	// address can read, without signing in (spec 2026-12-17-32).
+	TemplateVisibilityLink = "link"
+	// TemplateVisibilityListed is TemplateVisibilityLink, and returned by the
+	// public list of the instance.
+	TemplateVisibilityListed = "listed"
 )
+
+// IsSharedTemplateVisibility reports whether a template visibility makes it
+// readable outside its organization.
+func IsSharedTemplateVisibility(visibility string) bool {
+	return visibility == TemplateVisibilityLink || visibility == TemplateVisibilityListed
+}
 
 // ReservedTemplateLabelKeys lists the reserved template label keys.
 func ReservedTemplateLabelKeys() []string {

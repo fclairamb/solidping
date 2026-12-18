@@ -2041,7 +2041,8 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeCheckBaselineCaptured, models.EventTypeCheckSampleUnavailable,
 		// A history reset (issue #1211) is an admin action on the check's
 		// timeline and in the audit log, never paged.
-		models.EventTypeCheckHistoryReset,
+		// So is a template visibility change (spec 2026-12-17-32).
+		models.EventTypeCheckHistoryReset, models.EventTypeCheckTemplateVisibilityChanged,
 		// AI repair bookkeeping and token usage (spec 2026-10-03-07): on the
 		// check's timeline, never paged. An applied auto-repair notifies its
 		// owner by email from the repair itself.

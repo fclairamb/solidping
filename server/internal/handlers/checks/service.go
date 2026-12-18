@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/tls"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -32,6 +33,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sloghook"
+	"github.com/fclairamb/solidping/server/internal/egress"
 	entcore "github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -700,6 +702,14 @@ type Service struct {
 	// default list applies. See SetDockerSocketAllowlist.
 	dockerSocketAllowlist    []string
 	dockerSocketAllowlistSet bool
+	// templateSharingDisabled is checks.template_sharing turned off (spec
+	// 2026-12-17-32): no template can be shared, the public reads answer 404.
+	templateSharingDisabled bool
+	// egressGuard returns the policy a template URL is fetched under. nil =
+	// not wired: every destination is allowed. See SetEgressGuard.
+	egressGuard func() *egress.Guard
+	// templateFetchTLS is the TLS config of the template fetcher; tests only.
+	templateFetchTLS *tls.Config
 }
 
 // StatusPageReconciler re-materializes the org's selector-driven status page
@@ -3166,7 +3176,7 @@ func (s *Service) deleteCheckRow(ctx context.Context, org *models.Organization, 
 
 	// Emit check.deleted event (actor-attributed — see emitEvent).
 	event := audit.NewEvent(ctx, org.UID, models.EventTypeCheckDeleted,
-		audit.Target{Type: "check", UID: check.UID, Name: checkDisplayName(check)},
+		audit.Target{Type: KindCheck, UID: check.UID, Name: checkDisplayName(check)},
 		models.JSONMap{
 			eventPayloadCheckUIDKey:  check.UID,
 			eventPayloadCheckSlugKey: check.Slug,

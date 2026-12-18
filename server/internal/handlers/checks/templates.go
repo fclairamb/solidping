@@ -2,6 +2,7 @@ package checks
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -43,7 +44,10 @@ var (
 	ErrTemplateRefInvalid = errors.New("template must be <org>/<slug>")
 	// ErrTemplateLinkNotAllowed refuses `linked: true` for a template that is
 	// not on this instance.
-	ErrTemplateLinkNotAllowed = errors.New("linked is only accepted for a template of this instance")
+	ErrTemplateLinkNotAllowed = errors.New("linked is only accepted for a template of an organization you belong to")
+	// ErrTemplateDocumentRequired refuses a template URL without the
+	// document the caller reviewed.
+	ErrTemplateDocumentRequired = errors.New("a template URL needs the resolved document and its hash")
 )
 
 // Field names of the template errors.
@@ -478,6 +482,11 @@ type CreateFromTemplateRequest struct {
 
 	Template string `json:"template"`
 	Linked   *bool  `json:"linked,omitempty"`
+	// Document and Hash carry a template from another instance, a URL or a
+	// pasted document (spec 2026-12-17-32): the document the caller
+	// reviewed, and its TemplateHash, recomputed and compared here.
+	Document json.RawMessage `json:"document,omitempty"`
+	Hash     string          `json:"hash,omitempty"`
 }
 
 // parseTemplateRef splits `<org>/<slug>`.
@@ -496,35 +505,35 @@ func parseTemplateRef(ref string) (string, string, error) {
 }
 
 // readableTemplate resolves a template reference the caller may read: a
-// template of an organization the caller is a member of. Anything else is the
-// same ErrTemplateNotFound.
+// template of an organization the caller is a member of, or a template of
+// this instance shared by link (spec 2026-12-17-32). Anything else is the
+// same ErrTemplateNotFound. member reports the first case: a template of an
+// organization the caller does not belong to is copied, never followed.
 func (s *Service) readableTemplate(
 	ctx context.Context, orgSlug, slug string,
-) (*models.Organization, *models.Check, error) {
+) (*models.Organization, *models.Check, bool, error) {
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil || org == nil {
-		return nil, nil, ErrTemplateNotFound
+		return nil, nil, false, ErrTemplateNotFound
 	}
 
-	userUID, _ := callerChangeIdentity(ctx)
-	if userUID == "" {
-		return nil, nil, ErrTemplateNotFound
+	if userUID, _ := callerChangeIdentity(ctx); userUID != "" {
+		if member, memberErr := s.db.GetMemberByUserAndOrg(ctx, userUID, org.UID); memberErr == nil && member != nil {
+			template, getErr := s.db.GetCheckByUidOrSlug(ctx, org.UID, slug)
+			if getErr != nil || template == nil || !isTemplateLabelsOf(ctx, s, template.UID) {
+				return nil, nil, false, ErrTemplateNotFound
+			}
+
+			return org, template, true, nil
+		}
 	}
 
-	if member, memberErr := s.db.GetMemberByUserAndOrg(ctx, userUID, org.UID); memberErr != nil || member == nil {
-		return nil, nil, ErrTemplateNotFound
+	sharedOrg, template, err := s.sharedTemplate(ctx, orgSlug, slug)
+	if err != nil {
+		return nil, nil, false, err
 	}
 
-	template, err := s.db.GetCheckByUidOrSlug(ctx, org.UID, slug)
-	if err != nil || template == nil {
-		return nil, nil, ErrTemplateNotFound
-	}
-
-	if !isTemplateLabelsOf(ctx, s, template.UID) {
-		return nil, nil, ErrTemplateNotFound
-	}
-
-	return org, template, nil
+	return sharedOrg, template, false, nil
 }
 
 func isTemplateLabelsOf(ctx context.Context, s *Service, checkUID string) bool {
@@ -541,8 +550,10 @@ func (s *Service) CreateCheckFromTemplate(
 ) (CheckResponse, error) {
 	ctx = withCallerChangeSource(ctx)
 
-	if req.Linked != nil && *req.Linked && strings.Contains(req.Template, "://") {
-		return CheckResponse{}, ErrTemplateLinkNotAllowed
+	// A template from another instance, or a pasted one, travels as the
+	// document the caller reviewed (spec 2026-12-17-32).
+	if isDocumentTemplateRequest(req) {
+		return s.createCheckFromDocument(ctx, orgSlug, req)
 	}
 
 	templateOrgSlug, templateSlug, err := parseTemplateRef(req.Template)
@@ -560,9 +571,13 @@ func (s *Service) CreateCheckFromTemplate(
 		return CheckResponse{}, guardErr
 	}
 
-	templateOrg, template, err := s.readableTemplate(ctx, templateOrgSlug, templateSlug)
+	templateOrg, template, member, err := s.readableTemplate(ctx, templateOrgSlug, templateSlug)
 	if err != nil {
 		return CheckResponse{}, err
+	}
+
+	if !member && isTrue(req.Linked) {
+		return CheckResponse{}, ErrTemplateLinkNotAllowed
 	}
 
 	if req.Type != "" && req.Type != template.Type {
@@ -585,7 +600,7 @@ func (s *Service) CreateCheckFromTemplate(
 	create.Type = template.Type
 	period := checkversion.FormatPeriod(template.Period)
 	create.Period = &period
-	create.Config = deepMergeConfig(baseConfigFromTemplate(template), req.Config)
+	create.Config = deepMergeConfig(baseConfigWithoutEmptySecrets(template.Type, template.Config), req.Config)
 
 	create.Labels = templateRefLabels(req.Labels, linked, ref, hash)
 
@@ -666,16 +681,16 @@ func (s *Service) cloneTemplateRule(ctx context.Context, source, clone *models.C
 	return nil
 }
 
-// baseConfigFromTemplate is the template's config without its empty scalar
-// secrets, so a check that does not provide one fails the type's own
+// baseConfigWithoutEmptySecrets is a template's config without its empty
+// scalar secrets, so a check that does not provide one fails the type's own
 // validation naming the field.
-func baseConfigFromTemplate(template *models.Check) map[string]any {
-	config := maps.Clone(map[string]any(template.Config))
+func baseConfigWithoutEmptySecrets(checkType string, templateConfig map[string]any) map[string]any {
+	config := maps.Clone(templateConfig)
 	if config == nil {
 		config = map[string]any{}
 	}
 
-	for _, key := range secretFieldsOf(template.Type) {
+	for _, key := range secretFieldsOf(checkType) {
 		if value, present := config[key]; present {
 			if _, isMap := value.(map[string]any); !isMap && !hasSecretValue(value) {
 				delete(config, key)
