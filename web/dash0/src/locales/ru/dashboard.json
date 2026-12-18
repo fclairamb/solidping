@@ -165,15 +165,15 @@
     "badgeNeedsAction": "Требуется действие"
   },
   "glance": {
-    "title": "Проверки в общем виде",
-    "footer_one": "Открыть {{count}} проверку →",
-    "footer_few": "Открыть все {{count}} проверки →",
-    "footer_many": "Открыть все {{count}} проверок →",
-    "footer_other": "Открыть все {{count}} проверки →",
+    "title": "Проверки",
     "since": "с {{time}}",
-    "description": "Обзор состояния и живая телеметрия отклика",
-    "viewAll": "Открыть все ({{count}})",
-    "rows": "Показано строк"
+    "description": "Сначала проверки с ошибками, затем остальные по имени",
+    "manage": "Управлять проверками",
+    "loadingMore": "Загрузка проверок…",
+    "allShown_one": "Показана {{count}} проверка",
+    "allShown_few": "Показаны все {{count}} проверки",
+    "allShown_many": "Показаны все {{count}} проверок",
+    "allShown_other": "Показаны все {{count}} проверки"
   },
   "activeIncidents": {
     "title": "Активные инциденты",

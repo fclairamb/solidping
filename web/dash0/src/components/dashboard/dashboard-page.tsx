@@ -2,12 +2,12 @@
 // never from the checks list: the list endpoint clamps a page to 100 rows, so
 // counting `checksQuery.data` was silently wrong for every org with more checks
 // than that (GitHub issue #172). The checks query below is still issued, but
-// only to render the "Checks at a glance" ROWS — never to derive a number.
+// only to render the rows of the "Checks" card — never to derive a number.
 // The availability percentages ride their own `?with=availability` request
 // (useCheckStatsAvailability): they fold 30 days of results and take seconds on
 // a cold server cache, so the counters render first and the availability tile
 // fills in when it lands (fclairamb/solidping-business#140).
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -19,6 +19,7 @@ import {
   Layers,
   LayoutDashboard,
   ListChecks,
+  Loader2,
   RefreshCw,
   TrendingUp,
 } from "lucide-react";
@@ -26,10 +27,10 @@ import {
   useCheckGroups,
   useCheckStatsAvailability,
   useCheckStatsCounts,
-  useChecks,
   useEvents,
   useIncidents,
-  useOrgAvailabilityBuckets,
+  useInfiniteChecks,
+  useOrgAvailabilityBucketsPages,
   type Check,
   type CheckStatsAvailability,
   type CheckStatsCounts,
@@ -39,11 +40,9 @@ import {
 } from "@/api/hooks";
 import {
   effectiveStatus,
+  flattenCheckPages,
+  GLANCE_PAGE_SIZE,
   isAttentionStatus,
-  GLANCE_ROW_OPTIONS,
-  glanceRowsOrDefault,
-  orderChecksForGlance,
-  type GlanceRows,
 } from "@/components/dashboard/glance-order";
 import { glanceCellZoom, glanceStripWindow } from "@/components/dashboard/glance-strip-window";
 import {
@@ -99,11 +98,6 @@ const CHECK_POLL_MS = 30_000;
 const INCIDENT_POLL_MS = 30_000;
 const RESULT_POLL_MS = 60_000;
 const EVENT_POLL_MS = 60_000;
-
-// Page size requested for the glance card's source list. The checks endpoint
-// clamps `limit` to 100 server-side, so asking for more is a lie; the card is
-// explicitly a sample and the counters come from the stats endpoint.
-const GLANCE_PAGE_LIMIT = 100;
 
 // Neutral snapshot used while the stats query is pending or has failed. Never
 // a source of truth — just keeps the tiles from rendering `undefined`.
@@ -202,13 +196,6 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     // next page load starts from the previous one.
     updatePreferences({ dashboardWindow: next }).catch(() => {});
   };
-  // Rows of the glance card: the user's saved choice, 10 by default. A session
-  // that may not write preferences keeps the choice in memory (AuthContext
-  // updates the local user either way).
-  const glanceRows = glanceRowsOrDefault(user?.preferences?.glanceRows);
-  const changeGlanceRows = (next: GlanceRows) => {
-    updatePreferences({ glanceRows: next }).catch(() => {});
-  };
   // Assume the checklist is up until it says otherwise, so the star prompt
   // never flashes in before the checklist has decided.
   const [onboardingVisible, setOnboardingVisible] = useState(true);
@@ -226,13 +213,14 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   const incidentsLive = useScopeLive({ entity: "incidents" });
   const eventsLive = useScopeLive({ entity: "events" });
 
-  // Rows for the glance card only. `limit` matches the backend's hard clamp
-  // rather than pretending to ask for more: past that the card is a sample of
-  // the fleet, and its footer links to the full list. No counter is derived
-  // from this query — see statsQuery below.
-  const checksQuery = useChecks(org, {
+  // Rows of the checks card: every check of the org, in the server's
+  // sort=attention order (failing checks first, over the whole org: spec
+  // 2026-12-18-10), loaded a page at a time as the user scrolls. No counter is
+  // derived from this query — see statsQuery below.
+  const checksQuery = useInfiniteChecks(org, {
     with: "last_result,last_status_change",
-    limit: GLANCE_PAGE_LIMIT,
+    sort: "attention",
+    limit: GLANCE_PAGE_SIZE,
   });
   // Every KPI counter on this page. Server-side aggregate, so it is correct
   // regardless of how many checks the org has.
@@ -256,8 +244,8 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     refetchInterval: stretchWhileLive(EVENT_POLL_MS, eventsLive),
   });
 
-  // Manual polling for checks: useChecks doesn't expose refetchInterval. Use
-  // a tick + refetch(). Deliberately NOT stretched while live: a `results`
+  // Manual polling for checks: a tick + refetch(), which reloads the loaded
+  // pages in order. Deliberately NOT stretched while live: a `results`
   // hint no longer invalidates the checks-list roots (spec 2026-08-09-07), so
   // this tick is what keeps the glance card's per-run cells fresh between
   // status transitions — see CHECKS_LIST_POLL_MS.
@@ -267,26 +255,23 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkTick]);
 
-  const checks = useMemo(() => checksQuery.data ?? [], [checksQuery.data]);
+  const { checks, uidPages } = useMemo(
+    () => flattenCheckPages(checksQuery.data?.pages),
+    [checksQuery.data],
+  );
   const incidents = incidentsQuery.data?.data || [];
   const events = eventsQuery.data?.data || [];
 
-  // The glance strips ride their OWN request, enabled once the checks list has
-  // landed, so they never sit on the page's critical path. Server-side bucketed
+  // The glance strips ride their OWN requests, one per page of checks (the
+  // endpoint takes at most 100 UIDs, and a new page must not refetch the
+  // strips of the previous ones), enabled once the checks list has landed, so
+  // they never sit on the page's critical path. Server-side bucketed
   // availability: hour rows only exist once raw rows age past retention_raw, so
   // the trailing day lives in raw rows the browser must never pull fleet-wide.
   // The strips follow the dashboard window (24h: hourly cells, 7d: 6-hour
   // cells, 30d: daily cells), ending with the current cell, so the server
   // returns exactly that many aligned cells.
   const tickNow = useTick(1000);
-  const glanceChecks = useMemo(
-    () => orderChecksForGlance(checks, glanceRows),
-    [checks, glanceRows],
-  );
-  const glanceUids = useMemo(
-    () => glanceChecks.map((c) => c.uid),
-    [glanceChecks],
-  );
   // Recomputed once per hour (every width is a whole number of hours), not on
   // each 1s tick, so the query key stays stable within a cell.
   const hourStart = Math.floor(tickNow / 3_600_000) * 3_600_000;
@@ -294,9 +279,9 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     () => glanceStripWindow(availabilityWindow, hourStart),
     [availabilityWindow, hourStart],
   );
-  const hourlyResultsQuery = useOrgAvailabilityBuckets(
+  const hourlyResultsQuery = useOrgAvailabilityBucketsPages(
     org,
-    glanceUids,
+    uidPages,
     stripWindow,
     {
       enabled: checksQuery.isSuccess,
@@ -340,7 +325,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   const availabilityTierValue = availabilityTier(availabilityPct);
 
   const uptimeByCheck = useMemo(
-    () => bucketsToUptime(hourlyResultsQuery.data?.data),
+    () => bucketsToUptime(hourlyResultsQuery.data),
     [hourlyResultsQuery.data],
   );
 
@@ -598,15 +583,17 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
           ) : (
             <ChecksGlanceList
               org={org}
-              checks={glanceChecks}
-              glanceRows={glanceRows}
-              onGlanceRowsChange={changeGlanceRows}
+              checks={checks}
               totalCount={totalChecksCount}
               uptimeByCheck={uptimeByCheck}
               bucketSeconds={stripWindow.bucketSeconds}
               stripPeriod={availabilityWindow}
-              isError={!!checksQuery.error}
+              isError={checksQuery.isError && !checksQuery.isFetchNextPageError}
               onRetry={() => checksQuery.refetch()}
+              hasNextPage={checksQuery.hasNextPage}
+              isFetchingNextPage={checksQuery.isFetchingNextPage}
+              isNextPageError={checksQuery.isFetchNextPageError}
+              fetchNextPage={() => checksQuery.fetchNextPage()}
               tickNow={tickNow}
             />
           )}
@@ -849,75 +836,104 @@ function SectionError({ onRetry }: SectionErrorProps) {
   );
 }
 
+// Height of one row of the checks card (py-2.5 around a 20px line, plus the
+// 1px divider). The rows are laid out with `content-visibility: auto`, so the
+// browser skips the layout and paint of the rows outside the viewport and
+// reserves this height for them meanwhile: a list of every check of a large
+// org stays cheap without windowing the DOM (spec 2026-12-18-10).
+const GLANCE_ROW_HEIGHT_PX = 41;
+
 interface ChecksGlanceListProps {
   org: string;
   checks: Check[];
-  glanceRows: GlanceRows;
-  onGlanceRowsChange: (rows: GlanceRows) => void;
   totalCount: number;
   uptimeByCheck: Record<string, CheckUptime>;
   /** Width of one strip cell, for the cells' tooltip labels. */
   bucketSeconds: number;
   /** Dashboard window the strips follow: a clicked cell opens its chart. */
   stripPeriod: DashboardWindow;
+  /** The first page failed: the list shows the section error instead. */
   isError: boolean;
   onRetry: () => void;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  /** The last next-page request failed: retry it from the end of the list. */
+  isNextPageError: boolean;
+  fetchNextPage: () => void;
   tickNow: number;
 }
 
 function ChecksGlanceList({
   org,
   checks,
-  glanceRows,
-  onGlanceRowsChange,
   totalCount,
   uptimeByCheck,
   bucketSeconds,
   stripPeriod,
   isError,
   onRetry,
+  hasNextPage,
+  isFetchingNextPage,
+  isNextPageError,
+  fetchNextPage,
   tickNow,
 }: ChecksGlanceListProps) {
   const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
 
+  // One sentinel under the last row loads the next page, as on the checks
+  // page. The ~two viewports of rootMargin start the request well before the
+  // user reaches the end. A failed page is not retried on its own: the user
+  // retries it from the error row.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const handleObserver = useCallback(
+    (entries: IntersectionObserverEntry[]) => {
+      const [entry] = entries;
+      if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage && !isNextPageError) {
+        fetchNextPage();
+      }
+    },
+    [fetchNextPage, hasNextPage, isFetchingNextPage, isNextPageError],
+  );
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(handleObserver, {
+      rootMargin: "1200px 0px",
+      threshold: 0,
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [handleObserver]);
+
   return (
     <Card data-testid="checks-glance">
-      {/* On a phone the title and the controls stack: side by side, the row
-          picker was squeezed until its four values wrapped onto two lines. */}
+      {/* On a phone the title and the link stack. */}
       <CardHeader className="flex flex-col gap-3 space-y-0 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-base font-semibold" data-testid="checks-glance-title">
+          <CardTitle
+            className="flex items-center gap-2 text-base font-semibold"
+            data-testid="checks-glance-title"
+          >
             {t("glance.title")}
+            <Badge variant="secondary" className="font-mono tabular-nums" data-testid="checks-glance-count">
+              {totalCount}
+            </Badge>
           </CardTitle>
           <CardDescription className="text-xs text-muted-foreground mt-0.5">
             {t("glance.description")}
           </CardDescription>
         </div>
-        <div className="flex items-center justify-between gap-2 sm:justify-end">
-          <SegmentedControl<`${GlanceRows}`>
-            className="flex-nowrap"
-            value={`${glanceRows}`}
-            onValueChange={(value) => onGlanceRowsChange(Number(value) as GlanceRows)}
-            aria-label={t("glance.rows")}
-            data-testid="glance-rows-select"
-            options={GLANCE_ROW_OPTIONS.map((value) => ({
-              value: `${value}` as `${GlanceRows}`,
-              label: `${value}`,
-              testId: `glance-rows-${value}`,
-            }))}
-          />
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="shrink-0 whitespace-nowrap text-xs font-medium gap-1 text-primary"
-          >
-            <Link to="/orgs/$org/checks" params={{ org }} data-testid="checks-glance-view-all">
-              {t("glance.viewAll", { count: totalCount })} <ArrowRight className="h-3 w-3" />
-            </Link>
-          </Button>
-        </div>
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="shrink-0 self-start whitespace-nowrap text-xs font-medium gap-1 text-primary sm:self-auto"
+        >
+          <Link to="/orgs/$org/checks" params={{ org }} data-testid="checks-glance-manage">
+            {t("glance.manage")} <ArrowRight className="h-3 w-3" />
+          </Link>
+        </Button>
       </CardHeader>
       <CardContent className="p-0">
         {isError ? (
@@ -941,6 +957,10 @@ function ChecksGlanceList({
                   data-testid="glance-row"
                   data-check-name={check.name || check.slug || check.uid}
                   className="group"
+                  style={{
+                    contentVisibility: "auto",
+                    containIntrinsicSize: `auto ${GLANCE_ROW_HEIGHT_PX}px`,
+                  }}
                 >
                   <Link
                     to="/orgs/$org/checks/$checkUid"
@@ -1024,18 +1044,28 @@ function ChecksGlanceList({
             })}
           </div>
         )}
+        {!isError ? <div ref={sentinelRef} aria-hidden className="h-px" /> : null}
       </CardContent>
-      <CardFooter className="py-2.5 px-6 border-t bg-muted/20">
-        <Link
-          to="/orgs/$org/checks"
-          params={{ org }}
-          className="text-xs font-medium text-muted-foreground hover:text-foreground ml-auto inline-flex items-center gap-1 transition-colors"
-          data-testid="checks-glance-footer"
+      {isError ? null : isNextPageError ? (
+        <CardFooter className="block border-t p-4" data-testid="checks-glance-next-error">
+          <SectionError onRetry={fetchNextPage} />
+        </CardFooter>
+      ) : hasNextPage || isFetchingNextPage ? (
+        <CardFooter
+          className="justify-center gap-2 border-t py-2.5 text-xs text-muted-foreground"
+          data-testid="checks-glance-loading-more"
         >
-          {t("glance.footer", { count: totalCount })}{" "}
-          <ArrowRight className="h-3 w-3 ml-0.5" />
-        </Link>
-      </CardFooter>
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          {t("glance.loadingMore")}
+        </CardFooter>
+      ) : (
+        <CardFooter
+          className="justify-center border-t bg-muted/20 py-2.5 text-xs text-muted-foreground"
+          data-testid="checks-glance-end"
+        >
+          {t("glance.allShown", { count: checks.length })}
+        </CardFooter>
+      )}
     </Card>
   );
 }

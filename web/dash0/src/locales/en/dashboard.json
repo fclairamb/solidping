@@ -151,13 +151,13 @@
     "badgeNeedsAction": "Needs action"
   },
   "glance": {
-    "title": "Checks at a glance",
-    "footer_one": "View {{count}} check →",
-    "footer_other": "View all {{count}} checks →",
+    "title": "Checks",
     "since": "since {{time}}",
-    "description": "Fleet health preview and live response telemetry",
-    "viewAll": "View all ({{count}})",
-    "rows": "Rows shown"
+    "description": "Failing checks first, then the others by name",
+    "manage": "Manage checks",
+    "loadingMore": "Loading more checks…",
+    "allShown_one": "{{count}} check shown",
+    "allShown_other": "All {{count}} checks shown"
   },
   "activeIncidents": {
     "title": "Active incidents",

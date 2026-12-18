@@ -76,7 +76,7 @@
   },
   "src/components/dashboard/dashboard-page.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 8
+      "count": 7
     }
   },
   "src/components/dashboard/empty-state-onboarding.tsx": {

@@ -151,13 +151,13 @@
     "badgeNeedsAction": "Precisa de ação"
   },
   "glance": {
-    "title": "Monitores em resumo",
-    "footer_one": "Ver {{count}} monitor →",
-    "footer_other": "Ver todos os {{count}} monitores →",
+    "title": "Monitores",
     "since": "desde {{time}}",
-    "description": "Prévia da saúde da frota e telemetria de resposta ao vivo",
-    "viewAll": "Ver todos ({{count}})",
-    "rows": "Linhas exibidas"
+    "description": "Monitores com falha primeiro, depois os demais por nome",
+    "manage": "Gerenciar monitores",
+    "loadingMore": "Carregando mais monitores…",
+    "allShown_one": "{{count}} monitor exibido",
+    "allShown_other": "Todos os {{count}} monitores exibidos"
   },
   "activeIncidents": {
     "title": "Incidentes ativos",

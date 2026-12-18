@@ -27,11 +27,11 @@ type AttentionSortExprs struct {
 func ApplyAttentionOrdering(query *bun.SelectQuery, exprs AttentionSortExprs) *bun.SelectQuery {
 	return query.
 		ColumnExpr("*").
-		ColumnExpr(exprs.Bucket+" AS attention_bucket").
-		ColumnExpr(exprs.NameKey+" AS attention_name_key").
-		OrderExpr(exprs.Bucket+" ASC").
-		OrderExpr("CASE WHEN "+exprs.Bucket+" = 0 THEN status_changed_at END DESC NULLS LAST").
-		OrderExpr("CASE WHEN "+exprs.Bucket+" = 0 THEN '' ELSE "+exprs.NameKey+" END ASC").
+		ColumnExpr(exprs.Bucket + " AS attention_bucket").
+		ColumnExpr(exprs.NameKey + " AS attention_name_key").
+		OrderExpr(exprs.Bucket + " ASC").
+		OrderExpr("CASE WHEN " + exprs.Bucket + " = 0 THEN status_changed_at END DESC NULLS LAST").
+		OrderExpr("CASE WHEN " + exprs.Bucket + " = 0 THEN '' ELSE " + exprs.NameKey + " END ASC").
 		Order("uid ASC")
 }
 

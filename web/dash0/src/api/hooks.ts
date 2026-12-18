@@ -7,6 +7,7 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
+  type UseQueryResult,
 } from "@tanstack/react-query";
 import {
   AIGenerationFailedError,
@@ -1067,7 +1068,8 @@ export function useInfiniteChecks(
     sample?: string;
     status?: string;
     limit?: number;
-    /** Opt-in ordering; "group" loads in the page's display order. */
+    /** Opt-in ordering: "group" loads in the page's display order,
+     * "attention" in the dashboard's (failing checks first). */
     sort?: string;
   },
   /**
@@ -2688,41 +2690,85 @@ export interface OrgAvailabilityBucketsResponse {
   windowEnd: string;
 }
 
+/** The window of the dashboard strips: what every per-page request shares. */
+export interface OrgAvailabilityBucketsWindow {
+  from: string;
+  to: string;
+  bucketSeconds: number;
+}
+
 /**
- * Bucketed availability for several checks at once (the dashboard glance
- * strips). Server-side because the trailing day lives in raw rows that the
- * hour-tier results query never returns.
+ * Query key of one strips request: the org, the window, and the UIDs of one
+ * page of checks. Keyed per page so loading page 3 leaves the cache entries
+ * (and the polling) of pages 1 and 2 untouched.
  */
-export function useOrgAvailabilityBuckets(
+export function orgAvailabilityBucketsKey(
   org: string,
   checkUids: string[],
-  query: { from: string; to: string; bucketSeconds: number },
+  query: OrgAvailabilityBucketsWindow,
+) {
+  return [
+    "orgAvailabilityBuckets",
+    org,
+    checkUids.join(","),
+    query.from,
+    query.to,
+    query.bucketSeconds,
+  ] as const;
+}
+
+/**
+ * Merges the per-page strips requests into one view. Module-level, so its
+ * identity is stable and react-query only recomputes it when a page changes.
+ */
+function combineOrgAvailabilityBuckets(
+  results: Array<UseQueryResult<OrgAvailabilityBucketsResponse>>,
+) {
+  return {
+    data: Object.assign(
+      {},
+      ...results.map((r) => r.data?.data ?? {}),
+    ) as OrgAvailabilityBucketsResponse["data"],
+    isRefetching: results.some((r) => r.isRefetching),
+    dataUpdatedAt: Math.max(0, ...results.map((r) => r.dataUpdatedAt || 0)),
+    refetch: () => {
+      for (const r of results) void r.refetch();
+    },
+  };
+}
+
+/**
+ * Bucketed availability of the dashboard strips, one request per page of
+ * checks (spec 2026-12-18-10): GET /availability/buckets takes at most 100
+ * check UIDs, and the dashboard list loads 50 checks a page. Server-side
+ * because the trailing day lives in raw rows that the hour-tier results query
+ * never returns. The returned `data` merges every page.
+ */
+export function useOrgAvailabilityBucketsPages(
+  org: string,
+  uidPages: string[][],
+  query: OrgAvailabilityBucketsWindow,
   options?: { refetchInterval?: number; enabled?: boolean },
 ) {
-  const uidKey = checkUids.join(",");
-  return useQuery<OrgAvailabilityBucketsResponse>({
-    queryKey: [
-      "orgAvailabilityBuckets",
-      org,
-      uidKey,
-      query.from,
-      query.to,
-      query.bucketSeconds,
-    ],
-    queryFn: () => {
-      const params = new URLSearchParams({
-        from: query.from,
-        to: query.to,
-        bucket: String(query.bucketSeconds),
-        checks: uidKey,
-      });
-      return apiFetch<OrgAvailabilityBucketsResponse>(
-        `/api/v1/orgs/${org}/availability/buckets?${params.toString()}`,
-      );
-    },
-    enabled:
-      (options?.enabled ?? true) && !!org && checkUids.length > 0 && !!query.from,
-    refetchInterval: options?.refetchInterval,
+  return useQueries({
+    queries: uidPages.map((checkUids) => ({
+      queryKey: orgAvailabilityBucketsKey(org, checkUids, query),
+      queryFn: () => {
+        const params = new URLSearchParams({
+          from: query.from,
+          to: query.to,
+          bucket: String(query.bucketSeconds),
+          checks: checkUids.join(","),
+        });
+        return apiFetch<OrgAvailabilityBucketsResponse>(
+          `/api/v1/orgs/${org}/availability/buckets?${params.toString()}`,
+        );
+      },
+      enabled:
+        (options?.enabled ?? true) && !!org && checkUids.length > 0 && !!query.from,
+      refetchInterval: options?.refetchInterval,
+    })),
+    combine: combineOrgAvailabilityBuckets,
   });
 }
 

@@ -151,13 +151,13 @@
     "badgeNeedsAction": "Handlungsbedarf"
   },
   "glance": {
-    "title": "Checks auf einen Blick",
-    "footer_one": "{{count}} Check anzeigen →",
-    "footer_other": "Alle {{count}} Checks anzeigen →",
+    "title": "Checks",
     "since": "seit {{time}}",
-    "description": "Zustand der Flotte auf einen Blick und Live-Antwortzeiten",
-    "viewAll": "Alle anzeigen ({{count}})",
-    "rows": "Angezeigte Zeilen"
+    "description": "Fehlerhafte Checks zuerst, danach die übrigen nach Name",
+    "manage": "Checks verwalten",
+    "loadingMore": "Weitere Checks werden geladen…",
+    "allShown_one": "{{count}} Check angezeigt",
+    "allShown_other": "Alle {{count}} Checks angezeigt"
   },
   "activeIncidents": {
     "title": "Aktive Vorfälle",

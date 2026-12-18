@@ -151,13 +151,13 @@
     "badgeNeedsAction": "Requiere acción"
   },
   "glance": {
-    "title": "Comprobaciones de un vistazo",
-    "footer_one": "Ver {{count}} comprobación →",
-    "footer_other": "Ver las {{count}} comprobaciones →",
+    "title": "Comprobaciones",
     "since": "desde hace {{time}}",
-    "description": "Vista previa del estado de la flota y telemetría de respuesta en directo",
-    "viewAll": "Ver todo ({{count}})",
-    "rows": "Filas mostradas"
+    "description": "Primero las comprobaciones con fallos, luego las demás por nombre",
+    "manage": "Gestionar comprobaciones",
+    "loadingMore": "Cargando más comprobaciones…",
+    "allShown_one": "{{count}} comprobación mostrada",
+    "allShown_other": "Las {{count}} comprobaciones mostradas"
   },
   "activeIncidents": {
     "title": "Incidentes activos",
