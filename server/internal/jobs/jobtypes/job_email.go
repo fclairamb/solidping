@@ -260,15 +260,9 @@ func (r *EmailJobRun) buildMessage(ctx context.Context, jctx *jobdef.JobContext)
 			return nil, ErrEmailFormatterMissing
 		}
 
-		data, err := r.templateData(ctx, jctx)
+		subject, html, text, err := r.formatTemplate(ctx, jctx)
 		if err != nil {
 			return nil, err
-		}
-
-		subject, html, text, err := jctx.Services.EmailFormatter.Format(
-			r.config.Template, i18n.New(r.config.Locale, r.config.Timezone), data)
-		if err != nil {
-			return nil, fmt.Errorf("formatting template %s: %w", r.config.Template, err)
 		}
 
 		msg.HTML = html
@@ -353,6 +347,23 @@ func errorAs(err error, target any) bool {
 	}
 
 	return false
+}
+
+// formatTemplate renders the job's template with its data, sealed values
+// included.
+func (r *EmailJobRun) formatTemplate(ctx context.Context, jctx *jobdef.JobContext) (string, string, string, error) {
+	data, err := r.templateData(ctx, jctx)
+	if err != nil {
+		return "", "", "", err
+	}
+
+	subject, html, text, err := jctx.Services.EmailFormatter.Format(
+		r.config.Template, i18n.New(r.config.Locale, r.config.Timezone), data)
+	if err != nil {
+		return "", "", "", fmt.Errorf("formatting template %s: %w", r.config.Template, err)
+	}
+
+	return subject, html, text, nil
 }
 
 // templateData returns the template data with the sealed values merged in.

@@ -74,12 +74,13 @@ func (s *Service) SendContactVerificationCode(
 
 	orgName, _ := s.orgNameAndNotificationsURL(ctx, orgUID)
 
-	if !s.enqueueEmail(ctx, "", address, email.TemplateContactVerifyCode, recipient.ForUser(user),
+	// The code is stored hashed on the contact: it is sealed here too.
+	if !s.enqueueSecretEmail(ctx, "", address, email.TemplateContactVerifyCode, recipient.ForUser(user),
 		map[string]any{
-			"Code":            code,
 			"AccountEmail":    user.Email,
 			keyContactOrgName: orgName,
 		},
+		map[string]any{"Code": code},
 	) {
 		return ErrContactCodeNotSent
 	}

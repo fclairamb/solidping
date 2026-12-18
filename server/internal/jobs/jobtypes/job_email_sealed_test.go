@@ -120,7 +120,9 @@ func sealedEmailRun(
 	return run
 }
 
-func sealedJobContext(t *testing.T, secrets *credentials.JobSecrets, orgUID string, sender email.Sender) *jobdef.JobContext {
+func sealedJobContext(
+	t *testing.T, secrets *credentials.JobSecrets, orgUID string, sender email.Sender,
+) *jobdef.JobContext {
 	t.Helper()
 
 	formatter, err := email.NewFormatter()
@@ -142,7 +144,7 @@ func sealedJobContext(t *testing.T, secrets *credentials.JobSecrets, orgUID stri
 }
 
 // TestEmailJobOpensSealedLinks: the job renders the full link that only
-// travelled sealed, for a system job (system DEK) and an org job (org DEK).
+// was only stored sealed, for a system job (system DEK) and an org job (org DEK).
 func TestEmailJobOpensSealedLinks(t *testing.T) {
 	t.Parallel()
 
