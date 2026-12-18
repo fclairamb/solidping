@@ -93,11 +93,6 @@ func (n *PgEventNotifier) channelName(eventType string) string {
 	return strings.ReplaceAll(eventType, ".", "_")
 }
 
-// eventTypeFromChannel converts a PostgreSQL channel name back to an event type.
-func (n *PgEventNotifier) eventTypeFromChannel(channelName string) string {
-	return strings.ReplaceAll(channelName, "_", ".")
-}
-
 // listenLoop forwards notifications from PostgreSQL to the internal channels.
 func (n *PgEventNotifier) listenLoop() {
 	defer n.wg.Done()
@@ -121,11 +116,8 @@ func (n *PgEventNotifier) listenLoop() {
 
 				// Forward to our notification channels (non-blocking)
 				n.mu.RLock()
-				eventType, known := n.channelEvents[notification.Channel]
-				if !known {
-					eventType = n.eventTypeFromChannel(notification.Channel)
-				}
-				listeners, ok := n.listeners[eventType]
+				// Only LISTENed channels notify: their event type is known.
+				listeners, ok := n.listeners[n.channelEvents[notification.Channel]]
 				n.mu.RUnlock()
 
 				if ok {

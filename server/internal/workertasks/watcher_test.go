@@ -2,6 +2,7 @@ package workertasks_test
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -116,7 +117,6 @@ func runWatcherSuite(t *testing.T, dbSvc db.Service, events notifier.EventNotifi
 		"FailedSliceRetry":   testWatcherFailedSlice,
 		"LeaseExpired":       testWatcherLeaseExpired,
 		"DueWork":            testWatcherDueWork,
-		"WakesOnEvent":       testWatcherWakesOnEvent,
 		"ForwardsEvents":     testWatcherForwardsEvents,
 		"ResignalsUnclaimed": testWatcherResignals,
 	} {
@@ -282,8 +282,18 @@ func testWatcherDueWork(t *testing.T, dbSvc db.Service, events notifier.EventNot
 	r.False(time.Now().Before(dueAt))
 }
 
+func TestWatcherWakesOnEvent_SQLite(t *testing.T) {
+	t.Parallel()
+
+	events := notifier.NewLocalEventNotifier()
+	t.Cleanup(func() { _ = events.Close() })
+
+	testWatcherWakesOnEvent(t, newSQLiteDB(t), events)
+}
+
 // The Watcher sleeps up to MaxSleep, and an event wakes it early: its pass
-// then finds what the event announced.
+// then finds what the event announced. Any event wakes it: the test needs a
+// notifier of its own.
 func testWatcherWakesOnEvent(t *testing.T, dbSvc db.Service, events notifier.EventNotifier) {
 	t.Helper()
 
@@ -419,4 +429,59 @@ func TestWatcherWithoutNotifier(t *testing.T) {
 	sub := e.subscribe(t)
 	e.watch(t, nil)
 	expectSignal(t, sub, 5*time.Second)
+}
+
+// A pass that fails (a broken table, a kind's due hook) signals nothing and
+// keeps the Watcher running; a group that stops being claimable is forgotten,
+// so its work is signaled again when it comes back.
+func TestWatcherSurvivesErrorsAndForgetsGroups(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	dbSvc := newSQLiteDB(t)
+
+	var failDue atomic.Bool
+
+	failDue.Store(true)
+
+	e := newWatchEnv(t, dbSvc, nil, workertasks.TaskKind{
+		Due: func(context.Context, bun.IDB, time.Time) ([]workertasks.DueWork, *time.Time, error) {
+			if failDue.Load() {
+				return nil, nil, errors.New("due failed")
+			}
+
+			return nil, nil, nil
+		},
+	})
+	task := e.newTask(t, time.Now().UTC())
+	_, err := dbSvc.DB().NewInsert().Model(task).Exec(ctx)
+	r.NoError(err)
+
+	sub := e.subscribe(t)
+	e.watch(t, func(w *workertasks.Watcher) { w.MaxSleep = 30 * time.Millisecond })
+
+	// The due hook fails, the tasks are still signaled.
+	expectSignal(t, sub, 5*time.Second)
+	failDue.Store(false)
+
+	// Claimed: the group is gone from the claimable work, and forgotten.
+	claim, err := e.svc.Claim(ctx, e.agent())
+	r.NoError(err)
+	r.NotNil(claim)
+	expectNoSignal(t, sub, 150*time.Millisecond)
+
+	// Its worker dies: the same task is claimable again, and signaled.
+	_, err = dbSvc.DB().NewUpdate().Model((*models.WorkerTask)(nil)).
+		Set("lease_until = ?", time.Now().UTC().Add(-time.Second)).Where("uid = ?", task.UID).Exec(ctx)
+	r.NoError(err)
+	expectSignal(t, sub, 5*time.Second)
+
+	// A broken table: the passes fail, nothing is signaled, nothing stops.
+	_, err = dbSvc.DB().ExecContext(ctx, "ALTER TABLE worker_tasks RENAME TO worker_tasks_gone")
+	r.NoError(err)
+	expectNoSignal(t, sub, 150*time.Millisecond)
+
+	_, err = dbSvc.DB().ExecContext(ctx, "ALTER TABLE worker_tasks_gone RENAME TO worker_tasks")
+	r.NoError(err)
 }

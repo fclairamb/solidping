@@ -197,13 +197,10 @@ func (s *Server) nextDue(ctx context.Context, idb bun.IDB, now time.Time) (*time
 			return next, fmt.Errorf("select next crawl job: %w", err)
 		}
 
+		// Never NULL: the WHERE compared it.
 		moment := job.ScheduledAt
 		if column == "lease_expires_at" {
 			moment = job.LeaseExpiresAt
-		}
-
-		if moment == nil {
-			continue
 		}
 
 		// A leased job is due once its lease is over (lease_expires_at < now).

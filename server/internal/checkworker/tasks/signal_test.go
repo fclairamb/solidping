@@ -241,3 +241,43 @@ func TestUnsignaledLoopPolls(t *testing.T) {
 	r.Eventually(func() bool { return client.finished.Load() == 1 }, 5*time.Second, 5*time.Millisecond)
 	r.Eventually(func() bool { return client.claims.Load() >= 3 }, 5*time.Second, 5*time.Millisecond)
 }
+
+// A loop stopped while a claim fails, or while it waits to retry one, ends.
+func TestSignaledLoopStopsWhileRetrying(t *testing.T) {
+	t.Parallel()
+
+	for _, stopDuringClaim := range []bool{true, false} {
+		ctx, cancel := context.WithCancel(t.Context())
+
+		client := newSignalClient(true, failing())
+		if stopDuringClaim {
+			client.onClaim = func(int32) { cancel() }
+		}
+
+		loop := newLoop(client, finishing())
+		loop.IdleDelay = time.Hour
+
+		stopped := make(chan struct{})
+
+		go func() {
+			loop.Run(ctx)
+			close(stopped)
+		}()
+
+		client.signal()
+
+		if !stopDuringClaim {
+			require.Eventually(t, func() bool { return client.claims.Load() == 1 }, 5*time.Second, 5*time.Millisecond)
+			time.Sleep(20 * time.Millisecond)
+			cancel()
+		}
+
+		select {
+		case <-stopped:
+		case <-time.After(5 * time.Second):
+			t.Fatal("the loop did not stop")
+		}
+
+		cancel()
+	}
+}

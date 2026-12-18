@@ -79,10 +79,7 @@ func Notify(ctx context.Context, events notifier.EventNotifier, sig Signal) {
 		return
 	}
 
-	payload, err := json.Marshal(sig)
-	if err != nil {
-		return
-	}
+	payload, _ := json.Marshal(sig) // a struct of strings and bools always encodes
 
 	_ = events.Notify(ctx, EventAvailable, string(payload))
 }

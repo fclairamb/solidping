@@ -201,3 +201,29 @@ func TestDueCrawlJobs(t *testing.T) {
 		t.Fatal("the parked run now was not signaled")
 	}
 }
+
+// The Watcher's queries report a broken table instead of hiding it.
+func TestDueCrawlJobsErrors(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	h := newHarness(t, newSQLite(t), nil)
+
+	_, err := h.db.DB().ExecContext(ctx, "ALTER TABLE check_jobs RENAME TO check_jobs_gone")
+	r.NoError(err)
+
+	_, _, err = h.srv.due(ctx, h.db.DB(), time.Now().UTC())
+	r.Error(err)
+
+	_, err = h.srv.nextDue(ctx, h.db.DB(), time.Now().UTC())
+	r.Error(err)
+
+	_, err = h.srv.hasDue(ctx, h.db.DB(), agentWorker(h.org.UID, "@dc1"))
+	r.Error(err)
+
+	_, err = h.tasks.Claim(ctx, agentWorker(h.org.UID, "@dc1"))
+	r.Error(err, "materialize fails")
+
+	r.Empty(regionOf(&models.CheckJob{}), "a job without a region")
+}

@@ -49,6 +49,10 @@ func TestService_Postgres(t *testing.T) {
 		runWatcherSuite(t, dbSvc, pgNotifier(t, dbSvc, connString))
 	})
 
+	t.Run("WakesOnEvent", func(t *testing.T) {
+		testWatcherWakesOnEvent(t, dbSvc, pgNotifier(t, dbSvc, connString))
+	})
+
 	t.Run("MultiReplica", func(t *testing.T) {
 		testMultiReplica(t, dbSvc, connString)
 	})
