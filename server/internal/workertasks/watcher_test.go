@@ -112,12 +112,12 @@ func runWatcherSuite(t *testing.T, dbSvc db.Service, events notifier.EventNotifi
 	t.Helper()
 
 	for name, test := range map[string]func(*testing.T, db.Service, notifier.EventNotifier){
-		"NotBeforeReached":  testWatcherNotBefore,
-		"FailedSliceRetry":  testWatcherFailedSlice,
-		"LeaseExpired":      testWatcherLeaseExpired,
-		"DueWork":           testWatcherDueWork,
-		"WakesOnEvent":      testWatcherWakesOnEvent,
-		"ForwardsEvents":    testWatcherForwardsEvents,
+		"NotBeforeReached":   testWatcherNotBefore,
+		"FailedSliceRetry":   testWatcherFailedSlice,
+		"LeaseExpired":       testWatcherLeaseExpired,
+		"DueWork":            testWatcherDueWork,
+		"WakesOnEvent":       testWatcherWakesOnEvent,
+		"ForwardsEvents":     testWatcherForwardsEvents,
 		"ResignalsUnclaimed": testWatcherResignals,
 	} {
 		t.Run(name, func(t *testing.T) {

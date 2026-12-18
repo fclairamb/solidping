@@ -46,11 +46,11 @@ func NewPgEventNotifier(db *bun.DB, connString string, logger *slog.Logger) (*Pg
 	}
 
 	n := &PgEventNotifier{
-		db:        db,
+		db:            db,
 		listeners:     make(map[string][]chan string),
 		channelEvents: make(map[string]string),
 		done:          make(chan struct{}),
-		logger:    logger,
+		logger:        logger,
 	}
 
 	// Set up PostgreSQL listener with automatic reconnection. The dialer sets
