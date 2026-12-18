@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.72.0](https://github.com/fclairamb/solidping/compare/v0.71.0...v0.72.0) (2026-12-18)
+
+
+### Features
+
+* **agents:** claim worker tasks on a server signal, never on a timer ([#1631](https://github.com/fclairamb/solidping/issues/1631)) ([0787c3d](https://github.com/fclairamb/solidping/commit/0787c3d36f605471fb68cbdd2c07213a1cfc7094))
+* **auth:** let the Firefox add-on connect in one click ([#1612](https://github.com/fclairamb/solidping/issues/1612)) ([967d442](https://github.com/fclairamb/solidping/commit/967d4420c94974028e4100ab6b3d1ef082d5958f))
+* **checks:** count All checks and Ungrouped in the groups rail ([#1617](https://github.com/fclairamb/solidping/issues/1617)) ([#1624](https://github.com/fclairamb/solidping/issues/1624)) ([beb6f71](https://github.com/fclairamb/solidping/commit/beb6f71f358e7a4ebccd73dd05cd4a92e2ecafb2))
+* **checks:** fold the template entry points into one row above the new-check form ([#1626](https://github.com/fclairamb/solidping/issues/1626)) ([42a86bb](https://github.com/fclairamb/solidping/commit/42a86bb6f64e9406eb1b99f88e1ddff2e470eaef))
+* **checks:** show a disabled check as Disabled, for how long, not its last status ([#1628](https://github.com/fclairamb/solidping/issues/1628)) ([f63b079](https://github.com/fclairamb/solidping/commit/f63b079e84bce2419c081299485f86441994f2ee))
+* **checks:** show failure reason in the recent results list ([#1607](https://github.com/fclairamb/solidping/issues/1607)) ([#1613](https://github.com/fclairamb/solidping/issues/1613)) ([ec15dec](https://github.com/fclairamb/solidping/commit/ec15deca43b25a2d8d2d67ce0c00e351f6833114))
+
+
+### Bug Fixes
+
+* **availability:** invalidate the maintenance resolver on window writes ([#1623](https://github.com/fclairamb/solidping/issues/1623)) ([7d19582](https://github.com/fclairamb/solidping/commit/7d19582a9dad55e2e73daccb7324bb4193a95370))
+* **dashboard:** keep widgets mounted when a filter matches no check ([#1622](https://github.com/fclairamb/solidping/issues/1622)) ([4988d99](https://github.com/fclairamb/solidping/commit/4988d992f0b82df0d4643687343d877e198419c0))
+* **deps:** update go dependencies (non-major) ([#1609](https://github.com/fclairamb/solidping/issues/1609)) ([3de111e](https://github.com/fclairamb/solidping/commit/3de111e29050c02e7c5537cdfaa605acf6e51a16))
+* **maintenance:** broadcast cache invalidation and invalidate on group moves ([#1627](https://github.com/fclairamb/solidping/issues/1627)) ([#1629](https://github.com/fclairamb/solidping/issues/1629)) ([9e39cff](https://github.com/fclairamb/solidping/commit/9e39cff15ddc8bbb7b5f99ddae4a76b10b2127d0))
+
 ## [0.71.0](https://github.com/fclairamb/solidping/compare/v0.70.0...v0.71.0) (2026-12-18)
 
 
