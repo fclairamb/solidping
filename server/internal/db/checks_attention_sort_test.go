@@ -15,8 +15,11 @@ import (
 // in a fresh org and returns the org UID and the slugs in the order the sort
 // must produce: warning (changed at T2), down (changed at T1), a stale check
 // without a status change, the healthy enabled checks by name without case
-// ("A", "b", the created "c"), then the disabled checks by name whatever
-// their stored status ("D was up" before "E was down").
+// ("A", "b", the created "c", "zeta", then the non-ASCII names "Étoile" before
+// "école": the case is folded on ASCII letters only, on both stores, so the
+// key of "Étoile" keeps its capital and sorts before "école" byte-wise), then
+// the disabled checks by name whatever their stored status ("D was up" before
+// "E was down").
 func attentionSortFixture(ctx context.Context, t *testing.T, svc db.Service) (string, []string) {
 	t.Helper()
 
@@ -52,10 +55,14 @@ func attentionSortFixture(ctx context.Context, t *testing.T, svc db.Service) (st
 	mkCheck("att-created", "c", models.CheckStatusCreated, true, nil, 5)
 	mkCheck("att-disabled-down", "E was down", models.CheckStatusDown, false, &t2, 6)
 	mkCheck("att-disabled-up", "D was up", models.CheckStatusUp, false, &t1, 7)
+	mkCheck("att-up-ecole", "école", models.CheckStatusUp, true, &t1, 8)
+	mkCheck("att-up-zeta", "zeta", models.CheckStatusUp, true, &t1, 9)
+	mkCheck("att-up-etoile", "Étoile", models.CheckStatusUp, true, &t1, 10)
 
 	return org.UID, []string{
 		"att-warning", "att-down", "att-stale",
 		"att-up-a", "att-up-b", "att-created",
+		"att-up-zeta", "att-up-etoile", "att-up-ecole",
 		"att-disabled-up", "att-disabled-down",
 	}
 }
@@ -85,7 +92,7 @@ func walkAttentionSorted(ctx context.Context, t *testing.T, svc db.Service, orgU
 			CursorUID:                uid,
 		})
 		r.NoError(err)
-		r.Equal(int64(8), total, "the total counts the whole org, not the page")
+		r.Equal(int64(11), total, "the total counts the whole org, not the page")
 
 		hasMore := len(checks) > limit
 		if hasMore {
@@ -133,14 +140,16 @@ func testChecksAttentionSort(ctx context.Context, t *testing.T, svc db.Service) 
 	r.Equal(want, got,
 		"sort=attention: attention items by latest change (none last), then healthy by name, then disabled by name")
 
-	wantBuckets := []int{0, 0, 0, 1, 1, 1, 2, 2}
+	wantBuckets := []int{0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2}
 	for i, c := range checks {
 		r.Equalf(wantBuckets[i], c.AttentionBucket, "bucket of %s", *c.Slug)
 	}
 
 	r.Equal("a", checks[3].AttentionNameKey, "the name key is the name without case")
+	r.Equal("Étoile", checks[7].AttentionNameKey,
+		"the name key folds ASCII letters only, the same on SQLite and PostgreSQL")
 
-	for _, limit := range []int{1, 2, 3, 5, 7, 8, 100} {
+	for _, limit := range []int{1, 2, 3, 5, 7, 8, 10, 11, 100} {
 		r.Equalf(want, walkAttentionSorted(ctx, t, svc, orgUID, limit),
 			"the keyset walk at limit=%d must return every check exactly once, in order", limit)
 	}

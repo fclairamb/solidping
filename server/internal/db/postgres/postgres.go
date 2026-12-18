@@ -2299,10 +2299,14 @@ const targetHostSortKeyExpr = `(COALESCE(` +
 // its stored status. The name key is the row label compared without case.
 // Forced to COLLATE "C" for the same reason as targetHostSortKeyExpr: the
 // default database collation is locale-aware, SQLite compares bytes, and both
-// stores must return the same order.
+// stores must return the same order. The case is folded with translate() on
+// ASCII letters only: SQLite's LOWER() leaves non-ASCII letters alone while
+// PostgreSQL's would fold them ("É" to "é"), and the key must be the same
+// string on both stores.
 const (
 	attentionBucketExpr  = `(CASE WHEN NOT enabled THEN 2 WHEN status IN (1, 3) THEN 1 ELSE 0 END)`
-	attentionNameKeyExpr = `(LOWER(COALESCE(NULLIF(name, ''), slug, '')) COLLATE "C")`
+	attentionNameKeyExpr = `(translate(COALESCE(NULLIF(name, ''), slug, ''), ` +
+		`'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') COLLATE "C")`
 )
 
 func attentionSortExprs() db.AttentionSortExprs {
