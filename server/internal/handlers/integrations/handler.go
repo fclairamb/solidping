@@ -51,6 +51,19 @@ func (h *Handler) requireAdmin(writer http.ResponseWriter, req *http.Request) (b
 	return true, err
 }
 
+// canReadCredentials reports whether the caller reads the credential settings
+// of the request's organization in full, on its live membership role.
+func (h *Handler) canReadCredentials(req *http.Request) bool {
+	user, userOK := mw.GetUserFromContext(req.Context())
+	org, orgOK := mw.GetOrganizationFromContext(req.Context())
+
+	if !userOK || !orgOK {
+		return false
+	}
+
+	return h.svc.CanReadCredentials(req.Context(), user, org.UID)
+}
+
 // Handler provides HTTP handlers for connection management endpoints.
 type Handler struct {
 	base.HandlerBase
@@ -91,6 +104,12 @@ func (h *Handler) GetIntegration(writer http.ResponseWriter, req *http.Request) 
 	connection, err := h.svc.GetIntegration(req.Context(), orgSlug, connectionUID)
 	if err != nil {
 		return h.handleError(writer, req, err)
+	}
+
+	// The route is open to every member, viewers included: the credential
+	// settings are shown in full to org admins only (spec 2026-12-18-13).
+	if !h.canReadCredentials(req) {
+		MaskCredentials(connection)
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, connection)
