@@ -421,7 +421,7 @@
   },
   "src/routes/orgs/$org/checks.index.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 16
+      "count": 15
     }
   },
   "src/routes/orgs/$org/checks.scheduling.tsx": {
