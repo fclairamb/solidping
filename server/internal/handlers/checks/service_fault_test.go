@@ -183,7 +183,7 @@ func checksFaultScenarios(t *testing.T, w *checksFaultWorld) map[string]func(arm
 			org, _ := w.check(t)
 			arm()
 			_, _ = w.svc.GetCheckStatsParts(w.ctx, org.Slug, checks.AllCheckStatsParts(),
-				checks.CheckFilter{Labels: map[string]string{"env": "prod"}})
+				&checks.CheckFilter{Labels: map[string]string{"env": "prod"}})
 		},
 		"versions": func(arm func()) {
 			org, created := w.check(t)

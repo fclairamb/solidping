@@ -227,7 +227,7 @@ func isHardDownWireStatus(status string) bool {
 // GetCheckStats returns every part of the org's aggregate check stats. See
 // GetCheckStatsParts.
 func (s *Service) GetCheckStats(ctx context.Context, orgSlug string) (CheckStatsResponse, error) {
-	return s.GetCheckStatsParts(ctx, orgSlug, AllCheckStatsParts(), CheckFilter{})
+	return s.GetCheckStatsParts(ctx, orgSlug, AllCheckStatsParts(), nil)
 }
 
 // GetCheckStatsParts returns the requested parts of the org's aggregate check
@@ -237,25 +237,29 @@ func (s *Service) GetCheckStats(ctx context.Context, orgSlug string) (CheckStats
 // defaultAvailabilityStatsTTL and costs the two `results` aggregates of
 // db.Service.GetOrgAvailability.
 //
-// A non-empty filter narrows both parts to the checks GET /checks returns for
+// A non-nil, non-empty filter narrows both parts to the checks GET /checks returns for
 // it (spec 2026-12-18-12). The unfiltered cache entries are then neither read
 // nor written: the filtered counters are computed on every call (one GROUP BY
 // on checks), the filtered availability has its own bounded cache.
 func (s *Service) GetCheckStatsParts(
-	ctx context.Context, orgSlug string, parts CheckStatsParts, filter CheckFilter,
+	ctx context.Context, orgSlug string, parts CheckStatsParts, filter *CheckFilter,
 ) (CheckStatsResponse, error) {
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil {
 		return CheckStatsResponse{}, ErrOrganizationNotFound
 	}
 
+	if filter != nil && filter.IsZero() {
+		filter = nil
+	}
+
 	var stats CheckStatsResponse
 
 	if parts.Counts {
-		if filter.IsZero() {
+		if filter == nil {
 			stats, err = s.checkStatusStats(ctx, org.UID)
 		} else {
-			stats, err = s.filteredCheckStatusStats(ctx, org.UID, &filter)
+			stats, err = s.filteredCheckStatusStats(ctx, org.UID, filter)
 		}
 
 		if err != nil {
@@ -269,10 +273,10 @@ func (s *Service) GetCheckStatsParts(
 			availErr error
 		)
 
-		if filter.IsZero() {
+		if filter == nil {
 			avail, availErr = s.availabilityStats(ctx, org.UID)
 		} else {
-			avail, availErr = s.filteredAvailabilityStats(ctx, org.UID, &filter)
+			avail, availErr = s.filteredAvailabilityStats(ctx, org.UID, filter)
 		}
 
 		if availErr != nil {
@@ -791,9 +795,10 @@ func (c *filteredAvailabilityCache) dropOldestLocked() {
 	oldestKey := ""
 	var oldest time.Time
 
-	for key, entry := range c.entries {
-		if oldestKey == "" || entry.computedAt.Before(oldest) {
-			oldestKey, oldest = key, entry.computedAt
+	for key := range c.entries {
+		computedAt := c.entries[key].computedAt
+		if oldestKey == "" || computedAt.Before(oldest) {
+			oldestKey, oldest = key, computedAt
 		}
 	}
 
@@ -805,8 +810,8 @@ func (c *filteredAvailabilityCache) invalidate(orgUID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	for key, entry := range c.entries {
-		if entry.orgUID == orgUID {
+	for key := range c.entries {
+		if c.entries[key].orgUID == orgUID {
 			delete(c.entries, key)
 		}
 	}

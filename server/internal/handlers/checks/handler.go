@@ -365,7 +365,7 @@ func (h *Handler) GetCheckStats(writer http.ResponseWriter, req *http.Request) e
 		return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	}
 
-	stats, err := h.svc.GetCheckStatsParts(req.Context(), orgSlug, parts, filter)
+	stats, err := h.svc.GetCheckStatsParts(req.Context(), orgSlug, parts, &filter)
 	if err != nil {
 		return h.handleListError(writer, req, err)
 	}

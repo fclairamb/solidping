@@ -32,7 +32,7 @@ func newFilteredStatsService(t *testing.T) (*Service, db.Service, *models.Organi
 
 func seedFilteredCheck(
 	t *testing.T, dbSvc db.Service, orgUID, slug string, status models.CheckStatus, results ...models.ResultStatus,
-) *models.Check {
+) {
 	t.Helper()
 
 	check := models.NewCheck(orgUID, slug, "http")
@@ -45,8 +45,6 @@ func seedFilteredCheck(
 		row.PeriodStart = time.Now().UTC().Add(-time.Duration(idx+1) * time.Minute)
 		require.NoError(t, dbSvc.CreateResult(t.Context(), row))
 	}
-
-	return check
 }
 
 // TestFilteredStatsBypassUnfilteredCache: a filtered request neither reads nor
@@ -69,7 +67,7 @@ func TestFilteredStatsBypassUnfilteredCache(t *testing.T) {
 	seedFilteredCheck(t, dbSvc, org.UID, "api-down", models.CheckStatusDown,
 		models.ResultStatusUp, models.ResultStatusDown)
 
-	down := CheckFilter{Statuses: []models.CheckStatus{models.CheckStatusDown}}
+	down := &CheckFilter{Statuses: []models.CheckStatus{models.CheckStatusDown}}
 
 	filtered, err := svc.GetCheckStatsParts(ctx, org.Slug, AllCheckStatsParts(), down)
 	r.NoError(err)
@@ -82,6 +80,11 @@ func TestFilteredStatsBypassUnfilteredCache(t *testing.T) {
 	r.NoError(err)
 	r.Equal(1, again.Total, "the unfiltered counters were not rewritten")
 	r.Nil(again.Availability24h, "the unfiltered availability was not rewritten")
+
+	// An empty filter is no filter: the unfiltered cache answers.
+	empty, err := svc.GetCheckStatsParts(ctx, org.Slug, AllCheckStatsParts(), &CheckFilter{})
+	r.NoError(err)
+	r.Equal(1, empty.Total)
 
 	r.Len(svc.availabilityCache.entries, 1, "only the unfiltered entry there")
 	r.Equal(1, svc.filteredAvailability.len())
@@ -116,12 +119,12 @@ func TestFilteredAvailabilityLeavesNeverWorkedSamplesOut(t *testing.T) {
 	row.PeriodStart = time.Now().UTC().Add(-time.Minute)
 	r.NoError(dbSvc.CreateResult(ctx, row))
 
-	stats, err := svc.GetCheckStatsParts(ctx, org.Slug, CheckStatsParts{Availability: true}, CheckFilter{Query: "api"})
+	stats, err := svc.GetCheckStatsParts(ctx, org.Slug, CheckStatsParts{Availability: true}, &CheckFilter{Query: "api"})
 	r.NoError(err)
 	r.NotNil(stats.Availability24h)
 	r.InDelta(100, *stats.Availability24h, 1e-9)
 
-	nothing, err := svc.GetCheckStatsParts(ctx, org.Slug, AllCheckStatsParts(), CheckFilter{Query: "nope"})
+	nothing, err := svc.GetCheckStatsParts(ctx, org.Slug, AllCheckStatsParts(), &CheckFilter{Query: "nope"})
 	r.NoError(err)
 	r.Zero(nothing.Total)
 	r.Nil(nothing.Availability24h, "no data, never 100")

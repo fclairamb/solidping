@@ -1,6 +1,7 @@
 package checks_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -66,7 +67,7 @@ func filteredStatsFixture(t *testing.T, dbSvc db.Service, org *models.Organizati
 		status     models.CheckStatus
 		enabled    bool
 		group      *models.CheckGroup
-		labelled   bool
+		labeled    bool
 		up, down   int
 	}{
 		{"api-prod", "http", models.CheckStatusUp, true, prod, true, 4, 0},
@@ -88,7 +89,7 @@ func filteredStatsFixture(t *testing.T, dbSvc db.Service, org *models.Organizati
 
 		r.NoError(dbSvc.CreateCheck(ctx, check))
 
-		if row.labelled {
+		if row.labeled {
 			r.NoError(dbSvc.SetCheckLabels(ctx, check.UID, []string{label.UID}))
 		}
 
@@ -111,8 +112,6 @@ func filteredStatsFixture(t *testing.T, dbSvc db.Service, org *models.Organizati
 // describe exactly the rows GET /checks returns for the same parameters (spec
 // 2026-12-18-12): total, enabled + disabled, byStatus, and the availability
 // of the listed checks.
-//
-//nolint:funlen // one fixture, then a table of filters
 func runFilteredStatsMatchList(t *testing.T, svc *checks.Service, dbSvc db.Service, org *models.Organization) {
 	t.Helper()
 
@@ -140,6 +139,7 @@ func runFilteredStatsMatchList(t *testing.T, svc *checks.Service, dbSvc db.Servi
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			r := require.New(t)
 
 			listQuery := url.Values{"limit": {"100"}}
@@ -231,10 +231,13 @@ func TestGetCheckStatsNoFilterGolden(t *testing.T) {
 
 	code, body := getJSON(t, statsRouter(svc), "/api/v1/orgs/"+org.Slug+"/checks/stats")
 	r.Equal(http.StatusOK, code)
-	r.Equal(`{"total":3,"oldestEnabledCheckCreatedAt":"2026-01-02T03:04:05Z","enabled":2,"disabled":1,`+
-		`"byStatus":{"created":0,"degraded":0,"down":1,"stale":0,"unknown":0,"up":2,"validating":0,"warning":0},`+
-		`"down":1,"hardDown":1,"samples":0,"availability24h":null,"availability7d":null,"availability30d":null}`,
-		strings.TrimSpace(string(body)))
+
+	want := `{"total":3,"oldestEnabledCheckCreatedAt":"2026-01-02T03:04:05Z","enabled":2,"disabled":1,` +
+		`"byStatus":{"created":0,"degraded":0,"down":1,"stale":0,"unknown":0,"up":2,"validating":0,"warning":0},` +
+		`"down":1,"hardDown":1,"samples":0,"availability24h":null,"availability7d":null,"availability30d":null}`
+	r.JSONEq(want, string(body))
+	// Byte for byte, key order included.
+	r.Equal([]byte(want), bytes.TrimSpace(body))
 }
 
 // TestGetCheckStatsFilterValidation answers the parameters GET /checks refuses

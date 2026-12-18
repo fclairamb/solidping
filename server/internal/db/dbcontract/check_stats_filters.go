@@ -9,6 +9,13 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
+// Check types and the ungrouped token of the stats filter fixture.
+const (
+	statsTypeHTTP = "http"
+	statsTypeTCP  = "tcp"
+	statsNoGroup  = "none"
+)
+
 // statusHistogram keys a status histogram by (status, enabled).
 type statusHistogram map[[2]int]int
 
@@ -60,18 +67,31 @@ func runCheckStatsFilters(t *testing.T, fix *fixture) {
 	}
 
 	rows := []row{
-		{slug: "api-prod", kind: "http", status: models.CheckStatusUp, enabled: true, group: prodGroup, prod: true, up: 3},
-		{slug: "db-prod", kind: "tcp", status: models.CheckStatusDown, enabled: true, group: prodGroup, prod: true,
-			up: 1, down: 2},
-		{slug: "web-prod-paused", kind: "http", status: models.CheckStatusDown, enabled: false, group: prodGroup,
-			up: 2},
-		{slug: "api-staging", kind: "http", status: models.CheckStatusDown, enabled: true, group: stagingGroup,
-			prod: true, down: 4},
+		{
+			slug: "api-prod", kind: statsTypeHTTP, status: models.CheckStatusUp, enabled: true, group: prodGroup,
+			prod: true, up: 3,
+		},
+		{
+			slug: "db-prod", kind: statsTypeTCP, status: models.CheckStatusDown, enabled: true, group: prodGroup, prod: true,
+			up: 1, down: 2,
+		},
+		{
+			slug: "web-prod-paused", kind: statsTypeHTTP, status: models.CheckStatusDown, enabled: false, group: prodGroup,
+			up: 2,
+		},
+		{
+			slug: "api-staging", kind: statsTypeHTTP, status: models.CheckStatusDown, enabled: true, group: stagingGroup,
+			prod: true, down: 4,
+		},
 		{slug: "dns-loose", kind: "dns", status: models.CheckStatusWarning, enabled: true, up: 5},
-		{slug: "internal-prod", kind: "http", status: models.CheckStatusUp, enabled: true, group: prodGroup,
-			prod: true, internal: true, up: 7},
-		{slug: "gone-prod", kind: "http", status: models.CheckStatusDown, enabled: true, group: prodGroup,
-			prod: true, deleted: true, down: 9},
+		{
+			slug: "internal-prod", kind: statsTypeHTTP, status: models.CheckStatusUp, enabled: true, group: prodGroup,
+			prod: true, internal: true, up: 7,
+		},
+		{
+			slug: "gone-prod", kind: statsTypeHTTP, status: models.CheckStatusDown, enabled: true, group: prodGroup,
+			prod: true, deleted: true, down: 9,
+		},
 	}
 
 	uidOf := make(map[string]string, len(rows))
@@ -110,7 +130,7 @@ func runCheckStatsFilters(t *testing.T, fix *fixture) {
 		}
 	}
 
-	none := "none"
+	none := statsNoGroup
 	windows := []time.Duration{24 * time.Hour, 7 * 24 * time.Hour}
 
 	cases := []struct {
@@ -119,36 +139,37 @@ func runCheckStatsFilters(t *testing.T, fix *fixture) {
 		total  int
 	}{
 		{name: "no filter", filter: nil, total: 5},
-		{name: "group", filter: &models.ListChecksFilter{CheckGroupUID: &prodGroup.UID}, total: 3},
+		{name: "one group", filter: &models.ListChecksFilter{CheckGroupUID: &prodGroup.UID}, total: 3},
 		{name: "ungrouped", filter: &models.ListChecksFilter{CheckGroupUID: &none}, total: 1},
 		{name: "label", filter: &models.ListChecksFilter{Labels: map[string]string{lblEnv: lblProd}}, total: 3},
 		{name: "search", filter: &models.ListChecksFilter{Query: "api"}, total: 2},
-		{name: "type", filter: &models.ListChecksFilter{Types: []string{"http"}}, total: 3},
+		{name: "type", filter: &models.ListChecksFilter{Types: []string{statsTypeHTTP}}, total: 3},
 		{name: "status", filter: &models.ListChecksFilter{Statuses: []models.CheckStatus{models.CheckStatusDown}}, total: 2},
 		{name: "disabled", filter: &models.ListChecksFilter{StatusDisabled: true}, total: 1},
 		{name: "group and status", filter: &models.ListChecksFilter{
 			CheckGroupUID: &prodGroup.UID, Statuses: []models.CheckStatus{models.CheckStatusDown},
 		}, total: 1},
 		{name: "label and type", filter: &models.ListChecksFilter{
-			Labels: map[string]string{lblEnv: lblProd}, Types: []string{"tcp"},
+			Labels: map[string]string{lblEnv: lblProd}, Types: []string{statsTypeTCP},
 		}, total: 1},
 		{name: "matches nothing", filter: &models.ListChecksFilter{Query: "no-such-check"}, total: 0},
 		{name: "internal switch ignored", filter: &models.ListChecksFilter{Internal: new("all")}, total: 5},
 	}
 
-	for _, tc := range cases {
+	for idx := range cases {
+		tcase := &cases[idx]
 		// ListChecks applies no predicate at all without a filter (internal
 		// checks included): the list the dashboard shows is the zero filter.
-		listFilter := tc.filter
+		listFilter := tcase.filter
 		if listFilter == nil || listFilter.Internal != nil {
 			listFilter = &models.ListChecksFilter{}
 		}
 
 		listed, listedTotal, listErr := svc.ListChecks(ctx, org.UID, listFilter)
-		must.NoError(listErr, tc.name)
+		must.NoError(listErr, tcase.name)
 
-		counts, countErr := svc.GetCheckStatusCounts(ctx, org.UID, tc.filter)
-		must.NoError(countErr, tc.name)
+		counts, countErr := svc.GetCheckStatusCounts(ctx, org.UID, tcase.filter)
+		must.NoError(countErr, tcase.name)
 
 		want := statusHistogram{}
 		uids := make([]string, 0, len(listed))
@@ -166,16 +187,16 @@ func runCheckStatsFilters(t *testing.T, fix *fixture) {
 			total += counts[idx].Count
 		}
 
-		must.Equal(tc.total, total, tc.name)
-		must.Equal(int(listedTotal), total, tc.name)
-		must.Equal(want, got, tc.name)
+		must.Equal(tcase.total, total, tcase.name)
+		must.Equal(int(listedTotal), total, tcase.name)
+		must.Equal(want, got, tcase.name)
 
-		matching, availErr := svc.GetMatchingChecksAvailability(ctx, org.UID, tc.filter, now, windows)
-		must.NoError(availErr, tc.name)
+		matching, availErr := svc.GetMatchingChecksAvailability(ctx, org.UID, tcase.filter, now, windows)
+		must.NoError(availErr, tcase.name)
 
 		byUIDs, availErr := svc.GetChecksAvailability(ctx, org.UID, uids, now, windows)
-		must.NoError(availErr, tc.name)
-		must.Equal(byUIDs, matching, tc.name)
+		must.NoError(availErr, tcase.name)
+		must.Equal(byUIDs, matching, tcase.name)
 	}
 
 	// The prod group: api-prod 3/3, db-prod 1/3, the paused one 2/2.
