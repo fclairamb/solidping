@@ -214,7 +214,10 @@ test.describe("Share check templates", () => {
       const document = await download.text();
 
       await page.goto("orgs/test/checks/new");
-      await expect(page.getByTestId("check-template-from-url")).toBeVisible({ timeout: 15000 });
+      // The URL panel is folded under its toggle until asked for (#1616).
+      await expect(page.getByTestId("check-template-from-url")).toHaveCount(0);
+      await page.getByTestId("check-new-from-url-toggle").click({ timeout: 15000 });
+      await expect(page.getByTestId("check-template-from-url")).toBeVisible();
       await page.getByTestId("check-template-paste").fill(document);
       await page.getByTestId("check-template-paste-submit").click();
 
