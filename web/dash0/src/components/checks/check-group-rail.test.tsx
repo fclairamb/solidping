@@ -76,7 +76,11 @@ describe("clampRailWidth", () => {
 });
 
 describe.each(Object.keys(bundles))("CheckGroupRail (%s)", (lng) => {
-  const renderRail = (selected: string | undefined, onSelect = vi.fn()) => {
+  const renderRail = (
+    selected: string | undefined,
+    onSelect = vi.fn(),
+    counts: { allCount?: number; ungroupedCount?: number } = {},
+  ) => {
     const i18n = i18next.createInstance();
     void i18n.use(initReactI18next).init({
       lng,
@@ -88,21 +92,52 @@ describe.each(Object.keys(bundles))("CheckGroupRail (%s)", (lng) => {
     });
     render(
       <I18nextProvider i18n={i18n}>
-        <CheckGroupRail groups={groups} selected={selected} onSelect={onSelect} onHide={vi.fn()} />
+        <CheckGroupRail
+          groups={groups}
+          selected={selected}
+          onSelect={onSelect}
+          onHide={vi.fn()}
+          {...counts}
+        />
       </I18nextProvider>,
     );
     return onSelect;
   };
 
+  // Item order: All checks, the group tree depth-first, then Ungrouped.
+  const railItems = () => screen.getAllByTestId("check-group-rail-item");
+  const countBadgeOf = (item: HTMLElement) =>
+    item.querySelector<HTMLElement>('[data-testid="check-group-rail-total"]');
+
   it("renders all, the tree depth first, then no group, with no raw keys", () => {
     renderRail("prod-api");
-    const items = screen.getAllByTestId("check-group-rail-item");
+    const items = railItems();
     expect(items.map((el) => el.getAttribute("data-group-slug"))).toEqual([
       "", "prod", "prod-api", "staging", "staging-web", "none",
     ]);
     expect(items[2].getAttribute("aria-current")).toBe("true");
     expect(document.body.textContent).not.toMatch(/groupRail\.|filters\./);
     expect(screen.getAllByTestId("check-group-rail-failing").map((el) => el.firstChild?.textContent)).toEqual(["2", "2"]);
+  });
+
+  it("counts All checks and Ungrouped once the stats are in (issue 1617)", () => {
+    renderRail(undefined, undefined, { allCount: 12, ungroupedCount: 3 });
+    const items = railItems();
+    expect(countBadgeOf(items[0])?.textContent).toBe("12");
+    expect(countBadgeOf(items[5])?.textContent).toBe("3");
+    // Same style as the group counters: the localized "{{count}} checks"
+    // title, never a red failing badge on the built-in entries.
+    for (const item of [items[0], items[5]]) {
+      expect(item.querySelector('[data-testid="check-group-rail-failing"]')).toBeNull();
+      expect(countBadgeOf(item)?.getAttribute("title")).toBeTruthy();
+    }
+  });
+
+  it("shows no built-in count while the stats are still loading", () => {
+    renderRail(undefined);
+    const items = railItems();
+    expect(countBadgeOf(items[0])).toBeNull();
+    expect(countBadgeOf(items[5])).toBeNull();
   });
 
   it("selects a group, and all checks clears the filter", () => {

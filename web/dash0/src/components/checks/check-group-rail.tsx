@@ -22,7 +22,9 @@ import { cn } from "@/lib/utils";
 // Group rail of the checks page (issue 154, step 2): the group tree beside
 // the list on wide screens, webmail-folder style. It only drives the existing
 // `?group=` filter, so a selection is a URL like any other and the phone
-// layout (which never renders the rail) keeps the Group filter chip.
+// layout (which never renders the rail) keeps the Group filter chip. The
+// built-in "All checks" and "Ungrouped" entries carry counts too (issue
+// 1617), fed by the org's check stats.
 
 interface CheckGroupRailProps {
   groups: readonly CheckGroup[];
@@ -30,10 +32,25 @@ interface CheckGroupRailProps {
   selected: string | undefined;
   onSelect: (slug: string | undefined) => void;
   onHide: () => void;
+  /** Count for the "All checks" entry (issue 1617): the org's total from
+   * GET /checks/stats. Undefined while the stats load, which shows nothing,
+   * like any group counter before its group data arrives. */
+  allCount?: number;
+  /** Count for the "Ungrouped" entry (issue 1617): checks belonging to no
+   * group, from the same stats endpoint scoped with checkGroupUid "none". */
+  ungroupedCount?: number;
   className?: string;
 }
 
-export function CheckGroupRail({ groups, selected, onSelect, onHide, className }: CheckGroupRailProps) {
+export function CheckGroupRail({
+  groups,
+  selected,
+  onSelect,
+  onHide,
+  allCount,
+  ungroupedCount,
+  className,
+}: CheckGroupRailProps) {
   const { t } = useTranslation("checks");
   const entries = useMemo(() => flattenGroupTree(groups), [groups]);
   const counts = useMemo(() => railCounts(groups), [groups]);
@@ -132,6 +149,13 @@ export function CheckGroupRail({ groups, selected, onSelect, onHide, className }
     );
   };
 
+  // The two built-in entries have no group entity behind them, so their
+  // counts come from the org's check stats (issue 1617) instead of the
+  // groups' memberStatusCounts. A plain grey count — the style of a group
+  // with nothing down — never the red failing badge.
+  const countBadge = (n: number | undefined) =>
+    badge(n === undefined ? undefined : { total: n, failing: 0 });
+
   return (
     <aside
       aria-label={t("groupRail.title")}
@@ -158,7 +182,7 @@ export function CheckGroupRail({ groups, selected, onSelect, onHide, className }
           </Button>
         </div>
         <ul ref={listRef} className="space-y-0.5 overflow-y-auto p-1.5">
-          {item("all", undefined, t("groupRail.all"), 0)}
+          {item("all", undefined, t("groupRail.all"), 0, undefined, countBadge(allCount))}
           {entries.map(({ group, depth }) =>
             item(
               group.uid,
@@ -169,7 +193,7 @@ export function CheckGroupRail({ groups, selected, onSelect, onHide, className }
               badge(counts.get(group.uid)),
             ),
           )}
-          {item("none", "none", t("filters.ungrouped"), 0)}
+          {item("none", "none", t("filters.ungrouped"), 0, undefined, countBadge(ungroupedCount))}
         </ul>
       </div>
       {/* Drag (or arrow keys) to resize; the width is kept per browser. */}

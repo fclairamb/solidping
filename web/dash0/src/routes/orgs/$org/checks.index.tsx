@@ -1651,6 +1651,21 @@ function ChecksIndexPage() {
   // "N checks" is shown. Unfiltered, the loaded list IS the total. Hidden while
   // the stream is still climbing, so the number never counts up on screen.
   const { data: checkStats } = useCheckStatsCounts(org, { refetchInterval: 30_000 });
+
+  // The group rail's built-in counters (issue 1617). "All checks" reuses the
+  // unfiltered stats above — the same number the list shows unfiltered. The
+  // "Ungrouped" one needs its own scope: checkGroupUid "none" is the server's
+  // ungrouped filter (the same one ?group=none drives), and `total` (enabled
+  // and disabled, non-internal) is what clicking the entry shows — unlike the
+  // group badges, which count enabled members only via memberStatusCounts.
+  // Gated on the rail's show condition; the rail is CSS-hidden below lg but
+  // the query is one cheap GROUP BY, so the guard stays the boolean, not a
+  // media query. Same refetch cadence as the unfiltered stats above.
+  const { data: ungroupedStats } = useCheckStatsCounts(org, {
+    enabled: showGroupRail,
+    refetchInterval: 30_000,
+    filter: { checkGroupUid: "none" },
+  });
   const resultCountText = (() => {
     if (checksStreaming) return null;
     const shown = loadedChecks.length;
@@ -2284,6 +2299,8 @@ function ChecksIndexPage() {
           selected={groupParam}
           onSelect={setGroupFilter}
           onHide={() => setGroupRailHidden(true)}
+          allCount={checkStats?.total}
+          ungroupedCount={ungroupedStats?.total}
           className="hidden lg:block"
         />
       )}

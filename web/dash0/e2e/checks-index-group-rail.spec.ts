@@ -110,6 +110,16 @@ test.describe("Checks list group rail", () => {
       await expect(page.getByTestId("check-group-rail-item")).toHaveCount(5);
       await expect(railItem(page, "")).toHaveAttribute("aria-current", "true");
 
+      // The built-in entries carry counts too (issue 1617): the org's total on
+      // All checks, the ungrouped count on Ungrouped — 3 checks here, 1 loose.
+      const railCount = (slug: string) =>
+        railItem(page, slug).locator(`[data-testid="check-group-rail-total"]`);
+      await expect(railCount("")).toHaveText("3");
+      await expect(railCount("none")).toHaveText("1");
+      // Same style as the group counters, which the same data feeds.
+      await expect(railCount("production")).toHaveText("1");
+      await expect(railCount("web-group")).toHaveText("1");
+
       // A parent covers its sub-groups.
       await railItem(page, "production").click();
       await expect(page).toHaveURL(/group=production(&|$)/);
