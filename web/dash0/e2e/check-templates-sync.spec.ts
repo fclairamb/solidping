@@ -101,6 +101,12 @@ test.describe("Check templates: linked checks", () => {
       expect(updated.config.url).toBe(ownUrl);
       expect(updated.config.method).toBe("HEAD");
 
+      // Its edit form says which fields the template owns.
+      await page.goto(`orgs/test/checks/${linked.uid}/edit`);
+      await expect(page.getByTestId("check-form-template-owned-note")).toContainText(`test/${templateSlug}`, {
+        timeout: 10000,
+      });
+
       // The linked check's page: its state, then detach.
       await page.goto(`orgs/test/checks/${linked.uid}`);
       const sourceNote = page.getByTestId("check-template-source");
