@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.71.0](https://github.com/fclairamb/solidping/compare/v0.70.0...v0.71.0) (2026-12-18)
+
+
+### Features
+
+* **dash0:** the dashboard lists every check, failing first, with the filters of the checks page, requested by [@skibbipl](https://github.com/skibbipl) ([#1601](https://github.com/fclairamb/solidping/issues/1601), [#1556](https://github.com/fclairamb/solidping/issues/1556)) ([afd816d](https://github.com/fclairamb/solidping/commit/afd816d27312d5fafd983087a3abc7521d4c9a21))
+* **checks:** check templates you can share by link, with an "Add to SolidPing" button, and allowed hosts for JavaScript checks, requested by [@matheusfenolio](https://github.com/matheusfenolio) ([#1596](https://github.com/fclairamb/solidping/issues/1596), [#1592](https://github.com/fclairamb/solidping/issues/1592)) ([c14df59](https://github.com/fclairamb/solidping/commit/c14df594b6c38198caecbf29a0c700eb978d531e))
+* **notifications:** new WAHA channel, to send alerts through a self-hosted WhatsApp gateway, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1591](https://github.com/fclairamb/solidping/issues/1591)) ([4a17d06](https://github.com/fclairamb/solidping/commit/4a17d06588edae5751830d2068e52657071bcc47))
+* **status-pages:** recent updates and past incidents can be hidden, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1594](https://github.com/fclairamb/solidping/issues/1594), [#1593](https://github.com/fclairamb/solidping/issues/1593)) ([c517421](https://github.com/fclairamb/solidping/commit/c517421025bf0134a96a5d8266ce7766a3574920))
+* **checks:** the checks table shows each check's interval, contributed by [@matheusfenolio](https://github.com/matheusfenolio), requested by [@skibbipl](https://github.com/skibbipl) ([#1586](https://github.com/fclairamb/solidping/issues/1586), [#1575](https://github.com/fclairamb/solidping/issues/1575)) ([16d11e5](https://github.com/fclairamb/solidping/commit/16d11e5f6a644735bd198aa2b7007805b4c9a7d9))
+* **checks:** a "disabled" status filter, and paused checks no longer count as up or down ([#1584](https://github.com/fclairamb/solidping/issues/1584)) ([2c71354](https://github.com/fclairamb/solidping/commit/2c713546161b43f3b7fcccf88b90b08b226ef81a))
+* **auth:** one-click Connect for the browser extension ([#1600](https://github.com/fclairamb/solidping/issues/1600)) ([b8ad97e](https://github.com/fclairamb/solidping/commit/b8ad97e0017848d0f500879bbf9446f427128d53))
+* **auth:** a forced password change right after sign-in asks only for the new password ([#1570](https://github.com/fclairamb/solidping/issues/1570)) ([45d2af3](https://github.com/fclairamb/solidping/commit/45d2af387f7d554c9c2bcb03e50a2dcacdf48b22))
+* **incidents:** one Communicate block explains how a check, its incident and the status page relate ([#1574](https://github.com/fclairamb/solidping/issues/1574)) ([796d035](https://github.com/fclairamb/solidping/commit/796d035dfcd627913877b98a2bde0f6a5870e209))
+* **escalation:** a schedule step shows who is on call ([#1585](https://github.com/fclairamb/solidping/issues/1585)) ([5d4806b](https://github.com/fclairamb/solidping/commit/5d4806b64041b964c02ec3d13b6710d111f2005e))
+* **dash:** collapsible sidebar groups, with Alerting and Administration collapsed by default ([#1576](https://github.com/fclairamb/solidping/issues/1576)) ([279ab53](https://github.com/fclairamb/solidping/commit/279ab5339a0f3f51c97a6a2cc3bf4faf686e37e2))
+* **dash0:** settings screens link to their documentation pages ([#1579](https://github.com/fclairamb/solidping/issues/1579)) ([21868ca](https://github.com/fclairamb/solidping/commit/21868ca4e6ed91b30f3c934bcd1538f576936d34))
+* **dash0:** the "Star on GitHub" sidebar link goes away once clicked, or after 30 days ([#1597](https://github.com/fclairamb/solidping/issues/1597)) ([f4124b3](https://github.com/fclairamb/solidping/commit/f4124b3735b1676bfaa2f3d2c75e4ab17a80fdf9))
+
+
+### Bug Fixes
+
+* **workers:** worker registration no longer races, and is retried, so a region is not shown offline by mistake, reported by [@skibbipl](https://github.com/skibbipl) ([#1608](https://github.com/fclairamb/solidping/issues/1608), [#1582](https://github.com/fclairamb/solidping/issues/1582)) ([36c8e96](https://github.com/fclairamb/solidping/commit/36c8e96cc4a817f63011e1b12e4f2e81864b4a5a))
+* **dash0:** browser-autofilled fields keep the theme's colours, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1568](https://github.com/fclairamb/solidping/issues/1568), [#1566](https://github.com/fclairamb/solidping/issues/1566)) ([a4b9f78](https://github.com/fclairamb/solidping/commit/a4b9f78a1d84ef019b5b2a311a191a2d4f768173))
+* **security:** webhook URLs are masked below the admin role, one-time tokens are sealed in email jobs, and the two-factor enrolment page refuses a backslash `returnTo` ([#1604](https://github.com/fclairamb/solidping/issues/1604), [#1572](https://github.com/fclairamb/solidping/issues/1572)) ([2969f73](https://github.com/fclairamb/solidping/commit/2969f734035f9b5a30708ded92f2ab4c3bc208ec), [5e5ecda](https://github.com/fclairamb/solidping/commit/5e5ecda4adff6c54bf1a139652af397ea880116b))
+* **agentregistry:** the agent image cache no longer fills the disk ([#1580](https://github.com/fclairamb/solidping/issues/1580)) ([cd6d019](https://github.com/fclairamb/solidping/commit/cd6d019d7e8a1a2ea7696145b36e41c418c240bd))
+* **dash0:** the all-green banner counts monitored checks, not disabled ones ([#1581](https://github.com/fclairamb/solidping/issues/1581)) ([85c20fe](https://github.com/fclairamb/solidping/commit/85c20fe6b4efcb8a2a13e5e966b3d43f185979b7))
+* **feedback:** a report includes only the console errors seen before its screenshot ([#1583](https://github.com/fclairamb/solidping/issues/1583)) ([e007801](https://github.com/fclairamb/solidping/commit/e0078014b19e7df3c98b357c040f289605ca450f))
+* **docs:** the structural i18n checks skip stale translations ([#1571](https://github.com/fclairamb/solidping/issues/1571)) ([920d332](https://github.com/fclairamb/solidping/commit/920d332bd6edc503d8e17293b956039de532db1a))
+* **deps:** Go dependencies updated, including goja and vortex-go v0.4.3 ([#1563](https://github.com/fclairamb/solidping/issues/1563), [#1595](https://github.com/fclairamb/solidping/issues/1595), [#1602](https://github.com/fclairamb/solidping/issues/1602)) ([d8e298b](https://github.com/fclairamb/solidping/commit/d8e298b4e796871aa64dff5825dcc4b953ab0ad8), [3667412](https://github.com/fclairamb/solidping/commit/36674126b145ccef2b617be295bd8f5bc9ab381e), [3668668](https://github.com/fclairamb/solidping/commit/3668668eeaa92127e000d2e23c76e1cedf13219c))
+
 ## [0.70.0](https://github.com/fclairamb/solidping/compare/v0.69.2...v0.70.0) (2026-12-16)
 
 
@@ -9,7 +40,7 @@
 * **audit:** stream audit events to a SIEM over a webhook, OTLP logs or syslog, per organization or server-wide ([#1531](https://github.com/fclairamb/solidping/issues/1531)) ([60df14b](https://github.com/fclairamb/solidping/commit/60df14b4db8cabd52bba2938afa26e037f749af9))
 * **onboarding:** the getting-started guide opens with a single field to monitor something of your own, and stays reachable from the sidebar ([#1551](https://github.com/fclairamb/solidping/issues/1551), [#1530](https://github.com/fclairamb/solidping/issues/1530)) ([0dce1ab](https://github.com/fclairamb/solidping/commit/0dce1abf5f2e2c305040f6d8fd0713c61d8f7d67), [3f00a0f](https://github.com/fclairamb/solidping/commit/3f00a0f081e1a3671a128be9c0103878d54dec5d))
 * **checks:** sample checks that cannot run on this instance no longer open incidents ([#1532](https://github.com/fclairamb/solidping/issues/1532)) ([1b9cbab](https://github.com/fclairamb/solidping/commit/1b9cbab1b6a5da6696d4325bd43432f28a9eb6e3))
-* **docker:** ICMP checks work in the Docker image with no extra flag ([#1520](https://github.com/fclairamb/solidping/issues/1520)) ([9741f6c](https://github.com/fclairamb/solidping/commit/9741f6c82d3fbe8156127c3df37c3d11620b6489))
+* **docker:** ICMP checks work in the Docker image with no extra flag, requested by [@joel72265](https://github.com/joel72265) ([#1520](https://github.com/fclairamb/solidping/issues/1520)) ([9741f6c](https://github.com/fclairamb/solidping/commit/9741f6c82d3fbe8156127c3df37c3d11620b6489))
 * **dash0:** the SLO and My alerts pages explain what they are for ([#1528](https://github.com/fclairamb/solidping/issues/1528)) ([6c8db37](https://github.com/fclairamb/solidping/commit/6c8db370fc26e53ed09304dbb568897262d50ac2))
 * **i18n:** the interface is available in Russian, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1526](https://github.com/fclairamb/solidping/issues/1526), [#1509](https://github.com/fclairamb/solidping/issues/1509)) ([db492bd](https://github.com/fclairamb/solidping/commit/db492bd2e1282fcbe36404e5ab2c408307c3addc))
 * **docs:** the documentation is published on docs.solidping.io instead of being embedded in the server ([#1492](https://github.com/fclairamb/solidping/issues/1492)) ([632e688](https://github.com/fclairamb/solidping/commit/632e688979597a3c01751a957dc6850d7d707c48))
