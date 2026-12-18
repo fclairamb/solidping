@@ -3,10 +3,10 @@
 // failure_reason, read by the Slack formatters) and the results API
 // (with=failureReason) cannot drift.
 //
-// NOTE: this cannot live in checkerdef — db/models already imports
-// checkerdef, so a helper needing models.JSONMap/ResultStatus there would
-// create an import cycle. It is a leaf package on purpose: only checkerdef
-// and db/models below it.
+// This cannot live in checkerdef: db/models already imports checkerdef, so a
+// helper needing models.JSONMap/ResultStatus there would create an import
+// cycle. It is a leaf package on purpose, with only checkerdef and db/models
+// below it.
 package failurereason
 
 import (
@@ -61,19 +61,20 @@ func StatusCode(output models.JSONMap) (int, bool) {
 		return 0, false
 	}
 
-	switch v := output[checkerdef.OutputKeyStatusCode].(type) {
+	value := output[checkerdef.OutputKeyStatusCode]
+	switch numeric := value.(type) {
 	case int:
-		return v, true
+		return numeric, true
 	case int64:
-		return int(v), true
+		return int(numeric), true
 	case float64:
-		if math.IsNaN(v) || math.IsInf(v, 0) || v != math.Trunc(v) {
+		if math.IsNaN(numeric) || math.IsInf(numeric, 0) || numeric != math.Trunc(numeric) {
 			return 0, false
 		}
 
-		return int(v), true
+		return int(numeric), true
 	case json.Number:
-		n, err := v.Int64()
+		n, err := numeric.Int64()
 		if err != nil {
 			return 0, false
 		}

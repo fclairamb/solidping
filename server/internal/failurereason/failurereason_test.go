@@ -15,10 +15,10 @@ func TestOutputError(t *testing.T) {
 	r := require.New(t)
 
 	r.Equal("boom", OutputError(models.JSONMap{"error": "boom"}))
-	r.Equal("", OutputError(models.JSONMap{"error": 42}), "non-string rejected")
-	r.Equal("", OutputError(models.JSONMap{"error": ""}), "empty string rejected")
-	r.Equal("", OutputError(nil), "nil map is safe")
-	r.Equal("", OutputError(models.JSONMap{"other": "x"}), "absent key")
+	r.Empty(OutputError(models.JSONMap{"error": 42}), "non-string rejected")
+	r.Empty(OutputError(models.JSONMap{"error": ""}), "empty string rejected")
+	r.Empty(OutputError(nil), "nil map is safe")
+	r.Empty(OutputError(models.JSONMap{"other": "x"}), "absent key")
 }
 
 func TestOutputMessage(t *testing.T) {
@@ -27,10 +27,10 @@ func TestOutputMessage(t *testing.T) {
 	r := require.New(t)
 
 	r.Equal("hello", OutputMessage(models.JSONMap{"message": "hello"}))
-	r.Equal("", OutputMessage(models.JSONMap{"message": 1}), "non-string rejected")
-	r.Equal("", OutputMessage(models.JSONMap{"message": ""}), "empty string rejected")
-	r.Equal("", OutputMessage(nil), "nil map is safe")
-	r.Equal("", OutputMessage(models.JSONMap{"error": "x"}), "absent key")
+	r.Empty(OutputMessage(models.JSONMap{"message": 1}), "non-string rejected")
+	r.Empty(OutputMessage(models.JSONMap{"message": ""}), "empty string rejected")
+	r.Empty(OutputMessage(nil), "nil map is safe")
+	r.Empty(OutputMessage(models.JSONMap{"error": "x"}), "absent key")
 }
 
 func TestStatusCode(t *testing.T) {

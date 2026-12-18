@@ -15,6 +15,14 @@ import (
 // target-controlled multi-byte text stays valid UTF-8.
 const maxFailureReasonRunes = 300
 
+// Status-derived fallbacks when the result carries no output message/status
+// code to explain the failure.
+const (
+	fallbackTimedOut = "Timed out"
+	fallbackError    = "Error"
+	fallbackDown     = "Down"
+)
+
 // failureReasonFor derives the one-line reason a raw result failed: the
 // output error, else its message, else "HTTP <status_code>", else a
 // status-derived fallback (Timed out / Error / Down). The second return is
@@ -27,6 +35,10 @@ func failureReasonFor(result *models.Result) (string, bool) {
 
 	switch models.ResultStatus(*result.Status) {
 	case models.ResultStatusDown, models.ResultStatusTimeout, models.ResultStatusError:
+		// a failure: derive a reason below
+	case models.ResultStatusCreated, models.ResultStatusRunning, models.ResultStatusUp,
+		models.ResultStatusDegraded, models.ResultStatusWarning, models.ResultStatusAbandoned:
+		return "", false
 	default:
 		return "", false
 	}
@@ -45,11 +57,16 @@ func failureReasonFor(result *models.Result) (string, bool) {
 
 	switch models.ResultStatus(*result.Status) {
 	case models.ResultStatusTimeout:
-		return "Timed out", true
+		return fallbackTimedOut, true
 	case models.ResultStatusError:
-		return "Error", true
+		return fallbackError, true
+	case models.ResultStatusDown:
+		return fallbackDown, true
+	case models.ResultStatusCreated, models.ResultStatusRunning, models.ResultStatusUp,
+		models.ResultStatusDegraded, models.ResultStatusWarning, models.ResultStatusAbandoned:
+		return fallbackDown, true
 	default:
-		return "Down", true
+		return fallbackDown, true
 	}
 }
 
