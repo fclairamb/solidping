@@ -54,6 +54,11 @@ said the activity "is fine", which is no objection to it, not a request to keep 
   bounding boxes); for a user who is not, nothing is rendered there.
 - Unit: `locale-parity` and `untranslated-values` still pass after the keys are removed.
 
+## Resolved open questions
+
+1. Remove the activity from the dashboard; no side column on wide screens. (autopilot: recommended answer)
+2. Keep "My on-call" on the dashboard, above the list. (autopilot: recommended answer)
+
 ## Open questions
 
 1. **Keep the activity in a side column on wide screens instead of removing it?**

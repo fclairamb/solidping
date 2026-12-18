@@ -146,6 +146,13 @@ from a released API breaks the SDKs generated from the spec.
   scrolling stays smooth with `content-visibility: auto`. If it does not, keep only the rows near the
   viewport in the DOM, and say so in the PR.
 
+## Resolved open questions
+
+1. Page size is 50. (autopilot: recommended answer)
+2. Deprecate `glanceRows` and keep accepting it. (autopilot: recommended answer)
+3. Do not window the DOM now; use `content-visibility` and measure first. (autopilot: recommended answer)
+4. Rename the card from "Checks at a glance" to "Checks". (autopilot: recommended answer)
+
 ## Open questions
 
 1. **Page size: 50 or 100?**

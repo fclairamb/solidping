@@ -130,6 +130,13 @@ checks"). See open question 2.
   unfiltered one on PostgreSQL. If the sub-select loses the partial index, resolve the UIDs first
   and send them in batches.
 
+## Resolved open questions
+
+1. Put the filter bar at the top of the page, above the banner and the tiles. (autopilot: recommended answer)
+2. Active incidents do not follow the filter in this PR: label them "all checks" while a filter is active; filters on `GET /incidents` come in a follow-up spec. (autopilot: recommended answer)
+3. Do not remember the last filter per user; the URL carries it. (autopilot: recommended answer)
+4. No history-based filter here. (autopilot: recommended answer)
+
 ## Open questions
 
 1. **Where does the bar go: top of the page, or in the header of the checks card?**
