@@ -617,3 +617,50 @@ func TestTemplateShareHTTP(t *testing.T) {
 	rec = do(http.MethodGet, "/check-templates", "")
 	r.Equal(http.StatusNotFound, rec.Code, rec.Body.String())
 }
+
+func TestTemplateShareNotFoundPaths(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newShareFixture(t)
+	tmpl := f.sharedJSTemplate(t, "kc-paths")
+
+	_, _, err := f.svc.TemplateDocument(f.ctx, "nope", tmpl.UID)
+	r.ErrorIs(err, checks.ErrOrganizationNotFound)
+
+	_, _, err = f.svc.TemplateDocument(f.ctx, f.org.Slug, "missing")
+	r.ErrorIs(err, checks.ErrCheckNotFound)
+
+	_, err = f.svc.SharedTemplateDocument(f.ctx, f.org.Slug, "missing")
+	r.ErrorIs(err, checks.ErrTemplateNotFound)
+
+	_, err = f.svc.ResolveTemplate(f.ctx, "nope", &checks.ResolveTemplateRequest{Source: "acme/kc-paths"})
+	r.ErrorIs(err, checks.ErrOrganizationNotFound)
+
+	_, err = f.svc.ResolveTemplate(f.ctx, f.org.Slug, &checks.ResolveTemplateRequest{Source: "bad"})
+	r.ErrorIs(err, checks.ErrTemplateRefInvalid)
+
+	_, err = f.svc.ResolveTemplate(f.ctx, f.org.Slug, &checks.ResolveTemplateRequest{Source: "acme/missing"})
+	r.ErrorIs(err, checks.ErrTemplateNotFound)
+
+	_, err = f.svc.ResolveTemplate(f.ctx, f.org.Slug, &checks.ResolveTemplateRequest{Source: "acme-other/missing"})
+	r.ErrorIs(err, checks.ErrTemplateNotFound)
+
+	_, err = f.svc.ResolveTemplate(f.ctx, f.org.Slug, &checks.ResolveTemplateRequest{Source: "nope/missing"})
+	r.ErrorIs(err, checks.ErrTemplateNotFound)
+
+	// A document with a reserved label in the caller's labels.
+	document, _, err := f.svc.TemplateDocument(f.ctx, f.org.Slug, tmpl.UID)
+	r.NoError(err)
+
+	_, err = f.svc.CreateCheckFromTemplate(f.ctx, f.org.Slug, &checks.CreateFromTemplateRequest{
+		CreateCheckRequest: checks.CreateCheckRequest{Labels: map[string]string{models.TemplateHashLabelKey: "x"}},
+		Document:           document, Hash: "x",
+	})
+	r.ErrorIs(err, checks.ErrReservedTemplateLabel)
+
+	_, err = f.svc.CreateCheckFromTemplate(f.ctx, f.org.Slug, &checks.CreateFromTemplateRequest{
+		Document: json.RawMessage(`{"version": 2, "checks": []}`), Hash: "x",
+	})
+	r.ErrorIs(err, checks.ErrTemplateDocumentInvalid)
+}
