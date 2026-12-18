@@ -351,6 +351,8 @@
     "approve": "Genehmigen",
     "approvedTitle": "Gerät genehmigt",
     "redirecting": "Erledigt, zurück zu {{clientName}}…",
+    "unverifiedTitle": "Nicht verifizierte Erweiterung",
+    "unverifiedWarning": "SolidPing kennt diese Erweiterung nicht: Ihr Name ist selbst angegeben. Genehmigen Sie nur, wenn Sie gerade in einer Erweiterung, der Sie vertrauen, auf Verbinden geklickt haben. Erweiterungs-ID: {{extensionId}}",
     "approvedDescription": "Sie können diese Seite schließen und zu Ihrem Terminal zurückkehren — die Kommandozeile erkennt die Anmeldung innerhalb weniger Sekunden.",
     "deniedTitle": "Geräteanmeldung abgelehnt",
     "deniedDescription": "Es wurde kein Token erstellt. Die Kommandozeile meldet, dass die Anfrage abgelehnt wurde.",

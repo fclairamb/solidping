@@ -3792,6 +3792,8 @@ export interface DeviceConsentInfo {
    * redirect URI (spec 2026-12-18-01): no code comparison, no confirmation.
    */
   redirectMode?: boolean;
+  redirectVerified?: boolean;
+  extensionId?: string;
 }
 
 export interface DeviceConsentRequest {

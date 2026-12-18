@@ -351,6 +351,8 @@
     "approve": "Aprobar",
     "approvedTitle": "Dispositivo aprobado",
     "redirecting": "Listo, volviendo a {{clientName}}…",
+    "unverifiedTitle": "Extensión no verificada",
+    "unverifiedWarning": "SolidPing no conoce esta extensión: su nombre es el que ella misma se dio. Apruebe solo si acaba de hacer clic en Conectar en una extensión de confianza. ID de la extensión: {{extensionId}}",
     "approvedDescription": "Puedes cerrar esta página y volver a tu terminal — la línea de comandos detectará el inicio de sesión en unos segundos.",
     "deniedTitle": "Inicio de sesión del dispositivo denegado",
     "deniedDescription": "No se creó ningún token. La línea de comandos informará que la solicitud fue denegada.",

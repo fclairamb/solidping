@@ -351,6 +351,8 @@
     "approve": "Approuver",
     "approvedTitle": "Appareil approuvé",
     "redirecting": "C'est fait, retour à {{clientName}}…",
+    "unverifiedTitle": "Extension non vérifiée",
+    "unverifiedWarning": "SolidPing ne connaît pas cette extension : son nom est celui qu'elle s'est donné. N'approuvez que si vous venez de cliquer sur Connecter dans une extension de confiance. ID de l'extension : {{extensionId}}",
     "approvedDescription": "Vous pouvez fermer cette page et retourner à votre terminal — la ligne de commande détectera la connexion dans quelques secondes.",
     "deniedTitle": "Connexion de l'appareil refusée",
     "deniedDescription": "Aucun jeton n'a été créé. La ligne de commande signalera que la demande a été refusée.",

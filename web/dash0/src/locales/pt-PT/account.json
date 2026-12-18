@@ -351,6 +351,8 @@
     "approve": "Aprovar",
     "approvedTitle": "Dispositivo aprovado",
     "redirecting": "Feito, a regressar a {{clientName}}…",
+    "unverifiedTitle": "Extensão não verificada",
+    "unverifiedWarning": "O SolidPing não conhece esta extensão: o nome é o que ela própria declarou. Só aprove se acabou de clicar em Ligar numa extensão de confiança. ID da extensão: {{extensionId}}",
     "approvedDescription": "Pode fechar esta página e voltar ao seu terminal — a linha de comandos detetará o início de sessão dentro de alguns segundos.",
     "deniedTitle": "Início de sessão do dispositivo recusado",
     "deniedDescription": "Nenhum token foi criado. A linha de comandos indicará que o pedido foi recusado.",

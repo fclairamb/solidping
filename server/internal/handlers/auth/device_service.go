@@ -129,6 +129,11 @@ type DeviceConsentInfo struct {
 	// 2026-12-18-01): the page then needs no code comparison and no
 	// "I started this sign-in myself" confirmation.
 	RedirectMode bool `json:"redirectMode,omitempty"`
+	// RedirectVerified is true when the redirect belongs to a registered
+	// first-party app, whose name the server vouches for. Otherwise the name
+	// is self-declared and ExtensionID says which extension asks.
+	RedirectVerified bool   `json:"redirectVerified,omitempty"`
+	ExtensionID      string `json:"extensionId,omitempty"`
 }
 
 // DeviceRequester describes the client opening a device-authorization
@@ -150,15 +155,17 @@ func (s *Service) StartDeviceAuthorization(
 }
 
 // resolveDeviceClientName returns the name the consent page shows: the
-// registry's name in redirect mode, the caller's otherwise.
+// registry's name for a registered app, the caller's otherwise.
 func (s *Service) resolveDeviceClientName(clientName string, redirect *DeviceRedirectRequest) (string, error) {
 	if redirect != nil {
-		name, err := s.validateDeviceRedirect(redirect)
+		name, verified, err := s.validateDeviceRedirect(redirect)
 		if err != nil {
 			return "", err
 		}
 
-		clientName = name
+		if verified {
+			clientName = name
+		}
 	}
 
 	clientName = strings.TrimSpace(clientName)
@@ -273,6 +280,13 @@ func (s *Service) GetDeviceConsent(ctx context.Context, rawUserCode string) (*De
 		ExpiresAt:    req.ExpiresAt,
 		RequestedAt:  req.CreatedAt,
 		RedirectMode: req.RedirectURI != nil,
+	}
+
+	if req.RedirectURI != nil {
+		_, info.RedirectVerified = s.registeredAppClient(*req.RedirectURI)
+		if !info.RedirectVerified {
+			info.ExtensionID = extensionIDFromRedirect(*req.RedirectURI)
+		}
 	}
 
 	if req.RequesterIP != nil {

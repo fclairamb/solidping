@@ -48,24 +48,44 @@ func codeFrom(t *testing.T, redirectTo string) (string, string) {
 	return parsed.Query().Get("code"), parsed.Query().Get("state")
 }
 
-func TestDeviceRedirectRefusesUnknownClients(t *testing.T) {
+func TestDeviceRedirectValidation(t *testing.T) {
 	t.Parallel()
 
 	svc, _, ctx := setupAuthTestServiceWithConfig(t, "https://ping.example.com")
 	svc.fullCfg.Auth.AppRedirectURIs = []string{ChromeExtensionClientID + "=https://devbuild.chromiumapp.org/"}
 
+	const otherExtension = "abcdefghijklmnopabcdefghijklmnop"
+
 	tests := []struct {
-		name   string
-		mutate func(*DeviceRedirectRequest)
-		ok     bool
+		name        string
+		mutate      func(*DeviceRedirectRequest)
+		ok          bool
+		clientName  string
+		verified    bool
+		extensionID string
 	}{
-		{name: "store extension", mutate: func(*DeviceRedirectRequest) {}, ok: true},
+		{
+			name: "store extension", mutate: func(*DeviceRedirectRequest) {}, ok: true,
+			clientName: "SolidPing for Chrome", verified: true,
+		},
 		{name: "configured dev build", mutate: func(r *DeviceRedirectRequest) {
 			r.RedirectURI = "https://devbuild.chromiumapp.org/"
-		}, ok: true},
-		{name: "unknown client", mutate: func(r *DeviceRedirectRequest) { r.ClientID = "acme" }},
-		{name: "unregistered redirect", mutate: func(r *DeviceRedirectRequest) {
+		}, ok: true, clientName: "SolidPing for Chrome", verified: true},
+		{name: "store redirect under another client id", mutate: func(r *DeviceRedirectRequest) {
+			r.ClientID = "acme"
+		}, ok: true, clientName: "SolidPing for Chrome", verified: true},
+		{name: "any other extension", mutate: func(r *DeviceRedirectRequest) {
+			r.ClientID = "acme"
+			r.RedirectURI = "https://" + otherExtension + ".chromiumapp.org/"
+		}, ok: true, clientName: "Acme app", extensionID: otherExtension},
+		{name: "website redirect", mutate: func(r *DeviceRedirectRequest) {
 			r.RedirectURI = "https://acme.com/callback"
+		}},
+		{name: "extension redirect with a path", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = "https://" + otherExtension + ".chromiumapp.org/cb"
+		}},
+		{name: "malformed extension id", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = "https://acme.chromiumapp.org/"
 		}},
 		{name: "missing challenge", mutate: func(r *DeviceRedirectRequest) { r.CodeChallenge = "" }},
 		{name: "malformed challenge", mutate: func(r *DeviceRedirectRequest) {
@@ -80,7 +100,7 @@ func TestDeviceRedirectRefusesUnknownClients(t *testing.T) {
 			redirect := chromeRedirect()
 			tt.mutate(redirect)
 
-			start, err := svc.StartDeviceAuthorizationWithRedirect(ctx, "Evil app", DeviceRequester{}, redirect)
+			start, err := svc.StartDeviceAuthorizationWithRedirect(ctx, "Acme app", DeviceRequester{}, redirect)
 			if !tt.ok {
 				require.ErrorIs(t, err, ErrDeviceInvalidRedirect)
 
@@ -92,7 +112,9 @@ func TestDeviceRedirectRefusesUnknownClients(t *testing.T) {
 			info, err := svc.GetDeviceConsent(ctx, start.UserCode)
 			require.NoError(t, err)
 			require.True(t, info.RedirectMode)
-			require.Equal(t, "SolidPing for Chrome", info.ClientName, "the registry name, not the request's")
+			require.Equal(t, tt.clientName, info.ClientName)
+			require.Equal(t, tt.verified, info.RedirectVerified)
+			require.Equal(t, tt.extensionID, info.ExtensionID)
 		})
 	}
 }

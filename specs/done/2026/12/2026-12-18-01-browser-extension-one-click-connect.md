@@ -43,11 +43,18 @@ the notification email stay those of the device flow.
   Store item). `SP_AUTH_APP_REDIRECT_URIS` (comma separated,
   `solidping-chrome=https://<dev-id>.chromiumapp.org/`) adds the redirect of an
   unpacked development build. Exact match, `https` only.
+- Any other browser extension is accepted too (decided 2026-12-18): a redirect
+  URI of the form `https://<32 letters a-p>.chromiumapp.org/` can only reach
+  the extension with that ID, inside the window it opened. Such a request keeps
+  its self-declared `clientName`; the consent info carries
+  `redirectVerified: false` and `extensionId`, and the page shows an
+  "Unverified extension" warning with the ID. The registry only decides whose
+  name the server vouches for; the redirect URI, not `clientId`, picks it.
 - `POST /api/v1/auth/device` accepts two optional fields, `redirectUri` and
   `codeChallenge` (S256, base64url, 43 characters): both or neither. With them,
-  `clientId` must be a first-party app client and `redirectUri` one of its URIs,
-  else 400 `invalid_request` and nothing is stored. The consent page then shows
-  the registry's name, never the request's `clientName`. The request row stores
+  `redirectUri` must be a registered URI or a browser-extension one, else 400
+  `invalid_request` and nothing is stored. For a registered URI the consent
+  page shows the registry's name, never the request's `clientName`. The request row stores
   `redirect_uri` and `code_challenge` (migration in both databases).
 - A request in redirect mode is never delivered by polling: `/device/token`
   with only `device_code` answers `invalid_grant`. On approval the server
@@ -105,5 +112,6 @@ polling is refused for these requests.
 
 ## Open questions
 
-- Firefox and Edge builds: add their redirect URIs to the registry when they
-  exist.
+- Firefox builds (`https://<id>.extensions.allizom.org/`): accept that form
+  too when one exists. Edge store builds already work, unverified, until their
+  URI is registered.

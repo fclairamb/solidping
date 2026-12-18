@@ -63,6 +63,9 @@ import { Skeleton } from "@/components/ui/skeleton";
  * server sends the code there. A phished link then gives the attacker nothing,
  * so the page drops the code card, the warning and the tick, and after the
  * decision follows the server's `redirectTo`, which closes the app's window.
+ * Any extension may do this; one the server does not know (`redirectVerified`
+ * false) gets an "unverified" warning with its extension ID, since its name is
+ * self-declared.
  *
  * The whole page is single-column and touch-sized: approving from a phone,
  * while the CLI runs on a headless box, is the entire point of the flow.
@@ -124,6 +127,10 @@ function DeviceConsentPage() {
   const [confirmedStarted, setConfirmedStarted] = useState(false);
   const consent = useDeviceConsent(submitted);
   const redirectMode = consent.data?.redirectMode === true;
+  // Any browser extension may connect, but only a registered one has a name
+  // the server vouches for; any other shows its ID and a warning.
+  const unverifiedApp =
+    redirectMode && consent.data?.redirectVerified !== true;
   const needsConfirmation =
     !redirectMode && submitted !== "" && submitted !== typedCode;
 
@@ -361,6 +368,19 @@ function DeviceConsentPage() {
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>{t("device.phishingTitle")}</AlertTitle>
                 <AlertDescription>{t("device.phishingWarning")}</AlertDescription>
+              </Alert>
+            )}
+
+            {unverifiedApp && (
+              <Alert variant="destructive" data-testid="device-unverified-app">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>{t("device.unverifiedTitle")}</AlertTitle>
+                <AlertDescription className="break-all">
+                  {t("device.unverifiedWarning", {
+                    extensionId:
+                      consent.data.extensionId || t("device.unknownValue"),
+                  })}
+                </AlertDescription>
               </Alert>
             )}
 

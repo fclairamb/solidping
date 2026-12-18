@@ -10,6 +10,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -28,6 +29,13 @@ import (
 // victim gets nothing when the victim approves: the code lands in the victim's
 // browser and is useless without the attacker's verifier. That is why the
 // consent page needs no "I started this sign-in myself" confirmation here.
+//
+// Any browser extension may use it, not only the registered ones: Chrome
+// delivers https://<id>.chromiumapp.org/ only to the extension with that ID,
+// inside the window that extension opened, so the redirect cannot leak to a
+// website. The registry only decides whose name the consent page may vouch
+// for. An unregistered extension (an unpacked build, a fork, the Edge store
+// build) shows its self-declared name, flagged as unverified, with its ID.
 
 // AppClient is a first-party app allowed to use the redirect mode.
 type AppClient struct {
@@ -68,6 +76,10 @@ var firstPartyAppClients = []AppClient{
 		RedirectURIs: []string{"https://hcnhhaakdkjagfnbaogeeghgfkibiphn.chromiumapp.org/"},
 	},
 }
+
+// chromeExtensionRedirectPattern matches the redirect URI that
+// chrome.identity.getRedirectURL() returns: an extension ID is 32 letters a-p.
+var chromeExtensionRedirectPattern = regexp.MustCompile(`^https://([a-p]{32})\.chromiumapp\.org/$`)
 
 var (
 	// ErrDeviceInvalidRedirect rejects a redirect-mode request whose client,
@@ -112,32 +124,57 @@ func (s *Service) appClient(clientID string) (AppClient, bool) {
 	return AppClient{}, false
 }
 
-// validateDeviceRedirect checks a redirect-mode request and returns the
-// registry name of its client.
-func (s *Service) validateDeviceRedirect(redirect *DeviceRedirectRequest) (string, error) {
-	if redirect.RedirectURI == "" || redirect.CodeChallenge == "" {
-		return "", ErrDeviceInvalidRedirect
+// validateDeviceRedirect checks a redirect-mode request. It returns the
+// registry name of the app when the redirect URI is a registered one, and
+// verified false for any other browser-extension redirect. ClientID is
+// informational.
+func (s *Service) validateDeviceRedirect(redirect *DeviceRedirectRequest) (string, bool, error) {
+	if redirect.RedirectURI == "" || len(redirect.CodeChallenge) != deviceCodeChallengeLength {
+		return "", false, ErrDeviceInvalidRedirect
 	}
 
-	client, ok := s.appClient(redirect.ClientID)
-	if !ok || !slices.Contains(client.RedirectURIs, redirect.RedirectURI) {
-		return "", ErrDeviceInvalidRedirect
+	if _, err := base64.RawURLEncoding.DecodeString(redirect.CodeChallenge); err != nil {
+		return "", false, ErrDeviceInvalidRedirect
 	}
 
-	parsed, err := url.Parse(redirect.RedirectURI)
-	if err != nil || parsed.Scheme != schemeHTTPS || parsed.Host == "" {
-		return "", ErrDeviceInvalidRedirect
+	if client, ok := s.registeredAppClient(redirect.RedirectURI); ok {
+		parsed, err := url.Parse(redirect.RedirectURI)
+		if err != nil || parsed.Scheme != schemeHTTPS || parsed.Host == "" {
+			return "", false, ErrDeviceInvalidRedirect
+		}
+
+		return client.Name, true, nil
 	}
 
-	if len(redirect.CodeChallenge) != deviceCodeChallengeLength {
-		return "", ErrDeviceInvalidRedirect
+	if chromeExtensionRedirectPattern.MatchString(redirect.RedirectURI) {
+		return "", false, nil
 	}
 
-	if _, decodeErr := base64.RawURLEncoding.DecodeString(redirect.CodeChallenge); decodeErr != nil {
-		return "", ErrDeviceInvalidRedirect
+	return "", false, ErrDeviceInvalidRedirect
+}
+
+// registeredAppClient returns the first-party app that registered this
+// redirect URI. The URI, not the client ID the request claims, decides: only
+// the app behind the URI can receive the code.
+func (s *Service) registeredAppClient(redirectURI string) (AppClient, bool) {
+	for i := range firstPartyAppClients {
+		if client, ok := s.appClient(firstPartyAppClients[i].ID); ok &&
+			slices.Contains(client.RedirectURIs, redirectURI) {
+			return client, true
+		}
 	}
 
-	return client.Name, nil
+	return AppClient{}, false
+}
+
+// extensionIDFromRedirect returns the browser-extension ID of a redirect URI,
+// or "".
+func extensionIDFromRedirect(redirectURI string) string {
+	if m := chromeExtensionRedirectPattern.FindStringSubmatch(redirectURI); m != nil {
+		return m[1]
+	}
+
+	return ""
 }
 
 // denyDeviceRequest publishes a denial and returns, for a redirect-mode

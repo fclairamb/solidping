@@ -14441,15 +14441,17 @@ components:
         clientId:
           type: string
           description: >-
-            Ignored, except in redirect mode where it names the first-party app
-            client (solidping-chrome)
+            Ignored. In redirect mode, an informational name of the app
+            (solidping-chrome): the redirect URI decides whether the app is a
+            registered one.
         redirectUri:
           type: string
           description: >-
-            Redirect mode (since v0.71): a redirect URI registered for the
-            first-party app client. The approval sends a one-time code there,
-            and the request is no longer delivered by polling. Requires
-            codeChallenge.
+            Redirect mode (since v0.71): the redirect URI of a browser
+            extension (https://<extension-id>.chromiumapp.org/) or one
+            registered for a first-party app. The approval sends a one-time
+            code there, and the request is no longer delivered by polling.
+            Requires codeChallenge.
         codeChallenge:
           type: string
           description: PKCE S256 challenge (base64url, 43 characters) of the redirect mode
@@ -14561,6 +14563,17 @@ components:
           description: >-
             True for a request of a first-party app (redirect mode): the
             decision answer carries redirectTo.
+        redirectVerified:
+          type: boolean
+          description: >-
+            Redirect mode: true when the redirect URI is a registered one, so
+            clientName is the server's name for the app. Otherwise clientName
+            is self-declared.
+        extensionId:
+          type: string
+          description: >-
+            Redirect mode, unverified app: the ID of the browser extension
+            that will receive the code.
 
     DeviceConsentRequest:
       type: object

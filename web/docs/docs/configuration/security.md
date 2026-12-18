@@ -142,11 +142,11 @@ Adding a passkey sends you an email, with a link to your account security page: 
 
 That is why this page asks for no code to compare and no "I started this sign-in myself" tick: a link someone sends you gives them nothing, since the code goes to your browser and is useless without their verifier, and such a request cannot be completed by polling.
 
-Only the extension published on the Chrome Web Store is accepted. To connect a development build, add its callback:
+Any browser extension can connect this way: a development build, a fork, or the same extension from another store. Only the one published on the Chrome Web Store has a name SolidPing vouches for. Any other shows its extension ID and an "Unverified extension" warning, since its name is the one it gave itself: approve only if you just clicked **Connect** in an extension you trust. To vouch for another build, register its callback:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SP_AUTH_APP_REDIRECT_URIS` | (none) | Extra callbacks of first-party apps, comma separated, as `solidping-chrome=https://<extension-id>.chromiumapp.org/` |
+| `SP_AUTH_APP_REDIRECT_URIS` | (none) | Extra callbacks shown as the official app, comma separated, as `solidping-chrome=https://<extension-id>.chromiumapp.org/` |
 
 ## Adding a Sign-In Factor Asks Who You Are
 

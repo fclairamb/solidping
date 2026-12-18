@@ -351,6 +351,8 @@
     "approve": "Approve",
     "approvedTitle": "Device approved",
     "redirecting": "Done, returning to {{clientName}}…",
+    "unverifiedTitle": "Unverified extension",
+    "unverifiedWarning": "SolidPing does not know this extension: its name is the one it gave itself. Only approve if you just clicked Connect in an extension you trust. Extension ID: {{extensionId}}",
     "approvedDescription": "You can close this page and go back to your terminal — the command line will pick the login up within a few seconds.",
     "deniedTitle": "Device login denied",
     "deniedDescription": "No token was created. The command line will report that the request was denied.",
