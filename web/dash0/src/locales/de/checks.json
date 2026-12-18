@@ -40,6 +40,7 @@
   },
   "noHostBucket": "Kein Host",
   "hostBucketDescription": "Abgeleitet aus der Konfiguration jedes Checks — das Umbenennen eines Hosts verschiebt ihn in einen anderen Abschnitt.",
+  "disabledLastStatus": "Letzter Status vor der Deaktivierung: {{status}}",
   "status": {
     "validating": "Wird geprüft",
     "up": "Aktiv",
@@ -704,6 +705,7 @@
     "summary": {
       "currentlyUp": "Aktuell online seit",
       "currentlyDown": "Aktuell offline seit",
+      "disabledFor": "Deaktiviert seit",
       "noDataFor": "Keine Daten seit",
       "validatingFor": "Wird validiert seit",
       "statusFallback": "Status",

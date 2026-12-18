@@ -76,6 +76,7 @@ import {
   SampleBadge,
   SampleCheckAlert,
   isPausedSample,
+  DisabledBadge,
 } from "@/components/checks/sample";
 import {
   CheckTypeBadge,
@@ -331,13 +332,7 @@ export function CheckDetailHeader({
             ) : isPausedSample(check) ? (
               <CouldNotRunBadge />
             ) : check.enabled === false ? (
-              <Badge
-                variant="secondary"
-                className="shrink-0"
-                data-testid="check-disabled-badge"
-              >
-                {t("checks:detail.disabled")}
-              </Badge>
+<DisabledBadge lastStatus={headerStatus} />
             ) : (
               <StatusBadge status={headerStatus} className="shrink-0" />
             )}

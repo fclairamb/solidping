@@ -46,6 +46,7 @@
   },
   "noHostBucket": "Без хоста",
   "hostBucketDescription": "Определяется по конфигурации каждой проверки: при переименовании хоста проверка переходит в другой раздел.",
+  "disabledLastStatus": "Последний статус до отключения: {{status}}",
   "status": {
     "validating": "Проверяется",
     "up": "Работает",
@@ -724,6 +725,7 @@
     "summary": {
       "currentlyUp": "Сейчас работает уже",
       "currentlyDown": "Сейчас недоступна уже",
+      "disabledFor": "Отключена",
       "noDataFor": "Нет данных уже",
       "validatingFor": "Проверяется уже",
       "statusFallback": "Статус",

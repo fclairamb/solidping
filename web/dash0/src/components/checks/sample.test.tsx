@@ -56,6 +56,22 @@ describe("CheckStatusBadge", () => {
     expect(screen.getByTestId("status-badge").getAttribute("data-status")).toBe("up");
   });
 
+  it.each(["down", "up", "stale"])("reads Disabled for a disabled check whose last status is %s", (status) => {
+    render(<CheckStatusBadge check={{ uid: "c3", enabled: false, status } as Check} />);
+    const badge = screen.getByTestId("check-disabled-badge");
+    expect(badge.textContent).toBe("Disabled");
+    expect(badge.getAttribute("data-last-status")).toBe(status);
+    expect(badge.className).not.toMatch(/destructive|status-error|status-warning/);
+    expect(screen.queryByTestId("status-badge")).toBeNull();
+  });
+
+  it("names the last status in the title of the Disabled badge", () => {
+    render(<CheckStatusBadge check={{ uid: "c4", enabled: false, status: "down" } as Check} />);
+    expect(screen.getByTestId("check-disabled-badge").getAttribute("title")).toBe(
+      "Last status before it was disabled: Down",
+    );
+  });
+
   it("titles the dot the same way", () => {
     const t = ((key: string) => key) as unknown as TranslateFn;
     expect(checkDotTitle(paused, t)).toBe("checks:samples.couldNotRun");

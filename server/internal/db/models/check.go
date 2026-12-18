@@ -267,10 +267,14 @@ type Check struct {
 	// confirmation period, before it is down (spec 2026-09-25-10): "all",
 	// "majority" or a positive integer. Nil is the default (all for 1-2
 	// regions, majority for 3+). See the regionquorum package.
-	FailQuorum *string            `bun:"fail_quorum"`
-	Enabled    bool               `bun:"enabled,notnull"`
-	Internal   bool               `bun:"internal,notnull"`
-	Period     timeutils.Duration `bun:"period,notnull"`
+	FailQuorum *string `bun:"fail_quorum"`
+	// Enabled duplicates DisabledAt (enabled = disabled_at IS NULL). It should
+	// be removed and replaced by DisabledAt, keeping `enabled` in the API as a
+	// field derived from it. Until then, write both together (setCheckEnabled
+	// and CreateCheck do).
+	Enabled  bool               `bun:"enabled,notnull"`
+	Internal bool               `bun:"internal,notnull"`
+	Period   timeutils.Duration `bun:"period,notnull"`
 
 	// CreatedBy is the users.uid of whoever created this check, or NULL when
 	// nobody did — the startup job's seeded samples, and every check that
@@ -448,6 +452,11 @@ type Check struct {
 	Status          CheckStatus `bun:"status,notnull"`
 	StatusStreak    int         `bun:"status_streak,notnull"`
 	StatusChangedAt *time.Time  `bun:"status_changed_at"`
+	// DisabledAt is when the check was last disabled, nil while it is enabled.
+	// Set by CreateCheck and UpdateCheck whenever enabled turns false, so the
+	// dashboard can say how long a check has been off instead of showing the
+	// status of its last run.
+	DisabledAt *time.Time `bun:"disabled_at"`
 	// LastResultAt is the execution time of the newest REAL result (up, down,
 	// timeout, error, warning — never the created/running/abandoned
 	// placeholders), across every region. Denormalized so the freshness sweep

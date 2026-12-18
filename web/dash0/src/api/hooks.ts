@@ -330,6 +330,8 @@ export interface Check {
     | "unknown";
   /** When the check entered its current status (spec 2026-09-25-02). */
   statusChangedAt?: string;
+  /** When the check was last disabled; absent while it is enabled. */
+  disabledAt?: string;
   /**
    * Newest REAL result across every region — never an abandoned or lifecycle
    * row. What "last checked" and "No data since" read.
