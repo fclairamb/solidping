@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/checkworker/egressreport"
 	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
@@ -38,6 +39,10 @@ func Capabilities(ctx context.Context, pluginTypes []string) []string {
 
 	for _, checkType := range builtin {
 		out = append(out, models.CheckTypeCapability(checkType))
+
+		if checkType == string(checkerdef.CheckTypeJS) {
+			out = append(out, models.CapabilityJSAllowedHosts)
+		}
 	}
 
 	return append(out, pluginTypes...)

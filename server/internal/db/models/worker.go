@@ -141,6 +141,11 @@ const (
 	// the worker can run (`check-type-http`). A slug, not `check-type:http`:
 	// capability names are `[a-z0-9-]+`.
 	CheckTypeCapabilityPrefix = "check-type-"
+	// CapabilityJSAllowedHosts means the worker holds a js check to its
+	// `allowedHosts` (spec 2026-12-17-33). A js job declaring the list is
+	// never dispatched to an agent that does not report it: an older agent
+	// would ignore the key and run the script unrestricted.
+	CapabilityJSAllowedHosts = "js-allowed-hosts"
 )
 
 // CheckTypeCapability is the capability name reporting that a worker can run

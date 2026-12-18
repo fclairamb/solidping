@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,6 +40,7 @@ import (
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	jsconfig "github.com/fclairamb/solidping/server/internal/checkers/checkjs/config"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
@@ -1515,6 +1517,15 @@ func (h *Handler) handleClaim(
 			}
 		}
 
+		// A js job held to its allowedHosts (spec 2026-12-17-33) never runs
+		// on an agent that does not hold it: an older one would ignore the
+		// key and run the script unrestricted.
+		if !agentRunsJob(state.caps, job) {
+			h.dropUnsupportedJob(ctx, state, job)
+
+			continue
+		}
+
 		wireJob := agentcrypto.ToAgentJob(job)
 
 		// Seal-at-claim (spec 2026-07-27-01): a cloud job's secrets live in the
@@ -1881,6 +1892,38 @@ func (h *Handler) dropUnsealableJob(
 	}); err != nil {
 		h.logger.ErrorContext(ctx, "failed to record credential sealing error",
 			"error", err, "job_uid", job.UID)
+	}
+}
+
+// errAgentLacksAllowedHosts is the result of a js job with allowedHosts
+// claimed by an agent too old to hold a script to it.
+const errAgentLacksAllowedHosts = "this agent does not support allowedHosts: " +
+	"upgrade it to run a JavaScript check that declares its allowed hosts"
+
+// agentRunsJob reports whether an agent reporting caps can run job as it is
+// configured.
+func agentRunsJob(caps []string, job *models.CheckJob) bool {
+	if job.Type != string(checkerdef.CheckTypeJS) || !jsconfig.HasAllowedHosts(job.Config) {
+		return true
+	}
+
+	return slices.Contains(caps, models.CapabilityJSAllowedHosts)
+}
+
+// dropUnsupportedJob records an explicit error result for a job the agent
+// cannot run as configured (which also releases the lease), instead of
+// dispatching it to run with less protection than it declares.
+func (h *Handler) dropUnsupportedJob(ctx context.Context, state *connState, job *models.CheckJob) {
+	h.logger.WarnContext(ctx, "not dispatching a js job with allowedHosts to an agent without the capability",
+		"check_uid", job.CheckUID, "job_uid", job.UID)
+
+	if _, err := h.workersSvc.SubmitResult(ctx, &workers.SubmitResultRequest{
+		JobUID:    job.UID,
+		WorkerUID: state.workerUID,
+		Status:    int(models.ResultStatusError),
+		Output:    map[string]any{checkerdef.OutputKeyError: errAgentLacksAllowedHosts},
+	}); err != nil {
+		h.logger.ErrorContext(ctx, "failed to record an undispatchable job", "error", err, "job_uid", job.UID)
 	}
 }
 
