@@ -136,6 +136,18 @@ To do any of that, sign in to the dashboard, or with `sp auth login`. A token ca
 
 Adding a passkey sends you an email, with a link to your account security page: a passkey signs in to every organization of the account and survives a password reset, so one you did not add must not go unnoticed. Turning on 2FA sends one too.
 
+## Connecting the Browser Extension
+
+*Since v0.71.* The SolidPing extension for Chrome signs in with **Connect**: it opens a SolidPing window, you pick the organization and click **Approve**, and the window closes. It uses the device sign-in of `sp auth login` with a redirect: the server sends a one-time code to an address only the extension can receive (`https://<extension-id>.chromiumapp.org/`), and the extension exchanges it with a PKCE verifier for an API token of the organization you picked, valid 90 days. You get the same email as for any device sign-in.
+
+That is why this page asks for no code to compare and no "I started this sign-in myself" tick: a link someone sends you gives them nothing, since the code goes to your browser and is useless without their verifier, and such a request cannot be completed by polling.
+
+Any browser extension can connect this way: a development build, a fork, or the same extension from another store. Only the one published on the Chrome Web Store has a name SolidPing vouches for. Any other shows its extension ID and an "Unverified extension" warning, since its name is the one it gave itself: approve only if you just clicked **Connect** in an extension you trust. To vouch for another build, register its callback:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SP_AUTH_APP_REDIRECT_URIS` | (none) | Extra callbacks shown as the official app, comma separated, as `solidping-chrome=https://<extension-id>.chromiumapp.org/` |
+
 ## Adding a Sign-In Factor Asks Who You Are
 
 Being signed in is not enough to add a way to sign in. Setting up 2FA, adding a passkey or setting a first password asks you to prove it is you again, so someone who got hold of a signed-in session cannot lock you out with their own authenticator, or keep a way in after you reset your password:

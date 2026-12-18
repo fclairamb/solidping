@@ -58,6 +58,15 @@ import { Skeleton } from "@/components/ui/skeleton";
  * as self-reported, and asks for an "I started this myself" tick when the code
  * arrived pre-filled in the URL rather than typed here.
  *
+ * Redirect mode (spec 2026-12-18-01): a first-party app such as the browser
+ * extension opens the request with a redirect URI only it can receive, and the
+ * server sends the code there. A phished link then gives the attacker nothing,
+ * so the page drops the code card, the warning and the tick, and after the
+ * decision follows the server's `redirectTo`, which closes the app's window.
+ * Any extension may do this; one the server does not know (`redirectVerified`
+ * false) gets an "unverified" warning with its extension ID, since its name is
+ * self-declared.
+ *
  * The whole page is single-column and touch-sized: approving from a phone,
  * while the CLI runs on a headless box, is the entire point of the flow.
  */
@@ -116,12 +125,20 @@ function DeviceConsentPage() {
   // how a phishing code arrives, so approving it needs an explicit tick.
   const [typedCode, setTypedCode] = useState<string | null>(null);
   const [confirmedStarted, setConfirmedStarted] = useState(false);
-  const needsConfirmation = submitted !== "" && submitted !== typedCode;
+  const consent = useDeviceConsent(submitted);
+  const redirectMode = consent.data?.redirectMode === true;
+  // Any browser extension may connect, but only a registered one has a name
+  // the server vouches for; any other shows its ID and a warning.
+  const unverifiedApp =
+    redirectMode && consent.data?.redirectVerified !== true;
+  const needsConfirmation =
+    !redirectMode && submitted !== "" && submitted !== typedCode;
 
   const [selectedOrg, setSelectedOrg] = useState(org);
-  const [decision, setDecision] = useState<"approved" | "denied" | null>(null);
+  const [decision, setDecision] = useState<
+    "approved" | "denied" | "redirecting" | null
+  >(null);
 
-  const consent = useDeviceConsent(submitted);
   const respond = useRespondToDeviceConsent();
 
   const orgOptions = organizations.length > 0
@@ -142,7 +159,13 @@ function DeviceConsentPage() {
     respond.mutate(
       { userCode: submitted, org: selectedOrg, approve },
       {
-        onSuccess: () => {
+        onSuccess: (result) => {
+          if (result.redirectTo) {
+            // Back to the app: its window closes on this navigation.
+            setDecision("redirecting");
+            window.location.assign(result.redirectTo);
+            return;
+          }
           setDecision(approve ? "approved" : "denied");
           toast.success(
             approve
@@ -161,11 +184,17 @@ function DeviceConsentPage() {
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
       <PageHeader
         icon={MonitorSmartphone}
-        title={t("device.title")}
-        description={t("device.description")}
+        title={
+          redirectMode
+            ? t("device.appTitle", { clientName: consent.data?.clientName })
+            : t("device.title")
+        }
+        description={
+          redirectMode ? t("device.appDescription") : t("device.description")
+        }
       />
 
-      {decision === null && (
+      {decision === null && !redirectMode && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{t("device.codeCardTitle")}</CardTitle>
@@ -245,7 +274,11 @@ function DeviceConsentPage() {
           <CardContent className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
               <Trans
-                i18nKey="account:device.authorizeDescription"
+                i18nKey={
+                  redirectMode
+                    ? "account:device.appAuthorizeDescription"
+                    : "account:device.authorizeDescription"
+                }
                 values={{ clientName: consent.data.clientName }}
                 components={{
                   strong: (
@@ -330,11 +363,26 @@ function DeviceConsentPage() {
                 </p>
               )}
 
-            <Alert variant="destructive" data-testid="device-phishing-warning">
-              <ShieldAlert className="h-4 w-4" />
-              <AlertTitle>{t("device.phishingTitle")}</AlertTitle>
-              <AlertDescription>{t("device.phishingWarning")}</AlertDescription>
-            </Alert>
+            {!redirectMode && (
+              <Alert variant="destructive" data-testid="device-phishing-warning">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>{t("device.phishingTitle")}</AlertTitle>
+                <AlertDescription>{t("device.phishingWarning")}</AlertDescription>
+              </Alert>
+            )}
+
+            {unverifiedApp && (
+              <Alert variant="destructive" data-testid="device-unverified-app">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>{t("device.unverifiedTitle")}</AlertTitle>
+                <AlertDescription className="break-all">
+                  {t("device.unverifiedWarning", {
+                    extensionId:
+                      consent.data.extensionId || t("device.unknownValue"),
+                  })}
+                </AlertDescription>
+              </Alert>
+            )}
 
             {needsConfirmation && (
               <label className="flex min-h-11 items-center gap-3 text-sm">
@@ -372,6 +420,15 @@ function DeviceConsentPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {decision === "redirecting" && (
+        <Alert data-testid="device-redirecting">
+          <CheckCircle2 className="h-4 w-4" />
+          <AlertTitle>
+            {t("device.redirecting", { clientName: consent.data?.clientName })}
+          </AlertTitle>
+        </Alert>
       )}
 
       {decision === "approved" && (

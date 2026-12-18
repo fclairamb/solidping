@@ -1985,6 +1985,12 @@ type AuthConfig struct {
 	// POST /api/v1/system/users/:uid/impersonate answers 404. snake_case, so
 	// SP_AUTH_IMPERSONATION_ENABLED is bound by hand in applyAuthEnv.
 	ImpersonationEnabled bool `koanf:"impersonation_enabled"`
+	// AppRedirectURIs adds redirect URIs to the first-party app clients of the
+	// device flow's redirect mode (spec 2026-12-18-01), as
+	// "clientId=https://...", for instance the callback of an unpacked
+	// development build of the browser extension. Env:
+	// SP_AUTH_APP_REDIRECT_URIS (comma separated), bound in applyAuthEnv.
+	AppRedirectURIs []string `koanf:"app_redirect_uris"`
 	// LocalLoginEnabled is the switch for local password login (spec
 	// 2026-11-21-02): POST /auth/login (password and LDAP), registration and
 	// password reset. Default true. False is honored only while an SSO
@@ -3604,6 +3610,23 @@ func applyDemoEnv(cfg *DemoConfig, runMode string) {
 // e2e/session-continuity.spec.ts and similar manual test setups that need a
 // short-lived access/refresh token without touching the YAML config. See
 // project_koanf_env_quirk.
+// applyAppRedirectURIsEnv binds SP_AUTH_APP_REDIRECT_URIS (comma separated)
+// to auth.app_redirect_uris (spec 2026-12-18-01).
+func applyAppRedirectURIsEnv(cfg *AuthConfig) {
+	raw := strings.TrimSpace(os.Getenv("SP_AUTH_APP_REDIRECT_URIS"))
+	if raw == "" {
+		return
+	}
+
+	cfg.AppRedirectURIs = nil
+
+	for entry := range strings.SplitSeq(raw, ",") {
+		if entry = strings.TrimSpace(entry); entry != "" {
+			cfg.AppRedirectURIs = append(cfg.AppRedirectURIs, entry)
+		}
+	}
+}
+
 func applyAuthEnv(cfg *AuthConfig) {
 	if v := os.Getenv("SP_AUTH_ACCESS_TOKEN_EXPIRY"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
@@ -3620,6 +3643,8 @@ func applyAuthEnv(cfg *AuthConfig) {
 	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv("SP_AUTH_IMPERSONATION_ENABLED"))); err == nil {
 		cfg.ImpersonationEnabled = v
 	}
+	// auth.app_redirect_uris: same snake_case reason.
+	applyAppRedirectURIsEnv(cfg)
 	// auth.require_two_factor: same snake_case reason.
 	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv(EnvAuthRequireTwoFactor))); err == nil {
 		cfg.RequireTwoFactor = v
