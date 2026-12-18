@@ -7,7 +7,7 @@ title: Tableau de bord
 
 Le tableau de bord est la première page d'une organisation : l'état général, les
 chiffres de disponibilité, les incidents actifs, la liste de tous les
-contrôles et l'activité récente.
+contrôles. L'activité récente est sur la page Événements, dans la barre latérale.
 
 ## Premiers pas {#first-steps}
 
