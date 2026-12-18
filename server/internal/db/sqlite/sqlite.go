@@ -2282,9 +2282,13 @@ const targetHostSortKeyExpr = `COALESCE(` +
 // its stored status. The name key is the row label compared without case.
 // Kept in step with the postgres twin, which adds COLLATE "C" so both stores
 // compare the key bytewise.
-var attentionSortExprs = db.AttentionSortExprs{
-	Bucket:  `(CASE WHEN NOT enabled THEN 2 WHEN status IN (1, 3) THEN 1 ELSE 0 END)`,
-	NameKey: `LOWER(COALESCE(NULLIF(name, ''), slug, ''))`,
+const (
+	attentionBucketExpr  = `(CASE WHEN NOT enabled THEN 2 WHEN status IN (1, 3) THEN 1 ELSE 0 END)`
+	attentionNameKeyExpr = `LOWER(COALESCE(NULLIF(name, ''), slug, ''))`
+)
+
+func attentionSortExprs() db.AttentionSortExprs {
+	return db.AttentionSortExprs{Bucket: attentionBucketExpr, NameKey: attentionNameKeyExpr}
 }
 
 // applyChecksCursor adds the keyset cursor predicate to the ListChecks row
@@ -2293,7 +2297,7 @@ var attentionSortExprs = db.AttentionSortExprs{
 // default ordering keeps the two-part (created_at, uid) cursor.
 func applyChecksCursor(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
 	if filter.SortByAttention {
-		return db.ApplyAttentionCursor(query, filter, attentionSortExprs)
+		return db.ApplyAttentionCursor(query, filter, attentionSortExprs())
 	}
 
 	if filter.SortByGroup {
@@ -2345,7 +2349,7 @@ func applyChecksCursor(query *bun.SelectQuery, filter *models.ListChecksFilter) 
 // tiebreaker. Default is unchanged.
 func applyChecksOrdering(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
 	if filter != nil && filter.SortByAttention {
-		return db.ApplyAttentionOrdering(query, attentionSortExprs)
+		return db.ApplyAttentionOrdering(query, attentionSortExprs())
 	}
 
 	if filter != nil && filter.SortByGroup {
