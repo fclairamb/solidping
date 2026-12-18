@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { shouldShowGitHubStarPrompt, type GitHubStarPromptInput } from "./github-star";
+import {
+  shouldShowGitHubStarLink,
+  shouldShowGitHubStarPrompt,
+  type GitHubStarLinkInput,
+  type GitHubStarPromptInput,
+} from "./github-star";
 
 const now = new Date("2026-11-08T12:00:00Z");
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
@@ -59,5 +64,63 @@ describe("shouldShowGitHubStarPrompt", () => {
   it("stops 14 days after the first display", () => {
     expect(shouldShowGitHubStarPrompt(input({ uiState: { shownAt: ago(13 * D) } }))).toBe(true);
     expect(shouldShowGitHubStarPrompt(input({ uiState: { shownAt: ago(15 * D) } }))).toBe(false);
+  });
+});
+
+function linkInput(over: Partial<GitHubStarLinkInput> = {}): GitHubStarLinkInput {
+  return {
+    enabled: true,
+    isDemo: false,
+    linkState: null,
+    promptState: null,
+    loaded: true,
+    now,
+    ...over,
+  };
+}
+
+describe("shouldShowGitHubStarLink", () => {
+  it("shows for a user who never saw it", () => {
+    expect(shouldShowGitHubStarLink(linkInput())).toBe(true);
+  });
+
+  it("is false when the operator turned it off", () => {
+    expect(shouldShowGitHubStarLink(linkInput({ enabled: false }))).toBe(false);
+    expect(shouldShowGitHubStarLink(linkInput({ enabled: false, isDemo: true }))).toBe(false);
+  });
+
+  it("waits for the ui-state", () => {
+    expect(shouldShowGitHubStarLink(linkInput({ loaded: false }))).toBe(false);
+  });
+
+  it("always shows in a demo session", () => {
+    expect(
+      shouldShowGitHubStarLink(
+        linkInput({ isDemo: true, loaded: false, linkState: { clickedAt: ago(1 * D) } }),
+      ),
+    ).toBe(true);
+  });
+
+  it("goes away once clicked", () => {
+    expect(
+      shouldShowGitHubStarLink(linkInput({ linkState: { shownAt: ago(1 * D), clickedAt: ago(H) } })),
+    ).toBe(false);
+  });
+
+  it("goes away once the prompt's star button was clicked, not when it was dismissed", () => {
+    expect(shouldShowGitHubStarLink(linkInput({ promptState: { outcome: "starred" } }))).toBe(false);
+    expect(shouldShowGitHubStarLink(linkInput({ promptState: { outcome: "dismissed" } }))).toBe(true);
+  });
+
+  it("goes away 30 days after it was first shown", () => {
+    const shown = (age: number) => linkInput({ linkState: { shownAt: ago(age) } });
+    expect(shouldShowGitHubStarLink(shown(30 * D - H))).toBe(true);
+    expect(shouldShowGitHubStarLink(shown(30 * D))).toBe(false);
+  });
+});
+
+describe("shouldShowGitHubStarPrompt and the sidebar link", () => {
+  it("does not ask again once the sidebar link was clicked", () => {
+    expect(shouldShowGitHubStarPrompt(input({ linkClicked: true }))).toBe(false);
   });
 });
