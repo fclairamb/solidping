@@ -167,9 +167,9 @@ func (h *Handler) TestRun(writer http.ResponseWriter, req *http.Request) error {
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "script is required")
 	}
 
-	if err := (&checkjs.JSConfig{Script: payload.Config.Script, AllowedHosts: payload.Config.AllowedHosts}).
-		Validate(); err != nil {
-		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
+	if cfgErr := (&checkjs.JSConfig{Script: payload.Config.Script, AllowedHosts: payload.Config.AllowedHosts}).
+		Validate(); cfgErr != nil {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, cfgErr.Error())
 	}
 
 	var timeout time.Duration

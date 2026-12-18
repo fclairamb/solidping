@@ -564,7 +564,8 @@ func TestTemplateShareHTTP(t *testing.T) {
 
 	// As a super admin: refused while the template declares no allowedHosts.
 	rec = httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequestWithContext(context.WithValue(f.ctx, base.ContextKeyUser, &models.User{SuperAdmin: true}), http.MethodPut,
+	superAdmin := context.WithValue(f.ctx, base.ContextKeyUser, &models.User{SuperAdmin: true})
+	router.ServeHTTP(rec, httptest.NewRequestWithContext(superAdmin, http.MethodPut,
 		"/api/v1"+visibility, strings.NewReader(`{"visibility": "listed"}`)))
 	r.Equal(http.StatusBadRequest, rec.Code, rec.Body.String())
 	r.Contains(rec.Body.String(), string(base.ErrorCodeValidationError))

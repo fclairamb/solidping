@@ -71,27 +71,40 @@ func ValidateAllowedHostEntry(entry string) string {
 	case entry == "*":
 		return "a bare * would allow every host"
 	case strings.HasPrefix(entry, allowedHostsWildcard):
-		suffix := strings.TrimPrefix(entry, allowedHostsWildcard)
-		if !strings.Contains(strings.TrimSuffix(suffix, "."), ".") || net.ParseIP(suffix) != nil || !validHost(suffix) {
-			return fmt.Sprintf("%q must be *. followed by a domain with at least two labels", entry)
-		}
+		return validateWildcardEntry(entry)
+	default:
+		return validateHostEntry(entry)
+	}
+}
 
-		return ""
+// validateWildcardEntry checks a `*.acme.com` entry.
+func validateWildcardEntry(entry string) string {
+	suffix := strings.TrimPrefix(entry, allowedHostsWildcard)
+	if !strings.Contains(strings.TrimSuffix(suffix, "."), ".") || net.ParseIP(suffix) != nil || !validHost(suffix) {
+		return fmt.Sprintf("%q must be *. followed by a domain with at least two labels", entry)
+	}
+
+	return ""
+}
+
+// validateHostEntry checks a host name or IP literal entry.
+func validateHostEntry(entry string) string {
+	switch {
 	case isCIDR(entry):
 		return fmt.Sprintf("%q: IP ranges are not allowed", entry)
 	case strings.Contains(entry, "://"), strings.ContainsAny(entry, "/?#@"):
 		return fmt.Sprintf("%q must be a host name, without a scheme or a path", entry)
 	case strings.Contains(entry, "*"):
 		return fmt.Sprintf("%q: a wildcard is only allowed as a leading *.", entry)
-	case !validHost(entry):
-		if _, _, err := net.SplitHostPort(entry); err == nil {
-			return fmt.Sprintf("%q must not carry a port", entry)
-		}
-
-		return fmt.Sprintf("%q is not a host name", entry)
-	default:
+	case validHost(entry):
 		return ""
 	}
+
+	if _, _, err := net.SplitHostPort(entry); err == nil {
+		return fmt.Sprintf("%q must not carry a port", entry)
+	}
+
+	return fmt.Sprintf("%q is not a host name", entry)
 }
 
 func isCIDR(entry string) bool {

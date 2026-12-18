@@ -47,7 +47,7 @@ type egressProxy struct {
 	// allowedHosts, spec 2026-12-17-33): a host outside it is refused before
 	// any resolution. Nil allows every host.
 	allowlist *egress.HostAllowlist
-	forward  *httputil.ReverseProxy
+	forward   *httputil.ReverseProxy
 
 	mu      sync.Mutex
 	tunnels map[net.Conn]struct{}

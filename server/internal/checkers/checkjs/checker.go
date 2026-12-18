@@ -453,7 +453,9 @@ func (r *jsRuntime) repairRefusal(refused *egress.HostNotAllowedError, duration 
 
 // allowedHostsRefusal is the error result of a run its allowedHosts refused
 // (spec 2026-12-17-33), naming the host the same way.
-func (r *jsRuntime) allowedHostsRefusal(refused *egress.HostNotAllowedError, duration time.Duration) *checkerdef.Result {
+func (r *jsRuntime) allowedHostsRefusal(
+	refused *egress.HostNotAllowedError, duration time.Duration,
+) *checkerdef.Result {
 	target := r.refusedTarget(refused)
 	output := r.buildOutput(allowedHostsRefusalReason + ": " + target)
 	output[OutputKeyHostNotAllowed] = target
@@ -1031,7 +1033,10 @@ var subCheckHostTypes = map[string]struct{}{
 // subCheckHostKeys are the config keys naming a sub-check's destinations.
 //
 //nolint:gochecknoglobals // read-only list
-var subCheckHostKeys = []string{"url", "host", "hostname", "server", "nameserver", "resolver"}
+var subCheckHostKeys = []string{subCheckKeyURL, "host", "hostname", "server", "nameserver", "resolver"}
+
+// subCheckKeyURL is the URL key of a sub-check config.
+const subCheckKeyURL = "url"
 
 // subCheckHosts lists the hosts a sub-check's config sends it to; nil for a
 // type outside subCheckHostTypes, so the list refuses it.

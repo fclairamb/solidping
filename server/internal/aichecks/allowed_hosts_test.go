@@ -17,7 +17,9 @@ func TestSuggestAllowedHosts(t *testing.T) {
 const me = http.get("https://api.acme.com/me");
 // http.get("https://commented.example/")
 return { status: "up" };`
-	env := map[string]string{"BASE_URL": "https://sso.acme.com/realms/main", "OTHER": "https://sso.acme.com", "REALM": "main"}
+	env := map[string]string{
+		"BASE_URL": "https://sso.acme.com/realms/main", "OTHER": "https://sso.acme.com", "REALM": "main",
+	}
 
 	r.Equal([]string{"api.acme.com", "env:BASE_URL"}, aichecks.SuggestAllowedHosts(script, env))
 	r.Equal([]string{}, aichecks.SuggestAllowedHosts(`return { status: "up" };`, nil))

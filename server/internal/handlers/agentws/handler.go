@@ -1517,12 +1517,7 @@ func (h *Handler) handleClaim(
 			}
 		}
 
-		// A js job held to its allowedHosts (spec 2026-12-17-33) never runs
-		// on an agent that does not hold it: an older one would ignore the
-		// key and run the script unrestricted.
-		if !agentRunsJob(state.caps, job) {
-			h.dropUnsupportedJob(ctx, state, job)
-
+		if h.dropUnsupportedJob(ctx, state, job) { // allowedHosts needs a capable agent (spec 2026-12-17-33)
 			continue
 		}
 
@@ -1912,8 +1907,13 @@ func agentRunsJob(caps []string, job *models.CheckJob) bool {
 
 // dropUnsupportedJob records an explicit error result for a job the agent
 // cannot run as configured (which also releases the lease), instead of
-// dispatching it to run with less protection than it declares.
-func (h *Handler) dropUnsupportedJob(ctx context.Context, state *connState, job *models.CheckJob) {
+// dispatching it to run with less protection than it declares. It reports
+// whether the job was dropped.
+func (h *Handler) dropUnsupportedJob(ctx context.Context, state *connState, job *models.CheckJob) bool {
+	if agentRunsJob(state.caps, job) {
+		return false
+	}
+
 	h.logger.WarnContext(ctx, "not dispatching a js job with allowedHosts to an agent without the capability",
 		"check_uid", job.CheckUID, "job_uid", job.UID)
 
@@ -1925,6 +1925,8 @@ func (h *Handler) dropUnsupportedJob(ctx context.Context, state *connState, job 
 	}); err != nil {
 		h.logger.ErrorContext(ctx, "failed to record an undispatchable job", "error", err, "job_uid", job.UID)
 	}
+
+	return true
 }
 
 // dropTunnelJob records the decision-6 contract for a tunneled job whose tunnel

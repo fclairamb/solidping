@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -79,47 +80,44 @@ func runAllowedHosts(t *testing.T, hosts []string, script string) *checkerdef.Re
 func TestAllowedHostsHoldsEveryNetworkAPI(t *testing.T) {
 	t.Parallel()
 
-	server, port, hits := allowedHostsServer(t)
-	udpPort, udpHits := udpListener(t)
-
 	cases := []struct {
 		name, script, named string
 		before              int32
 	}{
 		{
 			name:   "http",
-			script: `http.get("http://localhost:` + port + `/"); return { status: "up" };`,
+			script: `http.get("http://localhost:PORT/"); return { status: "up" };`,
 			named:  "localhost",
 		},
 		{
 			name:   "http built at runtime",
-			script: `http.get("http:" + "//local" + "host:` + port + `/"); return { status: "up" };`,
+			script: `http.get("http:" + "//local" + "host:PORT/"); return { status: "up" };`,
 			named:  withheldHost,
 		},
 		{
 			name:   "redirect to another host",
-			script: `http.get("` + server.URL + `/redirect"); return { status: "up" };`,
+			script: `http.get("SERVER/redirect"); return { status: "up" };`,
 			named:  withheldHost,
 			before: 1,
 		},
 		{
 			name:   "http.session",
-			script: `var s = http.session(); s.get("http://localhost:` + port + `/"); return { status: "up" };`,
+			script: `var s = http.session(); s.get("http://localhost:PORT/"); return { status: "up" };`,
 			named:  "localhost",
 		},
 		{
 			name:   "tcp",
-			script: `tcp.connect("localhost:` + port + `"); return { status: "up" };`,
+			script: `tcp.connect("localhost:PORT"); return { status: "up" };`,
 			named:  "localhost",
 		},
 		{
 			name:   "websocket",
-			script: `websocket.connect("ws://localhost:` + port + `/"); return { status: "up" };`,
+			script: `websocket.connect("ws://localhost:PORT/"); return { status: "up" };`,
 			named:  "localhost",
 		},
 		{
 			name:   "sub-check",
-			script: `solidping.http({ url: "http://localhost:` + port + `/" }); return { status: "up" };`,
+			script: `solidping.http({ url: "http://localhost:PORT/" }); return { status: "up" };`,
 			named:  "localhost",
 		},
 		{
@@ -131,19 +129,25 @@ func TestAllowedHostsHoldsEveryNetworkAPI(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			r := require.New(t)
-			before := hits.Load()
+			t.Parallel()
 
-			result := runAllowedHosts(t, []string{"127.0.0.1"}, tc.script)
+			r := require.New(t)
+			server, port, hits := allowedHostsServer(t)
+			script := strings.ReplaceAll(strings.ReplaceAll(tc.script, "SERVER", server.URL), "PORT", port)
+
+			result := runAllowedHosts(t, []string{"127.0.0.1"}, script)
 			r.Equal(checkerdef.StatusError, result.Status, result.Output)
 			r.Equal("host not in allowedHosts: "+tc.named, result.Output["error"])
 			r.Equal(tc.named, result.Output[OutputKeyHostNotAllowed])
-			r.Equal(tc.before, hits.Load()-before, "the refused host received nothing")
+			r.Equal(tc.before, hits.Load(), "the refused host received nothing")
 		})
 	}
 
 	t.Run("udp", func(t *testing.T) {
+		t.Parallel()
+
 		r := require.New(t)
+		udpPort, udpHits := udpListener(t)
 		result := runAllowedHosts(t, []string{"127.0.0.1"},
 			`var u = udp.open("localhost:`+udpPort+`"); if (u.ok) { u.send("x"); } return { status: "up" };`)
 		r.Equal(checkerdef.StatusError, result.Status, result.Output)
@@ -166,7 +170,8 @@ var s = http.session(); var b = s.get("` + server.URL + `/");
 var c = tcp.connect("127.0.0.1:` + port + `"); if (c.ok) { c.close(); }
 var w = websocket.connect("ws://127.0.0.1:` + port + `/");
 var u = udp.open("127.0.0.1:` + udpPort + `"); if (u.ok) { u.send("x"); u.close(); }
-return { status: a.error || b.error || !c.ok || !u.ok ? "down" : "up", output: { e: a.error || b.error || c.error || u.error, w: w.error } };`
+var failed = a.error || b.error || !c.ok || !u.ok;
+return { status: failed ? "down" : "up", output: { e: a.error || b.error || c.error || u.error, w: w.error } };`
 
 	result := runAllowedHosts(t, []string{"127.0.0.1", "*.acme.com"}, script)
 	r.Equal(checkerdef.StatusUp, result.Status, result.Output)
@@ -211,8 +216,8 @@ func TestAllowedHostsBrowser(t *testing.T) {
 	session := &fakeSession{navResult: checkbrowser.NavResult{URL: "https://acme.com/", Title: "Acme"}}
 	installFakeBrowser(t, session)
 
-	ok := runAllowedHosts(t, []string{"acme.com"},
-		`var page = browser.open(); var nav = page.goto("https://acme.com/"); return { status: "up", output: { t: nav.title } };`)
+	ok := runAllowedHosts(t, []string{"acme.com"}, `var page = browser.open(); var nav = page.goto("https://acme.com/"); `+
+		`return { status: "up", output: { t: nav.title } };`)
 	r.Equal(checkerdef.StatusUp, ok.Status, ok.Output)
 
 	refused := runAllowedHosts(t, []string{"acme.com"},
@@ -241,7 +246,8 @@ func TestAllowedHostsRDPAndVNC(t *testing.T) {
 	r.Equal(checkerdef.StatusError, rdpRefused.Status, rdpRefused.Output)
 	r.Equal("host not in allowedHosts: rdp.acme.com", rdpRefused.Output["error"])
 
-	vncOK := runAllowedHosts(t, []string{"vnc.acme.com"}, vncConnectJS+`return { status: s.ok === false ? "down" : "up" };`)
+	vncOK := runAllowedHosts(t, []string{"vnc.acme.com"},
+		vncConnectJS+`return { status: s.ok === false ? "down" : "up" };`)
 	r.Equal(checkerdef.StatusUp, vncOK.Status, vncOK.Output)
 
 	vncRefused := runAllowedHosts(t, []string{"acme.com"}, vncConnectJS+`return { status: "up" };`)
@@ -308,7 +314,9 @@ func TestAllowedHostsDecidedOnTheStoredConfig(t *testing.T) {
 	server, _, hits := allowedHostsServer(t)
 	script := `var r = http.get(env.BASE_URL + "/"); return { status: r.error ? "down" : "up" };`
 
-	resolved := &JSConfig{Script: script, Env: map[string]string{"BASE_URL": server.URL}, AllowedHosts: []string{"env:BASE_URL"}}
+	resolved := &JSConfig{
+		Script: script, Env: map[string]string{"BASE_URL": server.URL}, AllowedHosts: []string{"env:BASE_URL"},
+	}
 
 	stored := resolved.GetConfig()
 	stored["env"] = map[string]any{"BASE_URL": "${param:base}"}

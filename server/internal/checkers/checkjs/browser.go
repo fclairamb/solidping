@@ -159,6 +159,18 @@ func (r *jsRuntime) openPage() (*goja.Object, error) {
 	return r.newPageObject(), nil
 }
 
+// checkNavigationHost holds page.goto to the run's host allowlist. The egress
+// proxy refuses the connection too; checked here, the step fails with the
+// refusal instead of a page error.
+func (r *jsRuntime) checkNavigationHost(rawURL string) error {
+	parsed, err := neturl.Parse(rawURL)
+	if err != nil {
+		return nil //nolint:nilerr // ValidateNavigationURL owns a malformed URL
+	}
+
+	return egress.HostAllowlistFrom(r.execCtx).Check(parsed.Hostname())
+}
+
 // closeBrowser disposes the session if one was opened. Called from a defer in
 // Execute, so a script that returns early, throws, or is interrupted never
 // leaks a browser context or a concurrency slot. Session.Close is idempotent,
@@ -185,12 +197,8 @@ func (r *jsRuntime) newPageObject() *goja.Object {
 				return nil, err
 			}
 
-			// The proxy refuses it too; checked here, the step fails with
-			// the refusal instead of a page error.
-			if parsed, err := neturl.Parse(url); err == nil {
-				if err := egress.HostAllowlistFrom(r.execCtx).Check(parsed.Hostname()); err != nil {
-					return nil, err
-				}
+			if err := r.checkNavigationHost(url); err != nil {
+				return nil, err
 			}
 
 			nav, err := session.Navigate(r.execCtx, url)

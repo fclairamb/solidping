@@ -82,7 +82,8 @@ func TestSuggestAllowedHostsHandler(t *testing.T) {
 		return rec
 	}
 
-	rec := post(`{"script":"http.get(env.BASE_URL); http.get(\"https://api.acme.com/x\");","env":{"BASE_URL":"https://sso.acme.com"}}`)
+	rec := post(`{"script":"http.get(env.BASE_URL); http.get(\"https://api.acme.com/x\");",` +
+		`"env":{"BASE_URL":"https://sso.acme.com"}}`)
 	r.Equal(http.StatusOK, rec.Code)
 	r.JSONEq(`{"allowedHosts":["api.acme.com","env:BASE_URL"]}`, rec.Body.String())
 
