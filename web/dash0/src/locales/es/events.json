@@ -24,6 +24,7 @@
     "check.baseline_captured": "Referencia DNS guardada",
     "check.sample_unavailable": "Muestra pausada: no se pudo ejecutar aquí",
     "check.history_reset": "Historial de la comprobación restablecido",
+    "check.template_visibility_changed": "Visibilidad de la plantilla de comprobación cambiada",
     "check.ai_repair_attempted": "Reparación IA intentada",
     "check.ai_repair_proposed": "Reparación IA propuesta",
     "check.ai_repair_applied": "Reparación IA aplicada",

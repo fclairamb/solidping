@@ -84,3 +84,71 @@ func TestHostAllowlistRoundTripperRefusesARedirect(t *testing.T) {
 	_ = resp.Body.Close()
 	r.Equal(int32(1), hits.Load())
 }
+
+// A `*.` entry allows the names under its suffix, not the suffix itself.
+func TestHostAllowlistWildcard(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	list := egress.NewHostAllowlist([]string{"*.Acme.com", "*.", "login.example"})
+
+	r.NoError(list.Check("sso.acme.com"))
+	r.NoError(list.Check("a.b.acme.com:443"))
+	r.NoError(list.Check("login.example"))
+	r.Error(list.Check("acme.com"), "the apex is not under the wildcard")
+	r.Error(list.Check("evilacme.com"))
+	r.Error(list.Check("example"), "a bare `*.` allows nothing")
+}
+
+// A chained list refuses a host either list refuses, and records the refusal
+// on the list that refused it.
+func TestHostAllowlistWithin(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	inner := egress.NewHostAllowlist([]string{"a.acme.com", "b.acme.com"})
+	outer := egress.NewHostAllowlist([]string{"a.acme.com", "c.acme.com"}).
+		WithReason("host not in allowedHosts").Within(inner)
+
+	r.NoError(outer.Check("a.acme.com"))
+
+	err := outer.Check("b.acme.com")
+	r.ErrorIs(err, egress.ErrHostNotAllowed)
+	r.Equal("host not in allowedHosts: b.acme.com", err.Error())
+	r.Equal("b.acme.com", outer.Refused().Target)
+	r.Nil(inner.Refused())
+
+	r.Error(outer.Check("c.acme.com"), "only in the outer list")
+	r.Equal("c.acme.com", inner.Refused().Target)
+}
+
+// Indirect: a browser or a sub-check needs a list that allows it, all the way
+// down the chain; a sub-check's hosts are checked, and one naming none is
+// refused.
+func TestHostAllowlistIndirect(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	var none *egress.HostAllowlist
+	r.NoError(none.Indirect("browser", nil, true))
+
+	strict := egress.NewHostAllowlist([]string{"acme.com"})
+	r.Error(strict.Indirect("browser", nil, true))
+	r.Equal("browser", strict.Refused().Target)
+
+	open := egress.NewHostAllowlist([]string{"acme.com"}).AllowIndirect()
+	r.NoError(open.Indirect("browser", nil, true))
+	r.NoError(open.Indirect("solidping.http", []string{"ACME.com"}, false))
+	r.Error(open.Indirect("solidping.http", nil, false))
+	r.Equal("solidping.http", open.Refused().Target)
+
+	other := egress.NewHostAllowlist([]string{"acme.com"}).AllowIndirect()
+	r.Error(other.Indirect("solidping.tcp", []string{"evil.example"}, false))
+	r.Equal("evil.example", other.Refused().Target)
+
+	inner := egress.NewHostAllowlist([]string{"acme.com"})
+	chained := egress.NewHostAllowlist([]string{"acme.com"}).AllowIndirect().Within(inner)
+	r.Error(chained.Indirect("browser", nil, true), "the inner list does not allow a browser")
+	r.Equal("browser", inner.Refused().Target)
+}

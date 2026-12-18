@@ -624,6 +624,11 @@ func (e *UnknownUIDError) Error() string {
 
 func (s *Service) checkExists(ctx context.Context, orgUID, uid string) (bool, error) {
 	_, err := s.db.GetCheck(ctx, orgUID, uid)
+	// A template never runs: a maintenance window cannot target it (spec
+	// 2026-12-17-30).
+	if err == nil && db.IsTemplateCheck(ctx, s.db, uid) {
+		return false, nil
+	}
 
 	return lookupFound(err)
 }

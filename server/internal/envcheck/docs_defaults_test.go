@@ -113,6 +113,7 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	},
 	"SP_CHECKERS_BROWSER_NO_SANDBOX": fixed("false"),
 	"SP_SAMPLE_CHECKS":               boolOf(func(c *config.Config) bool { return c.SampleChecks() }),
+	"SP_CHECK_TEMPLATE_SHARING":      boolOf(func(c *config.Config) bool { return c.TemplateSharing() }),
 	"SP_ADMIN_EMAIL":                 fixed(defaults.Email),
 	"SP_FILESTORAGE_LOCAL_ROOT":      func(c *config.Config) string { return c.FileStorage.LocalRoot },
 	"SP_LOG_LEVEL": func(c *config.Config) string {

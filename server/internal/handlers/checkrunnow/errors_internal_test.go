@@ -19,6 +19,7 @@ func TestErrorMapperCoversEverySentinel(t *testing.T) {
 		testsupport.Case(ErrOrganizationNotFound, http.StatusNotFound),
 		testsupport.Case(ErrCheckNotFound, http.StatusNotFound),
 		testsupport.Case(ErrNoScheduledJob, http.StatusConflict),
+		testsupport.Case(ErrTemplateCannotRun, http.StatusConflict),
 		testsupport.Case(&RateLimitedError{RetryAfter: 2 * time.Second}, http.StatusTooManyRequests),
 		testsupport.Case(http.ErrAbortHandler, http.StatusInternalServerError),
 	})

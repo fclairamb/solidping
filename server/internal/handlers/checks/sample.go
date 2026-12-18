@@ -70,3 +70,18 @@ func parseSampleFilter(raw string) (bool, error) {
 
 	return false, errInvalidSampleFilter
 }
+
+// parseOptionalBoolFilter reads an optional `true`/`false` list filter: nil
+// when the parameter is absent.
+func parseOptionalBoolFilter(raw string) (*bool, error) {
+	if raw == "" {
+		return nil, nil //nolint:nilnil // absent filter
+	}
+
+	value, err := parseSampleFilter(raw)
+	if err != nil {
+		return nil, err
+	}
+
+	return &value, nil
+}

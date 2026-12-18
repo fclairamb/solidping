@@ -16,6 +16,7 @@ import {
 } from "@/hooks/use-check-validation";
 import { cn, slugify } from "@/lib/utils";
 import { resolveCheckRefLabel } from "@/lib/dependency-graph";
+import { splitReservedLabels } from "@/lib/check-templates";
 import {
   Ipv6CapabilityBadge,
   ipv6Capability,
@@ -507,6 +508,9 @@ interface CheckFormProps {
   isPending: boolean;
   onCancel: () => void;
   onTypeChange?: (type: CheckType) => void;
+  /** Create mode from a template (spec 2026-12-17-30): the type comes from
+   * the template and cannot be changed. */
+  lockType?: boolean;
   /** `?section=<name>` deep-link: expand + scroll that collapsible on mount. */
   initialSection?: string;
   /**
@@ -525,6 +529,9 @@ interface CheckFormProps {
    * regions were prefilled.
    */
   lastPlacement?: LastPlacement | null;
+  /** Told the active type's config on every change (the review of a shared
+   * template resolves its allowed hosts against the env being typed). */
+  onConfigChange?: (config: Record<string, unknown>) => void;
 }
 
 export function CheckForm({
@@ -538,10 +545,12 @@ export function CheckForm({
   isPending,
   onCancel,
   onTypeChange,
+  lockType,
   initialSection,
   slowThresholdSuggestionMs,
   replaceSecrets,
   lastPlacement,
+  onConfigChange,
 }: CheckFormProps) {
   const { t } = useTranslation("checks");
   // Fetch enabled check types from API; fall back to hardcoded list if unavailable
@@ -712,7 +721,12 @@ const showSlugFromNameOffer =
   const [escalationPolicyUid, setEscalationPolicyUid] = useState(
     initialData?.escalationPolicyUid ?? "",
   );
-  const [labels, setLabels] = useState<Record<string, string>>(initialData?.labels ?? {});
+  // The reserved template labels are the server's (spec 2026-12-17-30): not
+  // editable, sent back unchanged so a PATCH keeps them.
+  const [reservedLabels] = useState(() => splitReservedLabels(initialData?.labels).reserved);
+  const [labels, setLabels] = useState<Record<string, string>>(
+    () => splitReservedLabels(initialData?.labels).editable,
+  );
   const [labelsDirty, setLabelsDirty] = useState(false);
 
   const { data: connections } = useIntegrations(org);
@@ -1197,6 +1211,9 @@ const showSlugFromNameOffer =
     () => activeModule.toConfig(configState),
     [activeModule, configState],
   );
+  useEffect(() => {
+    onConfigChange?.(serialized.config);
+  }, [serialized, onConfigChange]);
   // Server-declared secret config keys for the active type. Their values never
   // come back on a read, so they must never be carried over by the passthrough
   // — that would re-send a credential the operator did not touch and defeat the
@@ -1675,7 +1692,7 @@ const showSlugFromNameOffer =
         // Degraded detection — see buildDegradedPayload for the 0-vs-blank
         // contract it enforces.
         ...buildDegradedPayload(degradedFields),
-        ...(mode === "create" || labelsDirty ? { labels } : {}),
+        ...(mode === "create" || labelsDirty ? { labels: { ...labels, ...reservedLabels } } : {}),
         ...(connectionUids !== null ? { connectionUids } : {}),
         ...(dependsOnParents !== null
           ? {
@@ -1989,7 +2006,7 @@ const showSlugFromNameOffer =
               {/* Check Type - searchable combobox + template button */}
               <div className="space-y-2">
                 <Label htmlFor="type">{t("form.type")}</Label>
-                {isEdit ? (
+                {isEdit || lockType ? (
                   <Input id="type" value={selectedTypeLabel} disabled data-testid="check-type-select" />
                 ) : (
                   <div className="flex gap-2">
@@ -2132,6 +2149,15 @@ const showSlugFromNameOffer =
                 onChange={handleConfigChange}
                 errors={fieldErrors}
               />
+
+              {/* A linked check's config and interval come from its template
+                  (spec 2026-12-17-31): an edit is kept on the next update
+                  only where the template did not change the same field. */}
+              {isEdit && initialData?.templateSource?.kind === "linked" && (
+                <p className="text-xs text-muted-foreground" data-testid="check-form-template-owned-note">
+                  {t("templates.ownedFieldsNote", { ref: initialData.templateSource.ref })}
+                </p>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="name">{mode === "create" ? t("form.nameOptional") : t("form.name")}</Label>
@@ -2745,6 +2771,15 @@ const showSlugFromNameOffer =
                   }}
                 />
                 <p className="text-xs text-muted-foreground">{t("form.labelsHint")}</p>
+                {Object.keys(reservedLabels).length > 0 && (
+                  <div className="flex flex-wrap gap-1" data-testid="check-reserved-labels">
+                    {Object.entries(reservedLabels).map(([key, value]) => (
+                      <Badge key={key} variant="secondary" className="max-w-full truncate font-mono text-xs" title={t("templates.reservedLabel")}>
+                        {key}: {value}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2" data-testid="check-group-field" data-group-uid={checkGroupUid}>

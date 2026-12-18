@@ -257,6 +257,8 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["check.sample_unavailable", "⏸️"],
     // History reset (issue #1211): an audit/timeline event only.
     ["check.history_reset", "🧹"],
+    // A template's visibility (spec 2026-12-17-32): an audit event only.
+    ["check.template_visibility_changed", "🔗"],
     // AI-authored js checks (spec 2026-10-03-07): timeline only, dash0 owns it.
     ["check.ai_repair_attempted", "🤖"],
     ["check.ai_repair_proposed", "📝"],

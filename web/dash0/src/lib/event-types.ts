@@ -43,6 +43,7 @@ export const ALL_EVENT_TYPES = [
   "check.baseline_captured",
   "check.sample_unavailable",
   "check.history_reset",
+  "check.template_visibility_changed",
   "check.ai_repair_attempted",
   "check.ai_repair_proposed",
   "check.ai_repair_applied",

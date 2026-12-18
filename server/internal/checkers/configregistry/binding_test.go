@@ -80,7 +80,7 @@ func TestBindingCoversJSEnvAndPluginKeys(t *testing.T) {
 			"timeout": "10s",
 		}
 		check := configregistry.BindingCheckFor("js", sealedFor)
-		require.Equal(t, []string{"env", "script", "tunnelCheckUid"}, check.TargetFields)
+		require.Equal(t, []string{"allowedHosts", "env", "script", "tunnelCheckUid"}, check.TargetFields)
 		plain := credentials.WithBinding(secrets, "js", check.TargetFields, sealedFor)
 
 		moved := map[string]any{
@@ -91,6 +91,15 @@ func TestBindingCoversJSEnvAndPluginKeys(t *testing.T) {
 		_, _, err := credentials.VerifyBinding(plain, configregistry.BindingCheckFor("js", moved))
 		require.ErrorIs(t, err, credentials.ErrSealedForAnotherTarget)
 		require.ErrorContains(t, err, "type them again")
+
+		// allowedHosts decides where the secrets may go (spec 2026-12-17-33):
+		// widening it needs the secrets typed again.
+		widened := map[string]any{
+			"script": sealedFor["script"], "env": sealedFor["env"], "timeout": "10s",
+			"allowedHosts": []any{"evilco.example"},
+		}
+		_, _, err = credentials.VerifyBinding(plain, configregistry.BindingCheckFor("js", widened))
+		require.ErrorIs(t, err, credentials.ErrSealedForAnotherTarget)
 
 		slower := map[string]any{"script": sealedFor["script"], "env": sealedFor["env"], "timeout": "25s"}
 		got, bound, err := credentials.VerifyBinding(plain, configregistry.BindingCheckFor("js", slower))

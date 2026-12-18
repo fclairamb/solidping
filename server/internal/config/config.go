@@ -390,6 +390,34 @@ func applySampleChecksEnv(cfg *Config) {
 // EnvSampleChecks turns the first-boot sample checks off when false.
 const EnvSampleChecks = "SP_SAMPLE_CHECKS"
 
+// ChecksConfig holds the instance-wide check settings (`checks.*`).
+type ChecksConfig struct {
+	// TemplateSharing lets an organization admin make a check template
+	// readable by anyone with its address (spec 2026-12-17-32). Nil is the
+	// default: on. SP_CHECK_TEMPLATE_SHARING is read by hand (see
+	// applyChecksEnv): its name does not follow the koanf path.
+	TemplateSharing *bool `koanf:"template_sharing"`
+}
+
+// EnvCheckTemplateSharing turns check template sharing off when false.
+const EnvCheckTemplateSharing = "SP_CHECK_TEMPLATE_SHARING"
+
+// TemplateSharing reports whether check templates can be shared outside
+// their organization (default on).
+func (c *Config) TemplateSharing() bool {
+	return c == nil || c.Checks.TemplateSharing == nil || *c.Checks.TemplateSharing
+}
+
+// applyChecksEnv reads SP_CHECK_TEMPLATE_SHARING. An unparseable value keeps
+// the configured value.
+func applyChecksEnv(cfg *ChecksConfig) {
+	if v := os.Getenv(EnvCheckTemplateSharing); v != "" {
+		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
+			cfg.TemplateSharing = &b
+		}
+	}
+}
+
 // AgentsConfig is the server side of the deported agents (as opposed to
 // AgentConfig, which configures a process running AS an agent).
 type AgentsConfig struct {
@@ -923,6 +951,8 @@ type Config struct {
 	Prometheus PrometheusConfig `koanf:"prometheus"`
 	Realtime   RealtimeConfig   `koanf:"realtime"`
 	Checkers   CheckersConfig   `koanf:"checkers"`
+	// Checks holds the instance-wide check settings (checks.template_sharing).
+	Checks ChecksConfig `koanf:"checks"`
 	// Integrations restricts which connection types (telegram-bot, slack-webhook…)
 	// this instance accepts and sends through (SP_INTEGRATIONS_ENABLED / _DISABLED).
 	Integrations IntegrationsConfig `koanf:"integrations"`
@@ -3007,6 +3037,9 @@ func Load() (*Config, error) {
 
 	// Manually read SP_SAMPLE_CHECKS: an unparseable value keeps the default (on).
 	applySampleChecksEnv(&cfg)
+
+	// Manually read SP_CHECK_TEMPLATE_SHARING (spec 2026-12-17-32).
+	applyChecksEnv(&cfg.Checks)
 
 	// Manually read SP_REGION for worker region configuration
 	if region := os.Getenv("SP_REGION"); region != "" {

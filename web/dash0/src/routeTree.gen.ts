@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as DeviceRouteImport } from './routes/device'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
+import { Route as AddRouteImport } from './routes/add'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SupportIndexRouteImport } from './routes/support.index'
 import { Route as SupportThreadUidRouteImport } from './routes/support.$threadUid'
@@ -167,6 +168,8 @@ import { Route as OrgsOrgOrganizationDiscoveryJobUidRouteImport } from './routes
 import { Route as OrgsOrgOnCallUidEditRouteImport } from './routes/orgs/$org/on-call.$uid.edit'
 import { Route as OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRouteImport } from './routes/orgs/$org/maintenance-windows.$maintenanceWindowUid.edit'
 import { Route as OrgsOrgJobsCheckCheckJobUidRouteImport } from './routes/orgs/$org/jobs.check.$checkJobUid'
+import { Route as OrgsOrgChecksCheckUidUpdateLinkedRouteImport } from './routes/orgs/$org/checks.$checkUid.update-linked'
+import { Route as OrgsOrgChecksCheckUidSaveAsTemplateRouteImport } from './routes/orgs/$org/checks.$checkUid.save-as-template'
 import { Route as OrgsOrgChecksCheckUidHistoryRouteImport } from './routes/orgs/$org/checks.$checkUid.history'
 import { Route as OrgsOrgChecksCheckUidEditRouteImport } from './routes/orgs/$org/checks.$checkUid.edit'
 import { Route as OrgsOrgChecksCheckUidBadgesRouteImport } from './routes/orgs/$org/checks.$checkUid.badges'
@@ -215,6 +218,11 @@ const DeviceRoute = DeviceRouteImport.update({
 const ChangePasswordRoute = ChangePasswordRouteImport.update({
   id: '/change-password',
   path: '/change-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AddRoute = AddRouteImport.update({
+  id: '/add',
+  path: '/add',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -1035,6 +1043,18 @@ const OrgsOrgJobsCheckCheckJobUidRoute =
     path: '/check/$checkJobUid',
     getParentRoute: () => OrgsOrgJobsRoute,
   } as any)
+const OrgsOrgChecksCheckUidUpdateLinkedRoute =
+  OrgsOrgChecksCheckUidUpdateLinkedRouteImport.update({
+    id: '/update-linked',
+    path: '/update-linked',
+    getParentRoute: () => OrgsOrgChecksCheckUidRoute,
+  } as any)
+const OrgsOrgChecksCheckUidSaveAsTemplateRoute =
+  OrgsOrgChecksCheckUidSaveAsTemplateRouteImport.update({
+    id: '/save-as-template',
+    path: '/save-as-template',
+    getParentRoute: () => OrgsOrgChecksCheckUidRoute,
+  } as any)
 const OrgsOrgChecksCheckUidHistoryRoute =
   OrgsOrgChecksCheckUidHistoryRouteImport.update({
     id: '/history',
@@ -1122,6 +1142,7 @@ const OrgsOrgChecksCheckUidResultsResultUidRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/add': typeof AddRoute
   '/change-password': typeof ChangePasswordRoute
   '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1252,6 +1273,8 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
+  '/orgs/$org/checks/$checkUid/update-linked': typeof OrgsOrgChecksCheckUidUpdateLinkedRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
@@ -1296,6 +1319,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/add': typeof AddRoute
   '/change-password': typeof ChangePasswordRoute
   '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1399,6 +1423,8 @@ export interface FileRoutesByTo {
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
+  '/orgs/$org/checks/$checkUid/update-linked': typeof OrgsOrgChecksCheckUidUpdateLinkedRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
@@ -1443,6 +1469,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/add': typeof AddRoute
   '/change-password': typeof ChangePasswordRoute
   '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1573,6 +1600,8 @@ export interface FileRoutesById {
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
+  '/orgs/$org/checks/$checkUid/update-linked': typeof OrgsOrgChecksCheckUidUpdateLinkedRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
@@ -1619,6 +1648,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/add'
     | '/change-password'
     | '/device'
     | '/forgot-password'
@@ -1749,6 +1779,8 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/save-as-template'
+    | '/orgs/$org/checks/$checkUid/update-linked'
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
@@ -1793,6 +1825,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/add'
     | '/change-password'
     | '/device'
     | '/forgot-password'
@@ -1896,6 +1929,8 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/save-as-template'
+    | '/orgs/$org/checks/$checkUid/update-linked'
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
@@ -1939,6 +1974,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/add'
     | '/change-password'
     | '/device'
     | '/forgot-password'
@@ -2069,6 +2105,8 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/save-as-template'
+    | '/orgs/$org/checks/$checkUid/update-linked'
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
@@ -2114,6 +2152,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AddRoute: typeof AddRoute
   ChangePasswordRoute: typeof ChangePasswordRoute
   DeviceRoute: typeof DeviceRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -2180,6 +2219,13 @@ declare module '@tanstack/react-router' {
       path: '/change-password'
       fullPath: '/change-password'
       preLoaderRoute: typeof ChangePasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/add': {
+      id: '/add'
+      path: '/add'
+      fullPath: '/add'
+      preLoaderRoute: typeof AddRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -3239,6 +3285,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgJobsCheckCheckJobUidRouteImport
       parentRoute: typeof OrgsOrgJobsRoute
     }
+    '/orgs/$org/checks/$checkUid/update-linked': {
+      id: '/orgs/$org/checks/$checkUid/update-linked'
+      path: '/update-linked'
+      fullPath: '/orgs/$org/checks/$checkUid/update-linked'
+      preLoaderRoute: typeof OrgsOrgChecksCheckUidUpdateLinkedRouteImport
+      parentRoute: typeof OrgsOrgChecksCheckUidRoute
+    }
+    '/orgs/$org/checks/$checkUid/save-as-template': {
+      id: '/orgs/$org/checks/$checkUid/save-as-template'
+      path: '/save-as-template'
+      fullPath: '/orgs/$org/checks/$checkUid/save-as-template'
+      preLoaderRoute: typeof OrgsOrgChecksCheckUidSaveAsTemplateRouteImport
+      parentRoute: typeof OrgsOrgChecksCheckUidRoute
+    }
     '/orgs/$org/checks/$checkUid/history': {
       id: '/orgs/$org/checks/$checkUid/history'
       path: '/history'
@@ -3390,6 +3450,8 @@ interface OrgsOrgChecksCheckUidRouteChildren {
   OrgsOrgChecksCheckUidBadgesRoute: typeof OrgsOrgChecksCheckUidBadgesRoute
   OrgsOrgChecksCheckUidEditRoute: typeof OrgsOrgChecksCheckUidEditRoute
   OrgsOrgChecksCheckUidHistoryRoute: typeof OrgsOrgChecksCheckUidHistoryRoute
+  OrgsOrgChecksCheckUidSaveAsTemplateRoute: typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
+  OrgsOrgChecksCheckUidUpdateLinkedRoute: typeof OrgsOrgChecksCheckUidUpdateLinkedRoute
   OrgsOrgChecksCheckUidIndexRoute: typeof OrgsOrgChecksCheckUidIndexRoute
   OrgsOrgChecksCheckUidResultsResultUidRoute: typeof OrgsOrgChecksCheckUidResultsResultUidRoute
 }
@@ -3398,6 +3460,10 @@ const OrgsOrgChecksCheckUidRouteChildren: OrgsOrgChecksCheckUidRouteChildren = {
   OrgsOrgChecksCheckUidBadgesRoute: OrgsOrgChecksCheckUidBadgesRoute,
   OrgsOrgChecksCheckUidEditRoute: OrgsOrgChecksCheckUidEditRoute,
   OrgsOrgChecksCheckUidHistoryRoute: OrgsOrgChecksCheckUidHistoryRoute,
+  OrgsOrgChecksCheckUidSaveAsTemplateRoute:
+    OrgsOrgChecksCheckUidSaveAsTemplateRoute,
+  OrgsOrgChecksCheckUidUpdateLinkedRoute:
+    OrgsOrgChecksCheckUidUpdateLinkedRoute,
   OrgsOrgChecksCheckUidIndexRoute: OrgsOrgChecksCheckUidIndexRoute,
   OrgsOrgChecksCheckUidResultsResultUidRoute:
     OrgsOrgChecksCheckUidResultsResultUidRoute,
@@ -4005,6 +4071,7 @@ const OrgsOrgRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AddRoute: AddRoute,
   ChangePasswordRoute: ChangePasswordRoute,
   DeviceRoute: DeviceRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

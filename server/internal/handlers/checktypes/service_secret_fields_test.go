@@ -70,7 +70,7 @@ func TestListServerCheckTypesCarriesTargetFields(t *testing.T) {
 		"http":  {"tunnelCheckUid", "unix_socket", "url"},
 		"mysql": {"database", "host", "port", "socket", "tunnelCheckUid"},
 		"kafka": {"brokers", "tunnelCheckUid"},
-		"js":    {"env", "script", "tunnelCheckUid"},
+		"js":    {"allowedHosts", "env", "script", "tunnelCheckUid"},
 	}
 
 	listed := svc.ListServerCheckTypes().Data
