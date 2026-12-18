@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect, useLayoutEffect } from "react";
+import { useState, useMemo, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { filterCheckTypesForDemo, isDemoReadOnlyError } from "@/lib/demo";
@@ -523,6 +523,9 @@ interface CheckFormProps {
   slowThresholdSuggestionMs?: number;
   /** `?replace=1` (the Re-seal page): open the sealed secret inputs on load. */
   replaceSecrets?: boolean;
+  /** Rendered between the page header and the form: the new-check page's
+   * "From a template" / "From a URL" entry row (#1616). */
+  belowHeader?: ReactNode;
   /**
    * Create mode: the placement of the last check created in this org (from
    * localStorage, solidping-business#113). The form starts from it unless the
@@ -549,6 +552,7 @@ export function CheckForm({
   initialSection,
   slowThresholdSuggestionMs,
   replaceSecrets,
+  belowHeader,
   lastPlacement,
   onConfigChange,
 }: CheckFormProps) {
@@ -1949,6 +1953,8 @@ const showSlugFromNameOffer =
           </div>
           <DocsLink href={docsHrefForType(type)} className="ml-auto" />
         </div>
+
+        {belowHeader}
 
         {/* "Describe it" (spec 2026-10-03-07): only when the server has an AI provider. */}
         {!isEdit && aiChecksEnabled && (

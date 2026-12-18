@@ -54,8 +54,8 @@ curl -X POST https://solidping.io/api/v1/orgs/acme/checks/keycloak-login/templat
 
 ## Create a check from a template
 
-On the template's page, click **Create a check from this template**, or pick it
-under **From a template** on the new-check page. The usual form opens,
+On the template's page, click **Create a check from this template**, or open
+**From a template** above the form on the new-check page and pick it. The usual form opens,
 prefilled: the type and the period come from the template, and the form marks
 what you have to fill in: every secret the template expects, the target of the
 check and, for a JavaScript check, the script's `env` parameters.
@@ -260,7 +260,7 @@ a template address for **From a URL** on any instance.
 
 ### From a URL, or a pasted document
 
-On the new-check page, **From a URL** takes the address of a template
+On the new-check page, **From a URL** (above the form) takes the address of a template
 document, or the document itself pasted (JSON or YAML) for an instance with no
 outbound access. The server fetches the address itself: `https` only, the host
 checked by the [egress policy](/configuration/egress-policy) before the

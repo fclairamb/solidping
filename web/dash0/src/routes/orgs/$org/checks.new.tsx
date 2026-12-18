@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSubmitShortcut } from "@/hooks/use-hotkey";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useIsDemoSession } from "@/hooks/use-is-demo-session";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -16,6 +16,8 @@ import { loadLastPlacement, saveLastPlacement } from "@/lib/last-placement";
 import { toCreateCheckRequest } from "@/lib/check-request";
 import { isDemoReadOnlyError } from "@/lib/demo";
 import { CheckForm } from "@/components/shared/check-form";
+import { Button } from "@/components/ui/button";
+import { ChevronDown, LayoutTemplate, Link2 } from "lucide-react";
 import {
   CheckFromResolvedTemplate,
   CheckFromTemplate,
@@ -120,6 +122,12 @@ function CheckNewPage() {
   // A pasted template document (spec 2026-12-17-32): too big for the URL,
   // kept in the page until the form is saved or cancelled.
   const [pastedTemplate, setPastedTemplate] = useState<string>();
+  // The two ways to start from a template fold into one row under the page
+  // title, so the form is the first thing on the page (#1616). The chosen
+  // panel expands above the form only when asked for.
+  const [entry, setEntry] = useState<"template" | "url">();
+  const { t } = useTranslation("checks");
+  const toggle = (next: "template" | "url") => setEntry((current) => (current === next ? undefined : next));
 
   if (search.template) {
     return <CheckFromTemplate org={org} templateRef={search.template} />;
@@ -136,19 +144,69 @@ function CheckNewPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {!search.checkType && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <TemplatePickerCard org={org} />
-          <TemplateFromURLCard org={org} onPasted={setPastedTemplate} />
-        </div>
-      )}
-      <CheckNewForm />
-    </div>
+    <CheckNewForm
+      belowHeader={
+        search.checkType ? undefined : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-1" data-testid="check-new-entry-row">
+              <EntryToggle
+                icon={<LayoutTemplate className="h-4 w-4" />}
+                label={t("templates.fromATemplate")}
+                open={entry === "template"}
+                onClick={() => toggle("template")}
+                testId="check-new-from-template-toggle"
+              />
+              <span className="text-muted-foreground" aria-hidden="true">
+                ·
+              </span>
+              <EntryToggle
+                icon={<Link2 className="h-4 w-4" />}
+                label={t("templates.share.fromURL")}
+                open={entry === "url"}
+                onClick={() => toggle("url")}
+                testId="check-new-from-url-toggle"
+              />
+            </div>
+            {entry === "template" && <TemplatePickerCard org={org} />}
+            {entry === "url" && <TemplateFromURLCard org={org} onPasted={setPastedTemplate} />}
+          </div>
+        )
+      }
+    />
   );
 }
 
-function CheckNewForm() {
+function EntryToggle({
+  icon,
+  label,
+  open,
+  onClick,
+  testId,
+}: {
+  icon: ReactNode;
+  label: string;
+  open: boolean;
+  onClick: () => void;
+  testId: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-expanded={open}
+      onClick={onClick}
+      className={open ? "bg-accent" : undefined}
+      data-testid={testId}
+    >
+      {icon}
+      {label}
+      <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+    </Button>
+  );
+}
+
+function CheckNewForm({ belowHeader }: { belowHeader?: ReactNode }) {
   useSubmitShortcut();
   const { t } = useTranslation(["checks", "dependencies"]);
   const { t: tOrg } = useTranslation(["org"]);
@@ -211,6 +269,7 @@ function CheckNewForm() {
       mode="create"
       initialData={initialData as Check | undefined}
       initialSection={search.section}
+      belowHeader={belowHeader}
       checkGroups={checkGroups}
       availableRegions={regionsData?.regions}
       defaultRegions={regionsData?.defaultRegions}
