@@ -138,11 +138,11 @@ Adding a passkey sends you an email, with a link to your account security page: 
 
 ## Connecting the Browser Extension
 
-*Since v0.71.* The SolidPing extension for Chrome signs in with **Connect**: it opens a SolidPing window, you pick the organization and click **Approve**, and the window closes. It uses the device sign-in of `sp auth login` with a redirect: the server sends a one-time code to an address only the extension can receive (`https://<extension-id>.chromiumapp.org/`), and the extension exchanges it with a PKCE verifier for an API token of the organization you picked, valid 90 days. You get the same email as for any device sign-in.
+*Since v0.71 for Chrome; Firefox from the release after v0.71.* The SolidPing browser extension signs in with **Connect**: it opens a SolidPing window, you pick the organization and click **Approve**, and the window closes. It uses the device sign-in of `sp auth login` with a redirect: the server sends a one-time code to an address only the extension can receive (`https://<extension-id>.chromiumapp.org/` in Chrome, `https://<hash>.extensions.allizom.org/` in Firefox), and the extension exchanges it with a PKCE verifier for an API token of the organization you picked, valid 90 days. You get the same email as for any device sign-in.
 
 That is why this page asks for no code to compare and no "I started this sign-in myself" tick: a link someone sends you gives them nothing, since the code goes to your browser and is useless without their verifier, and such a request cannot be completed by polling.
 
-Any browser extension can connect this way: a development build, a fork, or the same extension from another store. Only the one published on the Chrome Web Store has a name SolidPing vouches for. Any other shows its extension ID and an "Unverified extension" warning, since its name is the one it gave itself: approve only if you just clicked **Connect** in an extension you trust. To vouch for another build, register its callback:
+Any browser extension can connect this way: a development build, a fork, or the same extension from another store. Only the ones published on the Chrome Web Store and on addons.mozilla.org have a name SolidPing vouches for. Any other shows its extension ID and an "Unverified extension" warning, since its name is the one it gave itself: approve only if you just clicked **Connect** in an extension you trust. To vouch for another build, register its callback:
 
 | Variable | Default | Description |
 |----------|---------|-------------|

@@ -78,6 +78,15 @@ func TestDeviceRedirectValidation(t *testing.T) {
 			r.ClientID = "acme"
 			r.RedirectURI = "https://" + otherExtension + ".chromiumapp.org/"
 		}, ok: true, clientName: "Acme app", extensionID: otherExtension},
+		{name: "firefox add-on", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = "https://1acbdf4695d52f355c2df10d81e184283e8f8184.extensions.allizom.org/"
+		}, ok: true, clientName: "SolidPing for Firefox", verified: true},
+		{name: "any other firefox add-on", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = "https://" + strings.Repeat("ab", 20) + ".extensions.allizom.org/"
+		}, ok: true, clientName: "Acme app", extensionID: strings.Repeat("ab", 20)},
+		{name: "firefox redirect with an uppercase hash", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = "https://" + strings.Repeat("AB", 20) + ".extensions.allizom.org/"
+		}},
 		{name: "website redirect", mutate: func(r *DeviceRedirectRequest) {
 			r.RedirectURI = "https://acme.com/callback"
 		}},
