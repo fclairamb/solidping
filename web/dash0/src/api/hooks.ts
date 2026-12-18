@@ -2609,6 +2609,10 @@ export function useDeleteCheckGroup(org: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["checkGroups", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      // Deleting a group re-homes its direct checks to ungrouped, so the
+      // check-stats aggregates (the group rail's Ungrouped badge, issue
+      // 1617) would otherwise lag up to their refetch interval.
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }

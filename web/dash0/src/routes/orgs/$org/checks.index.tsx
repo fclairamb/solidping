@@ -1658,7 +1658,9 @@ function ChecksIndexPage() {
   // ungrouped filter (the same one ?group=none drives), and `total` (enabled
   // and disabled, non-internal) is what clicking the entry shows — unlike the
   // group badges, which count enabled members only via memberStatusCounts.
-  // Fetched only while the rail is on screen, at the same cadence.
+  // Gated on the rail's show condition; the rail is CSS-hidden below lg but
+  // the query is one cheap GROUP BY, so the guard stays the boolean, not a
+  // media query. Same refetch cadence as the unfiltered stats above.
   const { data: ungroupedStats } = useCheckStatsCounts(org, {
     enabled: showGroupRail,
     refetchInterval: 30_000,
