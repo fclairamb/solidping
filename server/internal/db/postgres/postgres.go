@@ -1786,64 +1786,63 @@ func (s *Service) DeleteWorker(ctx context.Context, uid string) error {
 }
 
 func (s *Service) RegisterOrUpdateWorker(ctx context.Context, worker *models.Worker) (*models.Worker, error) {
-	// Try to find existing worker by slug
-	var existing models.Worker
-	err := s.db.NewSelect().
-		Model(&existing).
-		Where("slug = ?", worker.Slug).
-		Where("deleted_at IS NULL").
-		Scan(ctx)
-
 	now := time.Now()
-
-	if err != nil {
-		// Worker doesn't exist, create it
-		worker.CreatedAt = now
-		worker.UpdatedAt = now
-		worker.LastActiveAt = &now
-
-		_, err = s.db.NewInsert().
-			Model(worker).
-			Exec(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("failed to create worker: %w", err)
-		}
-
-		return worker, nil
+	worker.CreatedAt = now
+	worker.UpdatedAt = now
+	worker.LastActiveAt = &now
+	if worker.UID == "" {
+		// The upsert must attempt a real INSERT before the slug conflict can
+		// fire, and the uid column is a uuid on Postgres. A re-registration
+		// that only identifies itself by slug has no uid to write anyway —
+		// the conflict path discards it (RETURNING * hands back the stored
+		// row's uid) — so any fresh uuid keeps the statement valid.
+		worker.UID = uuid.NewString()
 	}
 
-	// Worker exists, update last_active_at (and the capability set / version
-	// when this registration reported one — nil keeps the stored value, so a
-	// caller that cannot answer never downgrades a known value to NULL. An
-	// empty non-nil capability set is a real report of "none" and IS written;
-	// there is no equivalent for version, since a real one is never empty).
-	existing.LastActiveAt = &now
-	existing.UpdatedAt = now
-
-	columns := workerLivenessColumns()
-
-	if worker.Capabilities != nil {
-		existing.Capabilities = worker.Capabilities
-		columns = append(columns, "capabilities")
+	// One statement, race-free: two processes registering the same slug at
+	// once (rolling deploy, shared node name) both succeed — the loser's
+	// INSERT turns into the DO UPDATE below instead of a workers_slug_idx
+	// duplicate-key error that would kill its goroutine. The conflict target
+	// names the partial index of migrations 001 exactly, so it fires only for
+	// a LIVE row; a soft-deleted row under the same slug does not match and a
+	// brand-new row is inserted, exactly as before.
+	//
+	// SET fragments reference EXCLUDED columns — the values this very INSERT
+	// writes — and bind no Go-side placeholder: capabilities is text[] on
+	// Postgres, and a raw `Set("capabilities = ?", caps)` would JSON-encode
+	// the slice and be rejected (see UpdateWorkerHeartbeat). EXCLUDED.x has
+	// no value to encode, so it cannot hit that path.
+	//
+	// The list MUST stay explicit. With no Set calls bun auto-generates
+	// `SET <every model column> = EXCLUDED.<column>`, clobbering uid, name,
+	// region and every agent-side column a re-registration must preserve.
+	sets := []string{
+		"last_active_at = EXCLUDED.last_active_at",
+		"updated_at = EXCLUDED.updated_at",
 	}
-
+	if worker.Capabilities != nil { // nil: not reported — keep the stored set
+		sets = append(sets, "capabilities = EXCLUDED.capabilities")
+	}
 	if worker.Version != nil {
-		existing.Version = worker.Version
-		columns = append(columns, "version")
+		sets = append(sets, "version = EXCLUDED.version")
+	}
+	sets = append(sets, workerCapacitySets(worker)...)
+
+	query := s.db.NewInsert().
+		Model(worker).
+		On("CONFLICT (slug) WHERE deleted_at IS NULL DO UPDATE")
+	for _, set := range sets {
+		query = query.Set(set)
 	}
 
-	columns = append(columns, applyWorkerCapacity(&existing, worker)...)
-
-	_, err = s.db.NewUpdate().
-		Model(&existing).
-		Column(columns...).
-		Where("uid = ?", existing.UID).
-		Exec(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to update worker: %w", err)
+	// RETURNING * hands back the post-upsert row: the existing row's uid on
+	// the conflict path (the caller's uuid was never written — ReleaseStaleLeases
+	// and later heartbeats key off it), the fresh row's on the insert path.
+	if err := query.Returning("*").Scan(ctx, worker); err != nil {
+		return nil, fmt.Errorf("failed to register worker: %w", err)
 	}
 
-	return &existing, nil
+	return worker, nil
 }
 
 func (s *Service) ListLiveWorkers(ctx context.Context, since time.Time) ([]*models.Worker, error) {
@@ -9690,28 +9689,25 @@ func (s *Service) DecideCheckVersion(
 	return db.DecideCheckVersion(ctx, s.db, checkUID, version, status, userUID)
 }
 
-// applyWorkerCapacity copies the capacity a registration reported (spec
-// 2026-12-08-01) onto the stored row and returns the columns to write. nil
-// keeps the stored value, like the capability set and the version.
-func applyWorkerCapacity(existing, reported *models.Worker) []string {
-	var columns []string
+// workerCapacitySets returns the upsert SET fragments for the capacity a
+// registration reported (spec 2026-12-08-01): nil fields are "not reported"
+// and keep the stored value, same rule as capabilities.
+func workerCapacitySets(reported *models.Worker) []string {
+	var sets []string
 
 	if reported.PoolSize != nil {
-		existing.PoolSize = reported.PoolSize
-		columns = append(columns, "pool_size")
+		sets = append(sets, "pool_size = EXCLUDED.pool_size")
 	}
 
 	if reported.FastLaneReserved != nil {
-		existing.FastLaneReserved = reported.FastLaneReserved
-		columns = append(columns, "fast_lane_reserved")
+		sets = append(sets, "fast_lane_reserved = EXCLUDED.fast_lane_reserved")
 	}
 
 	if reported.MaxPoolHint != nil {
-		existing.MaxPoolHint = reported.MaxPoolHint
-		columns = append(columns, "max_pool_hint")
+		sets = append(sets, "max_pool_hint = EXCLUDED.max_pool_hint")
 	}
 
-	return columns
+	return sets
 }
 
 // setOptionalInt adds `column = value` to an UPDATE when value is set.

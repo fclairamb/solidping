@@ -355,7 +355,12 @@ type Service interface {
 	ListLiveWorkers(ctx context.Context, since time.Time) ([]*models.Worker, error)
 	UpdateWorker(ctx context.Context, uid string, update models.WorkerUpdate) error
 	DeleteWorker(ctx context.Context, uid string) error
-	// RegisterOrUpdateWorker finds a worker by slug, creates it if not found, or updates it if exists.
+	// RegisterOrUpdateWorker upserts a worker by slug, atomically: a live row with
+	// that slug is updated in place (liveness columns, plus the capability set /
+	// version / capacity the registration actually reported — nil leaves the
+	// stored value untouched); with no live row — including when a same-slug row
+	// is soft-deleted — a new row is inserted. Returns the post-upsert row.
+	// Safe under concurrent registration of the same slug.
 	// Returns the registered/updated worker.
 	RegisterOrUpdateWorker(ctx context.Context, worker *models.Worker) (*models.Worker, error)
 	// UpdateWorkerHeartbeat updates the worker's last_active_at and updated_at
