@@ -217,6 +217,11 @@ value. Secrets are never in it.
 
 - `private` and `link` are set by an organization admin; `listed` by a super
   admin only, so the list of an instance stays its operator's to curate.
+- A JavaScript template that expects secrets is only `listed` when it
+  declares the hosts its script may contact
+  ([`allowedHosts`](./javascript-checks.md#allowed-hosts)); `link` does not
+  require it, but the review step of the reader warns when the list is
+  missing and asks them to confirm.
 - Each change is recorded as a `check.template_visibility_changed` event, with
   the old and the new value.
 - Going back to `private` takes effect at once. It does not recall the copies
@@ -265,7 +270,10 @@ one check. Fields it does not know are refused, never dropped.
 Nothing is created before you save the form. A template that does not belong to
 your organization opens with a **review step**: where it comes from, "Copied
 once: later changes to the template do not reach this check", and, for a
-JavaScript check, the script, read-only. When the script expects secrets,
+JavaScript check, the script, read-only. When the script declares
+[`allowedHosts`](./javascript-checks.md#allowed-hosts), the review shows them
+resolved against the values you typed: "This script can only contact:
+sso.acme.com". When the script expects secrets and declares no allowed hosts,
 saving needs a checkbox: the script can send those credentials to any host it
 reaches.
 
