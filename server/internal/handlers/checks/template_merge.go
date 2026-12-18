@@ -5,6 +5,10 @@ import (
 	"maps"
 	"reflect"
 	"sort"
+
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	"github.com/fclairamb/solidping/server/internal/checkers/configregistry"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 )
 
 // The three-way merge of a template update (spec 2026-12-17-31). A template
@@ -151,7 +155,7 @@ func forceTemplate(checkType string, theirs, ours map[string]any, hidden map[str
 
 	out := maps.Clone(theirs)
 
-	for _, key := range templateTargetFields {
+	for _, key := range templateTargetFieldsFor(checkType) {
 		if value, ok := ours[key]; ok {
 			out[key] = value
 		}
@@ -173,11 +177,31 @@ func forceTemplate(checkType string, theirs, ours map[string]any, hidden map[str
 	return out
 }
 
-// templateTargetFields are the config fields that name what a check watches:
-// a needs-review update never replaces them with the template's example.
+// fallbackTemplateTargetFields name what a check watches when its type does
+// not declare its target fields (credentials.TargetFielder): the keys
+// checkerdef.ExtractTargetHost reads, plus the domain and the port.
 //
 //nolint:gochecknoglobals // read-only list
-var templateTargetFields = []string{"url", "host", "target"}
+var fallbackTemplateTargetFields = []string{"domain", "host", "port", "target", "url"}
+
+// templateTargetFieldsFor returns the config fields that name what a check of
+// this type watches: a needs-review update never replaces them with the
+// template's example. They are the type's declared target fields (the keys
+// its sealed secrets are bound to, tunnel included), or the fallback list for
+// a type that declares none. A JavaScript check's script is the template's
+// content, not its target, and its `env` is merged entry by entry.
+func templateTargetFieldsFor(checkType string) []string {
+	if checkType == jsCheckType {
+		return []string{credentials.TunnelConfigKey}
+	}
+
+	cfg, _ := configregistry.ParseConfig(checkerdef.CheckType(checkType))
+	if declared, ok := cfg.(credentials.TargetFielder); ok {
+		return credentials.TargetFieldsFor(declared)
+	}
+
+	return append([]string{credentials.TunnelConfigKey}, fallbackTemplateTargetFields...)
+}
 
 const (
 	jsCheckType = "js"

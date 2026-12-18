@@ -145,8 +145,9 @@ When the template version a check was last updated from cannot be found any
 more (the history keeps the last 100 versions), the check **needs review**:
 the plan shows the plain difference, and the check is only updated when you
 tick it. It then takes the template's value on every field except its target
-(`url`, `host`, `target`), its secrets and, for a JavaScript check, the `env`
-entries it already has.
+fields (the ones its type declares, such as `brokers` for Kafka or `host`,
+`port` and `database` for PostgreSQL, plus its tunnel), its secrets and, for a
+JavaScript check, the `env` entries it already has.
 
 You need the right to edit the template, and the right to edit each check in
 its own organization: the others are skipped.

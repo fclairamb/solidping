@@ -147,10 +147,15 @@ func TestForceTemplate(t *testing.T) {
 	}
 	hidden := map[string]struct{}{"secrets": {}}
 
+	// A JavaScript check's target is its env: the script and the rest are
+	// the template's.
 	r.Equal(map[string]any{
-		"url": "https://mine", "timeout": float64(10), "script": "new",
+		"url": "https://example", "timeout": float64(10), "script": "new",
 		"env": map[string]any{"BASE_URL": "https://sso.acme.com", "NEW": "x", "OWN": "y"},
 	}, forceTemplate("js", theirs, ours, hidden))
+
+	// An http check keeps its url.
+	r.Equal("https://mine", forceTemplate("http", theirs, ours, hidden)["url"])
 
 	// Another type keeps the target only: env is the template's.
 	r.Equal(map[string]any{"BASE_URL": "https://example", "NEW": "x"},
@@ -159,6 +164,76 @@ func TestForceTemplate(t *testing.T) {
 	// A check with no env takes the template's as is.
 	r.Equal(map[string]any{"BASE_URL": "https://example", "NEW": "x"},
 		forceTemplate("js", theirs, map[string]any{}, hidden)["env"])
+}
+
+// TestForceTemplateKeepsTypeTargetFields checks a needs-review update keeps
+// each type's own target fields, not only url/host/target.
+func TestForceTemplateKeepsTypeTargetFields(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		checkType string
+		theirs    map[string]any
+		ours      map[string]any
+		want      map[string]any
+	}{
+		{
+			checkType: "kafka",
+			theirs:    map[string]any{"brokers": []any{"kafka.example:9092"}, "topic": "new"},
+			ours:      map[string]any{"brokers": []any{"kafka.acme.com:9092"}, "topic": "old"},
+			want:      map[string]any{"brokers": []any{"kafka.acme.com:9092"}, "topic": "new"},
+		},
+		{
+			checkType: "postgresql",
+			theirs: map[string]any{
+				"host": "db.example", "port": float64(5432), "database": "example", "query": "SELECT 2",
+			},
+			ours: map[string]any{
+				"host": "db.acme.com", "port": float64(6432), "database": "acme", "query": "SELECT 1",
+			},
+			want: map[string]any{
+				"host": "db.acme.com", "port": float64(6432), "database": "acme", "query": "SELECT 2",
+			},
+		},
+		{
+			checkType: "ssh",
+			theirs:    map[string]any{"host": "ssh.example", "port": float64(22), "command": "new"},
+			ours:      map[string]any{"host": "ssh.acme.com", "port": float64(2222), "command": "old"},
+			want:      map[string]any{"host": "ssh.acme.com", "port": float64(2222), "command": "new"},
+		},
+		{
+			checkType: "http",
+			theirs:    map[string]any{"url": "https://example", "unix_socket": "/tmp/new", "method": "POST"},
+			ours: map[string]any{
+				"url": "https://acme.com", "unix_socket": "/tmp/mine", "tunnelCheckUid": "t1", "method": "GET",
+			},
+			want: map[string]any{
+				"url": "https://acme.com", "unix_socket": "/tmp/mine", "tunnelCheckUid": "t1", "method": "POST",
+			},
+		},
+		{
+			// No declared target fields: the fallback list.
+			checkType: "domain",
+			theirs:    map[string]any{"domain": "example.com", "warningDays": float64(30)},
+			ours:      map[string]any{"domain": "acme.com", "warningDays": float64(10)},
+			want:      map[string]any{"domain": "acme.com", "warningDays": float64(30)},
+		},
+		{
+			// A type unknown to this process: the fallback list too.
+			checkType: "plugin-acme",
+			theirs:    map[string]any{"target": "example", "mode": "new"},
+			ours:      map[string]any{"target": "acme", "mode": "old"},
+			want:      map[string]any{"target": "acme", "mode": "new"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.checkType, func(t *testing.T) {
+			t.Parallel()
+
+			require.Equal(t, tt.want, forceTemplate(tt.checkType, tt.theirs, tt.ours, nil))
+		})
+	}
 }
 
 func TestDiffTemplateConfig(t *testing.T) {
