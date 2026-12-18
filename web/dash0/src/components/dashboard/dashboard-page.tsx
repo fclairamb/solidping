@@ -481,13 +481,17 @@ export function OrgDashboardPage({
         <DashboardSkeleton />
       ) : isEmptyOrg ? (
         <EmptyStateOnboarding org={org} />
-      ) : noMatch ? (
-        <DashboardNoMatch onReset={filters.resetFacets} onClearSearch={() => filters.setText("")} />
       ) : filteredLoading ? (
         <DashboardSkeleton />
       ) : (
         <>
-          {incidentsQuery.isPending ? (
+          {noMatch ? (
+            // The filter matches no check (GitHub issue #1614): the no-match
+            // card stands where the banner would, and every widget below
+            // stays mounted on its own zero state for the empty filtered
+            // set — tiles read 0, the checks card lists nothing.
+            <DashboardNoMatch onReset={filters.resetFacets} onClearSearch={() => filters.setText("")} />
+          ) : incidentsQuery.isPending ? (
             <Skeleton
               data-testid="dashboard-banner-skeleton"
               className="h-12 rounded-xl"
@@ -1044,6 +1048,17 @@ function ChecksGlanceList({
           <div className="p-6">
             <SectionError onRetry={onRetry} />
           </div>
+        ) : checks.length === 0 ? (
+          // The filtered set matched no check (GitHub issue #1614): the card
+          // stays and says so in a muted row, like the incidents card's own
+          // empty state — an empty frame would read as a broken page.
+          <div
+            data-testid="checks-glance-empty"
+            className="flex items-center justify-center gap-2 border-t py-6 text-sm text-muted-foreground"
+          >
+            <SearchX className="h-5 w-5" />
+            <span>{t("filters.noMatchTitle")}</span>
+          </div>
         ) : (
           <div className="divide-y border-t">
             {checks.map((check) => {
@@ -1150,7 +1165,9 @@ function ChecksGlanceList({
         )}
         {!isError ? <div ref={sentinelRef} aria-hidden className="h-px" /> : null}
       </CardContent>
-      {isError ? null : isNextPageError ? (
+      {/* The empty row above already says the list is empty: no "All 0
+          checks shown" footer under it. */}
+      {isError || checks.length === 0 ? null : isNextPageError ? (
         <CardFooter className="block border-t p-4" data-testid="checks-glance-next-error">
           <SectionError onRetry={fetchNextPage} />
         </CardFooter>
