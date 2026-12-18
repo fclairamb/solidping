@@ -857,6 +857,9 @@ func (r *StartupJobRun) ensureDemoMaintenanceWindow(
 		"are excluded from the SLO denominator while it is open."
 	window.Description = &description
 
+	// Exempt from the maintenancewindows.Service invalidation (issue #1615):
+	// this window is future-anchored, written once at startup while the
+	// resolver cache is still cold, and the 60s CacheTTL covers any residual.
 	if createErr := jctx.DBService.CreateMaintenanceWindow(ctx, window); createErr != nil {
 		return fmt.Errorf("failed to create the demo maintenance window: %w", createErr)
 	}
