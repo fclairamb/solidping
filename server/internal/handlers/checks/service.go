@@ -681,6 +681,10 @@ type Service struct {
 	// incident closed (spec 2026-10-08-02). nil = not wired: the incidents
 	// still resolve, silently. See SetCheckDeletedIncidentNotifier.
 	checkDeletedNotifier CheckDeletedIncidentNotifier
+	// maintenanceCache drops the maintenance-window resolver's cache after a
+	// write that changes which windows cover a check (issue #1627). Optional;
+	// nil = not wired (most unit tests). See SetMaintenanceCacheInvalidator.
+	maintenanceCache MaintenanceCacheInvalidator
 	// deploymentMode gates checker types that hand a shared SaaS worker a
 	// local-machine primitive (spec 2026-09-25-22, docker's local socket).
 	// Zero value "" behaves like self-hosted (no gate) — only tests and paths
@@ -755,6 +759,26 @@ type TaskCanceler interface {
 // 2026-10-22-03). Unwired, the run is canceled at its next slice's claim.
 func (s *Service) SetTaskCanceler(tasks TaskCanceler) {
 	s.tasks = tasks
+}
+
+// MaintenanceCacheInvalidator drops the process's cached maintenance-window
+// definitions (issue #1627). Kept local so checks does not import the handler
+// package that owns the shared resolver.
+type MaintenanceCacheInvalidator interface {
+	InvalidateAll()
+}
+
+// SetMaintenanceCacheInvalidator wires the shared maintenance resolver, so a
+// check moved into or out of a group re-resolves its windows on the next probe
+// (issue #1627). Optional: an unwired Service relies on the 60 s CacheTTL.
+func (s *Service) SetMaintenanceCacheInvalidator(inv MaintenanceCacheInvalidator) {
+	s.maintenanceCache = inv
+}
+
+func (s *Service) invalidateMaintenanceCache() {
+	if s.maintenanceCache != nil {
+		s.maintenanceCache.InvalidateAll()
+	}
 }
 
 // cancelRuns cancels the check's run in progress, if any, and reports
@@ -2726,6 +2750,14 @@ func (s *Service) writeCheckUpdate(
 		}
 
 		return CheckResponse{}, errUpdate
+	}
+
+	// A group assignment/removal changes which maintenance windows cover this
+	// check: drop the resolver cache so the next probe is tagged against the
+	// new membership (issue #1627). Non-nil covers "" (remove from group) too;
+	// writes are rare, so no old/new comparison is needed.
+	if update.CheckGroupUID != nil {
+		s.invalidateMaintenanceCache()
 	}
 
 	// Turning degraded detection off closes the open degraded incident in the

@@ -424,6 +424,10 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		return nil, fmt.Errorf("failed to create event notifier: %w", err)
 	}
 	svcList.EventNotifier = eventNotifier
+	// Issue #1627: the maintenance resolver listens on the same event bus, so a
+	// window write / membership move handled by another replica drops this
+	// process's cached definitions too (and resyncs on reconnect).
+	svcList.MaintenanceResolver.SetEventNotifier(ctx, eventNotifier)
 
 	// Realtime hint publisher: write paths (results, incidents, jobs) publish
 	// org-scoped dirty hints through it onto the notifier bus. Left nil when
@@ -546,6 +550,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// (spec 2026-09-06-02).
 	checksSvc := checks.NewService(
 		dbService, svcList.EventNotifier, credSvc, entitlementsService)
+	// Issue #1627: a check moved into/out of a group re-resolves its
+	// maintenance windows on the next probe.
+	checksSvc.SetMaintenanceCacheInvalidator(svcList.MaintenanceResolver)
 	checksSvc.SetDeploymentMode(cfg.Deployment.Mode)
 	checksSvc.SetActivationResolver(checkerdef.NewLiveActivationResolver(cfg))
 	checksSvc.SetEnvRefAllow(cfg.EnvRefAllowed)
@@ -1253,6 +1260,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Check routes (authentication required)
 	checksService := checks.NewService(
 		s.dbService, s.services.EventNotifier, s.services.Credentials, s.services.Entitlements)
+	// Issue #1627: a check moved into/out of a group re-resolves its
+	// maintenance windows on the next probe.
+	checksService.SetMaintenanceCacheInvalidator(s.services.MaintenanceResolver)
 	checksService.SetDeploymentMode(s.config.Deployment.Mode)
 	checksService.SetActivationResolver(activationResolver)
 	checksService.SetEnvRefAllow(s.config.EnvRefAllowed)
@@ -1440,6 +1450,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 
 	// Check group routes (authentication required)
 	checkGroupsService := checkgroups.NewService(s.dbService)
+	// Issue #1627: a group move/delete changes which maintenance windows cover
+	// its member checks.
+	checkGroupsService.SetMaintenanceCacheInvalidator(s.services.MaintenanceResolver)
 	checkGroupsHandler := checkgroups.NewHandler(checkGroupsService, s.config)
 	orgCheckGroups := orgTeamGroup("/orgs/:org/check-groups")
 	orgCheckGroups.GET("", checkGroupsHandler.ListCheckGroups)
