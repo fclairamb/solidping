@@ -7,11 +7,9 @@ misconfigurations:
   - id: DS-0002
     paths:
       - deploy/fly/Dockerfile
-      - deploy/fly/server/Dockerfile
     statement: >-
       Root on purpose, inside a single-tenant Firecracker VM: Fly machines have
-      no unprivileged ICMP sockets and mount the volume root-owned (see the
-      comments in both files and web/docs/docs/installation/fly-io.md).
+      no unprivileged ICMP sockets (see deploy/fly/README.md, "ICMP checks").
   - id: KSV-0119
     paths:
       - deploy/helm/solidping/templates/deployment.yaml

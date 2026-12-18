@@ -6,8 +6,8 @@ title: Fly.io
 # Fly.io Installation
 
 [Fly.io](https://fly.io/) runs Docker images as Machines with a generated HTTPS domain and
-persistent volumes. SolidPing runs there as one Machine from the published image, with SQLite
-on a volume.
+persistent volumes. SolidPing runs there as one Machine straight from the published image,
+with SQLite on a volume. Nothing to clone and nothing to build: one `fly.toml` is enough.
 
 For browser checks, use the `ghcr.io/fclairamb/solidping:latest-chrome` image instead (see [Docker](./docker.md#browser-checks)).
 
@@ -21,13 +21,48 @@ to use Postgres instead.
 
 You need the [flyctl CLI](https://fly.io/docs/flyctl/install/) and a Fly account.
 
-```bash
-git clone https://github.com/fclairamb/solidping.git
-cd solidping/deploy/fly/server
+Create an empty directory with this `fly.toml` (also in the repository as
+[`deploy/fly/server/fly.toml`](https://github.com/fclairamb/solidping/blob/main/deploy/fly/server/fly.toml)).
+Set `app` to a unique name and `SP_BASE_URL` to `https://<app>.fly.dev`:
+
+```toml
+app = "my-solidping"
+primary_region = "cdg"
+
+[build]
+  # The published image. Pin a release: Fly resolves the tag when you deploy.
+  image = "ghcr.io/fclairamb/solidping:0.70"
+
+[env]
+  SP_BASE_URL = "https://my-solidping.fly.dev"
+
+[[mounts]]
+  source = "solidping_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/mgmt/health"
+    timeout = "5s"
+
+[[restart]]
+  policy = "always"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
 ```
 
-Edit `fly.toml`: set `app` to a unique name and `SP_BASE_URL` to `https://<app>.fly.dev` (or
-your own domain). Then:
+Then, from that directory:
 
 ```bash
 fly apps create my-solidping
@@ -35,17 +70,20 @@ fly volumes create solidping_data --app my-solidping --region cdg --size 1
 fly deploy
 ```
 
-The volume must be in the same region as the Machine (`primary_region` in `fly.toml`).
+The dashboard is at `https://my-solidping.fly.dev`. The volume must be in the same region as
+the Machine (`primary_region`). If the app gets no address on its first deploy, run
+`fly ips allocate-v6` and `fly ips allocate-v4 --shared`.
 
-Why a `Dockerfile`: the published image runs as an unprivileged user (uid 65532). The
-two-line `deploy/fly/server/Dockerfile` switches to root so the process can write the volume at
-`/data`, the same reason Railway needs `RAILWAY_RUN_UID=0`.
+Why these settings:
 
-`fly.toml` keeps one Machine always running (`auto_stop_machines = "off"`). A monitoring tool
-that is stopped when idle does not run its checks. Fly sets no `PORT`: SolidPing listens on
-`:4000`, which is `internal_port`. The health check uses `/api/mgmt/health`.
-
-A volume lives on one host and is not replicated, so keep a single Machine.
+- The image already stores everything under `/data` (`SP_DB_DIR`, `SP_FILESTORAGE_LOCAL_ROOT`),
+  so mounting the volume there is all the storage setup. Fly gives a new volume to the image's
+  user (uid 65532), so no root wrapper is needed.
+- `auto_stop_machines = "off"` and `min_machines_running = 1` keep the Machine running. Fly's
+  default stops idle Machines, and a stopped monitoring tool runs no checks.
+- Fly sets no `PORT`: SolidPing listens on `:4000`, which is `internal_port`. The health check
+  uses `/api/mgmt/health`.
+- A volume lives on one host and is not replicated, so keep a single Machine.
 
 ## First login
 
@@ -63,6 +101,31 @@ recover a lost one, set the `SP_ADMIN_PASSWORD` variable and restart. See
 The first login forces a password change before anything else in the dashboard is
 reachable.
 
+## Your own domain
+
+Fly terminates TLS, so leave SolidPing's in-server ACME off.
+
+- **The whole instance on your domain**: run `fly certs add monitoring.acme.com`, create the
+  DNS record it prints, and set `SP_BASE_URL = "https://monitoring.acme.com"`.
+- **Only a public status page on your domain**, the dashboard staying on `<app>.fly.dev`:
+  keep `SP_BASE_URL` on the Fly name, attach `status.acme.com` to the status page as a
+  [custom domain](/features/custom-domains) (a `CNAME` to `<app>.fly.dev`), then run
+  `fly certs add status.acme.com`. The page is then served at `/` on that host.
+
+## ICMP checks
+
+A Fly Machine allows no unprivileged ping socket, and the image's user has no `CAP_NET_RAW`,
+so ICMP checks fail with `operation not permitted`. To run them, build from a two-line
+`Dockerfile` next to `fly.toml`:
+
+```dockerfile
+FROM ghcr.io/fclairamb/solidping:0.70
+USER 0
+```
+
+and replace the `image = ...` line of `[build]` with `dockerfile = "Dockerfile"`. The Machine
+is a single-tenant VM, so root there holds nothing but SolidPing.
+
 ## Switch to Postgres
 
 Set the database on the app, with any Postgres you run (Fly's or an external one):
@@ -77,8 +140,9 @@ Keep the `/data` volume: uploaded files are still stored there.
 
 ## Upgrading
 
-Change the tag in `deploy/fly/server/Dockerfile` (`0.38` follows patch releases of 0.38) and run
-`fly deploy`. Database migrations run on startup.
+Change the tag in `fly.toml` (`0.70` follows patch releases of 0.70) and run `fly deploy`.
+Fly pulls the image only on a deploy, never on a restart, so `fly deploy` also picks up a new
+patch release of the same tag. Database migrations run on startup.
 
 ## Next Steps
 
