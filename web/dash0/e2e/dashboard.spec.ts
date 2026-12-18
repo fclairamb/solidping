@@ -15,6 +15,42 @@ interface MockCheck {
   lastStatusChangeTime?: string;
 }
 
+// Plays the server's part for GET /checks: the order of the `checks` array is
+// the creation order (oldest first). Without `sort`, the newest come first
+// (created_at DESC); with sort=attention, the dashboard order of spec
+// 2026-12-18-10 (enabled checks needing attention by latest change, then the
+// healthy enabled ones by name without case, then the disabled ones by name).
+// `limit` defaults to 20 and is clamped to 100, `cursor` is an offset.
+function orderMockChecks<T extends MockCheck>(checks: T[], sort: string | null): T[] {
+  if (sort !== "attention") return [...checks].reverse();
+  const bucket = (c: MockCheck) =>
+    c.enabled === false ? 2 : c.status === "up" ? 1 : 0;
+  const changed = (c: MockCheck) =>
+    c.lastStatusChangeTime ? new Date(c.lastStatusChangeTime).getTime() : -Infinity;
+  const nameKey = (c: MockCheck) => c.name.toLowerCase();
+  return [...checks].sort((a, b) => {
+    if (bucket(a) !== bucket(b)) return bucket(a) - bucket(b);
+    if (bucket(a) === 0 && changed(a) !== changed(b)) return changed(b) - changed(a);
+    if (bucket(a) !== 0 && nameKey(a) !== nameKey(b)) return nameKey(a) < nameKey(b) ? -1 : 1;
+    return a.uid < b.uid ? -1 : 1;
+  });
+}
+
+function pageOfMockChecks<T extends MockCheck>(checks: T[], url: URL) {
+  const ordered = orderMockChecks(checks, url.searchParams.get("sort"));
+  const limit = Math.min(Number(url.searchParams.get("limit") ?? 20), 100);
+  const offset = Number(url.searchParams.get("cursor") ?? 0);
+  const next = offset + limit;
+  return {
+    data: ordered.slice(offset, next),
+    pagination: {
+      total: checks.length,
+      limit,
+      ...(next < ordered.length ? { cursor: String(next) } : {}),
+    },
+  };
+}
+
 function bucketsFor(checkUid: string, availabilityPct: number) {
   // 24 hourly cells ending now, all with the same availability + latency.
   const cells = Array.from({ length: 24 }, (_, i) => {
@@ -99,7 +135,7 @@ async function mockDashboard(
     incidentsTotal?: number;
   },
 ) {
-  const checks = opts.checks.map((c) => ({
+  const toWire = (c: MockCheck) => ({
     uid: c.uid,
     name: c.name,
     type: "http",
@@ -109,7 +145,7 @@ async function mockDashboard(
     lastStatusChange: c.lastStatusChangeTime
       ? { status: c.status, time: c.lastStatusChangeTime }
       : undefined,
-  }));
+  });
 
   const stats: MockCheckStats = { ...statsFromChecks(opts.checks), ...opts.stats };
 
@@ -128,10 +164,11 @@ async function mockDashboard(
   await page.route("**/api/v1/orgs/*/checks*", (route) => {
     const url = route.request().url();
     if (!url.includes("/checks")) return route.continue();
+    const { data, pagination } = pageOfMockChecks(opts.checks, new URL(url));
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ data: checks, pagination: { total: checks.length } }),
+      body: JSON.stringify({ data: data.map(toWire), pagination }),
     });
   });
 
@@ -146,10 +183,17 @@ async function mockDashboard(
     }),
   );
 
+  // Answers for the requested checks only, as the server does, so a row
+  // only gets its strip once its page's own request went out.
   await page.route("**/api/v1/orgs/*/availability/buckets*", (route) => {
+    const requested = new Set(
+      (new URL(route.request().url()).searchParams.get("checks") ?? "").split(","),
+    );
     const data = Object.assign(
       {},
-      ...opts.checks.map((c) => bucketsFor(c.uid, c.status === "up" ? 100 : 0)),
+      ...opts.checks
+        .filter((c) => requested.has(c.uid))
+        .map((c) => bucketsFor(c.uid, c.status === "up" ? 100 : 0)),
     );
     return route.fulfill({
       status: 200,
@@ -265,7 +309,7 @@ test.describe("Dashboard", () => {
     expect(page.url()).toContain("state=active");
   });
 
-  test("healthy org: glance card lists checks with strips, no incidents card, footer links to /checks", async ({
+  test("healthy org: checks card lists checks with strips, no incidents card, links to /checks", async ({
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
@@ -295,11 +339,13 @@ test.describe("Dashboard", () => {
     // name still exists; the card is gated on incidentsCount > 0).
     await expect(page.getByTestId("active-incidents")).toHaveCount(0);
 
-    // Footer references the total count and links to the checks list.
-    const footer = page.getByTestId("checks-glance-footer");
-    await expect(footer).toBeVisible();
-    await expect(footer).toContainText("3");
-    await footer.click();
+    // The last line says every check is shown; the header link opens the
+    // checks page, where checks are managed.
+    await expect(page.getByTestId("checks-glance-end")).toHaveText("All 3 checks shown");
+    await expect(page.getByTestId("checks-glance-count")).toHaveText("3");
+    const manage = page.getByTestId("checks-glance-manage");
+    await expect(manage).toContainText("Manage checks");
+    await manage.click();
     await page.waitForLoadState("networkidle");
     expect(page.url()).toMatch(/\/orgs\/test\/checks\/?$/);
   });
@@ -447,9 +493,8 @@ test.describe("Dashboard", () => {
     const down = page.getByTestId("kpi-tile-down");
     await expect(down).toContainText("42");
 
-    // The glance footer's total is the fleet size, not the page size.
-    const footer = page.getByTestId("checks-glance-footer");
-    await expect(footer).toContainText("262");
+    // The card's count is the fleet size, not the number of loaded rows.
+    await expect(page.getByTestId("checks-glance-count")).toHaveText("262");
 
     // The card itself still renders only the rows the list returned.
     await expect(page.getByTestId("glance-row")).toHaveCount(3);
@@ -654,110 +699,93 @@ test.describe("Dashboard", () => {
     await expect.poll(() => savedWindows).toEqual(["7d", "30d"]);
   });
 
-  // --- Glance rows selector (spec 2026-11-29-03) ---------------------------
-  test("the glance card shows 10 rows by default, 25 when chosen, and keeps the choice after a reload", async ({
+  // --- Every check, server-ordered (spec 2026-12-18-10) ----------------------
+  // 120 checks, created oldest first, and the oldest one is down. The page
+  // used to load the 100 newest (no sort) and order them in the browser, so
+  // the down check never reached the card: it must now be the first row.
+  function fleetOf120(prefix: string): MockCheck[] {
+    return Array.from({ length: 120 }, (_, i) => ({
+      uid: `${prefix}${String(i).padStart(6, "0")}-4444-4444-4444-444444444444`,
+      name: i === 0 ? "Oldest Broken" : `Fleet Check ${String(i).padStart(3, "0")}`,
+      status: i === 0 ? ("down" as const) : ("up" as const),
+      lastStatusChangeTime:
+        i === 0 ? new Date(Date.now() - 3 * 3600_000).toISOString() : undefined,
+    }));
+  }
+
+  test("the oldest down check of 120 is the first row, and scrolling loads all 120 with their strips", async ({
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    await mockDashboard(page, {
-      checks: Array.from({ length: 30 }, (_, i) => ({
-        uid: `7${String(i).padStart(7, "0")}-4444-4444-4444-444444444444`,
-        name: `Glance Check ${String(i).padStart(2, "0")}`,
-        status: "up",
-      })),
-      incidents: [],
-    });
-
-    // Plays the server's part for the preferences: the PATCH stores glanceRows,
-    // /auth/me hands it back, so the choice survives the reload.
-    let savedRows: number | undefined;
-    await page.route("**/api/v1/auth/me", async (route) => {
-      if (route.request().method() === "PATCH") {
-        const body = route.request().postDataJSON() as {
-          preferences?: { glanceRows?: number };
-        };
-        savedRows = body.preferences?.glanceRows;
-        return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    await mockDashboard(page, { checks: fleetOf120("71"), incidents: [] });
+    const stripRequests: string[][] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("/availability/buckets")) {
+        stripRequests.push(
+          (new URL(req.url()).searchParams.get("checks") ?? "").split(","),
+        );
       }
-      const response = await route.fetch();
-      const json = await response.json();
-      if (json.user) {
-        json.user.preferences = { ...json.user.preferences, glanceRows: savedRows };
-      }
-      return route.fulfill({ response, json });
     });
 
     await page.goto("orgs/test");
+
+    // Positive control for the absent selector below: the card is rendered.
+    await expect(page.getByTestId("checks-glance-title")).toContainText("Checks", {
+      timeout: 10000,
+    });
+    await expect(page.getByTestId("glance-rows-select")).toHaveCount(0);
+
     const rows = page.getByTestId("glance-row");
-    await expect(rows).toHaveCount(10, { timeout: 10000 });
+    await expect(rows.first()).toHaveAttribute("data-check-name", "Oldest Broken");
+    await expect(rows.first().getByTestId("status-badge")).toHaveText("Down");
 
-    await page.getByTestId("glance-rows-25").click();
-    await expect(rows).toHaveCount(25);
-    await expect.poll(() => savedRows).toBe(25);
-    await expect(page.getByTestId("checks-glance-footer")).toBeVisible();
+    // Scroll to the end: the sentinel loads the next pages.
+    const end = page.getByTestId("checks-glance-end");
+    await expect(async () => {
+      await page.mouse.wheel(0, 4000);
+      await expect(end).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 20000 });
+    await expect(end).toHaveText("All 120 checks shown");
+    await expect(rows).toHaveCount(120);
 
-    await page.reload();
-    await expect(rows).toHaveCount(25, { timeout: 10000 });
-    await expect(page.getByTestId("glance-rows-25")).toHaveAttribute("aria-pressed", "true");
+    // Each row has its strip, from one request per page of checks.
+    await expect(
+      page.locator('[data-testid="glance-row"]:not(:has([data-testid="uptime-cell"]))'),
+    ).toHaveCount(0);
+    expect(stripRequests.length).toBeGreaterThanOrEqual(3);
+    for (const uids of stripRequests) expect(uids.length).toBeLessThanOrEqual(50);
+    expect(new Set(stripRequests.flat()).size).toBe(120);
   });
 
-  test("on a phone the glance row picker keeps its four values on one line", async ({
-    authenticatedPage,
-  }) => {
-    const page = authenticatedPage;
-    // 360 px: a common Android width, where the old side-by-side header wrapped.
-    await page.setViewportSize({ width: 360, height: 800 });
-    await mockDashboard(page, {
-      checks: Array.from({ length: 12 }, (_, i) => ({
-        uid: `9${String(i).padStart(7, "0")}-4444-4444-4444-444444444444`,
-        name: `Picker Check ${String(i).padStart(2, "0")}`,
-        status: "up",
-      })),
-      incidents: [],
-    });
-
-    await page.goto("orgs/test");
-    // Not a row count: another test in this file saves glanceRows on the
-    // shared test user, so the default 10 is not guaranteed here.
-    await expect(page.getByTestId("glance-row").first()).toBeVisible({ timeout: 10000 });
-
-    const tops = await Promise.all(
-      [10, 25, 50, 100].map(async (n) => (await page.getByTestId(`glance-rows-${n}`).boundingBox())!.y),
-    );
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
-
-    // The header "View all" link stays, on the picker's row and inside the card.
-    const viewAll = page.getByTestId("checks-glance-view-all");
-    await expect(viewAll).toBeVisible();
-    const link = (await viewAll.boundingBox())!;
-    const picker = (await page.getByTestId("glance-rows-10").boundingBox())!;
-    expect(Math.abs(link.y + link.height / 2 - (picker.y + picker.height / 2))).toBeLessThanOrEqual(2);
-    const card = (await page.getByTestId("checks-glance").boundingBox())!;
-    expect(link.x + link.width).toBeLessThanOrEqual(card.x + card.width);
-  });
-
-  test("with 100 rows on a phone the card scrolls with the page and the footer link is reachable", async ({
+  test("on a phone the full list scrolls with the page, without horizontal scroll, to its last line", async ({
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
     await page.setViewportSize({ width: 375, height: 667 });
-    await mockDashboard(page, {
-      checks: Array.from({ length: 100 }, (_, i) => ({
-        uid: `8${String(i).padStart(7, "0")}-4444-4444-4444-444444444444`,
-        name: `Phone Check ${String(i).padStart(3, "0")}`,
-        status: "up",
-      })),
-      incidents: [],
-    });
+    await mockDashboard(page, { checks: fleetOf120("72"), incidents: [] });
 
     await page.goto("orgs/test");
-    await expect(page.getByTestId("glance-row")).toHaveCount(10, { timeout: 10000 });
-    await page.getByTestId("glance-rows-100").click();
-    await expect(page.getByTestId("glance-row")).toHaveCount(100);
+    const rows = page.getByTestId("glance-row");
+    await expect(rows.first()).toBeVisible({ timeout: 10000 });
 
-    const footer = page.getByTestId("checks-glance-footer");
-    await footer.scrollIntoViewIfNeeded();
-    await expect(footer).toBeInViewport();
+    const end = page.getByTestId("checks-glance-end");
+    await expect(async () => {
+      await page.mouse.wheel(0, 4000);
+      await expect(end).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 20000 });
+    await end.scrollIntoViewIfNeeded();
+    await expect(end).toBeInViewport();
+    await expect(rows).toHaveCount(120);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    // The header link stays inside the card.
+    const manage = (await page.getByTestId("checks-glance-manage").boundingBox())!;
+    const card = (await page.getByTestId("checks-glance").boundingBox())!;
+    expect(manage.x + manage.width).toBeLessThanOrEqual(card.x + card.width);
   });
 
   test("a down check sorts first with a destructive badge and a since timestamp", async ({
