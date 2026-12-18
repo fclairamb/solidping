@@ -9,6 +9,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
@@ -61,7 +62,16 @@ func emailJobs(t *testing.T, env *contactEnv, template string) []*models.Job {
 func templateData(t *testing.T, job *models.Job) map[string]any {
 	t.Helper()
 
-	data, ok := job.Config["templateData"].(map[string]any)
+	// The verification code is sealed (spec 2026-12-18-14): without a master
+	// key it sits in a plaintext envelope, merged here as the job does.
+	sealed, _ := job.Config["sealedTemplateData"].(string)
+
+	var secrets *credentials.JobSecrets
+
+	opened, err := secrets.OpenTemplateData(t.Context(), "", sealed, job.Config["templateData"])
+	require.NoError(t, err)
+
+	data, ok := opened.(map[string]any)
 	require.True(t, ok, "template data present: %v", job.Config)
 
 	return data

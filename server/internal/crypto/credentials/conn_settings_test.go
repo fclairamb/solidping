@@ -174,3 +174,29 @@ func TestSealConnectionSettingsNoSecretClearsEnvelope(t *testing.T) {
 	r.Nil(sealed.PrivateKeys)
 	r.Equal("T1", sealed.Public["team_id"])
 }
+
+func TestConnectionURLCredentialFields(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	for _, connType := range []models.ConnectionType{
+		models.ConnectionTypeDiscord, models.ConnectionTypeGoogleChat, models.ConnectionTypeMattermost,
+		models.ConnectionTypeMSTeams, models.ConnectionTypeSlackWebhook,
+	} {
+		r.Equal([]string{"webhook_url"}, credentials.ConnectionURLCredentialFields(connType), connType)
+		r.Nil(credentials.ConnectionCredentialHeaderFields(connType), connType)
+	}
+
+	r.Equal([]string{"url"}, credentials.ConnectionURLCredentialFields(models.ConnectionTypeWebhook))
+	r.Equal([]string{"headers"}, credentials.ConnectionCredentialHeaderFields(models.ConnectionTypeWebhook))
+
+	// Server addresses are not credentials.
+	r.Nil(credentials.ConnectionURLCredentialFields(models.ConnectionTypeZulip))
+	r.Nil(credentials.ConnectionURLCredentialFields(models.ConnectionTypeNtfy))
+
+	// The caller gets a copy: the registry cannot be mutated through it.
+	fields := credentials.ConnectionURLCredentialFields(models.ConnectionTypeSlackWebhook)
+	fields[0] = "mutated"
+	r.Equal([]string{"webhook_url"}, credentials.ConnectionURLCredentialFields(models.ConnectionTypeSlackWebhook))
+}

@@ -3,9 +3,11 @@ package jobtypes
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -662,4 +664,75 @@ func TestLookupCheckContext(t *testing.T) {
 	resolved := run.buildPayload(t.Context(), env.jctx, env.jctx.Logger, conn, &models.Incident{}, env.check, true)
 	r.Equal("Network", resolved.CheckGroupName)
 	r.Equal(map[string]string{"env": "prod", "group": "network"}, resolved.CheckLabels)
+}
+
+// errorSender is a notifications.Sender that fails with a fixed error.
+type errorSender struct{ err error }
+
+func (s errorSender) Send(context.Context, *jobdef.JobContext, *notifications.Payload) error {
+	return s.err
+}
+
+// A failed delivery is stored on the notification row, which every org member
+// reads: the URL of a chat webhook (a credential) is masked out of it, a
+// failure that carries no URL is stored as is.
+func TestNotificationJob_DeliveryErrorHidesTheWebhookURL(t *testing.T) {
+	t.Parallel()
+
+	t.Run("url error", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+		env.jctx.Job.RetryCount = 99 // last attempt: the row is settled as failed
+
+		sendErr := fmt.Errorf("sending slack webhook: %w", &url.Error{
+			Op: "Post", URL: "https://hooks.slack.com/services/T0/B0/secret", Err: errConnRefused,
+		})
+
+		run := &NotificationJobRun{}
+		err := run.sendAndAudit(t.Context(), env.jctx, errorSender{err: sendErr}, &notifications.Payload{})
+		r.Error(err)
+
+		status, errMsg, _ := env.audit(t)
+		r.Equal(models.IncidentNotificationStatusFailed, status)
+		r.NotContains(errMsg, "secret")
+		r.NotContains(errMsg, "/services/")
+		r.Contains(errMsg, "hooks.slack.com")
+	})
+
+	t.Run("plain error", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+
+		sendErr := fmt.Errorf("%w: status 400: invalid_payload", notifications.ErrWebhookRequestFailed)
+
+		run := &NotificationJobRun{}
+		r.Error(run.sendAndAudit(t.Context(), env.jctx, errorSender{err: sendErr}, &notifications.Payload{}))
+
+		status, errMsg, _ := env.audit(t)
+		r.Equal(models.IncidentNotificationStatusFailed, status)
+		r.Equal(sendErr.Error(), errMsg)
+	})
+
+	t.Run("unreachable receiver", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+		env.drop.Store(true)
+		env.jctx.Job.RetryCount = 99 // last attempt: the error is stored
+
+		settings := models.JSONMap{"url": env.server.URL + "/hooks/secret-path?token=secret-token"}
+		r.NoError(env.db.UpdateChannel(t.Context(), env.webhook.UID, &models.IntegrationUpdate{Settings: &settings}))
+
+		r.Error(env.run(t, env.webhook.UID, env.incident.UID))
+
+		_, errMsg, _ := env.audit(t)
+		r.NotEmpty(errMsg)
+		r.NotContains(errMsg, "secret")
+		r.Contains(errMsg, "127.0.0.1")
+	})
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
@@ -108,12 +109,16 @@ func registrationConfirmTokenFromQueue(ctx context.Context, t *testing.T, server
 			continue
 		}
 
-		templateData, ok := job.Config["templateData"].(map[string]any)
-		if !ok {
+		// The link is sealed (spec 2026-12-18-14): the test server has no
+		// master key, so it sits in a plaintext envelope.
+		sealed, _ := job.Config["sealedTemplateData"].(string)
+
+		secrets, err := credentials.OpenPlaintext(sealed)
+		if err != nil {
 			continue
 		}
 
-		confirmURL, _ := templateData["ConfirmURL"].(string)
+		confirmURL, _ := secrets["ConfirmURL"].(string)
 		if confirmURL == "" {
 			continue
 		}

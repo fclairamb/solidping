@@ -546,6 +546,7 @@
     "titleAuditStream": "Os eventos de auditoria não estão sendo entregues"
   },
   "adminOnlyNote": "Somente administradores da organização podem adicionar, alterar ou excluir integrações.",
+  "maskedNote": "URLs de webhook, valores de cabeçalhos e segredos de assinatura são visíveis apenas para administradores.",
   "disabledOnServer": "Desativada neste servidor",
   "auditStream": {
     "panel": {

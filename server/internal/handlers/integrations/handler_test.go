@@ -26,6 +26,7 @@ type handlerTestEnv struct {
 	router *httpx.Router
 	svc    *integrations.Service
 	org    *models.Organization
+	db     *sqlite.Service
 }
 
 // newHandlerTestEnv builds an in-memory integrations handler + router. Routes
@@ -59,7 +60,7 @@ func newHandlerTestEnv(t *testing.T) *handlerTestEnv {
 	group.DELETE("/:uid", handler.DeleteIntegration)
 	group.POST("/:uid/rotate-secret", handler.RotateWebhookSecret)
 
-	return &handlerTestEnv{router: router, svc: svc, org: org}
+	return &handlerTestEnv{router: router, svc: svc, org: org, db: dbSvc}
 }
 
 // do issues a request to an integrations path with the given role in the JWT

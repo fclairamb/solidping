@@ -7789,6 +7789,12 @@ export interface Integration {
   auditStream?: AuditStream;
   /** "server" when the operator's integration policy forbids this type: it does not send. */
   disabledReason?: string;
+  /**
+   * True when credential settings (webhook URLs, header values, signing
+   * secrets) were masked because the caller is not an org admin: they are
+   * shown as read-only text.
+   */
+  masked?: boolean;
   createdAt: string;
   updatedAt: string;
 }

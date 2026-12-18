@@ -546,6 +546,7 @@
     "titleAuditStream": "审计事件未能投递"
   },
   "adminOnlyNote": "只有组织管理员可以添加、修改或删除集成。",
+  "maskedNote": "Webhook URL、请求头的值和签名密钥仅对管理员可见。",
   "disabledOnServer": "已在此服务器上禁用",
   "auditStream": {
     "panel": {

@@ -669,7 +669,7 @@ func TestEmailBuildMessageRawContentIsInternalOnly(t *testing.T) {
 	}}
 
 	// No formatter, no template: the raw branch must still build a message.
-	msg, err := run.buildMessage(&jobdef.JobContext{})
+	msg, err := run.buildMessage(t.Context(), &jobdef.JobContext{})
 	r.NoError(err)
 	r.Equal("<p>raw html</p>", msg.HTML, "raw HTML must reach the message verbatim")
 	r.Equal("raw text", msg.Text)
@@ -698,7 +698,7 @@ func TestEmailBuildMessageUnsubscribeHeadersAreOptIn(t *testing.T) {
 		Text:    "link",
 	}}
 
-	msg, err := transactional.buildMessage(&jobdef.JobContext{})
+	msg, err := transactional.buildMessage(t.Context(), &jobdef.JobContext{})
 	r.NoError(err)
 	// Positive control first: the message really was built.
 	r.Equal("Reset your password", msg.Subject)
@@ -712,7 +712,7 @@ func TestEmailBuildMessageUnsubscribeHeadersAreOptIn(t *testing.T) {
 		ListUnsubscribeURL: "https://acme.example/unsubscribe?token=abc",
 	}}
 
-	msg, err = bulk.buildMessage(&jobdef.JobContext{})
+	msg, err = bulk.buildMessage(t.Context(), &jobdef.JobContext{})
 	r.NoError(err)
 	r.Equal("https://acme.example/unsubscribe?token=abc", msg.ListUnsubscribeURL)
 	r.True(msg.ListUnsubscribePostOneClick)

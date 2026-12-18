@@ -114,10 +114,7 @@ func requireJobLocale(t *testing.T, job models.JSONMap, lang, timezone string) {
 func templateDataOf(t *testing.T, job models.JSONMap) map[string]any {
 	t.Helper()
 
-	data, ok := job["templateData"].(map[string]any)
-	require.True(t, ok, "templateData must decode as a map, got %T", job["templateData"])
-
-	return data
+	return openedTemplateData(t, t.Context(), job)
 }
 
 func TestAccountMail_RegistrationUsesTheSignupForm(t *testing.T) {

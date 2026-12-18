@@ -95,6 +95,15 @@ func (s *Service) Raw() db.Service {
 	return s.Service
 }
 
+// Sealer returns the system sealer the decorator writes with, so other
+// at-rest secrets of the instance (the email job secrets, spec 2026-12-18-14)
+// share the system DEK instead of building a second one.
+//
+//nolint:ireturn // the decorator holds the sealer behind its interface
+func (s *Service) Sealer() Sealer {
+	return s.sealer
+}
+
 // Enabled reports whether secret writes are sealed.
 func (s *Service) Enabled() bool {
 	return s.sealer != nil && s.sealer.Enabled()

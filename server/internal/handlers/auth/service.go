@@ -25,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/activation"
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
@@ -58,6 +59,8 @@ type emailJobConfig struct {
 	Subject      string   `json:"subject"`
 	Template     string   `json:"template,omitempty"`
 	TemplateData any      `json:"templateData,omitempty"`
+	// SealedTemplateData: see jobtypes.EmailJobConfig.
+	SealedTemplateData string `json:"sealedTemplateData,omitempty"`
 	// Locale and Timezone: the recipient's, see jobtypes.EmailJobConfig.
 	Locale   string `json:"locale,omitempty"`
 	Timezone string `json:"timezone,omitempty"`
@@ -210,6 +213,14 @@ type Service struct {
 	// credentialsEncrypted is false when no master key is configured, so
 	// /auth/me can warn super admins that secrets are stored in plaintext.
 	credentialsEncrypted bool
+	// jobSecrets seals the one-time tokens of the auth emails in the email
+	// job's config (spec 2026-12-18-14). Nil writes a plaintext envelope.
+	jobSecrets *credentials.JobSecrets
+}
+
+// SetJobSecrets wires the sealer of the credential-bearing email values.
+func (s *Service) SetJobSecrets(secrets *credentials.JobSecrets) {
+	s.jobSecrets = secrets
 }
 
 // SetCredentialsEncryption records whether a master key encrypts stored
@@ -731,7 +742,7 @@ func (s *Service) CheckMembershipSlot(ctx context.Context, orgUID string) error 
 // {{define "subject"}} block, so duplicating the subject at the call
 // site only invites drift.
 //
-// Returns whether the job was successfully queued. This is NOT proof of
+// enqueueSecretEmail returns whether the job was queued. This is NOT proof of
 // delivery — actual sending happens later, asynchronously, in the "email"
 // job type — only that the job row was created. Callers that need to report
 // delivery status to a user (e.g. the invitation create response) must also
@@ -741,8 +752,27 @@ func (s *Service) CheckMembershipSlot(ctx context.Context, orgUID string) error 
 //
 // loc is the reader's language and timezone, resolved here at enqueue time
 // (spec 2026-10-21-01): the job renders with it as is.
+//
+// data is stored in clear in the job's config, which the jobs table keeps for
+// days. A value that carries a credential (a one-time token in a link, a
+// verification code) must never go in it: pass it to enqueueSecretEmail, which
+// seals it (spec 2026-12-18-14). Today: the password-reset link
+// (RequestPasswordReset), the registration confirmation link (Register), the
+// invitation link (sendInvitationEmail) and the contact verification code
+// (SendContactVerificationCode).
 func (s *Service) enqueueEmail(
 	ctx context.Context, orgUID, address, template string, loc i18n.Locale, data any,
+) {
+	s.enqueueSecretEmail(ctx, orgUID, address, template, loc, data, nil)
+}
+
+// enqueueSecretEmail is enqueueEmail with credential-bearing template values:
+// secrets are sealed (system DEK when orgUID is "", the org DEK otherwise) and
+// merged back over data by the email job just before it renders. A sealing
+// failure queues nothing: the token never lands in clear.
+func (s *Service) enqueueSecretEmail(
+	ctx context.Context, orgUID, address, template string, loc i18n.Locale, data any,
+	secrets map[string]any,
 ) bool {
 	if s.jobsSvc == nil || address == "" {
 		return false
@@ -761,6 +791,18 @@ func (s *Service) enqueueEmail(
 		TemplateData: data,
 		Locale:       loc.Lang(),
 		Timezone:     loc.Timezone(),
+	}
+
+	if len(secrets) > 0 {
+		sealed, err := s.jobSecrets.Seal(ctx, orgUID, secrets)
+		if err != nil {
+			slog.ErrorContext(ctx, "Failed to seal email job secrets",
+				"template", template, "error", err)
+
+			return false
+		}
+
+		cfg.SealedTemplateData = sealed
 	}
 
 	raw, err := json.Marshal(cfg)
@@ -2841,8 +2883,8 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 		s.fullCfg.Server.BaseURL, config.DashboardBasePath, token)
 	// No account yet: the mail is written in the language and zone the
 	// signup form sent, the ones the account will start with.
-	s.enqueueEmail(ctx, "", req.Email, "registration.html", i18n.New(req.Locale, req.Timezone),
-		map[string]any{"ConfirmURL": confirmURL},
+	s.enqueueSecretEmail(ctx, "", req.Email, "registration.html", i18n.New(req.Locale, req.Timezone),
+		nil, map[string]any{"ConfirmURL": confirmURL},
 	)
 
 	return registerSuccessResponse, nil
@@ -3214,14 +3256,15 @@ func (s *Service) RequestPasswordReset(
 		s.fullCfg.Server.BaseURL, config.DashboardBasePath, token)
 
 	emailTemplate := "password-reset.html"
-	templateData := map[string]any{"ResetURL": resetURL}
+	templateData := map[string]any{}
 
 	if !hasPassword {
 		emailTemplate = "password-reset-sso.html"
 		templateData["Providers"] = ssoProviderLabel
 	}
 
-	s.enqueueEmail(ctx, "", req.Email, emailTemplate, loc, templateData)
+	s.enqueueSecretEmail(ctx, "", req.Email, emailTemplate, loc, templateData,
+		map[string]any{"ResetURL": resetURL})
 
 	return successMsg, nil
 }
@@ -5234,12 +5277,12 @@ func (s *Service) sendInvitationEmail(
 	viewModel := map[string]any{
 		"Role":        role,
 		"InviterName": inviterName(inviter),
-		"InviteURL":   inviteURL,
 		"ExpiresIn":   InviteExpiresIn(loc, expiresIn),
 	}
 	email.ApplyOrgBranding(viewModel, org.Name, org.Slug, org.LogoURL)
 
-	queued := s.enqueueEmail(ctx, org.UID, recipientEmail, "invitation.html", loc, viewModel)
+	queued := s.enqueueSecretEmail(ctx, org.UID, recipientEmail, "invitation.html", loc, viewModel,
+		map[string]any{"InviteURL": inviteURL})
 
 	return s.fullCfg.Email.Enabled && queued
 }

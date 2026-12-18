@@ -283,6 +283,10 @@ type IntegrationResponse struct {
 	// SecretHeaderNames lists the sealed webhook headers by name, sorted;
 	// their values are never returned.
 	SecretHeaderNames []string `json:"secretHeaderNames,omitempty"`
+	// Masked is true when credential settings (a webhook URL, header values,
+	// a signing secret) were hidden because the caller is not an org admin:
+	// the dashboard then shows them as read-only text (spec 2026-12-18-13).
+	Masked bool `json:"masked,omitempty"`
 }
 
 // LastDeliveryError describes the latest failed notification delivery of an
