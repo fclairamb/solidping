@@ -161,9 +161,43 @@ test.describe("Dashboard filters", () => {
     await expect(page.getByTestId("glance-row")).toHaveCount(0);
     await expect(page.getByTestId("checks-search-input")).toHaveValue("no-such-check-anywhere");
 
+    // The widgets stay on the page (GitHub issue #1614): the no-match card
+    // stands where the banner would, the tiles and the checks card remain on
+    // their zero state.
+    await expect(page.getByTestId("kpi-tile-monitored")).toBeVisible();
+    await expect(page.getByTestId("checks-glance")).toBeVisible();
+    await expect(page.getByTestId("checks-glance-empty")).toBeVisible();
+    await expect(page.getByTestId("overall-status-banner")).toHaveCount(0);
+
     await page.getByTestId("dashboard-no-match-reset").click();
     await expect(page.getByTestId("glance-row")).toHaveCount(ALL_CHECKS, { timeout: 15000 });
     await expect(page).not.toHaveURL(/[?&]q=/);
+  });
+
+  test("a status filter matching no check keeps the widgets on their zero state", async ({ page }) => {
+    const org = await seedFiltersOrg(page);
+
+    // The issue's repro: Status → "No data" (`stale`), which matches nothing
+    // in this org — every check has never run here, but none is stale yet.
+    await page.goto(`orgs/${org.slug}?status=stale`);
+    await expect(page.getByTestId("dashboard-no-match")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("quick-start-input")).toHaveCount(0);
+
+    // The widgets are still on the page, reading the empty filtered set.
+    await expect(page.getByTestId("kpi-tile-monitored")).toContainText("0");
+    await expect(page.getByTestId("kpi-tile-down")).toContainText("0");
+    await expect(page.getByTestId("checks-glance")).toBeVisible();
+    await expect(page.getByTestId("checks-glance-empty")).toBeVisible();
+    await expect(page.getByTestId("glance-row")).toHaveCount(0);
+    await expect(page.getByTestId("overall-status-banner")).toHaveCount(0);
+    await expect(page.getByTestId("dashboard-filtered-badge")).toBeVisible();
+
+    // Reset brings the whole dashboard back.
+    await page.getByTestId("dashboard-no-match-reset").click();
+    await expect(page.getByTestId("glance-row")).toHaveCount(ALL_CHECKS, { timeout: 15000 });
+    await expect(page.getByTestId("dashboard-no-match")).toHaveCount(0);
+    await expect(page.getByTestId("overall-status-banner")).toBeVisible();
+    await expect(page).not.toHaveURL(/[?&]status=/);
   });
 
   test("on a phone the filters scroll sideways, the page does not", async ({ page }) => {
