@@ -1911,6 +1911,11 @@ func (s *Service) CreateCheck(ctx context.Context, check *models.Check) error {
 	check.NormalizePassiveRegions()
 	check.NormalizePlacement()
 
+	if !check.Enabled && check.DisabledAt == nil {
+		now := time.Now()
+		check.DisabledAt = &now
+	}
+
 	// Insert check and create corresponding check_job(s) in a transaction
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// Insert the check
@@ -2634,7 +2639,7 @@ func (s *Service) updateCheck(ctx context.Context, idb bun.IDB, uid string, upda
 	}
 
 	if update.Enabled != nil {
-		query = query.Set("enabled = ?", *update.Enabled)
+		query = setCheckEnabled(query, *update.Enabled)
 	}
 
 	if update.Internal != nil {
@@ -9718,4 +9723,16 @@ func setOptionalInt(query *bun.UpdateQuery, column string, value *int) *bun.Upda
 	}
 
 	return query.Set(column+" = ?", *value)
+}
+
+// setCheckEnabled sets a check's enabled flag and its disabled_at: the moment
+// it was turned off, which a later edit of the disabled check must not move,
+// and NULL once it is enabled again.
+func setCheckEnabled(query *bun.UpdateQuery, enabled bool) *bun.UpdateQuery {
+	query = query.Set("enabled = ?", enabled)
+	if enabled {
+		return query.Set("disabled_at = NULL")
+	}
+
+	return query.Set("disabled_at = COALESCE(disabled_at, ?)", time.Now())
 }

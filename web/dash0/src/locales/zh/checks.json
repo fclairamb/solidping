@@ -695,6 +695,7 @@
     "summary": {
       "currentlyUp": "已正常运行",
       "currentlyDown": "已故障",
+      "disabledFor": "已禁用",
       "noDataFor": "无数据时长",
       "validatingFor": "校验中，已持续",
       "statusFallback": "状态",

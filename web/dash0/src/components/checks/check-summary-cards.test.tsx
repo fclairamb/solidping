@@ -38,25 +38,34 @@ describe("CheckSummaryCards status label", () => {
 });
 
 describe("CheckSummaryCards for a disabled check", () => {
-  it("leaves out the status card, whatever the last status", () => {
+  function render(check: Partial<Check>): string {
+    return renderToStaticMarkup(
+      <CheckSummaryCards org="acme" check={{ uid: "c2", ...check } as unknown as Check} totalIncidents={0} />,
+    );
+  }
+
+  it("says how long it has been disabled, whatever the last status", () => {
     for (const status of ["down", "up"]) {
-      const html = renderToStaticMarkup(
-        <CheckSummaryCards
-          org="acme"
-          check={{ uid: "c2", status, enabled: false } as unknown as Check}
-          totalIncidents={0}
-        />,
-      );
-      expect(html).not.toContain("summary-status-card");
+      const html = render({
+        status: status as Check["status"],
+        enabled: false,
+        disabledAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+        statusChangedAt: new Date(Date.now() - 16_000).toISOString(),
+      });
+      expect(html).toContain("detail.summary.disabledFor");
       expect(html).not.toContain("detail.summary.currentlyDown");
-      expect(html).toContain("grid-cols-2");
+      expect(html).not.toContain("detail.summary.currentlyUp");
+      expect(/data-testid="summary-status-duration"[^>]*>(.*?)<\/div>/s.exec(html)?.[1]).toMatch(/2d/);
     }
   });
 
-  it("keeps it for an enabled check", () => {
-    const html = renderToStaticMarkup(
-      <CheckSummaryCards org="acme" check={{ uid: "c3", status: "down", enabled: true } as unknown as Check} totalIncidents={0} />,
-    );
-    expect(html).toContain("summary-status-card");
+  it("falls back to Disabled when the server gives no time", () => {
+    const html = render({ status: "down", enabled: false });
+    expect(html).toContain("detail.summary.disabledFor");
+    expect(html).toContain("status.disabled");
+  });
+
+  it("keeps the status label for an enabled check", () => {
+    expect(render({ status: "down", enabled: true })).toContain("detail.summary.currentlyDown");
   });
 });

@@ -705,6 +705,7 @@
     "summary": {
       "currentlyUp": "Operacional há",
       "currentlyDown": "Em baixo há",
+      "disabledFor": "Desativado há",
       "noDataFor": "Sem dados há",
       "validatingFor": "A validar há",
       "statusFallback": "Estado",

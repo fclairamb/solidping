@@ -705,6 +705,7 @@
     "summary": {
       "currentlyUp": "Aktuell online seit",
       "currentlyDown": "Aktuell offline seit",
+      "disabledFor": "Deaktiviert seit",
       "noDataFor": "Keine Daten seit",
       "validatingFor": "Wird validiert seit",
       "statusFallback": "Status",

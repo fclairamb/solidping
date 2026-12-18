@@ -705,6 +705,7 @@
     "summary": {
       "currentlyUp": "En ligne depuis",
       "currentlyDown": "Hors ligne depuis",
+      "disabledFor": "Désactivé depuis",
       "noDataFor": "Aucune donnée depuis",
       "validatingFor": "En validation depuis",
       "statusFallback": "Statut",

@@ -448,6 +448,11 @@ type Check struct {
 	Status          CheckStatus `bun:"status,notnull"`
 	StatusStreak    int         `bun:"status_streak,notnull"`
 	StatusChangedAt *time.Time  `bun:"status_changed_at"`
+	// DisabledAt is when the check was last disabled, nil while it is enabled.
+	// Set by CreateCheck and UpdateCheck whenever enabled turns false, so the
+	// dashboard can say how long a check has been off instead of showing the
+	// status of its last run.
+	DisabledAt *time.Time `bun:"disabled_at"`
 	// LastResultAt is the execution time of the newest REAL result (up, down,
 	// timeout, error, warning — never the created/running/abandoned
 	// placeholders), across every region. Denormalized so the freshness sweep

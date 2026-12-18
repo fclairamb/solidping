@@ -705,6 +705,7 @@
     "summary": {
       "currentlyUp": "Currently up for",
       "currentlyDown": "Currently down for",
+      "disabledFor": "Disabled for",
       "noDataFor": "No data for",
       "validatingFor": "Validating for",
       "statusFallback": "Status",

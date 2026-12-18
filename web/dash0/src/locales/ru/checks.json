@@ -725,6 +725,7 @@
     "summary": {
       "currentlyUp": "Сейчас работает уже",
       "currentlyDown": "Сейчас недоступна уже",
+      "disabledFor": "Отключена",
       "noDataFor": "Нет данных уже",
       "validatingFor": "Проверяется уже",
       "statusFallback": "Статус",
