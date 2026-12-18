@@ -65,6 +65,7 @@ test.describe("JS check — allowed hosts", () => {
     await expect(page.getByTestId("check-detail-allowed-host")).toHaveText(["sso.acme.com", "*.acme.com"]);
 
     // The check runs once on creation: its result is the refusal.
+    let refusedResult = "";
     await expect
       .poll(
         async () => {
@@ -72,15 +73,18 @@ test.describe("JS check — allowed hosts", () => {
             `${API_BASE}/api/v1/orgs/test/results?checkUid=${uid}&with=output&limit=5`,
             { headers: { Authorization: `Bearer ${token}` } },
           );
-          const rows: { output?: Record<string, unknown> }[] = (await resp.json()).data ?? [];
-          return rows.map((row) => row.output?.error).find(Boolean) ?? null;
+          const rows: { uid: string; output?: Record<string, unknown> }[] = (await resp.json()).data ?? [];
+          const refused = rows.find((row) => row.output?.error);
+          refusedResult = refused?.uid ?? "";
+          return refused?.output?.error ?? null;
         },
         { timeout: 90_000, intervals: [2000] },
       )
       .toBe("host not in allowedHosts: evil.example");
 
-    await page.reload();
-    await expect(page.getByText("host not in allowedHosts: evil.example").first()).toBeVisible();
+    // The result page shows it.
+    await page.goto(`orgs/test/checks/${uid}/results/${refusedResult}`);
+    await expect(page.getByTestId("result-output")).toContainText("host not in allowedHosts: evil.example");
 
     await page.request.delete(`${API_BASE}/api/v1/orgs/test/checks/${uid}`, {
       headers: { Authorization: `Bearer ${token}` },
