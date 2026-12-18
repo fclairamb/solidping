@@ -30,7 +30,7 @@ then asks only for your new password.
 | Kubernetes | Helm chart at `oci://ghcr.io/fclairamb/charts/solidping`, see [Kubernetes](./kubernetes.md) |
 
 Platforms without a listing yet have their own guide: [Coolify](./coolify.md),
-[CasaOS / ZimaOS](./casaos.md), [YunoHost](./yunohost.md), [Railway](./railway.md), [DigitalOcean](./digitalocean.md) and
+[CasaOS / ZimaOS](./casaos.md), [YunoHost](./yunohost.md), [Cloudron](./cloudron.md), [Railway](./railway.md), [DigitalOcean](./digitalocean.md) and
 [Fly.io](./fly-io.md). On any other platform that runs a Docker image or a compose file,
 follow [Docker](./docker.md) or [Docker Compose](./docker-compose.md).
 
