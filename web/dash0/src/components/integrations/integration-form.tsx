@@ -28,6 +28,7 @@ import { isDiscordDestinationSaved } from "@/lib/discord-destination";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { IntegrationMaskedNote } from "@/components/integrations/admin-only-note";
 import {
   Select,
   SelectContent,
@@ -236,18 +237,28 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
         />
       </div>
 
-      <PerTypePanel
-        type={type}
-        settings={settings}
-        onChange={setSettings}
-        org={org}
-        channelUid={channelUid}
-        privateKeys={initial?.settingsPrivateKeys}
-        canTest={canTest}
-        savedSettings={initial?.settings}
-        secretHeaderNames={initial?.secretHeaderNames}
-        onHeadersValidChange={setHeadersValid}
-      />
+      {initial?.masked && <IntegrationMaskedNote />}
+
+      {/* Masked credentials (non-admins) are read-only text: the masked value
+          is not the real one, and only admins can save anyway. */}
+      <fieldset
+        disabled={Boolean(initial?.masked)}
+        className="contents"
+        data-testid="integration-settings-fieldset"
+      >
+        <PerTypePanel
+          type={type}
+          settings={settings}
+          onChange={setSettings}
+          org={org}
+          channelUid={channelUid}
+          privateKeys={initial?.settingsPrivateKeys}
+          canTest={canTest}
+          savedSettings={initial?.settings}
+          secretHeaderNames={initial?.secretHeaderNames}
+          onHeadersValidChange={setHeadersValid}
+        />
+      </fieldset>
 
       {streams && canManage && (
         <AuditStreamPanel
