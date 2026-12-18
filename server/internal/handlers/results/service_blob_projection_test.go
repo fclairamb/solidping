@@ -86,6 +86,9 @@ func TestListResults_SkipsBlobsUnlessRequested(t *testing.T) {
 		{"metrics requested", []string{"durationMs", "metrics"}, false, true, false},
 		{"output requested", []string{"output"}, false, false, true},
 		{"both requested", []string{"metrics", "output"}, false, true, true},
+		// failureReason is derived from the output blob: the projection is
+		// forced (SkipBlobs false) but the blob itself is not serialized.
+		{"failureReason requested", []string{"failureReason"}, false, false, false},
 		{"case-insensitive, as the with-set is", []string{"Metrics"}, false, true, false},
 	}
 

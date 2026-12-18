@@ -808,6 +808,7 @@
       "status": "Statut",
       "duration": "Durée",
       "region": "Région",
+      "failureReason": "Cause de l'échec",
       "filterAll": "Toutes",
       "filterFailures": "Échecs",
       "noFailures": "Aucune exécution en échec parmi les résultats récents",

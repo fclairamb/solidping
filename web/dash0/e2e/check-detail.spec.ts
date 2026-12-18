@@ -685,6 +685,8 @@ test.describe("Check Detail Page", () => {
     const page = authenticatedPage;
     const now = Date.now();
     const requestedRegionParams: (string | null)[] = [];
+    const longFailureReason =
+      "HTTP 503: upstream refused the connection after three retries while reading the health endpoint response headers";
 
     // Mock a two-region results response for both the chart window (used to
     // derive the observed-region set) and the Recent Results list itself —
@@ -708,10 +710,11 @@ test.describe("Check Detail Page", () => {
         {
           uid: "eu1-result",
           durationMs: 650,
-          status: "up",
+          status: "down",
           region: "eu-1",
           periodStart: new Date(now - 3 * 60_000).toISOString(),
           periodType: "raw",
+          failureReason: longFailureReason,
         },
       ];
       const filtered = region
@@ -769,6 +772,23 @@ test.describe("Check Detail Page", () => {
 
     // Both rows visible under "All" (no region= param sent).
     await expect(page.locator('[data-testid^="result-row-"]')).toHaveCount(2);
+
+    // The failed row shows the last Failure reason column: the header, a
+    // truncated max-width span, and the full text inside the hover tooltip.
+    await expect(
+      page.getByRole("columnheader", { name: "Failure reason" }),
+    ).toBeVisible();
+    const failureCell = page.getByTestId("result-failure-reason-eu1-result");
+    await expect(failureCell).toContainText(longFailureReason);
+    const failureTrigger = failureCell.locator("span[tabindex='0']");
+    await expect(failureTrigger).toHaveClass(/max-w-\[280px\]/);
+    await expect(failureTrigger).toHaveClass(/truncate/);
+    await failureTrigger.hover();
+    const failureTooltip = page.getByRole("tooltip");
+    await expect(failureTooltip).toBeVisible();
+    await expect(failureTooltip).toContainText(longFailureReason);
+    // Dismiss the tooltip before continuing to interact with the filters.
+    await page.mouse.move(0, 0);
 
     // The chart observes the same two regions (its own fetch is unfiltered —
     // region isn't part of the chart's query params), so its chip row shows
