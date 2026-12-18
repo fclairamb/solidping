@@ -111,6 +111,9 @@ type RequestConfig struct {
 	Env     map[string]string `json:"env,omitempty"`
 	Secrets map[string]string `json:"secrets,omitempty"`
 	Timeout string            `json:"timeout,omitempty"`
+	// AllowedHosts holds the run to these hosts, as the saved check would be
+	// (spec 2026-12-17-33).
+	AllowedHosts []string `json:"allowedHosts,omitempty"`
 }
 
 // ScreenshotPayload is the capture the run kept.
@@ -164,6 +167,11 @@ func (h *Handler) TestRun(writer http.ResponseWriter, req *http.Request) error {
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "script is required")
 	}
 
+	if cfgErr := (&checkjs.JSConfig{Script: payload.Config.Script, AllowedHosts: payload.Config.AllowedHosts}).
+		Validate(); cfgErr != nil {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, cfgErr.Error())
+	}
+
 	var timeout time.Duration
 
 	if payload.Config.Timeout != "" {
@@ -194,6 +202,10 @@ func (h *Handler) TestRun(writer http.ResponseWriter, req *http.Request) error {
 	// scheduled browser checks on this node always keep part of the pool.
 	ctx := checkbrowser.WithTestRunBudget(req.Context())
 
+	if len(payload.Config.AllowedHosts) > 0 {
+		ctx = checkjs.WithStoredAllowedHosts(ctx, payload.Config.storedHosts())
+	}
+
 	result, err := h.runner.Test(ctx, payload.Config.Script, payload.Config.Env, payload.Config.Secrets, timeout)
 	if err != nil {
 		var cfgErr *checkerdef.ConfigError
@@ -205,6 +217,51 @@ func (h *Handler) TestRun(writer http.ResponseWriter, req *http.Request) error {
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, buildResponse(result))
+}
+
+// storedHosts is the config map the allowed-hosts decision reads.
+func (c *RequestConfig) storedHosts() map[string]any {
+	env := make(map[string]any, len(c.Env))
+	for key, value := range c.Env {
+		env[key] = value
+	}
+
+	hosts := make([]any, len(c.AllowedHosts))
+	for i, host := range c.AllowedHosts {
+		hosts[i] = host
+	}
+
+	return map[string]any{"env": env, "allowedHosts": hosts}
+}
+
+// SuggestAllowedHostsRequest is the script and env to propose a list for.
+type SuggestAllowedHostsRequest struct {
+	Script string            `json:"script"`
+	Env    map[string]string `json:"env,omitempty"`
+}
+
+// SuggestAllowedHostsResponse is the proposed list.
+type SuggestAllowedHostsResponse struct {
+	AllowedHosts []string `json:"allowedHosts"`
+}
+
+// SuggestAllowedHosts handles POST /api/v1/orgs/:org/checks/js/allowed-hosts:
+// the `allowedHosts` a js script needs, from the hosts it contacts (spec
+// 2026-12-17-33). Nothing runs.
+func (h *Handler) SuggestAllowedHosts(writer http.ResponseWriter, req *http.Request) error {
+	body, err := io.ReadAll(io.LimitReader(req.Body, maxBodyBytes))
+	if err != nil {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid body")
+	}
+
+	var payload SuggestAllowedHostsRequest
+	if unmarshalErr := json.Unmarshal(body, &payload); unmarshalErr != nil {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid JSON body")
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, &SuggestAllowedHostsResponse{
+		AllowedHosts: aichecks.SuggestAllowedHosts(payload.Script, payload.Env),
+	})
 }
 
 func buildResponse(result *aichecks.RunResult) *Response {

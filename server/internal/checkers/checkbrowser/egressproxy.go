@@ -43,7 +43,11 @@ type egressProxy struct {
 	recordCtx context.Context //nolint:containedctx // the proxy lives exactly as long as the execution it records for
 	// onDenied is told about every refusal, to poison the session.
 	onDenied func(*egress.DeniedError)
-	forward  *httputil.ReverseProxy
+	// allowlist is the host allowlist of the execution (a js check's
+	// allowedHosts, spec 2026-12-17-33): a host outside it is refused before
+	// any resolution. Nil allows every host.
+	allowlist *egress.HostAllowlist
+	forward   *httputil.ReverseProxy
 
 	mu      sync.Mutex
 	tunnels map[net.Conn]struct{}
@@ -81,6 +85,7 @@ func startEgressProxy(
 		guard:     guard,
 		recordCtx: recordCtx,
 		onDenied:  onDenied,
+		allowlist: egress.HostAllowlistFrom(recordCtx),
 		tunnels:   map[net.Conn]struct{}{},
 	}
 
@@ -161,6 +166,10 @@ func (p *egressProxy) Close() {
 
 // dial connects through the guard and reports a refusal.
 func (p *egressProxy) dial(ctx context.Context, network, addr string) (net.Conn, error) {
+	if err := p.allowlist.Check(addr); err != nil {
+		return nil, err
+	}
+
 	dialCtx, cancel := context.WithTimeout(ctx, egressProxyDialTimeout)
 	defer cancel()
 
@@ -186,6 +195,12 @@ func (p *egressProxy) dial(ctx context.Context, network, addr string) (net.Conn,
 // refuse answers a request the proxy could not carry. A refusal by the
 // policy is a 403 so Chrome fails the request instead of retrying it.
 func (p *egressProxy) refuse(writer http.ResponseWriter, err error) {
+	if errors.Is(err, egress.ErrHostNotAllowed) {
+		http.Error(writer, "denied by allowedHosts", http.StatusForbidden)
+
+		return
+	}
+
 	if errors.Is(err, egress.ErrDenied) {
 		http.Error(writer, "denied by egress policy", http.StatusForbidden)
 

@@ -31,6 +31,9 @@ import { useCheckFormFields } from "./context";
 import { PortInput, PortRangeError } from "../port-input";
 import { applyHostInput } from "./ports";
 import { AIBlockEditor } from "@/components/checks/ai-block-editor";
+import { AllowedHostsEditor } from "@/components/checks/allowed-hosts-editor";
+import { useSuggestAllowedHosts } from "@/api/hooks";
+import { allowedHostsOf } from "@/lib/allowed-hosts";
 import {
   aiBlockStateFromConfig,
   aiBlockStateToConfig,
@@ -1006,6 +1009,8 @@ export interface JsState {
   // The prompt, contract and repair mode of an AI-authored check (spec
   // 2026-10-03-07). Undefined for a hand-written script.
   ai?: AIBlockState;
+  // The hosts every run is held to (spec 2026-12-17-33). Empty: no restriction.
+  allowedHosts: string[];
 }
 
 // seedKeyValueRows turns a config map into editor rows, tolerating a missing or
@@ -1030,9 +1035,10 @@ function rowsToMap(rows: KeyValueRow[]): Record<string, string> {
 
 export const jsModule: CheckTypeModule<JsState> = {
   types: ["js"],
-  ownedKeys: ["script", "env", "secrets", "ai"],
+  ownedKeys: ["script", "env", "secrets", "ai", "allowedHosts"],
   fromConfig: (config) => ({
     script: getConfigField(config, "script"),
+    allowedHosts: allowedHostsOf(config),
     ai: aiBlockStateFromConfig(config.ai),
     env: seedKeyValueRows(config.env),
     // `secrets` is never in a GET response; if a deployment somehow returned
@@ -1060,6 +1066,8 @@ export const jsModule: CheckTypeModule<JsState> = {
     // map is sent, and an explicit {} is what clears them.
     if (state.secretsDirty) cfg.secrets = rowsToMap(state.secrets);
     if (state.ai) cfg.ai = aiBlockStateToConfig(state.ai);
+    const allowedHosts = state.allowedHosts.map((entry) => entry.trim()).filter(Boolean);
+    if (allowedHosts.length > 0) cfg.allowedHosts = allowedHosts;
     const errors: FieldErrors = state.script
       ? []
       : [{ name: "script", message: validationMessage("scriptRequired") }];
@@ -1075,6 +1083,14 @@ export const jsModule: CheckTypeModule<JsState> = {
 function JsFields({ state, onChange, errors }: CheckTypeFieldsProps<JsState>) {
   const { t } = useTranslation("checks");
   const { configPrivateKeys, org, checkUid } = useCheckFormFields();
+  const suggestAllowedHosts = useSuggestAllowedHosts(org);
+  const env = rowsToMap(state.env);
+  const fillAllowedHosts = () => {
+    suggestAllowedHosts.mutate(
+      { script: state.script, env },
+      { onSuccess: (data) => onChange({ ...state, allowedHosts: data.allowedHosts }) },
+    );
+  };
   return (
     <div className="space-y-4">
       {state.ai && (
@@ -1123,6 +1139,7 @@ function JsFields({ state, onChange, errors }: CheckTypeFieldsProps<JsState>) {
             script: state.script,
             env: rowsToMap(state.env),
             secrets: state.secretsDirty ? rowsToMap(state.secrets) : undefined,
+            allowedHosts: state.allowedHosts.filter((entry) => entry.trim()),
           }}
         />
       </div>
@@ -1143,6 +1160,17 @@ function JsFields({ state, onChange, errors }: CheckTypeFieldsProps<JsState>) {
           testIdPrefix="js-env"
         />
       </div>
+      <AllowedHostsEditor
+        value={state.allowedHosts}
+        onChange={(allowedHosts) => onChange({ ...state, allowedHosts })}
+        env={env}
+        onFill={fillAllowedHosts}
+        filling={suggestAllowedHosts.isPending}
+        error={
+          getFieldError(errors, "allowedHosts") ??
+          (suggestAllowedHosts.error instanceof Error ? suggestAllowedHosts.error.message : undefined)
+        }
+      />
       <SecretKeyValueRows
         label={t("misc.jsSecrets")}
         description={t("misc.jsSecretsHelp")}

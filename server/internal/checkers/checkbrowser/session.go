@@ -233,7 +233,7 @@ func openSessionPinned(sessionCtx, probeCtx context.Context, pin *hostPin) (*Ses
 		return nil, err
 	}
 
-	if !guard.Enforcing() {
+	if session.proxy == nil && !guard.Enforcing() {
 		session.envProxy = envProxyFromEnvironment()
 	}
 
@@ -283,12 +283,32 @@ func openSessionPinned(sessionCtx, probeCtx context.Context, pin *hostPin) (*Ses
 	return session, nil
 }
 
+// errAllowlistUnreachableProxy refuses a browser a host allowlist cannot be
+// applied to.
+const errAllowlistUnreachableProxy = "allowedHosts cannot be applied to this browser: " +
+	"a remote browser must run on this node's loopback to use the egress proxy"
+
 // startProxy starts the session's guarded egress proxy when the policy is
 // enforcing and the browser can reach it: every connection Chrome makes then
 // goes through the guard (spec 2026-11-19-04), so a non-public destination is
 // refused BEFORE it is contacted, WebSockets included.
+//
+// A run held to a host allowlist (a js check's allowedHosts, spec
+// 2026-12-17-33) gets the proxy too, guard or not: it is what holds Chrome to
+// the list. A browser that cannot reach the proxy cannot be held, so it is
+// refused rather than run unrestricted.
 func (s *Session) startProxy(probeCtx context.Context, guard *egress.Guard, current Settings) error {
-	if !guard.Enforcing() || !proxyReachableFrom(current) {
+	held := egress.HostAllowlistFrom(probeCtx) != nil
+
+	if !guard.Enforcing() && !held {
+		return nil
+	}
+
+	if !proxyReachableFrom(current) {
+		if held {
+			return &infraError{msg: errAllowlistUnreachableProxy}
+		}
+
 		return nil
 	}
 
@@ -316,7 +336,9 @@ func (s *Session) startProxy(probeCtx context.Context, guard *egress.Guard, curr
 // 2026-09-27-01). Both the browser check and the JS runtime open through
 // openSessionPinned, so both get it.
 func (s *Session) preparePage(probeCtx context.Context, guard *egress.Guard) error {
-	if guard.Enforcing() {
+	// A proxied session (enforcing, or held to an allowlist) never lets
+	// WebRTC send UDP around the proxy.
+	if guard.Enforcing() || s.proxy != nil {
 		if err := s.run(probeCtx, s.disableWebRTC()); err != nil {
 			return &infraError{msg: "failed to disable WebRTC in the browser: " + err.Error()}
 		}

@@ -1238,6 +1238,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	checksService.SetLocalSocketAllowlist(s.config.Checkers.UnixSocketPaths)
 	checksService.SetDockerSocketAllowlist(s.config.Checkers.DockerSocketPaths)
 	checksService.SetTaskCanceler(s.services.WorkerTasks)
+	// Sharing check templates (spec 2026-12-17-32): the operator switch, and
+	// the egress policy a template URL is fetched under (installed after
+	// NewServer, hence the provider).
+	checksService.SetTemplateSharing(s.config.TemplateSharing())
+	checksService.SetEgressGuard(func() *egress.Guard { return s.services.EgressGuard })
 	checksHandler := checks.NewHandler(checksService, s.config)
 	orgChecks := orgGroup("/orgs/:org/checks")
 	// The routes a team right opens to a viewer (spec 2026-12-08-03).
@@ -1248,6 +1253,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// segment is never captured as a check UID.
 	orgChecks.GET("/stats", checksHandler.GetCheckStats)
 	orgTeamChecks.POST("", checksHandler.CreateCheck)
+	// A literal segment, ahead of the "/:checkUid" routes (spec 2026-12-17-30).
+	orgTeamChecks.POST("/from-template", checksHandler.CreateCheckFromTemplate)
 	// Components of a vendor status page, for the check form. Behind the same
 	// global rate limiter as /checks/validate (neither has a dedicated one).
 	orgChecks.POST("/vendor-status/components", checkTypesHandler.ListVendorStatusComponents)
@@ -1327,13 +1334,36 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// s.testRunLimiter's runs-per-minute allowance and concurrency caps, the
 	// same per-org budget the MCP probes spend. It runs after
 	// RequireOrgAccess and RequireOrgWrite, so a viewer still gets 403.
-	orgChecks.POST("/test-run",
-		checktestrun.NewHandlerWithLimiter(s.aiChecks.Runner(), s.config, s.testRunLimiter).TestRun)
+	testRunHandler := checktestrun.NewHandlerWithLimiter(s.aiChecks.Runner(), s.config, s.testRunLimiter)
+	orgChecks.POST("/test-run", testRunHandler.TestRun)
+	// The allowedHosts a js script needs (spec 2026-12-17-33): nothing runs.
+	orgChecks.POST("/js/allowed-hosts", testRunHandler.SuggestAllowedHosts)
 	orgTeamChecks.GET("/:checkUid", checksHandler.GetCheck)
 	orgChecks.PUT("/:slug", checksHandler.UpsertCheck)
 	orgTeamChecks.PATCH("/:checkUid", checksHandler.UpdateCheck)
 	orgTeamChecks.DELETE("/:checkUid", checksHandler.DeleteCheck)
 	orgTeamChecks.POST("/:checkUid/clone", checksHandler.CloneCheck)
+	// Check templates (spec 2026-12-17-30): save a check as a template, and
+	// create a check from one.
+	orgTeamChecks.POST("/:checkUid/template", checksHandler.SaveAsTemplate)
+	// Keep linked checks in sync with their template (spec 2026-12-17-31):
+	// list them, plan and apply an update, detach one.
+	orgChecks.GET("/:checkUid/template/linked", checksHandler.ListTemplateLinkedChecks)
+	orgTeamChecks.POST("/:checkUid/template/propagate", checksHandler.PropagateTemplate)
+	orgTeamChecks.DELETE("/:checkUid/template-link", checksHandler.DetachTemplateLink)
+	// Share a template by link (spec 2026-12-17-32): the download of its
+	// document (any member, any visibility), its visibility (admin; `listed`
+	// is checked against super admin in the handler), the public read and
+	// list (no auth, CORS open), and the resolve of a template address or a
+	// pasted document for review.
+	orgChecks.GET("/:checkUid/template/document", checksHandler.DownloadTemplateDocument)
+	api.NewGroup("/orgs/:org/checks").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin).
+		PUT("/:checkUid/template/visibility", checksHandler.SetTemplateVisibility)
+	publicOrgAPI.GET("/orgs/:org/check-templates/:slug", checksHandler.GetSharedTemplate)
+	api.GET("/check-templates", checksHandler.ListSharedTemplates)
+	orgTeamGroup("/orgs/:org/check-templates").POST("/resolve", checksHandler.ResolveTemplate)
 	// Heartbeat-only: mints a fresh ping token, invalidating every existing
 	// ping URL immediately (400 for non-heartbeat checks).
 	orgChecks.POST("/:checkUid/rotate-token", checksHandler.RotateHeartbeatToken)
@@ -3009,6 +3039,18 @@ func isPublicCORSPath(path string) bool {
 		// Public check tools, called from www.solidping.io in the browser
 		// (spec 2026-10-14-02).
 		"/api/v1/tools/",
+		// The public list of shared check templates (spec 2026-12-17-32).
+		"/api/v1/check-templates",
+	}
+
+	// The public read of a shared check template (spec 2026-12-17-32):
+	// /api/v1/orgs/<org>/check-templates/<slug>, never the authenticated
+	// resolve next to it.
+	if rest, found := strings.CutPrefix(path, "/api/v1/orgs/"); found {
+		parts := strings.Split(rest, "/")
+		if len(parts) == 3 && parts[1] == "check-templates" && parts[2] != "resolve" {
+			return true
+		}
 	}
 
 	for _, prefix := range prefixes {

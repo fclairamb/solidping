@@ -6,6 +6,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
+	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
 // Executor capabilities join a reported set and never a nil one, which
@@ -22,4 +24,19 @@ func TestWithTaskCapabilities(t *testing.T) {
 	base := []string{"ipv4"}
 	_ = backend.WithTaskCapabilities(base, []string{"crawl"})
 	r.Equal([]string{"ipv4"}, base, "the input set is not mutated")
+}
+
+// A worker running js reports that it holds a js check to its allowedHosts
+// (spec 2026-12-17-33); one without js does not.
+func TestCapabilitiesReportJSAllowedHosts(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	withJS := checkjobsvc.WithBuiltinTypes(t.Context(), []string{"http", "js"})
+	r.Contains(backend.Capabilities(withJS, nil), models.CapabilityJSAllowedHosts)
+	r.Contains(backend.Capabilities(withJS, nil), "check-type-js")
+
+	withoutJS := checkjobsvc.WithBuiltinTypes(t.Context(), []string{"http"})
+	r.NotContains(backend.Capabilities(withoutJS, nil), models.CapabilityJSAllowedHosts)
 }

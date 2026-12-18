@@ -289,6 +289,10 @@ export interface Check {
    * `sample` is.
    */
   sampleState?: SampleState;
+  /** Set on a check template (spec 2026-12-17-30): it never runs. */
+  template?: CheckTemplateInfo;
+  /** Set on a check made from a template. */
+  templateSource?: CheckTemplateSource;
   period?: string;
   /**
    * Degraded detection (spec 2026-09-22-03): one rule primitive, "M of the last
@@ -897,6 +901,8 @@ function buildChecksUrl(
     internal?: string;
     /** "true": only the first-boot samples; "false": none of them. */
     sample?: string;
+    /** "true": only the check templates (spec 2026-12-17-30). */
+    template?: string;
     status?: string;
     limit?: number;
     cursor?: string;
@@ -914,6 +920,7 @@ function buildChecksUrl(
     params.set("checkGroupUid", options.checkGroupUid);
   if (options?.internal) params.set("internal", options.internal);
   if (options?.sample) params.set("sample", options.sample);
+  if (options?.template) params.set("template", options.template);
   if (options?.status) params.set("status", options.status);
   if (options?.limit) params.set("limit", options.limit.toString());
   if (options?.cursor) params.set("cursor", options.cursor);
@@ -934,6 +941,8 @@ export function useChecks(
     checkGroupUid?: string;
     /** "true": only the first-boot samples; "false": none of them. */
     sample?: string;
+    /** "true": only the check templates. */
+    template?: string;
     limit?: number;
   },
   queryOptions?: { enabled?: boolean },
@@ -1113,6 +1122,8 @@ export function useInfiniteChecks(
     internal?: string;
     /** "true": only the first-boot samples; "false": none of them. */
     sample?: string;
+    /** "true": only the check templates. */
+    template?: string;
     status?: string;
     limit?: number;
     /** Opt-in ordering: "group" loads in the page's display order,
@@ -1363,6 +1374,323 @@ export function useCloneCheck(org: string) {
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
     },
+  });
+}
+
+/** The projection of the `solidping-template` label on a template. */
+export interface CheckTemplateInfo {
+  visibility: string;
+  /** Secrets a check made from it has to provide: `password`, `secrets.PASSWORD`. */
+  expectedSecrets?: string[];
+}
+
+/** Where a check made from a template comes from. */
+export interface CheckTemplateSource {
+  kind: "linked" | "source";
+  /** `<org>/<slug>`. */
+  ref: string;
+  hash?: string;
+  /** On a linked check read alone (spec 2026-12-17-31). */
+  state?: TemplateLinkState;
+}
+
+/** A linked check against its template (spec 2026-12-17-31). */
+export type TemplateLinkState = "upToDate" | "behind" | "orphan";
+
+export interface LinkedCheck {
+  uid: string;
+  slug: string;
+  name: string;
+  /** The slug of the check's organization. */
+  organization: string;
+  state: TemplateLinkState;
+}
+
+export interface LinkedChecksResponse {
+  template: string;
+  hash: string;
+  data: LinkedCheck[];
+  /** Linked checks in organizations the caller is not a member of. */
+  hiddenCount: number;
+}
+
+export type TemplatePropagationAction =
+  | "update"
+  | "none"
+  | "needsReview"
+  | "skipped"
+  | "updated"
+  | "failed";
+
+export interface TemplateChange {
+  path: string;
+  from: string;
+  to: string;
+}
+
+export interface TemplateConflict {
+  path: string;
+  ours: string;
+  theirs: string;
+}
+
+export interface TemplatePropagationEntry {
+  uid: string;
+  slug: string;
+  name: string;
+  organization: string;
+  state: TemplateLinkState;
+  action: TemplatePropagationAction;
+  reason?: "noAccess" | "notSelected" | "baseNotFound";
+  changes: TemplateChange[];
+  conflicts: TemplateConflict[];
+  error?: string;
+}
+
+export interface TemplatePropagationResult {
+  template: string;
+  hash: string;
+  dryRun: boolean;
+  checks: TemplatePropagationEntry[];
+  hiddenCount: number;
+  updated: number;
+  failed: number;
+}
+
+/** GET /checks/:checkUid/template/linked: the checks following a template. */
+export function useTemplateLinkedChecks(org: string, checkUid: string, enabled = true) {
+  return useQuery({
+    queryKey: ["templateLinked", org, checkUid],
+    queryFn: () => apiFetch<LinkedChecksResponse>(`/api/v1/orgs/${org}/checks/${checkUid}/template/linked`),
+    enabled: enabled && !!org && !!checkUid,
+  });
+}
+
+/** POST /checks/:checkUid/template/propagate?dryRun=true: the plan. */
+export function useTemplatePropagationPlan(org: string, checkUid: string) {
+  return useQuery({
+    queryKey: ["templatePlan", org, checkUid],
+    queryFn: () =>
+      apiFetch<TemplatePropagationResult>(
+        `/api/v1/orgs/${org}/checks/${checkUid}/template/propagate?dryRun=true`,
+        { method: "POST", body: JSON.stringify({}) },
+      ),
+    enabled: !!org && !!checkUid,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** POST /checks/:checkUid/template/propagate: updates the listed checks. */
+export function usePropagateTemplate(org: string, checkUid: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUids: string[]) =>
+      apiFetch<TemplatePropagationResult>(`/api/v1/orgs/${org}/checks/${checkUid}/template/propagate`, {
+        method: "POST",
+        body: JSON.stringify({ checkUids }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["templateLinked"] });
+      queryClient.invalidateQueries({ queryKey: ["check"] });
+      queryClient.invalidateQueries({ queryKey: ["checks"] });
+    },
+  });
+}
+
+/** DELETE /checks/:checkUid/template-link: the check becomes a copy. */
+export function useDetachTemplateLink(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUid: string) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/${checkUid}/template-link`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["templateLinked"] });
+    },
+  });
+}
+
+export interface SaveAsTemplateRequest {
+  name?: string;
+  slug?: string;
+  description?: string;
+}
+
+/** POST /checks/:checkUid/template (spec 2026-12-17-30). */
+export function useSaveAsTemplate(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ checkUid, body }: { checkUid: string; body: SaveAsTemplateRequest }) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/${checkUid}/template`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
+      queryClient.invalidateQueries({ queryKey: ["checkTemplates"] });
+    },
+  });
+}
+
+/** POST /checks/from-template: the create body plus the template address. */
+export function useCreateCheckFromTemplate(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (
+      body: Record<string, unknown> & { template: string; linked?: boolean; document?: unknown; hash?: string },
+    ) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/from-template`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
+    },
+  });
+}
+
+/** A template's visibility (spec 2026-12-17-32). */
+export type TemplateVisibility = "private" | "link" | "listed";
+
+/** The `template` object of a template document, and of a resolve. */
+export interface TemplateDocumentMeta {
+  ref?: string;
+  hash: string;
+  name?: string;
+  description?: string;
+  type?: string;
+  /** Paths in the check: `config.secrets.PASSWORD`. */
+  expectedSecrets?: string[];
+  updatedAt?: string;
+}
+
+/** A template document: an export document holding one check. */
+export interface TemplateDocument {
+  version: number;
+  organization?: string;
+  defaults?: { period?: string; [key: string]: unknown };
+  checks: {
+    name?: string;
+    slug?: string;
+    description?: string;
+    type: string;
+    period?: string;
+    config?: Record<string, unknown>;
+  }[];
+  template?: TemplateDocumentMeta;
+}
+
+/** A template read for review: nothing is created. */
+export interface ResolvedTemplate {
+  document: TemplateDocument;
+  template: TemplateDocumentMeta;
+}
+
+/** The body of a resolve: a template address, or a pasted document. */
+export type ResolveTemplateBody = { source: string } | { document: unknown };
+
+/** POST /check-templates/resolve (spec 2026-12-17-32). */
+export function resolveTemplate(org: string, body: ResolveTemplateBody): Promise<ResolvedTemplate> {
+  return apiFetch<ResolvedTemplate>(`/api/v1/orgs/${org}/check-templates/resolve`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+/** A template resolved for review, from its address or a pasted document. */
+export function useResolvedTemplate(org: string, body: ResolveTemplateBody | undefined) {
+  return useQuery({
+    queryKey: ["resolvedTemplate", org, body],
+    queryFn: () => resolveTemplate(org, body!),
+    enabled: !!body,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+/** The public read of a template of this instance shared by link. */
+export function useSharedTemplate(ref: { org: string; slug: string } | undefined) {
+  return useQuery({
+    queryKey: ["sharedTemplate", ref?.org, ref?.slug],
+    queryFn: () =>
+      apiFetch<TemplateDocument>(`/api/v1/orgs/${ref!.org}/check-templates/${ref!.slug}`, {
+        skipAuth: true,
+        suppress401Redirect: true,
+      }),
+    enabled: !!ref,
+    retry: false,
+  });
+}
+
+/** The document a template is downloaded as, whatever its visibility. */
+export async function downloadTemplateDocument(org: string, checkUid: string): Promise<string> {
+  const response = await apiFetchResponse(`/api/v1/orgs/${org}/checks/${checkUid}/template/document`);
+  return response.text();
+}
+
+/** PUT /checks/:checkUid/template/visibility (spec 2026-12-17-32). */
+export function useSetTemplateVisibility(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ checkUid, visibility }: { checkUid: string; visibility: TemplateVisibility }) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/${checkUid}/template/visibility`, {
+        method: "PUT",
+        body: JSON.stringify({ visibility }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+    },
+  });
+}
+
+/** Splits a template address `<org>/<slug>`; undefined when malformed. */
+export function parseTemplateRef(ref: string | undefined): { org: string; slug: string } | undefined {
+  if (!ref) return undefined;
+  const parts = ref.split("/");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return undefined;
+  return { org: parts[0], slug: parts[1] };
+}
+
+/** The template at `<org>/<slug>`, read in its own organization. */
+export function useCheckTemplate(ref: string | undefined) {
+  const parsed = parseTemplateRef(ref);
+
+  return useQuery({
+    queryKey: ["checkTemplate", ref],
+    queryFn: () => apiFetch<Check>(`/api/v1/orgs/${parsed!.org}/checks/${parsed!.slug}`),
+    enabled: !!parsed,
+    retry: false,
+  });
+}
+
+/** The templates of the given organizations, each with its organization. */
+export function useCheckTemplates(orgSlugs: string[]) {
+  return useQuery({
+    queryKey: ["checkTemplates", orgSlugs],
+    queryFn: async () => {
+      const lists = await Promise.all(
+        orgSlugs.map(async (slug) => {
+          try {
+            const response = await apiFetch<ChecksListResponse>(
+              buildChecksUrl(slug, { template: "true", limit: 100 }),
+            );
+            return (response.data ?? []).map((check) => ({ org: slug, check }));
+          } catch {
+            return [];
+          }
+        }),
+      );
+      return lists.flat();
+    },
+    enabled: orgSlugs.length > 0,
   });
 }
 
@@ -1954,6 +2282,8 @@ export interface TestRunConfig {
   env?: Record<string, string>;
   /** Only the secrets the operator typed: stored ones never come back. */
   secrets?: Record<string, string>;
+  /** Holds the run to these hosts, as the saved check (spec 2026-12-17-33). */
+  allowedHosts?: string[];
 }
 
 export interface TestRunResponse {
@@ -1972,6 +2302,20 @@ export function useTestRunCheck(org: string) {
       apiFetch<TestRunResponse>(`/api/v1/orgs/${org}/checks/test-run`, {
         method: "POST",
         body: JSON.stringify({ type: "js", config }),
+      }),
+  });
+}
+
+/**
+ * Proposes the `allowedHosts` of a js script (spec 2026-12-17-33): the hosts
+ * it contacts, an env value's host as `env:KEY`. Nothing runs.
+ */
+export function useSuggestAllowedHosts(org: string) {
+  return useMutation({
+    mutationFn: (body: { script: string; env?: Record<string, string> }) =>
+      apiFetch<{ allowedHosts: string[] }>(`/api/v1/orgs/${org}/checks/js/allowed-hosts`, {
+        method: "POST",
+        body: JSON.stringify(body),
       }),
   });
 }

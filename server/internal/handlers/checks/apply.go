@@ -166,10 +166,19 @@ func (s *Service) computeApplyPlan(
 
 	plan := make([]ApplyPlanEntry, 0, len(doc.Checks))
 	fileSlugs := make(map[string]bool, len(doc.Checks))
+	templateNotes := map[int]string{}
 
 	for i := range doc.Checks {
 		entry := &doc.Checks[i]
 		fileSlugs[entry.Slug] = true
+
+		// Reserved template labels are never written by an apply: the entry
+		// keeps the stored ones and drops the others, before the diff, and
+		// its plan entry says so (spec 2026-12-17-30).
+		// Every entry adds exactly one plan entry, at index len(plan).
+		if note := s.reconcileImportTemplateLabels(ctx, org.UID, entry); note != "" {
+			templateNotes[len(plan)] = note
+		}
 
 		// Rename: previousSlug present and refers to an existing managed check.
 		prev := entry.PreviousSlug
@@ -236,7 +245,16 @@ func (s *Service) computeApplyPlan(
 		})
 	}
 
-	// Delete-by-absence: managed checks no longer present in the file.
+	for index, note := range templateNotes {
+		plan[index].Reason = joinPlanReason(plan[index].Reason, note)
+	}
+
+	return appendAbsentDeletes(plan, managedSlugs, fileSlugs)
+}
+
+// appendAbsentDeletes adds the delete-by-absence entries: managed checks no
+// longer present in the file.
+func appendAbsentDeletes(plan []ApplyPlanEntry, managedSlugs, fileSlugs map[string]bool) []ApplyPlanEntry {
 	absent := make([]string, 0)
 	for slug := range managedSlugs {
 		if !fileSlugs[slug] {
@@ -253,6 +271,15 @@ func (s *Service) computeApplyPlan(
 	}
 
 	return plan
+}
+
+// joinPlanReason appends note to a plan entry's reason.
+func joinPlanReason(reason, note string) string {
+	if reason == "" {
+		return note
+	}
+
+	return reason + "; " + note
 }
 
 // planApplyUpdate decides update-vs-unchanged for one managed slug. Apply

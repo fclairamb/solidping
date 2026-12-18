@@ -24,6 +24,7 @@
     "check.baseline_captured": "DNS-Referenz gespeichert",
     "check.sample_unavailable": "Beispiel pausiert: konnte hier nicht ausgeführt werden",
     "check.history_reset": "Check-Verlauf zurückgesetzt",
+    "check.template_visibility_changed": "Sichtbarkeit der Check-Vorlage geändert",
     "check.ai_repair_attempted": "KI-Reparatur versucht",
     "check.ai_repair_proposed": "KI-Reparatur vorgeschlagen",
     "check.ai_repair_applied": "KI-Reparatur angewendet",

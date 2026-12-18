@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
@@ -125,7 +126,7 @@ func (s *Service) canonicalResourceSelector(
 
 	for _, identifier := range selector.CheckUIDs {
 		check, err := s.db.GetCheckByUidOrSlug(ctx, orgUID, identifier)
-		if err != nil || check == nil {
+		if err != nil || check == nil || db.IsTemplateCheck(ctx, s.db, check.UID) {
 			return nil, fmt.Errorf("%w: %s", ErrResourceSelectorCheckNotFound, identifier)
 		}
 

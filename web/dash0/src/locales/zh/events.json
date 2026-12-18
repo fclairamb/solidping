@@ -24,6 +24,7 @@
     "check.baseline_captured": "捕获 DNS 基线",
     "check.sample_unavailable": "示例已暂停：无法在此运行",
     "check.history_reset": "监控项历史已重置",
+    "check.template_visibility_changed": "监控项模板可见性已更改",
     "check.ai_repair_attempted": "尝试 AI 修复",
     "check.ai_repair_proposed": "提出 AI 修复",
     "check.ai_repair_applied": "应用 AI 修复",

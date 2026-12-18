@@ -157,3 +157,78 @@ func TestEgressProxyRefusesOriginFormRequests(t *testing.T) {
 	_ = resp.Body.Close()
 	r.Equal(http.StatusBadRequest, resp.StatusCode, "the proxy is not a web server")
 }
+
+// A run held to a host allowlist (a js check's allowedHosts, spec
+// 2026-12-17-33) gets its browser connections checked against it by the
+// proxy, guard or not: a host outside it is refused before it is dialed.
+func TestEgressProxyHoldsChromeToTheAllowlist(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	allowed, allowedHits := countingServer(t, "127.0.0.1:0")
+	_, port, err := net.SplitHostPort(strings.TrimPrefix(allowed.URL, "http://"))
+	r.NoError(err)
+
+	list := egress.NewHostAllowlist([]string{"127.0.0.1"}).AllowIndirect()
+	ctx := egress.WithHostAllowlist(t.Context(), list)
+
+	proxy, err := startEgressProxy(ctx, nil, nil)
+	r.NoError(err)
+
+	defer proxy.Close()
+
+	// The same server, by another name: refused.
+	code, _, _ := connect(t, proxy, "localhost:"+port)
+	r.Equal(http.StatusForbidden, code)
+	r.Equal("localhost", list.Refused().Target)
+
+	proxyURL, err := url.Parse(proxy.URL())
+	r.NoError(err)
+
+	client := &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(proxyURL)}}
+
+	refused, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://localhost:"+port+"/", nil)
+	r.NoError(err)
+
+	resp, err := client.Do(refused)
+	r.NoError(err)
+
+	_ = resp.Body.Close()
+	r.Equal(http.StatusForbidden, resp.StatusCode)
+	r.Zero(allowedHits.Load())
+
+	// Positive control: the listed host goes through.
+	ok, err := http.NewRequestWithContext(t.Context(), http.MethodGet, allowed.URL+"/", nil)
+	r.NoError(err)
+
+	resp, err = client.Do(ok)
+	r.NoError(err)
+
+	_ = resp.Body.Close()
+	r.Equal(http.StatusOK, resp.StatusCode)
+	r.Equal(int32(1), allowedHits.Load())
+}
+
+// A held run gets a proxy even without an enforcing guard, and a browser
+// that cannot reach it is refused rather than run unrestricted.
+func TestStartProxyForAHeldRun(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := egress.WithHostAllowlist(t.Context(), egress.NewHostAllowlist([]string{"acme.com"}).AllowIndirect())
+
+	local := &Session{}
+	r.NoError(local.startProxy(ctx, nil, Settings{}))
+	r.NotNil(local.proxy)
+	local.proxy.Close()
+
+	unheld := &Session{}
+	r.NoError(unheld.startProxy(t.Context(), nil, Settings{}))
+	r.Nil(unheld.proxy, "no guard, no list: no proxy")
+
+	remote := &Session{}
+	err := remote.startProxy(ctx, nil, Settings{CDPURL: "ws://chrome.internal:9222"})
+	r.Error(err)
+	r.Contains(err.Error(), "allowedHosts cannot be applied")
+}

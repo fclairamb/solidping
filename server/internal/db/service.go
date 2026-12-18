@@ -585,6 +585,14 @@ type Service interface {
 	GetOrCreateLabel(ctx context.Context, orgUID, key, value string) (*models.Label, error)
 	SetCheckLabels(ctx context.Context, checkUID string, labelUIDs []string) error
 	GetLabelsForCheck(ctx context.Context, checkUID string) ([]*models.Label, error)
+	// RewriteTemplateRefLabels follows a renamed or moved check template: it
+	// rewrites the template reference labels that point to oldRef (or, with
+	// prefix, start with it) to newRef (spec 2026-12-17-30).
+	RewriteTemplateRefLabels(ctx context.Context, oldRef, newRef string, prefix bool) (int, error)
+	// ListChecksWithLabel returns the live checks of every organization that
+	// carry the label key=value (spec 2026-12-17-31: the checks linked to a
+	// template).
+	ListChecksWithLabel(ctx context.Context, key, value string) ([]*models.Check, error)
 
 	// Check version history (spec 2026-10-03-06). Versions are recorded by
 	// CreateCheck, UpdateCheck and SetCheckLabels themselves.

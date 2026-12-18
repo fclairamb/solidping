@@ -255,6 +255,17 @@ events of the incidents it deletes, never this event.
 |---|---|
 | `check.history_reset` | `before` and `effective_before` (RFC3339; the effective date is the end of the rollup bucket `before` falls in), `deleted_results`, `deleted_incidents`, `check_uid`, `check_slug`, `check_name`. |
 
+### `check.template_visibility_changed` — who can read a template
+
+Written when an org admin (a super admin for `listed`) changes the visibility
+of a check template (`PUT /orgs/:org/checks/:checkUid/template/visibility`,
+spec 2026-12-17-32), actor-attributed, `checkUid` set, only when the value
+changes. Never pages.
+
+| Type | Payload highlights |
+|---|---|
+| `check.template_visibility_changed` | `from` and `to` (`private`, `link`, `listed`), `check_uid`, `check_slug`, `check_name`. |
+
 ### `check.sample_unavailable` — a first-boot sample paused
 
 Written by the incident pipeline when it pauses a first-boot sample that never

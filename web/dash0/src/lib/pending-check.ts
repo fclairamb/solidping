@@ -7,6 +7,8 @@
 //
 // Nothing here creates a check: the prefill only fills the new-check form.
 
+import { parseTemplateLinkValue } from "./template-share";
+
 /** The prefill keys `/orgs/$org/checks/new` reads. Anything else is dropped. */
 export const MONITOR_QUERY_KEYS = [
   "checkType",
@@ -29,6 +31,9 @@ export const MONITOR_QUERY_KEYS = [
   "confirmationPeriod",
   "recoveryPeriod",
   "section",
+  // A template link (spec 2026-12-17-32): `<org>/<slug>` or an https URL,
+  // validated by filterMonitorQuery.
+  "template",
 ] as const;
 
 export type MonitorQuery = Partial<
@@ -45,6 +50,11 @@ export function filterMonitorQuery(
   const out: Record<string, string | number | string[]> = {};
   for (const key of MONITOR_QUERY_KEYS) {
     const value = search[key];
+    if (key === "template") {
+      // Two shapes only; anything else is forwarded nowhere.
+      if (parseTemplateLinkValue(value)) out[key] = value as string;
+      continue;
+    }
     if (typeof value === "string" || typeof value === "number") {
       out[key] = value;
     } else if (

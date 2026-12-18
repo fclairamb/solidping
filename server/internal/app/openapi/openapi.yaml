@@ -2343,6 +2343,15 @@ paths:
           schema:
             type: string
             enum: ["true", "false"]
+        - name: template
+          in: query
+          description: >-
+            "true" lists the check templates only. Absent or "false" leaves the
+            templates out: a template never runs and is not a monitored check.
+            Any other value is a `VALIDATION_ERROR`.
+          schema:
+            type: string
+            enum: ["true", "false"]
         - name: sort
           in: query
           description: >-
@@ -2713,6 +2722,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Check"
+        "409":
+          description: >-
+            `TEMPLATE_HAS_LINKED_CHECKS`: the request changes the type of a
+            check template that has linked checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -3086,6 +3103,465 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template:
+    post:
+      tags: [Checks]
+      summary: Save a check as a template
+      description: >-
+        Creates a template from the check: a copy with no secret (declared
+        secrets are emptied, a JavaScript check keeps the keys of its `secrets`
+        map with empty values), disabled, labelled `solidping-template:
+        private`. Connections are not copied. The source check is not touched
+        and keeps running. Refused for a template (409), an internal check, a
+        passive check whose config the server mints (heartbeat, inbound email)
+        and a browser-sealed check (400). A template never runs.
+      operationId: saveCheckAsTemplate
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveAsTemplateRequest"
+      responses:
+        "201":
+          description: Template created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Check"
+        "400":
+          description: >-
+            `VALIDATION_ERROR` naming the field: an invalid template reference,
+            `linked` refused, a reserved label, a check that cannot be a
+            template, a `document` that is not a template document, or a
+            `hash` that does not match it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The check is already a template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template/linked:
+    get:
+      tags: [Checks]
+      summary: List the checks linked to a template
+      description: >-
+        The checks that carry `solidping-template-linked` pointing at this
+        template, in the organizations the caller is a member of, each with
+        its state: `upToDate` when its `solidping-template-hash` equals the
+        template's current hash, `behind` otherwise. `hiddenCount` counts the
+        linked checks in organizations the caller is not a member of; nothing
+        else is said about them. 404 when the check is not a template.
+      operationId: listTemplateLinkedChecks
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+      responses:
+        "200":
+          description: The linked checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkedChecksResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template/propagate:
+    post:
+      tags: [Checks]
+      summary: Update the checks linked to a template
+      description: >-
+        Plans (`?dryRun=true`) or applies the update of the checks linked to
+        the template. A template owns its type, config and period; everything
+        else belongs to each check. Each check gets a three-way merge per
+        config path: what the template changed since the check was last
+        updated from it is taken, unless the check changed the same path to
+        another value (a conflict: the check keeps its value). Secrets are
+        never touched. A check whose base version cannot be found is
+        `needsReview`: it is updated only when listed in `checkUids`, taking
+        the template's value everywhere but its target fields and, for a
+        JavaScript check, the `env` entries it already has. A check is updated
+        only when the caller may edit it in its own organization (`skipped`,
+        reason `noAccess`, otherwise). Each update goes through the normal
+        update path and records a version with origin `apply` and reason
+        `updated from template <org>/<slug>`; a check whose merged config is
+        invalid comes back `failed` and the others still apply. Safe to
+        repeat: an up to date check is `none`.
+      operationId: propagateTemplate
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+        - name: dryRun
+          in: query
+          description: '"true" returns the plan and writes nothing.'
+          schema:
+            type: string
+            enum: ["true", "false"]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropagateTemplateRequest"
+      responses:
+        "200":
+          description: The plan, or what was done per check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplatePropagationResult"
+        "400":
+          description: "`VALIDATION_ERROR`: `dryRun` is neither true nor false"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template-link:
+    delete:
+      tags: [Checks]
+      summary: Detach a check from its template
+      description: >-
+        Turns `solidping-template-linked` into `solidping-template-source` with
+        the same value: the check is a copy from then on and no update of the
+        template reaches it. The hash label stays. 409 when the check is not
+        linked to a template.
+      operationId: detachTemplateLink
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+      responses:
+        "200":
+          description: The detached check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Check"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The check is not linked to a template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template/visibility:
+    put:
+      tags: [Checks]
+      summary: Set who can read a check template
+      description: >-
+        `private` (members of its organization), `link` (anyone with its
+        address, without signing in, listed nowhere) or `listed` (as `link`,
+        and returned by `GET /api/v1/check-templates`). Organization admin;
+        `listed` needs a super admin (403 otherwise). Refused on a check that
+        is not a template (409), in a demo session, and when the operator
+        turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go
+        back to `private`. Each change writes a
+        `check.template_visibility_changed` event with the old and the new
+        value. Going back to `private` takes effect at once; it does not
+        recall the copies already made.
+      operationId: setTemplateVisibility
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visibility]
+              properties:
+                visibility:
+                  type: string
+                  enum: [private, link, listed]
+      responses:
+        "200":
+          description: The template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Check"
+        "400":
+          description: "`VALIDATION_ERROR` on `visibility`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: >-
+            Not an admin, `listed` without a super admin, a demo session, or
+            `TEMPLATE_SHARING_DISABLED`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The check is not a template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template/document:
+    get:
+      tags: [Checks]
+      summary: Download a check template as a file
+      description: >-
+        The template as a template document (the shape of the public read),
+        for any member of its organization, whatever its visibility, with
+        `Content-Disposition: attachment; filename="<slug>.template.json"`.
+        Served from anywhere over https, the file is a template address for
+        `POST /check-templates/resolve` on any instance.
+      operationId: downloadTemplateDocument
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+      responses:
+        "200":
+          description: The template document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateDocument"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The check is not a template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/orgs/{org}/check-templates/{slug}:
+    get:
+      tags: [Checks]
+      summary: Read a shared check template
+      description: >-
+        No auth. A template set to `link` or `listed`, as an export document
+        holding that one check (`secrets: stripped`, no labels, group,
+        regions, placement, channels or dependencies) plus a `template`
+        object. Any other check, a `private` template, and everything when
+        the operator turned sharing off answer the same 404. CORS open,
+        `Cache-Control: public, max-age=60`.
+      operationId: getSharedTemplate
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The template document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateDocument"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/check-templates:
+    get:
+      tags: [Checks]
+      summary: List the listed check templates of this instance
+      description: >-
+        No auth. The templates set to `listed`. 404 when the operator turned
+        sharing off. CORS open, `Cache-Control: public, max-age=60`.
+      operationId: listSharedTemplates
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Matches the name, slug or description (case-insensitive).
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: Only this check type.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: At most this many (default 50, at most 200).
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The listed templates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TemplateDocumentMeta"
+        "400":
+          description: "`VALIDATION_ERROR` on `limit`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/check-templates/resolve:
+    post:
+      tags: [Checks]
+      summary: Read a check template for review
+      description: >-
+        Reads a template and creates nothing. `source` is `<org>/<slug>` (a
+        template of this instance the caller is a member of, or one shared by
+        link) or an https URL, fetched by the server: the host is checked by
+        the egress policy before the request and on every redirect (3 at
+        most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a
+        pasted document (an object, or a string holding JSON or YAML), for an
+        instance without outbound access; `ref` is then empty. `hash` is the
+        TemplateHash computed here, never read from the document. Unknown
+        fields in a document are refused. Same role as creating a check.
+      operationId: resolveTemplate
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source:
+                  type: string
+                  example: https://solidping.io/api/v1/orgs/acme/check-templates/keycloak-login
+                document:
+                  description: A template document, or a string holding one.
+      responses:
+        "200":
+          description: The template, for review
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [document, template]
+                properties:
+                  document:
+                    $ref: "#/components/schemas/TemplateDocument"
+                  template:
+                    $ref: "#/components/schemas/TemplateDocumentMeta"
+        "400":
+          description: >-
+            `VALIDATION_ERROR` on `source` (not https, refused by the egress
+            policy, not reachable, too large) or `document` (not a template
+            document, or not exactly one check)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/checks/from-template:
+    post:
+      tags: [Checks]
+      summary: Create a check from a template
+      description: >-
+        Creates a check from the template `template`: `<org>/<slug>` on this
+        instance (a template of an organization the caller is a member of, or
+        one shared by link, which is copied, never linked), or an https URL
+        with the `document` and `hash` returned by
+        `POST /check-templates/resolve`. The server recomputes the hash of the
+        document it receives, refuses a mismatch, and does not fetch it
+        again; without `template`, a `document` is a pasted one. A template
+        that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged
+        over the template's config (objects key by key, scalars and arrays
+        replaced), so the body carries what differs: the target, the `env`
+        values, the secrets. The other fields are the create fields, with the
+        same validation, quota and rules. The server writes the labels
+        `solidping-template-linked` (when `linked`, the default for a template
+        of the caller's own organization) or `solidping-template-source`, and
+        `solidping-template-hash`.
+      operationId: createCheckFromTemplate
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCheckFromTemplateRequest"
+      responses:
+        "201":
+          description: Check created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Check"
+        "400":
+          description: >-
+            `VALIDATION_ERROR` naming the field: an invalid template reference,
+            `linked` refused, a reserved label, or a check that cannot be a
+            template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "402":
+          description: The MaxChecks quota is reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -3519,6 +3995,50 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
 
+  /api/v1/orgs/{org}/checks/js/allowed-hosts:
+    post:
+      tags: [Checks]
+      summary: Propose the allowed hosts of a js script
+      description: >-
+        Lists the hosts a js script contacts (URL literals, literal socket hosts, and the
+        hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the
+        host of an env value is given as `env:KEY`. Nothing runs.
+      operationId: suggestJSAllowedHosts
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [script]
+              properties:
+                script:
+                  type: string
+                env:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        "200":
+          description: The proposed list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [allowedHosts]
+                properties:
+                  allowedHosts:
+                    type: array
+                    items:
+                      type: string
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /api/v1/orgs/{org}/checks/test-run:
     post:
       tags: [Checks]
@@ -3564,6 +4084,15 @@ paths:
                     timeout:
                       type: string
                       description: A Go duration, at most 30s (the default).
+                    allowedHosts:
+                      type: array
+                      maxItems: 50
+                      items:
+                        type: string
+                      description: >-
+                        Holds the run to these hosts, as the saved check would be: host names,
+                        `*.acme.com` wildcards and `env:KEY` entries (the host of the URL in
+                        `env.KEY`). A call to another host fails the run.
       responses:
         "200":
           description: The run's outcome
@@ -3701,7 +4230,9 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          description: The check has no scheduled run (it is disabled)
+          description: >-
+            The check has no scheduled run (it is disabled), or it is a
+            template (`TEMPLATE_CANNOT_RUN`), which never runs
           content:
             application/json:
               schema:
@@ -3758,7 +4289,9 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          description: The check has no scheduled run (it is disabled)
+          description: >-
+            The check has no scheduled run (it is disabled), or it is a
+            template (`TEMPLATE_CANNOT_RUN`), which never runs
           content:
             application/json:
               schema:
@@ -13829,6 +14362,9 @@ components:
             - UNAUTHORIZED
             - FORBIDDEN
             - CONFLICT
+            - TEMPLATE_CANNOT_RUN
+            - TEMPLATE_HAS_LINKED_CHECKS
+            - TEMPLATE_SHARING_DISABLED
             - ORGANIZATION_NOT_FOUND
             - USER_NOT_FOUND
             - CHECK_NOT_FOUND
@@ -15638,6 +16174,10 @@ components:
     Check:
       type: object
       properties:
+        template:
+          $ref: "#/components/schemas/TemplateInfo"
+        templateSource:
+          $ref: "#/components/schemas/TemplateSourceInfo"
         canEdit:
           type: boolean
           description: >-
@@ -17194,6 +17734,243 @@ components:
           items:
             $ref: "#/components/schemas/ValidationErrorField"
 
+    SaveAsTemplateRequest:
+      type: object
+      description: >-
+        Optional overrides of the template. Default name `<name> (template)`,
+        default slug `<slug>-template`.
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+    CreateCheckFromTemplateRequest:
+      allOf:
+        - $ref: "#/components/schemas/CreateCheckRequest"
+        - type: object
+          properties:
+            template:
+              type: string
+              description: >-
+                The template, as `<org>/<slug>`, or the URL it was resolved
+                from. Required unless `document` is given.
+              example: acme/keycloak-login
+            linked:
+              type: boolean
+              description: >-
+                Keep the check in sync with the template. Defaults to true for
+                a template of the caller's organization, false otherwise.
+                Refused for a template of an organization the caller does not
+                belong to, and for a document.
+            document:
+              description: >-
+                The resolved document of a template from a URL or a pasted
+                one. The check gets `solidping-template-source`:
+                `<host>/<org>/<slug>` for a template served by another
+                instance, the URL when it fits in 200 characters, its origin
+                otherwise, `document` for a pasted one.
+            hash:
+              type: string
+              description: The hash returned by the resolve; required with `document`.
+    TemplateDocument:
+      type: object
+      description: >-
+        An export document (version 2) holding one check, plus a `template`
+        object.
+      additionalProperties: true
+      properties:
+        version:
+          type: integer
+        checks:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        template:
+          $ref: "#/components/schemas/TemplateDocumentMeta"
+    TemplateDocumentMeta:
+      type: object
+      required: [hash]
+      properties:
+        ref:
+          type: string
+          example: acme/keycloak-login
+        hash:
+          type: string
+          description: The TemplateHash of the template's type, config and period.
+        name:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          description: Set on the entries of the public list.
+        expectedSecrets:
+          type: array
+          items:
+            type: string
+          example: [config.secrets.PASSWORD]
+        updatedAt:
+          type: string
+          format: date-time
+    TemplateInfo:
+      type: object
+      description: >-
+        Set on a check template: a read-only projection of its
+        `solidping-template` label.
+      properties:
+        visibility:
+          type: string
+          example: private
+        expectedSecrets:
+          type: array
+          description: >-
+            The secrets a check made from the template has to provide: a
+            declared secret field (`password`) or an entry of a map secret
+            (`secrets.PASSWORD`).
+          items:
+            type: string
+    TemplateSourceInfo:
+      type: object
+      description: >-
+        Set on a check made from a template: a read-only projection of its
+        reserved template labels.
+      properties:
+        kind:
+          type: string
+          enum: [linked, source]
+        ref:
+          type: string
+          example: acme/keycloak-login
+        hash:
+          type: string
+          description: The template hash at creation (64 hex characters).
+        state:
+          type: string
+          enum: [upToDate, behind, orphan]
+          description: >-
+            On a linked check read alone: `upToDate`, `behind` the template,
+            or `orphan` when the template no longer exists.
+    LinkedCheck:
+      type: object
+      properties:
+        uid:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        organization:
+          type: string
+          description: The slug of the check's organization.
+        state:
+          type: string
+          enum: [upToDate, behind]
+    LinkedChecksResponse:
+      type: object
+      properties:
+        template:
+          type: string
+          example: acme/keycloak-login
+        hash:
+          type: string
+          description: The template's current hash.
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LinkedCheck"
+        hiddenCount:
+          type: integer
+          description: Linked checks in organizations the caller is not a member of.
+    PropagateTemplateRequest:
+      type: object
+      properties:
+        checkUids:
+          type: array
+          description: >-
+            The checks to update. Default: every check whose action is
+            `update`. A `needsReview` check is updated only when listed.
+          items:
+            type: string
+    TemplateChange:
+      type: object
+      properties:
+        path:
+          type: string
+          example: config.env.REALM
+        from:
+          type: string
+          description: JSON of the check's value, "" when absent; secret references masked.
+        to:
+          type: string
+    TemplateConflict:
+      type: object
+      properties:
+        path:
+          type: string
+        ours:
+          type: string
+          description: The check's value, kept.
+        theirs:
+          type: string
+          description: The template's value.
+    TemplatePropagationEntry:
+      type: object
+      properties:
+        uid:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        organization:
+          type: string
+        state:
+          type: string
+          enum: [upToDate, behind]
+        action:
+          type: string
+          enum: [update, none, needsReview, skipped, updated, failed]
+          description: >-
+            Plan: `update`, `none` (up to date), `needsReview`, `skipped`.
+            After an apply: `updated`, `failed`, or the plan's action for a
+            check left alone.
+        reason:
+          type: string
+          enum: [noAccess, notSelected, baseNotFound]
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateChange"
+        conflicts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateConflict"
+        error:
+          type: string
+          description: The validation message of a `failed` check.
+    TemplatePropagationResult:
+      type: object
+      properties:
+        template:
+          type: string
+        hash:
+          type: string
+        dryRun:
+          type: boolean
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplatePropagationEntry"
+        hiddenCount:
+          type: integer
+          description: Linked checks in organizations the caller is not a member of, skipped.
+        updated:
+          type: integer
+        failed:
+          type: integer
     CloneCheckRequest:
       type: object
       description: Optional overrides applied to the cloned check.

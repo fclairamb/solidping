@@ -380,6 +380,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:misc.emailAuthDkim": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "DKIM"
   "checks:misc.emailAuthDmarc": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "DMARC"
   "checks:misc.script": ["fr", "es", "pt-BR", "pt-PT"], // "Script"
+  "checks:templates.share.script": ["fr", "es", "pt-BR", "pt-PT"], // "Script"
   "checks:misc.statusError": ["es"], // "Error"
   "checks:network.encoding_text": ["de"], // "Text"
   "checks:prometheus.mode": ["fr"], // "Mode"

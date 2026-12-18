@@ -18,17 +18,26 @@ type ErrorCode string
 
 // Standard error codes.
 const (
-	ErrorCodeInternalError        ErrorCode = "INTERNAL_ERROR"
-	ErrorCodeValidationError      ErrorCode = "VALIDATION_ERROR"
-	ErrorCodeNotFound             ErrorCode = "NOT_FOUND"
-	ErrorCodeMethodNotAllowed     ErrorCode = "METHOD_NOT_ALLOWED"
-	ErrorCodeUnauthorized         ErrorCode = "UNAUTHORIZED"
-	ErrorCodeForbidden            ErrorCode = "FORBIDDEN"
-	ErrorCodeConflict             ErrorCode = "CONFLICT"
-	ErrorCodeOrganizationNotFound ErrorCode = "ORGANIZATION_NOT_FOUND"
-	ErrorCodeUserNotFound         ErrorCode = "USER_NOT_FOUND"
-	ErrorCodeCheckNotFound        ErrorCode = "CHECK_NOT_FOUND"
-	ErrorCodeIntegrationNotFound  ErrorCode = "INTEGRATION_NOT_FOUND"
+	ErrorCodeInternalError    ErrorCode = "INTERNAL_ERROR"
+	ErrorCodeValidationError  ErrorCode = "VALIDATION_ERROR"
+	ErrorCodeNotFound         ErrorCode = "NOT_FOUND"
+	ErrorCodeMethodNotAllowed ErrorCode = "METHOD_NOT_ALLOWED"
+	ErrorCodeUnauthorized     ErrorCode = "UNAUTHORIZED"
+	ErrorCodeForbidden        ErrorCode = "FORBIDDEN"
+	ErrorCodeConflict         ErrorCode = "CONFLICT"
+	// ErrorCodeTemplateCannotRun refuses enabling or running a check template
+	// (spec 2026-12-17-30).
+	ErrorCodeTemplateCannotRun ErrorCode = "TEMPLATE_CANNOT_RUN"
+	// ErrorCodeTemplateHasLinkedChecks refuses changing the type of a
+	// template that has linked checks (spec 2026-12-17-31).
+	ErrorCodeTemplateHasLinkedChecks ErrorCode = "TEMPLATE_HAS_LINKED_CHECKS"
+	// ErrorCodeTemplateSharingDisabled refuses sharing a check template on an
+	// instance whose operator turned sharing off (spec 2026-12-17-32).
+	ErrorCodeTemplateSharingDisabled ErrorCode = "TEMPLATE_SHARING_DISABLED"
+	ErrorCodeOrganizationNotFound    ErrorCode = "ORGANIZATION_NOT_FOUND"
+	ErrorCodeUserNotFound            ErrorCode = "USER_NOT_FOUND"
+	ErrorCodeCheckNotFound           ErrorCode = "CHECK_NOT_FOUND"
+	ErrorCodeIntegrationNotFound     ErrorCode = "INTEGRATION_NOT_FOUND"
 	// ErrorCodeChannelNotFound is the prior name of ErrorCodeIntegrationNotFound,
 	// kept as a deprecated alias for one release cycle. PR-E removes it.
 	ErrorCodeChannelNotFound     ErrorCode = ErrorCodeIntegrationNotFound

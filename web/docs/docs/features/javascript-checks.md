@@ -48,10 +48,11 @@ that used to work.
 | `script` | string, ≤ 64 KB | Dashboard form, API, `sp`, config-as-code | Code editor |
 | `env` | map of string → string, ≤ 50 entries | Dashboard form, API, `sp`, config-as-code | Public, plaintext — see below |
 | `secrets` | map of string → string, ≤ 50 entries | Dashboard form, API, `sp`, config-as-code | Encrypted, write-only in the form — see below |
+| `allowedHosts` | list of strings, ≤ 50 entries | Dashboard form, API, `sp`, config-as-code | Holds every run to these hosts — see [Restricting the hosts a script can contact](#allowed-hosts) |
 | `timeout` | duration string, ≤ `30s` | API, `sp`, config-as-code | Defaults to `30s`. The one field with **no** dashboard control |
 | `tunnelCheckUid` | uid of an `ssh` check | Dashboard form (Advanced), API, `sp`, config-as-code | Runs the script's `http.*`, `http.session()`, and `tcp`/`udp`/`websocket` handles through that bastion — see below |
 
-**The dashboard form edits `script`, `env`, and `secrets`.** Only `timeout` has
+**The dashboard form edits `script`, `env`, `allowedHosts` and `secrets`.** Only `timeout` has
 no field in the `js` check form — it is set through the REST API, the `sp`
 CLI, or a [config-as-code](./config-as-code.md) document. An existing
 `timeout` value is preserved untouched when you save the form for something
@@ -84,8 +85,9 @@ every export, never echoed to the dashboard, and **preserved when a write
 omits the key** — which is what lets you edit anything else on the check
 without re-entering the credential.
 
-The script and `env` are the check's target: browser-sealed `secrets` are
-bound to both, so changing a base URL in `env` needs the secrets typed again
+The script, `env` and `allowedHosts` are the check's target: browser-sealed
+`secrets` are bound to them, so changing a base URL in `env` or the allowed
+hosts needs the secrets typed again
 (see [Browser-sealed secrets](./browser-sealed-secrets.md#binding-to-the-target)).
 
 **A password goes in `secrets`, never in `env`.** `env` is public config: it
@@ -103,6 +105,64 @@ and `${env:MY_VAR}` — so a tracked manifest can carry
   "secrets": { "PASSWORD": "${param:sso-password}" }
 }
 ```
+
+### Restricting the hosts a script can contact {#allowed-hosts}
+
+Since v0.71.0. A script you did not write, such as a shared
+[template](./check-templates.md), gets the credentials you type into its
+`secrets`. `allowedHosts` makes sure it can only send them where you expect:
+when the list is set, every run of the check is held to it, whatever the
+script does.
+
+```json
+{
+  "env": { "BASE_URL": "https://sso.acme.com/realms/main", "USERNAME": "probe" },
+  "secrets": { "PASSWORD": "" },
+  "allowedHosts": ["env:BASE_URL"]
+}
+```
+
+An entry is one of:
+
+| Entry | Allows |
+|---|---|
+| `login.acme.com` | that host name (or an IP literal) |
+| `*.acme.com` | every name under `acme.com`, not `acme.com` itself |
+| `env:BASE_URL` | the host of the URL in `env.BASE_URL`, or the value itself when it is a bare host |
+
+At most 50 entries. No scheme, no port, no IP range; a bare `*` is refused.
+Absent or empty, the script may contact any host, as before.
+
+The `env:KEY` form is what lets a template declare its hosts before you have
+typed yours: the Keycloak template above says `["env:BASE_URL"]`, you set
+`BASE_URL` to your own server, and the check is held to that host. An
+`env:KEY` whose value is missing, or still holds a `${param:…}` or `${env:…}`
+reference, allows nothing: the run fails with
+`allowedHosts: env:BASE_URL has no host` instead of running.
+
+Every network path of the script is held to the list, before any DNS query:
+`http.*`, `http.session()`, `tcp`, `udp`, `websocket`, `rdp`, `vnc`, the
+`browser` (its page navigations and every request the page makes go through
+the worker's egress proxy, which checks them; a remote browser that cannot
+reach that proxy is refused), and the `solidping.<type>` sub-checks of the
+`http`, `tcp`, `udp`, `icmp`, `ssl` and `dns` types, judged on the hosts in
+their config (any other sub-check type is refused). A redirect to a host
+outside the list is not followed. A refused call fails the run with
+`host not in allowedHosts: evil.example`; the host is named when the script
+or `env` spells it out, and withheld when the script built it at runtime.
+
+The list is checked on host names, on top of the
+[egress policy](../configuration/egress-policy.md), which still decides on the
+addresses they resolve to. It is public config: returned on read, exported,
+versioned and audited like the script, and part of a template's hash.
+
+A private location older than v0.71.0 does not know the key: SolidPing never
+sends it a check with `allowedHosts` (the check gets the error
+`this agent does not support allowedHosts`). Upgrade the agent.
+
+In the dashboard, **Fill from the script** proposes the hosts the script
+contacts, with a host that is the host of an `env` value written as its
+`env:KEY` form.
 
 ### Running through an SSH tunnel
 

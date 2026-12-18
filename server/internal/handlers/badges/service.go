@@ -134,6 +134,17 @@ func parseComponents(raw string) ([]string, error) {
 	return result, nil
 }
 
+// badgeCheck resolves the check of a badge. A template never runs, so it has
+// no status to show: not found (spec 2026-12-17-30).
+func (s *Service) badgeCheck(ctx context.Context, orgUID, identifier string) (*models.Check, error) {
+	check, err := s.dbSvc.GetCheckByUidOrSlug(ctx, orgUID, identifier)
+	if err != nil || check == nil || db.IsTemplateCheck(ctx, s.dbSvc, check.UID) {
+		return nil, ErrCheckNotFound
+	}
+
+	return check, nil
+}
+
 // GenerateBadge generates a composable multi-row SVG badge for a check.
 func (s *Service) GenerateBadge(
 	ctx context.Context, orgSlug, checkIdentifier, components string, opts BadgeOptions,
@@ -151,9 +162,9 @@ func (s *Service) GenerateBadge(
 	}
 
 	// 3. Resolve check by UID or slug (auto-detected).
-	check, err := s.dbSvc.GetCheckByUidOrSlug(ctx, org.UID, checkIdentifier)
-	if err != nil || check == nil {
-		return "", ErrCheckNotFound
+	check, err := s.badgeCheck(ctx, org.UID, checkIdentifier)
+	if err != nil {
+		return "", err
 	}
 
 	// 4. Set defaults.

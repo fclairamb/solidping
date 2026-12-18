@@ -1587,7 +1587,7 @@ func (s *Service) resolveCreateCheckUIDs(
 
 	for i, uid := range requested {
 		check, err := s.db.GetCheckByUidOrSlug(ctx, orgUID, uid)
-		if err != nil || check == nil {
+		if err != nil || check == nil || db.IsTemplateCheck(ctx, s.db, check.UID) {
 			return nil, fmt.Errorf("%w: %s", ErrCheckUIDInvalid, uid)
 		}
 
@@ -2418,8 +2418,9 @@ func (s *Service) resolveResourceTarget(
 	}
 
 	if hasCheck {
+		// A template is not a check a page can show (spec 2026-12-17-30).
 		check, err := s.db.GetCheckByUidOrSlug(ctx, orgUID, checkIdentifier)
-		if err != nil || check == nil {
+		if err != nil || check == nil || db.IsTemplateCheck(ctx, s.db, check.UID) {
 			return nil, nil, ErrCheckNotFound
 		}
 
@@ -2613,7 +2614,7 @@ func (s *Service) partitionBulkChecks(
 
 	for _, identifier := range identifiers {
 		check, err := s.db.GetCheckByUidOrSlug(ctx, orgUID, identifier)
-		if err != nil || check == nil {
+		if err != nil || check == nil || db.IsTemplateCheck(ctx, s.db, check.UID) {
 			return nil, nil, ErrCheckNotFound
 		}
 

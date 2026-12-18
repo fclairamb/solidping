@@ -30,7 +30,7 @@ func runBothPaths(t *testing.T, script string, env, secrets map[string]string) m
 	isolated, err := (&JSChecker{}).Execute(context.Background(), cfg)
 	require.NoError(t, err)
 
-	inProcess := executeInProcess(context.Background(), cfg, cfg.Timeout, nil)
+	inProcess := executeInProcess(context.Background(), cfg, cfg.Timeout, runLists{})
 
 	return map[string]*checkerdef.Result{"isolated": isolated, "in-process": inProcess}
 }

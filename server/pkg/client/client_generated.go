@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -1349,6 +1350,207 @@ func (e CrawlReportKind) Valid() bool {
 	}
 }
 
+// Defines values for CreateCheckFromTemplateRequestPlacement.
+const (
+	CreateCheckFromTemplateRequestPlacementAuto   CreateCheckFromTemplateRequestPlacement = "auto"
+	CreateCheckFromTemplateRequestPlacementPinned CreateCheckFromTemplateRequestPlacement = "pinned"
+)
+
+// Valid indicates whether the value is a known member of the CreateCheckFromTemplateRequestPlacement enum.
+func (e CreateCheckFromTemplateRequestPlacement) Valid() bool {
+	switch e {
+	case CreateCheckFromTemplateRequestPlacementAuto:
+		return true
+	case CreateCheckFromTemplateRequestPlacementPinned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateCheckFromTemplateRequestTracerouteOnFailure.
+const (
+	CreateCheckFromTemplateRequestTracerouteOnFailureInherit CreateCheckFromTemplateRequestTracerouteOnFailure = "inherit"
+	CreateCheckFromTemplateRequestTracerouteOnFailureOff     CreateCheckFromTemplateRequestTracerouteOnFailure = "off"
+	CreateCheckFromTemplateRequestTracerouteOnFailureOn      CreateCheckFromTemplateRequestTracerouteOnFailure = "on"
+)
+
+// Valid indicates whether the value is a known member of the CreateCheckFromTemplateRequestTracerouteOnFailure enum.
+func (e CreateCheckFromTemplateRequestTracerouteOnFailure) Valid() bool {
+	switch e {
+	case CreateCheckFromTemplateRequestTracerouteOnFailureInherit:
+		return true
+	case CreateCheckFromTemplateRequestTracerouteOnFailureOff:
+		return true
+	case CreateCheckFromTemplateRequestTracerouteOnFailureOn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateCheckFromTemplateRequestType.
+const (
+	CreateCheckFromTemplateRequestTypeA2s             CreateCheckFromTemplateRequestType = "a2s"
+	CreateCheckFromTemplateRequestTypeBrowser         CreateCheckFromTemplateRequestType = "browser"
+	CreateCheckFromTemplateRequestTypeClickhouse      CreateCheckFromTemplateRequestType = "clickhouse"
+	CreateCheckFromTemplateRequestTypeCrawl           CreateCheckFromTemplateRequestType = "crawl"
+	CreateCheckFromTemplateRequestTypeDns             CreateCheckFromTemplateRequestType = "dns"
+	CreateCheckFromTemplateRequestTypeDnsbl           CreateCheckFromTemplateRequestType = "dnsbl"
+	CreateCheckFromTemplateRequestTypeDocker          CreateCheckFromTemplateRequestType = "docker"
+	CreateCheckFromTemplateRequestTypeDomain          CreateCheckFromTemplateRequestType = "domain"
+	CreateCheckFromTemplateRequestTypeEmail           CreateCheckFromTemplateRequestType = "email"
+	CreateCheckFromTemplateRequestTypeFreeboxLine     CreateCheckFromTemplateRequestType = "freebox_line"
+	CreateCheckFromTemplateRequestTypeFtp             CreateCheckFromTemplateRequestType = "ftp"
+	CreateCheckFromTemplateRequestTypeGrpc            CreateCheckFromTemplateRequestType = "grpc"
+	CreateCheckFromTemplateRequestTypeHealth          CreateCheckFromTemplateRequestType = "health"
+	CreateCheckFromTemplateRequestTypeHeartbeat       CreateCheckFromTemplateRequestType = "heartbeat"
+	CreateCheckFromTemplateRequestTypeHost            CreateCheckFromTemplateRequestType = "host"
+	CreateCheckFromTemplateRequestTypeHttp            CreateCheckFromTemplateRequestType = "http"
+	CreateCheckFromTemplateRequestTypeIcmp            CreateCheckFromTemplateRequestType = "icmp"
+	CreateCheckFromTemplateRequestTypeImap            CreateCheckFromTemplateRequestType = "imap"
+	CreateCheckFromTemplateRequestTypeJs              CreateCheckFromTemplateRequestType = "js"
+	CreateCheckFromTemplateRequestTypeKafka           CreateCheckFromTemplateRequestType = "kafka"
+	CreateCheckFromTemplateRequestTypeKubernetes      CreateCheckFromTemplateRequestType = "kubernetes"
+	CreateCheckFromTemplateRequestTypeMinecraft       CreateCheckFromTemplateRequestType = "minecraft"
+	CreateCheckFromTemplateRequestTypeMongodb         CreateCheckFromTemplateRequestType = "mongodb"
+	CreateCheckFromTemplateRequestTypeMqtt            CreateCheckFromTemplateRequestType = "mqtt"
+	CreateCheckFromTemplateRequestTypeMqttListen      CreateCheckFromTemplateRequestType = "mqtt-listen"
+	CreateCheckFromTemplateRequestTypeMssql           CreateCheckFromTemplateRequestType = "mssql"
+	CreateCheckFromTemplateRequestTypeMysql           CreateCheckFromTemplateRequestType = "mysql"
+	CreateCheckFromTemplateRequestTypeNtp             CreateCheckFromTemplateRequestType = "ntp"
+	CreateCheckFromTemplateRequestTypeOracle          CreateCheckFromTemplateRequestType = "oracle"
+	CreateCheckFromTemplateRequestTypePop3            CreateCheckFromTemplateRequestType = "pop3"
+	CreateCheckFromTemplateRequestTypePostgresql      CreateCheckFromTemplateRequestType = "postgresql"
+	CreateCheckFromTemplateRequestTypePrivateLocation CreateCheckFromTemplateRequestType = "private-location"
+	CreateCheckFromTemplateRequestTypePrometheus      CreateCheckFromTemplateRequestType = "prometheus"
+	CreateCheckFromTemplateRequestTypeRabbitmq        CreateCheckFromTemplateRequestType = "rabbitmq"
+	CreateCheckFromTemplateRequestTypeRdp             CreateCheckFromTemplateRequestType = "rdp"
+	CreateCheckFromTemplateRequestTypeRedis           CreateCheckFromTemplateRequestType = "redis"
+	CreateCheckFromTemplateRequestTypeSftp            CreateCheckFromTemplateRequestType = "sftp"
+	CreateCheckFromTemplateRequestTypeSip             CreateCheckFromTemplateRequestType = "sip"
+	CreateCheckFromTemplateRequestTypeSleep           CreateCheckFromTemplateRequestType = "sleep"
+	CreateCheckFromTemplateRequestTypeSmtp            CreateCheckFromTemplateRequestType = "smtp"
+	CreateCheckFromTemplateRequestTypeSnmp            CreateCheckFromTemplateRequestType = "snmp"
+	CreateCheckFromTemplateRequestTypeSocks5          CreateCheckFromTemplateRequestType = "socks5"
+	CreateCheckFromTemplateRequestTypeSsh             CreateCheckFromTemplateRequestType = "ssh"
+	CreateCheckFromTemplateRequestTypeSsl             CreateCheckFromTemplateRequestType = "ssl"
+	CreateCheckFromTemplateRequestTypeSystemd         CreateCheckFromTemplateRequestType = "systemd"
+	CreateCheckFromTemplateRequestTypeTcp             CreateCheckFromTemplateRequestType = "tcp"
+	CreateCheckFromTemplateRequestTypeUdp             CreateCheckFromTemplateRequestType = "udp"
+	CreateCheckFromTemplateRequestTypeVendorStatus    CreateCheckFromTemplateRequestType = "vendor-status"
+	CreateCheckFromTemplateRequestTypeVnc             CreateCheckFromTemplateRequestType = "vnc"
+	CreateCheckFromTemplateRequestTypeWebsocket       CreateCheckFromTemplateRequestType = "websocket"
+)
+
+// Valid indicates whether the value is a known member of the CreateCheckFromTemplateRequestType enum.
+func (e CreateCheckFromTemplateRequestType) Valid() bool {
+	switch e {
+	case CreateCheckFromTemplateRequestTypeA2s:
+		return true
+	case CreateCheckFromTemplateRequestTypeBrowser:
+		return true
+	case CreateCheckFromTemplateRequestTypeClickhouse:
+		return true
+	case CreateCheckFromTemplateRequestTypeCrawl:
+		return true
+	case CreateCheckFromTemplateRequestTypeDns:
+		return true
+	case CreateCheckFromTemplateRequestTypeDnsbl:
+		return true
+	case CreateCheckFromTemplateRequestTypeDocker:
+		return true
+	case CreateCheckFromTemplateRequestTypeDomain:
+		return true
+	case CreateCheckFromTemplateRequestTypeEmail:
+		return true
+	case CreateCheckFromTemplateRequestTypeFreeboxLine:
+		return true
+	case CreateCheckFromTemplateRequestTypeFtp:
+		return true
+	case CreateCheckFromTemplateRequestTypeGrpc:
+		return true
+	case CreateCheckFromTemplateRequestTypeHealth:
+		return true
+	case CreateCheckFromTemplateRequestTypeHeartbeat:
+		return true
+	case CreateCheckFromTemplateRequestTypeHost:
+		return true
+	case CreateCheckFromTemplateRequestTypeHttp:
+		return true
+	case CreateCheckFromTemplateRequestTypeIcmp:
+		return true
+	case CreateCheckFromTemplateRequestTypeImap:
+		return true
+	case CreateCheckFromTemplateRequestTypeJs:
+		return true
+	case CreateCheckFromTemplateRequestTypeKafka:
+		return true
+	case CreateCheckFromTemplateRequestTypeKubernetes:
+		return true
+	case CreateCheckFromTemplateRequestTypeMinecraft:
+		return true
+	case CreateCheckFromTemplateRequestTypeMongodb:
+		return true
+	case CreateCheckFromTemplateRequestTypeMqtt:
+		return true
+	case CreateCheckFromTemplateRequestTypeMqttListen:
+		return true
+	case CreateCheckFromTemplateRequestTypeMssql:
+		return true
+	case CreateCheckFromTemplateRequestTypeMysql:
+		return true
+	case CreateCheckFromTemplateRequestTypeNtp:
+		return true
+	case CreateCheckFromTemplateRequestTypeOracle:
+		return true
+	case CreateCheckFromTemplateRequestTypePop3:
+		return true
+	case CreateCheckFromTemplateRequestTypePostgresql:
+		return true
+	case CreateCheckFromTemplateRequestTypePrivateLocation:
+		return true
+	case CreateCheckFromTemplateRequestTypePrometheus:
+		return true
+	case CreateCheckFromTemplateRequestTypeRabbitmq:
+		return true
+	case CreateCheckFromTemplateRequestTypeRdp:
+		return true
+	case CreateCheckFromTemplateRequestTypeRedis:
+		return true
+	case CreateCheckFromTemplateRequestTypeSftp:
+		return true
+	case CreateCheckFromTemplateRequestTypeSip:
+		return true
+	case CreateCheckFromTemplateRequestTypeSleep:
+		return true
+	case CreateCheckFromTemplateRequestTypeSmtp:
+		return true
+	case CreateCheckFromTemplateRequestTypeSnmp:
+		return true
+	case CreateCheckFromTemplateRequestTypeSocks5:
+		return true
+	case CreateCheckFromTemplateRequestTypeSsh:
+		return true
+	case CreateCheckFromTemplateRequestTypeSsl:
+		return true
+	case CreateCheckFromTemplateRequestTypeSystemd:
+		return true
+	case CreateCheckFromTemplateRequestTypeTcp:
+		return true
+	case CreateCheckFromTemplateRequestTypeUdp:
+		return true
+	case CreateCheckFromTemplateRequestTypeVendorStatus:
+		return true
+	case CreateCheckFromTemplateRequestTypeVnc:
+		return true
+	case CreateCheckFromTemplateRequestTypeWebsocket:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateCheckRequestPlacement.
 const (
 	CreateCheckRequestPlacementAuto   CreateCheckRequestPlacement = "auto"
@@ -2055,6 +2257,9 @@ const (
 	ErrorCodeNOTFOUND                ErrorCode = "NOT_FOUND"
 	ErrorCodeNOTOKEN                 ErrorCode = "NO_TOKEN"
 	ErrorCodeORGANIZATIONNOTFOUND    ErrorCode = "ORGANIZATION_NOT_FOUND"
+	ErrorCodeTEMPLATECANNOTRUN       ErrorCode = "TEMPLATE_CANNOT_RUN"
+	ErrorCodeTEMPLATEHASLINKEDCHECKS ErrorCode = "TEMPLATE_HAS_LINKED_CHECKS"
+	ErrorCodeTEMPLATESHARINGDISABLED ErrorCode = "TEMPLATE_SHARING_DISABLED"
 	ErrorCodeTOKENNOTFOUND           ErrorCode = "TOKEN_NOT_FOUND"
 	ErrorCodeUNAUTHORIZED            ErrorCode = "UNAUTHORIZED"
 	ErrorCodeUSERNOTFOUND            ErrorCode = "USER_NOT_FOUND"
@@ -2091,6 +2296,12 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNOTOKEN:
 		return true
 	case ErrorCodeORGANIZATIONNOTFOUND:
+		return true
+	case ErrorCodeTEMPLATECANNOTRUN:
+		return true
+	case ErrorCodeTEMPLATEHASLINKEDCHECKS:
+		return true
+	case ErrorCodeTEMPLATESHARINGDISABLED:
 		return true
 	case ErrorCodeTOKENNOTFOUND:
 		return true
@@ -2747,6 +2958,24 @@ func (e LastSchedulingReviewRegionsVerdict) Valid() bool {
 	case LastSchedulingReviewRegionsVerdictRemove:
 		return true
 	case LastSchedulingReviewRegionsVerdictUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LinkedCheckState.
+const (
+	LinkedCheckStateBehind   LinkedCheckState = "behind"
+	LinkedCheckStateUpToDate LinkedCheckState = "upToDate"
+)
+
+// Valid indicates whether the value is a known member of the LinkedCheckState enum.
+func (e LinkedCheckState) Valid() bool {
+	switch e {
+	case LinkedCheckStateBehind:
+		return true
+	case LinkedCheckStateUpToDate:
 		return true
 	default:
 		return false
@@ -4034,6 +4263,114 @@ func (e TeamLinkEntityType) Valid() bool {
 	}
 }
 
+// Defines values for TemplatePropagationEntryAction.
+const (
+	TemplatePropagationEntryActionFailed      TemplatePropagationEntryAction = "failed"
+	TemplatePropagationEntryActionNeedsReview TemplatePropagationEntryAction = "needsReview"
+	TemplatePropagationEntryActionNone        TemplatePropagationEntryAction = "none"
+	TemplatePropagationEntryActionSkipped     TemplatePropagationEntryAction = "skipped"
+	TemplatePropagationEntryActionUpdate      TemplatePropagationEntryAction = "update"
+	TemplatePropagationEntryActionUpdated     TemplatePropagationEntryAction = "updated"
+)
+
+// Valid indicates whether the value is a known member of the TemplatePropagationEntryAction enum.
+func (e TemplatePropagationEntryAction) Valid() bool {
+	switch e {
+	case TemplatePropagationEntryActionFailed:
+		return true
+	case TemplatePropagationEntryActionNeedsReview:
+		return true
+	case TemplatePropagationEntryActionNone:
+		return true
+	case TemplatePropagationEntryActionSkipped:
+		return true
+	case TemplatePropagationEntryActionUpdate:
+		return true
+	case TemplatePropagationEntryActionUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplatePropagationEntryReason.
+const (
+	TemplatePropagationEntryReasonBaseNotFound TemplatePropagationEntryReason = "baseNotFound"
+	TemplatePropagationEntryReasonNoAccess     TemplatePropagationEntryReason = "noAccess"
+	TemplatePropagationEntryReasonNotSelected  TemplatePropagationEntryReason = "notSelected"
+)
+
+// Valid indicates whether the value is a known member of the TemplatePropagationEntryReason enum.
+func (e TemplatePropagationEntryReason) Valid() bool {
+	switch e {
+	case TemplatePropagationEntryReasonBaseNotFound:
+		return true
+	case TemplatePropagationEntryReasonNoAccess:
+		return true
+	case TemplatePropagationEntryReasonNotSelected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplatePropagationEntryState.
+const (
+	TemplatePropagationEntryStateBehind   TemplatePropagationEntryState = "behind"
+	TemplatePropagationEntryStateUpToDate TemplatePropagationEntryState = "upToDate"
+)
+
+// Valid indicates whether the value is a known member of the TemplatePropagationEntryState enum.
+func (e TemplatePropagationEntryState) Valid() bool {
+	switch e {
+	case TemplatePropagationEntryStateBehind:
+		return true
+	case TemplatePropagationEntryStateUpToDate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateSourceInfoKind.
+const (
+	TemplateSourceInfoKindLinked TemplateSourceInfoKind = "linked"
+	TemplateSourceInfoKindSource TemplateSourceInfoKind = "source"
+)
+
+// Valid indicates whether the value is a known member of the TemplateSourceInfoKind enum.
+func (e TemplateSourceInfoKind) Valid() bool {
+	switch e {
+	case TemplateSourceInfoKindLinked:
+		return true
+	case TemplateSourceInfoKindSource:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateSourceInfoState.
+const (
+	TemplateSourceInfoStateBehind   TemplateSourceInfoState = "behind"
+	TemplateSourceInfoStateOrphan   TemplateSourceInfoState = "orphan"
+	TemplateSourceInfoStateUpToDate TemplateSourceInfoState = "upToDate"
+)
+
+// Valid indicates whether the value is a known member of the TemplateSourceInfoState enum.
+func (e TemplateSourceInfoState) Valid() bool {
+	switch e {
+	case TemplateSourceInfoStateBehind:
+		return true
+	case TemplateSourceInfoStateOrphan:
+		return true
+	case TemplateSourceInfoStateUpToDate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ToolRunRequestOptionsRecord.
 const (
 	ToolRunRequestOptionsRecordA     ToolRunRequestOptionsRecord = "A"
@@ -4841,6 +5178,24 @@ func (e ListChecksParamsSample) Valid() bool {
 	}
 }
 
+// Defines values for ListChecksParamsTemplate.
+const (
+	ListChecksParamsTemplateFalse ListChecksParamsTemplate = "false"
+	ListChecksParamsTemplateTrue  ListChecksParamsTemplate = "true"
+)
+
+// Valid indicates whether the value is a known member of the ListChecksParamsTemplate enum.
+func (e ListChecksParamsTemplate) Valid() bool {
+	switch e {
+	case ListChecksParamsTemplateFalse:
+		return true
+	case ListChecksParamsTemplateTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListChecksParamsSort.
 const (
 	ListChecksParamsSortAttention  ListChecksParamsSort = "attention"
@@ -4988,6 +5343,45 @@ func (e ListCheckEventsParamsOrder) Valid() bool {
 	case ListCheckEventsParamsOrderAsc:
 		return true
 	case ListCheckEventsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PropagateTemplateParamsDryRun.
+const (
+	PropagateTemplateParamsDryRunFalse PropagateTemplateParamsDryRun = "false"
+	PropagateTemplateParamsDryRunTrue  PropagateTemplateParamsDryRun = "true"
+)
+
+// Valid indicates whether the value is a known member of the PropagateTemplateParamsDryRun enum.
+func (e PropagateTemplateParamsDryRun) Valid() bool {
+	switch e {
+	case PropagateTemplateParamsDryRunFalse:
+		return true
+	case PropagateTemplateParamsDryRunTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetTemplateVisibilityJSONBodyVisibility.
+const (
+	SetTemplateVisibilityJSONBodyVisibilityLink    SetTemplateVisibilityJSONBodyVisibility = "link"
+	SetTemplateVisibilityJSONBodyVisibilityListed  SetTemplateVisibilityJSONBodyVisibility = "listed"
+	SetTemplateVisibilityJSONBodyVisibilityPrivate SetTemplateVisibilityJSONBodyVisibility = "private"
+)
+
+// Valid indicates whether the value is a known member of the SetTemplateVisibilityJSONBodyVisibility enum.
+func (e SetTemplateVisibilityJSONBodyVisibility) Valid() bool {
+	switch e {
+	case SetTemplateVisibilityJSONBodyVisibilityLink:
+		return true
+	case SetTemplateVisibilityJSONBodyVisibilityListed:
+		return true
+	case SetTemplateVisibilityJSONBodyVisibilityPrivate:
 		return true
 	default:
 		return false
@@ -6407,6 +6801,12 @@ type Check struct {
 	// TargetHost Derived, read-time-only host this check probes: the config's `host` field when present, else the hostname parsed from `url`, else `target`; null when none apply (e.g. heartbeat/email passive checks). Not stored — renaming a host in a check's config moves it to a different value on the next read. Use `?sort=targetHost` on the list endpoint to order checks by it.
 	TargetHost *string `json:"targetHost"`
 
+	// Template Set on a check template: a read-only projection of its `solidping-template` label.
+	Template *TemplateInfo `json:"template,omitempty"`
+
+	// TemplateSource Set on a check made from a template: a read-only projection of its reserved template labels.
+	TemplateSource *TemplateSourceInfo `json:"templateSource,omitempty"`
+
 	// TracerouteOnFailure Per-check path-trace policy. When a network-reachability failure (connect timeout, refusal, ICMP loss, TLS handshake stall) opens or reopens an incident for this check, an MTR-style traceroute is captured and attached. `inherit` defers to the organization default (itself on unless an admin turned it off); `on` and `off` decide for this check. Application-level failures (HTTP 5xx, keyword mismatch, certificate expiry) never trigger a trace, whatever this is set to.
 	TracerouteOnFailure *CheckTracerouteOnFailure `json:"tracerouteOnFailure,omitempty"`
 
@@ -6774,6 +7174,12 @@ type CheckListItem struct {
 
 	// TargetHost Derived, read-time-only host this check probes: the config's `host` field when present, else the hostname parsed from `url`, else `target`; null when none apply (e.g. heartbeat/email passive checks). Not stored — renaming a host in a check's config moves it to a different value on the next read. Use `?sort=targetHost` on the list endpoint to order checks by it.
 	TargetHost *string `json:"targetHost"`
+
+	// Template Set on a check template: a read-only projection of its `solidping-template` label.
+	Template *TemplateInfo `json:"template,omitempty"`
+
+	// TemplateSource Set on a check made from a template: a read-only projection of its reserved template labels.
+	TemplateSource *TemplateSourceInfo `json:"templateSource,omitempty"`
 
 	// TracerouteOnFailure Per-check path-trace policy. When a network-reachability failure (connect timeout, refusal, ICMP loss, TLS handshake stall) opens or reopens an incident for this check, an MTR-style traceroute is captured and attached. `inherit` defers to the organization default (itself on unless an admin turned it off); `on` and `off` decide for this check. Application-level failures (HTTP 5xx, keyword mismatch, certificate expiry) never trigger a trace, whatever this is set to.
 	TracerouteOnFailure *CheckListItemTracerouteOnFailure `json:"tracerouteOnFailure,omitempty"`
@@ -7199,6 +7605,115 @@ type CreateChannelRequest struct {
 	// Type Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
 	Type string `json:"type"`
 }
+
+// CreateCheckFromTemplateRequest defines model for CreateCheckFromTemplateRequest.
+type CreateCheckFromTemplateRequest struct {
+	// CheckGroupUid Group to place this check in.
+	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid,omitempty"`
+
+	// Config Check-specific configuration (e.g., url, port, timeout). HTTP checks additionally accept `verifySsl` and `followRedirects` (both booleans, default true), `httpVersion` ("1.1", "2" or "3"), `capture_failure_response` and `reuseConnections` (booleans, default false) — see the Check schema above for details.
+	Config map[string]any `json:"config"`
+
+	// DegradedEnabled Whether degraded detection runs on this check. When false, degraded detection is not evaluated for this check. New checks are on; every check that predates the feature is off. Turning it off resolves the check's open degraded incident, if any.
+	DegradedEnabled *bool `json:"degradedEnabled,omitempty"`
+
+	// DegradedFailures Degraded detection, failure rule: fires when this many of the last `degradedFailuresWindow` countable probes failed. 0 = off. Omit to store no value at all, which means "use the default" and keeps the check tracking that default if it ever changes. Rejected with `VALIDATION_ERROR` when it exceeds the EFFECTIVE window — the window in this same request if you sent one, the default of 60 otherwise — because "70 of 60" can never fire.
+	DegradedFailures *int `json:"degradedFailures,omitempty"`
+
+	// DegradedFailuresWindow Window of the failure rule, counted in countable probes (not seconds). Omit to store no value at all, which means "use the default". Rejected with `VALIDATION_ERROR` when it falls below the EFFECTIVE `degradedFailures` (this request's value if sent, the default of 5 otherwise); send both together to move the pair.
+	DegradedFailuresWindow *int `json:"degradedFailuresWindow,omitempty"`
+
+	// DegradedSlow Degraded detection, slow rule: fires when this many of the last `degradedSlowWindow` successful probes took longer than `slowThresholdMs`. 0 = off. Omit to store no value at all, which means "use the default". Rejected with `VALIDATION_ERROR` when it exceeds the EFFECTIVE `degradedSlowWindow` (this request's value if sent, the default of 6 otherwise).
+	DegradedSlow *int `json:"degradedSlow,omitempty"`
+
+	// DegradedSlowWindow Window of the slow rule, counted in countable probes. Omit to store no value at all, which means "use the default". Rejected with `VALIDATION_ERROR` when it falls below the EFFECTIVE `degradedSlow` (this request's value if sent, the default of 3 otherwise).
+	DegradedSlowWindow *int `json:"degradedSlowWindow,omitempty"`
+
+	// Description Optional documentation about the check
+	Description *string `json:"description,omitempty"`
+
+	// Document The resolved document of a template from a URL or a pasted one. The check gets `solidping-template-source`: `<host>/<org>/<slug>` for a template served by another instance, the URL when it fits in 200 characters, its origin otherwise, `document` for a pasted one.
+	Document any   `json:"document,omitempty"`
+	Enabled  *bool `json:"enabled,omitempty"`
+
+	// EscalationPolicyUid Escalation policy to assign to this check. Omit or empty to inherit (group → org default → none). A zero-step policy makes the check explicitly silent.
+	EscalationPolicyUid *openapi_types.UUID `json:"escalationPolicyUid,omitempty"`
+
+	// FailQuorum Multi-region quorum: how many of the check's regions must be failing, for the confirmation period, before the check is down and an incident opens. `default` is all regions for one or two regions and a majority for three or more; `all` keeps the per-result rule (any passing region resets the confirmation); `majority` is floor(N/2)+1; a whole number (1-100, clamped to the region count) is that many regions. Fewer failing regions than the quorum is a regional issue: the check reads `warning` and no incident opens. Accepted as a JSON string or number; a count is returned as a number. Ignored for passive checks, which have no regions.
+	//
+	// Example: majority
+	FailQuorum *FailQuorum `json:"failQuorum,omitempty"`
+
+	// FlapBackoffFactor Each flap multiplies the required recovery time by this factor. 1 = off (constant recovery).
+	FlapBackoffFactor *int `json:"flapBackoffFactor,omitempty"`
+
+	// FlappingWindowSeconds Flapping (adaptive recovery) window in seconds. Outages within this rolling window accumulate the recovery backoff. 0 = off.
+	FlappingWindowSeconds *int `json:"flappingWindowSeconds,omitempty"`
+
+	// Hash The hash returned by the resolve; required with `document`.
+	Hash *string `json:"hash,omitempty"`
+
+	// Labels Key-value pairs for organizing checks
+	//
+	// Example: {"app":"api","env":"prod"}
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// Linked Keep the check in sync with the template. Defaults to true for a template of the caller's organization, false otherwise. Refused for a template of an organization the caller does not belong to, and for a document.
+	Linked *bool `json:"linked,omitempty"`
+
+	// MaxRecoveryMultiplier Cap: required recovery never exceeds this multiple of the base recovery period (also hard-capped at 30 minutes).
+	MaxRecoveryMultiplier *int `json:"maxRecoveryMultiplier,omitempty"`
+
+	// Name Check name (auto-generated from URL if not provided)
+	Name   *string `json:"name,omitempty"`
+	Period *string `json:"period,omitempty"`
+
+	// Placement `pinned` or `auto`. Omitted: an explicit `regions` list means pinned; otherwise the check is placed automatically (unless the organization's own `default_regions` names a private location, which keeps the pinned default). `auto` with a non-empty `regions` is rejected.
+	Placement *CreateCheckFromTemplateRequestPlacement `json:"placement,omitempty"`
+
+	// RegionCount Automatic placement: how many regions run the check. Default 2, capped by the number of eligible regions and by the organization's checks-per-minute limit — the response carries a `PLACEMENT_REGION_COUNT_REDUCED` warning when it was reduced. Implies `auto`.
+	RegionCount *int `json:"regionCount,omitempty"`
+
+	// RegionPool Automatic placement: restrict the candidates to these cloud region slugs (empty = any). Private (`@`) regions are refused. Implies `auto`.
+	RegionPool *[]string `json:"regionPool,omitempty"`
+
+	// RegionSpread Optional inter-region scheduling offset (e.g., "00:00:20"). Null (or omitted) uses the default of period ÷ region count. Must satisfy 0 <= regionSpread < period.
+	RegionSpread *string `json:"regionSpread"`
+
+	// Regions Explicit region slugs. A non-empty list pins the check to exactly these regions (placement `pinned`), as before. Omit to let the check be placed automatically.
+	Regions *[]string `json:"regions,omitempty"`
+
+	// ReminderIntervalSeconds Re-notify the check's channels every this many seconds while an incident stays open and unacknowledged (`incident.reminder`). `null` inherits the organization default, `0` turns reminders off, otherwise 900 to 86400 (15 minutes to 24 hours). Any other value is a `VALIDATION_ERROR`. Omit or send `null` to inherit the organization default.
+	//
+	// Example: 3600
+	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds"`
+
+	// SlowThresholdMs Response time above which a successful probe counts as slow, in milliseconds. 0 = the slow rule is off. There is no auto-baselining; around 2x the observed p95 is the usual starting point.
+	SlowThresholdMs *int `json:"slowThresholdMs,omitempty"`
+
+	// Slug URL-friendly identifier (auto-generated from URL if not provided)
+	Slug *string `json:"slug,omitempty"`
+
+	// Template The template, as `<org>/<slug>`, or the URL it was resolved from. Required unless `document` is given.
+	//
+	// Example: acme/keycloak-login
+	Template *string `json:"template,omitempty"`
+
+	// TracerouteOnFailure Per-check path-trace policy (see the Check schema). `inherit` puts the check back under the organization default. Omit to leave unchanged.
+	TracerouteOnFailure *CreateCheckFromTemplateRequestTracerouteOnFailure `json:"tracerouteOnFailure,omitempty"`
+
+	// Type Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
+	Type *CreateCheckFromTemplateRequestType `json:"type,omitempty"`
+}
+
+// CreateCheckFromTemplateRequestPlacement `pinned` or `auto`. Omitted: an explicit `regions` list means pinned; otherwise the check is placed automatically (unless the organization's own `default_regions` names a private location, which keeps the pinned default). `auto` with a non-empty `regions` is rejected.
+type CreateCheckFromTemplateRequestPlacement string
+
+// CreateCheckFromTemplateRequestTracerouteOnFailure Per-check path-trace policy (see the Check schema). `inherit` puts the check back under the organization default. Omit to leave unchanged.
+type CreateCheckFromTemplateRequestTracerouteOnFailure string
+
+// CreateCheckFromTemplateRequestType Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
+type CreateCheckFromTemplateRequestType string
 
 // CreateCheckGroupRequest defines model for CreateCheckGroupRequest.
 type CreateCheckGroupRequest struct {
@@ -9160,6 +9675,34 @@ type LimitsResponse struct {
 	RateLimit LimitsRateLimit `json:"rateLimit"`
 }
 
+// LinkedCheck defines model for LinkedCheck.
+type LinkedCheck struct {
+	Name *string `json:"name,omitempty"`
+
+	// Organization The slug of the check's organization.
+	Organization *string           `json:"organization,omitempty"`
+	Slug         *string           `json:"slug,omitempty"`
+	State        *LinkedCheckState `json:"state,omitempty"`
+	Uid          *string           `json:"uid,omitempty"`
+}
+
+// LinkedCheckState defines model for LinkedCheck.State.
+type LinkedCheckState string
+
+// LinkedChecksResponse defines model for LinkedChecksResponse.
+type LinkedChecksResponse struct {
+	Data *[]LinkedCheck `json:"data,omitempty"`
+
+	// Hash The template's current hash.
+	Hash *string `json:"hash,omitempty"`
+
+	// HiddenCount Linked checks in organizations the caller is not a member of.
+	HiddenCount *int `json:"hiddenCount,omitempty"`
+
+	// Template Example: acme/keycloak-login
+	Template *string `json:"template,omitempty"`
+}
+
 // LocalizedText Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 type LocalizedText struct {
 	// Key Message key, namespaced by producer: `incident.title.*` (`down`, `downUnnamed`, `degradedFailures`, `degradedFailuresAvailability`, `degradedSlow`, `sloFastBurn`, `sloSlowBurn`) or `publication.*` (status-page templates).
@@ -10244,6 +10787,12 @@ type PromoteChecksRequest struct {
 	Uids []string `json:"uids"`
 }
 
+// PropagateTemplateRequest defines model for PropagateTemplateRequest.
+type PropagateTemplateRequest struct {
+	// CheckUids The checks to update. Default: every check whose action is `update`. A `needsReview` check is updated only when listed.
+	CheckUids *[]string `json:"checkUids,omitempty"`
+}
+
 // PublicComponentImpact defines model for PublicComponentImpact.
 type PublicComponentImpact struct {
 	// Impact Impact level an incident declares on a status page component, worst last. While the incident is open, a declared level replaces the component's live status on the public page and in the page rollup (`degraded_performance` → degraded, `partial_outage` → partial, `major_outage` → down). Uptime numbers never change: they keep reading probe results. `operational` removes the component from the incident.
@@ -11006,6 +11555,13 @@ type SLOWindow struct {
 	End   *time.Time `json:"end,omitempty"`
 	Label *string    `json:"label,omitempty"`
 	Start *time.Time `json:"start,omitempty"`
+}
+
+// SaveAsTemplateRequest Optional overrides of the template. Default name `<name> (template)`, default slug `<slug>-template`.
+type SaveAsTemplateRequest struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Slug        *string `json:"slug,omitempty"`
 }
 
 // SchedulingAdviceCode The advice of a region as a code, for a client to word it.
@@ -11876,6 +12432,120 @@ type TelegramLinkResponse struct {
 	// Example: https://t.me/solidping_bot?start=Zm9vYmFyYmF6
 	Url string `json:"url"`
 }
+
+// TemplateChange defines model for TemplateChange.
+type TemplateChange struct {
+	// From JSON of the check's value, "" when absent; secret references masked.
+	From *string `json:"from,omitempty"`
+
+	// Path Example: config.env.REALM
+	Path *string `json:"path,omitempty"`
+	To   *string `json:"to,omitempty"`
+}
+
+// TemplateConflict defines model for TemplateConflict.
+type TemplateConflict struct {
+	// Ours The check's value, kept.
+	Ours *string `json:"ours,omitempty"`
+	Path *string `json:"path,omitempty"`
+
+	// Theirs The template's value.
+	Theirs *string `json:"theirs,omitempty"`
+}
+
+// TemplateDocument An export document (version 2) holding one check, plus a `template` object.
+type TemplateDocument struct {
+	Checks               *[]map[string]any     `json:"checks,omitempty"`
+	Template             *TemplateDocumentMeta `json:"template,omitempty"`
+	Version              *int                  `json:"version,omitempty"`
+	AdditionalProperties map[string]any        `json:"-"`
+}
+
+// TemplateDocumentMeta defines model for TemplateDocumentMeta.
+type TemplateDocumentMeta struct {
+	Description *string `json:"description,omitempty"`
+
+	// ExpectedSecrets Example: ["config.secrets.PASSWORD"]
+	ExpectedSecrets *[]string `json:"expectedSecrets,omitempty"`
+
+	// Hash The TemplateHash of the template's type, config and period.
+	Hash string  `json:"hash"`
+	Name *string `json:"name,omitempty"`
+
+	// Ref Example: acme/keycloak-login
+	Ref *string `json:"ref,omitempty"`
+
+	// Type Set on the entries of the public list.
+	Type      *string    `json:"type,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+}
+
+// TemplateInfo Set on a check template: a read-only projection of its `solidping-template` label.
+type TemplateInfo struct {
+	// ExpectedSecrets The secrets a check made from the template has to provide: a declared secret field (`password`) or an entry of a map secret (`secrets.PASSWORD`).
+	ExpectedSecrets *[]string `json:"expectedSecrets,omitempty"`
+
+	// Visibility Example: private
+	Visibility *string `json:"visibility,omitempty"`
+}
+
+// TemplatePropagationEntry defines model for TemplatePropagationEntry.
+type TemplatePropagationEntry struct {
+	// Action Plan: `update`, `none` (up to date), `needsReview`, `skipped`. After an apply: `updated`, `failed`, or the plan's action for a check left alone.
+	Action    *TemplatePropagationEntryAction `json:"action,omitempty"`
+	Changes   *[]TemplateChange               `json:"changes,omitempty"`
+	Conflicts *[]TemplateConflict             `json:"conflicts,omitempty"`
+
+	// Error The validation message of a `failed` check.
+	Error        *string                         `json:"error,omitempty"`
+	Name         *string                         `json:"name,omitempty"`
+	Organization *string                         `json:"organization,omitempty"`
+	Reason       *TemplatePropagationEntryReason `json:"reason,omitempty"`
+	Slug         *string                         `json:"slug,omitempty"`
+	State        *TemplatePropagationEntryState  `json:"state,omitempty"`
+	Uid          *string                         `json:"uid,omitempty"`
+}
+
+// TemplatePropagationEntryAction Plan: `update`, `none` (up to date), `needsReview`, `skipped`. After an apply: `updated`, `failed`, or the plan's action for a check left alone.
+type TemplatePropagationEntryAction string
+
+// TemplatePropagationEntryReason defines model for TemplatePropagationEntry.Reason.
+type TemplatePropagationEntryReason string
+
+// TemplatePropagationEntryState defines model for TemplatePropagationEntry.State.
+type TemplatePropagationEntryState string
+
+// TemplatePropagationResult defines model for TemplatePropagationResult.
+type TemplatePropagationResult struct {
+	Checks *[]TemplatePropagationEntry `json:"checks,omitempty"`
+	DryRun *bool                       `json:"dryRun,omitempty"`
+	Failed *int                        `json:"failed,omitempty"`
+	Hash   *string                     `json:"hash,omitempty"`
+
+	// HiddenCount Linked checks in organizations the caller is not a member of, skipped.
+	HiddenCount *int    `json:"hiddenCount,omitempty"`
+	Template    *string `json:"template,omitempty"`
+	Updated     *int    `json:"updated,omitempty"`
+}
+
+// TemplateSourceInfo Set on a check made from a template: a read-only projection of its reserved template labels.
+type TemplateSourceInfo struct {
+	// Hash The template hash at creation (64 hex characters).
+	Hash *string                 `json:"hash,omitempty"`
+	Kind *TemplateSourceInfoKind `json:"kind,omitempty"`
+
+	// Ref Example: acme/keycloak-login
+	Ref *string `json:"ref,omitempty"`
+
+	// State On a linked check read alone: `upToDate`, `behind` the template, or `orphan` when the template no longer exists.
+	State *TemplateSourceInfoState `json:"state,omitempty"`
+}
+
+// TemplateSourceInfoKind defines model for TemplateSourceInfo.Kind.
+type TemplateSourceInfoKind string
+
+// TemplateSourceInfoState On a linked check read alone: `upToDate`, `behind` the template, or `orphan` when the template no longer exists.
+type TemplateSourceInfoState string
 
 // TestEmailRequest defines model for TestEmailRequest.
 type TestEmailRequest struct {
@@ -12953,6 +13623,18 @@ type ListAllTokensParams struct {
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
 }
 
+// ListSharedTemplatesParams defines parameters for ListSharedTemplates.
+type ListSharedTemplatesParams struct {
+	// Q Matches the name, slug or description (case-insensitive).
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Type Only this check type.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// Limit At most this many (default 50, at most 200).
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListCheckTypeSamplesParams defines parameters for ListCheckTypeSamples.
 type ListCheckTypeSamplesParams struct {
 	// Type Filter samples to a single check type
@@ -13038,6 +13720,15 @@ type ListCheckJobsParams struct {
 	Offset *JobOffsetQuery `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// ResolveTemplateJSONBody defines body for ResolveTemplate for application/json ContentType.
+type ResolveTemplateJSONBody struct {
+	// Document A template document, or a string holding one.
+	Document any `json:"document,omitempty"`
+
+	// Source Example: https://solidping.io/api/v1/orgs/acme/check-templates/keycloak-login
+	Source *string `json:"source,omitempty"`
+}
+
 // BulkDeleteChecksJSONBody defines body for BulkDeleteChecks for application/json ContentType.
 type BulkDeleteChecksJSONBody struct {
 	CheckUids []string `json:"checkUids"`
@@ -13067,6 +13758,9 @@ type ListChecksParams struct {
 	// Sample Filter on the first-boot sample marker: "true" lists only the checks the server seeded as samples, "false" only the others. Absent lists both; any other value is a `VALIDATION_ERROR`.
 	Sample *ListChecksParamsSample `form:"sample,omitempty" json:"sample,omitempty"`
 
+	// Template "true" lists the check templates only. Absent or "false" leaves the templates out: a template never runs and is not a monitored check. Any other value is a `VALIDATION_ERROR`.
+	Template *ListChecksParamsTemplate `form:"template,omitempty" json:"template,omitempty"`
+
 	// Sort Opt-in ordering. "group" orders by group sortOrder ascending with ungrouped checks last, then created_at descending within a bucket — matching the dashboard's display order. "targetHost" orders by the derived targetHost ascending (case-sensitive, byte/codepoint order — e.g. "Zebra.example.com" sorts before "api.example.com"), checks with no targetHost last, then name ascending as a tiebreaker — lets a by-host view paginate consistently server-side. "attention" is the dashboard order, in three buckets: first the enabled checks whose status is neither up nor created, most recent status change first (checks without one last); then the other enabled checks; then the disabled checks, whatever their stored status. The last two buckets are ordered by name (else slug) without case, and uid breaks every tie. The order moves while a client pages: a check that changes status between two requests changes bucket, so a page can repeat a row or skip one; remove duplicates by uid and reload the pages to catch up. Every filter applies with every sort, and a cursor only works with the sort that produced it. Omitted keeps the default created_at descending ordering. Any other value is a validation error.
 	Sort *ListChecksParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 }
@@ -13076,6 +13770,9 @@ type ListChecksParamsInternal string
 
 // ListChecksParamsSample defines parameters for ListChecks.
 type ListChecksParamsSample string
+
+// ListChecksParamsTemplate defines parameters for ListChecks.
+type ListChecksParamsTemplate string
 
 // ListChecksParamsSort defines parameters for ListChecks.
 type ListChecksParamsSort string
@@ -13125,6 +13822,12 @@ type SwitchChecksToAutoPlacementJSONBody struct {
 // SwitchChecksToAutoPlacement200JSONResponseBodySkippedReason defines model for SwitchChecksToAutoPlacement200JSONResponseBody.Skipped.Reason.
 type SwitchChecksToAutoPlacement200JSONResponseBodySkippedReason string
 
+// SuggestJSAllowedHostsJSONBody defines body for SuggestJSAllowedHosts for application/json ContentType.
+type SuggestJSAllowedHostsJSONBody struct {
+	Env    *map[string]string `json:"env,omitempty"`
+	Script string             `json:"script"`
+}
+
 // GetCheckStatsParams defines parameters for GetCheckStats.
 type GetCheckStatsParams struct {
 	// With Comma-separated parts to return: "counts" (`total`, `enabled`, `disabled`, `byStatus`, `down`, `hardDown`, `oldestEnabledCheckCreatedAt`) and "availability" (`availability24h`, `availability7d`, `availability30d`). Absent or empty: every part. Any other token is a 422 validation error.
@@ -13149,9 +13852,11 @@ type GetCheckStatsParams struct {
 // CheckTestRunJSONBody defines body for CheckTestRun for application/json ContentType.
 type CheckTestRunJSONBody struct {
 	Config struct {
-		Env     *map[string]string `json:"env,omitempty"`
-		Script  string             `json:"script"`
-		Secrets *map[string]string `json:"secrets,omitempty"`
+		// AllowedHosts Holds the run to these hosts, as the saved check would be: host names, `*.acme.com` wildcards and `env:KEY` entries (the host of the URL in `env.KEY`). A call to another host fails the run.
+		AllowedHosts *[]string          `json:"allowedHosts,omitempty"`
+		Env          *map[string]string `json:"env,omitempty"`
+		Script       string             `json:"script"`
+		Secrets      *map[string]string `json:"secrets,omitempty"`
 
 		// Timeout A Go duration, at most 30s (the default).
 		Timeout *string `json:"timeout,omitempty"`
@@ -13221,6 +13926,23 @@ type ListCheckScreenshotsParams struct {
 	// Limit How many captures to return (values above 20 are clamped).
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// PropagateTemplateParams defines parameters for PropagateTemplate.
+type PropagateTemplateParams struct {
+	// DryRun "true" returns the plan and writes nothing.
+	DryRun *PropagateTemplateParamsDryRun `form:"dryRun,omitempty" json:"dryRun,omitempty"`
+}
+
+// PropagateTemplateParamsDryRun defines parameters for PropagateTemplate.
+type PropagateTemplateParamsDryRun string
+
+// SetTemplateVisibilityJSONBody defines body for SetTemplateVisibility for application/json ContentType.
+type SetTemplateVisibilityJSONBody struct {
+	Visibility SetTemplateVisibilityJSONBodyVisibility `json:"visibility"`
+}
+
+// SetTemplateVisibilityJSONBodyVisibility defines model for SetTemplateVisibilityJSONBody.Visibility.
+type SetTemplateVisibilityJSONBodyVisibility string
 
 // ListCheckVersionsParams defines parameters for ListCheckVersions.
 type ListCheckVersionsParams struct {
@@ -14085,6 +14807,9 @@ type SuggestCheckGroupSlugJSONRequestBody = CheckGroupSlugSuggestionRequest
 // UpdateCheckGroupJSONRequestBody defines body for UpdateCheckGroup for application/json ContentType.
 type UpdateCheckGroupJSONRequestBody = UpdateCheckGroupRequest
 
+// ResolveTemplateJSONRequestBody defines body for ResolveTemplate for application/json ContentType.
+type ResolveTemplateJSONRequestBody ResolveTemplateJSONBody
+
 // BulkDeleteChecksJSONRequestBody defines body for BulkDeleteChecks for application/json ContentType.
 type BulkDeleteChecksJSONRequestBody BulkDeleteChecksJSONBody
 
@@ -14104,6 +14829,12 @@ type AiCheckGenerateJSONRequestBody AiCheckGenerateJSONBody
 //
 // Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type SwitchChecksToAutoPlacementJSONRequestBody SwitchChecksToAutoPlacementJSONBody
+
+// CreateCheckFromTemplateJSONRequestBody defines body for CreateCheckFromTemplate for application/json ContentType.
+type CreateCheckFromTemplateJSONRequestBody = CreateCheckFromTemplateRequest
+
+// SuggestJSAllowedHostsJSONRequestBody defines body for SuggestJSAllowedHosts for application/json ContentType.
+type SuggestJSAllowedHostsJSONRequestBody SuggestJSAllowedHostsJSONBody
 
 // CheckTestRunJSONRequestBody defines body for CheckTestRun for application/json ContentType.
 type CheckTestRunJSONRequestBody CheckTestRunJSONBody
@@ -14127,6 +14858,15 @@ type UpdateCheckJSONRequestBody = UpdateCheckRequest
 
 // CloneCheckJSONRequestBody defines body for CloneCheck for application/json ContentType.
 type CloneCheckJSONRequestBody = CloneCheckRequest
+
+// SaveCheckAsTemplateJSONRequestBody defines body for SaveCheckAsTemplate for application/json ContentType.
+type SaveCheckAsTemplateJSONRequestBody = SaveAsTemplateRequest
+
+// PropagateTemplateJSONRequestBody defines body for PropagateTemplate for application/json ContentType.
+type PropagateTemplateJSONRequestBody = PropagateTemplateRequest
+
+// SetTemplateVisibilityJSONRequestBody defines body for SetTemplateVisibility for application/json ContentType.
+type SetTemplateVisibilityJSONRequestBody SetTemplateVisibilityJSONBody
 
 // SetCheckChannelsJSONRequestBody defines body for SetCheckChannels for application/json ContentType.
 type SetCheckChannelsJSONRequestBody = SetCheckChannelsRequest
@@ -14382,6 +15122,104 @@ type ImpersonateUserJSONRequestBody ImpersonateUserJSONBody
 
 // RunToolJSONRequestBody defines body for RunTool for application/json ContentType.
 type RunToolJSONRequestBody = ToolRunRequest
+
+// Getter for additional properties for TemplateDocument. Returns the specified
+// element and whether it was found
+func (a TemplateDocument) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for TemplateDocument
+func (a *TemplateDocument) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for TemplateDocument to handle AdditionalProperties
+func (a *TemplateDocument) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["checks"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Checks)
+		if err != nil {
+			return fmt.Errorf("error reading 'checks': %w", err)
+		}
+		delete(object, "checks")
+	}
+
+	if raw, found := object["template"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Template)
+		if err != nil {
+			return fmt.Errorf("error reading 'template': %w", err)
+		}
+		delete(object, "template")
+	}
+
+	if raw, found := object["version"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Version)
+		if err != nil {
+			return fmt.Errorf("error reading 'version': %w", err)
+		}
+		delete(object, "version")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for TemplateDocument to handle AdditionalProperties
+func (a TemplateDocument) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Checks != nil {
+		object["checks"], err = runtime.JSONMarshal(a.Checks)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'checks': %w", err)
+		}
+	}
+
+	if a.Template != nil {
+		object["template"], err = runtime.JSONMarshal(a.Template)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'template': %w", err)
+		}
+	}
+
+	if a.Version != nil {
+		object["version"], err = runtime.JSONMarshal(a.Version)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'version': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // AsFailQuorum0 returns the union data inside the FailQuorum as a FailQuorum0
 func (t FailQuorum) AsFailQuorum0() (FailQuorum0, error) {
@@ -15242,6 +16080,13 @@ type ClientInterface interface {
 	// Corresponds with DELETE /api/v1/auth/tokens/{tokenUid} (the `RevokeToken` operationId).
 	RevokeToken(ctx context.Context, tokenUid TokenUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSharedTemplates List the listed check templates of this instance
+	//
+	// No auth. The templates set to `listed`. 404 when the operator turned sharing off. CORS open, `Cache-Control: public, max-age=60`.
+	//
+	// Corresponds with GET /api/v1/check-templates (the `ListSharedTemplates` operationId).
+	ListSharedTemplates(ctx context.Context, params *ListSharedTemplatesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListCheckTypes List check types with server-level activation status
 	//
 	// Corresponds with GET /api/v1/check-types (the `ListCheckTypes` operationId).
@@ -15642,6 +16487,31 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/check-jobs/{uid} (the `GetCheckJob` operationId).
 	GetCheckJob(ctx context.Context, org OrgPath, uid CheckJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ResolveTemplateWithBody Read a check template for review
+	//
+	// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+	ResolveTemplateWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ResolveTemplate Read a check template for review
+	//
+	// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+	ResolveTemplate(ctx context.Context, org OrgPath, body ResolveTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSharedTemplate Read a shared check template
+	//
+	// No auth. A template set to `link` or `listed`, as an export document holding that one check (`secrets: stripped`, no labels, group, regions, placement, channels or dependencies) plus a `template` object. Any other check, a `private` template, and everything when the operator turned sharing off answer the same 404. CORS open, `Cache-Control: public, max-age=60`.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/check-templates/{slug} (the `GetSharedTemplate` operationId).
+	GetSharedTemplate(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetOrgCheckConfigSchema Get a check type's config JSON Schema, org plugin types included
 	//
 	// Same document as `GET /api/v1/checks/schema/{type}`, plus the plugin
@@ -15765,6 +16635,42 @@ type ClientInterface interface {
 	//
 	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	SwitchChecksToAutoPlacement(ctx context.Context, org OrgPath, body SwitchChecksToAutoPlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateCheckFromTemplateWithBody Create a check from a template
+	//
+	// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+	CreateCheckFromTemplateWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateCheckFromTemplate Create a check from a template
+	//
+	// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+	CreateCheckFromTemplate(ctx context.Context, org OrgPath, body CreateCheckFromTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SuggestJSAllowedHostsWithBody Propose the allowed hosts of a js script
+	//
+	// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+	SuggestJSAllowedHostsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SuggestJSAllowedHosts Propose the allowed hosts of a js script
+	//
+	// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+	SuggestJSAllowedHosts(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCheckStats Aggregate check counters for an organization
 	//
@@ -15941,6 +16847,81 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/screenshots/capture (the `CaptureCheckScreenshot` operationId).
 	CaptureCheckScreenshot(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveCheckAsTemplateWithBody Save a check as a template
+	//
+	// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+	SaveCheckAsTemplateWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveCheckAsTemplate Save a check as a template
+	//
+	// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+	SaveCheckAsTemplate(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DetachTemplateLink Detach a check from its template
+	//
+	// Turns `solidping-template-linked` into `solidping-template-source` with the same value: the check is a copy from then on and no update of the template reaches it. The hash label stays. 409 when the check is not linked to a template.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link (the `DetachTemplateLink` operationId).
+	DetachTemplateLink(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DownloadTemplateDocument Download a check template as a file
+	//
+	// The template as a template document (the shape of the public read), for any member of its organization, whatever its visibility, with `Content-Disposition: attachment; filename="<slug>.template.json"`. Served from anywhere over https, the file is a template address for `POST /check-templates/resolve` on any instance.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/document (the `DownloadTemplateDocument` operationId).
+	DownloadTemplateDocument(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListTemplateLinkedChecks List the checks linked to a template
+	//
+	// The checks that carry `solidping-template-linked` pointing at this template, in the organizations the caller is a member of, each with its state: `upToDate` when its `solidping-template-hash` equals the template's current hash, `behind` otherwise. `hiddenCount` counts the linked checks in organizations the caller is not a member of; nothing else is said about them. 404 when the check is not a template.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/linked (the `ListTemplateLinkedChecks` operationId).
+	ListTemplateLinkedChecks(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PropagateTemplateWithBody Update the checks linked to a template
+	//
+	// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+	PropagateTemplateWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PropagateTemplate Update the checks linked to a template
+	//
+	// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+	PropagateTemplate(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetTemplateVisibilityWithBody Set who can read a check template
+	//
+	// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+	SetTemplateVisibilityWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetTemplateVisibility Set who can read a check template
+	//
+	// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+	SetTemplateVisibility(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListCheckVersions List a check's versions
 	//
@@ -19902,6 +20883,23 @@ func (c *Client) RevokeToken(ctx context.Context, tokenUid TokenUidPath, reqEdit
 	return c.Client.Do(req)
 }
 
+// ListSharedTemplates List the listed check templates of this instance
+//
+// No auth. The templates set to `listed`. 404 when the operator turned sharing off. CORS open, `Cache-Control: public, max-age=60`.
+//
+// Corresponds with GET /api/v1/check-templates (the `ListSharedTemplates` operationId).
+func (c *Client) ListSharedTemplates(ctx context.Context, params *ListSharedTemplatesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSharedTemplatesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListCheckTypes List check types with server-level activation status
 //
 // Corresponds with GET /api/v1/check-types (the `ListCheckTypes` operationId).
@@ -20772,6 +21770,61 @@ func (c *Client) GetCheckJob(ctx context.Context, org OrgPath, uid CheckJobUidPa
 	return c.Client.Do(req)
 }
 
+// ResolveTemplateWithBody Read a check template for review
+//
+// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+func (c *Client) ResolveTemplateWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResolveTemplateRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ResolveTemplate Read a check template for review
+//
+// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+func (c *Client) ResolveTemplate(ctx context.Context, org OrgPath, body ResolveTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResolveTemplateRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSharedTemplate Read a shared check template
+//
+// No auth. A template set to `link` or `listed`, as an export document holding that one check (`secrets: stripped`, no labels, group, regions, placement, channels or dependencies) plus a `template` object. Any other check, a `private` template, and everything when the operator turned sharing off answer the same 404. CORS open, `Cache-Control: public, max-age=60`.
+//
+// Corresponds with GET /api/v1/orgs/{org}/check-templates/{slug} (the `GetSharedTemplate` operationId).
+func (c *Client) GetSharedTemplate(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSharedTemplateRequest(c.Server, org, slug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetOrgCheckConfigSchema Get a check type's config JSON Schema, org plugin types included
 //
 // Same document as `GET /api/v1/checks/schema/{type}`, plus the plugin
@@ -21024,6 +22077,82 @@ func (c *Client) SwitchChecksToAutoPlacementWithBody(ctx context.Context, org Or
 // Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 func (c *Client) SwitchChecksToAutoPlacement(ctx context.Context, org OrgPath, body SwitchChecksToAutoPlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSwitchChecksToAutoPlacementRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateCheckFromTemplateWithBody Create a check from a template
+//
+// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+func (c *Client) CreateCheckFromTemplateWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateCheckFromTemplateRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateCheckFromTemplate Create a check from a template
+//
+// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+func (c *Client) CreateCheckFromTemplate(ctx context.Context, org OrgPath, body CreateCheckFromTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateCheckFromTemplateRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SuggestJSAllowedHostsWithBody Propose the allowed hosts of a js script
+//
+// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+func (c *Client) SuggestJSAllowedHostsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSuggestJSAllowedHostsRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SuggestJSAllowedHosts Propose the allowed hosts of a js script
+//
+// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+func (c *Client) SuggestJSAllowedHosts(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSuggestJSAllowedHostsRequest(c.Server, org, body)
 	if err != nil {
 		return nil, err
 	}
@@ -21420,6 +22549,171 @@ func (c *Client) ListCheckScreenshots(ctx context.Context, org OrgPath, checkUid
 // Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/screenshots/capture (the `CaptureCheckScreenshot` operationId).
 func (c *Client) CaptureCheckScreenshot(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCaptureCheckScreenshotRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveCheckAsTemplateWithBody Save a check as a template
+//
+// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+func (c *Client) SaveCheckAsTemplateWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveCheckAsTemplateRequestWithBody(c.Server, org, checkUid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveCheckAsTemplate Save a check as a template
+//
+// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+func (c *Client) SaveCheckAsTemplate(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveCheckAsTemplateRequest(c.Server, org, checkUid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DetachTemplateLink Detach a check from its template
+//
+// Turns `solidping-template-linked` into `solidping-template-source` with the same value: the check is a copy from then on and no update of the template reaches it. The hash label stays. 409 when the check is not linked to a template.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link (the `DetachTemplateLink` operationId).
+func (c *Client) DetachTemplateLink(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDetachTemplateLinkRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadTemplateDocument Download a check template as a file
+//
+// The template as a template document (the shape of the public read), for any member of its organization, whatever its visibility, with `Content-Disposition: attachment; filename="<slug>.template.json"`. Served from anywhere over https, the file is a template address for `POST /check-templates/resolve` on any instance.
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/document (the `DownloadTemplateDocument` operationId).
+func (c *Client) DownloadTemplateDocument(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadTemplateDocumentRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListTemplateLinkedChecks List the checks linked to a template
+//
+// The checks that carry `solidping-template-linked` pointing at this template, in the organizations the caller is a member of, each with its state: `upToDate` when its `solidping-template-hash` equals the template's current hash, `behind` otherwise. `hiddenCount` counts the linked checks in organizations the caller is not a member of; nothing else is said about them. 404 when the check is not a template.
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/linked (the `ListTemplateLinkedChecks` operationId).
+func (c *Client) ListTemplateLinkedChecks(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTemplateLinkedChecksRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PropagateTemplateWithBody Update the checks linked to a template
+//
+// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+func (c *Client) PropagateTemplateWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPropagateTemplateRequestWithBody(c.Server, org, checkUid, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PropagateTemplate Update the checks linked to a template
+//
+// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+func (c *Client) PropagateTemplate(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPropagateTemplateRequest(c.Server, org, checkUid, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetTemplateVisibilityWithBody Set who can read a check template
+//
+// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+func (c *Client) SetTemplateVisibilityWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetTemplateVisibilityRequestWithBody(c.Server, org, checkUid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetTemplateVisibility Set who can read a check template
+//
+// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+func (c *Client) SetTemplateVisibility(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetTemplateVisibilityRequest(c.Server, org, checkUid, body)
 	if err != nil {
 		return nil, err
 	}
@@ -29344,6 +30638,84 @@ func NewRevokeTokenRequest(server string, tokenUid TokenUidPath) (*http.Request,
 	return req, nil
 }
 
+// NewListSharedTemplatesRequest constructs an http.Request for the ListSharedTemplates method
+func NewListSharedTemplatesRequest(server string, params *ListSharedTemplatesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/check-templates"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListCheckTypesRequest constructs an http.Request for the ListCheckTypes method
 func NewListCheckTypesRequest(server string) (*http.Request, error) {
 	var err error
@@ -31099,6 +32471,94 @@ func NewGetCheckJobRequest(server string, org OrgPath, uid CheckJobUidPath) (*ht
 	return req, nil
 }
 
+// NewResolveTemplateRequest calls the generic ResolveTemplate builder with application/json body
+func NewResolveTemplateRequest(server string, org OrgPath, body ResolveTemplateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewResolveTemplateRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewResolveTemplateRequestWithBody constructs an http.Request for the ResolveTemplate method, with any body, and a specified content type
+func NewResolveTemplateRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/check-templates/resolve"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSharedTemplateRequest constructs an http.Request for the GetSharedTemplate method
+func NewGetSharedTemplateRequest(server string, org OrgPath, slug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/check-templates/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetOrgCheckConfigSchemaRequest constructs an http.Request for the GetOrgCheckConfigSchema method
 func NewGetOrgCheckConfigSchemaRequest(server string, org OrgPath, pType string) (*http.Request, error) {
 	var err error
@@ -31285,6 +32745,18 @@ func NewListChecksRequest(server string, org OrgPath, params *ListChecksParams) 
 		if params.Sample != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sample", *params.Sample, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Template != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "template", *params.Template, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -31536,6 +33008,100 @@ func NewSwitchChecksToAutoPlacementRequestWithBody(server string, org OrgPath, c
 	}
 
 	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/auto-placement"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewCreateCheckFromTemplateRequest calls the generic CreateCheckFromTemplate builder with application/json body
+func NewCreateCheckFromTemplateRequest(server string, org OrgPath, body CreateCheckFromTemplateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateCheckFromTemplateRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCreateCheckFromTemplateRequestWithBody constructs an http.Request for the CreateCheckFromTemplate method, with any body, and a specified content type
+func NewCreateCheckFromTemplateRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/from-template"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSuggestJSAllowedHostsRequest calls the generic SuggestJSAllowedHosts builder with application/json body
+func NewSuggestJSAllowedHostsRequest(server string, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSuggestJSAllowedHostsRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewSuggestJSAllowedHostsRequestWithBody constructs an http.Request for the SuggestJSAllowedHosts method, with any body, and a specified content type
+func NewSuggestJSAllowedHostsRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/js/allowed-hosts"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -32539,6 +34105,318 @@ func NewCaptureCheckScreenshotRequest(server string, org OrgPath, checkUid Check
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSaveCheckAsTemplateRequest calls the generic SaveCheckAsTemplate builder with application/json body
+func NewSaveCheckAsTemplateRequest(server string, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSaveCheckAsTemplateRequestWithBody(server, org, checkUid, "application/json", bodyReader)
+}
+
+// NewSaveCheckAsTemplateRequestWithBody constructs an http.Request for the SaveCheckAsTemplate method, with any body, and a specified content type
+func NewSaveCheckAsTemplateRequestWithBody(server string, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDetachTemplateLinkRequest constructs an http.Request for the DetachTemplateLink method
+func NewDetachTemplateLinkRequest(server string, org OrgPath, checkUid CheckUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template-link"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDownloadTemplateDocumentRequest constructs an http.Request for the DownloadTemplateDocument method
+func NewDownloadTemplateDocumentRequest(server string, org OrgPath, checkUid CheckUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template/document"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListTemplateLinkedChecksRequest constructs an http.Request for the ListTemplateLinkedChecks method
+func NewListTemplateLinkedChecksRequest(server string, org OrgPath, checkUid CheckUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template/linked"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPropagateTemplateRequest calls the generic PropagateTemplate builder with application/json body
+func NewPropagateTemplateRequest(server string, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPropagateTemplateRequestWithBody(server, org, checkUid, params, "application/json", bodyReader)
+}
+
+// NewPropagateTemplateRequestWithBody constructs an http.Request for the PropagateTemplate method, with any body, and a specified content type
+func NewPropagateTemplateRequestWithBody(server string, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template/propagate"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dryRun", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetTemplateVisibilityRequest calls the generic SetTemplateVisibility builder with application/json body
+func NewSetTemplateVisibilityRequest(server string, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetTemplateVisibilityRequestWithBody(server, org, checkUid, "application/json", bodyReader)
+}
+
+// NewSetTemplateVisibilityRequestWithBody constructs an http.Request for the SetTemplateVisibility method, with any body, and a specified content type
+func NewSetTemplateVisibilityRequestWithBody(server string, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template/visibility"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -47659,6 +49537,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with DELETE /api/v1/auth/tokens/{tokenUid} (the `RevokeToken` operationId).
 	RevokeTokenWithResponse(ctx context.Context, tokenUid TokenUidPath, reqEditors ...RequestEditorFn) (*RevokeTokenResult, error)
 
+	// ListSharedTemplatesWithResponse List the listed check templates of this instance
+	//
+	// No auth. The templates set to `listed`. 404 when the operator turned sharing off. CORS open, `Cache-Control: public, max-age=60`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/check-templates (the `ListSharedTemplates` operationId).
+	ListSharedTemplatesWithResponse(ctx context.Context, params *ListSharedTemplatesParams, reqEditors ...RequestEditorFn) (*ListSharedTemplatesResult, error)
+
 	// ListCheckTypesWithResponse List check types with server-level activation status
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -48113,6 +50000,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/check-jobs/{uid} (the `GetCheckJob` operationId).
 	GetCheckJobWithResponse(ctx context.Context, org OrgPath, uid CheckJobUidPath, reqEditors ...RequestEditorFn) (*GetCheckJobResult, error)
 
+	// ResolveTemplateWithBodyWithResponse Read a check template for review
+	//
+	// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+	ResolveTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ResolveTemplateResult, error)
+
+	// ResolveTemplateWithResponse Read a check template for review
+	//
+	// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+	ResolveTemplateWithResponse(ctx context.Context, org OrgPath, body ResolveTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*ResolveTemplateResult, error)
+
+	// GetSharedTemplateWithResponse Read a shared check template
+	//
+	// No auth. A template set to `link` or `listed`, as an export document holding that one check (`secrets: stripped`, no labels, group, regions, placement, channels or dependencies) plus a `template` object. Any other check, a `private` template, and everything when the operator turned sharing off answer the same 404. CORS open, `Cache-Control: public, max-age=60`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/check-templates/{slug} (the `GetSharedTemplate` operationId).
+	GetSharedTemplateWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*GetSharedTemplateResult, error)
+
 	// GetOrgCheckConfigSchemaWithResponse Get a check type's config JSON Schema, org plugin types included
 	//
 	// Same document as `GET /api/v1/checks/schema/{type}`, plus the plugin
@@ -48240,6 +50154,42 @@ type ClientWithResponsesInterface interface {
 	//
 	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	SwitchChecksToAutoPlacementWithResponse(ctx context.Context, org OrgPath, body SwitchChecksToAutoPlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*SwitchChecksToAutoPlacementResult, error)
+
+	// CreateCheckFromTemplateWithBodyWithResponse Create a check from a template
+	//
+	// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+	CreateCheckFromTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateCheckFromTemplateResult, error)
+
+	// CreateCheckFromTemplateWithResponse Create a check from a template
+	//
+	// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+	CreateCheckFromTemplateWithResponse(ctx context.Context, org OrgPath, body CreateCheckFromTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCheckFromTemplateResult, error)
+
+	// SuggestJSAllowedHostsWithBodyWithResponse Propose the allowed hosts of a js script
+	//
+	// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+	SuggestJSAllowedHostsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error)
+
+	// SuggestJSAllowedHostsWithResponse Propose the allowed hosts of a js script
+	//
+	// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+	SuggestJSAllowedHostsWithResponse(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error)
 
 	// GetCheckStatsWithResponse Aggregate check counters for an organization
 	//
@@ -48440,6 +50390,87 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/screenshots/capture (the `CaptureCheckScreenshot` operationId).
 	CaptureCheckScreenshotWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*CaptureCheckScreenshotResult, error)
+
+	// SaveCheckAsTemplateWithBodyWithResponse Save a check as a template
+	//
+	// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+	SaveCheckAsTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveCheckAsTemplateResult, error)
+
+	// SaveCheckAsTemplateWithResponse Save a check as a template
+	//
+	// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+	SaveCheckAsTemplateWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveCheckAsTemplateResult, error)
+
+	// DetachTemplateLinkWithResponse Detach a check from its template
+	//
+	// Turns `solidping-template-linked` into `solidping-template-source` with the same value: the check is a copy from then on and no update of the template reaches it. The hash label stays. 409 when the check is not linked to a template.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link (the `DetachTemplateLink` operationId).
+	DetachTemplateLinkWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*DetachTemplateLinkResult, error)
+
+	// DownloadTemplateDocumentWithResponse Download a check template as a file
+	//
+	// The template as a template document (the shape of the public read), for any member of its organization, whatever its visibility, with `Content-Disposition: attachment; filename="<slug>.template.json"`. Served from anywhere over https, the file is a template address for `POST /check-templates/resolve` on any instance.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/document (the `DownloadTemplateDocument` operationId).
+	DownloadTemplateDocumentWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*DownloadTemplateDocumentResult, error)
+
+	// ListTemplateLinkedChecksWithResponse List the checks linked to a template
+	//
+	// The checks that carry `solidping-template-linked` pointing at this template, in the organizations the caller is a member of, each with its state: `upToDate` when its `solidping-template-hash` equals the template's current hash, `behind` otherwise. `hiddenCount` counts the linked checks in organizations the caller is not a member of; nothing else is said about them. 404 when the check is not a template.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/linked (the `ListTemplateLinkedChecks` operationId).
+	ListTemplateLinkedChecksWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*ListTemplateLinkedChecksResult, error)
+
+	// PropagateTemplateWithBodyWithResponse Update the checks linked to a template
+	//
+	// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+	PropagateTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PropagateTemplateResult, error)
+
+	// PropagateTemplateWithResponse Update the checks linked to a template
+	//
+	// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+	PropagateTemplateWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*PropagateTemplateResult, error)
+
+	// SetTemplateVisibilityWithBodyWithResponse Set who can read a check template
+	//
+	// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+	SetTemplateVisibilityWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetTemplateVisibilityResult, error)
+
+	// SetTemplateVisibilityWithResponse Set who can read a check template
+	//
+	// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+	SetTemplateVisibilityWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*SetTemplateVisibilityResult, error)
 
 	// ListCheckVersionsWithResponse List a check's versions
 	//
@@ -53661,6 +55692,65 @@ func (r RevokeTokenResult) ContentType() string {
 	return ""
 }
 
+type ListSharedTemplatesResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []TemplateDocumentMeta `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSharedTemplatesResult) GetJSON200() *struct {
+	Data []TemplateDocumentMeta `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListSharedTemplatesResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListSharedTemplatesResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSharedTemplatesResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSharedTemplatesResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSharedTemplatesResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSharedTemplatesResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListCheckTypesResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -55815,6 +57905,124 @@ func (r GetCheckJobResult) ContentType() string {
 	return ""
 }
 
+type ResolveTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Document An export document (version 2) holding one check, plus a `template` object.
+		Document TemplateDocument     `json:"document"`
+		Template TemplateDocumentMeta `json:"template"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ResolveTemplateResult) GetJSON200() *struct {
+	// Document An export document (version 2) holding one check, plus a `template` object.
+	Document TemplateDocument     `json:"document"`
+	Template TemplateDocumentMeta `json:"template"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ResolveTemplateResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ResolveTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ResolveTemplateResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r ResolveTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ResolveTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResolveTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ResolveTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSharedTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TemplateDocument
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSharedTemplateResult) GetJSON200() *TemplateDocument {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetSharedTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSharedTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSharedTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSharedTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSharedTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetOrgCheckConfigSchemaResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -56351,6 +58559,134 @@ func (r SwitchChecksToAutoPlacementResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SwitchChecksToAutoPlacementResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateCheckFromTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Check
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON402 the response for an HTTP 402 `application/json` response
+	JSON402 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON201() *Check {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON402 returns the response for an HTTP 402 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON402() *Error {
+	return r.JSON402
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateCheckFromTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateCheckFromTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateCheckFromTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateCheckFromTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SuggestJSAllowedHostsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		AllowedHosts []string `json:"allowedHosts"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SuggestJSAllowedHostsResult) GetJSON200() *struct {
+	AllowedHosts []string `json:"allowedHosts"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SuggestJSAllowedHostsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SuggestJSAllowedHostsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r SuggestJSAllowedHostsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SuggestJSAllowedHostsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SuggestJSAllowedHostsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SuggestJSAllowedHostsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -57466,6 +59802,378 @@ func (r CaptureCheckScreenshotResult) ContentType() string {
 	return ""
 }
 
+type SaveCheckAsTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Check
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON201() *Check {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SaveCheckAsTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SaveCheckAsTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SaveCheckAsTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SaveCheckAsTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DetachTemplateLinkResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Check
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DetachTemplateLinkResult) GetJSON200() *Check {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DetachTemplateLinkResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DetachTemplateLinkResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r DetachTemplateLinkResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DetachTemplateLinkResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DetachTemplateLinkResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DetachTemplateLinkResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DownloadTemplateDocumentResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TemplateDocument
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DownloadTemplateDocumentResult) GetJSON200() *TemplateDocument {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DownloadTemplateDocumentResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DownloadTemplateDocumentResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadTemplateDocumentResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadTemplateDocumentResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadTemplateDocumentResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadTemplateDocumentResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListTemplateLinkedChecksResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LinkedChecksResponse
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListTemplateLinkedChecksResult) GetJSON200() *LinkedChecksResponse {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListTemplateLinkedChecksResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListTemplateLinkedChecksResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTemplateLinkedChecksResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTemplateLinkedChecksResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListTemplateLinkedChecksResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PropagateTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TemplatePropagationResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PropagateTemplateResult) GetJSON200() *TemplatePropagationResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PropagateTemplateResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PropagateTemplateResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PropagateTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r PropagateTemplateResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r PropagateTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PropagateTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PropagateTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PropagateTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetTemplateVisibilityResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Check
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON200() *Check {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetTemplateVisibilityResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetTemplateVisibilityResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetTemplateVisibilityResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetTemplateVisibilityResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListCheckVersionsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -58495,6 +61203,8 @@ type UpsertCheckResult struct {
 	JSON200 *Check
 	// JSON201 the response for an HTTP 201 `application/json` response
 	JSON201 *Check
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
 	// JSON422 the response for an HTTP 422 `application/json` response
 	JSON422 *ValidationError
 }
@@ -58507,6 +61217,11 @@ func (r UpsertCheckResult) GetJSON200() *Check {
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
 func (r UpsertCheckResult) GetJSON201() *Check {
 	return r.JSON201
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpsertCheckResult) GetJSON409() *Error {
+	return r.JSON409
 }
 
 // GetJSON422 returns the response for an HTTP 422 `application/json` response
@@ -74747,6 +77462,21 @@ func (c *ClientWithResponses) RevokeTokenWithResponse(ctx context.Context, token
 	return ParseRevokeTokenResult(rsp)
 }
 
+// ListSharedTemplatesWithResponse List the listed check templates of this instance
+//
+// No auth. The templates set to `listed`. 404 when the operator turned sharing off. CORS open, `Cache-Control: public, max-age=60`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/check-templates (the `ListSharedTemplates` operationId).
+func (c *ClientWithResponses) ListSharedTemplatesWithResponse(ctx context.Context, params *ListSharedTemplatesParams, reqEditors ...RequestEditorFn) (*ListSharedTemplatesResult, error) {
+	rsp, err := c.ListSharedTemplates(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSharedTemplatesResult(rsp)
+}
+
 // ListCheckTypesWithResponse List check types with server-level activation status
 //
 // Returns a wrapper object for the known response body format(s).
@@ -75483,6 +78213,51 @@ func (c *ClientWithResponses) GetCheckJobWithResponse(ctx context.Context, org O
 	return ParseGetCheckJobResult(rsp)
 }
 
+// ResolveTemplateWithBodyWithResponse Read a check template for review
+//
+// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+func (c *ClientWithResponses) ResolveTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ResolveTemplateResult, error) {
+	rsp, err := c.ResolveTemplateWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResolveTemplateResult(rsp)
+}
+
+// ResolveTemplateWithResponse Read a check template for review
+//
+// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+func (c *ClientWithResponses) ResolveTemplateWithResponse(ctx context.Context, org OrgPath, body ResolveTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*ResolveTemplateResult, error) {
+	rsp, err := c.ResolveTemplate(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResolveTemplateResult(rsp)
+}
+
+// GetSharedTemplateWithResponse Read a shared check template
+//
+// No auth. A template set to `link` or `listed`, as an export document holding that one check (`secrets: stripped`, no labels, group, regions, placement, channels or dependencies) plus a `template` object. Any other check, a `private` template, and everything when the operator turned sharing off answer the same 404. CORS open, `Cache-Control: public, max-age=60`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/check-templates/{slug} (the `GetSharedTemplate` operationId).
+func (c *ClientWithResponses) GetSharedTemplateWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*GetSharedTemplateResult, error) {
+	rsp, err := c.GetSharedTemplate(ctx, org, slug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSharedTemplateResult(rsp)
+}
+
 // GetOrgCheckConfigSchemaWithResponse Get a check type's config JSON Schema, org plugin types included
 //
 // Same document as `GET /api/v1/checks/schema/{type}`, plus the plugin
@@ -75692,6 +78467,66 @@ func (c *ClientWithResponses) SwitchChecksToAutoPlacementWithResponse(ctx contex
 		return nil, err
 	}
 	return ParseSwitchChecksToAutoPlacementResult(rsp)
+}
+
+// CreateCheckFromTemplateWithBodyWithResponse Create a check from a template
+//
+// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+func (c *ClientWithResponses) CreateCheckFromTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateCheckFromTemplateResult, error) {
+	rsp, err := c.CreateCheckFromTemplateWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateCheckFromTemplateResult(rsp)
+}
+
+// CreateCheckFromTemplateWithResponse Create a check from a template
+//
+// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+func (c *ClientWithResponses) CreateCheckFromTemplateWithResponse(ctx context.Context, org OrgPath, body CreateCheckFromTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCheckFromTemplateResult, error) {
+	rsp, err := c.CreateCheckFromTemplate(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateCheckFromTemplateResult(rsp)
+}
+
+// SuggestJSAllowedHostsWithBodyWithResponse Propose the allowed hosts of a js script
+//
+// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+func (c *ClientWithResponses) SuggestJSAllowedHostsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error) {
+	rsp, err := c.SuggestJSAllowedHostsWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSuggestJSAllowedHostsResult(rsp)
+}
+
+// SuggestJSAllowedHostsWithResponse Propose the allowed hosts of a js script
+//
+// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+func (c *ClientWithResponses) SuggestJSAllowedHostsWithResponse(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error) {
+	rsp, err := c.SuggestJSAllowedHosts(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSuggestJSAllowedHostsResult(rsp)
 }
 
 // GetCheckStatsWithResponse Aggregate check counters for an organization
@@ -76024,6 +78859,141 @@ func (c *ClientWithResponses) CaptureCheckScreenshotWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseCaptureCheckScreenshotResult(rsp)
+}
+
+// SaveCheckAsTemplateWithBodyWithResponse Save a check as a template
+//
+// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+func (c *ClientWithResponses) SaveCheckAsTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveCheckAsTemplateResult, error) {
+	rsp, err := c.SaveCheckAsTemplateWithBody(ctx, org, checkUid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveCheckAsTemplateResult(rsp)
+}
+
+// SaveCheckAsTemplateWithResponse Save a check as a template
+//
+// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+func (c *ClientWithResponses) SaveCheckAsTemplateWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveCheckAsTemplateResult, error) {
+	rsp, err := c.SaveCheckAsTemplate(ctx, org, checkUid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveCheckAsTemplateResult(rsp)
+}
+
+// DetachTemplateLinkWithResponse Detach a check from its template
+//
+// Turns `solidping-template-linked` into `solidping-template-source` with the same value: the check is a copy from then on and no update of the template reaches it. The hash label stays. 409 when the check is not linked to a template.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link (the `DetachTemplateLink` operationId).
+func (c *ClientWithResponses) DetachTemplateLinkWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*DetachTemplateLinkResult, error) {
+	rsp, err := c.DetachTemplateLink(ctx, org, checkUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDetachTemplateLinkResult(rsp)
+}
+
+// DownloadTemplateDocumentWithResponse Download a check template as a file
+//
+// The template as a template document (the shape of the public read), for any member of its organization, whatever its visibility, with `Content-Disposition: attachment; filename="<slug>.template.json"`. Served from anywhere over https, the file is a template address for `POST /check-templates/resolve` on any instance.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/document (the `DownloadTemplateDocument` operationId).
+func (c *ClientWithResponses) DownloadTemplateDocumentWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*DownloadTemplateDocumentResult, error) {
+	rsp, err := c.DownloadTemplateDocument(ctx, org, checkUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadTemplateDocumentResult(rsp)
+}
+
+// ListTemplateLinkedChecksWithResponse List the checks linked to a template
+//
+// The checks that carry `solidping-template-linked` pointing at this template, in the organizations the caller is a member of, each with its state: `upToDate` when its `solidping-template-hash` equals the template's current hash, `behind` otherwise. `hiddenCount` counts the linked checks in organizations the caller is not a member of; nothing else is said about them. 404 when the check is not a template.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/linked (the `ListTemplateLinkedChecks` operationId).
+func (c *ClientWithResponses) ListTemplateLinkedChecksWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*ListTemplateLinkedChecksResult, error) {
+	rsp, err := c.ListTemplateLinkedChecks(ctx, org, checkUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTemplateLinkedChecksResult(rsp)
+}
+
+// PropagateTemplateWithBodyWithResponse Update the checks linked to a template
+//
+// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+func (c *ClientWithResponses) PropagateTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PropagateTemplateResult, error) {
+	rsp, err := c.PropagateTemplateWithBody(ctx, org, checkUid, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePropagateTemplateResult(rsp)
+}
+
+// PropagateTemplateWithResponse Update the checks linked to a template
+//
+// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+func (c *ClientWithResponses) PropagateTemplateWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*PropagateTemplateResult, error) {
+	rsp, err := c.PropagateTemplate(ctx, org, checkUid, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePropagateTemplateResult(rsp)
+}
+
+// SetTemplateVisibilityWithBodyWithResponse Set who can read a check template
+//
+// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+func (c *ClientWithResponses) SetTemplateVisibilityWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetTemplateVisibilityResult, error) {
+	rsp, err := c.SetTemplateVisibilityWithBody(ctx, org, checkUid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetTemplateVisibilityResult(rsp)
+}
+
+// SetTemplateVisibilityWithResponse Set who can read a check template
+//
+// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+func (c *ClientWithResponses) SetTemplateVisibilityWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*SetTemplateVisibilityResult, error) {
+	rsp, err := c.SetTemplateVisibility(ctx, org, checkUid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetTemplateVisibilityResult(rsp)
 }
 
 // ListCheckVersionsWithResponse List a check's versions
@@ -82840,6 +85810,48 @@ func ParseRevokeTokenResult(rsp *http.Response) (*RevokeTokenResult, error) {
 	return response, nil
 }
 
+// ParseListSharedTemplatesResult parses an HTTP response from a ListSharedTemplatesWithResponse call
+func ParseListSharedTemplatesResult(rsp *http.Response) (*ListSharedTemplatesResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSharedTemplatesResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []TemplateDocumentMeta `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListCheckTypesResult parses an HTTP response from a ListCheckTypesWithResponse call
 func ParseListCheckTypesResult(rsp *http.Response) (*ListCheckTypesResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -84430,6 +87442,90 @@ func ParseGetCheckJobResult(rsp *http.Response) (*GetCheckJobResult, error) {
 	return response, nil
 }
 
+// ParseResolveTemplateResult parses an HTTP response from a ResolveTemplateWithResponse call
+func ParseResolveTemplateResult(rsp *http.Response) (*ResolveTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResolveTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Document An export document (version 2) holding one check, plus a `template` object.
+			Document TemplateDocument     `json:"document"`
+			Template TemplateDocumentMeta `json:"template"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSharedTemplateResult parses an HTTP response from a GetSharedTemplateWithResponse call
+func ParseGetSharedTemplateResult(rsp *http.Response) (*GetSharedTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSharedTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TemplateDocument
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetOrgCheckConfigSchemaResult parses an HTTP response from a GetOrgCheckConfigSchemaWithResponse call
 func ParseGetOrgCheckConfigSchemaResult(rsp *http.Response) (*GetOrgCheckConfigSchemaResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -84805,6 +87901,102 @@ func ParseSwitchChecksToAutoPlacementResult(rsp *http.Response) (*SwitchChecksTo
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateCheckFromTemplateResult parses an HTTP response from a CreateCheckFromTemplateWithResponse call
+func ParseCreateCheckFromTemplateResult(rsp *http.Response) (*CreateCheckFromTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateCheckFromTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Check
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSuggestJSAllowedHostsResult parses an HTTP response from a SuggestJSAllowedHostsWithResponse call
+func ParseSuggestJSAllowedHostsResult(rsp *http.Response) (*SuggestJSAllowedHostsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SuggestJSAllowedHostsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			AllowedHosts []string `json:"allowedHosts"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	}
 
@@ -85665,6 +88857,288 @@ func ParseCaptureCheckScreenshotResult(rsp *http.Response) (*CaptureCheckScreens
 	return response, nil
 }
 
+// ParseSaveCheckAsTemplateResult parses an HTTP response from a SaveCheckAsTemplateWithResponse call
+func ParseSaveCheckAsTemplateResult(rsp *http.Response) (*SaveCheckAsTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SaveCheckAsTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Check
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDetachTemplateLinkResult parses an HTTP response from a DetachTemplateLinkWithResponse call
+func ParseDetachTemplateLinkResult(rsp *http.Response) (*DetachTemplateLinkResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DetachTemplateLinkResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Check
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDownloadTemplateDocumentResult parses an HTTP response from a DownloadTemplateDocumentWithResponse call
+func ParseDownloadTemplateDocumentResult(rsp *http.Response) (*DownloadTemplateDocumentResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadTemplateDocumentResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TemplateDocument
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListTemplateLinkedChecksResult parses an HTTP response from a ListTemplateLinkedChecksWithResponse call
+func ParseListTemplateLinkedChecksResult(rsp *http.Response) (*ListTemplateLinkedChecksResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTemplateLinkedChecksResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LinkedChecksResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePropagateTemplateResult parses an HTTP response from a PropagateTemplateWithResponse call
+func ParsePropagateTemplateResult(rsp *http.Response) (*PropagateTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PropagateTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TemplatePropagationResult
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetTemplateVisibilityResult parses an HTTP response from a SetTemplateVisibilityWithResponse call
+func ParseSetTemplateVisibilityResult(rsp *http.Response) (*SetTemplateVisibilityResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetTemplateVisibilityResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Check
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListCheckVersionsResult parses an HTTP response from a ListCheckVersionsWithResponse call
 func ParseListCheckVersionsResult(rsp *http.Response) (*ListCheckVersionsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -86454,6 +89928,13 @@ func ParseUpsertCheckResult(rsp *http.Response) (*UpsertCheckResult, error) {
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest ValidationError

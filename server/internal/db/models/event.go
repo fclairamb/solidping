@@ -20,6 +20,10 @@ const (
 	// EventTypeCheckHistoryReset records an admin deleting the history of a
 	// check before a date (issue #1211). The reset never deletes this event.
 	EventTypeCheckHistoryReset EventType = "check.history_reset"
+	// EventTypeCheckTemplateVisibilityChanged records a change of who can read
+	// a check template (spec 2026-12-17-32). Payload: `from` and `to`
+	// (private, link or listed).
+	EventTypeCheckTemplateVisibilityChanged EventType = "check.template_visibility_changed"
 	// EventTypeCheckPlacementChanged records an automatically placed check
 	// being moved off a region that went dark (spec 2026-09-25-06). Payload:
 	// `from` and `to` region slugs and the `reason` (PlacementReason*).

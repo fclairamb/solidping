@@ -79,6 +79,10 @@ type JSConfig struct {
 	// script as the read-only `config` global. Never read from or written to
 	// a config map: a check config cannot turn a js check into a plugin.
 	PluginConfig map[string]any `json:"-"`
+	// AllowedHosts, when set, holds every run to these hosts (spec
+	// 2026-12-17-33): host names, `*.` wildcards and `env:KEY` entries.
+	// Public config: exported, versioned and part of the template hash.
+	AllowedHosts []string `json:"allowedHosts,omitempty"`
 }
 
 // stringMapFromConfig reads an optional map[string]string config key,
@@ -161,6 +165,13 @@ func (c *JSConfig) FromMap(configMap map[string]any) error {
 
 	c.AI = aiCfg
 
+	allowed, err := allowedHostsFromConfig(configMap)
+	if err != nil {
+		return err
+	}
+
+	c.AllowedHosts = allowed
+
 	return nil
 }
 
@@ -184,6 +195,15 @@ func (c *JSConfig) GetConfig() map[string]any {
 
 	if c.AI != nil {
 		cfg[fieldAI] = c.AI.toMap()
+	}
+
+	if len(c.AllowedHosts) > 0 {
+		hosts := make([]any, len(c.AllowedHosts))
+		for i, host := range c.AllowedHosts {
+			hosts[i] = host
+		}
+
+		cfg[FieldAllowedHosts] = hosts
 	}
 
 	return cfg
@@ -384,6 +404,10 @@ func (c *JSConfig) Validate() error {
 		}
 	}
 
+	if err := validateAllowedHosts(c.AllowedHosts); err != nil {
+		return err
+	}
+
 	// Check for JavaScript syntax errors via Goja compilation
 	wrapped := "(function() {\n" + c.Script + "\n})()"
 	if _, err := goja.Compile(fieldScript, wrapped, true); err != nil {
@@ -398,8 +422,11 @@ func (c *JSConfig) Validate() error {
 // browser-sealed blob is bound to them (spec 2026-11-11-01). The script reads
 // `env` (the base URL of every documented example), so it binds too (spec
 // 2026-11-12-02). `ai` is plain data that never reaches the script.
+//
+// `allowedHosts` binds as well (spec 2026-12-17-33): it decides where the
+// script may send them. A config without it digests as before.
 func (c *JSConfig) TargetFields() []string {
-	return []string{fieldScript, fieldEnv}
+	return []string{FieldAllowedHosts, fieldScript, fieldEnv}
 }
 
 // LegacyTargetFields is the list blobs were bound to before `env` was added
