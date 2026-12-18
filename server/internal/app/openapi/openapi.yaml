@@ -15047,7 +15047,8 @@ components:
           type: string
           description: >-
             Redirect mode (since v0.71): the redirect URI of a browser
-            extension (https://<extension-id>.chromiumapp.org/) or one
+            extension (https://<extension-id>.chromiumapp.org/, or
+            https://<sha1>.extensions.allizom.org/ in Firefox) or one
             registered for a first-party app. The approval sends a one-time
             code there, and the request is no longer delivered by polling.
             Requires codeChallenge.

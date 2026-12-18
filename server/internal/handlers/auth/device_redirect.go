@@ -32,8 +32,9 @@ import (
 //
 // Any browser extension may use it, not only the registered ones: Chrome
 // delivers https://<id>.chromiumapp.org/ only to the extension with that ID,
-// inside the window that extension opened, so the redirect cannot leak to a
-// website. The registry only decides whose name the consent page may vouch
+// inside the window that extension opened, and Firefox does the same with
+// https://<sha1 of the add-on ID>.extensions.allizom.org/, so the redirect
+// cannot leak to a website. The registry only decides whose name the consent page may vouch
 // for. An unregistered extension (an unpacked build, a fork, the Edge store
 // build) shows its self-declared name, flagged as unverified, with its ID.
 
@@ -46,6 +47,9 @@ type AppClient struct {
 
 // ChromeExtensionClientID is the client ID of the SolidPing Chrome extension.
 const ChromeExtensionClientID = "solidping-chrome"
+
+// FirefoxExtensionClientID is the client ID of the SolidPing Firefox add-on.
+const FirefoxExtensionClientID = "solidping-firefox"
 
 const (
 	// deviceAuthCodeBytes is the entropy of the one-time code.
@@ -64,8 +68,9 @@ const (
 	DeviceAuthorizationCodeGrantType = "authorization_code"
 )
 
-// firstPartyAppClients is the registry of the redirect mode. Adding a client
-// (a Firefox or Edge build) is a code change.
+// firstPartyAppClients is the registry of the redirect mode: the apps whose
+// name the consent page vouches for. Adding one (an Edge store build) is a
+// code change.
 //
 //nolint:gochecknoglobals // Effectively a constant table.
 var firstPartyAppClients = []AppClient{
@@ -75,11 +80,24 @@ var firstPartyAppClients = []AppClient{
 		// The Chrome Web Store item hcnhhaakdkjagfnbaogeeghgfkibiphn.
 		RedirectURIs: []string{"https://hcnhhaakdkjagfnbaogeeghgfkibiphn.chromiumapp.org/"},
 	},
+	{
+		ID:   FirefoxExtensionClientID,
+		Name: "SolidPing for Firefox",
+		// The add-on browser-extension@solidping.io: its host is the SHA-1 of that ID.
+		RedirectURIs: []string{"https://1acbdf4695d52f355c2df10d81e184283e8f8184.extensions.allizom.org/"},
+	},
 }
 
-// chromeExtensionRedirectPattern matches the redirect URI that
-// chrome.identity.getRedirectURL() returns: an extension ID is 32 letters a-p.
-var chromeExtensionRedirectPattern = regexp.MustCompile(`^https://([a-p]{32})\.chromiumapp\.org/$`)
+// extensionRedirectPatterns match the redirect URI that identity.getRedirectURL()
+// returns: in Chrome the extension ID (32 letters a-p), in Firefox the
+// lowercase hex SHA-1 of the add-on ID. The submatch is what the consent page
+// shows as the extension ID.
+//
+//nolint:gochecknoglobals // Compiled once.
+var extensionRedirectPatterns = []*regexp.Regexp{
+	regexp.MustCompile(`^https://([a-p]{32})\.chromiumapp\.org/$`),
+	regexp.MustCompile(`^https://([0-9a-f]{40})\.extensions\.allizom\.org/$`),
+}
 
 var (
 	// ErrDeviceInvalidRedirect rejects a redirect-mode request whose client,
@@ -146,7 +164,7 @@ func (s *Service) validateDeviceRedirect(redirect *DeviceRedirectRequest) (strin
 		return client.Name, true, nil
 	}
 
-	if chromeExtensionRedirectPattern.MatchString(redirect.RedirectURI) {
+	if extensionIDFromRedirect(redirect.RedirectURI) != "" {
 		return "", false, nil
 	}
 
@@ -170,8 +188,10 @@ func (s *Service) registeredAppClient(redirectURI string) (AppClient, bool) {
 // extensionIDFromRedirect returns the browser-extension ID of a redirect URI,
 // or "".
 func extensionIDFromRedirect(redirectURI string) string {
-	if m := chromeExtensionRedirectPattern.FindStringSubmatch(redirectURI); m != nil {
-		return m[1]
+	for _, pattern := range extensionRedirectPatterns {
+		if m := pattern.FindStringSubmatch(redirectURI); m != nil {
+			return m[1]
+		}
 	}
 
 	return ""

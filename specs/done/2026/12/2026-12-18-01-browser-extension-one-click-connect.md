@@ -112,6 +112,7 @@ polling is refused for these requests.
 
 ## Open questions
 
-- Firefox builds (`https://<id>.extensions.allizom.org/`): accept that form
-  too when one exists. Edge store builds already work, unverified, until their
-  URI is registered.
+- Firefox (done after v0.71): `https://<sha1 of the add-on ID>.extensions.allizom.org/`
+  is accepted like a Chrome callback, and the add-on
+  `browser-extension@solidping.io` is registered as "SolidPing for Firefox".
+  Edge store builds already work, unverified, until their URI is registered.
