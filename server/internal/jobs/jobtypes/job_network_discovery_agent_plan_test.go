@@ -19,6 +19,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
+	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 func (f *planFixture) runAgentPlan(t *testing.T, cfg discoverytask.PlanConfig) error {
@@ -173,4 +175,42 @@ func TestNetworkDiscoveryAgentPlanNeverDials(t *testing.T) {
 		Logger:          slog.Default(),
 	}))
 	r.Eventually(func() bool { return accepted.Load() > 0 }, 5*time.Second, 10*time.Millisecond)
+}
+
+// The agent claims tasks only when signaled (spec 2026-12-19-01): a planned
+// scan signals its org and region once its chunks are committed.
+func TestNetworkDiscoveryAgentPlanSignalsTheAgent(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newPlanFixture(t)
+
+	events := notifier.NewLocalEventNotifier()
+	t.Cleanup(func() { _ = events.Close() })
+
+	signals := events.Listen(workertasks.EventAvailable)
+
+	cfgBytes, err := json.Marshal(discoverytask.PlanConfig{CIDRs: []string{"10.0.0.0/24"}, Region: "@dc1"})
+	r.NoError(err)
+
+	runner, err := (&jobtypes.NetworkDiscoveryAgentPlanJobDefinition{}).CreateJobRun(cfgBytes)
+	r.NoError(err)
+
+	r.NoError(runner.Run(t.Context(), &jobdef.JobContext{
+		OrganizationUID: &f.org.UID,
+		Job:             f.plan,
+		DB:              f.dbSvc.DB(),
+		DBService:       f.dbSvc,
+		Services:        &services.Registry{Jobs: f.jobSvc, EgressGuard: f.guard, EventNotifier: events},
+		Logger:          slog.Default(),
+	}))
+	r.Len(f.discoveryTasks(t), 1)
+
+	select {
+	case payload := <-signals:
+		r.Equal(workertasks.Signal{Org: f.org.UID, Region: "@dc1", Kind: discoverytask.Kind},
+			workertasks.ParseSignal(payload))
+	case <-time.After(time.Second):
+		t.Fatal("no worker-task signal")
+	}
 }

@@ -1,6 +1,7 @@
 package backend_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
@@ -166,5 +168,62 @@ func TestHTTPTaskClientTasksAllowed(t *testing.T) {
 			r.NoError(err)
 			r.Equal(!tc.noWorkerTasks, wsBackend.TaskClient().TasksAllowed())
 		})
+	}
+}
+
+// The identity hello's signalsTasks reaches SignalsTasks, and each
+// tasks-available frame reaches TaskSignals with its kinds (none: any kind).
+// Without the flag (an older server) the task loop keeps its timer.
+func TestHTTPTaskClientTaskSignals(t *testing.T) {
+	t.Parallel()
+
+	for _, signals := range []bool{true, false} {
+		r := require.New(t)
+
+		frames := make(chan agents.ServerFrame)
+		fake := newFakeAgentServer(t, "@lab")
+		fake.signalsTasks = signals
+		fake.handle(func(_ int, conn *websocket.Conn) {
+			go fake.serveReads(conn)
+
+			for frame := range frames {
+				if wsjson.Write(context.Background(), conn, frame) != nil {
+					return
+				}
+			}
+		})
+
+		keys, err := agents.GenerateAgentKeys()
+		r.NoError(err)
+
+		wsBackend := backend.NewWSBackend(fake.server.URL, "", "agent", &backend.Identity{
+			AgentKeys: *keys, AgentUID: "agent-1",
+		}, nil)
+
+		_, err = wsBackend.Register(t.Context(), nil)
+		r.NoError(err)
+
+		client := wsBackend.TaskClient()
+		r.Equal(signals, client.SignalsTasks())
+
+		frames <- agents.ServerFrame{Type: agents.MsgTypeTasksAvailable, Kinds: []string{"discovery"}}
+
+		select {
+		case kinds := <-client.TaskSignals():
+			r.Equal([]string{"discovery"}, kinds)
+		case <-time.After(5 * time.Second):
+			t.Fatal("no task signal")
+		}
+
+		frames <- agents.ServerFrame{Type: agents.MsgTypeTasksAvailable}
+
+		select {
+		case kinds := <-client.TaskSignals():
+			r.Nil(kinds, "no kinds: any kind")
+		case <-time.After(5 * time.Second):
+			t.Fatal("no task signal")
+		}
+
+		close(frames)
 	}
 }

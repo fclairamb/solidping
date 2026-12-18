@@ -28,6 +28,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 // systemRegion is the SHARED cloud region a platform agent serves — a plain
@@ -44,6 +45,7 @@ type sysEnv struct {
 	creds   credentials.Service
 	events  notifier.EventNotifier
 	handler *agentws.Handler
+	tasks   *workertasks.Service
 }
 
 // newSysEnv builds the platform-agent environment. It deliberately reuses the
@@ -81,6 +83,9 @@ func newSysEnv(t *testing.T) *sysEnv {
 
 	handler := agentws.NewHandler(&config.Config{}, dbSvc, checkJobSvc, workersSvc, nil, events, creds, nil)
 
+	tasks := workertasks.NewService(dbSvc.DB())
+	handler.SetWorkerTasks(tasks)
+
 	router := httpx.New()
 	router.GET("/api/v1/agent/ws", handler.Serve)
 
@@ -93,6 +98,7 @@ func newSysEnv(t *testing.T) *sysEnv {
 		creds:   creds,
 		events:  events,
 		handler: handler,
+		tasks:   tasks,
 	}
 }
 

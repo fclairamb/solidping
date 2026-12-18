@@ -32,4 +32,5 @@ func TestMaterialization_Postgres(t *testing.T) {
 	}
 
 	runMaterialization(t, dbSvc)
+	runSignaledCrawl(t, dbSvc)
 }

@@ -14,6 +14,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/checkrunnow"
+	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 type env struct {
@@ -512,4 +514,40 @@ func TestRunNowWorkerClaimsBetweenReadAndRequest(t *testing.T) {
 	again, err := l.jobsvc.ClaimJobsForCheck(t.Context(), l.worker.UID, &l.region, l.check.UID)
 	r.NoError(err)
 	r.Len(again, 1, "and honored after the release")
+}
+
+// "Run now" on a crawl makes its job due, and a crawl run starts only on a
+// worker's claim: the workers of the job's region are signaled (spec
+// 2026-12-19-01). Another check type signals no worker task.
+func TestRunNowSignalsCrawlWorkers(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := newEnv(t)
+
+	events := notifier.NewLocalEventNotifier()
+	t.Cleanup(func() { _ = events.Close() })
+
+	signals := events.Listen(workertasks.EventAvailable)
+	svc := checkrunnow.NewService(e.db, events, nil)
+
+	httpCheck := e.check(t, "web", "http", []string{"eu"}, true)
+	_, err := svc.RunNow(t.Context(), e.org.Slug, httpCheck.UID)
+	r.NoError(err)
+
+	crawl := e.check(t, "site", "crawl", []string{"@dc1"}, true)
+	_, err = svc.RunNow(t.Context(), e.org.Slug, crawl.UID)
+	r.NoError(err)
+
+	select {
+	case payload := <-signals:
+		r.Equal(workertasks.Signal{Org: e.org.UID, Region: "@dc1", Kind: "crawl"}, workertasks.ParseSignal(payload))
+	case <-time.After(time.Second):
+		t.Fatal("no worker-task signal for the crawl")
+	}
+
+	select {
+	case payload := <-signals:
+		t.Fatalf("unexpected signal %s", payload)
+	case <-time.After(50 * time.Millisecond):
+	}
 }

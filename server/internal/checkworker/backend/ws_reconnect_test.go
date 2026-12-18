@@ -28,6 +28,9 @@ type fakeAgentServer struct {
 	region string
 	// noWorkerTasks is the identity hello's flag (a system agent).
 	noWorkerTasks bool
+	// signalsTasks is the identity hello's flag (a server that sends
+	// tasks-available).
+	signalsTasks bool
 	// legacySealing makes the hellos omit sealingKinds (a server predating
 	// hybrid keys, issue #1177 part C).
 	legacySealing bool
@@ -173,7 +176,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 			SealingKinds: f.sealingKinds(),
 			AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 			NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
-			Parameters: f.helloParameters(),
+			Parameters: f.helloParameters(), SignalsTasks: f.signalsTasks,
 		}) == nil
 	}
 
@@ -207,7 +210,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 		SealingKinds: f.sealingKinds(),
 		AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 		NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
-		Parameters: f.helloParameters(),
+		Parameters: f.helloParameters(), SignalsTasks: f.signalsTasks,
 	}) == nil
 }
 
