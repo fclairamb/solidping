@@ -219,7 +219,7 @@ value. Secrets are never in it.
   admin only, so the list of an instance stays its operator's to curate.
 - A JavaScript template that expects secrets is only `listed` when it
   declares the hosts its script may contact
-  ([`allowedHosts`](./javascript-checks.md#allowed-hosts)); `link` does not
+  ([`allowedHosts`](/features/javascript-checks#allowed-hosts)); `link` does not
   require it, but the review step of the reader warns when the list is
   missing and asks them to confirm.
 - Each change is recorded as a `check.template_visibility_changed` event, with
@@ -228,7 +228,7 @@ value. Secrets are never in it.
   already made.
 
 What becomes readable is the template as an
-[export document](./config-as-code.md) holding that one check, `secrets:
+[export document](/features/config-as-code) holding that one check, `secrets:
 stripped`, plus a `template` object (address, hash, name, description,
 expected secrets). The check in it has no labels, group, regions, placement,
 channels or dependencies, and nothing names the organization but its slug.
@@ -263,7 +263,7 @@ a template address for **From a URL** on any instance.
 On the new-check page, **From a URL** takes the address of a template
 document, or the document itself pasted (JSON or YAML) for an instance with no
 outbound access. The server fetches the address itself: `https` only, the host
-checked by the [egress policy](../configuration/egress-policy.md) before the
+checked by the [egress policy](/configuration/egress-policy) before the
 request and on every redirect (three at most), 10 seconds, 256 KiB, and exactly
 one check. Fields it does not know are refused, never dropped.
 
@@ -271,7 +271,7 @@ Nothing is created before you save the form. A template that does not belong to
 your organization opens with a **review step**: where it comes from, "Copied
 once: later changes to the template do not reach this check", and, for a
 JavaScript check, the script, read-only. When the script declares
-[`allowedHosts`](./javascript-checks.md#allowed-hosts), the review shows them
+[`allowedHosts`](/features/javascript-checks#allowed-hosts), the review shows them
 resolved against the values you typed: "This script can only contact:
 sso.acme.com". When the script expects secrets and declares no allowed hosts,
 saving needs a checkbox: the script can send those credentials to any host it
@@ -339,6 +339,6 @@ answer `400 VALIDATION_ERROR` naming the label; sending back the stored value,
 as a `GET` then `PATCH` round trip does, is accepted. They are not offered as
 label suggestions.
 
-[Config as code](./config-as-code.md) never fails a document for them: `apply`
+[Config as code](/features/config-as-code) never fails a document for them: `apply`
 and `import` keep the stored reserved labels of an existing check, drop them
 from a check they create, and say so in their warnings.
