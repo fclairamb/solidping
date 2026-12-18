@@ -67,5 +67,5 @@ accepted when they sign in. The `admin@solidping.io` account keeps its password 
 
 - **Browser checks are not available**: the package ships no headless Chrome. To run them, point
   `SP_CHECKERS_BROWSER_CDP_URL` at a Chrome you run elsewhere (see
-  [Docker](./docker.md#browser-checks)).
+  [Docker](/installation/docker#browser-checks)).
 - **No subpath install.** Full domain only.
