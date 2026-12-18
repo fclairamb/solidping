@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -283,6 +284,41 @@ func ParseLabelsFilter(labelsParam string) (map[string]string, error) {
 	return out, nil
 }
 
+// ParseCheckFilter parses the list filters GET /checks and GET /checks/stats
+// share (spec 2026-12-18-12): `q`, `status`, `type`, `checkGroupUid` and
+// `labels`. An unknown status token, too many types or too many label pairs is
+// an error the handlers answer with a 400.
+func ParseCheckFilter(query url.Values) (CheckFilter, error) {
+	var filter CheckFilter
+
+	labels, err := ParseLabelsFilter(query.Get("labels"))
+	if err != nil {
+		return CheckFilter{}, err
+	}
+
+	filter.Labels = labels
+
+	if checkGroupUID := query.Get("checkGroupUid"); checkGroupUID != "" {
+		filter.CheckGroupUID = &checkGroupUID
+	}
+
+	filter.Query = strings.Join(checkfilter.SearchTerms(query.Get("q")), " ")
+
+	filter.Types, err = parseTypeFilter(query.Get(fieldType))
+	if err != nil {
+		return CheckFilter{}, err
+	}
+
+	if statusParam := query.Get("status"); statusParam != "" {
+		filter.Statuses, filter.StatusDisabled, err = parseStatusFilter(statusParam)
+		if err != nil {
+			return CheckFilter{}, err
+		}
+	}
+
+	return filter, nil
+}
+
 // GetCheckStats handles GET /api/v1/orgs/{org}/checks/stats: the org-wide
 // aggregate check counters (spec 2026-08-02-06, GitHub issue #172).
 //
@@ -307,6 +343,11 @@ func ParseLabelsFilter(labelsParam string) (map[string]string, error) {
 // `with` the response carries every field, as it always did. The availability
 // part is cached for defaultAvailabilityStatsTTL (5 minutes).
 //
+// The list filters of GET /checks (`q`, `status`, `type`, `checkGroupUid`,
+// `labels`, parsed by ParseCheckFilter) narrow both parts to the checks the
+// list returns for them (spec 2026-12-18-12). Without them the response is
+// the org-wide one, from the same caches as before.
+//
 // Route ordering note: this MUST stay registered ahead of
 // GET /orgs/:org/checks/:checkUid, or "stats" is captured as a check UID.
 func (h *Handler) GetCheckStats(writer http.ResponseWriter, req *http.Request) error {
@@ -319,7 +360,12 @@ func (h *Handler) GetCheckStats(writer http.ResponseWriter, req *http.Request) e
 		})
 	}
 
-	stats, err := h.svc.GetCheckStatsParts(req.Context(), orgSlug, parts)
+	filter, err := ParseCheckFilter(req.URL.Query())
+	if err != nil {
+		return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	}
+
+	stats, err := h.svc.GetCheckStatsParts(req.Context(), orgSlug, parts, filter)
 	if err != nil {
 		return h.handleListError(writer, req, err)
 	}
@@ -387,14 +433,20 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 		}
 	}
 
-	// Parse the "labels" query parameter (format: key1:value1,key2:value2)
-	labels, labelsErr := ParseLabelsFilter(query.Get("labels"))
-	if labelsErr != nil {
+	// The filters GET /checks/stats shares: q, status, type, checkGroupUid
+	// and labels (format: key1:value1,key2:value2).
+	filter, filterErr := ParseCheckFilter(query)
+	if filterErr != nil {
 		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, labelsErr.Error(), labelsErr)
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, filterErr.Error(), filterErr)
 	}
 
-	opts.Labels = labels
+	opts.Labels = filter.Labels
+	opts.CheckGroupUID = filter.CheckGroupUID
+	opts.Query = filter.Query
+	opts.Types = filter.Types
+	opts.Statuses = filter.Statuses
+	opts.StatusDisabled = filter.StatusDisabled
 
 	// Parse cursor
 	opts.Cursor = query.Get("cursor")
@@ -417,22 +469,6 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 		opts.Limit = limit
 	}
 
-	// Parse checkGroupUid filter
-	if checkGroupUID := query.Get("checkGroupUid"); checkGroupUID != "" {
-		opts.CheckGroupUID = &checkGroupUID
-	}
-
-	// Parse search query
-	opts.Query = strings.Join(checkfilter.SearchTerms(query.Get("q")), " ")
-
-	types, typesErr := parseTypeFilter(query.Get(fieldType))
-	if typesErr != nil {
-		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, typesErr.Error(), typesErr)
-	}
-
-	opts.Types = types
-
 	// Parse internal filter
 	if internalParam := query.Get("internal"); internalParam != "" {
 		opts.Internal = &internalParam
@@ -447,17 +483,6 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 		}
 
 		opts.Sample = &sample
-	}
-
-	// Parse status filter (comma-separated: up,down,created,validating,degraded,warning)
-	if statusParam := query.Get("status"); statusParam != "" {
-		statuses, disabled, err := parseStatusFilter(statusParam)
-		if err != nil {
-			return h.WriteErrorErr(
-				writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
-		}
-		opts.Statuses = statuses
-		opts.StatusDisabled = disabled
 	}
 
 	// Parse sort ordering (opt-in). "group", "targetHost" and "attention" are

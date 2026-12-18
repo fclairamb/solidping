@@ -646,6 +646,9 @@ type Service struct {
 	// availabilityCache caches the availability part of GetCheckStats
 	// (fclairamb/solidping-business#140). Zero value is usable.
 	availabilityCache availabilityStatsCache
+	// filteredAvailability caches the availability of filtered stats
+	// requests (spec 2026-12-18-12), bounded. Zero value is usable.
+	filteredAvailability filteredAvailabilityCache
 	// availabilityStatsTTL overrides defaultAvailabilityStatsTTL. Zero = use
 	// the default; only tests set it.
 	availabilityStatsTTL time.Duration
@@ -3211,7 +3214,7 @@ func (s *Service) deleteCheckRow(ctx context.Context, org *models.Organization, 
 	// next fetch recomputes instead of riding out the TTL (spec
 	// 2026-09-01-01). ApplyChecks' prune path calls this same method, so
 	// bulk deletes are covered too.
-	s.checkStats.invalidate(org.UID)
+	s.invalidateCheckStats(org.UID)
 
 	// Emit check.deleted event (actor-attributed — see emitEvent).
 	event := audit.NewEvent(ctx, org.UID, models.EventTypeCheckDeleted,
@@ -3479,7 +3482,7 @@ func (s *Service) insertCheckResolvingSlugRace(
 		// The single chokepoint both CreateCheck and CloneCheck funnel
 		// through — busting here covers create, upsert-create, import,
 		// apply, and clone in one place (spec 2026-09-01-01).
-		s.checkStats.invalidate(orgUID)
+		s.invalidateCheckStats(orgUID)
 	}
 
 	return err

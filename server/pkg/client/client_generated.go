@@ -602,6 +602,27 @@ func (e CheckPlacement) Valid() bool {
 	}
 }
 
+// Defines values for CheckSampleState.
+const (
+	CheckSampleStateOk          CheckSampleState = "ok"
+	CheckSampleStatePending     CheckSampleState = "pending"
+	CheckSampleStateUnavailable CheckSampleState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the CheckSampleState enum.
+func (e CheckSampleState) Valid() bool {
+	switch e {
+	case CheckSampleStateOk:
+		return true
+	case CheckSampleStatePending:
+		return true
+	case CheckSampleStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CheckStatus.
 const (
 	CheckStatusCreated    CheckStatus = "created"
@@ -944,6 +965,27 @@ func (e CheckListItemPlacement) Valid() bool {
 	case CheckListItemPlacementAuto:
 		return true
 	case CheckListItemPlacementPinned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CheckListItemSampleState.
+const (
+	CheckListItemSampleStateOk          CheckListItemSampleState = "ok"
+	CheckListItemSampleStatePending     CheckListItemSampleState = "pending"
+	CheckListItemSampleStateUnavailable CheckListItemSampleState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the CheckListItemSampleState enum.
+func (e CheckListItemSampleState) Valid() bool {
+	switch e {
+	case CheckListItemSampleStateOk:
+		return true
+	case CheckListItemSampleStatePending:
+		return true
+	case CheckListItemSampleStateUnavailable:
 		return true
 	default:
 		return false
@@ -4781,8 +4823,27 @@ func (e ListChecksParamsInternal) Valid() bool {
 	}
 }
 
+// Defines values for ListChecksParamsSample.
+const (
+	ListChecksParamsSampleFalse ListChecksParamsSample = "false"
+	ListChecksParamsSampleTrue  ListChecksParamsSample = "true"
+)
+
+// Valid indicates whether the value is a known member of the ListChecksParamsSample enum.
+func (e ListChecksParamsSample) Valid() bool {
+	switch e {
+	case ListChecksParamsSampleFalse:
+		return true
+	case ListChecksParamsSampleTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListChecksParamsSort.
 const (
+	ListChecksParamsSortAttention  ListChecksParamsSort = "attention"
 	ListChecksParamsSortGroup      ListChecksParamsSort = "group"
 	ListChecksParamsSortTargetHost ListChecksParamsSort = "targetHost"
 )
@@ -4790,6 +4851,8 @@ const (
 // Valid indicates whether the value is a known member of the ListChecksParamsSort enum.
 func (e ListChecksParamsSort) Valid() bool {
 	switch e {
+	case ListChecksParamsSortAttention:
+		return true
 	case ListChecksParamsSortGroup:
 		return true
 	case ListChecksParamsSortTargetHost:
@@ -6088,6 +6151,9 @@ type BulkCheckChanges struct {
 	RegionPool                *[]string                  `json:"regionPool,omitempty"`
 	Regions                   *[]string                  `json:"regions,omitempty"`
 	ResolveOpenIncidents      *bool                      `json:"resolveOpenIncidents,omitempty"`
+
+	// Sample `false` keeps the samples as ordinary checks. `true` is refused.
+	Sample *bool `json:"sample,omitempty"`
 }
 
 // BulkCheckChangesPlacement defines model for BulkCheckChanges.Placement.
@@ -6109,7 +6175,7 @@ type BulkCreateStatusPageResourcesResponse struct {
 
 // ChangePasswordRequest defines model for ChangePasswordRequest.
 type ChangePasswordRequest struct {
-	// CurrentPassword The password currently on the account. Required unless the account has no password yet (SSO-only sign-up), in which case it is ignored.
+	// CurrentPassword The password currently on the account. Required unless the account has no password yet (SSO-only sign-up), in which case it is ignored, or the account is in a forced rotation (`mustChangePassword`) and the session signed in within the last 10 minutes, in which case it may be omitted (if sent, it is still checked).
 	CurrentPassword *string `json:"currentPassword,omitempty"`
 
 	// Email Optional. Accepted only while the caller's `mustChangeEmail` is true; must not be the default admin address. Omit it to change only the password.
@@ -6316,6 +6382,12 @@ type Check struct {
 	// Example: 3600
 	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds"`
 
+	// Sample True for a check the server seeded as a sample at first boot; omitted for an ordinary check.
+	Sample *bool `json:"sample,omitempty"`
+
+	// SampleState Omitted for an ordinary check. `pending`: seeded, has not had a successful run on this server yet; its failures open no incident and do not count in the organization's availability. `ok`: has worked at least once, an ordinary check from then on. `unavailable`: never worked within 10 minutes of its first failure, so the server paused it (`enabled: false`) and recorded a `check.sample_unavailable` event with the error.
+	SampleState *CheckSampleState `json:"sampleState,omitempty"`
+
 	// Scheduling Read-only scheduling telemetry, derived from the check's per-region scheduler jobs (max across regions). Present only on the check DETAIL response (GET by uid/slug) — never on list responses — and omitted until the check's first run produces a cost signal.
 	Scheduling *CheckScheduling `json:"scheduling,omitempty"`
 
@@ -6352,6 +6424,9 @@ type CheckLastStatusChangeStatus string
 
 // CheckPlacement Placement intent. `pinned`: `regions` is an explicit list and never moves — if its region goes dark the check goes `stale`. `auto`: the scheduler places the check on `regionCount` healthy regions (candidates: the org default regions, then the system default regions, then every other declared region, filtered by `regionPool` and the regions' capabilities) and moves it off a region that goes dark. Private locations are pinned-only.
 type CheckPlacement string
+
+// CheckSampleState Omitted for an ordinary check. `pending`: seeded, has not had a successful run on this server yet; its failures open no incident and do not count in the organization's availability. `ok`: has worked at least once, an ordinary check from then on. `unavailable`: never worked within 10 minutes of its first failure, so the server paused it (`enabled: false`) and recorded a `check.sample_unavailable` event with the error.
+type CheckSampleState string
 
 // CheckStatus The derived check status, which respects the confirmation and recovery periods: "validating" is a failure seen but not yet confirmed, "warning" is up with something to report, and "stale" ("No data") means the newest real result, across every region, is older than max(3 × period, 5 min) — the check has stopped being measured, whatever the cause. Stale is neither up nor down: it never opens, resolves or notifies an incident.
 type CheckStatus string
@@ -6675,6 +6750,12 @@ type CheckListItem struct {
 	// Example: 3600
 	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds"`
 
+	// Sample True for a check the server seeded as a sample at first boot; omitted for an ordinary check.
+	Sample *bool `json:"sample,omitempty"`
+
+	// SampleState Omitted for an ordinary check. `pending`: seeded, has not had a successful run on this server yet; its failures open no incident and do not count in the organization's availability. `ok`: has worked at least once, an ordinary check from then on. `unavailable`: never worked within 10 minutes of its first failure, so the server paused it (`enabled: false`) and recorded a `check.sample_unavailable` event with the error.
+	SampleState *CheckListItemSampleState `json:"sampleState,omitempty"`
+
 	// Scheduling Read-only scheduling telemetry, derived from the check's per-region scheduler jobs (max across regions). Present only on the check DETAIL response (GET by uid/slug) — never on list responses — and omitted until the check's first run produces a cost signal.
 	Scheduling *CheckScheduling `json:"scheduling,omitempty"`
 
@@ -6711,6 +6792,9 @@ type CheckListItemLastStatusChangeStatus string
 
 // CheckListItemPlacement Placement intent. `pinned`: `regions` is an explicit list and never moves — if its region goes dark the check goes `stale`. `auto`: the scheduler places the check on `regionCount` healthy regions (candidates: the org default regions, then the system default regions, then every other declared region, filtered by `regionPool` and the regions' capabilities) and moves it off a region that goes dark. Private locations are pinned-only.
 type CheckListItemPlacement string
+
+// CheckListItemSampleState Omitted for an ordinary check. `pending`: seeded, has not had a successful run on this server yet; its failures open no incident and do not count in the organization's availability. `ok`: has worked at least once, an ordinary check from then on. `unavailable`: never worked within 10 minutes of its first failure, so the server paused it (`enabled: false`) and recorded a `check.sample_unavailable` event with the error.
+type CheckListItemSampleState string
 
 // CheckListItemStatus The derived check status, which respects the confirmation and recovery periods: "validating" is a failure seen but not yet confirmed, "warning" is up with something to report, and "stale" ("No data") means the newest real result, across every region, is older than max(3 × period, 5 min) — the check has stopped being measured, whatever the cause. Stale is neither up nor down: it never opens, resolves or notifies an incident.
 type CheckListItemStatus string
@@ -6854,6 +6938,11 @@ type CheckStats struct {
 
 	// OldestEnabledCheckCreatedAt Creation time of the oldest enabled check, null when there is none. Drives the one-time GitHub star prompt.
 	OldestEnabledCheckCreatedAt *time.Time `json:"oldestEnabledCheckCreatedAt"`
+
+	// Samples Checks seeded as samples at first boot (any sample state), same scope as `total`.
+	//
+	// Example: 0
+	Samples *int `json:"samples,omitempty"`
 
 	// Total Every in-scope check — enabled plus disabled.
 	//
@@ -9740,6 +9829,26 @@ type NotificationUser struct {
 	Uid  *string `json:"uid,omitempty"`
 }
 
+// OnboardingProgress defines model for OnboardingProgress.
+type OnboardingProgress struct {
+	// DoneCount How many steps are done.
+	DoneCount int `json:"doneCount"`
+
+	// Steps The steps, in display order.
+	Steps []OnboardingStep `json:"steps"`
+
+	// TotalCount How many steps there are.
+	TotalCount int `json:"totalCount"`
+}
+
+// OnboardingStep defines model for OnboardingStep.
+type OnboardingStep struct {
+	Done bool `json:"done"`
+
+	// Id Step id (`check`, `alerts`, `report`, `statusPage`, `team`). An open list: ignore an id you do not know.
+	Id string `json:"id"`
+}
+
 // OncallIcalFeedResponse defines model for OncallIcalFeedResponse.
 type OncallIcalFeedResponse struct {
 	Secret string `json:"secret"`
@@ -10047,6 +10156,12 @@ type OrganizationSummary struct {
 type PasskeyRegisterBeginRequest struct {
 	// CurrentPassword The password currently on the account. Required unless the account has no password (it then needs a sign-in within the last 10 minutes).
 	CurrentPassword *string `json:"currentPassword,omitempty"`
+}
+
+// PastIncidentsSettings Past-incidents history section of a status page (the collapsed "Show past incidents" block). Replaced as a whole on update; null resets it.
+type PastIncidentsSettings struct {
+	// Hidden Hide that section on the public page. The public incidents endpoint, feeds and TV-mode resolved tiles keep answering. Default false.
+	Hidden *bool `json:"hidden,omitempty"`
 }
 
 // PerCheckDependenciesResponse defines model for PerCheckDependenciesResponse.
@@ -10397,6 +10512,12 @@ type PublishIncidentRequest struct {
 
 // PublishIncidentRequestSeverity defines model for PublishIncidentRequest.Severity.
 type PublishIncidentRequestSeverity string
+
+// RecentUpdatesSettings Recent updates timeline of a status page (including its "Show older updates" control). Replaced as a whole on update; null resets it.
+type RecentUpdatesSettings struct {
+	// Hidden Hide the timeline on the public page and omit recentUpdates from the public payload (even with include=updates). RSS/Atom feeds and subscriber digests keep delivering updates. Default false.
+	Hidden *bool `json:"hidden,omitempty"`
+}
 
 // RefreshRequest defines model for RefreshRequest.
 type RefreshRequest struct {
@@ -11410,6 +11531,12 @@ type StatusPageSettings struct {
 	// Availability Customizes the green/amber/red availability thresholds rendered on a status page's bars. Omitted fields fall back to the platform defaults (thresholdUp 99.9, thresholdDegraded 99.0).
 	Availability *AvailabilitySettings `json:"availability,omitempty"`
 
+	// PastIncidents Past-incidents history section of a status page (the collapsed "Show past incidents" block). Replaced as a whole on update; null resets it.
+	PastIncidents *PastIncidentsSettings `json:"pastIncidents,omitempty"`
+
+	// RecentUpdates Recent updates timeline of a status page (including its "Show older updates" control). Replaced as a whole on update; null resets it.
+	RecentUpdates *RecentUpdatesSettings `json:"recentUpdates,omitempty"`
+
 	// Subscriptions Visitor subscription widget of a status page (email double opt-in and RSS/Atom link). Replaced as a whole on update; null resets it.
 	Subscriptions *SubscriptionsSettings `json:"subscriptions,omitempty"`
 
@@ -11924,7 +12051,9 @@ type UpdateCheckRequest struct {
 
 	// Description Optional documentation about the check
 	Description *string `json:"description,omitempty"`
-	Enabled     *bool   `json:"enabled,omitempty"`
+
+	// Enabled Enabling a sample the server paused (`sampleState: unavailable`) sets it back to `pending` for a new 10-minute grace period.
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// EscalationPolicyUid Escalation policy for this check. A UID assigns it; an empty string clears it (inherit group → org default → none); omit to leave unchanged. A zero-step policy makes the check explicitly silent.
 	EscalationPolicyUid *string `json:"escalationPolicyUid,omitempty"`
@@ -11970,6 +12099,9 @@ type UpdateCheckRequest struct {
 
 	// ResolveOpenIncidents Close the check's open incidents (outage and degraded) in the same request, with resolution type `check_disabled`, so they do not stay open on a check that no longer runs. Only valid together with `enabled: false`; otherwise a `VALIDATION_ERROR`. Defaults to false: incidents stay open.
 	ResolveOpenIncidents *bool `json:"resolveOpenIncidents,omitempty"`
+
+	// Sample `false` keeps a first-boot sample: it becomes an ordinary check (no-op on a check that is not a sample). `true` is a `VALIDATION_ERROR` on field `sample`: a check cannot be turned into a sample. Changing the stored config of a sample has the same effect as `false`; a rename does not.
+	Sample *bool `json:"sample,omitempty"`
 
 	// SlowThresholdMs Response time above which a successful probe counts as slow, in milliseconds. 0 = the slow rule is off. There is no auto-baselining; around 2x the observed p95 is the usual starting point. Omit to leave unchanged.
 	SlowThresholdMs *int    `json:"slowThresholdMs,omitempty"`
@@ -12116,9 +12248,10 @@ type UpdatePreferencesRequest struct {
 	// Example: 7d
 	DashboardWindow *string `json:"dashboardWindow,omitempty"`
 
-	// GlanceRows 10, 25, 50 or 100; 0 resets to the default. Any other value is refused with 400 VALIDATION_ERROR.
+	// GlanceRows Deprecated: no longer used by the dashboard. Still accepted: 10, 25, 50 or 100; 0 resets to the default. Any other value is refused with 400 VALIDATION_ERROR.
 	//
 	// Example: 25
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	GlanceRows *int `json:"glanceRows,omitempty"`
 
 	// Locale en, fr, de, es, zh, ru, pt-BR or pt-PT. A full BCP 47 tag (fr-FR) is stored as its language; Portuguese has two variants and a bare pt (or pt-AO) resolves to pt-PT.
@@ -12397,9 +12530,10 @@ type UserPreferences struct {
 	// Example: 7d
 	DashboardWindow *UserPreferencesDashboardWindow `json:"dashboardWindow,omitempty"`
 
-	// GlanceRows Number of checks the dashboard's "Checks at a glance" card shows. Omitted when not set, which means 10.
+	// GlanceRows Deprecated: no longer used by the dashboard, which now lists every check. Still stored and returned. Number of checks the former "Checks at a glance" card showed. Omitted when not set.
 	//
 	// Example: 25
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	GlanceRows *UserPreferencesGlanceRows `json:"glanceRows,omitempty"`
 
 	// Locale Language of the user's emails. Omitted when not set.
@@ -12416,9 +12550,11 @@ type UserPreferences struct {
 // Example: 7d
 type UserPreferencesDashboardWindow string
 
-// UserPreferencesGlanceRows Number of checks the dashboard's "Checks at a glance" card shows. Omitted when not set, which means 10.
+// UserPreferencesGlanceRows Deprecated: no longer used by the dashboard, which now lists every check. Still stored and returned. Number of checks the former "Checks at a glance" card showed. Omitted when not set.
 //
 // Example: 25
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type UserPreferencesGlanceRows int
 
 // UserPreferencesLocale Language of the user's emails. Omitted when not set.
@@ -12922,18 +13058,24 @@ type ListChecksParams struct {
 	// With Comma-separated list of additional data to include: "last_result" (the check's newest raw result) and "last_status_change" (when the derived check status last changed — served from the check row itself, so it costs no extra query and is omitted for checks that have never transitioned).
 	With *string `form:"with,omitempty" json:"with,omitempty"`
 
-	// Status Filter by derived check status. Comma-separated tokens from created, up, down, validating, degraded, warning and stale (e.g. "down,stale"). `stale` ("No data") is a check whose newest real result is older than max(3 × period, 5 min). An unknown token is a 400 validation error.
+	// Status Filter by derived check status. Comma-separated tokens from created, up, down, validating, degraded, warning, stale and disabled (e.g. "down,stale"). The live tokens only match enabled checks; `disabled` matches paused checks (`enabled = false`) whatever their last status. Tokens are OR-ed. `stale` ("No data") is a check whose newest real result is older than max(3 × period, 5 min). An unknown token is a 400 validation error.
 	Status *string `form:"status,omitempty" json:"status,omitempty"`
 
 	// Internal Filter by internal status. "false" (default) shows only non-internal checks, "true" shows only internal checks, "all" shows all checks.
 	Internal *ListChecksParamsInternal `form:"internal,omitempty" json:"internal,omitempty"`
 
-	// Sort Opt-in ordering. "group" orders by group sortOrder ascending with ungrouped checks last, then created_at descending within a bucket — matching the dashboard's display order. "targetHost" orders by the derived targetHost ascending (case-sensitive, byte/codepoint order — e.g. "Zebra.example.com" sorts before "api.example.com"), checks with no targetHost last, then name ascending as a tiebreaker — lets a by-host view paginate consistently server-side. Omitted keeps the default created_at descending ordering. Any other value is a validation error.
+	// Sample Filter on the first-boot sample marker: "true" lists only the checks the server seeded as samples, "false" only the others. Absent lists both; any other value is a `VALIDATION_ERROR`.
+	Sample *ListChecksParamsSample `form:"sample,omitempty" json:"sample,omitempty"`
+
+	// Sort Opt-in ordering. "group" orders by group sortOrder ascending with ungrouped checks last, then created_at descending within a bucket — matching the dashboard's display order. "targetHost" orders by the derived targetHost ascending (case-sensitive, byte/codepoint order — e.g. "Zebra.example.com" sorts before "api.example.com"), checks with no targetHost last, then name ascending as a tiebreaker — lets a by-host view paginate consistently server-side. "attention" is the dashboard order, in three buckets: first the enabled checks whose status is neither up nor created, most recent status change first (checks without one last); then the other enabled checks; then the disabled checks, whatever their stored status. The last two buckets are ordered by name (else slug) without case, and uid breaks every tie. The order moves while a client pages: a check that changes status between two requests changes bucket, so a page can repeat a row or skip one; remove duplicates by uid and reload the pages to catch up. Every filter applies with every sort, and a cursor only works with the sort that produced it. Omitted keeps the default created_at descending ordering. Any other value is a validation error.
 	Sort *ListChecksParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 }
 
 // ListChecksParamsInternal defines parameters for ListChecks.
 type ListChecksParamsInternal string
+
+// ListChecksParamsSample defines parameters for ListChecks.
+type ListChecksParamsSample string
 
 // ListChecksParamsSort defines parameters for ListChecks.
 type ListChecksParamsSort string
@@ -12987,6 +13129,21 @@ type SwitchChecksToAutoPlacement200JSONResponseBodySkippedReason string
 type GetCheckStatsParams struct {
 	// With Comma-separated parts to return: "counts" (`total`, `enabled`, `disabled`, `byStatus`, `down`, `hardDown`, `oldestEnabledCheckCreatedAt`) and "availability" (`availability24h`, `availability7d`, `availability30d`). Absent or empty: every part. Any other token is a 422 validation error.
 	With *string `form:"with,omitempty" json:"with,omitempty"`
+
+	// Q Search on the check name and slug, as on the list endpoint.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Status Filter by derived check status, as on the list endpoint (comma-separated: created, up, down, validating, degraded, warning, stale, disabled). An unknown token is a 400 validation error.
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
+
+	// Type Filter by check types (comma-separated), as on the list endpoint. At most 50 values; more answers 400 VALIDATION_ERROR.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// CheckGroupUid Keep the checks of this group and of its sub-groups; `none` keeps the ungrouped checks. As on the list endpoint.
+	CheckGroupUid *string `form:"checkGroupUid,omitempty" json:"checkGroupUid,omitempty"`
+
+	// Labels Filter by labels (format key1:value1,key2:value2 for AND logic), as on the list endpoint. At most 20 pairs; more answers 400 VALIDATION_ERROR.
+	Labels *string `form:"labels,omitempty" json:"labels,omitempty"`
 }
 
 // CheckTestRunJSONBody defines body for CheckTestRun for application/json ContentType.
@@ -14634,7 +14791,7 @@ type ClientInterface interface {
 
 	// ChangePasswordWithBody Change (or set) the authenticated user's password
 	//
-	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -14643,7 +14800,7 @@ type ClientInterface interface {
 
 	// ChangePassword Change (or set) the authenticated user's password
 	//
-	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -15611,9 +15768,9 @@ type ClientInterface interface {
 
 	// GetCheckStats Aggregate check counters for an organization
 	//
-	// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+	// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 	//
-	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 	//
 	// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 	//
@@ -16987,6 +17144,17 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/on-call-schedules/{uid}/preview (the `PreviewOncallSchedule` operationId).
 	PreviewOncallSchedule(ctx context.Context, org OrgPath, uid OncallScheduleUidPath, params *PreviewOncallScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOnboardingProgress Get the getting-started guide progress
+	//
+	// How far the organization is through the getting-started guide. Every step is derived from the resources that exist; nothing is stored per step. Any member may read it, viewer included.
+	//
+	// Steps, in display order: `check` (at least one check of the organization's own: not deleted, not internal, and not a sample seeded at first boot; a sample kept with `sample: false` or edited counts), `alerts` (an enabled integration that can notify; a data source such as Freebox or Kubernetes does not count), `report` (an enabled report schedule), `statusPage` (a status page) and `team` (more than one member, or a pending invitation). Pending invitations only count when the caller is admin or above, the role that may list them.
+	//
+	// The list of step ids is open: a client must ignore an id it does not know.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/onboarding (the `GetOnboardingProgress` operationId).
+	GetOnboardingProgress(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListOrgParameters List organization parameters
 	//
@@ -18833,7 +19001,7 @@ func (c *Client) AcceptInvite(ctx context.Context, body AcceptInviteJSONRequestB
 
 // ChangePasswordWithBody Change (or set) the authenticated user's password
 //
-// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 //
 // Takes any type of body and a specified content type.
 //
@@ -18852,7 +19020,7 @@ func (c *Client) ChangePasswordWithBody(ctx context.Context, contentType string,
 
 // ChangePassword Change (or set) the authenticated user's password
 //
-// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -20868,9 +21036,9 @@ func (c *Client) SwitchChecksToAutoPlacement(ctx context.Context, org OrgPath, b
 
 // GetCheckStats Aggregate check counters for an organization
 //
-// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 //
-// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 //
 // The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 //
@@ -24105,6 +24273,27 @@ func (c *Client) DeleteOncallOverride(ctx context.Context, org OrgPath, uid Onca
 // Corresponds with GET /api/v1/orgs/{org}/on-call-schedules/{uid}/preview (the `PreviewOncallSchedule` operationId).
 func (c *Client) PreviewOncallSchedule(ctx context.Context, org OrgPath, uid OncallScheduleUidPath, params *PreviewOncallScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewOncallScheduleRequest(c.Server, org, uid, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetOnboardingProgress Get the getting-started guide progress
+//
+// How far the organization is through the getting-started guide. Every step is derived from the resources that exist; nothing is stored per step. Any member may read it, viewer included.
+//
+// Steps, in display order: `check` (at least one check of the organization's own: not deleted, not internal, and not a sample seeded at first boot; a sample kept with `sample: false` or edited counts), `alerts` (an enabled integration that can notify; a data source such as Freebox or Kubernetes does not count), `report` (an enabled report schedule), `statusPage` (a status page) and `team` (more than one member, or a pending invitation). Pending invitations only count when the caller is admin or above, the role that may list them.
+//
+// The list of step ids is open: a client must ignore an id it does not know.
+//
+// Corresponds with GET /api/v1/orgs/{org}/onboarding (the `GetOnboardingProgress` operationId).
+func (c *Client) GetOnboardingProgress(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOnboardingProgressRequest(c.Server, org)
 	if err != nil {
 		return nil, err
 	}
@@ -31093,6 +31282,18 @@ func NewListChecksRequest(server string, org OrgPath, params *ListChecksParams) 
 
 		}
 
+		if params.Sample != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sample", *params.Sample, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Sort != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -31392,6 +31593,66 @@ func NewGetCheckStatsRequest(server string, org OrgPath, params *GetCheckStatsPa
 		if params.With != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "with", *params.With, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CheckGroupUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "checkGroupUid", *params.CheckGroupUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Labels != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "labels", *params.Labels, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -39622,6 +39883,40 @@ func NewPreviewOncallScheduleRequest(server string, org OrgPath, uid OncallSched
 	return req, nil
 }
 
+// NewGetOnboardingProgressRequest constructs an http.Request for the GetOnboardingProgress method
+func NewGetOnboardingProgressRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/onboarding"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListOrgParametersRequest constructs an http.Request for the ListOrgParameters method
 func NewListOrgParametersRequest(server string, org OrgPath) (*http.Request, error) {
 	var err error
@@ -46891,7 +47186,7 @@ type ClientWithResponsesInterface interface {
 
 	// ChangePasswordWithBodyWithResponse Change (or set) the authenticated user's password
 	//
-	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -46900,7 +47195,7 @@ type ClientWithResponsesInterface interface {
 
 	// ChangePasswordWithResponse Change (or set) the authenticated user's password
 	//
-	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -47948,9 +48243,9 @@ type ClientWithResponsesInterface interface {
 
 	// GetCheckStatsWithResponse Aggregate check counters for an organization
 	//
-	// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+	// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 	//
-	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 	//
 	// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 	//
@@ -49540,6 +49835,19 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/on-call-schedules/{uid}/preview (the `PreviewOncallSchedule` operationId).
 	PreviewOncallScheduleWithResponse(ctx context.Context, org OrgPath, uid OncallScheduleUidPath, params *PreviewOncallScheduleParams, reqEditors ...RequestEditorFn) (*PreviewOncallScheduleResult, error)
+
+	// GetOnboardingProgressWithResponse Get the getting-started guide progress
+	//
+	// How far the organization is through the getting-started guide. Every step is derived from the resources that exist; nothing is stored per step. Any member may read it, viewer included.
+	//
+	// Steps, in display order: `check` (at least one check of the organization's own: not deleted, not internal, and not a sample seeded at first boot; a sample kept with `sample: false` or edited counts), `alerts` (an enabled integration that can notify; a data source such as Freebox or Kubernetes does not count), `report` (an enabled report schedule), `statusPage` (a status page) and `team` (more than one member, or a pending invitation). Pending invitations only count when the caller is admin or above, the role that may list them.
+	//
+	// The list of step ids is open: a client must ignore an id it does not know.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/onboarding (the `GetOnboardingProgress` operationId).
+	GetOnboardingProgressWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOnboardingProgressResult, error)
 
 	// ListOrgParametersWithResponse List organization parameters
 	//
@@ -56054,6 +56362,8 @@ type GetCheckStatsResult struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *CheckStats
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON422 the response for an HTTP 422 `application/json` response
@@ -56063,6 +56373,11 @@ type GetCheckStatsResult struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetCheckStatsResult) GetJSON200() *CheckStats {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetCheckStatsResult) GetJSON400() *ValidationError {
+	return r.JSON400
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -64924,6 +65239,68 @@ func (r PreviewOncallScheduleResult) ContentType() string {
 	return ""
 }
 
+type GetOnboardingProgressResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OnboardingProgress
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOnboardingProgressResult) GetJSON200() *OnboardingProgress {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetOnboardingProgressResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetOnboardingProgressResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetOnboardingProgressResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOnboardingProgressResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOnboardingProgressResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOnboardingProgressResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOnboardingProgressResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListOrgParametersResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -73627,7 +74004,7 @@ func (c *ClientWithResponses) AcceptInviteWithResponse(ctx context.Context, body
 
 // ChangePasswordWithBodyWithResponse Change (or set) the authenticated user's password
 //
-// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -73642,7 +74019,7 @@ func (c *ClientWithResponses) ChangePasswordWithBodyWithResponse(ctx context.Con
 
 // ChangePasswordWithResponse Change (or set) the authenticated user's password
 //
-// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -75319,9 +75696,9 @@ func (c *ClientWithResponses) SwitchChecksToAutoPlacementWithResponse(ctx contex
 
 // GetCheckStatsWithResponse Aggregate check counters for an organization
 //
-// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 //
-// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 //
 // The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 //
@@ -78032,6 +78409,25 @@ func (c *ClientWithResponses) PreviewOncallScheduleWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParsePreviewOncallScheduleResult(rsp)
+}
+
+// GetOnboardingProgressWithResponse Get the getting-started guide progress
+//
+// How far the organization is through the getting-started guide. Every step is derived from the resources that exist; nothing is stored per step. Any member may read it, viewer included.
+//
+// Steps, in display order: `check` (at least one check of the organization's own: not deleted, not internal, and not a sample seeded at first boot; a sample kept with `sample: false` or edited counts), `alerts` (an enabled integration that can notify; a data source such as Freebox or Kubernetes does not count), `report` (an enabled report schedule), `statusPage` (a status page) and `team` (more than one member, or a pending invitation). Pending invitations only count when the caller is admin or above, the role that may list them.
+//
+// The list of step ids is open: a client must ignore an id it does not know.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/onboarding (the `GetOnboardingProgress` operationId).
+func (c *ClientWithResponses) GetOnboardingProgressWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOnboardingProgressResult, error) {
+	rsp, err := c.GetOnboardingProgress(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOnboardingProgressResult(rsp)
 }
 
 // ListOrgParametersWithResponse List organization parameters
@@ -84435,6 +84831,13 @@ func ParseGetCheckStatsResult(rsp *http.Response) (*GetCheckStatsResult, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest Error
@@ -91083,6 +91486,53 @@ func ParsePreviewOncallScheduleResult(rsp *http.Response) (*PreviewOncallSchedul
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetOnboardingProgressResult parses an HTTP response from a GetOnboardingProgressWithResponse call
+func ParseGetOnboardingProgressResult(rsp *http.Response) (*GetOnboardingProgressResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOnboardingProgressResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OnboardingProgress
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound

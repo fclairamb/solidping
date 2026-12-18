@@ -2567,19 +2567,25 @@ paths:
       summary: Aggregate check counters for an organization
       operationId: getCheckStats
       description: >-
-        Org-wide check counters computed server-side with a single SQL
-        aggregation, so they are unaffected by the list endpoint's 100-row page
-        clamp. Scope is the same set the list endpoint shows by default:
-        non-deleted, non-internal checks. `total`, `byStatus`, `down` and
-        `hardDown` span enabled and disabled checks alike; `enabled` and
-        `disabled` partition the same set.
+        Check counters of the organization, or of the checks matching the list
+        filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed
+        server-side with a single SQL aggregation, so they are unaffected by
+        the list endpoint's 100-row page clamp. Scope is the same set the list
+        endpoint returns for the same filters: non-deleted, non-internal
+        checks, so `total` equals the list's `pagination.total` for the same
+        parameters. `total`, `byStatus`, `down` and `hardDown` span enabled
+        and disabled checks alike; `enabled` and `disabled` partition the same
+        set. The availability fields are restricted to the matching checks
+        too; a filter that matches nothing answers `null`, never 100.
 
 
         The counters are served from a per-organization in-memory cache with a
         1-minute TTL, so they can lag a check create/delete or a status flip by
         up to that long. The availability fields are cached for 5 minutes.
         Clients needing an exact, immediately consistent count should read
-        `pagination.total` from the list endpoint instead.
+        `pagination.total` from the list endpoint instead. With a filter, the
+        counters are computed on every request and the availability is cached
+        for 5 minutes per filter.
 
 
         The availability fields fold the trailing 30 days of results and are
@@ -2603,6 +2609,51 @@ paths:
           schema:
             type: string
             example: counts
+        - name: q
+          in: query
+          required: false
+          description: >-
+            Search on the check name and slug, as on the list endpoint.
+          schema:
+            type: string
+          example: api
+        - name: status
+          in: query
+          required: false
+          description: >-
+            Filter by derived check status, as on the list endpoint
+            (comma-separated: created, up, down, validating, degraded, warning,
+            stale, disabled). An unknown token is a 400 validation error.
+          schema:
+            type: string
+          example: "down,stale"
+        - name: type
+          in: query
+          required: false
+          description: >-
+            Filter by check types (comma-separated), as on the list endpoint.
+            At most 50 values; more answers 400 VALIDATION_ERROR.
+          schema:
+            type: string
+          example: "http,tcp"
+        - name: checkGroupUid
+          in: query
+          required: false
+          description: >-
+            Keep the checks of this group and of its sub-groups; `none` keeps
+            the ungrouped checks. As on the list endpoint.
+          schema:
+            type: string
+        - name: labels
+          in: query
+          required: false
+          description: >-
+            Filter by labels (format key1:value1,key2:value2 for AND logic), as
+            on the list endpoint. At most 20 pairs; more answers 400
+            VALIDATION_ERROR.
+          schema:
+            type: string
+          example: "env:prod"
       responses:
         "200":
           description: >-
@@ -2612,6 +2663,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CheckStats"
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "404":
           description: Organization not found
           content:

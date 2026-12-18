@@ -109,7 +109,7 @@ func (s *Service) compensateFailedCreate(ctx context.Context, check *models.Chec
 		return fmt.Errorf("%w: %w", ErrCheckCreatedIncomplete, cause)
 	}
 
-	s.checkStats.invalidate(check.OrganizationUID)
+	s.invalidateCheckStats(check.OrganizationUID)
 
 	return cause
 }
