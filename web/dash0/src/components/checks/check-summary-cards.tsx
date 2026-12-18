@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowUp, ArrowDown, Clock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Check } from "@/api/hooks";
 import { statusStyle } from "@/lib/status-style";
+import { cn } from "@/lib/utils";
 import { lastRealResultAt, regionsDisagree } from "@/lib/check-freshness";
 import { LiveDuration, LiveDurationAgo } from "@/components/shared/relative-time";
 
@@ -33,26 +34,30 @@ export function CheckSummaryCards({
   // row, which used to let one live region hide a dead one (spec 2026-09-25-02).
   const lastChecked = lastRealResultAt(check);
   const showRegionAges = regionsDisagree(check.regionFreshness);
+  // A disabled check keeps the status of its last run: "Currently down for"
+  // would count an outage that is not happening. Its card is left out.
+  const showStatusCard = check.enabled !== false;
 
   return (
     // Three columns at every width: stacked full-width, the three short
     // facts cost a phone a whole screen before the chart.
-    <div className="grid grid-cols-3 gap-3 sm:gap-4">
+    <div className={cn("grid gap-3 sm:gap-4", showStatusCard ? "grid-cols-3" : "grid-cols-2")}>
       {/* Uptime / Downtime card */}
-      <Card className="h-full">
-        <CardContent className="p-3 sm:p-5">
-          <div
-            className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
-            data-testid="summary-status-label"
-          >
-            {isUp ? (
-              <ArrowUp className="h-4 w-4 shrink-0 text-status-ok" />
-            ) : isDown ? (
-              <ArrowDown className="h-4 w-4 shrink-0 text-status-error" />
-            ) : isStale || isValidating ? (
-              <Clock className="h-4 w-4 shrink-0" />
-            ) : (
-              <ArrowUp className="h-4 w-4" />
+      {showStatusCard && (
+        <Card className="h-full" data-testid="summary-status-card">
+          <CardContent className="p-3 sm:p-5">
+            <div
+              className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
+              data-testid="summary-status-label"
+            >
+              {isUp ? (
+                <ArrowUp className="h-4 w-4 shrink-0 text-status-ok" />
+              ) : isDown ? (
+                <ArrowDown className="h-4 w-4 shrink-0 text-status-error" />
+              ) : isStale || isValidating ? (
+                <Clock className="h-4 w-4 shrink-0" />
+              ) : (
+                <ArrowUp className="h-4 w-4" />
             )}
             {isUp
               ? t("detail.summary.currentlyUp")
@@ -73,6 +78,7 @@ export function CheckSummaryCards({
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Last checked card */}
       <Card className="h-full">

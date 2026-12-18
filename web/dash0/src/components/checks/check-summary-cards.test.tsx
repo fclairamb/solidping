@@ -36,3 +36,27 @@ describe("CheckSummaryCards status label", () => {
     expect(statusLabel("stale")).toContain("detail.summary.noDataFor");
   });
 });
+
+describe("CheckSummaryCards for a disabled check", () => {
+  it("leaves out the status card, whatever the last status", () => {
+    for (const status of ["down", "up"]) {
+      const html = renderToStaticMarkup(
+        <CheckSummaryCards
+          org="acme"
+          check={{ uid: "c2", status, enabled: false } as unknown as Check}
+          totalIncidents={0}
+        />,
+      );
+      expect(html).not.toContain("summary-status-card");
+      expect(html).not.toContain("detail.summary.currentlyDown");
+      expect(html).toContain("grid-cols-2");
+    }
+  });
+
+  it("keeps it for an enabled check", () => {
+    const html = renderToStaticMarkup(
+      <CheckSummaryCards org="acme" check={{ uid: "c3", status: "down", enabled: true } as unknown as Check} totalIncidents={0} />,
+    );
+    expect(html).toContain("summary-status-card");
+  });
+});
