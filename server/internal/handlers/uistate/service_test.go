@@ -74,7 +74,11 @@ func TestResolveKeyGitHubStar(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, KeyGitHubStar, got)
 
-	for _, key := range []string{"github-star.x", "github-starX", "GitHub-Star", "github-star."} {
+	got, err = svc.ResolveKey(t.Context(), "github-star.link")
+	require.NoError(t, err)
+	require.Equal(t, KeyGitHubStarLink, got)
+
+	for _, key := range []string{"github-star.x", "github-starX", "GitHub-Star", "github-star.", "github-star.link.x"} {
 		_, err := svc.ResolveKey(t.Context(), key)
 		require.ErrorIs(t, err, ErrInvalidKey, "key %q must be rejected", key)
 	}
