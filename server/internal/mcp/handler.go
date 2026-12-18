@@ -139,11 +139,21 @@ func (h *Handler) SetMaintenanceResolver(resolver *maintenance.Resolver) {
 }
 
 // SetMaintenanceCacheInvalidator wires the shared resolver into the MCP
-// surface's own maintenance-window service, so windows created or edited
-// through MCP invalidate it too (issue #1615). Nil-safe both ways.
+// surface's own maintenance-window, checks and check-group services, so window
+// writes and group moves made through MCP invalidate it too (issues #1615,
+// #1627). Nil-safe both ways.
 func (h *Handler) SetMaintenanceCacheInvalidator(inv maintenancewindows.MaintenanceCacheInvalidator) {
-	if inv != nil && h.maintenanceSvc != nil {
+	if inv == nil {
+		return
+	}
+	if h.maintenanceSvc != nil {
 		h.maintenanceSvc.SetMaintenanceCacheInvalidator(inv)
+	}
+	if h.checksSvc != nil {
+		h.checksSvc.SetMaintenanceCacheInvalidator(inv)
+	}
+	if h.checkGroupsSvc != nil {
+		h.checkGroupsSvc.SetMaintenanceCacheInvalidator(inv)
 	}
 }
 
