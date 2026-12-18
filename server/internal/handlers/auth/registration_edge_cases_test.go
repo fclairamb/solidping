@@ -61,8 +61,7 @@ func (w *registrationWorld) register(t *testing.T) string {
 	token := ""
 
 	for _, job := range jobs {
-		data, _ := job.Config["templateData"].(map[string]any)
-		link, _ := data["ConfirmURL"].(string)
+		link, _ := openedTemplateData(t, w.ctx, job.Config)["ConfirmURL"].(string)
 
 		if candidate := link[strings.LastIndex(link, "/")+1:]; candidate != "" && !w.seen[candidate] {
 			w.seen[candidate] = true

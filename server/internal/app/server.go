@@ -466,6 +466,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		return nil, fmt.Errorf("init credentials service: %w", err)
 	}
 	svcList.Credentials = credSvc
+	// One-time links of the auth emails are sealed in the email job's config
+	// (spec 2026-12-18-14): system DEK for org-less jobs, org DEK otherwise.
+	svcList.JobSecrets = credentials.NewJobSecrets(credSvc, sysParams.Sealer())
 
 	if !credSvc.Enabled() {
 		// Plaintext-fallback warning at startup so an unconfigured prod
@@ -580,6 +583,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// autoJoinMatchingOrgs.
 	authService := auth.NewService(dbService, cfg.Auth, cfg, jobService, entitlementsService)
 	authService.SetCredentialsEncryption(credSvc.Enabled())
+	authService.SetJobSecrets(svcList.JobSecrets)
 	// PAT revocations are broadcast so every replica evicts its cache.
 	authService.SetEventNotifier(ctx, eventNotifier)
 

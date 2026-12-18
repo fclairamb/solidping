@@ -35,6 +35,12 @@ SolidPing supports multiple notification channels to alert you when incidents oc
 | [Telegram](./telegram.md) | Available | [Telegram Bot API](./telegram.md) (instance-level bot, free per message) |
 | [Telegram (your own bot)](#telegram-your-own-bot) | Available | Your own @BotFather bot token + chat id (per organization) |
 
+Only organization admins can add, edit or delete an integration. Every member can
+read one, but webhook URLs (Slack, Discord, Google Chat, Mattermost, Teams and
+generic webhooks), webhook header values and signing secrets are credentials:
+they are shown in full to admins only (since the release after v0.70.0), and other members see
+only the scheme and host (`https://hooks.slack.com/…`).
+
 OpenTelemetry (OTLP logs) and Syslog (TCP / TLS) are listed under **Integrations**
 too, but they are not notification channels: they stream the audit trail to a log
 platform or a SIEM. See

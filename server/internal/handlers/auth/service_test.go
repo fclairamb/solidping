@@ -705,10 +705,7 @@ func latestEmailJobTemplateData(t *testing.T, ctx context.Context, dbSvc db.Serv
 	template, ok := job.Config["template"].(string)
 	r.True(ok, "template must decode as a string, got %T", job.Config["template"])
 
-	templateData, ok := job.Config["templateData"].(map[string]any)
-	r.True(ok, "templateData must decode as a map, got %T", job.Config["templateData"])
-
-	return template, templateData
+	return template, openedTemplateData(t, ctx, job.Config)
 }
 
 // extractRegistrationConfirmToken finds the "registration.html" email job
@@ -744,12 +741,7 @@ func extractRegistrationConfirmToken(t *testing.T, ctx context.Context, dbSvc db
 			continue
 		}
 
-		templateData, ok := job.Config["templateData"].(map[string]any)
-		if !ok {
-			continue
-		}
-
-		confirmURL, _ := templateData["ConfirmURL"].(string)
+		confirmURL, _ := openedTemplateData(t, ctx, job.Config)["ConfirmURL"].(string)
 		if confirmURL == "" {
 			continue
 		}

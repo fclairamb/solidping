@@ -502,14 +502,14 @@ func (r *NotificationJobRun) sendAndAudit(
 			lastAttempt := jctx.Job.RetryCount >= jobsvc.RetryPolicyForJob(jctx.Job).MaxRetries
 
 			_ = jctx.DBService.MarkIncidentNotificationFailedByJob(
-				ctx, auditUID, time.Now(), err.Error(), !lastAttempt, payload.DeliveryDetails,
+				ctx, auditUID, time.Now(), notifications.DeliveryErrorText(err), !lastAttempt, payload.DeliveryDetails,
 			)
 
 			return r.retryableWithConfig(err, payload)
 		}
 
 		_ = jctx.DBService.MarkIncidentNotificationFailedByJob(
-			ctx, auditUID, time.Now(), err.Error(), false, payload.DeliveryDetails,
+			ctx, auditUID, time.Now(), notifications.DeliveryErrorText(err), false, payload.DeliveryDetails,
 		)
 
 		return err

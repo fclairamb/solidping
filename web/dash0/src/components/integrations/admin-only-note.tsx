@@ -26,3 +26,20 @@ export function IntegrationsAdminOnlyNote({ testId }: { testId: string }) {
 export function isPermissionDenied(err: unknown): boolean {
   return err instanceof ApiError && err.status === 403;
 }
+
+/**
+ * Chat webhook URLs, header values and signing secrets are credentials: the
+ * API returns them in full to org admins only and masks them for everybody
+ * else (`masked: true`, spec 2026-12-18-13). This note says why the settings
+ * below show "https://hooks.slack.com/…" instead of the real value.
+ */
+export function IntegrationMaskedNote() {
+  const { t } = useTranslation("integrations");
+
+  return (
+    <Alert data-testid="integration-masked-note">
+      <ShieldAlert className="h-4 w-4" />
+      <AlertDescription>{t("maskedNote")}</AlertDescription>
+    </Alert>
+  );
+}

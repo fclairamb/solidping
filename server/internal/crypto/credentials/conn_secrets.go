@@ -133,3 +133,65 @@ func ProviderSecretFields(providerType models.ProviderType) []string {
 
 	return out
 }
+
+// connectionURLCredentialFields enumerates, per IntegrationConnection type, the
+// public settings keys whose value is a URL that is itself a credential:
+// whoever holds a Slack / Discord / Google Chat / Mattermost / Teams webhook
+// URL can post into the channel. They stay in plain text at rest (see
+// connectionSecretFields), but only an org admin reads them in full over the
+// API: everybody else gets the scheme and host (spec 2026-12-18-13).
+//
+// zulip.site_url, ntfy.server_url and gotify.server_url are server addresses,
+// not credentials (their token is a sealed key), so they are not listed.
+//
+//nolint:gochecknoglobals // registry of credential-key declarations; treated as a constant lookup table
+var connectionURLCredentialFields = map[models.ConnectionType][]string{
+	models.ConnectionTypeDiscord:      {settingsKeyWebhookURL},
+	models.ConnectionTypeGoogleChat:   {settingsKeyWebhookURL},
+	models.ConnectionTypeMattermost:   {settingsKeyWebhookURL},
+	models.ConnectionTypeMSTeams:      {settingsKeyWebhookURL},
+	models.ConnectionTypeSlackWebhook: {settingsKeyWebhookURL},
+	// The generic webhook URL can carry a token in its path or query.
+	models.ConnectionTypeWebhook: {settingsKeyURL},
+}
+
+// connectionCredentialHeaderFields enumerates, per type, the public settings
+// keys holding a map of HTTP headers whose values are shown to admins only
+// (the names stay readable). The generic webhook's plain `headers` can carry
+// an Authorization value set before secretHeaders existed.
+//
+//nolint:gochecknoglobals // registry of credential-key declarations; treated as a constant lookup table
+var connectionCredentialHeaderFields = map[models.ConnectionType][]string{
+	models.ConnectionTypeWebhook: {"headers"},
+}
+
+// Settings keys of the credential URLs: the chat webhook URL and the generic
+// webhook URL.
+const (
+	settingsKeyWebhookURL = "webhook_url"
+	settingsKeyURL        = "url"
+)
+
+// ConnectionURLCredentialFields returns the public settings keys of a
+// connection type whose URL value is a credential, nil when it has none.
+func ConnectionURLCredentialFields(connType models.ConnectionType) []string {
+	return cloneFields(connectionURLCredentialFields[connType])
+}
+
+// ConnectionCredentialHeaderFields returns the public settings keys of a
+// connection type holding a header map whose values are credentials, nil when
+// it has none.
+func ConnectionCredentialHeaderFields(connType models.ConnectionType) []string {
+	return cloneFields(connectionCredentialHeaderFields[connType])
+}
+
+func cloneFields(fields []string) []string {
+	if len(fields) == 0 {
+		return nil
+	}
+
+	out := make([]string, len(fields))
+	copy(out, fields)
+
+	return out
+}
