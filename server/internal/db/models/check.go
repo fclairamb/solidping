@@ -267,10 +267,14 @@ type Check struct {
 	// confirmation period, before it is down (spec 2026-09-25-10): "all",
 	// "majority" or a positive integer. Nil is the default (all for 1-2
 	// regions, majority for 3+). See the regionquorum package.
-	FailQuorum *string            `bun:"fail_quorum"`
-	Enabled    bool               `bun:"enabled,notnull"`
-	Internal   bool               `bun:"internal,notnull"`
-	Period     timeutils.Duration `bun:"period,notnull"`
+	FailQuorum *string `bun:"fail_quorum"`
+	// Enabled duplicates DisabledAt (enabled = disabled_at IS NULL). It should
+	// be removed and replaced by DisabledAt, keeping `enabled` in the API as a
+	// field derived from it. Until then, write both together (setCheckEnabled
+	// and CreateCheck do).
+	Enabled  bool               `bun:"enabled,notnull"`
+	Internal bool               `bun:"internal,notnull"`
+	Period   timeutils.Duration `bun:"period,notnull"`
 
 	// CreatedBy is the users.uid of whoever created this check, or NULL when
 	// nobody did — the startup job's seeded samples, and every check that
