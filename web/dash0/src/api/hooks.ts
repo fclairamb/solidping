@@ -1244,6 +1244,9 @@ export function useUpdateCheck(org: string, uid: string) {
       queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
       queryClient.invalidateQueries({ queryKey: ["check", org, uid] });
       queryClient.invalidateQueries({ queryKey: ["incidents", org] });
+      // checkGroupUid may have moved: keep the rail's Ungrouped counter (issue
+      // 1617) in step with the list instead of waiting for its 30s refetch.
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }
@@ -1787,6 +1790,9 @@ export function useBulkUpdateChecks(org: string) {
       queryClient.invalidateQueries({ queryKey: ["check", org] });
       queryClient.invalidateQueries({ queryKey: ["checksMatching", org] });
       queryClient.invalidateQueries({ queryKey: ["bulkUpdateChecksPreview", org] });
+      // A bulk move to group "none" changes the rail's Ungrouped counter
+      // (issue 1617).
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }
