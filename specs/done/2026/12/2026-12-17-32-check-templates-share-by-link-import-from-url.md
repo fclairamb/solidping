@@ -217,27 +217,6 @@ a link to add it again as a new check), or "not reachable". No automatic poll, n
 - Screenshots in the PR: the share page with the preview, `/d/add` with its two choices on
   desktop and phone, the review step of a JavaScript template.
 
-## Mockups
-
-Drawings of the screens this spec describes. They illustrate the proposal: layout, wording and sample
-data are not binding, and the text of the spec wins where they differ.
-
-The share page: visibility, link, button snippet, download:
-
-![The share page: visibility, link, button snippet, download](/specs/assets/2026-12-17-check-templates/06-share-a-template.png)
-
-The shared link (`/d/add`) on a desktop:
-
-![The shared link (/d/add) on a desktop](/specs/assets/2026-12-17-check-templates/07-shared-link-add.png)
-
-The shared link (`/d/add`) on a phone:
-
-![The shared link (/d/add) on a phone](/specs/assets/2026-12-17-check-templates/08-shared-link-add-phone.png)
-
-The review of a template that comes from a URL:
-
-![The review of a template that comes from a URL](/specs/assets/2026-12-17-check-templates/09-review-template-from-url.png)
-
 ## Tests
 
 - Go: the public read returns a `link` template and answers `404` for a private one, a normal
