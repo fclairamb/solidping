@@ -163,14 +163,14 @@ func (w *Watcher) pass(ctx context.Context) *time.Time {
 
 	groups, err := w.claimableGroups(ctx, kinds, current)
 	if err != nil {
-		w.logger.WarnContext(ctx, "Worker task watcher pass failed", "error", err)
+		w.warn(ctx, "Worker task watcher pass failed", "error", err)
 
 		return nil
 	}
 
 	next, err := w.nextDeadline(ctx, kinds, current)
 	if err != nil {
-		w.logger.WarnContext(ctx, "Worker task watcher deadline failed", "error", err)
+		w.warn(ctx, "Worker task watcher deadline failed", "error", err)
 	}
 
 	for _, name := range kinds {
@@ -181,7 +181,7 @@ func (w *Watcher) pass(ctx context.Context) *time.Time {
 
 		due, dueNext, err := kind.Due(ctx, w.svc.db, current)
 		if err != nil {
-			w.logger.WarnContext(ctx, "Worker task watcher due work failed", "kind", name, "error", err)
+			w.warn(ctx, "Worker task watcher due work failed", "kind", name, "error", err)
 
 			continue
 		}
@@ -197,6 +197,13 @@ func (w *Watcher) pass(ctx context.Context) *time.Time {
 	w.signal(groups, current)
 
 	return next
+}
+
+// warn logs a failed query, unless the Watcher is stopping.
+func (w *Watcher) warn(ctx context.Context, msg string, args ...any) {
+	if ctx.Err() == nil {
+		w.logger.WarnContext(ctx, msg, args...)
+	}
 }
 
 // signal publishes the groups whose work changed since their last signal, or

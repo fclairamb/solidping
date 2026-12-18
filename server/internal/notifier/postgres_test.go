@@ -51,6 +51,31 @@ func TestPgEventNotifier(t *testing.T) {
 		assert.NotNil(t, ch)
 	})
 
+	// An event type holding an underscore maps to a channel name that does
+	// not map back to it (dots become underscores): the notifier remembers
+	// the channel it LISTENs on instead.
+	t.Run("Underscored_event_type", func(t *testing.T) { //nolint:paralleltest // Test uses shared database connection
+		notifier, err := NewPgEventNotifier(db, connString, slog.Default())
+		require.NoError(t, err)
+
+		defer func() {
+			_ = notifier.Close()
+		}()
+
+		ch := notifier.Listen("worker_task.available")
+
+		time.Sleep(100 * time.Millisecond)
+
+		require.NoError(t, notifier.Notify(ctx, "worker_task.available", `{"kind":"crawl"}`))
+
+		select {
+		case payload := <-ch:
+			assert.JSONEq(t, `{"kind":"crawl"}`, payload)
+		case <-time.After(2 * time.Second):
+			t.Fatal("Expected notification but none received within timeout")
+		}
+	})
+
 	t.Run("Notify_and_receive", func(t *testing.T) { //nolint:paralleltest // Test uses shared database connection
 		logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 		notifier, err := NewPgEventNotifier(db, connString, logger)

@@ -21,6 +21,10 @@ type PgEventNotifier struct {
 	db        *bun.DB
 	listener  *pq.Listener
 	listeners map[string][]chan string // eventType -> channels
+	// channelEvents maps a LISTENed channel back to its event type. The
+	// channel name replaces dots with underscores, so an event type holding
+	// an underscore (worker_task.available) cannot be recovered from it.
+	channelEvents map[string]string
 	// reconnectChans receive a signal whenever the pq.Listener re-establishes
 	// its session after a drop (see ReconnectEvents / notifier.ReconnectNotifier).
 	reconnectChans []chan struct{}
@@ -43,8 +47,9 @@ func NewPgEventNotifier(db *bun.DB, connString string, logger *slog.Logger) (*Pg
 
 	n := &PgEventNotifier{
 		db:        db,
-		listeners: make(map[string][]chan string),
-		done:      make(chan struct{}),
+		listeners:     make(map[string][]chan string),
+		channelEvents: make(map[string]string),
+		done:          make(chan struct{}),
 		logger:    logger,
 	}
 
@@ -112,11 +117,14 @@ func (n *PgEventNotifier) listenLoop() {
 					"channel", notification.Channel,
 					"payload", notification.Extra)
 
-				eventType := n.eventTypeFromChannel(notification.Channel)
 				payload := notification.Extra
 
 				// Forward to our notification channels (non-blocking)
 				n.mu.RLock()
+				eventType, known := n.channelEvents[notification.Channel]
+				if !known {
+					eventType = n.eventTypeFromChannel(notification.Channel)
+				}
 				listeners, ok := n.listeners[eventType]
 				n.mu.RUnlock()
 
@@ -188,6 +196,7 @@ func (n *PgEventNotifier) Listen(eventType string) <-chan string {
 				"error", err)
 		}
 		n.listeners[eventType] = []chan string{}
+		n.channelEvents[channelName] = eventType
 	}
 
 	listener := make(chan string, ListenerBuffer) // buffered: see ListenerBuffer
