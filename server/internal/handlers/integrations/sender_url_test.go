@@ -173,6 +173,7 @@ func TestCreateIntegration_RejectsNonPublicSenderURL_OtherSenderTypes(t *testing
 		settings map[string]any
 	}{
 		{"gotify", map[string]any{"server_url": "http://169.254.169.254", "app_token": "tok"}},
+		{"waha", map[string]any{"server_url": "http://169.254.169.254", "chat_id": "+33612345678"}},
 		{"ntfy", map[string]any{"serverUrl": "http://169.254.169.254", "topic": "alerts"}},
 		{"matrix", map[string]any{
 			"homeserverUrl": "http://169.254.169.254", "accessToken": "tok", "roomId": "!r:x",

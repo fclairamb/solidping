@@ -35,6 +35,7 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypePushover:     jsonTagNames(pushoverSettings{}),
 		models.ConnectionTypeNtfy:         jsonTagNames(ntfySettings{}),
 		models.ConnectionTypeGotify:       jsonTagNames(gotifySettings{}),
+		models.ConnectionTypeWaha:         jsonTagNames(wahaSettings{}),
 		models.ConnectionTypeMQTT:         jsonTagNames(mqttSettings{}),
 		models.ConnectionTypeMatrix:       jsonTagNames(matrixSettings{}),
 		models.ConnectionTypeMattermost:   jsonTagNames(mattermostSettings{}),
@@ -71,7 +72,7 @@ var formTypesWithoutSenderCheck = map[models.ConnectionType]string{
 var mustCover = []models.ConnectionType{
 	models.ConnectionTypeWebhook, models.ConnectionTypeGoogleChat, models.ConnectionTypeMattermost,
 	models.ConnectionTypeSlackWebhook, models.ConnectionTypeMSTeams, models.ConnectionTypeEmail,
-	models.ConnectionTypeNtfy, models.ConnectionTypeGotify, models.ConnectionTypeMatrix,
+	models.ConnectionTypeNtfy, models.ConnectionTypeGotify, models.ConnectionTypeWaha, models.ConnectionTypeMatrix,
 	models.ConnectionTypeZulip, models.ConnectionTypePushover, models.ConnectionTypePagerduty,
 	models.ConnectionTypeTelegramBot, models.ConnectionTypeTwilio,
 	models.ConnectionTypeKubernetes, models.ConnectionTypeA2A, models.ConnectionTypeMQTT,

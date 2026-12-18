@@ -131,6 +131,7 @@ y est construite et appliquée à la place.
 |---|---|
 | webhook | `url` |
 | gotify | `server_url` |
+| waha | `server_url` |
 | mqtt | `broker_url` |
 | ntfy | `serverUrl` |
 | matrix | `homeserverUrl` |

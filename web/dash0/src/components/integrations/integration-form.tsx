@@ -209,7 +209,13 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
       : headersValid &&
         (!streams || isAuditStreamValid(auditStream)) &&
         // A syslog destination needs its receiver.
-        (type !== "syslog" || (typeof settings.host === "string" && settings.host.trim() !== ""));
+        (type !== "syslog" || (typeof settings.host === "string" && settings.host.trim() !== "")) &&
+        // A WAHA channel needs its server and its destination chat.
+        (type !== "waha" ||
+          (typeof settings.server_url === "string" &&
+            settings.server_url.trim() !== "" &&
+            typeof settings.chat_id === "string" &&
+            settings.chat_id.trim() !== ""));
   const streamState = streams ? auditStream : undefined;
 
   useEffect(() => {
@@ -680,6 +686,76 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
           </div>
         </div>
       );
+    case "waha": {
+      const apiKeyStored = privateKeys?.includes("api_key") ?? false;
+      return (
+        <div className="space-y-3">
+          <UrlPanel
+            label={t("form.wahaServer", "Server URL")}
+            value={(settings.server_url as string) || ""}
+            onChange={(v) => update("server_url", v)}
+            placeholder="https://waha.example.com"
+          />
+          <SecretPanel
+            id="ch-waha-api-key"
+            testId="ch-waha-api-key"
+            label={t("form.wahaApiKey", "API key (optional)")}
+            value={(settings.api_key as string) || ""}
+            onChange={(v) => update("api_key", v)}
+            stored={apiKeyStored}
+            storedLabel={t("form.wahaApiKeyStored", "Stored, leave blank to keep")}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "form.wahaApiKeyHint",
+              "Sent as the X-Api-Key header. Recommended: set an API key on your WAHA server.",
+            )}
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="ch-waha-session">
+              {t("form.wahaSession", "Session")}
+            </Label>
+            <Input
+              id="ch-waha-session"
+              data-testid="ch-waha-session"
+              value={(settings.session as string) || ""}
+              placeholder="default"
+              onChange={(e) => update("session", e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-waha-chat-id">
+              {t("form.wahaChatId", "Chat or group id")}
+            </Label>
+            <Input
+              id="ch-waha-chat-id"
+              data-testid="ch-waha-chat-id"
+              value={(settings.chat_id as string) || ""}
+              placeholder="+33 6 12 34 56 78 or 120363…@g.us"
+              onChange={(e) => update("chat_id", e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.wahaChatIdHelp",
+                "A bare international number is normalized to <number>@c.us; anything containing @ is kept as-is. Find a group id with WAHA's GET /api/{session}/groups.",
+              )}
+            </p>
+          </div>
+          <Alert variant="warning" data-testid="waha-ban-warning">
+            <AlertTriangle />
+            <AlertTitle>
+              {t("form.wahaWarningTitle", "Unofficial WhatsApp client")}
+            </AlertTitle>
+            <AlertDescription>
+              {t(
+                "form.wahaWarning",
+                "WAHA uses an unofficial WhatsApp client. WhatsApp may ban the number it runs on: use a dedicated number, and keep another channel in your escalation policy.",
+              )}
+            </AlertDescription>
+          </Alert>
+        </div>
+      );
+    }
     case "mqtt":
       return (
         <div className="space-y-3">

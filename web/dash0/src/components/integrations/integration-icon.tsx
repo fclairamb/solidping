@@ -6,6 +6,7 @@ import {
   Hash,
   Mail,
   MessageCircle,
+  MessageCircleDashed,
   MessageSquare,
   MessageSquareText,
   MessagesSquare,
@@ -43,6 +44,7 @@ const ICONS: Record<ConnectionType, typeof Webhook> = {
   "telegram-bot": Send,
   ntfy: Bell,
   gotify: Bell,
+  waha: MessageCircleDashed,
   mqtt: RadioTower,
   matrix: MessageSquareText,
   zulip: Hash,
@@ -98,6 +100,8 @@ export function integrationLabel(type: ConnectionType): string {
       return "ntfy";
     case "gotify":
       return "Gotify";
+    case "waha":
+      return "WAHA";
     case "mqtt":
       return "MQTT";
     case "matrix":

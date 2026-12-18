@@ -78,6 +78,7 @@
     "mattermost": "Mattermost",
     "ntfy": "ntfy",
     "gotify": "Gotify",
+    "waha": "WAHA",
     "mqtt": "MQTT",
     "matrix": "Matrix",
     "zulip": "Zulip",

@@ -8,7 +8,33 @@ package notifications
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
+
+// chatEmojiPrefix translates the Slack-style shortcode that
+// eventColorAndTitle prefixes (":red_circle: ") into the actual emoji, ready to
+// concatenate ("" or "🔴 "). Channels with no shortcode substitution (Telegram,
+// WhatsApp) render the shortcode literally otherwise; an unknown shortcode is
+// dropped rather than leaked into the alert.
+func chatEmojiPrefix(shortcode string) string {
+	// splitEmojiPrefix keeps the trailing space (":red_circle: "), so trim it.
+	switch strings.TrimSpace(shortcode) {
+	case ":red_circle:":
+		return "🔴 "
+	case ":warning:":
+		return "⚠️ "
+	case ":white_check_mark:":
+		return "✅ "
+	case ":repeat:":
+		return "🔁 "
+	case ":speech_balloon:":
+		return "💬 "
+	case ":alarm_clock:":
+		return "⏰ "
+	default:
+		return ""
+	}
+}
 
 // chatField is one titled line of a chat alert. The JSON tags are Mattermost's
 // attachment field shape, the only sender that marshals it as is.

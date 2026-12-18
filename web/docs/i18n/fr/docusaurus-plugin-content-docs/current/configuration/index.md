@@ -276,7 +276,7 @@ et toutes les variables `SP_AGENT_*` sont dans
 | `SP_INTEGRATIONS_DISABLED` | - | Identifiants de types d'intégrations séparés par des virgules : une blocklist, appliquée après `SP_INTEGRATIONS_ENABLED`. C'est aussi le paramètre système `integrations.disabled`. Clé YAML `integrations.disabled` |
 
 Les identifiants de types sont `slack`, `slack-webhook`, `discord`, `webhook`, `email`, `googlechat`, `mattermost`,
-`msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `matrix`, `zulip`, `pagerduty`, `a2a`,
+`msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `waha`, `matrix`, `zulip`, `pagerduty`, `a2a`,
 `pushover`, `twilio`, `smsfactor`, `freebox`, `webpush`, `kubernetes`, `otlp-logs` et `syslog`. Créer, mettre à jour ou tester une connexion
 d'un type interdit renvoie `VALIDATION_ERROR` ; les connexions existantes restent listées (marquées
 `disabledReason: "server"`, affichées comme « Disabled on this server » dans le tableau de bord) et peuvent être supprimées, mais
