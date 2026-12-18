@@ -2293,11 +2293,27 @@ const targetHostSortKeyExpr = `(COALESCE(` +
 	`NULLIF(config->>'host', ''), NULLIF(config->>'url', ''), NULLIF(config->>'target', ''), ` +
 	`'￿￿￿￿￿￿￿￿￿￿') COLLATE "C")`
 
+// attentionSortExprs are the sort=attention keys (spec 2026-12-18-10). The
+// bucket mirrors the dashboard's isAttentionStatus: 1 and 3 are the created
+// and up statuses, and a disabled check is never an attention item whatever
+// its stored status. The name key is the row label compared without case.
+// Forced to COLLATE "C" for the same reason as targetHostSortKeyExpr: the
+// default database collation is locale-aware, SQLite compares bytes, and both
+// stores must return the same order.
+var attentionSortExprs = db.AttentionSortExprs{
+	Bucket:  `(CASE WHEN NOT enabled THEN 2 WHEN status IN (1, 3) THEN 1 ELSE 0 END)`,
+	NameKey: `(LOWER(COALESCE(NULLIF(name, ''), slug, '')) COLLATE "C")`,
+}
+
 // applyChecksCursor adds the keyset cursor predicate to the ListChecks row
 // query. sort=group uses a composite (group key, created_at, uid) tuple;
 // sort=targetHost uses a composite (target host key, name, uid) tuple; the
 // default ordering keeps the two-part (created_at, uid) cursor.
 func applyChecksCursor(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
+	if filter.SortByAttention {
+		return db.ApplyAttentionCursor(query, filter, attentionSortExprs)
+	}
+
 	if filter.SortByGroup {
 		if filter.CursorGroupSortKey == nil || filter.CursorCreatedAt == nil || filter.CursorUID == nil {
 			return query
@@ -2346,6 +2362,10 @@ func applyChecksCursor(query *bun.SelectQuery, filter *models.ListChecksFilter) 
 // COALESCE sentinel), then name ascending, then uid ascending as the final
 // tiebreaker. Default is unchanged.
 func applyChecksOrdering(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
+	if filter != nil && filter.SortByAttention {
+		return db.ApplyAttentionOrdering(query, attentionSortExprs)
+	}
+
 	if filter != nil && filter.SortByGroup {
 		return query.
 			ColumnExpr("*").

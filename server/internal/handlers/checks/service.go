@@ -1332,8 +1332,10 @@ type ListChecksOptions struct {
 	// Sort opts into an alternate ordering. "group" = group sort_order asc,
 	// ungrouped last, then created_at DESC / uid DESC within a bucket.
 	// "targetHost" = targetHost ascending, none-of-host/url/target last, then
-	// name ascending. Empty = the default created_at DESC ordering. The
-	// handler validates the value.
+	// name ascending. "attention" = the dashboard order: enabled checks that
+	// need attention first (latest status change first), then healthy enabled
+	// checks by name, then disabled checks by name. Empty = the default
+	// created_at DESC ordering. The handler validates the value.
 	Sort string
 }
 
@@ -1371,6 +1373,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 
 	sortByGroup := opts.Sort == "group"
 	sortByTargetHost := opts.Sort == "targetHost"
+	sortByAttention := opts.Sort == sortAttention
 
 	// Build filter
 	filter := &models.ListChecksFilter{
@@ -1385,12 +1388,17 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		Limit:            opts.Limit,
 		SortByGroup:      sortByGroup,
 		SortByTargetHost: sortByTargetHost,
+		SortByAttention:  sortByAttention,
 	}
 
 	// Parse cursor. sort=group and sort=targetHost each carry their own
 	// composite cursor; the default ordering keeps the two-part cursor.
 	if opts.Cursor != "" {
-		if cursorErr := s.applyListCursor(filter, opts.Cursor, sortByGroup, sortByTargetHost); cursorErr != nil {
+		if sortByAttention {
+			if cursorErr := s.applyAttentionCursor(filter, opts.Cursor); cursorErr != nil {
+				return nil, cursorErr
+			}
+		} else if cursorErr := s.applyListCursor(filter, opts.Cursor, sortByGroup, sortByTargetHost); cursorErr != nil {
 			return nil, cursorErr
 		}
 	}
@@ -1476,6 +1484,8 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 	if hasMore && len(checks) > 0 {
 		lastCheck := checks[len(checks)-1]
 		switch {
+		case sortByAttention:
+			nextCursor = s.encodeAttentionCursor(lastCheck)
 		case sortByGroup:
 			nextCursor = s.encodeGroupCursor(lastCheck.GroupSortKey, lastCheck.CreatedAt, lastCheck.UID)
 		case sortByTargetHost:
@@ -1643,6 +1653,68 @@ func (s *Service) decodeTargetHostCursor(cursor string) (string, string, string,
 	}
 
 	return payload.Host, payload.Name, payload.UID, nil
+}
+
+// sortAttention is the sort value of the dashboard order (spec 2026-12-18-10).
+const sortAttention = "attention"
+
+// attentionCursorPayload is the composite sort=attention cursor: the bucket,
+// the status change time (bucket 0 only, nil when the row has none), the name
+// key (buckets 1 and 2 only), then uid. JSON-encoded because the name key is
+// user-controlled text. Sort carries "attention" so the cursor of another sort
+// (the JSON sort=targetHost one included) is refused rather than misread.
+type attentionCursorPayload struct {
+	Sort      string     `json:"s"`
+	Bucket    int        `json:"b"`
+	ChangedAt *time.Time `json:"t,omitempty"`
+	NameKey   string     `json:"n,omitempty"`
+	UID       string     `json:"u"`
+}
+
+// encodeAttentionCursor encodes the sort=attention cursor of the last row of
+// a page, from the keys the store selected (AttentionBucket, AttentionNameKey).
+func (s *Service) encodeAttentionCursor(last *models.Check) string {
+	payload := attentionCursorPayload{Sort: sortAttention, Bucket: last.AttentionBucket, UID: last.UID}
+	if last.AttentionBucket == 0 {
+		payload.ChangedAt = last.StatusChangedAt
+	} else {
+		payload.NameKey = last.AttentionNameKey
+	}
+
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return ""
+	}
+
+	return base64.URLEncoding.EncodeToString(encoded)
+}
+
+// applyAttentionCursor decodes a sort=attention cursor into the filter. Any
+// other cursor, or a malformed one, is ErrInvalidCursor.
+func (s *Service) applyAttentionCursor(filter *models.ListChecksFilter, cursor string) error {
+	decoded, err := base64.URLEncoding.DecodeString(cursor)
+	if err != nil {
+		return ErrInvalidCursor
+	}
+
+	var payload attentionCursorPayload
+	if err := json.Unmarshal(decoded, &payload); err != nil {
+		return ErrInvalidCursor
+	}
+
+	if payload.Sort != sortAttention || payload.UID == "" || payload.Bucket < 0 || payload.Bucket > 2 {
+		return ErrInvalidCursor
+	}
+
+	bucket := payload.Bucket
+	nameKey := payload.NameKey
+	uid := payload.UID
+	filter.CursorAttentionBucket = &bucket
+	filter.CursorAttentionChangedAt = payload.ChangedAt
+	filter.CursorAttentionNameKey = &nameKey
+	filter.CursorUID = &uid
+
+	return nil
 }
 
 // CreateCheckRequest represents a request to create a new check.

@@ -72,6 +72,10 @@ func testService(t *testing.T, svc db.Service) {
 		testJobsCleanupRetention(ctx, t, svc)
 	})
 
+	t.Run("ChecksAttentionSort", func(t *testing.T) {
+		testChecksAttentionSort(ctx, t, svc)
+	})
+
 	t.Run("EventsKeysetPaginationTieBreak", func(t *testing.T) {
 		testEventsKeysetPaginationTieBreak(ctx, t, svc)
 		testAscendingKeysetPagination(ctx, t, svc)

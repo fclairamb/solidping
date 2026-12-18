@@ -480,6 +480,13 @@ type Check struct {
 	// the response's TargetHost (checkerdef.ExtractTargetHost), which is the
 	// precise, hostname-parsed value clients bucket by.
 	TargetHostSortKey string `bun:"target_host_sort_key,scanonly"`
+
+	// AttentionBucket and AttentionNameKey are the sort=attention ordering
+	// keys, selected by the store so the service can encode them into the
+	// composite cursor: the bucket (0 needs attention, 1 healthy, 2 disabled)
+	// and the lower-cased name, else slug. Scan-only and transient.
+	AttentionBucket  int    `bun:"attention_bucket,scanonly"`
+	AttentionNameKey string `bun:"attention_name_key,scanonly"`
 }
 
 // CheckConfigKeyTimeout is the check-config key holding the optional
@@ -964,6 +971,21 @@ type ListChecksFilter struct {
 	// CursorUID). Only set alongside CursorUID when SortByTargetHost.
 	CursorTargetHostKey  *string
 	CursorTargetHostName *string
+
+	// SortByAttention opts into the dashboard order (sort=attention): enabled
+	// checks that need attention first (status neither up nor created, most
+	// recent status change first, rows without one last), then the healthy
+	// enabled checks by name key, then the disabled checks by name key, uid
+	// ascending as the final tiebreaker. See db.ApplyAttentionOrdering.
+	SortByAttention bool
+	// CursorAttentionBucket, CursorAttentionChangedAt and
+	// CursorAttentionNameKey are the leading components of the composite
+	// sort=attention cursor (the last one, uid, reuses CursorUID). The time is
+	// only meaningful in bucket 0 and nil when the row had none; the name key
+	// only outside bucket 0. Only set alongside CursorUID when SortByAttention.
+	CursorAttentionBucket    *int
+	CursorAttentionChangedAt *time.Time
+	CursorAttentionNameKey   *string
 }
 
 // TargetURL is the URL the check probes, from its config, or "" for check

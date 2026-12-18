@@ -2352,12 +2352,22 @@ paths:
             derived targetHost ascending (case-sensitive, byte/codepoint order —
             e.g. "Zebra.example.com" sorts before "api.example.com"), checks
             with no targetHost last, then name ascending as a tiebreaker — lets
-            a by-host view paginate consistently server-side. Omitted keeps the
+            a by-host view paginate consistently server-side. "attention" is
+            the dashboard order, in three buckets: first the enabled checks
+            whose status is neither up nor created, most recent status change
+            first (checks without one last); then the other enabled checks;
+            then the disabled checks, whatever their stored status. The last
+            two buckets are ordered by name (else slug) without case, and uid
+            breaks every tie. The order moves while a client pages: a check
+            that changes status between two requests changes bucket, so a page
+            can repeat a row or skip one; remove duplicates by uid and reload
+            the pages to catch up. Every filter applies with every sort, and a
+            cursor only works with the sort that produced it. Omitted keeps the
             default created_at descending ordering. Any other value is a
             validation error.
           schema:
             type: string
-            enum: ["group", "targetHost"]
+            enum: ["group", "targetHost", "attention"]
       responses:
         "200":
           description: List of checks
@@ -14785,9 +14795,11 @@ components:
         glanceRows:
           type: integer
           enum: [10, 25, 50, 100]
+          deprecated: true
           description: >-
-            Number of checks the dashboard's "Checks at a glance" card shows.
-            Omitted when not set, which means 10.
+            Deprecated: no longer used by the dashboard, which now lists every
+            check. Still stored and returned. Number of checks the former
+            "Checks at a glance" card showed. Omitted when not set.
           example: 25
 
     UpdatePreferencesRequest:
@@ -14808,7 +14820,11 @@ components:
           example: 7d
         glanceRows:
           type: integer
-          description: 10, 25, 50 or 100; 0 resets to the default. Any other value is refused with 400 VALIDATION_ERROR.
+          deprecated: true
+          description: >-
+            Deprecated: no longer used by the dashboard. Still accepted: 10, 25,
+            50 or 100; 0 resets to the default. Any other value is refused with
+            400 VALIDATION_ERROR.
           example: 25
 
     CreateTokenRequest:
