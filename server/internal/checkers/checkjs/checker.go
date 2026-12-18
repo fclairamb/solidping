@@ -241,24 +241,65 @@ func (c *JSChecker) Execute(ctx context.Context, config checkerdef.Config) (*che
 		hosts, held = hold.hosts, hold.held
 	}
 
-	var repairList *egress.HostAllowlist
-	if held && egress.HostAllowlistFrom(ctx) == nil {
-		repairList = egress.NewHostAllowlist(hosts)
-		ctx = egress.WithHostAllowlist(ctx, repairList)
+	// The check's own allowedHosts (spec 2026-12-17-33), decided the same
+	// way: on the stored config when the worker carried it, else on this one.
+	allowed := cfg.AllowedHostsHold()
+	if stored, ok := ctx.Value(allowedHostsHoldKey{}).(checkconfig.AllowedHostsHold); ok {
+		allowed = stored
+	}
+
+	if allowed.Held && len(allowed.Problems) > 0 {
+		return allowedHostsProblemResult(allowed.Problems), nil
+	}
+
+	lists := runLists{}
+	inner := egress.HostAllowlistFrom(ctx)
+
+	if held && inner == nil {
+		lists.repair = egress.NewHostAllowlist(hosts)
+		inner = lists.repair
+	}
+
+	if allowed.Held {
+		lists.allowed = egress.NewHostAllowlist(allowed.Hosts).
+			AllowIndirect().WithReason(allowedHostsRefusalReason).Within(inner)
+		ctx = egress.WithHostAllowlist(ctx, lists.allowed)
+	} else if lists.repair != nil {
+		ctx = egress.WithHostAllowlist(ctx, lists.repair)
 	}
 
 	// The script runs in a memory-limited child process (spec 2026-11-02-06)
 	// unless isolation is off: the bindings stay here, in this process.
 	if settings := currentIsolation(); settings.Enabled {
-		return executeIsolated(ctx, cfg, timeout, repairList, settings), nil
+		return executeIsolated(ctx, cfg, timeout, lists, settings), nil
 	}
 
-	return executeInProcess(ctx, cfg, timeout, repairList), nil
+	return executeInProcess(ctx, cfg, timeout, lists), nil
+}
+
+// runLists are the host allowlists Execute put on one run: the AI repair
+// hold and the check's allowedHosts, either nil.
+type runLists struct {
+	repair  *egress.HostAllowlist
+	allowed *egress.HostAllowlist
+}
+
+// refusal is the result of a run one of its lists refused, or nil.
+func (l runLists) refusal(runtime *jsRuntime, duration time.Duration) *checkerdef.Result {
+	if refused := l.repair.Refused(); refused != nil {
+		return runtime.repairRefusal(refused, duration)
+	}
+
+	if refused := l.allowed.Refused(); refused != nil {
+		return runtime.allowedHostsRefusal(refused, duration)
+	}
+
+	return nil
 }
 
 // executeInProcess runs the script in this process's own goja VM.
 func executeInProcess(
-	ctx context.Context, cfg *JSConfig, timeout time.Duration, repairList *egress.HostAllowlist,
+	ctx context.Context, cfg *JSConfig, timeout time.Duration, lists runLists,
 ) *checkerdef.Result {
 	start := time.Now()
 
@@ -301,8 +342,8 @@ func executeInProcess(
 	// status earns (spec §5), so no branch here has to remember the rule.
 	runtime.attachScreenshot(result)
 
-	if refused := repairList.Refused(); refused != nil {
-		return runtime.repairRefusal(refused, result.Duration)
+	if refused := lists.refusal(runtime, result.Duration); refused != nil {
+		return refused
 	}
 
 	return result
@@ -364,6 +405,23 @@ const jsKeyRedirectBodyWithheld = "redirectBodyWithheld"
 
 type repairHoldKey struct{}
 
+type allowedHostsHoldKey struct{}
+
+// allowedHostsRefusalReason opens the refusal of a host outside a check's
+// allowedHosts.
+const allowedHostsRefusalReason = "host not in allowedHosts"
+
+// OutputKeyHostNotAllowed names, in a check's output, the host its
+// allowedHosts refused (withheld when the script built it at runtime).
+const OutputKeyHostNotAllowed = "hostNotAllowed"
+
+// WithStoredAllowedHosts decides on the STORED config map, before its `${…}`
+// references are resolved, the hosts the run is held to by the check's
+// allowedHosts (spec 2026-12-17-33), and carries the answer to Execute.
+func WithStoredAllowedHosts(ctx context.Context, stored map[string]any) context.Context {
+	return context.WithValue(ctx, allowedHostsHoldKey{}, checkconfig.StoredAllowedHostsHold(stored))
+}
+
 // repairHold is the repair allowlist decision taken on a stored config.
 type repairHold struct {
 	hosts []string
@@ -387,7 +445,26 @@ const withheldHost = "[a host built at runtime]"
 // repairRefusal is the error result of a run its repair allowlist refused.
 // The host is named only when the script or the env spells it out.
 func (r *jsRuntime) repairRefusal(refused *egress.HostNotAllowedError, duration time.Duration) *checkerdef.Result {
-	target := withheldHost
+	output := r.buildOutput("the script reached a host its AI repair was not granted: " + r.refusedTarget(refused))
+	output[OutputKeyRepairRefused] = true
+
+	return &checkerdef.Result{Status: checkerdef.StatusError, Duration: duration, Output: output}
+}
+
+// allowedHostsRefusal is the error result of a run its allowedHosts refused
+// (spec 2026-12-17-33), naming the host the same way.
+func (r *jsRuntime) allowedHostsRefusal(refused *egress.HostNotAllowedError, duration time.Duration) *checkerdef.Result {
+	target := r.refusedTarget(refused)
+	output := r.buildOutput(allowedHostsRefusalReason + ": " + target)
+	output[OutputKeyHostNotAllowed] = target
+
+	return &checkerdef.Result{Status: checkerdef.StatusError, Duration: duration, Output: output}
+}
+
+// refusedTarget names a refused host when the script or the env spells it
+// out, and withholds it otherwise: a host built at runtime may carry a
+// secret.
+func (r *jsRuntime) refusedTarget(refused *egress.HostNotAllowedError) string {
 	needle := strings.ToLower(refused.Target)
 
 	texts := make([]string, 0, 1+len(r.config.Env))
@@ -399,16 +476,20 @@ func (r *jsRuntime) repairRefusal(refused *egress.HostNotAllowedError, duration 
 
 	for _, text := range texts {
 		if strings.Contains(strings.ToLower(text), needle) {
-			target = refused.Target
-
-			break
+			return refused.Target
 		}
 	}
 
-	output := r.buildOutput("the script reached a host its AI repair was not granted: " + target)
-	output[OutputKeyRepairRefused] = true
+	return withheldHost
+}
 
-	return &checkerdef.Result{Status: checkerdef.StatusError, Duration: duration, Output: output}
+// allowedHostsProblemResult is the result of a run whose allowedHosts has an
+// `env:KEY` entry with no host: nothing runs (fail closed).
+func allowedHostsProblemResult(problems []string) *checkerdef.Result {
+	return &checkerdef.Result{
+		Status: checkerdef.StatusError,
+		Output: map[string]any{checkerdef.OutputKeyError: strings.Join(problems, "; ")},
+	}
 }
 
 // resultFor turns the script's outcome — a returned value, a throw, or an
@@ -935,6 +1016,49 @@ func parseSubCheckConfig(cfg checkerdef.Config, configMap map[string]any) error 
 	return nil
 }
 
+// subCheckHostTypes are the sub-check types a run held to its allowedHosts
+// may start: every host they contact is named in their config (an http
+// sub-check checks its redirects against the list too). Any other type is
+// refused under the list.
+//
+//nolint:gochecknoglobals // read-only set
+var subCheckHostTypes = map[string]struct{}{
+	string(checkerdef.CheckTypeHTTP): {}, string(checkerdef.CheckTypeTCP): {},
+	string(checkerdef.CheckTypeUDP): {}, string(checkerdef.CheckTypeICMP): {},
+	string(checkerdef.CheckTypeSSL): {}, string(checkerdef.CheckTypeDNS): {},
+}
+
+// subCheckHostKeys are the config keys naming a sub-check's destinations.
+//
+//nolint:gochecknoglobals // read-only list
+var subCheckHostKeys = []string{"url", "host", "hostname", "server", "nameserver", "resolver"}
+
+// subCheckHosts lists the hosts a sub-check's config sends it to; nil for a
+// type outside subCheckHostTypes, so the list refuses it.
+func subCheckHosts(typeStr string, configMap map[string]any) []string {
+	if _, ok := subCheckHostTypes[typeStr]; !ok {
+		return nil
+	}
+
+	var hosts []string
+
+	for _, key := range subCheckHostKeys {
+		value, _ := configMap[key].(string)
+		if value == "" {
+			continue
+		}
+
+		if host := checkconfig.EnvValueHost(value); host != "" {
+			hosts = append(hosts, host)
+		} else {
+			// A value that is not a host is judged as itself: refused.
+			hosts = append(hosts, value)
+		}
+	}
+
+	return hosts
+}
+
 // check executes a sub-checker via the resolver.
 func (r *jsRuntime) check(typeStr string, configMap map[string]any) map[string]any {
 	// Block recursive JS and heartbeat checks
@@ -948,9 +1072,14 @@ func (r *jsRuntime) check(typeStr string, configMap map[string]any) map[string]a
 	}
 
 	// A sub-check dials through its own checker, outside the allowlist's
-	// reach, so it cannot run while one is active.
-	if err := egress.HostAllowlistFrom(r.execCtx).Refuse("solidping." + typeStr); err != nil {
-		return jsCheckError(err.Error())
+	// reach, so it cannot run while a secrets allowlist is active. Under the
+	// check's own allowedHosts (spec 2026-12-17-33) a sub-check of a type
+	// whose every destination is in its config runs when those hosts are
+	// allowed.
+	if list := egress.HostAllowlistFrom(r.execCtx); list != nil {
+		if err := list.Indirect("solidping."+typeStr, subCheckHosts(typeStr, configMap), false); err != nil {
+			return jsCheckError(err.Error())
+		}
 	}
 
 	checkType := checkerdef.CheckType(typeStr)

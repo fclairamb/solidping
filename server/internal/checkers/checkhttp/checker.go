@@ -21,6 +21,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	checkconfig "github.com/fclairamb/solidping/server/internal/checkers/checkhttp/config"
+	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/version"
 )
 
@@ -461,6 +462,12 @@ func (c *HTTPChecker) executeRequest(
 
 					return http.ErrUseLastResponse
 				}
+			}
+
+			// A sub-check of a js check held to its allowedHosts (spec
+			// 2026-12-17-33) follows no hop outside the list.
+			if listErr := egress.HostAllowlistFrom(ctx).Check(req.URL.Hostname()); listErr != nil {
+				return listErr
 			}
 
 			if c.RedirectGuard != nil {

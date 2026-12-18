@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	neturl "net/url"
 	"time"
 
 	"github.com/dop251/goja"
@@ -139,8 +140,11 @@ func (r *jsRuntime) openPage() (*goja.Object, error) {
 	}
 
 	// Chrome has its own network stack: the page (and the content it loads)
-	// can reach any host, so a run held to a host allowlist cannot open one.
-	if err := egress.HostAllowlistFrom(r.execCtx).Refuse("browser"); err != nil {
+	// can reach any host, so a run held to a host allowlist cannot open one,
+	// unless the list is the check's own allowedHosts (spec 2026-12-17-33):
+	// the session's egress proxy then checks every connection Chrome makes
+	// against it, navigations and subrequests alike.
+	if err := egress.HostAllowlistFrom(r.execCtx).Indirect("browser", nil, true); err != nil {
 		return nil, err
 	}
 
@@ -179,6 +183,14 @@ func (r *jsRuntime) newPageObject() *goja.Object {
 			// http/https only, file:/data:/javascript: refused.
 			if err := checkbrowser.ValidateNavigationURL(url); err != nil {
 				return nil, err
+			}
+
+			// The proxy refuses it too; checked here, the step fails with
+			// the refusal instead of a page error.
+			if parsed, err := neturl.Parse(url); err == nil {
+				if err := egress.HostAllowlistFrom(r.execCtx).Check(parsed.Hostname()); err != nil {
+					return nil, err
+				}
 			}
 
 			nav, err := session.Navigate(r.execCtx, url)
