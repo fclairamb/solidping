@@ -2,8 +2,11 @@ package incidentnotifications_test
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
@@ -15,6 +18,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidentnotifications"
 	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
 // handlerHarness builds an org/check/incident/notification fixture and a
@@ -26,6 +30,7 @@ type handlerHarness struct {
 	incident *models.Incident
 	notif    *models.IncidentNotification
 	conn     *models.Integration
+	db       *sqlite.Service
 }
 
 func newHandlerHarness(t *testing.T) *handlerHarness {
@@ -72,7 +77,7 @@ func newHandlerHarness(t *testing.T) *handlerHarness {
 	orgNotifs.GET("", handler.ListByOrg)
 	orgNotifs.GET("/:notifUid", handler.GetByOrg)
 
-	return &handlerHarness{router: router, org: org, incident: inc, notif: notif, conn: conn}
+	return &handlerHarness{router: router, org: org, incident: inc, notif: notif, conn: conn, db: dbSvc}
 }
 
 func (h *handlerHarness) get(t *testing.T, incidentUID, notifUID string) *httptest.ResponseRecorder {
@@ -268,4 +273,33 @@ func TestListByOrgUnknownConnection(t *testing.T) {
 	data, ok := body["data"].([]any)
 	r.True(ok)
 	r.Empty(data)
+}
+
+// A delivery that failed on the network is stored through
+// notifications.DeliveryErrorText, so the URL of the webhook (a credential)
+// never reaches the members reading the notification history.
+func TestNotificationErrorHidesTheWebhookURL(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	h := newHandlerHarness(t)
+
+	sendErr := fmt.Errorf("sending slack webhook: %w", &url.Error{
+		Op: "Post", URL: "https://hooks.slack.com/services/T0/B0/secret", Err: errors.New("connection refused"),
+	})
+	notif := models.NewIncidentNotificationForJob(
+		h.org.UID, h.incident.UID, "incident.created", models.IncidentNotificationSourceCheckConnection,
+		h.conn.UID, "job-net", "webhook", nil, nil,
+	)
+	r.NoError(h.db.CreateIncidentNotification(t.Context(), notif))
+	r.NoError(h.db.MarkIncidentNotificationFailedByJob(
+		t.Context(), "job-net", time.Now(), notifications.DeliveryErrorText(sendErr), false, nil))
+
+	for _, rec := range []*httptest.ResponseRecorder{
+		h.get(t, h.incident.UID, notif.UID),
+		h.listByOrg(t, "?connectionUid="+h.conn.UID),
+	} {
+		r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+		r.Contains(rec.Body.String(), "hooks.slack.com")
+		r.NotContains(rec.Body.String(), "secret")
+	}
 }
