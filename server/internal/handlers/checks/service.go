@@ -2036,12 +2036,9 @@ func (s *Service) GetCheck(
 		}
 		response.Labels = labelMap
 		applyTemplateProjection(&response, check)
-
 		// Detail-only: the state of a linked check against its template
 		// (spec 2026-12-17-31).
-		if source := response.TemplateSource; source != nil && source.Kind == TemplateSourceKindLinked {
-			source.State = s.templateLinkState(ctx, source.Ref, source.Hash)
-		}
+		s.attachTemplateLinkState(ctx, &response)
 	}
 
 	// Fetch last result if requested

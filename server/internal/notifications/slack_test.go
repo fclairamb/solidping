@@ -1173,6 +1173,10 @@ func (m *mockDBService) RewriteTemplateRefLabels(_ context.Context, _, _ string,
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListChecksWithLabel(_ context.Context, _, _ string) ([]*models.Check, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) SetCheckLabels(_ context.Context, _ string, _ []string) error {
 	panic("not implemented")
 }

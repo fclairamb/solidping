@@ -191,7 +191,7 @@ func FollowOrganizationRename(ctx context.Context, idb bun.IDB, orgUID, newSlug 
 // endpoints use it to find the checks linked to a template, wherever they are
 // (spec 2026-12-17-31).
 func ListChecksWithLabel(ctx context.Context, idb bun.IDB, key, value string) ([]*models.Check, error) {
-	labelled := idb.NewSelect().
+	labeled := idb.NewSelect().
 		Table("check_labels").
 		Column("check_labels.check_uid").
 		Join("JOIN labels AS label ON label.uid = check_labels.label_uid").
@@ -202,7 +202,7 @@ func ListChecksWithLabel(ctx context.Context, idb bun.IDB, key, value string) ([
 	var checks []*models.Check
 	if err := idb.NewSelect().
 		Model(&checks).
-		Where("uid IN (?)", labelled).
+		Where("uid IN (?)", labeled).
 		Where("deleted_at IS NULL").
 		Order("organization_uid ASC", "slug ASC").
 		Scan(ctx); err != nil {

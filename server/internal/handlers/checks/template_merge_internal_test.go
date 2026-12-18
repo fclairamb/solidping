@@ -100,7 +100,7 @@ func TestMergeTemplate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			out := mergeTemplate(templateMergeInput{
+			out := mergeTemplate(&templateMergeInput{
 				Base: tc.base, Theirs: tc.theirs, Ours: tc.ours,
 				BasePeriod: "00:01:00", TheirsPeriod: "00:01:00", OursPeriod: "00:01:00",
 				Hidden: map[string]struct{}{"secrets": {}},
@@ -118,7 +118,7 @@ func TestMergeTemplatePeriod(t *testing.T) {
 	r := require.New(t)
 
 	merge := func(base, theirs, ours string) templateMergeOutput {
-		return mergeTemplate(templateMergeInput{BasePeriod: base, TheirsPeriod: theirs, OursPeriod: ours})
+		return mergeTemplate(&templateMergeInput{BasePeriod: base, TheirsPeriod: theirs, OursPeriod: ours})
 	}
 
 	r.Equal("00:05:00", merge("00:01:00", "00:05:00", "00:01:00").Period, "takes the template's")

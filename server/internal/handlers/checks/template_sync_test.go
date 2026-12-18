@@ -576,7 +576,8 @@ func TestTemplateSyncHTTP(t *testing.T) {
 	r.NoError(json.Unmarshal(rec.Body.Bytes(), &result))
 	r.Equal(1, result.Updated)
 
-	rec = do(f.ctx, http.MethodPut, "/"+*f.tmpl.Slug, `{"name": "T", "type": "http", "config": {"url": "https://acme.com"}}`)
+	rec = do(f.ctx, http.MethodPut, "/"+*f.tmpl.Slug,
+		`{"name": "T", "type": "http", "config": {"url": "https://acme.com"}}`)
 	r.Equal(http.StatusConflict, rec.Code, rec.Body.String())
 	r.Contains(rec.Body.String(), string(base.ErrorCodeTemplateHasLinkedChecks))
 

@@ -340,7 +340,7 @@ func planTarget(tmpl *syncTemplate, bases *templateBases, target *linkedTarget) 
 	oursConfig := withoutHidden(normalizedConfig(ours.Config), hidden)
 
 	if base, found := bases.byHash[target.labels[models.TemplateHashLabelKey]]; found {
-		merged := mergeTemplate(templateMergeInput{
+		merged := mergeTemplate(&templateMergeInput{
 			Base: base.Config, Theirs: theirs.Config, Ours: ours.Config,
 			BasePeriod: base.Period, TheirsPeriod: theirs.Period, OursPeriod: ours.Period,
 			Hidden: hidden,
@@ -518,6 +518,14 @@ func (s *Service) DetachTemplateLink(ctx context.Context, orgSlug, identifier st
 	return s.UpdateCheck(withTemplateLabelWriter(ctx), orgSlug, check.UID, &UpdateCheckRequest{Labels: &labels})
 }
 
+// attachTemplateLinkState fills the state of a linked check's template
+// source.
+func (s *Service) attachTemplateLinkState(ctx context.Context, response *CheckResponse) {
+	if source := response.TemplateSource; source != nil && source.Kind == TemplateSourceKindLinked {
+		source.State = s.templateLinkState(ctx, source.Ref, source.Hash)
+	}
+}
+
 // templateLinkState is the state of a linked check against its template:
 // orphan when the reference names no template any more.
 func (s *Service) templateLinkState(ctx context.Context, ref, hash string) string {
@@ -546,7 +554,9 @@ func (s *Service) templateLinkState(ctx context.Context, ref, hash string) strin
 
 // assertTemplateTypeKept refuses an upsert that would change the type of a
 // template with linked checks.
-func (s *Service) assertTemplateTypeKept(ctx context.Context, org *models.Organization, existing *models.Check, newType string) error {
+func (s *Service) assertTemplateTypeKept(
+	ctx context.Context, org *models.Organization, existing *models.Check, newType string,
+) error {
 	if newType == "" || newType == existing.Type || !isTemplateLabelsOf(ctx, s, existing.UID) {
 		return nil
 	}

@@ -61,17 +61,17 @@ type templateMergeOutput struct {
 }
 
 // mergeTemplate runs the three-way merge on config and period.
-func mergeTemplate(in templateMergeInput) templateMergeOutput {
+func mergeTemplate(input *templateMergeInput) templateMergeOutput {
 	var conflicts []TemplateConflict
 
-	base := withoutHidden(normalizedConfig(in.Base), in.Hidden)
-	theirs := withoutHidden(normalizedConfig(in.Theirs), in.Hidden)
-	ours := withoutHidden(normalizedConfig(in.Ours), in.Hidden)
+	base := withoutHidden(normalizedConfig(input.Base), input.Hidden)
+	theirs := withoutHidden(normalizedConfig(input.Theirs), input.Hidden)
+	ours := withoutHidden(normalizedConfig(input.Ours), input.Hidden)
 
 	config := mergeObjects(templatePathConfig, base, theirs, ours, &conflicts)
 
 	period, _ := mergeValue(templatePathPeriod,
-		side{in.BasePeriod, true}, side{in.TheirsPeriod, true}, side{in.OursPeriod, true}, &conflicts)
+		side{input.BasePeriod, true}, side{input.TheirsPeriod, true}, side{input.OursPeriod, true}, &conflicts)
 
 	periodText, _ := period.value.(string)
 
