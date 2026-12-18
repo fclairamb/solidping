@@ -4288,10 +4288,22 @@ export interface StatusPageSettings {
   availability?: AvailabilitySettings;
   theme?: StatusPageTheme;
   subscriptions?: StatusPageSubscriptionsSettings;
+  recentUpdates?: StatusPageRecentUpdatesSettings;
+  pastIncidents?: StatusPagePastIncidentsSettings;
 }
 
 /** `hidden` removes the visitor subscription widget from the public page. */
 export interface StatusPageSubscriptionsSettings {
+  hidden?: boolean;
+}
+
+/** `hidden` removes the Recent updates timeline (and Show older updates). */
+export interface StatusPageRecentUpdatesSettings {
+  hidden?: boolean;
+}
+
+/** `hidden` removes the collapsed Show past incidents history section. */
+export interface StatusPagePastIncidentsSettings {
   hidden?: boolean;
 }
 
@@ -4554,7 +4566,11 @@ export interface CreateStatusPageRequest {
    * the page itself.
    */
   checkUids?: string[];
-  settings?: { subscriptions?: StatusPageSubscriptionsSettings };
+  settings?: {
+    subscriptions?: StatusPageSubscriptionsSettings;
+    recentUpdates?: StatusPageRecentUpdatesSettings;
+    pastIncidents?: StatusPagePastIncidentsSettings;
+  };
 }
 
 export interface UpdateStatusPageRequest {
@@ -4594,6 +4610,8 @@ export interface UpdateStatusPageRequest {
     availability?: AvailabilitySettings | null;
     theme?: StatusPageTheme | null;
     subscriptions?: StatusPageSubscriptionsSettings | null;
+    recentUpdates?: StatusPageRecentUpdatesSettings | null;
+    pastIncidents?: StatusPagePastIncidentsSettings | null;
   } | null;
 }
 
@@ -11358,6 +11376,9 @@ export function useDeleteUiState(key: string) {
 
 /** User-global ui-state key of the one-time GitHub star prompt. */
 export const GITHUB_STAR_UI_STATE_KEY = "github-star";
+
+/** User-global ui-state key of the sidebar "Star on GitHub" link. */
+export const GITHUB_STAR_LINK_UI_STATE_KEY = "github-star.link";
 
 /** Per-user map `group -> expanded` of the sidebar navigation groups. */
 export const SIDEBAR_GROUPS_UI_STATE_KEY = "sidebar.groups";

@@ -46,15 +46,23 @@ SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP=10
 
 ### JWT Configuration
 
+`SP_AUTH_JWT_SECRET` signs the session tokens. **Leave it empty**: at the first start SolidPing generates a random secret and stores it in its database (encrypted when a [master key](/configuration/security) is configured), so it survives restarts and upgrades. An app store template or an install guide that asks for it can be left blank, no terminal needed.
+
+Setting it by hand is useful in a few cases:
+
+- several instances behind one load balancer, first started together on a new database: give them the same secret so that a session opened on one is accepted by the others;
+- keeping the signing key out of the database, when no master key is configured (the startup log then warns that it is stored in plaintext);
+- rotating it on purpose: a new value ends every current session.
+
 ```bash
-# Set a strong random secret for JWT signing (auto-generated if not set)
+# Optional: a random secret of at least 32 bytes
 SP_AUTH_JWT_SECRET=$(openssl rand -base64 48)
 ```
 
 Use a random value of at least 32 bytes: a shorter secret is accepted but logged as a warning at startup. The public placeholder values (`change-me-in-production` and the examples these docs once published) are never used as signing keys: SolidPing replaces them with a generated secret at boot, which ends every current session.
 
-:::warning Production
-Always set `SP_AUTH_JWT_SECRET` in production. If left unset, a random secret is generated once and stored in the database, so it is stable across restarts, but it is lost if the database is recreated, invalidating all existing sessions.
+:::note
+A generated secret lives in the database: recreating the database (not restoring it) generates a new one and ends every session, along with the rest of the data.
 :::
 
 ### Password Hashing

@@ -7,7 +7,7 @@
 // way, and both are enforced here rather than in the handler so they hold for
 // every caller:
 //
-//   - the key must match a short allowlist (v1: `onboarding.<org>` and `github-star`), and
+//   - the key must match a short allowlist (v1: `onboarding.<org>`, `github-star`, ...), and
 //   - the stored value is capped at a few kilobytes.
 //
 // Rows live in the existing `state_entries` table, user-scoped
@@ -41,6 +41,11 @@ const KeyPrefixOnboarding = "onboarding."
 // KeyGitHubStar is the user-global (not per org) key remembering the one-time
 // "star us on GitHub" prompt. It is stored as-is, with no org resolution.
 const KeyGitHubStar = "github-star"
+
+// KeyGitHubStarLink is the user-global key of the sidebar "Star on GitHub"
+// link (`{shownAt, clickedAt}`): the link goes away once clicked, or some
+// time after it was first shown.
+const KeyGitHubStarLink = "github-star.link"
 
 // KeyAcquisition is the user-global key keeping the answer to, or the
 // dismissal of, the one-time "How did you hear about SolidPing?" prompt
@@ -102,7 +107,7 @@ func isOrgRefShape(s string) bool {
 
 // ResolveKey validates a client-supplied key and returns the storage key.
 //
-// v1 accepts `github-star`, `acquisition` and `sidebar.groups` (exact matches) and
+// v1 accepts `github-star`, `github-star.link`, `acquisition` and `sidebar.groups` (exact matches) and
 // `onboarding.<org>`, where `<org>` is an organization slug or UID. The
 // organization is resolved here and the stored key always names its UID, so
 // a later org rename does not orphan the preference while the dashboard keeps
@@ -117,7 +122,7 @@ func isOrgRefShape(s string) bool {
 // information. A key naming a foreign org only writes the caller's own
 // user-scoped row, which is capped and one-per-org.
 func (s *Service) ResolveKey(ctx context.Context, key string) (string, error) {
-	if key == KeyGitHubStar || key == KeyAcquisition || key == KeySidebarGroups {
+	if key == KeyGitHubStar || key == KeyGitHubStarLink || key == KeyAcquisition || key == KeySidebarGroups {
 		return key, nil
 	}
 

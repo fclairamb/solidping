@@ -315,7 +315,7 @@ If you ship Docker logs to a log collector, set `SP_LOG_FORMAT=json`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SP_AUTH_JWT_SECRET` | auto-generated | JWT signing secret |
+| `SP_AUTH_JWT_SECRET` | auto-generated | JWT signing secret; leave it empty to have one generated and stored in the database — see [JWT Configuration](/configuration/authentication#jwt-configuration) |
 | `SP_AUTH_REGISTRATION_EMAIL_PATTERN` | - | Restrict registration by email regex |
 | `SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP` | `0` (`10` in SaaS mode) | Unconfirmed sign-ups allowed per client IP over 24 hours, plus at most one sign-up per minute; `0` for no limit — see [Limiting Unconfirmed Sign-Ups per IP](/configuration/authentication#limiting-unconfirmed-sign-ups-per-ip) |
 | `SP_AUTH_AUTO_PERSONAL_ORG` | `true` in SaaS mode, else `false` | Create a personal organization for a user who signs in belonging to none — see [Sign-up and organizations](/configuration/authentication#sign-up-and-organizations) |
@@ -615,7 +615,7 @@ The SolidPing CLI client (`sp`) uses its own configuration:
 
 :::warning Production Security
 Always change these in production:
-- Set `SP_AUTH_JWT_SECRET` to a strong random value
+- Never copy an example `SP_AUTH_JWT_SECRET` from these docs: leave it empty so SolidPing generates one, or set a random value of at least 32 bytes (see [JWT Configuration](/configuration/authentication#jwt-configuration))
 - Database passwords - Use strong, unique passwords
 - Set `SP_BASE_URL` to your public URL
 - Email credentials - Store securely, never commit to version control

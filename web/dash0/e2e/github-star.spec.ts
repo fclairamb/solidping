@@ -9,8 +9,9 @@ import {
 } from "./fixtures";
 
 /**
- * Spec 2026-11-08-02: a permanent "Star on GitHub" sidebar link and a
- * one-time prompt on the dashboard home. The eligibility rule is unit-tested
+ * Spec 2026-11-08-02: a "Star on GitHub" sidebar link and a one-time prompt
+ * on the dashboard home. The link goes away once clicked (or once the prompt's
+ * star button was), and 30 days after it was first shown. The eligibility rule is unit-tested
  * (src/lib/github-star.test.ts); this file asserts the wiring: the stats the
  * dashboard really polls feed the card, the outcome is persisted server-side
  * (a second browser context, i.e. another device, must not see it again), and
@@ -71,8 +72,12 @@ async function openHome(page: Page, waitForState = true): Promise<void> {
     r.url().includes("/api/v1/orgs/test/checks/stats?with=counts"),
   );
   const stateLoaded = waitForState
-    ? page.waitForResponse((r) =>
-        r.url().includes("/api/v1/me/ui-state/github-star"),
+    ? Promise.all(
+        ["github-star", "github-star.link"].map((key) =>
+          page.waitForResponse((r) =>
+            new URL(r.url()).pathname.endsWith(`/api/v1/me/ui-state/${key}`),
+          ),
+        ),
       )
     : Promise.resolve(null);
   await page.goto("orgs/test");
@@ -88,9 +93,11 @@ test.describe("GitHub star prompt", () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
     const token = await getAuthToken(page);
     const headers = { Authorization: `Bearer ${token}` };
-    await page.request.delete(`${API_BASE}/api/v1/me/ui-state/github-star`, {
-      headers,
-    });
+    for (const key of ["github-star", "github-star.link"]) {
+      await page.request.delete(`${API_BASE}/api/v1/me/ui-state/${key}`, {
+        headers,
+      });
+    }
     // The prompt only shows once the getting-started checklist is hidden.
     await page.request.put(`${API_BASE}/api/v1/me/ui-state/onboarding.test`, {
       headers,
@@ -187,8 +194,56 @@ test.describe("GitHub star prompt", () => {
       })
       .toBe("starred");
 
+    // Starring from the card also retires the sidebar link.
+    await expect(page.getByTestId("github-star-sidebar")).toHaveCount(0);
+
     await page.reload();
+    await expect(page.getByTestId("user-menu-button")).toBeVisible();
     await expect(page.getByTestId("github-star-prompt")).toHaveCount(0);
+    await expect(page.getByTestId("github-star-sidebar")).toHaveCount(0);
+  });
+
+  test("a clicked sidebar link goes away, and so does the prompt", async ({
+    authenticatedPage: page,
+  }) => {
+    await stubStats(page, { ageDays: 2 });
+    await openHome(page);
+    const link = page.getByTestId("github-star-sidebar");
+    await expect(link).toBeVisible();
+
+    const saved = page.waitForResponse(
+      (r) =>
+        r.url().includes("/api/v1/me/ui-state/github-star.link") &&
+        r.request().method() === "PUT" &&
+        (r.request().postData() ?? "").includes('"clickedAt"') &&
+        r.ok(),
+    );
+    const popupPromise = page.context().waitForEvent("page");
+    await link.click();
+    await (await popupPromise).close();
+    await saved;
+    await expect(link).toHaveCount(0);
+
+    // Eligible for the card now, but the user already went to GitHub.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await stubStats(page, { ageDays: 8 });
+    await openHome(page);
+    await expect(page.getByTestId("user-menu-button")).toBeVisible();
+    await expect(page.getByTestId("github-star-sidebar")).toHaveCount(0);
+    await expect(page.getByTestId("github-star-prompt")).toHaveCount(0);
+  });
+
+  test("the sidebar link goes away 30 days after it was first shown", async ({
+    authenticatedPage: page,
+  }) => {
+    const token = await getAuthToken(page);
+    await page.request.put(`${API_BASE}/api/v1/me/ui-state/github-star.link`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { shownAt: new Date(Date.now() - 31 * DAY_MS).toISOString() },
+    });
+    await openHome(page);
+    await expect(page.getByTestId("user-menu-button")).toBeVisible();
+    await expect(page.getByTestId("github-star-sidebar")).toHaveCount(0);
   });
 
   test("not eligible: check younger than 7 days", async ({

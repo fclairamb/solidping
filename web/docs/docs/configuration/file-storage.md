@@ -27,7 +27,12 @@ under `<orgUid>/archives/`: those Vortex files have no row in the `files` table.
 The agent image cache stays empty until something pulls from the server's
 registry. From that first pull on, the server downloads the image of its new
 version right after each upgrade, and drops older versions on its own (three
-versions at most). It is a cache: deleting the `agent-images` directory is safe, and the server
+versions at most). When no agent has pulled for 30 days, the server empties the
+cache and stops downloading new versions, until the next pull. On a local
+directory, it never downloads a layer that would leave less free space on the
+volume than 512 MB or a tenth of the volume, whichever is larger: it logs
+`not caching the agent image: the disk would run low on free space` once, and
+agents get the layers from `ghcr.io`. It is a cache: deleting the `agent-images` directory is safe, and the server
 downloads the image again. When the directory cannot be written, the server
 logs `agent image cache disabled` once at startup and the registry passes
 requests through to `ghcr.io` instead.

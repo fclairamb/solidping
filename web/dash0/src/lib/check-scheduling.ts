@@ -423,6 +423,20 @@ export function describePeriod(seconds: number): {
   return { unit: "seconds", count: seconds };
 }
 
+/**
+ * Renders a period as a localized, plural-aware interval label ("5 minutes"),
+ * using the same unit keys as the scheduling page. Returns "" for a non-positive
+ * or non-finite period so callers can render their own empty placeholder.
+ */
+export function periodLabel(
+  t: (key: string, options: { count: number }) => string,
+  seconds: number,
+): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const { unit, count } = describePeriod(seconds);
+  return t(`checks:scheduling.periodUnit.${unit}`, { count });
+}
+
 /** The wire format the checks API expects for a period. */
 export function periodToHMS(seconds: number): string {
   return secondsToHMS(seconds);

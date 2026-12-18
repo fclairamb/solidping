@@ -70,6 +70,7 @@
     "type": "Type",
     "target": "Target",
     "status": "Status",
+    "interval": "Interval",
     "response": "Response"
   },
   "menu": {

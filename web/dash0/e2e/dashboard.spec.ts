@@ -455,6 +455,32 @@ test.describe("Dashboard", () => {
     await expect(page.getByTestId("glance-row")).toHaveCount(3);
   });
 
+  test("the all-green banner counts the enabled checks, like the Monitored tile, not the disabled ones", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+
+    // fclairamb/solidping-business#182: the banner said "513 checks monitored"
+    // right above a "497 Monitored checks / 16 disabled" tile.
+    await mockDashboard(page, {
+      checks: [
+        { uid: "54444444-4444-4444-4444-444444444444", name: "Sample A", status: "up" },
+      ],
+      incidents: [],
+      stats: { total: 513, enabled: 497, disabled: 16, down: 0, hardDown: 0, availability24h: 99.99 },
+    });
+
+    await page.goto("orgs/test");
+
+    const banner = page.getByTestId("overall-status-banner");
+    await expect(banner).toContainText("497 checks monitored", { timeout: 10000 });
+    await expect(banner).not.toContainText("513");
+
+    const monitored = page.getByTestId("kpi-tile-monitored");
+    await expect(monitored).toContainText("497");
+    await expect(monitored).toContainText("16 disabled");
+  });
+
   // --- 24h availability KPI (spec 2026-08-26-09) -----------------------------
   // The tile used to be fabricated theater: a structurally-dead /results
   // query always returned zero rows, and the null case rendered the literal

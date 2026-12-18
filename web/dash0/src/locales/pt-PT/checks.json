@@ -70,6 +70,7 @@
     "type": "Tipo",
     "target": "Destino",
     "status": "Estado",
+    "interval": "Intervalo",
     "response": "Resposta"
   },
   "menu": {

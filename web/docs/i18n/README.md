@@ -101,7 +101,11 @@ The pure logic lives in `src/lib/translations.ts` and is unit-tested by
   the spec in every locale build by `scripts/gen-api-markdown.ts`.
 - Translation staleness is a warning (English fallback keeps serving the old
   translation or English until someone updates it). Manifest/file
-  inconsistencies, modified code fences and drifted link targets are errors.
+  inconsistencies are errors, and so are modified code fences, drifted link
+  targets and changed headings on an up-to-date page. A stale page is not
+  compared to its English source, which has moved on (a Renovate tag bump in
+  a code block would otherwise fail every docs build); re-translating it
+  brings the comparison back.
 - Adding a locale: add it to `ALLOWED_LOCALES` in `docusaurus.config.ts` (if
   new), run `write-translations --locale <code>`, translate, then add the
   `build:<locale>` script, update the CI step (both the build command and

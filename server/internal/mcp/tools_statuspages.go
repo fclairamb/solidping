@@ -32,6 +32,8 @@ const (
 	propAutoResolve       = "autoResolve"
 	propTheme             = "theme"
 	propHideSubscriptions = "hideSubscriptions"
+	propHideRecentUpdates = "hideRecentUpdates"
+	propHidePastIncidents = "hidePastIncidents"
 )
 
 // themeProp is the `theme` input shared by create_status_page and
@@ -46,21 +48,39 @@ func themeProp() map[string]any {
 }
 
 // applySettingsArgs builds the settings input of create_status_page and
-// update_status_page from their `theme` and `hideSubscriptions` arguments, or
-// returns nil when both are absent.
+// update_status_page from their `theme`, `hideSubscriptions`,
+// `hideRecentUpdates` and `hidePastIncidents` arguments, or returns nil when
+// all are absent.
 func applySettingsArgs(args map[string]any) (*statuspages.SettingsInput, error) {
 	input, err := applyThemeArg(args)
 	if err != nil {
 		return nil, err
 	}
 
-	if hide := getBoolArg(args, propHideSubscriptions); hide != nil {
+	ensureInput := func() *statuspages.SettingsInput {
 		if input == nil {
 			input = &statuspages.SettingsInput{}
 		}
 
-		input.SubscriptionsSet = true
-		input.Subscriptions = &models.SubscriptionsSettings{Hidden: *hide}
+		return input
+	}
+
+	if hide := getBoolArg(args, propHideSubscriptions); hide != nil {
+		in := ensureInput()
+		in.SubscriptionsSet = true
+		in.Subscriptions = &models.SubscriptionsSettings{Hidden: *hide}
+	}
+
+	if hide := getBoolArg(args, propHideRecentUpdates); hide != nil {
+		in := ensureInput()
+		in.RecentUpdatesSet = true
+		in.RecentUpdates = &models.RecentUpdatesSettings{Hidden: *hide}
+	}
+
+	if hide := getBoolArg(args, propHidePastIncidents); hide != nil {
+		in := ensureInput()
+		in.PastIncidentsSet = true
+		in.PastIncidents = &models.PastIncidentsSettings{Hidden: *hide}
 	}
 
 	return input, nil
@@ -271,6 +291,8 @@ func createStatusPageDef() ToolDefinition {
 			), maxLongStringLength),
 			propTheme:             themeProp(),
 			propHideSubscriptions: boolProp("Hide the visitor subscription widget (email, RSS/Atom) on the public page."),
+			propHideRecentUpdates: boolProp("Hide the recent-updates timeline (and Show older updates) on the public page."),
+			propHidePastIncidents: boolProp("Hide the past-incidents history section on the public page."),
 		}), []string{schemaKeyName, schemaKeySlug}),
 		OutputSchema: statusPageOutputSchema(),
 		Annotations:  createAnnotations("Create status page"),
@@ -364,6 +386,10 @@ func updateStatusPageDef() ToolDefinition {
 			), maxLongStringLength),
 			propTheme:             themeProp(),
 			propHideSubscriptions: boolProp("Hide (true) or show (false) the visitor subscription widget on the public page."),
+			propHideRecentUpdates: boolProp("Hide (true) or show (false) the recent-updates timeline on the public page."),
+			propHidePastIncidents: boolProp(
+				"Hide (true) or show (false) the past-incidents history section on the public page.",
+			),
 		}), []string{propIdentifier}),
 		OutputSchema: statusPageOutputSchema(),
 		Annotations:  updateAnnotations("Update status page"),
@@ -862,8 +888,9 @@ func statusPageResponseOutputProps() map[string]any {
 		"historyPeriod":    stringProp("History window: \"24h\", \"7d\", \"30d\" or \"90d\"."),
 		schemaKeyCreatedAt: stringProp("RFC3339 creation timestamp."),
 		"settings": objectProp("Per-page settings: availability thresholds and whether planned maintenance " +
-			"is excluded from availability (settings.availability.excludeMaintenance, default true), and the structured theme " +
-			"(settings.theme, see create_status_page's theme input)."),
+			"is excluded from availability (settings.availability.excludeMaintenance, default true), the structured theme " +
+			"(settings.theme, see create_status_page's theme input), subscriptions.hidden, recentUpdates.hidden and " +
+			"pastIncidents.hidden."),
 	}
 }
 

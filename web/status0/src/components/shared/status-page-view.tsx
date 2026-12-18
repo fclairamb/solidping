@@ -905,10 +905,12 @@ export function StatusPageView({
           </div>
         </DetailsLoadingContext.Provider>
 
-        {/* Recent updates timeline */}
-        {(timelineUpdates.length > 0 ||
-          stages?.updatesLoading ||
-          stages?.canShowOlder) && (
+        {/* Recent updates timeline, unless the owner hid it
+            (settings.recentUpdates.hidden). */}
+        {!page.settings?.recentUpdates?.hidden &&
+          (timelineUpdates.length > 0 ||
+            stages?.updatesLoading ||
+            stages?.canShowOlder) && (
           <section aria-label={t("status.recentUpdates")} className="mt-8">
             <h2 className="text-lg font-semibold mb-4">
               {t("status.recentUpdates")}
@@ -936,8 +938,11 @@ export function StatusPageView({
         )}
 
         {/* Past incidents, collapsed by default — history matters, but not
-            more than the current state. */}
-        <IncidentHistory org={org} slug={page.slug} />
+            more than the current state. Hidden when the owner opts out
+            (settings.pastIncidents.hidden). */}
+        {!page.settings?.pastIncidents?.hidden && (
+          <IncidentHistory org={org} slug={page.slug} />
+        )}
 
         {/* Subscribe to updates (email double opt-in) + RSS/Atom feed, unless
             the owner hid it (settings.subscriptions.hidden). */}

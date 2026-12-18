@@ -84,18 +84,45 @@ func (b *Backend) WriteFile(
 		return "", fmt.Errorf("create dir: %w", err)
 	}
 
-	file, err := root.OpenFile(rel, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return "", fmt.Errorf("open file: %w", err)
+	// Write to a temporary file beside the target, then rename it over: a
+	// reader never sees a partial file, and a failed write (a full disk)
+	// leaves the previous version in place instead of a truncated one
+	// (issue #1573: a truncated agent image index).
+	tmp := path.Join(path.Dir(rel), "."+path.Base(rel)+".tmp-"+uuid.NewString())
+
+	if err := writeTemp(root, tmp, reader); err != nil {
+		_ = root.Remove(tmp)
+
+		return "", err
 	}
 
-	defer func() { _ = file.Close() }()
+	if err := root.Rename(tmp, rel); err != nil {
+		_ = root.Remove(tmp)
 
-	if _, err := io.Copy(file, reader); err != nil {
-		return "", fmt.Errorf("write file: %w", err)
+		return "", fmt.Errorf("rename file: %w", err)
 	}
 
 	return scheme + rel, nil
+}
+
+// writeTemp creates name and copies the reader into it.
+func writeTemp(root *os.Root, name string, reader io.Reader) error {
+	file, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return fmt.Errorf("open file: %w", err)
+	}
+
+	if _, err := io.Copy(file, reader); err != nil {
+		_ = file.Close()
+
+		return fmt.Errorf("write file: %w", err)
+	}
+
+	if err := file.Close(); err != nil {
+		return fmt.Errorf("close file: %w", err)
+	}
+
+	return nil
 }
 
 // ReadFile opens the underlying file. The returned ReadCloser is the file

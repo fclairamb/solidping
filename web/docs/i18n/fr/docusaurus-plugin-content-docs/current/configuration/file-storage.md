@@ -31,6 +31,12 @@ Le cache d'images d'agent reste vide tant que rien ne télécharge depuis le
 registre du serveur. À partir de ce premier téléchargement, le serveur
 récupère l'image de sa nouvelle version juste après chaque mise à jour, et
 supprime de lui-même les versions plus anciennes (trois versions au plus).
+Quand aucun agent n'a téléchargé depuis 30 jours, le serveur vide le cache et
+cesse de récupérer les nouvelles versions, jusqu'au téléchargement suivant. Sur
+un répertoire local, il ne télécharge jamais une couche qui laisserait sur le
+volume moins de 512 Mo libres ou moins d'un dixième du volume (le plus grand
+des deux) : il journalise une fois `not caching the agent image: the disk would
+run low on free space`, et les agents récupèrent les couches sur `ghcr.io`.
 C'est un cache : supprimer le répertoire `agent-images` est sans risque, et le
 serveur télécharge l'image à nouveau. Lorsque le répertoire n'est pas
 accessible en écriture, le serveur journalise `agent image cache disabled` une

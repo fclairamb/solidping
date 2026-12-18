@@ -267,16 +267,64 @@ func TestLocalFS_BlockedPaths(t *testing.T) {
 	)
 	r.ErrorContains(err, "create dir")
 
-	// A directory where the file should be: it cannot be opened for writing.
+	// A directory where the file should be: the written file cannot replace it.
 	otherOrg := uuid.New()
 	r.NoError(os.MkdirAll(filepath.Join(root, otherOrg.String(), "reports", "f"), 0o750))
 
 	_, err = backend.WriteFile(
 		ctx, otherOrg, filestorage.GroupTypeReports, "f", bytes.NewReader(nil), filestorage.FileMetadata{},
 	)
-	r.ErrorContains(err, "open file")
+	r.ErrorContains(err, "rename file")
 
 	// Removing a non-empty directory as a file is a real error, not "not found".
 	r.NoError(os.WriteFile(filepath.Join(root, otherOrg.String(), "reports", "f", "child"), []byte("x"), 0o600))
 	r.ErrorContains(backend.DeleteFile(ctx, otherOrg, filestorage.GroupTypeReports, "f"), "remove file")
+}
+
+// failingReader returns some bytes, then an error, like a disk filling up in
+// the middle of a copy.
+type failingReader struct{ sent bool }
+
+func (f *failingReader) Read(p []byte) (int, error) {
+	if f.sent {
+		return 0, io.ErrUnexpectedEOF
+	}
+
+	f.sent = true
+
+	return copy(p, "partial"), nil
+}
+
+// TestLocalFS_FailedWriteKeepsThePreviousFile: a write that fails half-way
+// leaves the previous content whole and no temporary file behind (issue
+// #1573: a full disk truncated the agent image index, losing track of 900 MB
+// of cached layers).
+func TestLocalFS_FailedWriteKeepsThePreviousFile(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+	root := t.TempDir()
+	backend := localfs.New(root)
+	orgUID := uuid.New()
+
+	_, err := backend.WriteFile(ctx, orgUID, filestorage.GroupTypeAgentImages, "index.json",
+		bytes.NewReader([]byte(`{"versions":{}}`)), filestorage.FileMetadata{})
+	r.NoError(err)
+
+	_, err = backend.WriteFile(ctx, orgUID, filestorage.GroupTypeAgentImages, "index.json",
+		&failingReader{}, filestorage.FileMetadata{})
+	r.Error(err)
+
+	reader, _, err := backend.ReadFile(ctx, orgUID, filestorage.GroupTypeAgentImages, "index.json")
+	r.NoError(err)
+
+	body, err := io.ReadAll(reader)
+	r.NoError(reader.Close())
+	r.NoError(err)
+	r.JSONEq(`{"versions":{}}`, string(body), "the previous content is intact")
+
+	entries, err := os.ReadDir(filepath.Join(root, orgUID.String(), string(filestorage.GroupTypeAgentImages)))
+	r.NoError(err)
+	r.Len(entries, 1, "no temporary file left")
 }

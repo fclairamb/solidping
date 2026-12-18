@@ -67,6 +67,7 @@
     "type": "类型",
     "target": "目标",
     "status": "状态",
+    "interval": "间隔",
     "response": "响应"
   },
   "menu": {
