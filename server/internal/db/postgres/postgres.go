@@ -1794,7 +1794,7 @@ func (s *Service) RegisterOrUpdateWorker(ctx context.Context, worker *models.Wor
 		// The upsert must attempt a real INSERT before the slug conflict can
 		// fire, and the uid column is a uuid on Postgres. A re-registration
 		// that only identifies itself by slug has no uid to write anyway —
-		// the conflict path discards it (RETURNING * hands back the stored
+		// the conflict path discards it (RETURNING hands back the stored
 		// row's uid) — so any fresh uuid keeps the statement valid.
 		worker.UID = uuid.NewString()
 	}
@@ -1835,10 +1835,11 @@ func (s *Service) RegisterOrUpdateWorker(ctx context.Context, worker *models.Wor
 		query = query.Set(set)
 	}
 
-	// RETURNING * hands back the post-upsert row: the existing row's uid on
+	// RETURNING hands back the post-upsert row: the existing row's uid on
 	// the conflict path (the caller's uuid was never written — ReleaseStaleLeases
 	// and later heartbeats key off it), the fresh row's on the insert path.
-	if err := query.Returning("*").Scan(ctx, worker); err != nil {
+	// It lists the model's columns, not `*` (see db.WorkerReturning).
+	if err := query.Returning("?", db.WorkerReturning(s.db)).Scan(ctx, worker); err != nil {
 		return nil, fmt.Errorf("failed to register worker: %w", err)
 	}
 

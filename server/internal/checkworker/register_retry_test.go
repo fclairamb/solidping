@@ -3,7 +3,6 @@ package checkworker
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"sync/atomic"
 	"testing"
@@ -35,8 +34,13 @@ func (b *flakyRegisterBackend) Register(
 	return worker, nil
 }
 
+var (
+	errTestDuplicateKey  = errors.New("duplicate key value violates unique constraint")
+	errTestDBUnavailable = errors.New("database unavailable")
+)
+
 func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 // TestRetryRegisterSucceedsAfterTransientFailures proves a worker whose
@@ -46,7 +50,7 @@ func TestRetryRegisterSucceedsAfterTransientFailures(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	fake := &flakyRegisterBackend{err: errors.New("duplicate key value violates unique constraint")}
+	fake := &flakyRegisterBackend{err: errTestDuplicateKey}
 	fake.failures.Store(2)
 
 	worker := &models.Worker{UID: "test-uid", Slug: "test-slug"}
@@ -69,7 +73,7 @@ func TestRetryRegisterAbandonsOnCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	fake := &flakyRegisterBackend{err: errors.New("database unavailable")}
+	fake := &flakyRegisterBackend{err: errTestDBUnavailable}
 	fake.failures.Store(1 << 30)
 
 	worker := &models.Worker{UID: "test-uid", Slug: "test-slug"}

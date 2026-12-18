@@ -71,3 +71,29 @@ func TestRegisterOrUpdateWorkerCorruptRowPropagates(t *testing.T) {
 		Scan(ctx, &uid))
 	assert.Equal(t, first.UID, uid, "the original row must be untouched")
 }
+
+// TestRegisterOrUpdateWorkerIgnoresUnknownColumns: the upsert returns only the
+// model's columns, so a binary older than the schema (a rolling deploy, a
+// downgrade) still registers its worker when a later migration added a column.
+// `RETURNING *` would fail the scan on the column the model does not know.
+func TestRegisterOrUpdateWorkerIgnoresUnknownColumns(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	svc := newCapDB(t)
+
+	_, err := svc.DB().Exec("ALTER TABLE workers ADD COLUMN column_from_the_future TEXT")
+	require.NoError(t, err)
+
+	slug := "future-schema-slug"
+	first, err := svc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		UID: uuid.New().String(), Slug: slug, Name: slug,
+	})
+	require.NoError(t, err, "insert path")
+
+	second, err := svc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		UID: uuid.New().String(), Slug: slug, Name: slug,
+	})
+	require.NoError(t, err, "conflict path")
+	assert.Equal(t, first.UID, second.UID)
+}

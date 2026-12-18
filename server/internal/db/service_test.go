@@ -769,7 +769,7 @@ func testRegisterOrUpdateWorker(ctx context.Context, t *testing.T, svc db.Servic
 		require.NoError(t, err)
 		require.NotEmpty(t, got.UID)
 		_, err = uuid.Parse(got.UID)
-		assert.NoError(t, err, "generated uid must be a valid uuid")
+		require.NoError(t, err, "generated uid must be a valid uuid")
 		assert.Equal(t, 1, liveCount(t, slug))
 	})
 
