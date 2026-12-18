@@ -590,6 +590,8 @@ export interface OrgResult {
   region?: string;
   metrics?: Record<string, unknown>;
   output?: Record<string, unknown>;
+  /** Raw rows only, with=failureReason: one-line cause of a failed result. */
+  failureReason?: string;
   /** Rollup rows only: detail of this bucket was archived (true) or compacted
    * with archiving off (false). Absent when unknown. */
   archived?: boolean;

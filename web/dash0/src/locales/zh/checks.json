@@ -796,6 +796,7 @@
       "status": "状态",
       "duration": "耗时",
       "region": "区域",
+      "failureReason": "失败原因",
       "filterAll": "全部",
       "filterFailures": "失败",
       "noFailures": "最近结果中没有失败的运行",

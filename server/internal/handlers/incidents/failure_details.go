@@ -7,6 +7,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/failurereason"
 )
 
 // Keys written into incident.Details. failureReasonDetailsKey and
@@ -53,13 +54,10 @@ const maxFailureSnapshotBytes = 8 * 1024
 // out.
 const maxOutputFieldStringLen = 512
 
-// Status-derived failure_reason fallbacks, used when the result carries no
-// checkerdef.OutputKeyError string.
-const (
-	reasonDown    = "down"
-	reasonTimeout = "timeout"
-	reasonError   = "error"
-)
+// Status-derived failure_reason fallbacks now live in the shared
+// failurereason package (failurereason.ReasonDown/ReasonTimeout/ReasonError).
+// reasonTimeout is kept as an alias because status_log_test.go references it.
+const reasonTimeout = failurereason.ReasonTimeout
 
 // failureDetails builds the incident.Details snapshot written when an
 // incident opens: failure_reason (the exact key the Slack formatters already
@@ -124,33 +122,23 @@ func lastFailureDetails(existing models.JSONMap, result *models.Result) models.J
 // present, else a status-derived fallback. This is what makes the existing
 // (previously dead) Slack getFailureReason path light up.
 func failureReasonFromResult(result *models.Result) string {
-	if result != nil && result.Output != nil {
-		if errStr, ok := result.Output[checkerdef.OutputKeyError].(string); ok && errStr != "" {
+	if result != nil {
+		if errStr := failurereason.OutputError(result.Output); errStr != "" {
 			return errStr
 		}
 	}
 
-	if result == nil || result.Status == nil {
-		return reasonDown
+	// nil-safe: StatusFallback(nil) returns failurereason.ReasonDown.
+	return failurereason.StatusFallback(resultStatus(result))
+}
+
+// resultStatus extracts the result's status pointer, nil-safe.
+func resultStatus(result *models.Result) *int {
+	if result == nil {
+		return nil
 	}
 
-	switch models.ResultStatus(*result.Status) {
-	case models.ResultStatusTimeout:
-		return reasonTimeout
-	case models.ResultStatusError:
-		return reasonError
-	// ResultStatusAbandoned sits here rather than beside Error on purpose: a
-	// reaped attempt is not a failure the monitored service produced, and it
-	// can never reach this path anyway (the reaper writes the row directly and
-	// incident processing skips statuses that are neither success, failure nor
-	// warning). Listed explicitly so the exhaustive linter stays a real check.
-	case models.ResultStatusCreated, models.ResultStatusRunning, models.ResultStatusUp,
-		models.ResultStatusDown, models.ResultStatusDegraded, models.ResultStatusWarning,
-		models.ResultStatusAbandoned:
-		return reasonDown
-	default:
-		return reasonDown
-	}
+	return result.Status
 }
 
 // resultSnapshot captures enough of a raw result to diagnose an incident

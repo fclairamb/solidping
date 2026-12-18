@@ -314,7 +314,7 @@ function CheckDetailPage() {
       periodEndBefore: graphZoom
         ? new Date(graphZoom.to).toISOString()
         : undefined,
-      with: "durationMs,region",
+      with: "durationMs,region,failureReason",
       pageSize: 1000,
       maxResults: ARCHIVE_MAX_RESULTS,
       enabled: showArchived,
@@ -453,7 +453,9 @@ function CheckDetailPage() {
     size: 10,
     region: effectiveRegion,
     status: resultStatus,
-    with: isPassiveCheck ? "durationMs,region,output" : "durationMs,region",
+    with: isPassiveCheck
+      ? "durationMs,region,output,failureReason"
+      : "durationMs,region,failureReason",
     refetchInterval,
   });
 
