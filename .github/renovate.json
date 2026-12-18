@@ -95,7 +95,6 @@
         "/^deploy/coolify/.+\\.ya?ml$/",
         "/^deploy/railway/.+\\.ts$/",
         "/^deploy/digitalocean/Dockerfile$/",
-        "/^deploy/fly/server/fly\\.toml$/",
         "/^web/docs/docs/installation/(coolify|railway|digitalocean|fly-io)\\.md$/",
         "/^web/docs/i18n/fr/docusaurus-plugin-content-docs/current/installation/fly-io\\.md$/"
       ],

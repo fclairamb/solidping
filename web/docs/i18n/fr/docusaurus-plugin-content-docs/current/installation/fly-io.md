@@ -35,8 +35,8 @@ app = "my-solidping"
 primary_region = "cdg"
 
 [build]
-  # The published image. Pin a release: Fly resolves the tag when you deploy.
-  image = "ghcr.io/fclairamb/solidping:0.70"
+  # The published image. Fly resolves the tag when you deploy, never on a restart.
+  image = "ghcr.io/fclairamb/solidping:latest"
 
 [env]
   SP_BASE_URL = "https://my-solidping.fly.dev"
@@ -133,7 +133,7 @@ de l'image n'a pas `CAP_NET_RAW` : les contrôles ICMP échouent avec
 `Dockerfile` de deux lignes placé à côté de `fly.toml` :
 
 ```dockerfile
-FROM ghcr.io/fclairamb/solidping:0.70
+FROM ghcr.io/fclairamb/solidping:latest
 USER 0
 ```
 
@@ -156,10 +156,11 @@ Conservez le volume `/data` : les fichiers téléversés y sont toujours stocké
 
 ## Mise à niveau {#upgrading}
 
-Changez le tag dans `fly.toml` (`0.70` suit les versions correctives de 0.70)
-et lancez `fly deploy`. Fly ne récupère l'image qu'au déploiement, jamais lors
-d'un redémarrage : `fly deploy` prend donc aussi une nouvelle version
-corrective du même tag. Les migrations de base de données s'exécutent au
+Lancez `fly deploy`. Fly ne récupère l'image qu'au déploiement, jamais lors
+d'un redémarrage : `latest` reste donc sur la version de votre dernier
+déploiement jusqu'au suivant. Pour choisir quand arrive une nouvelle version
+mineure, fixez-en une (`ghcr.io/fclairamb/solidping:0.70` suit les versions
+correctives de 0.70) et changez-la lors de la mise à niveau. Les migrations de base de données s'exécutent au
 démarrage.
 
 ## Prochaines étapes {#next-steps}

@@ -30,8 +30,8 @@ app = "my-solidping"
 primary_region = "cdg"
 
 [build]
-  # The published image. Pin a release: Fly resolves the tag when you deploy.
-  image = "ghcr.io/fclairamb/solidping:0.70"
+  # The published image. Fly resolves the tag when you deploy, never on a restart.
+  image = "ghcr.io/fclairamb/solidping:latest"
 
 [env]
   SP_BASE_URL = "https://my-solidping.fly.dev"
@@ -119,7 +119,7 @@ so ICMP checks fail with `operation not permitted`. To run them, build from a tw
 `Dockerfile` next to `fly.toml`:
 
 ```dockerfile
-FROM ghcr.io/fclairamb/solidping:0.70
+FROM ghcr.io/fclairamb/solidping:latest
 USER 0
 ```
 
@@ -140,9 +140,10 @@ Keep the `/data` volume: uploaded files are still stored there.
 
 ## Upgrading
 
-Change the tag in `fly.toml` (`0.70` follows patch releases of 0.70) and run `fly deploy`.
-Fly pulls the image only on a deploy, never on a restart, so `fly deploy` also picks up a new
-patch release of the same tag. Database migrations run on startup.
+Run `fly deploy`. Fly pulls the image only on a deploy, never on a restart, so `latest` stays
+on the version of your last deploy until you run it again. To choose when a new minor version
+lands, pin one instead (`ghcr.io/fclairamb/solidping:0.70` follows the patch releases of 0.70)
+and change it when you upgrade. Database migrations run on startup.
 
 ## Next Steps
 

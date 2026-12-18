@@ -9,9 +9,10 @@ app = "my-solidping"  # change: must be unique on Fly
 primary_region = "cdg"
 
 [build]
-  # Pin a release: Fly resolves the tag at deploy time, never on a restart.
+  # Fly resolves the tag at deploy time, never on a restart: `fly deploy`
+  # upgrades. Pin a version (e.g. 0.70) to choose when minor releases land.
   # ICMP checks need root on Fly: see the guide, "ICMP checks".
-  image = "ghcr.io/fclairamb/solidping:0.70"
+  image = "ghcr.io/fclairamb/solidping:latest"
 
 [env]
   SP_BASE_URL = "https://my-solidping.fly.dev"
