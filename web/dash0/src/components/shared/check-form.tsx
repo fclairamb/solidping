@@ -529,6 +529,9 @@ interface CheckFormProps {
    * regions were prefilled.
    */
   lastPlacement?: LastPlacement | null;
+  /** Told the active type's config on every change (the review of a shared
+   * template resolves its allowed hosts against the env being typed). */
+  onConfigChange?: (config: Record<string, unknown>) => void;
 }
 
 export function CheckForm({
@@ -547,6 +550,7 @@ export function CheckForm({
   slowThresholdSuggestionMs,
   replaceSecrets,
   lastPlacement,
+  onConfigChange,
 }: CheckFormProps) {
   const { t } = useTranslation("checks");
   // Fetch enabled check types from API; fall back to hardcoded list if unavailable
@@ -1207,6 +1211,9 @@ const showSlugFromNameOffer =
     () => activeModule.toConfig(configState),
     [activeModule, configState],
   );
+  useEffect(() => {
+    onConfigChange?.(serialized.config);
+  }, [serialized, onConfigChange]);
   // Server-declared secret config keys for the active type. Their values never
   // come back on a read, so they must never be carried over by the passthrough
   // — that would re-send a credential the operator did not touch and defeat the

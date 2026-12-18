@@ -1449,7 +1449,14 @@
     "emailAuthDmarc": "DMARC",
     "emailAuthBlocklisted": "В блоклисте:",
     "emailAuthNotListed": "Не в блоклисте",
-    "emailAuthProvider": "По словам провайдера"
+    "emailAuthProvider": "По словам провайдера",
+    "jsAllowedHosts": "Разрешённые хосты",
+    "jsAllowedHostsHelp": "Если задано, этот скрипт может обращаться только к этим хостам. Имя хоста, *.acme.com для имён внутри домена или env:KEY для хоста URL из env.KEY.",
+    "jsAllowedHostsFill": "Заполнить из скрипта",
+    "jsAllowedHostsAdd": "Добавить",
+    "jsAllowedHostsRemove": "Удалить {{host}}",
+    "jsAllowedHostsEnvChoices": "Из env:",
+    "jsAllowedHostsUnresolved": "Для {{entries}} пока нет хоста: запуски завершаются ошибкой, пока значение env его не содержит."
   },
   "network": {
     "hostKeyFingerprintOptional": "Отпечаток ключа хоста (необязательно)",
@@ -2407,7 +2414,14 @@
       },
       "addAgain": "Добавить снова как новую проверку",
       "markdown": "Фрагмент Markdown",
-      "html": "Фрагмент HTML"
-    }
+      "html": "Фрагмент HTML",
+      "allowedHostsOnly": "Этот скрипт может обращаться только к: {{hosts}}",
+      "allowedHostsNone": "Этот скрипт указывает хосты, к которым может обращаться, но ни один пока не определён: заполните значения env ниже.",
+      "allowedHostsFill": "Задайте {{entries}} ниже, чтобы разрешить его хост.",
+      "noAllowedHosts": "Он не указывает разрешённых хостов."
+    },
+    "allowedHostsNotice": "Этот скрипт ожидает секреты и не указывает разрешённых хостов. Задайте их перед публикацией: тот, кто добавит шаблон, увидит, куда могут уйти его учётные данные, а публичному шаблону они обязательны.",
+    "allowedHostsNoneFound": "В скрипте не найдено хостов.",
+    "allowedHostsSet": "Разрешённые хосты заданы: {{hosts}}"
   }
 }

@@ -1391,7 +1391,14 @@
     "emailAuthDmarc": "DMARC",
     "emailAuthBlocklisted": "Gelistet auf",
     "emailAuthNotListed": "Nicht gelistet",
-    "emailAuthProvider": "Laut Anbieter"
+    "emailAuthProvider": "Laut Anbieter",
+    "jsAllowedHosts": "Erlaubte Hosts",
+    "jsAllowedHostsHelp": "Wenn gesetzt, kann dieses Skript nur diese Hosts kontaktieren. Ein Hostname, *.acme.com für die Namen unter einer Domain oder env:KEY für den Host der URL in env.KEY.",
+    "jsAllowedHostsFill": "Aus dem Skript übernehmen",
+    "jsAllowedHostsAdd": "Hinzufügen",
+    "jsAllowedHostsRemove": "{{host}} entfernen",
+    "jsAllowedHostsEnvChoices": "Aus env:",
+    "jsAllowedHostsUnresolved": "Noch kein Host für {{entries}}: Ausführungen schlagen fehl, bis der env-Wert einen enthält."
   },
   "network": {
     "hostKeyFingerprintOptional": "Host-Schlüssel-Fingerabdruck (optional)",
@@ -2267,7 +2274,14 @@
       },
       "addAgain": "Erneut als neuen Check hinzufügen",
       "markdown": "Markdown-Snippet",
-      "html": "HTML-Snippet"
-    }
+      "html": "HTML-Snippet",
+      "allowedHostsOnly": "Dieses Skript kann nur kontaktieren: {{hosts}}",
+      "allowedHostsNone": "Dieses Skript gibt die Hosts an, die es kontaktieren darf, aber noch keiner ist aufgelöst: Füllen Sie unten die env-Werte aus.",
+      "allowedHostsFill": "Setzen Sie unten {{entries}}, um dessen Host zu erlauben.",
+      "noAllowedHosts": "Es gibt keine erlaubten Hosts an."
+    },
+    "allowedHostsNotice": "Dieses Skript erwartet Geheimnisse und gibt keine erlaubten Hosts an. Legen Sie sie vor dem Teilen fest: Wer die Vorlage hinzufügt, sieht, wohin seine Zugangsdaten gehen können, und eine gelistete Vorlage braucht sie.",
+    "allowedHostsNoneFound": "Kein Host im Skript gefunden.",
+    "allowedHostsSet": "Erlaubte Hosts gesetzt: {{hosts}}"
   }
 }

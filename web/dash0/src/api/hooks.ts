@@ -2233,6 +2233,8 @@ export interface TestRunConfig {
   env?: Record<string, string>;
   /** Only the secrets the operator typed: stored ones never come back. */
   secrets?: Record<string, string>;
+  /** Holds the run to these hosts, as the saved check (spec 2026-12-17-33). */
+  allowedHosts?: string[];
 }
 
 export interface TestRunResponse {
@@ -2251,6 +2253,20 @@ export function useTestRunCheck(org: string) {
       apiFetch<TestRunResponse>(`/api/v1/orgs/${org}/checks/test-run`, {
         method: "POST",
         body: JSON.stringify({ type: "js", config }),
+      }),
+  });
+}
+
+/**
+ * Proposes the `allowedHosts` of a js script (spec 2026-12-17-33): the hosts
+ * it contacts, an env value's host as `env:KEY`. Nothing runs.
+ */
+export function useSuggestAllowedHosts(org: string) {
+  return useMutation({
+    mutationFn: (body: { script: string; env?: Record<string, string> }) =>
+      apiFetch<{ allowedHosts: string[] }>(`/api/v1/orgs/${org}/checks/js/allowed-hosts`, {
+        method: "POST",
+        body: JSON.stringify(body),
       }),
   });
 }

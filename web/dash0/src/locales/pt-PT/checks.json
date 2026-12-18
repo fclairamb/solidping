@@ -1391,7 +1391,14 @@
     "emailAuthDmarc": "DMARC",
     "emailAuthBlocklisted": "Em blocklist em",
     "emailAuthNotListed": "Não listado",
-    "emailAuthProvider": "O fornecedor diz"
+    "emailAuthProvider": "O fornecedor diz",
+    "jsAllowedHosts": "Anfitriões permitidos",
+    "jsAllowedHostsHelp": "Quando definido, este script só pode contactar estes anfitriões. Um nome de anfitrião, *.acme.com para os nomes sob um domínio, ou env:KEY para o anfitrião do URL em env.KEY.",
+    "jsAllowedHostsFill": "Preencher a partir do script",
+    "jsAllowedHostsAdd": "Adicionar",
+    "jsAllowedHostsRemove": "Remover {{host}}",
+    "jsAllowedHostsEnvChoices": "A partir de env:",
+    "jsAllowedHostsUnresolved": "Ainda não há anfitrião para {{entries}}: as execuções falham até que o valor de env contenha um."
   },
   "network": {
     "hostKeyFingerprintOptional": "Fingerprint da chave do host (opcional)",
@@ -2267,7 +2274,14 @@
       },
       "addAgain": "Adicionar novamente como novo monitor",
       "markdown": "Excerto em Markdown",
-      "html": "Excerto em HTML"
-    }
+      "html": "Excerto em HTML",
+      "allowedHostsOnly": "Este script só pode contactar: {{hosts}}",
+      "allowedHostsNone": "Este script declara os anfitriões que pode contactar, mas nenhum foi resolvido ainda: preencha os valores de env abaixo.",
+      "allowedHostsFill": "Defina {{entries}} abaixo para permitir o anfitrião.",
+      "noAllowedHosts": "Não declara anfitriões permitidos."
+    },
+    "allowedHostsNotice": "Este script espera segredos e não declara anfitriões permitidos. Defina-os antes de o partilhar: quem adiciona o modelo vê para onde as suas credenciais podem ir, e um modelo listado precisa deles.",
+    "allowedHostsNoneFound": "Nenhum anfitrião encontrado no script.",
+    "allowedHostsSet": "Anfitriões permitidos definidos: {{hosts}}"
   }
 }

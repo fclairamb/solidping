@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ApiError } from "@/api/client";
 import { useCheck, useSaveAsTemplate } from "@/api/hooks";
+import { AllowedHostsTemplateNotice, needsAllowedHostsNotice } from "@/components/checks/allowed-hosts-notice";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -99,6 +100,7 @@ function SaveAsTemplatePage() {
               <ShieldOff />
               <AlertDescription>{t("templates.secretsNotCopied")}</AlertDescription>
             </Alert>
+            {needsAllowedHostsNotice(check) && <AllowedHostsTemplateNotice org={org} check={check} />}
             <div className="space-y-2">
               <Label htmlFor="template-name">{t("templates.name")}</Label>
               <Input

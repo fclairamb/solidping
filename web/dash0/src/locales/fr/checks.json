@@ -1391,7 +1391,14 @@
     "emailAuthDmarc": "DMARC",
     "emailAuthBlocklisted": "Listée sur",
     "emailAuthNotListed": "Non listée",
-    "emailAuthProvider": "Selon le fournisseur"
+    "emailAuthProvider": "Selon le fournisseur",
+    "jsAllowedHosts": "Hôtes autorisés",
+    "jsAllowedHostsHelp": "Si elle est définie, ce script ne peut contacter que ces hôtes. Un nom d’hôte, *.acme.com pour les noms sous un domaine, ou env:KEY pour l’hôte de l’URL de env.KEY.",
+    "jsAllowedHostsFill": "Remplir depuis le script",
+    "jsAllowedHostsAdd": "Ajouter",
+    "jsAllowedHostsRemove": "Retirer {{host}}",
+    "jsAllowedHostsEnvChoices": "Depuis env :",
+    "jsAllowedHostsUnresolved": "Pas encore d’hôte pour {{entries}} : les exécutions échouent tant que sa valeur d’env n’en contient pas."
   },
   "network": {
     "hostKeyFingerprintOptional": "Empreinte de clé d'hôte (optionnel)",
@@ -2267,7 +2274,14 @@
       },
       "addAgain": "L'ajouter de nouveau comme nouveau contrôle",
       "markdown": "Extrait Markdown",
-      "html": "Extrait HTML"
-    }
+      "html": "Extrait HTML",
+      "allowedHostsOnly": "Ce script ne peut contacter que : {{hosts}}",
+      "allowedHostsNone": "Ce script déclare les hôtes qu’il peut contacter, mais aucun n’est encore résolu : remplissez ses valeurs d’env ci-dessous.",
+      "allowedHostsFill": "Renseignez {{entries}} ci-dessous pour autoriser son hôte.",
+      "noAllowedHosts": "Il ne déclare aucun hôte autorisé."
+    },
+    "allowedHostsNotice": "Ce script attend des secrets et ne déclare aucun hôte autorisé. Définissez-les avant de le partager : qui ajoute le modèle voit où ses identifiants peuvent aller, et un modèle listé en a besoin.",
+    "allowedHostsNoneFound": "Aucun hôte trouvé dans le script.",
+    "allowedHostsSet": "Hôtes autorisés définis : {{hosts}}"
   }
 }

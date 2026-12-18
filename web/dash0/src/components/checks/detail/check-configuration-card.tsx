@@ -32,6 +32,34 @@ import {
   StaleSince,
 } from "@/components/checks/check-freshness";
 import { CheckPlacementDetail } from "@/components/checks/check-placement";
+import { allowedHostsOf, envOf, resolveAllowedHosts } from "@/lib/allowed-hosts";
+
+/** A js check's allowed hosts, resolved against its env (spec 2026-12-17-33). */
+function AllowedHostsDetail({ check }: { check: Check }) {
+  const { t } = useTranslation("checks");
+  if (check.type !== "js") return null;
+  const config = (check.config ?? {}) as Record<string, unknown>;
+  const entries = allowedHostsOf(config);
+  if (entries.length === 0) return null;
+  const resolved = resolveAllowedHosts(entries, envOf(config));
+  return (
+    <div>
+      <div className="text-sm font-medium text-muted-foreground">{t("misc.jsAllowedHosts")}</div>
+      <div className="flex flex-wrap gap-1" data-testid="check-detail-allowed-hosts">
+        {resolved.hosts.map((host) => (
+          <Badge key={host} variant="outline" className="font-mono" data-testid="check-detail-allowed-host">
+            {host}
+          </Badge>
+        ))}
+      </div>
+      {resolved.unresolved.length > 0 && (
+        <div className="text-xs text-destructive mt-1" data-testid="check-detail-allowed-hosts-unresolved">
+          {t("misc.jsAllowedHostsUnresolved", { entries: resolved.unresolved.join(", ") })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** The "Configuration" card of the check detail page. */
 export function CheckConfigurationCard({
@@ -142,6 +170,7 @@ export function CheckConfigurationCard({
           </div>
         )}
         <AIAuthoredDetail org={org} check={check} />
+        <AllowedHostsDetail check={check} />
         {check.config && Object.keys(check.config).length > 0 && (
           <div>
             <div className="text-sm font-medium text-muted-foreground mb-2">

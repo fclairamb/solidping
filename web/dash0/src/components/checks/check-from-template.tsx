@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Link2, LayoutTemplate, ShieldAlert } from "lucide-react";
+import { Link2, LayoutTemplate, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -26,6 +26,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/contexts/AuthContext";
+import { allowedHostsOf, envOf, resolveAllowedHosts } from "@/lib/allowed-hosts";
 import { toCreateCheckRequest } from "@/lib/check-request";
 import { newCheckFromTemplateSearch } from "@/lib/new-check-search";
 import { splitReservedLabels, templateInputs, withTemplateSecrets } from "@/lib/check-templates";
@@ -329,6 +330,10 @@ export function CheckFromResolvedTemplate({
   const createFromTemplate = useCreateCheckFromTemplate(org);
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [acknowledged, setAcknowledged] = useState(false);
+  // The env the reader is typing in the form below: the allowed hosts are
+  // shown resolved against it (spec 2026-12-17-33).
+  const [typedConfig, setTypedConfig] = useState<Record<string, unknown> | undefined>(undefined);
+  const onConfigChange = useCallback((config: Record<string, unknown>) => setTypedConfig(config), []);
 
   if (isLoading) {
     return <Skeleton className="h-96 rounded-lg" />;
@@ -353,7 +358,11 @@ export function CheckFromResolvedTemplate({
   const isURL = !!source && source.includes("://");
   const origin = document !== undefined ? t("templates.share.pastedDocument") : templateOrigin(resolved.template.ref || source);
   const script = check.type === "js" && typeof check.config.script === "string" ? check.config.script : undefined;
-  const needsAck = script !== undefined && expectedSecrets.length > 0;
+  const allowedHosts = script !== undefined ? allowedHostsOf(check.config) : [];
+  const resolvedHosts = resolveAllowedHosts(allowedHosts, envOf(typedConfig ?? check.config));
+  // A script that declares the hosts it may contact cannot send the secrets
+  // elsewhere: the checkbox is for one that does not.
+  const needsAck = script !== undefined && expectedSecrets.length > 0 && allowedHosts.length === 0;
   const initialData: Partial<Check> = {
     type: check.type as Check["type"],
     name: check.name,
@@ -392,11 +401,31 @@ export function CheckFromResolvedTemplate({
               </pre>
             </div>
           )}
+          {allowedHosts.length > 0 && (
+            <Alert data-testid="check-from-template-allowed-hosts">
+              <ShieldCheck />
+              <AlertDescription className="space-y-1">
+                <span className="block">
+                  {resolvedHosts.hosts.length > 0
+                    ? t("templates.share.allowedHostsOnly", { hosts: resolvedHosts.hosts.join(", ") })
+                    : t("templates.share.allowedHostsNone")}
+                </span>
+                {resolvedHosts.unresolved.length > 0 && (
+                  <span className="block text-muted-foreground" data-testid="check-from-template-allowed-hosts-unresolved">
+                    {t("templates.share.allowedHostsFill", { entries: resolvedHosts.unresolved.join(", ") })}
+                  </span>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
           {needsAck && (
             <Alert variant="destructive" data-testid="check-from-template-secrets-warning">
               <ShieldAlert />
               <AlertDescription className="space-y-2">
                 <span className="block">{t("templates.share.secretsWarning", { names: expectedSecrets.join(", ") })}</span>
+                <span className="block" data-testid="check-from-template-no-allowed-hosts">
+                  {t("templates.share.noAllowedHosts")}
+                </span>
                 <label className="flex items-center gap-2" htmlFor="check-from-template-ack">
                   <Checkbox
                     id="check-from-template-ack"
@@ -441,6 +470,7 @@ export function CheckFromResolvedTemplate({
         availableRegions={regionsData?.regions}
         defaultRegions={regionsData?.defaultRegions}
         isPending={createFromTemplate.isPending}
+        onConfigChange={onConfigChange}
         onCancel={onCancel ?? (() => navigate({ to: "/orgs/$org/checks", params: { org } }))}
         onSubmit={async (data) => {
           if (needsAck && !acknowledged) {

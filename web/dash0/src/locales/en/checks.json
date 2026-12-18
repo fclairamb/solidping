@@ -1391,7 +1391,14 @@
     "emailAuthDmarc": "DMARC",
     "emailAuthBlocklisted": "Blocklisted on",
     "emailAuthNotListed": "Not listed",
-    "emailAuthProvider": "Provider says"
+    "emailAuthProvider": "Provider says",
+    "jsAllowedHosts": "Allowed hosts",
+    "jsAllowedHostsHelp": "When set, this script can only contact these hosts. A host name, *.acme.com for the names under a domain, or env:KEY for the host of the URL in env.KEY.",
+    "jsAllowedHostsFill": "Fill from the script",
+    "jsAllowedHostsAdd": "Add",
+    "jsAllowedHostsRemove": "Remove {{host}}",
+    "jsAllowedHostsEnvChoices": "From env:",
+    "jsAllowedHostsUnresolved": "No host yet for {{entries}}: runs fail until its env value holds one."
   },
   "network": {
     "hostKeyFingerprintOptional": "Host key fingerprint (optional)",
@@ -2267,7 +2274,14 @@
       },
       "addAgain": "Add it again as a new check",
       "markdown": "Markdown snippet",
-      "html": "HTML snippet"
-    }
+      "html": "HTML snippet",
+      "allowedHostsOnly": "This script can only contact: {{hosts}}",
+      "allowedHostsNone": "This script declares the hosts it may contact, but none resolves yet: fill in its env values below.",
+      "allowedHostsFill": "Set {{entries}} below to allow its host.",
+      "noAllowedHosts": "It declares no allowed hosts."
+    },
+    "allowedHostsNotice": "This script expects secrets and declares no allowed hosts. Set them before sharing it: whoever adds the template sees where their credentials can go, and a listed template needs them.",
+    "allowedHostsNoneFound": "No host found in the script.",
+    "allowedHostsSet": "Allowed hosts set: {{hosts}}"
   }
 }

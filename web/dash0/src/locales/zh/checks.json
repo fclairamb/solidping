@@ -1362,7 +1362,14 @@
     "emailAuthDmarc": "DMARC",
     "emailAuthBlocklisted": "已列入阻止列表",
     "emailAuthNotListed": "未列入",
-    "emailAuthProvider": "服务商判定"
+    "emailAuthProvider": "服务商判定",
+    "jsAllowedHosts": "允许的主机",
+    "jsAllowedHostsHelp": "设置后，此脚本只能连接这些主机。可填写主机名、表示某域名下所有名称的 *.acme.com，或表示 env.KEY 中 URL 主机的 env:KEY。",
+    "jsAllowedHostsFill": "从脚本填充",
+    "jsAllowedHostsAdd": "添加",
+    "jsAllowedHostsRemove": "移除 {{host}}",
+    "jsAllowedHostsEnvChoices": "来自 env：",
+    "jsAllowedHostsUnresolved": "{{entries}} 暂无主机：在其 env 值包含主机之前，运行都会失败。"
   },
   "network": {
     "hostKeyFingerprintOptional": "主机密钥指纹（可选）",
@@ -2197,7 +2204,14 @@
       },
       "addAgain": "作为新监控项重新添加",
       "markdown": "Markdown 代码片段",
-      "html": "HTML 代码片段"
-    }
+      "html": "HTML 代码片段",
+      "allowedHostsOnly": "此脚本只能连接：{{hosts}}",
+      "allowedHostsNone": "此脚本声明了可连接的主机，但尚无可解析的主机：请在下方填写其 env 值。",
+      "allowedHostsFill": "在下方设置 {{entries}} 以允许其主机。",
+      "noAllowedHosts": "它未声明允许的主机。"
+    },
+    "allowedHostsNotice": "此脚本需要密钥，但未声明允许的主机。请在分享前设置：添加模板的人可以看到其凭据可能发送到哪里，公开列出的模板也必须设置。",
+    "allowedHostsNoneFound": "脚本中未找到主机。",
+    "allowedHostsSet": "已设置允许的主机：{{hosts}}"
   }
 }

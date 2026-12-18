@@ -1391,7 +1391,14 @@
     "emailAuthDmarc": "DMARC",
     "emailAuthBlocklisted": "Listada en",
     "emailAuthNotListed": "No listada",
-    "emailAuthProvider": "Según el proveedor"
+    "emailAuthProvider": "Según el proveedor",
+    "jsAllowedHosts": "Hosts permitidos",
+    "jsAllowedHostsHelp": "Si se define, este script solo puede contactar estos hosts. Un nombre de host, *.acme.com para los nombres bajo un dominio, o env:KEY para el host de la URL en env.KEY.",
+    "jsAllowedHostsFill": "Rellenar desde el script",
+    "jsAllowedHostsAdd": "Añadir",
+    "jsAllowedHostsRemove": "Quitar {{host}}",
+    "jsAllowedHostsEnvChoices": "Desde env:",
+    "jsAllowedHostsUnresolved": "Aún no hay host para {{entries}}: las ejecuciones fallan hasta que su valor de env contenga uno."
   },
   "network": {
     "hostKeyFingerprintOptional": "Huella de la clave del host (opcional)",
@@ -2267,7 +2274,14 @@
       },
       "addAgain": "Añadirla de nuevo como nueva comprobación",
       "markdown": "Fragmento Markdown",
-      "html": "Fragmento HTML"
-    }
+      "html": "Fragmento HTML",
+      "allowedHostsOnly": "Este script solo puede contactar: {{hosts}}",
+      "allowedHostsNone": "Este script declara los hosts que puede contactar, pero ninguno se resuelve aún: rellena sus valores de env abajo.",
+      "allowedHostsFill": "Define {{entries}} abajo para permitir su host.",
+      "noAllowedHosts": "No declara hosts permitidos."
+    },
+    "allowedHostsNotice": "Este script espera secretos y no declara hosts permitidos. Defínelos antes de compartirlo: quien añada la plantilla ve adónde pueden ir sus credenciales, y una plantilla listada los necesita.",
+    "allowedHostsNoneFound": "No se encontró ningún host en el script.",
+    "allowedHostsSet": "Hosts permitidos definidos: {{hosts}}"
   }
 }
