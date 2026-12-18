@@ -1941,6 +1941,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DeviceAuthorizationResponse"
+        "400":
+          description: >-
+            invalid_request: redirectUri, codeChallenge or clientId is not
+            accepted (redirect mode of a first-party app)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceTokenError"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -1948,6 +1956,11 @@ paths:
     post:
       tags: [Authentication]
       summary: Poll for the device authorization result (RFC 8628 token endpoint)
+      description: >-
+        With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a
+        classic request. With grant_type authorization_code, exchanges the
+        one-time code a redirect-mode request received on its redirect URI,
+        with the PKCE verifier (since v0.71).
       operationId: pollDeviceToken
       requestBody:
         required: true
@@ -1966,7 +1979,7 @@ paths:
           description: >-
             RFC 6749 §5.2 error envelope carrying an RFC 8628 error code
             (authorization_pending, slow_down, expired_token, access_denied,
-            invalid_request, unsupported_grant_type)
+            invalid_request, invalid_grant, unsupported_grant_type)
           content:
             application/json:
               schema:
@@ -14427,7 +14440,19 @@ components:
           description: Label shown to the approving user on the consent page
         clientId:
           type: string
-          description: Accepted for OAuth compatibility and ignored
+          description: >-
+            Ignored, except in redirect mode where it names the first-party app
+            client (solidping-chrome)
+        redirectUri:
+          type: string
+          description: >-
+            Redirect mode (since v0.71): a redirect URI registered for the
+            first-party app client. The approval sends a one-time code there,
+            and the request is no longer delivered by polling. Requires
+            codeChallenge.
+        codeChallenge:
+          type: string
+          description: PKCE S256 challenge (base64url, 43 characters) of the redirect mode
 
     DeviceAuthorizationResponse:
       type: object
@@ -14448,6 +14473,11 @@ components:
         interval:
           type: integer
           description: Minimum seconds between polls; polling faster earns slow_down
+        redirect_uri:
+          type: string
+          description: >-
+            Redirect mode only (since v0.71): the redirect URI of the request,
+            telling the client the server took the mode.
 
     DeviceTokenRequest:
       type: object
@@ -14455,11 +14485,17 @@ components:
       properties:
         grant_type:
           type: string
-          enum: ["urn:ietf:params:oauth:grant-type:device_code"]
+          enum: ["urn:ietf:params:oauth:grant-type:device_code", authorization_code]
         device_code:
           type: string
         client_id:
           type: string
+        code:
+          type: string
+          description: One-time code received on the redirect URI (grant_type authorization_code)
+        code_verifier:
+          type: string
+          description: PKCE verifier of the codeChallenge (grant_type authorization_code)
 
     DeviceTokenResponse:
       type: object
@@ -14485,6 +14521,7 @@ components:
               expired_token,
               access_denied,
               invalid_request,
+              invalid_grant,
               unsupported_grant_type,
             ]
         error_description:
@@ -14519,6 +14556,11 @@ components:
         approverIp:
           type: string
           description: IP of the caller of this endpoint, for a "different network" hint.
+        redirectMode:
+          type: boolean
+          description: >-
+            True for a request of a first-party app (redirect mode): the
+            decision answer carries redirectTo.
 
     DeviceConsentRequest:
       type: object
@@ -14539,6 +14581,11 @@ components:
       properties:
         approved:
           type: boolean
+        redirectTo:
+          type: string
+          description: >-
+            Redirect mode only: where the consent page sends the browser, with
+            the one-time code (or error=access_denied) and state.
 
     LoginRequest:
       type: object

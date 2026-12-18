@@ -101,6 +101,10 @@ type DeviceAuthorizationResponse struct {
 	VerificationURIComplete string `json:"verification_uri_complete"`
 	ExpiresIn               int    `json:"expires_in"`
 	Interval                int    `json:"interval"`
+	// RedirectURI echoes the redirect URI of a redirect-mode request (spec
+	// 2026-12-18-01), so a client can tell that the server took the mode: a
+	// server without it ignores the field and opens a classic request.
+	RedirectURI string `json:"redirect_uri,omitempty"`
 }
 
 // DeviceConsentInfo is the public detail of a device-authorization request,
@@ -121,6 +125,10 @@ type DeviceConsentInfo struct {
 	RequesterIP        string    `json:"requesterIp,omitempty"`
 	RequesterUserAgent string    `json:"requesterUserAgent,omitempty"`
 	ApproverIP         string    `json:"approverIp,omitempty"`
+	// RedirectMode is true for a first-party app request (spec
+	// 2026-12-18-01): the page then needs no code comparison and no
+	// "I started this sign-in myself" confirmation.
+	RedirectMode bool `json:"redirectMode,omitempty"`
 }
 
 // DeviceRequester describes the client opening a device-authorization
@@ -138,6 +146,24 @@ type DeviceRequester struct {
 func (s *Service) StartDeviceAuthorization(
 	ctx context.Context, clientName string, requester DeviceRequester,
 ) (*DeviceAuthorizationResponse, error) {
+	return s.StartDeviceAuthorizationWithRedirect(ctx, clientName, requester, nil)
+}
+
+// StartDeviceAuthorizationWithRedirect is StartDeviceAuthorization with the
+// optional redirect mode of a first-party app (spec 2026-12-18-01). In that
+// mode the consent page shows the registry's client name, never clientName.
+func (s *Service) StartDeviceAuthorizationWithRedirect(
+	ctx context.Context, clientName string, requester DeviceRequester, redirect *DeviceRedirectRequest,
+) (*DeviceAuthorizationResponse, error) {
+	if redirect != nil {
+		name, err := s.validateDeviceRedirect(redirect)
+		if err != nil {
+			return nil, err
+		}
+
+		clientName = name
+	}
+
 	clientName = strings.TrimSpace(clientName)
 	if clientName == "" {
 		clientName = deviceDefaultClientName
@@ -173,6 +199,12 @@ func (s *Service) StartDeviceAuthorization(
 		req.RequesterIP = optionalString(strings.TrimSpace(requester.IP))
 		req.RequesterUserAgent = optionalString(truncateRunes(strings.TrimSpace(requester.UserAgent),
 			deviceUserAgentMaxLength, ""))
+
+		if redirect != nil {
+			req.RedirectURI = &redirect.RedirectURI
+			req.CodeChallenge = &redirect.CodeChallenge
+		}
+
 		if createErr := s.db.CreateDeviceAuthRequest(ctx, req); createErr != nil {
 			// Assume a user-code collision and retry with a fresh pair; a
 			// genuine storage failure loses on the last attempt below.
@@ -193,14 +225,20 @@ func (s *Service) StartDeviceAuthorization(
 	displayCode := FormatDeviceUserCode(created.UserCode)
 	verificationURI := strings.TrimRight(s.fullCfg.Server.BaseURL, "/") + deviceVerificationPath
 
-	return &DeviceAuthorizationResponse{
+	resp := &DeviceAuthorizationResponse{
 		DeviceCode:              created.DeviceCode,
 		UserCode:                displayCode,
 		VerificationURI:         verificationURI,
 		VerificationURIComplete: verificationURI + "?user_code=" + displayCode,
 		ExpiresIn:               int(time.Until(created.ExpiresAt).Seconds()),
 		Interval:                DevicePollIntervalSeconds,
-	}, nil
+	}
+
+	if created.RedirectURI != nil {
+		resp.RedirectURI = *created.RedirectURI
+	}
+
+	return resp, nil
 }
 
 // GetDeviceConsent resolves a live request by user code for the consent page.
@@ -218,11 +256,12 @@ func (s *Service) GetDeviceConsent(ctx context.Context, rawUserCode string) (*De
 	}
 
 	info := &DeviceConsentInfo{
-		ClientName:  req.ClientName,
-		UserCode:    FormatDeviceUserCode(req.UserCode),
-		Status:      req.Status,
-		ExpiresAt:   req.ExpiresAt,
-		RequestedAt: req.CreatedAt,
+		ClientName:   req.ClientName,
+		UserCode:     FormatDeviceUserCode(req.UserCode),
+		Status:       req.Status,
+		ExpiresAt:    req.ExpiresAt,
+		RequestedAt:  req.CreatedAt,
+		RedirectMode: req.RedirectURI != nil,
 	}
 
 	if req.RequesterIP != nil {
@@ -248,33 +287,41 @@ func (s *Service) GetDeviceConsent(ctx context.Context, rawUserCode string) (*De
 func (s *Service) RespondToDeviceConsent(
 	ctx context.Context, claims *Claims, rawUserCode, orgSlug string, approve bool,
 ) error {
+	_, err := s.RespondToDeviceConsentWithRedirect(ctx, claims, rawUserCode, orgSlug, approve)
+
+	return err
+}
+
+// RespondToDeviceConsentWithRedirect is RespondToDeviceConsent that also
+// returns, for a redirect-mode request, the URL the consent page must send
+// the browser to: the one-time code on approval, access_denied otherwise.
+func (s *Service) RespondToDeviceConsentWithRedirect(
+	ctx context.Context, claims *Claims, rawUserCode, orgSlug string, approve bool,
+) (string, error) {
 	// A PAT must not approve a device grant (spec 2026-10-28-01): the org is
 	// taken from the body, so it would mint a PAT for any org of its owner.
 	// RequireAuth refuses the route already; this holds if it is ever reached
 	// another way.
 	if claims.IsPAT() || IsPATCredential(ctx) {
-		return ErrPATForbidden
+		return "", ErrPATForbidden
 	}
 
 	userCode := NormalizeDeviceUserCode(rawUserCode)
 	if userCode == "" {
-		return ErrDeviceAuthNotFound
+		return "", ErrDeviceAuthNotFound
 	}
 
 	req, err := s.db.GetDeviceAuthRequestByUserCode(ctx, userCode)
 	if err != nil {
-		return ErrDeviceAuthNotFound
+		return "", ErrDeviceAuthNotFound
 	}
 
 	if req.Status != models.DeviceAuthStatusPending {
-		return ErrDeviceAuthAlreadyResolved
+		return "", ErrDeviceAuthAlreadyResolved
 	}
 
 	if !approve {
-		return s.publishDeviceDecision(ctx, req.UID, &models.DeviceAuthResolution{
-			Status:  models.DeviceAuthStatusDenied,
-			UserUID: claims.UserUID,
-		}, nil)
+		return s.denyDeviceRequest(ctx, claims, req)
 	}
 
 	if strings.TrimSpace(orgSlug) == "" {
@@ -283,7 +330,15 @@ func (s *Service) RespondToDeviceConsent(
 
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil {
-		return ErrOrganizationNotFound
+		return "", ErrOrganizationNotFound
+	}
+
+	var code, codeHash string
+
+	if req.RedirectURI != nil {
+		if code, codeHash, err = newDeviceAuthCode(); err != nil {
+			return "", err
+		}
 	}
 
 	expiresAt := time.Now().Add(DevicePATExpiry)
@@ -296,22 +351,30 @@ func (s *Service) RespondToDeviceConsent(
 		ExpiresAt: &expiresAt,
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
 
-	if err := s.publishDeviceDecision(ctx, req.UID, &models.DeviceAuthResolution{
+	if publishErr := s.publishDeviceDecision(ctx, req.UID, &models.DeviceAuthResolution{
 		Status:          models.DeviceAuthStatusApproved,
 		UserUID:         claims.UserUID,
 		OrganizationUID: org.UID,
 		TokenUID:        pat.UID,
 		TokenValue:      pat.Token,
-	}, pat); err != nil {
-		return err
+		AuthCodeHash:    codeHash,
+	}, pat); publishErr != nil {
+		return "", publishErr
 	}
 
 	s.notifyDeviceTokenCreated(ctx, claims.UserUID, org, req)
 
-	return nil
+	if req.RedirectURI == nil {
+		return "", nil
+	}
+
+	return deviceRedirectTarget(*req.RedirectURI, map[string]string{
+		"code":   code,
+		keyState: FormatDeviceUserCode(req.UserCode),
+	}), nil
 }
 
 // notifyDeviceTokenCreated emails the approving user a record of the token
@@ -392,6 +455,12 @@ func (s *Service) PollDeviceToken(ctx context.Context, deviceCode string) (strin
 	req, err := s.db.GetDeviceAuthRequestByDeviceCode(ctx, deviceCode)
 	if err != nil {
 		return "", ErrDeviceExpiredToken
+	}
+
+	// A redirect-mode request is only delivered by the code exchange (spec
+	// 2026-12-18-01): polling it would hand the token to whoever opened it.
+	if req.RedirectURI != nil {
+		return "", ErrDeviceInvalidGrant
 	}
 
 	// Interval enforcement (slow_down). Applied before the status switch so an

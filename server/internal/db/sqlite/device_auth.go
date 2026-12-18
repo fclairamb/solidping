@@ -19,6 +19,7 @@ func applyDeviceAuthResolution(query *bun.UpdateQuery, res *models.DeviceAuthRes
 	query.Set("organization_uid = ?", nullableString(res.OrganizationUID))
 	query.Set("token_uid = ?", nullableString(res.TokenUID))
 	query.Set("token_value = ?", nullableString(res.TokenValue))
+	query.Set("auth_code_hash = ?", nullableString(res.AuthCodeHash))
 }
 
 // nullableString maps "" to a nil *string so bun writes SQL NULL.

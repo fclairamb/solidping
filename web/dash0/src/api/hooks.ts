@@ -3787,6 +3787,11 @@ export interface DeviceConsentInfo {
   requesterUserAgent?: string;
   /** IP of the approving browser, for the "different network" hint. */
   approverIp?: string;
+  /**
+   * A first-party app (the browser extension) receives the result on its
+   * redirect URI (spec 2026-12-18-01): no code comparison, no confirmation.
+   */
+  redirectMode?: boolean;
 }
 
 export interface DeviceConsentRequest {
@@ -3815,7 +3820,7 @@ export function useRespondToDeviceConsent() {
 
   return useMutation({
     mutationFn: (request: DeviceConsentRequest) =>
-      apiFetch<{ approved: boolean }>("/api/v1/auth/device/consent", {
+      apiFetch<{ approved: boolean; redirectTo?: string }>("/api/v1/auth/device/consent", {
         method: "POST",
         body: JSON.stringify(request),
       }),

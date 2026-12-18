@@ -47,9 +47,18 @@ type DeviceAuthRequest struct {
 	TokenUID           *string    `bun:"token_uid"`
 	TokenValue         *string    `bun:"token_value"`
 	LastPolledAt       *time.Time `bun:"last_polled_at"`
-	ExpiresAt          time.Time  `bun:"expires_at,notnull"`
-	CreatedAt          time.Time  `bun:"created_at,notnull,default:current_timestamp"`
-	UpdatedAt          time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
+	// RedirectURI and CodeChallenge put the request in redirect mode (spec
+	// 2026-12-18-01): a first-party app (the browser extension) gets the
+	// token by exchanging a one-time code sent to RedirectURI, with the PKCE
+	// verifier of CodeChallenge, never by polling. Nil on a classic request.
+	RedirectURI   *string `bun:"redirect_uri"`
+	CodeChallenge *string `bun:"code_challenge"`
+	// AuthCodeHash is the SHA-256 (hex) of the one-time code issued at
+	// approval of a redirect-mode request. Nil until then.
+	AuthCodeHash *string   `bun:"auth_code_hash"`
+	ExpiresAt    time.Time `bun:"expires_at,notnull"`
+	CreatedAt    time.Time `bun:"created_at,notnull,default:current_timestamp"`
+	UpdatedAt    time.Time `bun:"updated_at,notnull,default:current_timestamp"`
 }
 
 // NewDeviceAuthRequest builds a pending request with a generated UID.
@@ -79,4 +88,6 @@ type DeviceAuthResolution struct {
 	OrganizationUID string
 	TokenUID        string
 	TokenValue      string
+	// AuthCodeHash is set on the approval of a redirect-mode request.
+	AuthCodeHash string
 }

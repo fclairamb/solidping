@@ -24,9 +24,15 @@ import (
 // clientName labels the request on the consent page; clientId is accepted for
 // OAuth compatibility and ignored (solidping is not a multi-client
 // authorization server on this endpoint).
+//
+// redirectUri and codeChallenge (S256) put the request in redirect mode (spec
+// 2026-12-18-01): clientId must then be a first-party app client and
+// redirectUri one of its URIs.
 type DeviceAuthorizationRequestBody struct {
-	ClientName string `json:"clientName"`
-	ClientID   string `json:"clientId"`
+	ClientName    string `json:"clientName"`
+	ClientID      string `json:"clientId"`
+	RedirectURI   string `json:"redirectUri"`
+	CodeChallenge string `json:"codeChallenge"`
 }
 
 // StartDeviceAuthorization opens a device-authorization request. Public: it
@@ -40,11 +46,25 @@ func (h *Handler) StartDeviceAuthorization(writer http.ResponseWriter, req *http
 		body = DeviceAuthorizationRequestBody{}
 	}
 
-	resp, err := h.svc.StartDeviceAuthorization(req.Context(), body.ClientName, DeviceRequester{
+	var redirect *DeviceRedirectRequest
+	if body.RedirectURI != "" || body.CodeChallenge != "" {
+		redirect = &DeviceRedirectRequest{
+			ClientID:      body.ClientID,
+			RedirectURI:   body.RedirectURI,
+			CodeChallenge: body.CodeChallenge,
+		}
+	}
+
+	resp, err := h.svc.StartDeviceAuthorizationWithRedirect(req.Context(), body.ClientName, DeviceRequester{
 		IP:        h.trustedClientIP(req),
 		UserAgent: req.UserAgent(),
-	})
+	}, redirect)
 	if err != nil {
+		if errors.Is(err, ErrDeviceInvalidRedirect) {
+			return h.writeOAuthError(writer, "invalid_request",
+				"redirectUri, codeChallenge or clientId is not accepted for this client")
+		}
+
 		if errors.Is(err, ErrDeviceClientNameTooLong) {
 			return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
 				{Name: "clientName", Message: "Client name is too long"},
@@ -60,11 +80,17 @@ func (h *Handler) StartDeviceAuthorization(writer http.ResponseWriter, req *http
 // DeviceTokenRequestBody is the body of POST /auth/device/token. RFC 8628
 // names.
 //
+// With grant_type=authorization_code (redirect mode, spec 2026-12-18-01), code
+// is the one-time code received on the redirect URI and code_verifier the
+// PKCE verifier.
+//
 //nolint:tagliatelle // RFC 8628 wire format requires snake_case field names.
 type DeviceTokenRequestBody struct {
-	GrantType  string `json:"grant_type"`
-	DeviceCode string `json:"device_code"`
-	ClientID   string `json:"client_id"`
+	GrantType    string `json:"grant_type"`
+	DeviceCode   string `json:"device_code"`
+	ClientID     string `json:"client_id"`
+	Code         string `json:"code"`
+	CodeVerifier string `json:"code_verifier"`
 }
 
 // DeviceTokenResponse is the successful RFC 8628 §3.5 token response. The
@@ -90,11 +116,20 @@ func (h *Handler) PollDeviceToken(writer http.ResponseWriter, req *http.Request)
 		return h.writeOAuthError(writer, "invalid_request", "grant_type and device_code are required")
 	}
 
-	if body.GrantType != DeviceGrantType {
+	var (
+		token string
+		err   error
+	)
+
+	switch body.GrantType {
+	case DeviceGrantType:
+		token, err = h.svc.PollDeviceToken(req.Context(), body.DeviceCode)
+	case DeviceAuthorizationCodeGrantType:
+		token, err = h.svc.ExchangeDeviceCode(req.Context(), body.DeviceCode, body.Code, body.CodeVerifier)
+	default:
 		return h.writeOAuthError(writer, "unsupported_grant_type", "unsupported grant_type")
 	}
 
-	token, err := h.svc.PollDeviceToken(req.Context(), body.DeviceCode)
 	if err != nil {
 		return h.writeDeviceTokenError(writer, req, err)
 	}
@@ -115,6 +150,9 @@ func (h *Handler) writeDeviceTokenError(writer http.ResponseWriter, request *htt
 		return h.writeOAuthError(writer, "slow_down", "polling too fast; respect the advertised interval")
 	case errors.Is(err, ErrDeviceAccessDenied):
 		return h.writeOAuthError(writer, "access_denied", "the authorization request was denied")
+	case errors.Is(err, ErrDeviceInvalidGrant):
+		return h.writeOAuthError(writer, "invalid_grant",
+			"the code is invalid, expired or already used, or this request is not delivered by polling")
 	case errors.Is(err, ErrDeviceExpiredToken):
 		return h.writeOAuthError(writer, "expired_token", "the device_code has expired, is unknown, or was already used")
 	default:
@@ -201,12 +239,19 @@ func (h *Handler) RespondToDeviceConsent(writer http.ResponseWriter, req *http.R
 		})
 	}
 
-	err := h.svc.RespondToDeviceConsent(req.Context(), claims, body.UserCode, body.Org, body.Approve)
+	redirectTo, err := h.svc.RespondToDeviceConsentWithRedirect(
+		req.Context(), claims, body.UserCode, body.Org, body.Approve)
 	if err != nil {
 		return h.writeDeviceConsentError(writer, req, err)
 	}
 
-	return h.WriteJSON(writer, http.StatusOK, map[string]any{"approved": body.Approve})
+	resp := map[string]any{"approved": body.Approve}
+	if redirectTo != "" {
+		// Redirect mode: the consent page sends the browser there.
+		resp["redirectTo"] = redirectTo
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, resp)
 }
 
 // writeDeviceConsentError maps consent failures onto the house error shape.
