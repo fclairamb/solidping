@@ -23,6 +23,7 @@ var (
 	ErrEmailInvalidRecipient = errors.New("email job has an unparseable recipient address")
 	ErrEmailSenderMissing    = errors.New("email sender not configured")
 	ErrEmailFormatterMissing = errors.New("email formatter not configured")
+	ErrEmailSealedData       = errors.New("email job sealed template data cannot be opened")
 )
 
 // EmailJobConfig configures email parameters.
@@ -41,6 +42,15 @@ type EmailJobConfig struct {
 	// Template-based content (alternative to raw HTML/Text)
 	Template     string `json:"template,omitempty"`     // Template name (e.g., "incident-created.html")
 	TemplateData any    `json:"templateData,omitempty"` // Data to pass to template
+
+	// SealedTemplateData holds the template values that carry a credential (a
+	// one-time token in a link, a verification code), sealed by
+	// credentials.JobSecrets: the system DEK for a job with no organization,
+	// the org DEK otherwise (spec 2026-12-18-14). The job opens it and merges
+	// it over TemplateData just before rendering, so a database copy holds
+	// only ciphertext. A value that cannot be opened fails the job: an email
+	// with a missing link is never sent.
+	SealedTemplateData string `json:"sealedTemplateData,omitempty"`
 
 	// ListUnsubscribeURL, when set, adds the RFC 2369 / RFC 8058 unsubscribe
 	// headers. Bulk mail (the uptime report digests) must carry them;
@@ -139,8 +149,17 @@ func (r *EmailJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 	)
 
 	// Build the email message
-	msg, err := r.buildMessage(jctx)
+	msg, err := r.buildMessage(ctx, jctx)
 	if err != nil {
+		// A sealed link that cannot be opened stays unopenable on a retry
+		// (wrong or missing key): fail now, never send without the link.
+		if errors.Is(err, ErrEmailSealedData) {
+			log.ErrorContext(ctx, "Email job sealed template data cannot be opened, not sending",
+				"template", r.config.Template, "error", err)
+
+			return jobdef.NewPermanentError(fmt.Errorf("building email message: %w", err))
+		}
+
 		return fmt.Errorf("building email message: %w", err)
 	}
 
@@ -213,7 +232,7 @@ func (r *EmailJobRun) invalidAddresses() []string {
 }
 
 // buildMessage creates an email.Message from the job config.
-func (r *EmailJobRun) buildMessage(jctx *jobdef.JobContext) (*email.Message, error) {
+func (r *EmailJobRun) buildMessage(ctx context.Context, jctx *jobdef.JobContext) (*email.Message, error) {
 	msg := &email.Message{
 		Recipients: email.Recipients{
 			To:      r.config.To,
@@ -241,8 +260,13 @@ func (r *EmailJobRun) buildMessage(jctx *jobdef.JobContext) (*email.Message, err
 			return nil, ErrEmailFormatterMissing
 		}
 
+		data, err := r.templateData(ctx, jctx)
+		if err != nil {
+			return nil, err
+		}
+
 		subject, html, text, err := jctx.Services.EmailFormatter.Format(
-			r.config.Template, i18n.New(r.config.Locale, r.config.Timezone), r.config.TemplateData)
+			r.config.Template, i18n.New(r.config.Locale, r.config.Timezone), data)
 		if err != nil {
 			return nil, fmt.Errorf("formatting template %s: %w", r.config.Template, err)
 		}
@@ -329,4 +353,24 @@ func errorAs(err error, target any) bool {
 	}
 
 	return false
+}
+
+// templateData returns the template data with the sealed values merged in.
+func (r *EmailJobRun) templateData(ctx context.Context, jctx *jobdef.JobContext) (any, error) {
+	if r.config.SealedTemplateData == "" {
+		return r.config.TemplateData, nil
+	}
+
+	orgUID := ""
+	if jctx.OrganizationUID != nil {
+		orgUID = *jctx.OrganizationUID
+	}
+
+	data, err := jctx.Services.JobSecrets.OpenTemplateData(
+		ctx, orgUID, r.config.SealedTemplateData, r.config.TemplateData)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrEmailSealedData, err)
+	}
+
+	return data, nil
 }

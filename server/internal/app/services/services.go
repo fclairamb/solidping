@@ -79,6 +79,11 @@ type Registry struct {
 	// Credentials encrypts/decrypts secret JSON keys at rest. Always
 	// non-nil; .Enabled() reports whether a master key is configured.
 	Credentials credentials.Service
+	// JobSecrets seals the credential-bearing values of a queued job (the
+	// one-time links of the auth emails) and opens them when the job runs
+	// (spec 2026-12-18-14). Nil in tests that build a bare Registry: the email
+	// job then opens plaintext envelopes only.
+	JobSecrets *credentials.JobSecrets
 	// Entitlements gates per-org limits (MaxUsers / MaxChecksPerMinute).
 	// Always non-nil after server bootstrap; safe to call regardless of
 	// deployment mode (callers honor nil caps as "unlimited").
