@@ -150,6 +150,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobworker"
+	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/mcp"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/middleware"
@@ -387,6 +388,14 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	svcList := services.NewRegistry()
 	svcList.Clock = clock.Real{}
 
+	// One maintenance resolver for the whole process (issue #1615): every
+	// incidents.Service below tags results and suppresses incidents through
+	// it, and the maintenance-window write paths invalidate it, so a window
+	// create/edit/delete reaches every ingest path on its NEXT result instead
+	// of up to maintenance.CacheTTL later. Nil in tests — services then keep
+	// the per-instance resolver incidents.NewService builds.
+	svcList.MaintenanceResolver = maintenance.NewResolver(dbService, svcList.Clock)
+
 	// svcList.EgressGuard (notification sender URLs, spec 2026-09-25-20) is
 	// deliberately NOT built here: cfg.EgressAllowsPrivateTargets reads
 	// cfg.Egress.AllowPrivateTargets, and the DB-stored egress.allow_private_targets
@@ -546,6 +555,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// The demo cleanup and private-location monitor deletes notify like a
 	// user's DELETE does (spec 2026-10-08-02).
 	backgroundIncidents := incidents.NewService(dbService, jobService, svcList.Clock, svcList.Realtime)
+	// Issue #1615: share the process-wide resolver so window writes reach this
+	// path immediately.
+	backgroundIncidents.SetMaintenanceResolver(svcList.MaintenanceResolver)
 	// Those deletes resolve incidents, so they must also close the status-page
 	// entries hanging off them. No subscriber notifier: the egress guard it
 	// needs is only built later, in InitializeSystemConfig.
@@ -1118,6 +1130,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	)
 	s.mcpHandler.SetScriptRunner(s.aiChecks.Runner())
 	s.mcpHandler.SetProbeLimiter(s.testRunLimiter)
+	// Issue #1615: the MCP surface builds its own incidents.Service and
+	// maintenance-window service — share the process-wide resolver with both
+	// so window writes reach it and MCP-created windows invalidate it.
+	s.mcpHandler.SetMaintenanceResolver(s.services.MaintenanceResolver)
+	s.mcpHandler.SetMaintenanceCacheInvalidator(s.services.MaintenanceResolver)
 	mcpGroup := api.NewGroup("/mcp")
 	// GET is deliberately outside RequireMCPAuth: a browser opening the
 	// endpoint has no token and gets a helpful redirect to the dashboard MCP
@@ -1498,6 +1515,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		s.dbService, s.jobSvc, s.services.Realtime, incidentPublicationsService,
 		s.defaultCheckTimeout())
 	heartbeatService.SetPushTimestampWindow(s.config.Heartbeat.TimestampWindow)
+	// Issue #1615: share the process-wide resolver so window writes reach the
+	// heartbeat ingest on the next beat.
+	heartbeatService.SetMaintenanceResolver(s.services.MaintenanceResolver)
 	heartbeatHandler := heartbeat.NewHandler(heartbeatService, s.config)
 	publicOrgAPI.POST("/heartbeat/:org/:identifier", heartbeatHandler.ReceiveHeartbeat)
 	publicOrgAPI.GET("/heartbeat/:org/:identifier", heartbeatHandler.ReceiveHeartbeat)
@@ -1564,6 +1584,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		s.dbService, s.jobSvc, s.services.Clock, s.services.Realtime)
 	agentWorkerIncidents.SetPublicationHook(incidentPublicationsService)
 	agentWorkerIncidents.SetDefaultCheckTimeout(s.defaultCheckTimeout())
+	// Issue #1615: share the process-wide resolver so window writes reach the
+	// agent result ingest on the next result.
+	agentWorkerIncidents.SetMaintenanceResolver(s.services.MaintenanceResolver)
 
 	agentWorkersSvc := workers.NewService(
 		s.dbService,
@@ -1714,6 +1737,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	incidentsService.SetPublicationHook(incidentPublicationsService)
 	incidentsService.SetDefaultCheckTimeout(s.defaultCheckTimeout())
 	incidentsService.SetAttachmentStore(attachmentsService)
+	// Issue #1615: share the process-wide resolver so window writes reach this
+	// path immediately.
+	incidentsService.SetMaintenanceResolver(s.services.MaintenanceResolver)
 	incidentsHandler := incidents.NewHandler(incidentsService, s.config)
 	orgIncidents := orgGroup("/orgs/:org/incidents")
 	orgIncidents.GET("", incidentsHandler.ListIncidents)
@@ -2037,6 +2063,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		s.dbService, s.jobSvc, s.services.Realtime, incidentPublicationsService, slog.Default(),
 		s.defaultCheckTimeout())
 	emailCheckHandler.SetBlobFetcher(s.jmapManager.DownloadBlob)
+	// Issue #1615: share the process-wide resolver so window writes reach the
+	// email-check ingest on the next result.
+	emailCheckHandler.SetMaintenanceResolver(s.services.MaintenanceResolver)
 	s.jmapManager.RegisterHandler(emailCheckHandler)
 	systemService.SetEmailInboxManager(s.jmapManager)
 
@@ -2411,6 +2440,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	mwService := maintenancewindows.NewService(s.dbService)
 	mwService.SetPageMemoInvalidator(statusPagesService)
 	mwService.SetSubscriberNotifier(statusSubscriberNotifier)
+	// Issue #1615: a window create/edit/delete must reach the ingest paths'
+	// shared resolver immediately instead of up to maintenance.CacheTTL later.
+	mwService.SetMaintenanceCacheInvalidator(s.services.MaintenanceResolver)
 	mwHandler := maintenancewindows.NewHandler(mwService, s.config)
 	manifestApplyHandler.SetService(manifestapply.NewService(
 		s.dbService, checksService, integrationsService, mwService, statusPagesService))

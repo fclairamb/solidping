@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/integrations/sms"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/realtime"
 	"github.com/fclairamb/solidping/server/internal/support"
@@ -115,6 +116,14 @@ type Registry struct {
 	// instance-level provider (server-provided, the default). Nil only in
 	// tests that never page a phone.
 	SMS *sms.Resolver
+
+	// MaintenanceResolver is the process-wide maintenance-window resolver
+	// (issue #1615). Every incidents.Service built from this Registry shares
+	// it, and the maintenance-window write paths invalidate it, so a window
+	// create/edit/delete reaches every ingest path on the NEXT result instead
+	// of up to maintenance.CacheTTL later. Nil in tests: consumers then fall
+	// back to the per-service resolver incidents.NewService builds.
+	MaintenanceResolver *maintenance.Resolver
 
 	// Support is the instance support inbox (spec 2026-08-22-02): capture of
 	// inbound human messages our bots cannot parse, and the retention sweep

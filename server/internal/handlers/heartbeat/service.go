@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
 	"github.com/fclairamb/solidping/server/internal/heartbeatpush"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/realtime"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 )
@@ -138,6 +139,15 @@ type Service struct {
 func (s *Service) SetPushTimestampWindow(window time.Duration) {
 	if window > 0 {
 		s.pushTimestampWindow = window
+	}
+}
+
+// SetMaintenanceResolver shares the process-wide maintenance resolver
+// (issue #1615), so a window write reaches the heartbeat ingest path on its
+// next beat instead of up to maintenance.CacheTTL later. Nil-safe both ways.
+func (s *Service) SetMaintenanceResolver(resolver *maintenance.Resolver) {
+	if resolver != nil && s.incidentSvc != nil {
+		s.incidentSvc.SetMaintenanceResolver(resolver)
 	}
 }
 

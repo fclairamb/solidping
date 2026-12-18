@@ -23,6 +23,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
 	"github.com/fclairamb/solidping/server/internal/jmap"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
 	"github.com/fclairamb/solidping/server/internal/realtime"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
@@ -106,6 +107,15 @@ type Handler struct {
 // verification. Without it a check that requires them records temperror.
 func (h *Handler) SetBlobFetcher(fetch func(ctx context.Context, blobID string) ([]byte, error)) {
 	h.fetchBlob = fetch
+}
+
+// SetMaintenanceResolver shares the process-wide maintenance resolver
+// (issue #1615), so a window write reaches the email-check ingest path on its
+// next result instead of up to maintenance.CacheTTL later. Nil-safe both ways.
+func (h *Handler) SetMaintenanceResolver(resolver *maintenance.Resolver) {
+	if resolver != nil && h.incidentSvc != nil {
+		h.incidentSvc.SetMaintenanceResolver(resolver)
+	}
 }
 
 // NewHandler builds a handler wired to the db service and incident pipeline.

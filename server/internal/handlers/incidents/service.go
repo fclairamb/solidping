@@ -763,6 +763,18 @@ func (s *Service) MaintenanceResolver() *maintenance.Resolver {
 	return s.maintenance
 }
 
+// SetMaintenanceResolver replaces the service's own resolver with a shared
+// one (issue #1615). The app wiring builds ONE resolver per process and hands
+// it to every incidents.Service, so a maintenance-window write invalidates a
+// single cache and every ingest path (worker, agent, heartbeat, email check)
+// re-resolves windows on its next result instead of up to CacheTTL later.
+// A nil argument keeps the constructor-built resolver.
+func (s *Service) SetMaintenanceResolver(resolver *maintenance.Resolver) {
+	if resolver != nil {
+		s.maintenance = resolver
+	}
+}
+
 // ProcessCheckResult processes a check result and manages incidents.
 // This is the main entry point called after each check execution.
 //

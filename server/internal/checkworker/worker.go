@@ -429,6 +429,13 @@ func newInProcessIncidentService(
 ) (*incidents.Service, *attachments.Service) {
 	incidentSvc := incidents.NewService(dbService, svc.Jobs, clock.Real{}, svc.Realtime)
 	incidentSvc.SetDefaultCheckTimeout(cfg.Server.Scheduling.CheckTimeout())
+	// Share the process-wide maintenance resolver when the app wiring provides
+	// one (issue #1615): a window create/edit/delete must reach THIS ingest
+	// path on its next result, not up to maintenance.CacheTTL later. Nil in
+	// tests — the service keeps the per-instance resolver it built.
+	if svc.MaintenanceResolver != nil {
+		incidentSvc.SetMaintenanceResolver(svc.MaintenanceResolver)
+	}
 
 	// The in-process worker is the path most incidents actually open on, so it
 	// needs the status-page publication hook too — without it, auto-publish
