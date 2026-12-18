@@ -152,7 +152,7 @@ var connectionURLCredentialFields = map[models.ConnectionType][]string{
 	models.ConnectionTypeMSTeams:      {settingsKeyWebhookURL},
 	models.ConnectionTypeSlackWebhook: {settingsKeyWebhookURL},
 	// The generic webhook URL can carry a token in its path or query.
-	models.ConnectionTypeWebhook: {"url"},
+	models.ConnectionTypeWebhook: {settingsKeyURL},
 }
 
 // connectionCredentialHeaderFields enumerates, per type, the public settings
@@ -165,8 +165,12 @@ var connectionCredentialHeaderFields = map[models.ConnectionType][]string{
 	models.ConnectionTypeWebhook: {"headers"},
 }
 
-// settingsKeyWebhookURL is the settings key of the chat webhook URLs.
-const settingsKeyWebhookURL = "webhook_url"
+// Settings keys of the credential URLs: the chat webhook URL and the generic
+// webhook URL.
+const (
+	settingsKeyWebhookURL = "webhook_url"
+	settingsKeyURL        = "url"
+)
 
 // ConnectionURLCredentialFields returns the public settings keys of a
 // connection type whose URL value is a credential, nil when it has none.

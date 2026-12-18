@@ -39,7 +39,7 @@ func DeliveryErrorText(err error) string {
 
 	text := err.Error()
 
-	for current := error(err); current != nil; {
+	for current := err; current != nil; {
 		var urlErr *neturl.Error
 		if !errors.As(current, &urlErr) {
 			break

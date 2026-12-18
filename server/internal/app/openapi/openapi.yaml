@@ -19662,6 +19662,14 @@ components:
           description: >-
             Names of the webhook or otlp-logs headers sealed at rest (`settings.secretHeaders`),
             sorted. Their values are never returned.
+        masked:
+          type: boolean
+          description: >-
+            True when credential settings were masked because the caller is not an org admin:
+            webhook URLs (`settings.webhook_url` of discord, googlechat, mattermost, msteams and
+            slack-webhook, `settings.url` of webhook) keep only their scheme and host
+            (`https://hooks.slack.com/…`), and webhook header values and signing secrets become `…`.
+            Absent for admins, owners and super admins, who get the stored values.
 
     AuditStreamRequest:
       type: object

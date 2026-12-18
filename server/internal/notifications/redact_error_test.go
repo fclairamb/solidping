@@ -11,6 +11,12 @@ import (
 	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
+var (
+	errDialTimeout = errors.New("dial tcp: i/o timeout")
+	errBoom        = errors.New("boom")
+	errBadPayload  = errors.New("slack webhook failed: status 400: invalid_payload")
+)
+
 func TestMaskCredentialURL(t *testing.T) {
 	t.Parallel()
 
@@ -38,7 +44,7 @@ func TestDeliveryErrorText(t *testing.T) {
 	r.Empty(notifications.DeliveryErrorText(nil))
 
 	secretURL := "https://hooks.slack.com/services/T0/B0/secret"
-	urlErr := &url.Error{Op: "Post", URL: secretURL, Err: errors.New("dial tcp: i/o timeout")}
+	urlErr := &url.Error{Op: "Post", URL: secretURL, Err: errDialTimeout}
 	wrapped := fmt.Errorf("sending slack webhook: %w", urlErr)
 
 	text := notifications.DeliveryErrorText(wrapped)
@@ -47,7 +53,7 @@ func TestDeliveryErrorText(t *testing.T) {
 	r.Equal(`sending slack webhook: Post https://hooks.slack.com/…: dial tcp: i/o timeout`, text)
 
 	// A nested *url.Error (a redirect to another URL) is masked too.
-	inner := &url.Error{Op: "Get", URL: "https://example.com/next?token=abc", Err: errors.New("boom")}
+	inner := &url.Error{Op: "Get", URL: "https://example.com/next?token=abc", Err: errBoom}
 	outer := &url.Error{Op: "Post", URL: "https://example.com/first/secret", Err: inner}
 	text = notifications.DeliveryErrorText(outer)
 	r.NotContains(text, "abc")
@@ -55,9 +61,9 @@ func TestDeliveryErrorText(t *testing.T) {
 	r.Contains(text, "example.com")
 
 	// No URL in the chain: unchanged.
-	plain := errors.New("slack webhook failed: status 400: invalid_payload")
+	plain := errBadPayload
 	r.Equal(plain.Error(), notifications.DeliveryErrorText(plain))
 
 	// An empty URL is left alone.
-	r.Equal(`Post "": boom`, notifications.DeliveryErrorText(&url.Error{Op: "Post", Err: errors.New("boom")}))
+	r.Equal(`Post "": boom`, notifications.DeliveryErrorText(&url.Error{Op: "Post", Err: errBoom}))
 }

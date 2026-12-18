@@ -3,7 +3,6 @@ package jobtypes
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -688,7 +687,7 @@ func TestNotificationJob_DeliveryErrorHidesTheWebhookURL(t *testing.T) {
 		env.jctx.Job.RetryCount = 99 // last attempt: the row is settled as failed
 
 		sendErr := fmt.Errorf("sending slack webhook: %w", &url.Error{
-			Op: "Post", URL: "https://hooks.slack.com/services/T0/B0/secret", Err: errors.New("connection refused"),
+			Op: "Post", URL: "https://hooks.slack.com/services/T0/B0/secret", Err: errConnRefused,
 		})
 
 		run := &NotificationJobRun{}

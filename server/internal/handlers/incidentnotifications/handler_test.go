@@ -275,6 +275,8 @@ func TestListByOrgUnknownConnection(t *testing.T) {
 	r.Empty(data)
 }
 
+var errConnRefused = errors.New("connection refused")
+
 // A delivery that failed on the network is stored through
 // notifications.DeliveryErrorText, so the URL of the webhook (a credential)
 // never reaches the members reading the notification history.
@@ -284,7 +286,7 @@ func TestNotificationErrorHidesTheWebhookURL(t *testing.T) {
 	h := newHandlerHarness(t)
 
 	sendErr := fmt.Errorf("sending slack webhook: %w", &url.Error{
-		Op: "Post", URL: "https://hooks.slack.com/services/T0/B0/secret", Err: errors.New("connection refused"),
+		Op: "Post", URL: "https://hooks.slack.com/services/T0/B0/secret", Err: errConnRefused,
 	})
 	notif := models.NewIncidentNotificationForJob(
 		h.org.UID, h.incident.UID, "incident.created", models.IncidentNotificationSourceCheckConnection,

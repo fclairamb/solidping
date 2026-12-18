@@ -55,7 +55,9 @@ func credentialCases() []credentialCase {
 }
 
 // addMember creates a user with a membership of the given role and returns it.
-func (e *handlerTestEnv) addMember(t *testing.T, email string, role models.MemberRole) (*models.User, *models.OrganizationMember) {
+func (e *handlerTestEnv) addMember(
+	t *testing.T, email string, role models.MemberRole,
+) (*models.User, *models.OrganizationMember) {
 	t.Helper()
 
 	r := require.New(t)
@@ -235,4 +237,18 @@ func TestMaskCredentials(t *testing.T) {
 	integrations.MaskCredentials(typed)
 	r.True(typed.Masked)
 	r.Equal(map[string]any{"X-Key": "…"}, typed.Settings["headers"])
+}
+
+// Neither a missing user nor a user who is not a member reads credentials.
+func TestCanReadCredentialsWithoutMembership(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newHandlerTestEnv(t)
+
+	r.False(env.svc.CanReadCredentials(t.Context(), nil, env.org.UID))
+
+	outsider := models.NewUser("outsider@acme.test")
+	r.NoError(env.db.CreateUser(t.Context(), outsider))
+	r.False(env.svc.CanReadCredentials(t.Context(), outsider, env.org.UID))
 }
