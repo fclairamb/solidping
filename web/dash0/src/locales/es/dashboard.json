@@ -206,5 +206,11 @@
     "count_other": "{{count}} comprobaciones de muestra",
     "paused_one": "{{count}} no se pudo ejecutar aquí",
     "paused_other": "{{count}} no se pudieron ejecutar aquí"
+  },
+  "filters": {
+    "badge": "Filtrado",
+    "noMatchTitle": "Ninguna comprobación coincide con estos filtros",
+    "noMatchDescription": "Restablece los filtros para ver todas las comprobaciones de la organización.",
+    "allChecks": "todas las comprobaciones"
   }
 }

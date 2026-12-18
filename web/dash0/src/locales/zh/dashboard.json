@@ -196,5 +196,11 @@
   "samples": {
     "count_other": "{{count}} 个示例监控项",
     "paused_other": "{{count}} 个无法在此运行"
+  },
+  "filters": {
+    "badge": "已筛选",
+    "noMatchTitle": "没有监控项符合这些筛选条件",
+    "noMatchDescription": "重置筛选条件以查看组织的所有监控项。",
+    "allChecks": "所有监控项"
   }
 }

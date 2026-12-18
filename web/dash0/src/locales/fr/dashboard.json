@@ -206,5 +206,11 @@
     "count_other": "{{count}} contrôles d'exemple",
     "paused_one": "{{count}} n'a pas pu s'exécuter ici",
     "paused_other": "{{count}} n'ont pas pu s'exécuter ici"
+  },
+  "filters": {
+    "badge": "Filtré",
+    "noMatchTitle": "Aucune sonde ne correspond à ces filtres",
+    "noMatchDescription": "Réinitialisez les filtres pour voir toutes les sondes de l'organisation.",
+    "allChecks": "toutes les sondes"
   }
 }

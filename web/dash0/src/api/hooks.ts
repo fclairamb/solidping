@@ -2,6 +2,7 @@ import type { SealedSecrets } from "@/lib/sealing";
 import { ONBOARDING_STALE_MS } from "@/lib/onboarding-checklist";
 import { useMemo } from "react";
 import {
+  keepPreviousData,
   useQueries,
   useQuery,
   useInfiniteQuery,
@@ -1010,9 +1011,46 @@ export type CheckStatsAvailability = Pick<
 /** A part of GET /orgs/:org/checks/stats, selected with `?with=`. */
 export type CheckStatsPart = "counts" | "availability";
 
-/** URL of one part of the org's check stats. */
-export function checkStatsUrl(org: string, part: CheckStatsPart): string {
-  return `/api/v1/orgs/${org}/checks/stats?with=${part}`;
+/**
+ * The checks-list filters GET /orgs/:org/checks/stats takes (spec
+ * 2026-12-18-12): the same params, with the same meaning, as GET /checks, so
+ * a filtered total equals the filtered list's `pagination.total`.
+ */
+export interface CheckStatsFilter {
+  q?: string;
+  status?: string;
+  type?: string;
+  checkGroupUid?: string;
+  labels?: string;
+}
+
+/** The filter's set params only; undefined when none is set. */
+function activeCheckStatsFilter(filter?: CheckStatsFilter): CheckStatsFilter | undefined {
+  if (!filter) return undefined;
+  const out: CheckStatsFilter = {};
+  for (const key of ["q", "status", "type", "checkGroupUid", "labels"] as const) {
+    if (filter[key]) out[key] = filter[key];
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** URL of one part of the org's check stats, narrowed by an optional filter. */
+export function checkStatsUrl(org: string, part: CheckStatsPart, filter?: CheckStatsFilter): string {
+  const params = new URLSearchParams({ with: part });
+  for (const [key, value] of Object.entries(activeCheckStatsFilter(filter) ?? {})) {
+    params.set(key, value);
+  }
+  return `/api/v1/orgs/${org}/checks/stats?${params.toString()}`;
+}
+
+/**
+ * Query key of one part of the check stats. The unfiltered key is unchanged
+ * (["check-stats", org, part]); a filter appends its set params, so the
+ * ["check-stats", org] prefix the check mutations invalidate covers both.
+ */
+function checkStatsKey(org: string, part: CheckStatsPart, filter?: CheckStatsFilter) {
+  const active = activeCheckStatsFilter(filter);
+  return active ? ["check-stats", org, part, active] : ["check-stats", org, part];
 }
 
 /**
@@ -1022,17 +1060,23 @@ export function checkStatsUrl(org: string, part: CheckStatsPart): string {
  * the other dashboard queries use. The availability percentages are a
  * separate, slower request: {@link useCheckStatsAvailability}
  * (fclairamb/solidping-business#140).
+ *
+ * With a `filter`, the counters describe the checks GET /checks returns for
+ * it (computed on every request server-side), and the previous figures stay
+ * on screen while a new filter loads.
  */
 export function useCheckStatsCounts(
   org: string,
-  options?: { refetchInterval?: number; enabled?: boolean },
+  options?: { refetchInterval?: number; enabled?: boolean; filter?: CheckStatsFilter },
 ) {
+  const filtered = !!activeCheckStatsFilter(options?.filter);
   return useQuery({
-    queryKey: ["check-stats", org, "counts"],
+    queryKey: checkStatsKey(org, "counts", options?.filter),
     queryFn: async () =>
-      apiFetch<CheckStatsCounts>(checkStatsUrl(org, "counts")),
+      apiFetch<CheckStatsCounts>(checkStatsUrl(org, "counts", options?.filter)),
     enabled: (options?.enabled ?? true) && !!org,
     refetchInterval: options?.refetchInterval,
+    placeholderData: filtered ? keepPreviousData : undefined,
   });
 }
 
@@ -1040,17 +1084,20 @@ export function useCheckStatsCounts(
  * Fetches the org's 24h / 7d / 30d availability (`?with=availability`). It
  * folds 30 days of results and can take seconds on a cold server cache (kept
  * 5 minutes), so the dashboard renders it on its own, after the counters.
+ * A `filter` restricts it to the matching checks (spec 2026-12-18-12).
  */
 export function useCheckStatsAvailability(
   org: string,
-  options?: { refetchInterval?: number },
+  options?: { refetchInterval?: number; enabled?: boolean; filter?: CheckStatsFilter },
 ) {
+  const filtered = !!activeCheckStatsFilter(options?.filter);
   return useQuery({
-    queryKey: ["check-stats", org, "availability"],
+    queryKey: checkStatsKey(org, "availability", options?.filter),
     queryFn: async () =>
-      apiFetch<CheckStatsAvailability>(checkStatsUrl(org, "availability")),
-    enabled: !!org,
+      apiFetch<CheckStatsAvailability>(checkStatsUrl(org, "availability", options?.filter)),
+    enabled: (options?.enabled ?? true) && !!org,
     refetchInterval: options?.refetchInterval,
+    placeholderData: filtered ? keepPreviousData : undefined,
   });
 }
 

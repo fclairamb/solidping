@@ -206,5 +206,11 @@
     "count_other": "{{count}} monitores de exemplo",
     "paused_one": "{{count}} não pôde ser executado aqui",
     "paused_other": "{{count}} não puderam ser executados aqui"
+  },
+  "filters": {
+    "badge": "Filtrado",
+    "noMatchTitle": "Nenhum monitor corresponde a estes filtros",
+    "noMatchDescription": "Reponha os filtros para ver todos os monitores da organização.",
+    "allChecks": "todos os monitores"
   }
 }

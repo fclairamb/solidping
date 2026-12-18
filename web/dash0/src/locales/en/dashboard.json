@@ -206,5 +206,11 @@
     "count_other": "{{count}} sample checks",
     "paused_one": "{{count}} could not run here",
     "paused_other": "{{count}} could not run here"
+  },
+  "filters": {
+    "badge": "Filtered",
+    "noMatchTitle": "No check matches these filters",
+    "noMatchDescription": "Reset the filters to see every check of the organization.",
+    "allChecks": "all checks"
   }
 }

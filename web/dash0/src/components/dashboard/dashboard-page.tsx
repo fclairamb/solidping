@@ -21,7 +21,9 @@ import {
   ListChecks,
   Loader2,
   RefreshCw,
+  SearchX,
   TrendingUp,
+  X,
 } from "lucide-react";
 import {
   useCheckGroups,
@@ -33,6 +35,7 @@ import {
   type Check,
   type CheckStatsAvailability,
   type CheckStatsCounts,
+  type CheckStatsFilter,
   type IncidentDetail,
   type OrgAvailabilityBucketsResponse,
 } from "@/api/hooks";
@@ -78,6 +81,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UptimeStrip, type UptimeBucket } from "@/components/ui/uptime-strip";
 import { MyOnCallWidget } from "@/components/dashboard/my-on-call";
+import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
+import {
+  checksFiltersLinkSearch,
+  useChecksFilters,
+  type ChecksFiltersSearch,
+} from "@/components/checks/use-checks-filters";
 import { EmptyStateOnboarding } from "@/components/dashboard/empty-state-onboarding";
 import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 import { GitHubStarPrompt } from "@/components/dashboard/github-star-prompt";
@@ -130,7 +139,17 @@ function windowContext(period: DashboardWindow): string | undefined {
 
 interface OrgDashboardPageProps {
   org: string;
+  /**
+   * The filter bar's URL params (q, status, type, labels, group; spec
+   * 2026-12-18-12): they scope the checks list, the banner and the tiles.
+   */
+  filtersSearch?: ChecksFiltersSearch;
+  /** Writes a patch over the filter params. */
+  onFiltersChange?: (patch: ChecksFiltersSearch) => void;
 }
+
+const NO_FILTERS: ChecksFiltersSearch = {};
+const ignoreFiltersChange = () => {};
 
 function formatRelative(date: Date, now: number): string {
   const diffSec = Math.max(0, Math.floor((now - date.getTime()) / 1000));
@@ -180,7 +199,11 @@ function bucketsToUptime(
   return out;
 }
 
-export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
+export function OrgDashboardPage({
+  org,
+  filtersSearch = NO_FILTERS,
+  onFiltersChange = ignoreFiltersChange,
+}: OrgDashboardPageProps) {
   const { t } = useTranslation("dashboard");
   const { t: tNav } = useTranslation("nav");
   const { organizations, user, updatePreferences } = useAuth();
@@ -207,24 +230,65 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   const checksLive = useScopeLive({ entity: "checks" });
   const incidentsLive = useScopeLive({ entity: "incidents" });
 
-  // Rows of the checks card: every check of the org, in the server's
-  // sort=attention order (failing checks first, over the whole org: spec
-  // 2026-12-18-10), loaded a page at a time as the user scrolls. No counter is
-  // derived from this query — see statsQuery below.
-  const checksQuery = useInfiniteChecks(org, {
-    with: "last_result,last_status_change",
-    sort: "attention",
-    limit: GLANCE_PAGE_SIZE,
+  // The filter bar (spec 2026-12-18-12): the same bar and URL params as the
+  // checks page. It scopes the checks list, the banner and the tiles; the
+  // active incidents stay org-wide and say so.
+  const { data: checkGroups, isLoading: checkGroupsLoading } = useCheckGroups(org);
+  const filters = useChecksFilters({
+    search: filtersSearch,
+    update: onFiltersChange,
+    groups: checkGroups,
+    groupsLoading: checkGroupsLoading,
+  });
+  // A group slug resolves to a uid once the groups have loaded: until then
+  // every filtered query waits, so it never answers for the whole org.
+  const filterReady = !filters.groupFilterPending;
+  const statsFilter: CheckStatsFilter | undefined = filters.isFiltering
+    ? {
+        q: filters.debouncedQuery || undefined,
+        status: filters.statusParam,
+        type: filters.typeParam,
+        checkGroupUid: filters.groupFilterUid,
+        labels: filters.labelsParam,
+      }
+    : undefined;
+  // The tiles' links to the checks page carry the active filter.
+  const checksLinkSearch = checksFiltersLinkSearch(filtersSearch, filters.debouncedQuery);
+
+  // Rows of the checks card: every check of the org matching the filter, in
+  // the server's sort=attention order (failing checks first, over the whole
+  // org: spec 2026-12-18-10), loaded a page at a time as the user scrolls. No
+  // counter is derived from this query — see statsQuery below.
+  const checksQuery = useInfiniteChecks(
+    org,
+    {
+      with: "last_result,last_status_change",
+      sort: "attention",
+      limit: GLANCE_PAGE_SIZE,
+      ...statsFilter,
+    },
+    { enabled: filterReady },
+  );
+  // The org's own counters, whatever the filter: they decide between the
+  // dashboard and the empty-org onboarding, and feed the one-time prompts.
+  const orgStatsQuery = useCheckStatsCounts(org, {
+    refetchInterval: stretchWhileLive(CHECK_POLL_MS, checksLive),
+  });
+  // The counters of the filtered checks, only while a filter is active.
+  const scopedStatsQuery = useCheckStatsCounts(org, {
+    refetchInterval: stretchWhileLive(CHECK_POLL_MS, checksLive),
+    filter: statsFilter,
+    enabled: !!statsFilter && filterReady,
   });
   // Every KPI counter on this page. Server-side aggregate, so it is correct
   // regardless of how many checks the org has.
-  const statsQuery = useCheckStatsCounts(org, {
-    refetchInterval: stretchWhileLive(CHECK_POLL_MS, checksLive),
-  });
+  const statsQuery = statsFilter ? scopedStatsQuery : orgStatsQuery;
   // The availability KPI: a separate, slower request that never gates the
-  // page (fclairamb/solidping-business#140).
+  // page (fclairamb/solidping-business#140), for the filtered checks.
   const availabilityQuery = useCheckStatsAvailability(org, {
     refetchInterval: stretchWhileLive(CHECK_POLL_MS, checksLive),
+    filter: statsFilter,
+    enabled: filterReady,
   });
   const incidentsQuery = useIncidents(org, {
     state: "active",
@@ -283,15 +347,22 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   // query lands, with its own skeleton meanwhile, so the slowest request (the
   // checks list, the events feed) never holds back the counters
   // (fclairamb/solidping-business#131).
-  const isInitialLoading = statsQuery.isPending;
+  const isInitialLoading = orgStatsQuery.isPending;
 
   // Every counter below reads the server-side aggregate. `stats` falls back to
   // an all-zero snapshot only while the query is pending or has errored — the
   // page renders skeletons in the pending case, and a failed stats query is
   // better shown as zeros than as a wrong page-derived number.
+  const orgStats: CheckStatsCounts = orgStatsQuery.data ?? EMPTY_CHECK_STATS;
   const stats: CheckStatsCounts = statsQuery.data ?? EMPTY_CHECK_STATS;
 
-  const isEmptyOrg = !statsQuery.isPending && stats.total === 0;
+  // The onboarding reads the unfiltered total: a filter that matches nothing
+  // gets its own empty state, never the onboarding.
+  const isEmptyOrg = !orgStatsQuery.isPending && orgStats.total === 0;
+  const filteredLoading = !!statsFilter && !filters.groupFilterUnknown && (!filterReady || statsQuery.isPending);
+  const noMatch =
+    filters.groupFilterUnknown ||
+    (!!statsFilter && !filteredLoading && !statsQuery.isPlaceholderData && stats.total === 0);
 
   const enabledCount = stats.enabled;
   const disabledCount = stats.disabled;
@@ -320,7 +391,8 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
 
   const refreshAll = () => {
     checksQuery.refetch();
-    statsQuery.refetch();
+    orgStatsQuery.refetch();
+    if (statsFilter) scopedStatsQuery.refetch();
     availabilityQuery.refetch();
     incidentsQuery.refetch();
     hourlyResultsQuery.refetch();
@@ -328,6 +400,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
 
   const isRefetching =
     checksQuery.isRefetching ||
+    orgStatsQuery.isRefetching ||
     statsQuery.isRefetching ||
     availabilityQuery.isRefetching ||
     incidentsQuery.isRefetching ||
@@ -335,6 +408,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
 
   const latestUpdate = Math.max(
     checksQuery.dataUpdatedAt || 0,
+    orgStatsQuery.dataUpdatedAt || 0,
     statsQuery.dataUpdatedAt || 0,
     availabilityQuery.dataUpdatedAt || 0,
     incidentsQuery.dataUpdatedAt || 0,
@@ -357,6 +431,13 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
         description={
           <>
             <span className="font-medium text-foreground">{orgName}</span>
+            {statsFilter ? (
+              // A screenshot of a filtered page must not read as the whole
+              // organization.
+              <Badge variant="secondary" className="ml-2 align-middle" data-testid="dashboard-filtered-badge">
+                {t("filters.badge")}
+              </Badge>
+            ) : null}
             {" — "}
             {t("subtitle")}
           </>
@@ -390,10 +471,20 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
         className="flex-wrap"
       />
 
+      {!isInitialLoading && !isEmptyOrg ? (
+        // Under the header and its window selector, above everything it
+        // scopes (spec 2026-12-18-12).
+        <ChecksFilterBar org={org} filters={filters} testId="dashboard-filter-bar" />
+      ) : null}
+
       {isInitialLoading ? (
         <DashboardSkeleton />
       ) : isEmptyOrg ? (
         <EmptyStateOnboarding org={org} />
+      ) : noMatch ? (
+        <DashboardNoMatch onReset={filters.resetFacets} onClearSearch={() => filters.setText("")} />
+      ) : filteredLoading ? (
+        <DashboardSkeleton />
       ) : (
         <>
           {incidentsQuery.isPending ? (
@@ -414,6 +505,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
               availabilityPct={availabilityPct}
               availabilityPending={availabilityPending}
               availabilityWindow={availabilityWindow}
+              checksLinkSearch={checksLinkSearch}
             />
           )}
 
@@ -423,6 +515,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
             <Link
               to="/orgs/$org/checks"
               params={{ org }}
+              search={checksLinkSearch}
               className="block"
               data-testid="kpi-tile-monitored"
             >
@@ -488,7 +581,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
             <Link
               to="/orgs/$org/checks"
               params={{ org }}
-              search={{ status: "down" }}
+              search={{ ...checksLinkSearch, status: "down" }}
               className="block"
               data-testid="kpi-tile-down"
             >
@@ -521,32 +614,35 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
                   incidentsCount > 0 ? "text-status-warning-foreground" : undefined
                 }
                 sub={
-                  !incidentsQuery.isPending && incidentsCount === 0
-                    ? t("kpi.incidentsSubNone")
-                    : undefined
+                  // The incidents do not follow the filter yet: say so.
+                  statsFilter
+                    ? t("filters.allChecks")
+                    : !incidentsQuery.isPending && incidentsCount === 0
+                      ? t("kpi.incidentsSubNone")
+                      : undefined
                 }
               />
             </Link>
           </div>
 
           {/* First-boot samples (spec 2026-12-16-22): one line, no button. */}
-          <DashboardSamplesLine org={org} count={stats.samples ?? 0} />
+          <DashboardSamplesLine org={org} count={orgStats.samples ?? 0} />
 
           {/* Below the live status: the checklist is a one-time setup aid and
               must not push what is broken right now off the first screen. */}
           {/* The one-time acquisition question is a single row: above the
               checklist, so a long checklist does not push it out of sight. */}
           <AcquisitionPrompt
-            totalChecks={totalChecksCount}
+            totalChecks={orgStats.total}
             onVisibleChange={setAcquisitionVisible}
           />
           <OnboardingChecklist
             org={org}
-            samples={stats.samples ?? 0}
+            samples={orgStats.samples ?? 0}
             onVisibleChange={setOnboardingVisible}
           />
           <GitHubStarPrompt
-            stats={stats}
+            stats={orgStats}
             onboardingVisible={onboardingVisible || acquisitionVisible}
           />
 
@@ -558,6 +654,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
               isError={!!incidentsQuery.error}
               onRetry={() => incidentsQuery.refetch()}
               tickNow={tickNow}
+              orgWide={!!statsFilter}
             />
           ) : null}
 
@@ -606,6 +703,35 @@ function DashboardSkeleton() {
   );
 }
 
+// A filter that matches no check (spec 2026-12-18-12): says so and offers the
+// reset, never the empty-org onboarding.
+function DashboardNoMatch({ onReset, onClearSearch }: { onReset: () => void; onClearSearch: () => void }) {
+  const { t } = useTranslation("dashboard");
+  const { t: tChecks } = useTranslation("checks");
+  return (
+    <Card data-testid="dashboard-no-match">
+      <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+        <SearchX className="h-8 w-8 text-muted-foreground" />
+        <div className="space-y-1">
+          <p className="font-medium">{t("filters.noMatchTitle")}</p>
+          <p className="text-sm text-muted-foreground">{t("filters.noMatchDescription")}</p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => {
+            onReset();
+            onClearSearch();
+          }}
+          data-testid="dashboard-no-match-reset"
+        >
+          {tChecks("resetFilters")}
+          <X className="h-4 w-4" />
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 interface OverallStatusBannerProps {
   org: string;
   allGreen: boolean;
@@ -617,6 +743,8 @@ interface OverallStatusBannerProps {
   /** The availability request is still in flight: no figure to show yet. */
   availabilityPending: boolean;
   availabilityWindow: DashboardWindow;
+  /** The active filter, carried by the banner's link to the checks page. */
+  checksLinkSearch: ChecksFiltersSearch;
 }
 
 // Wraps the banner's content in the TanStack Router `<Link>` matching its
@@ -629,11 +757,13 @@ function BannerLink({
   org,
   target,
   className,
+  checksLinkSearch,
   children,
 }: {
   org: string;
   target: "incidents-active" | "checks-down" | "checks-warning";
   className: string;
+  checksLinkSearch: ChecksFiltersSearch;
   children: React.ReactNode;
 }) {
   if (target === "incidents-active") {
@@ -657,7 +787,7 @@ function BannerLink({
     <Link
       to="/orgs/$org/checks"
       params={{ org }}
-      search={{ status: target === "checks-down" ? "down" : "warning" }}
+      search={{ ...checksLinkSearch, status: target === "checks-down" ? "down" : "warning" }}
       data-testid="overall-status-banner"
       className={className}
     >
@@ -676,6 +806,7 @@ function OverallStatusBanner({
   availabilityPct,
   availabilityPending,
   availabilityWindow,
+  checksLinkSearch,
 }: OverallStatusBannerProps) {
   const { t } = useTranslation("dashboard");
 
@@ -730,6 +861,7 @@ function OverallStatusBanner({
         org={org}
         target={incidentsCount > 0 ? "incidents-active" : "checks-down"}
         className="block"
+        checksLinkSearch={checksLinkSearch}
       >
         <div className={cn(BANNER_SURFACE, BANNER_LINK, BANNER_TONE.error)}>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -759,7 +891,7 @@ function OverallStatusBanner({
 
   // Only timeouts (degraded but not hard-down).
   return (
-    <BannerLink org={org} target="checks-warning" className="block">
+    <BannerLink org={org} target="checks-warning" className="block" checksLinkSearch={checksLinkSearch}>
       <div className={cn(BANNER_SURFACE, BANNER_LINK, BANNER_TONE.warning)}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -1068,6 +1200,8 @@ interface ActiveIncidentsListProps {
   isError: boolean;
   onRetry: () => void;
   tickNow: number;
+  /** A dashboard filter is active, but these incidents are the org's. */
+  orgWide?: boolean;
 }
 
 function ActiveIncidentsList({
@@ -1077,6 +1211,7 @@ function ActiveIncidentsList({
   isError,
   onRetry,
   tickNow,
+  orgWide,
 }: ActiveIncidentsListProps) {
   const { t } = useTranslation("dashboard");
   const { t: tIncidents } = useTranslation("incidents");
@@ -1091,7 +1226,15 @@ function ActiveIncidentsList({
   return (
     <Card data-testid="active-incidents">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 py-4">
-        <CardTitle className="text-base">{t("activeIncidents.title")}</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base">
+          {t("activeIncidents.title")}
+          {orgWide ? (
+            // The incidents do not follow the dashboard filter yet.
+            <Badge variant="outline" className="font-normal" data-testid="active-incidents-all-checks">
+              {t("filters.allChecks")}
+            </Badge>
+          ) : null}
+        </CardTitle>
         <Button asChild variant="ghost" size="sm" className="gap-1 text-xs font-medium text-primary">
           <Link
             to="/orgs/$org/incidents"
