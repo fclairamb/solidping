@@ -16,8 +16,11 @@ values and clicks **Create check**. Pre-filling applies to the create page only
 (`/checks/new`); the edit page never reads query parameters.
 
 To share a whole check, script and all, rather than a few fields, make it a
-[check template](../features/check-templates.md): its "create a check" link is
-`/checks/new?template=<org>/<slug>`.
+[check template](../features/check-templates.md) and
+[share it by link](../features/check-templates.md#share-a-template): the link
+`/d/add?template=<org>/<slug>` works signed out, and sends a self-hosted reader
+to their own instance. The query parameters below stay the simple way to
+prefill a few fields.
 
 ## URL shape
 

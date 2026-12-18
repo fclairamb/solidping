@@ -88,7 +88,7 @@ page, and carries three labels written by SolidPing:
 | Label | Value |
 | --- | --- |
 | `solidping-template-linked` | the template address, on a check kept in sync |
-| `solidping-template-source` | the template address, on a copy |
+| `solidping-template-source` | the template address, on a copy (see [Share a template](#share-a-template) for a template from a URL or a document) |
 | `solidping-template-hash` | the hash of the template's type, config and period when the check was made |
 
 Renaming the template, or the organization, updates these labels.
@@ -195,6 +195,132 @@ curl -X DELETE https://solidping.io/api/v1/orgs/acmetech/checks/keycloak-login-p
 Each check of the plan has an `action`: `update`, `none` (up to date),
 `needsReview`, or `skipped` with a `reason` (`noAccess`, `notSelected`). After
 an update it is `updated` or `failed` (with the validation `error`).
+
+## Share a template
+
+A template is private to its organization until an admin shares it. Sharing
+is always **by copy**: a check made from a shared template records where it
+came from and never follows it.
+
+### Visibility
+
+| Visibility | Who can read the template |
+| --- | --- |
+| `private` | the members of its organization (the default) |
+| `link` | anyone who has its address, without signing in. Listed nowhere |
+| `listed` | as `link`, and returned by the public list of the instance |
+
+On the template's page, **Share** shows the choice. Before `link` or `listed`
+is saved, the page shows **exactly what becomes readable**: the whole
+document, which for a JavaScript check is the whole script and every `env`
+value. Secrets are never in it.
+
+- `private` and `link` are set by an organization admin; `listed` by a super
+  admin only, so the list of an instance stays its operator's to curate.
+- Each change is recorded as a `check.template_visibility_changed` event, with
+  the old and the new value.
+- Going back to `private` takes effect at once. It does not recall the copies
+  already made.
+
+What becomes readable is the template as an
+[export document](./config-as-code.md) holding that one check, `secrets:
+stripped`, plus a `template` object (address, hash, name, description,
+expected secrets). The check in it has no labels, group, regions, placement,
+channels or dependencies, and nothing names the organization but its slug.
+
+### The share link
+
+Once shared, the page gives the address
+`https://<this instance>/d/add?template=acme/keycloak-login`, with a copy
+button, and a Markdown and an HTML snippet of an "Add to SolidPing" link for a
+README.
+
+Whoever opens it sees the template's name, description and type, and chooses:
+
+1. **Add to this instance**: sign in or register, pick the organization, and
+   review the prefilled form.
+2. **Add to my own SolidPing**: type the address of your instance (`https://`,
+   or `http://` for a private or loopback address). The browser goes to
+   `<your instance>/d/add?template=<the address of the template document>`,
+   and your instance does the rest. This is how a link that points to
+   solidping.io reaches a self-hosted reader, as Home Assistant does: your
+   instance never has to be reachable from the internet.
+
+### Without a public instance: a file
+
+**Download JSON**, on the template's page, saves the same document as
+`<slug>.template.json`, whatever the visibility. Put it anywhere that serves it
+over `https` (a git repository, a gist, an internal web server): its address is
+a template address for **From a URL** on any instance.
+
+### From a URL, or a pasted document
+
+On the new-check page, **From a URL** takes the address of a template
+document, or the document itself pasted (JSON or YAML) for an instance with no
+outbound access. The server fetches the address itself: `https` only, the host
+checked by the [egress policy](../configuration/egress-policy.md) before the
+request and on every redirect (three at most), 10 seconds, 256 KiB, and exactly
+one check. Fields it does not know are refused, never dropped.
+
+Nothing is created before you save the form. A template that does not belong to
+your organization opens with a **review step**: where it comes from, "Copied
+once: later changes to the template do not reach this check", and, for a
+JavaScript check, the script, read-only. When the script expects secrets,
+saving needs a checkbox: the script can send those credentials to any host it
+reaches.
+
+The check carries `solidping-template-source`: `<host>/<org>/<slug>` for a
+template served by another instance, the URL when it fits in 200 characters
+(its origin otherwise), or `document` for a pasted one; and
+`solidping-template-hash`, the hash of what was copied, computed by the server.
+
+**Check the template**, on such a check, reads the source again and says
+whether the template is unchanged, changed (with a link to add it again as a
+new check) or not reachable. Nothing is polled, nothing is resynced.
+
+### Publish on solidping.io from a self-hosted instance
+
+There is no push. Download the template as a file, then on solidping.io
+create it with **From a URL** (or paste it), save it as a template, and share
+it there.
+
+### Turning sharing off
+
+`SP_CHECK_TEMPLATE_SHARING=false` (config key `checks.template_sharing`, on by
+default) turns sharing off for the whole instance: the public routes answer
+404 and no template can be set to `link` or `listed`
+(`403 TEMPLATE_SHARING_DISABLED`); going back to `private` still works.
+
+### With the API
+
+```bash
+# Share a template by link (admin; "listed" needs a super admin)
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"visibility": "link"}' \
+  https://solidping.example.com/api/v1/orgs/acme/checks/keycloak-login/template/visibility
+
+# Read it, without signing in
+curl https://solidping.example.com/api/v1/orgs/acme/check-templates/keycloak-login
+
+# The listed templates of an instance (q, type, limit)
+curl https://solidping.example.com/api/v1/check-templates
+
+# Download a template as a file (any member, any visibility)
+curl -H "Authorization: Bearer $TOKEN" -OJ \
+  https://solidping.example.com/api/v1/orgs/acme/checks/keycloak-login/template/document
+
+# Read a template for review: <org>/<slug>, a URL, or {"document": {...}}
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"source": "https://solidping.io/api/v1/orgs/acme/check-templates/keycloak-login"}' \
+  https://solidping.example.com/api/v1/orgs/mine/check-templates/resolve
+
+# Create the check from what was reviewed: the server recomputes the hash
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"template": "https://solidping.io/api/v1/orgs/acme/check-templates/keycloak-login",
+       "document": { ... }, "hash": "...", "slug": "sso-login",
+       "config": {"env": {"BASE_URL": "https://sso.mine.example"}, "secrets": {"PASSWORD": "..."}}}' \
+  https://solidping.example.com/api/v1/orgs/mine/checks/from-template
+```
 
 ## Reserved labels
 

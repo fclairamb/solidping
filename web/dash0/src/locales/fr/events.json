@@ -24,6 +24,7 @@
     "check.baseline_captured": "Référence DNS enregistrée",
     "check.sample_unavailable": "Exemple mis en pause : n'a pas pu s'exécuter ici",
     "check.history_reset": "Historique du contrôle réinitialisé",
+    "check.template_visibility_changed": "Visibilité du modèle de contrôle modifiée",
     "check.ai_repair_attempted": "Réparation IA tentée",
     "check.ai_repair_proposed": "Réparation IA proposée",
     "check.ai_repair_applied": "Réparation IA appliquée",

@@ -30,7 +30,7 @@ Find it in the dashboard under **Organization → Audit**. It is visible to org
 | Config as code | apply, with created/updated/deleted counts |
 | Organization | settings updated; audit log exported (`org.audit_log.exported`); audit log retention changed (`org.audit_retention.changed`, with the days before and after) |
 | Private-location agents | connected, disconnected (with the reason: ping timeout, revoked, server shutdown, error) |
-| Checks & incidents | the pre-existing check and incident lifecycle events, and history resets (`check.history_reset`, with the requested and effective dates) |
+| Checks & incidents | the pre-existing check and incident lifecycle events, history resets (`check.history_reset`, with the requested and effective dates), and check template visibility changes (`check.template_visibility_changed`, with the old and the new value) |
 
 Each entry carries the acting user (or "system" / an API token), the time, the
 object acted on, and — unless you turn it off — the client IP address and user

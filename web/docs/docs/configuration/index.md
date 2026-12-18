@@ -342,6 +342,7 @@ Users can also enable TOTP two-factor authentication on their accounts. See [Aut
 |----------|---------|-------------|
 | `SP_RUN_MODE` | - | Runtime mode: `test` (seed test data), `demo` |
 | `SP_SAMPLE_CHECKS` | `true` | `false` starts a fresh install with an empty default organization, without the sample checks. They contact `google.com`, `github.com`, `solidping.io` (ping, website and port 443) and the DNS record of `cloudflare.com`, never a public DNS resolver. A sample this server cannot run (the ping without an ICMP socket) is not created, and the log says how to fix it. Read on the first boot only: changing it later neither removes nor adds checks. The `test` and `demo` run modes always seed their data. See [Sample checks](../features/sample-checks.md). |
+| `SP_CHECK_TEMPLATE_SHARING` | `true` | `false` turns check template sharing off for the whole instance (config key `checks.template_sharing`): the public template routes answer 404 and no template can be set to `link` or `listed`. See [Share a template](../features/check-templates.md#share-a-template). |
 
 ### Public Live Demo
 

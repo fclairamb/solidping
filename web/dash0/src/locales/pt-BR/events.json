@@ -24,6 +24,7 @@
     "check.baseline_captured": "Linha de base de DNS capturada",
     "check.sample_unavailable": "Exemplo pausado: não foi possível executar aqui",
     "check.history_reset": "Histórico do monitor redefinido",
+    "check.template_visibility_changed": "Visibilidade do modelo de monitor alterada",
     "check.ai_repair_attempted": "Reparo por IA tentado",
     "check.ai_repair_proposed": "Reparo por IA proposto",
     "check.ai_repair_applied": "Reparo por IA aplicado",

@@ -21,6 +21,7 @@ The type filter narrows the timeline to the most common operational events:
 | `check.updated` | A check's configuration changed |
 | `check.deleted` | A check was removed |
 | `check.history_reset` | An admin deleted the history of a check before a date |
+| `check.template_visibility_changed` | An admin changed who can read a check template (`private`, `link`, `listed`) |
 | `check.sample_unavailable` | A sample check seeded at first boot never worked on this server and was paused, with the error |
 | `incident.created` | A new incident opened |
 | `incident.acknowledged` | An incident was acknowledged |
