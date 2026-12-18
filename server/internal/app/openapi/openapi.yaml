@@ -3932,6 +3932,50 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
 
+  /api/v1/orgs/{org}/checks/js/allowed-hosts:
+    post:
+      tags: [Checks]
+      summary: Propose the allowed hosts of a js script
+      description: >-
+        Lists the hosts a js script contacts (URL literals, literal socket hosts, and the
+        hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the
+        host of an env value is given as `env:KEY`. Nothing runs.
+      operationId: suggestJSAllowedHosts
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [script]
+              properties:
+                script:
+                  type: string
+                env:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        "200":
+          description: The proposed list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [allowedHosts]
+                properties:
+                  allowedHosts:
+                    type: array
+                    items:
+                      type: string
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /api/v1/orgs/{org}/checks/test-run:
     post:
       tags: [Checks]
@@ -3977,6 +4021,15 @@ paths:
                     timeout:
                       type: string
                       description: A Go duration, at most 30s (the default).
+                    allowedHosts:
+                      type: array
+                      maxItems: 50
+                      items:
+                        type: string
+                      description: >-
+                        Holds the run to these hosts, as the saved check would be: host names,
+                        `*.acme.com` wildcards and `env:KEY` entries (the host of the URL in
+                        `env.KEY`). A call to another host fails the run.
       responses:
         "200":
           description: The run's outcome

@@ -1334,8 +1334,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// s.testRunLimiter's runs-per-minute allowance and concurrency caps, the
 	// same per-org budget the MCP probes spend. It runs after
 	// RequireOrgAccess and RequireOrgWrite, so a viewer still gets 403.
-	orgChecks.POST("/test-run",
-		checktestrun.NewHandlerWithLimiter(s.aiChecks.Runner(), s.config, s.testRunLimiter).TestRun)
+	testRunHandler := checktestrun.NewHandlerWithLimiter(s.aiChecks.Runner(), s.config, s.testRunLimiter)
+	orgChecks.POST("/test-run", testRunHandler.TestRun)
+	// The allowedHosts a js script needs (spec 2026-12-17-33): nothing runs.
+	orgChecks.POST("/js/allowed-hosts", testRunHandler.SuggestAllowedHosts)
 	orgTeamChecks.GET("/:checkUid", checksHandler.GetCheck)
 	orgChecks.PUT("/:slug", checksHandler.UpsertCheck)
 	orgTeamChecks.PATCH("/:checkUid", checksHandler.UpdateCheck)
