@@ -104,6 +104,11 @@ const (
 	// heartbeatInterval is how often the worker updates its last_active_at.
 	heartbeatInterval = 50 * time.Second
 
+	// Registration retries with capped backoff until the run context is
+	// canceled (issue #1582).
+	registerRetryInitial = 1 * time.Second
+	registerRetryMax     = 30 * time.Second
+
 	periodTypeRaw = "raw"
 
 	outputKeyMessage = "message"
@@ -685,7 +690,9 @@ func (r *CheckWorker) registerWorker(ctx context.Context) error {
 	// every lease older than this one was left by a previous process.
 	registeredAt := time.Now()
 
-	registeredWorker, err := r.backend.Register(ctx, worker)
+	registeredWorker, err := retryRegister(
+		ctx, r.backend, worker, r.logger, registerRetryInitial, registerRetryMax,
+	)
 	if err != nil {
 		return err
 	}
