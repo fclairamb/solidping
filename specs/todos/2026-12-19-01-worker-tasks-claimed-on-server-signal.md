@@ -112,10 +112,10 @@ Older agents ignore an unknown frame type: `readPump` (`backend/ws.go:1199-1233`
   - the watcher sleeps until the earliest deadline and wakes early on a `worker_task.available` event.
 - Postgres multi-replica (`service_postgres_test.go` or the agentws Postgres harness): a task created through replica B's notifier is claimed by an agent connected to replica A.
 
-## Open questions
+## Resolved open questions
 
-1. **Frame shape.** Recommended: a new `tasks-available` frame with optional `kinds` (older agents ignore it, `ws.go:1231`). Alternative: an optional `kinds` field on `jobs-available`; it saves a type but wakes the check fetcher of every older and newer agent for task-only events, costing one empty check claim each time.
-2. **Watcher safety cap.** Recommended: cap the watcher's sleep at 1 minute (one query per replica per minute, independent of the agent count) as a net against missed events and clock skew. Alternative: no cap, pure deadline-driven sleep as the issue suggests; cheaper but a lost `NOTIFY` outside a listener reconnect would strand a task until the next event.
+1. **Frame shape.** Use a new `tasks-available` frame with an optional `kinds` list (older agents ignore unknown frames, `ws.go:1231`). Do not add a field to `jobs-available`. (autopilot: recommended answer)
+2. **Watcher safety cap.** Cap the watcher's sleep at 1 minute, as a net against missed events and clock skew. (autopilot: recommended answer)
 
 ## Closing the issue
 
