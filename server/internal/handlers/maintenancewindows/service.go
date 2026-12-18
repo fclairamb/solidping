@@ -51,6 +51,11 @@ type Service struct {
 	// pageMemo evicts the org's memoized public status pages after a window
 	// write (spec 2026-11-27-06). Optional; nil means no memo.
 	pageMemo PageMemoInvalidator
+	// maintenanceCache drops the in-process maintenance-window caches after a
+	// window write (issue #1615), so the result-ingest paths re-resolve
+	// windows on their next probe instead of up to maintenance.CacheTTL
+	// later. Optional; nil means no invalidation (tests).
+	maintenanceCache MaintenanceCacheInvalidator
 	// notifier mails the subscribers of the pages a window is published on,
 	// once (spec 2026-12-01-03). Optional; nil means no subscriber mail.
 	notifier statusupdates.SubscriberNotifier
@@ -65,9 +70,23 @@ type PageMemoInvalidator interface {
 	InvalidateOrg(orgUID string)
 }
 
+// MaintenanceCacheInvalidator drops the process's cached maintenance-window
+// definitions. Injected (as the shared *maintenance.Resolver) to avoid an
+// import cycle with the incidents package.
+type MaintenanceCacheInvalidator interface {
+	// InvalidateAll drops every cached window definition.
+	InvalidateAll()
+}
+
 // SetPageMemoInvalidator wires the status-page view memo. Optional.
 func (s *Service) SetPageMemoInvalidator(inv PageMemoInvalidator) {
 	s.pageMemo = inv
+}
+
+// SetMaintenanceCacheInvalidator wires the shared maintenance resolver
+// (issue #1615). Optional.
+func (s *Service) SetMaintenanceCacheInvalidator(inv MaintenanceCacheInvalidator) {
+	s.maintenanceCache = inv
 }
 
 // SetSubscriberNotifier wires the subscriber fan-out. Optional.
@@ -78,6 +97,12 @@ func (s *Service) SetSubscriberNotifier(notifier statusupdates.SubscriberNotifie
 func (s *Service) invalidatePages(orgUID string) {
 	if s.pageMemo != nil {
 		s.pageMemo.InvalidateOrg(orgUID)
+	}
+}
+
+func (s *Service) invalidateMaintenanceCache() {
+	if s.maintenanceCache != nil {
+		s.maintenanceCache.InvalidateAll()
 	}
 }
 
@@ -272,6 +297,7 @@ func (s *Service) CreateMaintenanceWindow(
 	}
 
 	s.invalidatePages(org.UID)
+	s.invalidateMaintenanceCache()
 	s.maybeNotifySubscribers(ctx, org.UID, window, pageUIDs)
 
 	audit.Record(ctx, s.db, org.UID, models.EventTypeMaintenanceWindowCreated,
@@ -410,6 +436,7 @@ func (s *Service) UpdateMaintenanceWindow(
 	}
 
 	s.invalidatePages(org.UID)
+	s.invalidateMaintenanceCache()
 
 	// Fetch updated window
 	updatedWindow, errFetch := s.db.GetMaintenanceWindow(ctx, org.UID, window.UID)
@@ -454,6 +481,7 @@ func (s *Service) DeleteMaintenanceWindow(ctx context.Context, orgSlug, uid stri
 	}
 
 	s.invalidatePages(org.UID)
+	s.invalidateMaintenanceCache()
 
 	audit.Record(ctx, s.db, org.UID, models.EventTypeMaintenanceWindowDeleted, auditTarget(window), nil)
 

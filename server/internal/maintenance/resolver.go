@@ -24,10 +24,12 @@ import (
 )
 
 // CacheTTL bounds how long a check's maintenance-window definitions are cached
-// in-process before re-fetching. Windows are mutated infrequently and emit no
-// event today, so a 60 s TTL trades a small staleness window (≤60 s after a
-// create/edit/delete) for eliminating a DB round-trip on the per-result hot
-// path. Active/inactive transitions stay exact because models.IsActiveAt is
+// in-process before re-fetching. Windows are mutated infrequently and the
+// per-process invalidation below only reaches the resolvers wired to it, so
+// the TTL is the fallback that bounds staleness for everything else (a
+// split worker process, an instance the app wiring missed): a window
+// create/edit/delete is reflected there within 60 s instead of never.
+// Active/inactive transitions stay exact because models.IsActiveAt is
 // re-evaluated on every call against the cached definitions.
 const CacheTTL = 60 * time.Second
 
@@ -87,6 +89,18 @@ func (r *Resolver) IsActiveAt(ctx context.Context, checkUID string, instant time
 	}
 
 	return false, nil
+}
+
+// InvalidateAll drops every cached window definition. The maintenance-window
+// write paths call it after a successful create/update/delete (issue #1615):
+// without it, a window created while a check is already failing leaves that
+// check's next results tagged as production for up to CacheTTL — and a failing
+// probe in that gap is exactly the phantom downtime the 24h bar then reports.
+// Cheap by design: window writes are rare, and the next IsActive refetches.
+func (r *Resolver) InvalidateAll() {
+	r.mu.Lock()
+	clear(r.cache)
+	r.mu.Unlock()
 }
 
 func (r *Resolver) windowsFor(ctx context.Context, checkUID string) ([]*models.MaintenanceWindow, error) {
