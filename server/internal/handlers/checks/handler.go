@@ -438,16 +438,17 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 		opts.Internal = &internalParam
 	}
 
-	// Parse the first-boot sample filter (spec 2026-12-16-21).
-	if sampleParam := query.Get("sample"); sampleParam != "" {
-		sample, sampleErr := parseSampleFilter(sampleParam)
-		if sampleErr != nil {
-			return h.WriteErrorErr(
-				writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, sampleErr.Error(), sampleErr)
-		}
+	// The first-boot sample filter (spec 2026-12-16-21) and the template
+	// filter (spec 2026-12-17-30).
+	sample, sampleErr := parseOptionalBoolFilter(query.Get("sample"))
+	template, templateErr := parseOptionalBoolFilter(query.Get("template"))
 
-		opts.Sample = &sample
+	if filterErr := errors.Join(sampleErr, templateErr); filterErr != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, filterErr.Error(), filterErr)
 	}
+
+	opts.Sample, opts.Template = sample, template
 
 	// Parse status filter (comma-separated: up,down,created,validating,degraded,warning)
 	if statusParam := query.Get("status"); statusParam != "" {
@@ -1038,6 +1039,10 @@ func (h *Handler) writeInternalFieldError(writer http.ResponseWriter) error {
 // is: a team right that does not cover the check (spec 2026-12-08-03) and the
 // demo's read-only catalog.
 func (h *Handler) writeAccessError(writer http.ResponseWriter, request *http.Request, err error) (bool, error) {
+	if handled, templateErr := h.writeTemplateError(writer, request, err); handled {
+		return true, templateErr
+	}
+
 	switch {
 	case errors.Is(err, teamaccess.ErrForbidden):
 		return true, h.WriteErrorErr(
@@ -1276,6 +1281,10 @@ func (h *Handler) writeCheckFieldValidationError(
 
 // handleUpsertError handles errors from UpsertCheck.
 func (h *Handler) handleUpsertError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, templateErr := h.writeTemplateError(writer, request, err); handled {
+		return templateErr
+	}
+
 	if handled, sealErr := h.writeSealingError(writer, request, err); handled {
 		return sealErr
 	}
@@ -1344,6 +1353,10 @@ func (h *Handler) handleDeleteError(writer http.ResponseWriter, request *http.Re
 
 // handleCloneError handles errors from CloneCheck.
 func (h *Handler) handleCloneError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, templateErr := h.writeTemplateError(writer, request, err); handled {
+		return templateErr
+	}
+
 	// A clone re-runs the config rules on the copied config (spec
 	// 2026-10-16-03), so a refused one answers like create does.
 	if configErr := checkerdef.IsConfigError(err); configErr != nil {

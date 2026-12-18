@@ -85,3 +85,14 @@ describe("monitor returnTo", () => {
     expect(isMonitorReturnTo("//evil/d/monitor", "/d")).toBe(false);
   });
 });
+
+describe("template links (spec 2026-12-17-32)", () => {
+  it("keeps a valid template value and drops any other", () => {
+    expect(filterMonitorQuery({ template: "acme/keycloak-login" })).toEqual({ template: "acme/keycloak-login" });
+    expect(filterMonitorQuery({ template: "https://acme.com/kc.template.json" })).toEqual({
+      template: "https://acme.com/kc.template.json",
+    });
+    expect(filterMonitorQuery({ template: "javascript:alert(1)" })).toEqual({});
+    expect(filterMonitorQuery({ template: ["acme/kc-login"] })).toEqual({});
+  });
+});

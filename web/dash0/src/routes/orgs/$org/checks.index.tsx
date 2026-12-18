@@ -45,6 +45,7 @@ import {
   PanelLeftOpen,
   Columns2,
   Copy,
+  LayoutTemplate,
 } from "lucide-react";
 import { useAIChecksEnabled } from "@/api/public-config";
 import { toast } from "sonner";
@@ -61,6 +62,7 @@ import {
   isPausedSample,
 } from "@/components/checks/sample";
 import { ChecksSamplesSection } from "@/components/checks/samples-section";
+import { ChecksTemplatesLink, TemplateBadge } from "@/components/checks/templates";
 import { ChecksSelectionContext, GroupSelectCheckbox, useChecksSelection } from "@/components/checks/selection";
 import { renderedCheckRowUids, uidRange } from "@/lib/check-selection-range";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -205,6 +207,8 @@ interface ChecksIndexSearch {
   /** Only the first-boot sample checks (spec 2026-12-16-22). A boolean, so
    * the URL reads `?sample=true` (a "true" string is JSON-quoted). */
   sample?: true;
+  /** Only the check templates (spec 2026-12-17-30): `?template=true`. */
+  template?: true;
 }
 
 // Status tokens the faceted filter offers, in display order. `degraded` is
@@ -277,6 +281,7 @@ export const Route = createFileRoute("/orgs/$org/checks/")({
     preview:
       typeof search.preview === "string" && previewParamRegex.test(search.preview) ? search.preview : undefined,
     sample: search.sample === true || search.sample === "true" ? true : undefined,
+    template: search.template === true || search.template === "true" ? true : undefined,
   }),
 });
 
@@ -659,11 +664,13 @@ function CheckRow({
               preview.select(check.uid);
             }}
           >
-            <StatusDot
-              status={check.status ?? check.lastResult?.status}
-              enabled={check.enabled}
-              title={checkDotTitle(check, t)}
-            />
+            {!check.template && (
+              <StatusDot
+                status={check.status ?? check.lastResult?.status}
+                enabled={check.enabled}
+                title={checkDotTitle(check, t)}
+              />
+            )}
             <span
               className="min-w-0 truncate"
               data-testid="check-row-name"
@@ -672,6 +679,7 @@ function CheckRow({
               {check.name || check.slug || check.uid?.slice(0, 8)}
             </span>
           </Link>
+          {check.template && <TemplateBadge className="shrink-0" />}
           {tunnelUid && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -722,7 +730,7 @@ function CheckRow({
         {renderTarget()}
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        <CheckStatusBadge check={check} />
+        {!check.template && <CheckStatusBadge check={check} />}
       </TableCell>
       <TableCell className="hidden md:table-cell whitespace-nowrap">
         <span
@@ -792,6 +800,18 @@ function CheckRow({
               <Copy className="mr-2 h-4 w-4" />
               {t("checks:detail.clone")}
             </DropdownMenuItem>
+            {!check.template && (
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/orgs/$org/checks/$checkUid/save-as-template"
+                  params={{ org, checkUid: check.uid }}
+                  data-testid="check-row-save-as-template"
+                >
+                  <LayoutTemplate className="mr-2 h-4 w-4" />
+                  {t("templates.saveAs")}
+                </Link>
+              </DropdownMenuItem>
+            )}
             {canEdit && groups.length > 0 && (
               <>
                 <DropdownMenuSeparator />
@@ -1338,6 +1358,7 @@ function ChecksIndexPage() {
     view: viewParam,
     preview: previewParam,
     sample: sampleParam,
+    template: templateParam,
   } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const labelFilters = parseLabelsParam(labelsParam);
@@ -1655,6 +1676,7 @@ function ChecksIndexPage() {
     q: debouncedSearch || undefined,
     internal: internalFilter,
     sample: sampleParam ? "true" : undefined,
+    template: templateParam ? "true" : undefined,
     labels: labelsParam,
     checkGroupUid: groupFilterUid,
     // Pass the raw URL params through untouched, not the leniently-parsed
@@ -2326,6 +2348,16 @@ function ChecksIndexPage() {
         First-boot samples (spec 2026-12-16-22): what they are, and one
         button to remove them or to keep them.
       */}
+      <ChecksTemplatesLink
+        active={!!templateParam}
+        onToggle={() =>
+          void navigate({
+            search: (prev) => ({ ...prev, template: templateParam ? undefined : true }),
+            replace: true,
+          })
+        }
+      />
+
       <ChecksSamplesSection
         org={org}
         samplesCount={checkStats?.samples ?? 0}

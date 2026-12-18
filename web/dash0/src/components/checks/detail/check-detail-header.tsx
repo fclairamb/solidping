@@ -17,6 +17,7 @@ import {
   Link2,
   Loader2,
   MapPin,
+  LayoutTemplate,
   Network,
   Pencil,
   Power,
@@ -86,6 +87,7 @@ import { SloCoverageChip } from "@/components/slos/slo-coverage-chip";
 import { ResetHistoryDialog } from "@/components/checks/reset-history-dialog";
 import { PublishOnStatusPageDialog } from "@/components/checks/publish-on-status-page-dialog";
 import { RunNowButton } from "@/components/checks/run-now-button";
+import { TemplateBadge } from "@/components/checks/templates";
 
 /**
  * The check detail page's header: name, status and type badges, the meta line
@@ -131,6 +133,9 @@ export function CheckDetailHeader({
 
   // Absent on old servers and on caller-independent answers: editable.
   const editable = check.canEdit !== false;
+  // A template never runs (spec 2026-12-17-30): no run now, no enable, no
+  // badges, no status page.
+  const isTemplate = !!check.template;
 
   const deleteCheck = useDeleteCheck(org);
   const cloneCheck = useCloneCheck(org);
@@ -321,7 +326,9 @@ export function CheckDetailHeader({
             >
               {checkDisplayName}
             </h1>
-            {isPausedSample(check) ? (
+            {isTemplate ? (
+              <TemplateBadge className="shrink-0" />
+            ) : isPausedSample(check) ? (
               <CouldNotRunBadge />
             ) : check.enabled === false ? (
               <Badge
@@ -337,7 +344,7 @@ export function CheckDetailHeader({
             <CheckTypeBadge type={check.type} withIcon className="shrink-0" />
             {check.sample && <SampleBadge />}
             {check.uid && <SloCoverageChip org={org} checkUid={check.uid} />}
-            {isPendingFirstRun && (
+            {isPendingFirstRun && !isTemplate && (
               <Badge
                 variant="outline"
                 className="hidden shrink-0 gap-1 text-muted-foreground sm:inline-flex"
@@ -525,8 +532,8 @@ export function CheckDetailHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {check.enabled && <RunNowButton org={org} checkUid={checkUid} />}
-          {editable && (
+          {check.enabled && !isTemplate && <RunNowButton org={org} checkUid={checkUid} />}
+          {editable && !isTemplate && (
           <Button
             variant="outline"
             size="icon"
@@ -638,6 +645,19 @@ export function CheckDetailHeader({
                 <Copy className="mr-2 h-4 w-4" />
                 {t("checks:detail.clone")}
               </DropdownMenuItem>
+              {!isTemplate && (
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/orgs/$org/checks/$checkUid/save-as-template"
+                    params={{ org, checkUid }}
+                    data-testid="check-save-as-template-menu-item"
+                  >
+                    <LayoutTemplate className="mr-2 h-4 w-4" />
+                    {t("checks:templates.saveAs")}
+                  </Link>
+                </DropdownMenuItem>
+              )}
+              {!isTemplate && (<>
               {/*
                 Opens a dialog rather than navigating straight to the
                 CREATE-a-page form: for an operator who already has a status
@@ -662,6 +682,7 @@ export function CheckDetailHeader({
                   {t("checks:detail.badges")}
                 </Link>
               </DropdownMenuItem>
+              </>)}
               {hasDependencies && (
                 <DropdownMenuItem asChild>
                   <Link

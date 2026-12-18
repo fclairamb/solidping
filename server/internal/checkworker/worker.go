@@ -1681,6 +1681,7 @@ func (r *CheckWorker) executeJob(
 
 	if checkerdef.CheckType(checkType) == checkerdef.CheckTypeJS {
 		execCtx = checkjs.WithStoredRepairHold(execCtx, storedConfig)
+		execCtx = checkjs.WithStoredAllowedHosts(execCtx, storedConfig)
 	}
 
 	// "Capture now" (spec 2026-09-25-34): forcedCapture was resolved above,

@@ -412,6 +412,12 @@ func diffLabels(current, desired map[string]string, opts diffOptions) []CheckFie
 		delete(keys, ManagedLabelKey)
 	}
 
+	// Apply and import keep the stored reserved template labels of a check
+	// whatever the document says (spec 2026-12-17-30): they are never a change.
+	for _, key := range models.ReservedTemplateLabelKeys() {
+		delete(keys, key)
+	}
+
 	ordered := make([]string, 0, len(keys))
 	for key := range keys {
 		ordered = append(ordered, key)

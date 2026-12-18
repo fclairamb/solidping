@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/tls"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -32,6 +33,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sloghook"
+	"github.com/fclairamb/solidping/server/internal/egress"
 	entcore "github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -700,6 +702,14 @@ type Service struct {
 	// default list applies. See SetDockerSocketAllowlist.
 	dockerSocketAllowlist    []string
 	dockerSocketAllowlistSet bool
+	// templateSharingDisabled is checks.template_sharing turned off (spec
+	// 2026-12-17-32): no template can be shared, the public reads answer 404.
+	templateSharingDisabled bool
+	// egressGuard returns the policy a template URL is fetched under. nil =
+	// not wired: every destination is allowed. See SetEgressGuard.
+	egressGuard func() *egress.Guard
+	// templateFetchTLS is the TLS config of the template fetcher; tests only.
+	templateFetchTLS *tls.Config
 }
 
 // StatusPageReconciler re-materializes the org's selector-driven status page
@@ -1074,6 +1084,11 @@ type CheckResponse struct {
 	// check uses the default period/region_count spread.
 	RegionSpread *string           `json:"regionSpread,omitempty"`
 	Labels       map[string]string `json:"labels,omitempty"`
+	// Template is set on a check template, TemplateSource on a check made
+	// from one: read-only projections of the reserved template labels (spec
+	// 2026-12-17-30).
+	Template       *TemplateInfo       `json:"template,omitempty"`
+	TemplateSource *TemplateSourceInfo `json:"templateSource,omitempty"`
 	// Status is the synthesized check-level status: "up", "down",
 	// "validating" (failure observed but threshold not crossed), "created",
 	// or "degraded". Distinct from LastResult.Status, which echoes the raw
@@ -1327,8 +1342,11 @@ type ListChecksOptions struct {
 	// Sample filters on the first-boot sample marker (`?sample=true|false`,
 	// spec 2026-12-16-21); nil lists both.
 	Sample *bool
-	Cursor string
-	Limit  int
+	// Template lists the templates only (`?template=true`, spec
+	// 2026-12-17-30); nil or false leaves them out.
+	Template *bool
+	Cursor   string
+	Limit    int
 	// Sort opts into an alternate ordering. "group" = group sort_order asc,
 	// ungrouped last, then created_at DESC / uid DESC within a bucket.
 	// "targetHost" = targetHost ascending, none-of-host/url/target last, then
@@ -1382,6 +1400,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		Statuses:         opts.Statuses,
 		StatusDisabled:   opts.StatusDisabled,
 		Sample:           opts.Sample,
+		Template:         opts.Template,
 		Limit:            opts.Limit,
 		SortByGroup:      sortByGroup,
 		SortByTargetHost: sortByTargetHost,
@@ -1433,6 +1452,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 					labelMap[label.Key] = label.Value
 				}
 				responses[i].Labels = labelMap
+				applyTemplateProjection(&responses[i], checks[i])
 			}
 		}
 	}
@@ -1961,6 +1981,7 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 	response := s.convertCheckToResponse(check)
 	if len(req.Labels) > 0 {
 		response.Labels = req.Labels
+		applyTemplateProjection(&response, check)
 	}
 
 	// The check is already written at this point — a region-capability mismatch
@@ -2024,6 +2045,10 @@ func (s *Service) GetCheck(
 			labelMap[label.Key] = label.Value
 		}
 		response.Labels = labelMap
+		applyTemplateProjection(&response, check)
+		// Detail-only: the state of a linked check against its template
+		// (spec 2026-12-17-31).
+		s.attachTemplateLinkState(ctx, &response)
 	}
 
 	// Fetch last result if requested
@@ -2378,6 +2403,17 @@ func (s *Service) prepareCheckUpdate(
 		}
 	}
 
+	// The reserved template labels, and what a template refuses (spec
+	// 2026-12-17-30).
+	storedLabels, err := s.storedLabelMap(ctx, check.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	if templateErr := templateRules(ctx, check, storedLabels, req); templateErr != nil {
+		return nil, templateErr
+	}
+
 	// Build update object
 	update := models.CheckUpdate{}
 	if req.CheckGroupUID != nil {
@@ -2681,16 +2717,8 @@ func (s *Service) writeCheckUpdate(
 	}
 
 	// Fetch and attach labels
-	labels, err := s.db.GetLabelsForCheck(ctx, check.UID)
-	if err != nil {
-		return CheckResponse{}, fmt.Errorf("failed to get labels: %w", err)
-	}
-	if len(labels) > 0 {
-		labelMap := make(map[string]string)
-		for _, label := range labels {
-			labelMap[label.Key] = label.Value
-		}
-		response.Labels = labelMap
+	if labelErr := s.attachResponseLabels(ctx, &response, updatedCheck); labelErr != nil {
+		return CheckResponse{}, labelErr
 	}
 
 	// Labels are replaced wholesale by UpdateCheck (SetCheckLabels), so this is
@@ -2772,6 +2800,11 @@ func (s *Service) UpsertCheck(
 	// which enforce ownership and the payload rules themselves. Repeating them
 	// here would be a second copy to keep in step.
 	if existingCheck != nil {
+		// A template's type stays once checks follow it (spec 2026-12-17-31).
+		if typeErr := s.assertTemplateTypeKept(ctx, org, existingCheck, req.Type); typeErr != nil {
+			return CheckResponse{}, false, typeErr
+		}
+
 		// Check exists - update it
 		updateReq := UpdateCheckRequest{
 			Name:          &req.Name,
@@ -3143,7 +3176,7 @@ func (s *Service) deleteCheckRow(ctx context.Context, org *models.Organization, 
 
 	// Emit check.deleted event (actor-attributed — see emitEvent).
 	event := audit.NewEvent(ctx, org.UID, models.EventTypeCheckDeleted,
-		audit.Target{Type: "check", UID: check.UID, Name: checkDisplayName(check)},
+		audit.Target{Type: KindCheck, UID: check.UID, Name: checkDisplayName(check)},
 		models.JSONMap{
 			eventPayloadCheckUIDKey:  check.UID,
 			eventPayloadCheckSlugKey: check.Slug,
@@ -4780,7 +4813,7 @@ func (s *Service) importChecks(
 		action, changes, importErr := s.importSingleCheck(ctx, &importItem{
 			org: org, orgSlug: orgSlug, entry: &doc.Checks[i], index: i, dryRun: dryRun,
 			groupByName: groupByName, pendingCreates: pendingCreates, caveats: caveats,
-			snapshot: snapshot, diffOpts: diffOpts,
+			snapshot: snapshot, diffOpts: diffOpts, notes: &result.Warnings,
 		})
 		if importErr != nil {
 			result.Errors = append(result.Errors, *importErr)
@@ -5150,6 +5183,10 @@ func (s *Service) importSingleCheck(
 		}
 	}
 
+	if note := s.reconcileImportTemplateLabels(ctx, org.UID, exportedCheck); note != "" && item.notes != nil {
+		*item.notes = append(*item.notes, fmt.Sprintf("check %q: %s", exportedCheck.Slug, note))
+	}
+
 	upsertReq := buildImportUpsertRequest(exportedCheck, checkGroupUID)
 
 	// Computed from the PRE-write snapshot, so a real run reports the same
@@ -5232,6 +5269,9 @@ type importItem struct {
 	caveats        *caveatSet
 	snapshot       *orgCheckSnapshot
 	diffOpts       diffOptions
+	// notes collects the plan notes of the document (the reserved template
+	// labels kept or dropped, spec 2026-12-17-30).
+	notes *[]string
 }
 
 // planImportAction decides update-vs-unchanged for one entry against the
@@ -5475,6 +5515,8 @@ func (s *Service) remintServerManagedFields(ctx context.Context, orgUID string, 
 // copied; status-page and maintenance-window references are not copied
 // either. Labels and check_connections (with their per-check setting
 // overrides) are re-linked to the new check.
+//
+//nolint:cyclop // one branch per refusal, plus the template rule
 func (s *Service) CloneCheck(
 	ctx context.Context, orgSlug, sourceIdentifier string, req *CloneCheckRequest,
 ) (CheckResponse, error) {
@@ -5497,6 +5539,12 @@ func (s *Service) CloneCheck(
 
 	clone := s.cloneBuildCheck(org.UID, source, req, finalSlug)
 	clone.CreatedBy = createdByForCaller(ctx)
+
+	// The clone of a template is a template (it copies the label): it never
+	// runs (spec 2026-12-17-30).
+	if templateErr := s.cloneTemplateRule(ctx, source, clone, req); templateErr != nil {
+		return CheckResponse{}, templateErr
+	}
 
 	// Cloning is deliberately NOT ownership-gated, unlike PATCH and DELETE: it
 	// mutates nothing, and the spec's own rule ("cloning a seeded check
@@ -5552,6 +5600,8 @@ func (s *Service) CloneCheck(
 		for _, lbl := range labels {
 			response.Labels[lbl.Key] = lbl.Value
 		}
+
+		applyTemplateProjection(&response, clone)
 	}
 
 	// A clone is a new check with the source's labels, so it can match a

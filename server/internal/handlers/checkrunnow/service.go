@@ -54,6 +54,9 @@ var (
 	ErrCheckNotFound = errors.New("check not found")
 	// ErrNoScheduledJob means the check has no job to run (disabled).
 	ErrNoScheduledJob = errors.New("the check has no scheduled run (is it disabled?)")
+	// ErrTemplateCannotRun means the check is a template, which never runs
+	// (spec 2026-12-17-30).
+	ErrTemplateCannotRun = errors.New("a check template never runs")
 )
 
 // RateLimitedError is a request refused by one of its windows.
@@ -274,6 +277,10 @@ func (s *Service) RunNow(ctx context.Context, orgSlug, identifier string) (*RunN
 	check, err := ResolveCheck(ctx, s.db, orgSlug, identifier)
 	if err != nil {
 		return nil, err
+	}
+
+	if db.IsTemplateCheck(ctx, s.db, check.UID) {
+		return nil, ErrTemplateCannotRun
 	}
 
 	if !check.Enabled {

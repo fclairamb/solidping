@@ -136,6 +136,9 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // An admin deleted the history of a check before a date (issue #1211).
   // Amber: deliberate, but data went. 🧹 for "swept".
   "check.history_reset": { emoji: "🧹", tone: TONE_AMBER },
+  // Who can read a check template changed (spec 2026-12-17-32): a sharing
+  // decision, not a failure. Slate, 🔗 for "shared by link".
+  "check.template_visibility_changed": { emoji: "🔗", tone: TONE_SLATE },
   // AI-authored js checks (spec 2026-10-03-07). An attempt and the token
   // usage are bookkeeping (slate); a proposal waits on a human (amber); an
   // applied repair changed the check by itself (violet, it is not an outage).
@@ -435,6 +438,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "check.baseline_captured": { icon: Pin, tone: MARK_QUIET },
   "check.sample_unavailable": { icon: CirclePause, tone: MARK_QUIET },
   "check.history_reset": { icon: Eraser, tone: MARK_WARNING },
+  "check.template_visibility_changed": { icon: Globe, tone: MARK_QUIET },
   "check.ai_repair_attempted": { icon: Sparkles, tone: MARK_QUIET },
   "check.ai_repair_proposed": { icon: Sparkles, tone: MARK_WARNING },
   "check.ai_repair_applied": { icon: Wrench, tone: MARK_SUCCESS },

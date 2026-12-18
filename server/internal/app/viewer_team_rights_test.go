@@ -22,10 +22,17 @@ import (
 //
 //nolint:gochecknoglobals // Effectively a constant table; Go has no const maps.
 var viewerTeamRightRoutes = map[string]bool{
-	"POST /api/v1/orgs/{org}/checks":                       true,
-	"PATCH /api/v1/orgs/{org}/checks/{checkUid}":           true,
-	"DELETE /api/v1/orgs/{org}/checks/{checkUid}":          true,
-	"POST /api/v1/orgs/{org}/checks/{checkUid}/clone":      true,
+	"POST /api/v1/orgs/{org}/checks":                               true,
+	"PATCH /api/v1/orgs/{org}/checks/{checkUid}":                   true,
+	"DELETE /api/v1/orgs/{org}/checks/{checkUid}":                  true,
+	"POST /api/v1/orgs/{org}/checks/{checkUid}/clone":              true,
+	"POST /api/v1/orgs/{org}/checks/from-template":                 true,
+	"POST /api/v1/orgs/{org}/checks/{checkUid}/template":           true,
+	"POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate": true,
+	"DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link":    true,
+	// Reads a template for review and creates nothing: the same role as
+	// creating a check from it (spec 2026-12-17-32).
+	"POST /api/v1/orgs/{org}/check-templates/resolve":      true,
 	"POST /api/v1/orgs/{org}/check-groups":                 true,
 	"POST /api/v1/orgs/{org}/check-groups/slug-suggestion": true,
 	"PATCH /api/v1/orgs/{org}/check-groups/{uid}":          true,

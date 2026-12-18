@@ -526,3 +526,41 @@ func TestSwitchOrgToThePreviousSlugLandsOnTheRenamedOrg(t *testing.T) {
 	_, err = svc.SwitchOrg(ctx, owner.UID, "never-existed", Context{})
 	r.ErrorIs(err, ErrOrganizationNotFound)
 }
+
+// TestUpdateOrgProfileRewritesTemplateReferences pins that an organization
+// slug change takes the references to its templates along (spec
+// 2026-12-17-30): a check made from `before/<slug>` now points at
+// `after/<slug>`, while a reference to another organization is untouched.
+func TestUpdateOrgProfileRewritesTemplateReferences(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	svc, dbService, ctx := setupAuthTestService(t)
+	org, owner := seedOwnedOrg(ctx, t, dbService, "tmpl-before")
+
+	derived := models.NewCheck(org.UID, "from-template", "http")
+	derived.Config = models.JSONMap{"url": "https://acme.com"}
+	r.NoError(dbService.CreateCheck(ctx, derived))
+
+	linked, err := dbService.GetOrCreateLabel(ctx, org.UID, models.TemplateLinkedLabelKey, "tmpl-before/web")
+	r.NoError(err)
+	foreign, err := dbService.GetOrCreateLabel(ctx, org.UID, models.TemplateSourceLabelKey, "tmpl-beforehand/web")
+	r.NoError(err)
+	r.NoError(dbService.SetCheckLabels(ctx, derived.UID, []string{linked.UID, foreign.UID}))
+
+	newSlug := "tmpl-after"
+	_, err = svc.UpdateOrgProfile(ctx, "tmpl-before", owner.UID,
+		UpdateOrgProfileRequest{Slug: &newSlug}, Context{})
+	r.NoError(err)
+
+	labels, err := dbService.GetLabelsForCheck(ctx, derived.UID)
+	r.NoError(err)
+
+	values := map[string]string{}
+	for _, label := range labels {
+		values[label.Key] = label.Value
+	}
+
+	r.Equal("tmpl-after/web", values[models.TemplateLinkedLabelKey])
+	r.Equal("tmpl-beforehand/web", values[models.TemplateSourceLabelKey])
+}

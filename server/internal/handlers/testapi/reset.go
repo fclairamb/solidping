@@ -32,6 +32,17 @@ func (h *Handler) DeleteAllChecks(writer http.ResponseWriter, req *http.Request)
 		return h.writeInternalError(writer, err)
 	}
 
+	// The default list leaves the check templates out (spec 2026-12-17-30):
+	// a reset removes them too.
+	onlyTemplates := true
+
+	templates, _, err := h.dbService.ListChecks(req.Context(), org.UID, &models.ListChecksFilter{Template: &onlyTemplates})
+	if err != nil {
+		return h.writeInternalError(writer, err)
+	}
+
+	checks = append(checks, templates...)
+
 	resp := ResetChecksResponse{}
 
 	for _, check := range checks {

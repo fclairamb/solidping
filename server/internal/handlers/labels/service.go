@@ -58,9 +58,20 @@ func (s *Service) ListLabels(
 		return nil, fmt.Errorf("list label suggestions: %w", listErr)
 	}
 
-	out := make([]SuggestionResponse, len(raw))
-	for i, r := range raw {
-		out[i] = SuggestionResponse{Value: r.Value, Count: r.Count}
+	// The reserved template labels are written by the server only and carry
+	// one value per template version: never a suggestion nor a facet (spec
+	// 2026-12-17-30).
+	if models.IsReservedTemplateLabelKey(key) {
+		return []SuggestionResponse{}, nil
+	}
+
+	out := make([]SuggestionResponse, 0, len(raw))
+	for _, r := range raw {
+		if key == "" && models.IsReservedTemplateLabelKey(r.Value) {
+			continue
+		}
+
+		out = append(out, SuggestionResponse{Value: r.Value, Count: r.Count})
 	}
 
 	return out, nil

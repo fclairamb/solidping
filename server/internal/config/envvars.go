@@ -190,6 +190,7 @@ func manualReaderServerEnvVars() []string {
 		"SP_REDIRECTS",
 		"SP_RUN_MODE",
 		EnvSampleChecks,
+		EnvCheckTemplateSharing,
 		"SP_REGION",
 		// Entitlements runaway caps — underscores collapse to dots under the
 		// env provider, so Load reads these by hand (see envInt calls).

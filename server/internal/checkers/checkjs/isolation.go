@@ -20,7 +20,6 @@ import (
 	"github.com/dop251/goja"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
-	"github.com/fclairamb/solidping/server/internal/egress"
 )
 
 // A js script runs in a child process of the same binary (spec 2026-11-02-06):
@@ -152,7 +151,7 @@ type hostChannel struct {
 // holds the bindings, and everything they hold (pages, sessions, sockets) is
 // released here whatever the child did.
 func executeIsolated(
-	ctx context.Context, cfg *JSConfig, timeout time.Duration, repairList *egress.HostAllowlist,
+	ctx context.Context, cfg *JSConfig, timeout time.Duration, lists runLists,
 	settings IsolationSettings,
 ) *checkerdef.Result {
 	start := time.Now()
@@ -213,8 +212,8 @@ func executeIsolated(
 
 	host.attachScreenshot(result)
 
-	if refused := repairList.Refused(); refused != nil {
-		return host.repairRefusal(refused, result.Duration)
+	if refused := lists.refusal(host, result.Duration); refused != nil {
+		return refused
 	}
 
 	return result

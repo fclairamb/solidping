@@ -217,6 +217,7 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeCheckDeleted, models.EventTypeCheckPlacementChanged,
 		models.EventTypeCheckBaselineCaptured, models.EventTypeCheckSampleUnavailable,
 		models.EventTypeCheckHistoryReset,
+		models.EventTypeCheckTemplateVisibilityChanged,
 		models.EventTypeCheckAIRepairAttempted, models.EventTypeCheckAIRepairProposed,
 		models.EventTypeCheckAIRepairApplied, models.EventTypeCheckAIRepairRevoked, models.EventTypeAIUsage,
 		models.EventTypeIncidentCreated, models.EventTypeIncidentResolved,

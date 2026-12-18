@@ -542,7 +542,32 @@ func (s *Service) ListOrganizations(ctx context.Context) ([]*models.Organization
 }
 
 func (s *Service) UpdateOrganization(ctx context.Context, uid string, update models.OrganizationUpdate) error {
-	query := s.db.NewUpdate().
+	if update.Slug == nil {
+		return s.updateOrganization(ctx, s.db, uid, update)
+	}
+
+	// A slug change takes the references to the organization's templates
+	// along, in the same transaction (spec 2026-12-17-30).
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := db.FollowOrganizationRename(ctx, tx, uid, *update.Slug); err != nil {
+			return err
+		}
+
+		return s.updateOrganization(ctx, tx, uid, update)
+	})
+	if err != nil {
+		return err
+	}
+
+	// Same rule as CreateOrganization: an organization now living on this slug
+	// outranks any alias that still held it.
+	return s.ReleaseOrganizationPreviousSlug(ctx, *update.Slug)
+}
+
+func (s *Service) updateOrganization(
+	ctx context.Context, idb bun.IDB, uid string, update models.OrganizationUpdate,
+) error {
+	query := idb.NewUpdate().
 		Model((*models.Organization)(nil)).
 		Where("uid = ?", uid).
 		Where("deleted_at IS NULL").
@@ -577,17 +602,9 @@ func (s *Service) UpdateOrganization(ctx context.Context, uid string, update mod
 		query = query.Set("logo_file_uid = ?", *update.LogoFileUID)
 	}
 
-	if _, err := query.Exec(ctx); err != nil {
-		return err
-	}
+	_, err := query.Exec(ctx)
 
-	// Same rule as CreateOrganization: an organization now living on this slug
-	// outranks any alias that still held it.
-	if update.Slug != nil {
-		return s.ReleaseOrganizationPreviousSlug(ctx, *update.Slug)
-	}
-
-	return nil
+	return err
 }
 
 func (s *Service) DeleteOrganization(ctx context.Context, uid string) error {
@@ -2424,7 +2441,21 @@ func applyChecksFilter(
 		}
 	}
 
-	return query
+	return applyTemplateFilter(query, filter.Template, internalVal)
+}
+
+// applyTemplateFilter keeps the check templates out unless asked for (spec
+// 2026-12-17-30). Internal "all" is the "every row" sentinel of system
+// callers, which keep them.
+func applyTemplateFilter(query *bun.SelectQuery, template *bool, internalVal string) *bun.SelectQuery {
+	switch {
+	case template != nil && *template:
+		return query.Where("uid IN (" + db.TemplateCheckUIDsSQL + ")")
+	case template != nil || internalVal != "all":
+		return query.Where(db.NotTemplateCheckSQL("uid"))
+	default:
+		return query
+	}
 }
 
 // restrictToMatchingChecks limits a check_labels query (alias cl) to the live
@@ -2496,6 +2527,14 @@ func (s *Service) UpdateCheck(ctx context.Context, uid string, update *models.Ch
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if err := db.EnsureCheckVersionBaseline(ctx, tx, uid); err != nil {
 			return err
+		}
+
+		// A renamed template takes the checks made from it along, in the
+		// same transaction (spec 2026-12-17-30).
+		if update.Slug != nil {
+			if err := db.FollowTemplateRename(ctx, tx, uid, *update.Slug); err != nil {
+				return err
+			}
 		}
 
 		if err := s.updateCheck(ctx, tx, uid, update); err != nil {
@@ -2993,6 +3032,28 @@ func (s *Service) GetOrCreateLabel(ctx context.Context, orgUID, key, value strin
 	}
 
 	return label, nil
+}
+
+// RewriteTemplateRefLabels rewrites the template references of every
+// organization in a transaction (see db.RewriteTemplateRefLabels).
+func (s *Service) RewriteTemplateRefLabels(ctx context.Context, oldRef, newRef string, prefix bool) (int, error) {
+	changed := 0
+
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var err error
+
+		changed, err = db.RewriteTemplateRefLabels(ctx, tx, oldRef, newRef, prefix)
+
+		return err
+	})
+
+	return changed, err
+}
+
+// ListChecksWithLabel returns the live checks of every organization carrying
+// the label key=value (see db.ListChecksWithLabel).
+func (s *Service) ListChecksWithLabel(ctx context.Context, key, value string) ([]*models.Check, error) {
+	return db.ListChecksWithLabel(ctx, s.db, key, value)
 }
 
 func (s *Service) SetCheckLabels(ctx context.Context, checkUID string, labelUIDs []string) error {
@@ -7574,6 +7635,7 @@ func (s *Service) GetCheckStatusCounts(
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
 		Where("internal = ?", false).
+		Where(db.NotTemplateCheckSQL("uid")).
 		GroupExpr("status, enabled").
 		Scan(ctx, &rows)
 	if err != nil {
@@ -8668,6 +8730,7 @@ func (s *Service) ListOrgCheckRates(ctx context.Context, orgUID string) ([]model
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
 		Where("internal = ?", false).
+		Where(db.NotTemplateCheckSQL("uid")).
 		Scan(ctx, &rates)
 	if err != nil {
 		return nil, fmt.Errorf("list org check rates: %w", err)

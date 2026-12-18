@@ -60,6 +60,12 @@
     },
     "ai": {
       "$ref": "#/$defs/AIConfig"
+    },
+    "allowedHosts": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "type": "object",

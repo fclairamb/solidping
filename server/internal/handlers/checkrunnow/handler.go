@@ -42,6 +42,9 @@ func (h *Handler) writeError(writer http.ResponseWriter, req *http.Request, err 
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeOrganizationNotFound, "Organization not found")
 	case errors.Is(err, ErrCheckNotFound):
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeCheckNotFound, "Check not found")
+	case errors.Is(err, ErrTemplateCannotRun):
+		return h.WriteErrorErr(writer, req, http.StatusConflict, base.ErrorCodeTemplateCannotRun,
+			"A template never runs: create a check from it instead", err)
 	case errors.Is(err, ErrNoScheduledJob):
 		return h.WriteErrorErr(writer, req, http.StatusConflict, base.ErrorCodeConflict,
 			"The check has no scheduled run", err)
