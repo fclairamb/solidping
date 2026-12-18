@@ -558,6 +558,11 @@ func (s *Service) SetChecks(
 	}
 
 	s.invalidatePages(org.UID)
+	// Re-associating checks is a write like any other (issue #1615): the UI
+	// creates a window then PUTs its checks in a second request, and the
+	// resolver cache filled between the two must not keep serving the
+	// check-less window for up to CacheTTL.
+	s.invalidateMaintenanceCache()
 
 	// A window with zero attached checks suppresses NOTHING, so "who changed
 	// the attachment set, and to how many" is exactly the fact an operator

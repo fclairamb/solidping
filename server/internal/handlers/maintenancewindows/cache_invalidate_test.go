@@ -97,6 +97,32 @@ func TestInvalidate_OnWritePaths(t *testing.T) {
 	r.Equal(3, inv.count(), "a failed delete must not invalidate")
 }
 
+// TestInvalidate_SetChecks pins the association write too (issue #1615): the UI
+// creates a maintenance window and PUTs its checks in a second request, so a
+// resolver cache filled between the two would otherwise keep answering "no
+// window targets this check" for up to CacheTTL.
+func TestInvalidate_SetChecks(t *testing.T) {
+	t.Parallel()
+
+	svc, inv, orgSlug := newInvalidateFixture(t)
+	ctx := t.Context()
+	r := require.New(t)
+
+	now := time.Now().UTC()
+	created, err := svc.CreateMaintenanceWindow(ctx, orgSlug, &CreateRequest{
+		Title: "assoc", StartAt: now.Add(time.Hour), EndAt: now.Add(2 * time.Hour),
+	})
+	r.NoError(err)
+	r.Equal(1, inv.count(), "a created window must invalidate")
+
+	r.NoError(svc.SetChecks(ctx, orgSlug, created.UID, SetChecksRequest{}))
+	r.Equal(2, inv.count(), "re-associating a window's checks must invalidate")
+
+	err = svc.SetChecks(ctx, orgSlug, "no-such-window", SetChecksRequest{})
+	r.ErrorIs(err, ErrMaintenanceWindowNotFound)
+	r.Equal(2, inv.count(), "a failed association write must not invalidate")
+}
+
 // TestInvalidate_NilInvalidatorIsNoOp keeps the constructor contract: a service
 // without the wiring (every existing test) never panics.
 func TestInvalidate_NilInvalidatorIsNoOp(t *testing.T) {
