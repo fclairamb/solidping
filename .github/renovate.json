@@ -95,7 +95,8 @@
         "/^deploy/coolify/.+\\.ya?ml$/",
         "/^deploy/railway/.+\\.ts$/",
         "/^deploy/digitalocean/Dockerfile$/",
-        "/^web/docs/docs/installation/(coolify|railway|digitalocean)\\.md$/"
+        "/^web/docs/docs/installation/(coolify|railway|digitalocean|fly-io)\\.md$/",
+        "/^web/docs/i18n/fr/docusaurus-plugin-content-docs/current/installation/fly-io\\.md$/"
       ],
       "matchStrings": [
         "ghcr\\.io/fclairamb/solidping:(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)\\b"
