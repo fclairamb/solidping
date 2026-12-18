@@ -158,6 +158,8 @@ func (h *Handler) writeTemplateShareError(writer http.ResponseWriter, request *h
 		return true, h.WriteErrorErr(writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrTemplateVisibilityInvalid):
 		return true, h.writeTemplateValidation(writer, "Invalid visibility", fieldVisibility, err.Error())
+	case errors.Is(err, ErrTemplateListedNeedsAllowedHosts):
+		return true, h.writeTemplateValidation(writer, "Allowed hosts required", fieldVisibility, err.Error())
 	case errors.Is(err, ErrTemplateHashMismatch):
 		return true, h.writeTemplateValidation(writer, "Hash mismatch", fieldHash, err.Error())
 	case errors.Is(err, ErrTemplateDocumentRequired):

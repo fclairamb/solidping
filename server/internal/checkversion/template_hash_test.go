@@ -60,3 +60,31 @@ func TestTemplateHash(t *testing.T) {
 	_, err = checkversion.TemplateHash(&checkversion.Snapshot{Type: "js", Config: map[string]any{"bad": func() {}}})
 	r.Error(err)
 }
+
+// A js check's allowedHosts is public config the template owns: changing it
+// changes the hash (spec 2026-12-17-33).
+func TestTemplateHashCoversAllowedHosts(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	snapshot := func(config map[string]any) *checkversion.Snapshot {
+		return &checkversion.Snapshot{Type: "js", Period: "00:05:00", Config: config}
+	}
+
+	without, err := checkversion.TemplateHash(snapshot(map[string]any{"script": "return {}"}))
+	r.NoError(err)
+
+	with, err := checkversion.TemplateHash(snapshot(map[string]any{
+		"script": "return {}", "allowedHosts": []any{"env:BASE_URL"},
+	}))
+	r.NoError(err)
+
+	other, err := checkversion.TemplateHash(snapshot(map[string]any{
+		"script": "return {}", "allowedHosts": []any{"env:BASE_URL", "*.acme.com"},
+	}))
+	r.NoError(err)
+
+	r.NotEqual(without, with)
+	r.NotEqual(with, other)
+}

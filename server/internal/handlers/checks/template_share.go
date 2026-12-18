@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/audit"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	jsconfig "github.com/fclairamb/solidping/server/internal/checkers/checkjs/config"
 	"github.com/fclairamb/solidping/server/internal/checkversion"
 	"github.com/fclairamb/solidping/server/internal/db/dbctx"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -35,6 +37,10 @@ var (
 	// ErrTemplateVisibilityInvalid refuses a visibility that is not private,
 	// link or listed.
 	ErrTemplateVisibilityInvalid = errors.New("visibility must be private, link or listed")
+	// ErrTemplateListedNeedsAllowedHosts refuses `listed` to a js template
+	// expecting secrets without allowedHosts.
+	ErrTemplateListedNeedsAllowedHosts = errors.New(
+		"a listed JavaScript template that expects secrets must declare allowedHosts")
 	// ErrTemplateListedNeedsSuperAdmin refuses `listed` to anyone but a super
 	// admin: the public list of an instance is curated by its operator.
 	ErrTemplateListedNeedsSuperAdmin = errors.New("only a super admin can list a template")
@@ -227,6 +233,10 @@ func (s *Service) SetTemplateVisibility(
 		return CheckResponse{}, ErrTemplateListedNeedsSuperAdmin
 	}
 
+	if visibility == models.TemplateVisibilityListed && listedNeedsAllowedHosts(check) {
+		return CheckResponse{}, ErrTemplateListedNeedsAllowedHosts
+	}
+
 	if previous != visibility {
 		labels[models.TemplateLabelKey] = visibility
 
@@ -255,6 +265,15 @@ func (s *Service) SetTemplateVisibility(
 	applyTemplateProjection(&response, check)
 
 	return response, nil
+}
+
+// listedNeedsAllowedHosts reports a js template expecting secrets that does
+// not declare the hosts its script may contact (spec 2026-12-17-33): anyone
+// may add a listed template, and type their credentials into its script.
+func listedNeedsAllowedHosts(check *models.Check) bool {
+	return check.Type == string(checkerdef.CheckTypeJS) &&
+		len(expectedTemplateSecrets(check.Type, check.Config)) > 0 &&
+		!jsconfig.HasAllowedHosts(check.Config)
 }
 
 // sharedTemplate loads a template of this instance readable by anyone: set

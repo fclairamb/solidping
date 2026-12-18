@@ -47,6 +47,18 @@ func (f *templateFixture) sharedJSTemplate(t *testing.T, slug string) checks.Che
 	return tmpl
 }
 
+// declareAllowedHosts sets `allowedHosts: [env:BASE_URL]` on a stored check.
+func (f *templateFixture) declareAllowedHosts(t *testing.T, uid string) {
+	t.Helper()
+
+	stored, err := f.db.GetCheck(f.ctx, f.org.UID, uid)
+	require.NoError(t, err)
+
+	config := stored.Config
+	config["allowedHosts"] = []any{"env:BASE_URL"}
+	require.NoError(t, f.db.UpdateCheck(f.ctx, uid, &models.CheckUpdate{Config: &config}))
+}
+
 func (f *templateFixture) hashOf(t *testing.T, tmpl checks.CheckResponse) string {
 	t.Helper()
 
@@ -158,6 +170,13 @@ func TestTemplateVisibilityRules(t *testing.T) {
 	// listed is for a super admin.
 	_, err := f.svc.SetTemplateVisibility(f.ctx, f.org.Slug, tmpl.UID, models.TemplateVisibilityListed, false)
 	r.ErrorIs(err, checks.ErrTemplateListedNeedsSuperAdmin)
+
+	// A js template expecting secrets is only listed with allowedHosts (spec
+	// 2026-12-17-33); link does not require it.
+	_, err = f.svc.SetTemplateVisibility(f.ctx, f.org.Slug, tmpl.UID, models.TemplateVisibilityListed, true)
+	r.ErrorIs(err, checks.ErrTemplateListedNeedsAllowedHosts)
+
+	f.declareAllowedHosts(t, tmpl.UID)
 
 	_, err = f.svc.SetTemplateVisibility(f.ctx, f.org.Slug, tmpl.UID, models.TemplateVisibilityListed, true)
 	r.NoError(err)
@@ -542,6 +561,14 @@ func TestTemplateShareHTTP(t *testing.T) {
 	rec = do(http.MethodPut, visibility, `{"visibility": "listed"}`)
 	r.Equal(http.StatusForbidden, rec.Code, rec.Body.String())
 	r.Contains(rec.Body.String(), string(base.ErrorCodeForbidden))
+
+	// As a super admin: refused while the template declares no allowedHosts.
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequestWithContext(context.WithValue(f.ctx, base.ContextKeyUser, &models.User{SuperAdmin: true}), http.MethodPut,
+		"/api/v1"+visibility, strings.NewReader(`{"visibility": "listed"}`)))
+	r.Equal(http.StatusBadRequest, rec.Code, rec.Body.String())
+	r.Contains(rec.Body.String(), string(base.ErrorCodeValidationError))
+	r.Contains(rec.Body.String(), "allowedHosts")
 
 	rec = do(http.MethodGet, "/orgs/acme/check-templates/kc-http", "")
 	r.Equal(http.StatusNotFound, rec.Code, rec.Body.String())
