@@ -21,7 +21,7 @@ export interface UserPreferences {
   locale?: string;
   timezone?: string;
   dashboardWindow?: DashboardWindow;
-  /** Rows of the dashboard's "Checks at a glance" card: 10, 25, 50 or 100. */
+  /** @deprecated No longer used by the dashboard (spec 2026-12-18-10); the server still stores and returns it. */
   glanceRows?: number;
 }
 

@@ -151,24 +151,19 @@
     "badgeNeedsAction": "Requiere acción"
   },
   "glance": {
-    "title": "Comprobaciones de un vistazo",
-    "footer_one": "Ver {{count}} comprobación →",
-    "footer_other": "Ver las {{count}} comprobaciones →",
+    "title": "Comprobaciones",
     "since": "desde hace {{time}}",
-    "description": "Vista previa del estado de la flota y telemetría de respuesta en directo",
-    "viewAll": "Ver todo ({{count}})",
-    "rows": "Filas mostradas"
+    "description": "Primero las comprobaciones con fallos, luego las demás por nombre",
+    "manage": "Gestionar comprobaciones",
+    "loadingMore": "Cargando más comprobaciones…",
+    "allShown_one": "{{count}} comprobación mostrada",
+    "allShown_other": "Las {{count}} comprobaciones mostradas"
   },
   "activeIncidents": {
     "title": "Incidentes activos",
     "footer": "Ver todos los incidentes →",
     "empty": "Sin incidentes activos",
     "untitled": "Incidente sin título"
-  },
-  "recentActivity": {
-    "title": "Actividad reciente",
-    "footer": "Ver todos los eventos →",
-    "empty": "Sin actividad reciente"
   },
   "errors": {
     "section": "Error al cargar.",
@@ -211,5 +206,11 @@
     "count_other": "{{count}} comprobaciones de muestra",
     "paused_one": "{{count}} no se pudo ejecutar aquí",
     "paused_other": "{{count}} no se pudieron ejecutar aquí"
+  },
+  "filters": {
+    "badge": "Filtrado",
+    "noMatchTitle": "Ninguna comprobación coincide con estos filtros",
+    "noMatchDescription": "Restablece los filtros para ver todas las comprobaciones de la organización.",
+    "allChecks": "todas las comprobaciones"
   }
 }

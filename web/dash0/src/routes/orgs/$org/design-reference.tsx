@@ -21,7 +21,7 @@ import {
   DependencyTreePanel,
 } from "@/components/dependencies/dependency-tree-panel";
 import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
-import type { GraphNode } from "@/api/hooks";
+import type { CheckGroup, GraphNode } from "@/api/hooks";
 import { PortInput, PortChips } from "@/components/checks/form/port-input";
 import { Crosshair } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -129,6 +129,8 @@ import {
   type SectionMembershipValue,
 } from "@/components/shared/section-membership";
 import { FacetedFilter } from "@/components/shared/faceted-filter";
+import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
+import { useChecksFilters, type ChecksFiltersSearch } from "@/components/checks/use-checks-filters";
 import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";
 import { SetupGuideLinkItem } from "@/components/layout/setup-guide-link";
 import { GitHubStarPromptCard } from "@/components/dashboard/github-star-prompt";
@@ -217,7 +219,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { AuroraPanel } from "@/components/ui/aurora-panel";
 import {
@@ -354,6 +356,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "label-filter", label: "Label filter" },
   { id: "section-membership", label: "Section membership" },
   { id: "faceted-filter", label: "Faceted filter" },
+  { id: "checks-filter-bar", label: "Checks filter bar" },
   { id: "check-multi-picker", label: "Check multi-picker" },
   { id: "check-group-picker", label: "Check group picker" },
   { id: "new-check-group-dialog", label: "New check group dialog" },
@@ -429,6 +432,7 @@ function DesignReferencePage() {
       <LabelFilterSection />
       <SectionMembershipSection />
       <FacetedFilterSection />
+        <ChecksFilterBarSection />
       <CheckMultiPickerSection />
       <CheckGroupPickerSection />
       <NewCheckGroupDialogSection />
@@ -6042,34 +6046,6 @@ function EventLogTableSection() {
           importLine={`import { EventLogTable } from "@/components/dashboard/event-log-table";\n\n<EventLogTable org={org} events={events} t={t} />`}
         />
       </div>
-      <div className="space-y-2">
-        <h3 className="text-sm font-medium">
-          Embedded (dashboard "Recent activity" card)
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          No outer border, and the Actor column collapses below <code>md</code>{" "}
-          — shrink this pane to see it go, and widen it back to see the
-          column return.
-        </p>
-        <ExampleRow
-          preview={
-            <Card className="max-w-md">
-              <CardHeader>
-                <CardTitle>Recent activity</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <EventLogTable
-                  org={org}
-                  events={EVENT_LOG_TABLE_SAMPLES}
-                  t={asTranslateFn(designReferenceEventLogT)}
-                  variant="embedded"
-                />
-              </CardContent>
-            </Card>
-          }
-          importLine={`<EventLogTable org={org} events={events} t={t} variant="embedded" />`}
-        />
-      </div>
     </Section>
   );
 }
@@ -6766,6 +6742,68 @@ const selected = parseFacetedFilterParam(statusParam, new Set(["up", "down", …
             />
           </div>
         }
+        importLine={snippet}
+      />
+    </Section>
+  );
+}
+
+// Demo groups of the checks filter bar section: no request, a fixed list.
+const DESIGN_REF_FILTER_GROUPS = [
+  { uid: "design-ref-prod", slug: "production", name: "Production", sortOrder: 1 },
+  { uid: "design-ref-staging", slug: "staging", name: "Staging", sortOrder: 2 },
+] as CheckGroup[];
+
+function ChecksFilterBarSection() {
+  const { org } = Route.useParams();
+  // Local state stands in for the route search the real pages use.
+  const [search, setSearch] = useState<ChecksFiltersSearch>({ status: "down", group: "production" });
+  const filters = useChecksFilters({
+    search,
+    update: (patch) => setSearch((prev) => ({ ...prev, ...patch })),
+    groups: DESIGN_REF_FILTER_GROUPS,
+    groupsLoading: false,
+  });
+  const snippet = `import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
+import {
+  useChecksFilters,
+  validateChecksFiltersSearch,
+  type ChecksFiltersSearch,
+} from "@/components/checks/use-checks-filters";
+
+// The route keeps the filters in the URL: q, status, type, labels, group.
+validateSearch: (search) => ({ ...validateChecksFiltersSearch(search) }),
+
+const update = useCallback(
+  (patch: ChecksFiltersSearch) => void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true }),
+  [navigate],
+);
+const filters = useChecksFilters({ search: Route.useSearch(), update, groups, groupsLoading });
+
+// Send the filters with the queries: filters.debouncedQuery (never the
+// half-typed text), the raw status/type/labels params, and
+// filters.groupFilterUid. Hold the queries while filters.groupFilterPending.
+<ChecksFilterBar org={org} filters={filters} testId="dashboard-filter-bar" />
+
+// The checks page adds its own controls around the same bar:
+<ChecksFilterBar
+  org={org}
+  filters={filters}
+  searchInputRef={searchInputRef}  // "/" focuses it, Esc clears it
+  leading={<Checkbox … />}         // before the search box
+  extraFilters={<ScopeFilter … />} // after the label filter
+  showReset={hasActiveFacets}      // its own facets (scope, samples) too
+  onReset={resetFilters}
+  trailing={<div className="flex shrink-0 items-center gap-2 sm:ml-auto">…</div>}
+/>`;
+  return (
+    <Section
+      id="checks-filter-bar"
+      title="Checks filter bar"
+      description="The filter bar of the checks list, shared by the checks page and the dashboard: a debounced search box, then the status, type, group and label filters and “Reset filters”. useChecksFilters keeps every value in the URL under the same names on both pages (q, status, type, labels, group), so a filtered link can be shared and survives a reload, and a link from one page to the other carries the filter. Below sm the filters scroll sideways in their own strip, so the page never does. A page adds its own controls through the leading, extraFilters and trailing slots instead of forking the bar. Try it below: it starts on Down in Production."
+    >
+      <ExampleRow
+        preview={<ChecksFilterBar org={org} filters={filters} testId="design-reference-checks-filter-bar" />}
         importLine={snippet}
       />
     </Section>

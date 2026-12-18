@@ -144,23 +144,18 @@
     "badgeNeedsAction": "需要处理"
   },
   "glance": {
-    "title": "监控概览",
-    "footer_other": "查看全部 {{count}} 个监控项 →",
+    "title": "监控",
     "since": "已持续 {{time}}",
-    "description": "整体健康状况预览与实时响应遥测",
-    "viewAll": "查看全部（{{count}}）",
-    "rows": "显示行数"
+    "description": "异常的监控项优先，其余按名称排列",
+    "manage": "管理监控项",
+    "loadingMore": "正在加载更多监控项…",
+    "allShown_other": "已显示全部 {{count}} 个监控项"
   },
   "activeIncidents": {
     "title": "未解决的故障",
     "footer": "查看所有故障 →",
     "empty": "无未解决的故障",
     "untitled": "未命名故障"
-  },
-  "recentActivity": {
-    "title": "最近动态",
-    "footer": "查看所有事件 →",
-    "empty": "暂无最近动态"
   },
   "errors": {
     "section": "加载失败。",
@@ -201,5 +196,11 @@
   "samples": {
     "count_other": "{{count}} 个示例监控项",
     "paused_other": "{{count}} 个无法在此运行"
+  },
+  "filters": {
+    "badge": "已筛选",
+    "noMatchTitle": "没有监控项符合这些筛选条件",
+    "noMatchDescription": "重置筛选条件以查看组织的所有监控项。",
+    "allChecks": "所有监控项"
   }
 }

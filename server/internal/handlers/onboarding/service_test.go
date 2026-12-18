@@ -235,12 +235,14 @@ type failingStore struct {
 
 var errBoom = errors.New("boom")
 
-func (s *failingStore) GetCheckStatusCounts(ctx context.Context, orgUID string) ([]models.CheckStatusCount, error) {
+func (s *failingStore) GetCheckStatusCounts(
+	ctx context.Context, orgUID string, filter *models.ListChecksFilter,
+) ([]models.CheckStatusCount, error) {
 	if s.failOn == "checks" {
 		return nil, errBoom
 	}
 
-	return s.Store.GetCheckStatusCounts(ctx, orgUID)
+	return s.Store.GetCheckStatusCounts(ctx, orgUID, filter)
 }
 
 func (s *failingStore) ListChannels(

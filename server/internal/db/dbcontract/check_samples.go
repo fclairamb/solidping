@@ -171,7 +171,7 @@ func runSampleReads(t *testing.T, fix *fixture, org *models.Organization, rows *
 	must.Len(others, 1)
 	must.Equal(rows.ordinary.UID, others[0].UID)
 
-	counts, err := svc.GetCheckStatusCounts(ctx, org.UID)
+	counts, err := svc.GetCheckStatusCounts(ctx, org.UID, nil)
 	must.NoError(err)
 
 	total := 0

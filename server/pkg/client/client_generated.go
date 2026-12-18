@@ -5198,6 +5198,7 @@ func (e ListChecksParamsTemplate) Valid() bool {
 
 // Defines values for ListChecksParamsSort.
 const (
+	ListChecksParamsSortAttention  ListChecksParamsSort = "attention"
 	ListChecksParamsSortGroup      ListChecksParamsSort = "group"
 	ListChecksParamsSortTargetHost ListChecksParamsSort = "targetHost"
 )
@@ -5205,6 +5206,8 @@ const (
 // Valid indicates whether the value is a known member of the ListChecksParamsSort enum.
 func (e ListChecksParamsSort) Valid() bool {
 	switch e {
+	case ListChecksParamsSortAttention:
+		return true
 	case ListChecksParamsSortGroup:
 		return true
 	case ListChecksParamsSortTargetHost:
@@ -12915,9 +12918,10 @@ type UpdatePreferencesRequest struct {
 	// Example: 7d
 	DashboardWindow *string `json:"dashboardWindow,omitempty"`
 
-	// GlanceRows 10, 25, 50 or 100; 0 resets to the default. Any other value is refused with 400 VALIDATION_ERROR.
+	// GlanceRows Deprecated: no longer used by the dashboard. Still accepted: 10, 25, 50 or 100; 0 resets to the default. Any other value is refused with 400 VALIDATION_ERROR.
 	//
 	// Example: 25
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	GlanceRows *int `json:"glanceRows,omitempty"`
 
 	// Locale en, fr, de, es, zh, ru, pt-BR or pt-PT. A full BCP 47 tag (fr-FR) is stored as its language; Portuguese has two variants and a bare pt (or pt-AO) resolves to pt-PT.
@@ -13196,9 +13200,10 @@ type UserPreferences struct {
 	// Example: 7d
 	DashboardWindow *UserPreferencesDashboardWindow `json:"dashboardWindow,omitempty"`
 
-	// GlanceRows Number of checks the dashboard's "Checks at a glance" card shows. Omitted when not set, which means 10.
+	// GlanceRows Deprecated: no longer used by the dashboard, which now lists every check. Still stored and returned. Number of checks the former "Checks at a glance" card showed. Omitted when not set.
 	//
 	// Example: 25
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	GlanceRows *UserPreferencesGlanceRows `json:"glanceRows,omitempty"`
 
 	// Locale Language of the user's emails. Omitted when not set.
@@ -13215,9 +13220,11 @@ type UserPreferences struct {
 // Example: 7d
 type UserPreferencesDashboardWindow string
 
-// UserPreferencesGlanceRows Number of checks the dashboard's "Checks at a glance" card shows. Omitted when not set, which means 10.
+// UserPreferencesGlanceRows Deprecated: no longer used by the dashboard, which now lists every check. Still stored and returned. Number of checks the former "Checks at a glance" card showed. Omitted when not set.
 //
 // Example: 25
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type UserPreferencesGlanceRows int
 
 // UserPreferencesLocale Language of the user's emails. Omitted when not set.
@@ -13754,7 +13761,7 @@ type ListChecksParams struct {
 	// Template "true" lists the check templates only. Absent or "false" leaves the templates out: a template never runs and is not a monitored check. Any other value is a `VALIDATION_ERROR`.
 	Template *ListChecksParamsTemplate `form:"template,omitempty" json:"template,omitempty"`
 
-	// Sort Opt-in ordering. "group" orders by group sortOrder ascending with ungrouped checks last, then created_at descending within a bucket — matching the dashboard's display order. "targetHost" orders by the derived targetHost ascending (case-sensitive, byte/codepoint order — e.g. "Zebra.example.com" sorts before "api.example.com"), checks with no targetHost last, then name ascending as a tiebreaker — lets a by-host view paginate consistently server-side. Omitted keeps the default created_at descending ordering. Any other value is a validation error.
+	// Sort Opt-in ordering. "group" orders by group sortOrder ascending with ungrouped checks last, then created_at descending within a bucket — matching the dashboard's display order. "targetHost" orders by the derived targetHost ascending (case-sensitive, byte/codepoint order — e.g. "Zebra.example.com" sorts before "api.example.com"), checks with no targetHost last, then name ascending as a tiebreaker — lets a by-host view paginate consistently server-side. "attention" is the dashboard order, in three buckets: first the enabled checks whose status is neither up nor created, most recent status change first (checks without one last); then the other enabled checks; then the disabled checks, whatever their stored status. The last two buckets are ordered by name (else slug) without case, and uid breaks every tie. The order moves while a client pages: a check that changes status between two requests changes bucket, so a page can repeat a row or skip one; remove duplicates by uid and reload the pages to catch up. Every filter applies with every sort, and a cursor only works with the sort that produced it. Omitted keeps the default created_at descending ordering. Any other value is a validation error.
 	Sort *ListChecksParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 }
 
@@ -13825,6 +13832,21 @@ type SuggestJSAllowedHostsJSONBody struct {
 type GetCheckStatsParams struct {
 	// With Comma-separated parts to return: "counts" (`total`, `enabled`, `disabled`, `byStatus`, `down`, `hardDown`, `oldestEnabledCheckCreatedAt`) and "availability" (`availability24h`, `availability7d`, `availability30d`). Absent or empty: every part. Any other token is a 422 validation error.
 	With *string `form:"with,omitempty" json:"with,omitempty"`
+
+	// Q Search on the check name and slug, as on the list endpoint.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Status Filter by derived check status, as on the list endpoint (comma-separated: created, up, down, validating, degraded, warning, stale, disabled). An unknown token is a 400 validation error.
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
+
+	// Type Filter by check types (comma-separated), as on the list endpoint. At most 50 values; more answers 400 VALIDATION_ERROR.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// CheckGroupUid Keep the checks of this group and of its sub-groups; `none` keeps the ungrouped checks. As on the list endpoint.
+	CheckGroupUid *string `form:"checkGroupUid,omitempty" json:"checkGroupUid,omitempty"`
+
+	// Labels Filter by labels (format key1:value1,key2:value2 for AND logic), as on the list endpoint. At most 20 pairs; more answers 400 VALIDATION_ERROR.
+	Labels *string `form:"labels,omitempty" json:"labels,omitempty"`
 }
 
 // CheckTestRunJSONBody defines body for CheckTestRun for application/json ContentType.
@@ -16652,9 +16674,9 @@ type ClientInterface interface {
 
 	// GetCheckStats Aggregate check counters for an organization
 	//
-	// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+	// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 	//
-	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 	//
 	// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 	//
@@ -22143,9 +22165,9 @@ func (c *Client) SuggestJSAllowedHosts(ctx context.Context, org OrgPath, body Su
 
 // GetCheckStats Aggregate check counters for an organization
 //
-// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 //
-// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 //
 // The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 //
@@ -33137,6 +33159,66 @@ func NewGetCheckStatsRequest(server string, org OrgPath, params *GetCheckStatsPa
 		if params.With != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "with", *params.With, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CheckGroupUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "checkGroupUid", *params.CheckGroupUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Labels != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "labels", *params.Labels, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -50111,9 +50193,9 @@ type ClientWithResponsesInterface interface {
 
 	// GetCheckStatsWithResponse Aggregate check counters for an organization
 	//
-	// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+	// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 	//
-	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 	//
 	// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 	//
@@ -58616,6 +58698,8 @@ type GetCheckStatsResult struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *CheckStats
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON422 the response for an HTTP 422 `application/json` response
@@ -58625,6 +58709,11 @@ type GetCheckStatsResult struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetCheckStatsResult) GetJSON200() *CheckStats {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetCheckStatsResult) GetJSON400() *ValidationError {
+	return r.JSON400
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -78442,9 +78531,9 @@ func (c *ClientWithResponses) SuggestJSAllowedHostsWithResponse(ctx context.Cont
 
 // GetCheckStatsWithResponse Aggregate check counters for an organization
 //
-// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 //
-// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 //
 // The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 //
@@ -87934,6 +88023,13 @@ func ParseGetCheckStatsResult(rsp *http.Response) (*GetCheckStatsResult, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest Error
