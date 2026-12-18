@@ -2210,6 +2210,64 @@
     "conflictCount_other": "{{count}} conflictos",
     "conflictsTitle": "Conflictos: el check conserva su propio valor",
     "conflictLine": "{{path}}: conserva {{ours}}, la plantilla tiene {{theirs}}",
-    "ownedFieldsNote": "La configuración y el intervalo vienen de la plantilla {{ref}}. Un cambio hecho aquí se conserva en la próxima actualización solo si la plantilla no cambió el mismo campo."
+    "ownedFieldsNote": "La configuración y el intervalo vienen de la plantilla {{ref}}. Un cambio hecho aquí se conserva en la próxima actualización solo si la plantilla no cambió el mismo campo.",
+    "share": {
+      "title": "Compartir",
+      "visibility": "Quién puede leer esta plantilla",
+      "visibilities": {
+        "private": "Privada",
+        "link": "Cualquiera con el enlace",
+        "listed": "Listada"
+      },
+      "visibilityHints": {
+        "private": "Solo los miembros de esta organización.",
+        "link": "Cualquiera que tenga su dirección, sin iniciar sesión. No aparece en ninguna lista.",
+        "listed": "Cualquiera con el enlace, y en la lista pública de esta instancia."
+      },
+      "previewTitle": "Exactamente lo que pasa a ser legible:",
+      "previewFailed": "No se pudo cargar el documento.",
+      "makeReadable": "Hacerla legible para cualquiera con el enlace",
+      "makePrivate": "Hacerla privada",
+      "saved": "Uso compartido actualizado",
+      "saveFailed": "No se pudo actualizar el uso compartido",
+      "link": "Enlace para compartir",
+      "copy": "Copiar",
+      "copiedText": "Copiado",
+      "download": "Descargar JSON",
+      "downloadFailed": "No se pudo descargar la plantilla",
+      "notATemplateLink": "Este enlace no es un enlace de plantilla.",
+      "notShared": "La plantilla {{ref}} no está compartida o no existe.",
+      "addHere": "Añadir a esta instancia",
+      "addHereHint": "Inicia sesión o crea una cuenta aquí y revisa la comprobación antes de crearla.",
+      "addHereButton": "Añadir a esta instancia",
+      "demoCannotAdd": "La demo no puede añadir plantillas.",
+      "addElsewhere": "Añadir a mi propio SolidPing",
+      "instanceAddress": "Dirección de tu instancia",
+      "instanceAddressInvalid": "Usa https://, o http:// para una dirección privada o local.",
+      "aboutToOpen": "Abre {{host}}",
+      "continue": "Continuar",
+      "fromURL": "Desde una URL",
+      "fromURLHint": "La dirección de un documento de plantilla, o el propio documento pegado.",
+      "open": "Abrir",
+      "pasteLabel": "O pega un documento de plantilla (JSON o YAML)",
+      "cannotRead": "No se pudo leer la plantilla: {{error}}",
+      "pastedDocument": "un documento pegado",
+      "reviewTitle": "Revisar {{name}}",
+      "comesFrom": "Procede de {{origin}}",
+      "copiedOnce": "Copiada una vez: los cambios posteriores de la plantilla no llegan a esta comprobación.",
+      "script": "Script",
+      "secretsWarning": "Este script puede enviar {{names}} a cualquier host al que llegue.",
+      "secretsAck": "He leído el script y le confío estas credenciales",
+      "secretsAckRequired": "Confirma que confías sus credenciales al script.",
+      "checkTemplate": "Comprobar la plantilla",
+      "freshness": {
+        "unchanged": "Sin cambios",
+        "changed": "La plantilla ha cambiado",
+        "unreachable": "No accesible"
+      },
+      "addAgain": "Añadirla de nuevo como nueva comprobación",
+      "markdown": "Fragmento Markdown",
+      "html": "Fragmento HTML"
+    }
   }
 }

@@ -2210,6 +2210,64 @@
     "conflictCount_other": "{{count}} conflits",
     "conflictsTitle": "Conflits : le check garde sa propre valeur",
     "conflictLine": "{{path}} : garde {{ours}}, le modèle a {{theirs}}",
-    "ownedFieldsNote": "La configuration et l'intervalle viennent du modèle {{ref}}. Une modification faite ici n'est conservée à la prochaine mise à jour que si le modèle n'a pas modifié le même champ."
+    "ownedFieldsNote": "La configuration et l'intervalle viennent du modèle {{ref}}. Une modification faite ici n'est conservée à la prochaine mise à jour que si le modèle n'a pas modifié le même champ.",
+    "share": {
+      "title": "Partager",
+      "visibility": "Qui peut lire ce modèle",
+      "visibilities": {
+        "private": "Privé",
+        "link": "Toute personne ayant le lien",
+        "listed": "Référencé"
+      },
+      "visibilityHints": {
+        "private": "Les membres de cette organisation uniquement.",
+        "link": "Toute personne qui a son adresse, sans se connecter. Référencé nulle part.",
+        "listed": "Toute personne ayant le lien, et dans la liste publique de cette instance."
+      },
+      "previewTitle": "Exactement ce qui devient lisible :",
+      "previewFailed": "Impossible de charger le document.",
+      "makeReadable": "Rendre lisible par toute personne ayant le lien",
+      "makePrivate": "Rendre privé",
+      "saved": "Partage mis à jour",
+      "saveFailed": "Impossible de mettre à jour le partage",
+      "link": "Lien de partage",
+      "copy": "Copier",
+      "copiedText": "Copié",
+      "download": "Télécharger le JSON",
+      "downloadFailed": "Impossible de télécharger le modèle",
+      "notATemplateLink": "Ce lien n'est pas un lien de modèle.",
+      "notShared": "Le modèle {{ref}} n'est pas partagé, ou n'existe pas.",
+      "addHere": "Ajouter à cette instance",
+      "addHereHint": "Connectez-vous ou créez un compte ici, puis relisez le contrôle avant qu'il soit créé.",
+      "addHereButton": "Ajouter à cette instance",
+      "demoCannotAdd": "La démo ne peut pas ajouter de modèle.",
+      "addElsewhere": "Ajouter à mon propre SolidPing",
+      "instanceAddress": "Adresse de votre instance",
+      "instanceAddressInvalid": "Utilisez https://, ou http:// pour une adresse privée ou locale.",
+      "aboutToOpen": "Ouvre {{host}}",
+      "continue": "Continuer",
+      "fromURL": "Depuis une URL",
+      "fromURLHint": "L'adresse d'un document de modèle, ou le document lui-même collé.",
+      "open": "Ouvrir",
+      "pasteLabel": "Ou collez un document de modèle (JSON ou YAML)",
+      "cannotRead": "Impossible de lire le modèle : {{error}}",
+      "pastedDocument": "un document collé",
+      "reviewTitle": "Relire {{name}}",
+      "comesFrom": "Provient de {{origin}}",
+      "copiedOnce": "Copié une fois : les changements ultérieurs du modèle n'atteignent pas ce contrôle.",
+      "script": "Script",
+      "secretsWarning": "Ce script peut envoyer {{names}} à n'importe quel hôte qu'il atteint.",
+      "secretsAck": "J'ai lu le script et je lui confie ces identifiants",
+      "secretsAckRequired": "Confirmez que vous confiez ses identifiants au script.",
+      "checkTemplate": "Vérifier le modèle",
+      "freshness": {
+        "unchanged": "Inchangé",
+        "changed": "Le modèle a changé",
+        "unreachable": "Injoignable"
+      },
+      "addAgain": "L'ajouter de nouveau comme nouveau contrôle",
+      "markdown": "Extrait Markdown",
+      "html": "Extrait HTML"
+    }
   }
 }

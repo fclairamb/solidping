@@ -1492,7 +1492,9 @@ export function useCreateCheckFromTemplate(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: Record<string, unknown> & { template: string; linked?: boolean }) =>
+    mutationFn: (
+      body: Record<string, unknown> & { template: string; linked?: boolean; document?: unknown; hash?: string },
+    ) =>
       apiFetch<Check>(`/api/v1/orgs/${org}/checks/from-template`, {
         method: "POST",
         body: JSON.stringify(body),
@@ -1500,6 +1502,102 @@ export function useCreateCheckFromTemplate(org: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
+    },
+  });
+}
+
+/** A template's visibility (spec 2026-12-17-32). */
+export type TemplateVisibility = "private" | "link" | "listed";
+
+/** The `template` object of a template document, and of a resolve. */
+export interface TemplateDocumentMeta {
+  ref?: string;
+  hash: string;
+  name?: string;
+  description?: string;
+  type?: string;
+  /** Paths in the check: `config.secrets.PASSWORD`. */
+  expectedSecrets?: string[];
+  updatedAt?: string;
+}
+
+/** A template document: an export document holding one check. */
+export interface TemplateDocument {
+  version: number;
+  organization?: string;
+  defaults?: { period?: string; [key: string]: unknown };
+  checks: {
+    name?: string;
+    slug?: string;
+    description?: string;
+    type: string;
+    period?: string;
+    config?: Record<string, unknown>;
+  }[];
+  template?: TemplateDocumentMeta;
+}
+
+/** A template read for review: nothing is created. */
+export interface ResolvedTemplate {
+  document: TemplateDocument;
+  template: TemplateDocumentMeta;
+}
+
+/** The body of a resolve: a template address, or a pasted document. */
+export type ResolveTemplateBody = { source: string } | { document: unknown };
+
+/** POST /check-templates/resolve (spec 2026-12-17-32). */
+export function resolveTemplate(org: string, body: ResolveTemplateBody): Promise<ResolvedTemplate> {
+  return apiFetch<ResolvedTemplate>(`/api/v1/orgs/${org}/check-templates/resolve`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+/** A template resolved for review, from its address or a pasted document. */
+export function useResolvedTemplate(org: string, body: ResolveTemplateBody | undefined) {
+  return useQuery({
+    queryKey: ["resolvedTemplate", org, body],
+    queryFn: () => resolveTemplate(org, body!),
+    enabled: !!body,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+/** The public read of a template of this instance shared by link. */
+export function useSharedTemplate(ref: { org: string; slug: string } | undefined) {
+  return useQuery({
+    queryKey: ["sharedTemplate", ref?.org, ref?.slug],
+    queryFn: () =>
+      apiFetch<TemplateDocument>(`/api/v1/orgs/${ref!.org}/check-templates/${ref!.slug}`, {
+        skipAuth: true,
+        suppress401Redirect: true,
+      }),
+    enabled: !!ref,
+    retry: false,
+  });
+}
+
+/** The document a template is downloaded as, whatever its visibility. */
+export async function downloadTemplateDocument(org: string, checkUid: string): Promise<string> {
+  const response = await apiFetchResponse(`/api/v1/orgs/${org}/checks/${checkUid}/template/document`);
+  return response.text();
+}
+
+/** PUT /checks/:checkUid/template/visibility (spec 2026-12-17-32). */
+export function useSetTemplateVisibility(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ checkUid, visibility }: { checkUid: string; visibility: TemplateVisibility }) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/${checkUid}/template/visibility`, {
+        method: "PUT",
+        body: JSON.stringify({ visibility }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
     },
   });
 }

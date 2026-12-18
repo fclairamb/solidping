@@ -2140,6 +2140,64 @@
     "conflictCount_other": "{{count}} 个冲突",
     "conflictsTitle": "冲突：检查保留自己的值",
     "conflictLine": "{{path}}：保留 {{ours}}，模板为 {{theirs}}",
-    "ownedFieldsNote": "配置和间隔来自模板 {{ref}}。只有当模板没有修改同一字段时，您在此处的修改才会在下次更新时保留。"
+    "ownedFieldsNote": "配置和间隔来自模板 {{ref}}。只有当模板没有修改同一字段时，您在此处的修改才会在下次更新时保留。",
+    "share": {
+      "title": "分享",
+      "visibility": "谁可以读取此模板",
+      "visibilities": {
+        "private": "私有",
+        "link": "任何拥有链接的人",
+        "listed": "公开列出"
+      },
+      "visibilityHints": {
+        "private": "仅限本组织成员。",
+        "link": "任何拥有其地址的人，无需登录。不出现在任何列表中。",
+        "listed": "任何拥有链接的人，并出现在本实例的公开列表中。"
+      },
+      "previewTitle": "将变为可读的确切内容：",
+      "previewFailed": "无法加载文档。",
+      "makeReadable": "让任何拥有链接的人可读",
+      "makePrivate": "设为私有",
+      "saved": "分享已更新",
+      "saveFailed": "无法更新分享",
+      "link": "分享链接",
+      "copy": "复制",
+      "copiedText": "已复制",
+      "download": "下载 JSON",
+      "downloadFailed": "无法下载模板",
+      "notATemplateLink": "此链接不是模板链接。",
+      "notShared": "模板 {{ref}} 未分享或不存在。",
+      "addHere": "添加到此实例",
+      "addHereHint": "在此登录或注册，然后在创建前检查该监控项。",
+      "addHereButton": "添加到此实例",
+      "demoCannotAdd": "演示无法添加模板。",
+      "addElsewhere": "添加到我自己的 SolidPing",
+      "instanceAddress": "您的实例地址",
+      "instanceAddressInvalid": "请使用 https://，私有或本地地址可使用 http://。",
+      "aboutToOpen": "将打开 {{host}}",
+      "continue": "继续",
+      "fromURL": "从 URL",
+      "fromURLHint": "模板文档的地址，或直接粘贴文档。",
+      "open": "打开",
+      "pasteLabel": "或粘贴模板文档（JSON 或 YAML）",
+      "cannotRead": "无法读取模板：{{error}}",
+      "pastedDocument": "粘贴的文档",
+      "reviewTitle": "检查 {{name}}",
+      "comesFrom": "来自 {{origin}}",
+      "copiedOnce": "仅复制一次：模板之后的更改不会影响此监控项。",
+      "script": "脚本",
+      "secretsWarning": "此脚本可以将 {{names}} 发送到它能访问的任何主机。",
+      "secretsAck": "我已阅读脚本，并信任它使用这些凭据",
+      "secretsAckRequired": "请确认您信任脚本使用其凭据。",
+      "checkTemplate": "检查模板",
+      "freshness": {
+        "unchanged": "未更改",
+        "changed": "模板已更改",
+        "unreachable": "无法访问"
+      },
+      "addAgain": "作为新监控项重新添加",
+      "markdown": "Markdown 代码片段",
+      "html": "HTML 代码片段"
+    }
   }
 }

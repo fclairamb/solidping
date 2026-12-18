@@ -16,7 +16,12 @@ import { loadLastPlacement, saveLastPlacement } from "@/lib/last-placement";
 import { toCreateCheckRequest } from "@/lib/check-request";
 import { isDemoReadOnlyError } from "@/lib/demo";
 import { CheckForm } from "@/components/shared/check-form";
-import { CheckFromTemplate, TemplatePickerCard } from "@/components/checks/check-from-template";
+import {
+  CheckFromResolvedTemplate,
+  CheckFromTemplate,
+  TemplateFromURLCard,
+  TemplatePickerCard,
+} from "@/components/checks/check-from-template";
 import type { Check } from "@/api/hooks";
 
 function secondsToHMS(seconds: number): string {
@@ -112,14 +117,32 @@ export const Route = createFileRoute("/orgs/$org/checks/new")({
 function CheckNewPage() {
   const { org } = Route.useParams();
   const search = Route.useSearch();
+  // A pasted template document (spec 2026-12-17-32): too big for the URL,
+  // kept in the page until the form is saved or cancelled.
+  const [pastedTemplate, setPastedTemplate] = useState<string>();
 
   if (search.template) {
     return <CheckFromTemplate org={org} templateRef={search.template} />;
   }
 
+  if (pastedTemplate !== undefined) {
+    return (
+      <CheckFromResolvedTemplate
+        org={org}
+        document={pastedTemplate}
+        onCancel={() => setPastedTemplate(undefined)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {!search.checkType && <TemplatePickerCard org={org} />}
+      {!search.checkType && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <TemplatePickerCard org={org} />
+          <TemplateFromURLCard org={org} onPasted={setPastedTemplate} />
+        </div>
+      )}
       <CheckNewForm />
     </div>
   );

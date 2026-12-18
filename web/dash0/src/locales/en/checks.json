@@ -2210,6 +2210,64 @@
     "conflictCount_other": "{{count}} conflicts",
     "conflictsTitle": "Conflicts: the check keeps its own value",
     "conflictLine": "{{path}}: keeps {{ours}}, the template has {{theirs}}",
-    "ownedFieldsNote": "The configuration and the interval come from template {{ref}}. A change you make here is kept on the next update only where the template did not change the same field."
+    "ownedFieldsNote": "The configuration and the interval come from template {{ref}}. A change you make here is kept on the next update only where the template did not change the same field.",
+    "share": {
+      "title": "Share",
+      "visibility": "Who can read this template",
+      "visibilities": {
+        "private": "Private",
+        "link": "Anyone with the link",
+        "listed": "Listed"
+      },
+      "visibilityHints": {
+        "private": "Members of this organization only.",
+        "link": "Anyone who has its address, without signing in. Listed nowhere.",
+        "listed": "Anyone with the link, and in the public list of this instance."
+      },
+      "previewTitle": "Exactly what becomes readable:",
+      "previewFailed": "Could not load the document.",
+      "makeReadable": "Make this readable by anyone with the link",
+      "makePrivate": "Make it private",
+      "saved": "Sharing updated",
+      "saveFailed": "Could not update the sharing",
+      "link": "Share link",
+      "copy": "Copy",
+      "copiedText": "Copied",
+      "download": "Download JSON",
+      "downloadFailed": "Could not download the template",
+      "notATemplateLink": "This link is not a template link.",
+      "notShared": "Template {{ref}} is not shared, or does not exist.",
+      "addHere": "Add to this instance",
+      "addHereHint": "Sign in or create an account here, then review the check before it is created.",
+      "addHereButton": "Add to this instance",
+      "demoCannotAdd": "The demo cannot add templates.",
+      "addElsewhere": "Add to my own SolidPing",
+      "instanceAddress": "Address of your instance",
+      "instanceAddressInvalid": "Use https://, or http:// for a private or local address.",
+      "aboutToOpen": "Opens {{host}}",
+      "continue": "Continue",
+      "fromURL": "From a URL",
+      "fromURLHint": "The address of a template document, or the document itself pasted.",
+      "open": "Open",
+      "pasteLabel": "Or paste a template document (JSON or YAML)",
+      "cannotRead": "Could not read the template: {{error}}",
+      "pastedDocument": "a pasted document",
+      "reviewTitle": "Review {{name}}",
+      "comesFrom": "Comes from {{origin}}",
+      "copiedOnce": "Copied once: later changes to the template do not reach this check.",
+      "script": "Script",
+      "secretsWarning": "This script can send {{names}} to any host it reaches.",
+      "secretsAck": "I have read the script and trust it with these credentials",
+      "secretsAckRequired": "Confirm that you trust the script with its credentials.",
+      "checkTemplate": "Check the template",
+      "freshness": {
+        "unchanged": "Unchanged",
+        "changed": "The template changed",
+        "unreachable": "Not reachable"
+      },
+      "addAgain": "Add it again as a new check",
+      "markdown": "Markdown snippet",
+      "html": "HTML snippet"
+    }
   }
 }

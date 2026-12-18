@@ -2210,6 +2210,64 @@
     "conflictCount_other": "{{count}} conflitos",
     "conflictsTitle": "Conflitos: o check mantém o seu próprio valor",
     "conflictLine": "{{path}}: mantém {{ours}}, o modelo tem {{theirs}}",
-    "ownedFieldsNote": "A configuração e o intervalo vêm do modelo {{ref}}. Uma alteração feita aqui só é mantida na próxima atualização se o modelo não tiver alterado o mesmo campo."
+    "ownedFieldsNote": "A configuração e o intervalo vêm do modelo {{ref}}. Uma alteração feita aqui só é mantida na próxima atualização se o modelo não tiver alterado o mesmo campo.",
+    "share": {
+      "title": "Partilhar",
+      "visibility": "Quem pode ler este modelo",
+      "visibilities": {
+        "private": "Privado",
+        "link": "Qualquer pessoa com a ligação",
+        "listed": "Listado"
+      },
+      "visibilityHints": {
+        "private": "Apenas os membros desta organização.",
+        "link": "Qualquer pessoa que tenha o endereço, sem iniciar sessão. Não aparece em nenhuma lista.",
+        "listed": "Qualquer pessoa com a ligação, e na lista pública desta instância."
+      },
+      "previewTitle": "Exatamente o que passa a ser legível:",
+      "previewFailed": "Não foi possível carregar o documento.",
+      "makeReadable": "Tornar legível para qualquer pessoa com a ligação",
+      "makePrivate": "Tornar privado",
+      "saved": "Partilha atualizada",
+      "saveFailed": "Não foi possível atualizar a partilha",
+      "link": "Ligação de partilha",
+      "copy": "Copiar",
+      "copiedText": "Copiado",
+      "download": "Transferir JSON",
+      "downloadFailed": "Não foi possível transferir o modelo",
+      "notATemplateLink": "Esta ligação não é uma ligação de modelo.",
+      "notShared": "O modelo {{ref}} não está partilhado ou não existe.",
+      "addHere": "Adicionar a esta instância",
+      "addHereHint": "Inicie sessão ou crie uma conta aqui e reveja o monitor antes de ser criado.",
+      "addHereButton": "Adicionar a esta instância",
+      "demoCannotAdd": "A demo não pode adicionar modelos.",
+      "addElsewhere": "Adicionar ao meu próprio SolidPing",
+      "instanceAddress": "Endereço da sua instância",
+      "instanceAddressInvalid": "Use https://, ou http:// para um endereço privado ou local.",
+      "aboutToOpen": "Abre {{host}}",
+      "continue": "Continuar",
+      "fromURL": "A partir de um URL",
+      "fromURLHint": "O endereço de um documento de modelo, ou o próprio documento colado.",
+      "open": "Abrir",
+      "pasteLabel": "Ou cole um documento de modelo (JSON ou YAML)",
+      "cannotRead": "Não foi possível ler o modelo: {{error}}",
+      "pastedDocument": "um documento colado",
+      "reviewTitle": "Rever {{name}}",
+      "comesFrom": "Provém de {{origin}}",
+      "copiedOnce": "Copiado uma vez: as alterações posteriores do modelo não chegam a este monitor.",
+      "script": "Script",
+      "secretsWarning": "Este script pode enviar {{names}} para qualquer anfitrião que alcance.",
+      "secretsAck": "Li o script e confio-lhe estas credenciais",
+      "secretsAckRequired": "Confirme que confia as credenciais ao script.",
+      "checkTemplate": "Verificar o modelo",
+      "freshness": {
+        "unchanged": "Sem alterações",
+        "changed": "O modelo mudou",
+        "unreachable": "Inacessível"
+      },
+      "addAgain": "Adicionar novamente como novo monitor",
+      "markdown": "Excerto em Markdown",
+      "html": "Excerto em HTML"
+    }
   }
 }

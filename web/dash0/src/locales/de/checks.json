@@ -2210,6 +2210,64 @@
     "conflictCount_other": "{{count}} Konflikte",
     "conflictsTitle": "Konflikte: der Check behält seinen eigenen Wert",
     "conflictLine": "{{path}}: behält {{ours}}, die Vorlage hat {{theirs}}",
-    "ownedFieldsNote": "Konfiguration und Intervall stammen aus der Vorlage {{ref}}. Eine Änderung hier bleibt bei der nächsten Aktualisierung nur erhalten, wenn die Vorlage dasselbe Feld nicht geändert hat."
+    "ownedFieldsNote": "Konfiguration und Intervall stammen aus der Vorlage {{ref}}. Eine Änderung hier bleibt bei der nächsten Aktualisierung nur erhalten, wenn die Vorlage dasselbe Feld nicht geändert hat.",
+    "share": {
+      "title": "Teilen",
+      "visibility": "Wer diese Vorlage lesen kann",
+      "visibilities": {
+        "private": "Privat",
+        "link": "Jeder mit dem Link",
+        "listed": "Gelistet"
+      },
+      "visibilityHints": {
+        "private": "Nur Mitglieder dieser Organisation.",
+        "link": "Jeder, der die Adresse hat, ohne Anmeldung. Nirgends gelistet.",
+        "listed": "Jeder mit dem Link, und in der öffentlichen Liste dieser Instanz."
+      },
+      "previewTitle": "Genau das wird lesbar:",
+      "previewFailed": "Das Dokument konnte nicht geladen werden.",
+      "makeReadable": "Für jeden mit dem Link lesbar machen",
+      "makePrivate": "Privat machen",
+      "saved": "Freigabe aktualisiert",
+      "saveFailed": "Die Freigabe konnte nicht aktualisiert werden",
+      "link": "Freigabelink",
+      "copy": "Kopieren",
+      "copiedText": "Kopiert",
+      "download": "JSON herunterladen",
+      "downloadFailed": "Die Vorlage konnte nicht heruntergeladen werden",
+      "notATemplateLink": "Dieser Link ist kein Vorlagen-Link.",
+      "notShared": "Die Vorlage {{ref}} ist nicht freigegeben oder existiert nicht.",
+      "addHere": "Zu dieser Instanz hinzufügen",
+      "addHereHint": "Melden Sie sich hier an oder erstellen Sie ein Konto und prüfen Sie den Check, bevor er erstellt wird.",
+      "addHereButton": "Zu dieser Instanz hinzufügen",
+      "demoCannotAdd": "Die Demo kann keine Vorlagen hinzufügen.",
+      "addElsewhere": "Zu meinem eigenen SolidPing hinzufügen",
+      "instanceAddress": "Adresse Ihrer Instanz",
+      "instanceAddressInvalid": "Verwenden Sie https://, oder http:// für eine private oder lokale Adresse.",
+      "aboutToOpen": "Öffnet {{host}}",
+      "continue": "Weiter",
+      "fromURL": "Von einer URL",
+      "fromURLHint": "Die Adresse eines Vorlagendokuments oder das eingefügte Dokument selbst.",
+      "open": "Öffnen",
+      "pasteLabel": "Oder ein Vorlagendokument einfügen (JSON oder YAML)",
+      "cannotRead": "Die Vorlage konnte nicht gelesen werden: {{error}}",
+      "pastedDocument": "ein eingefügtes Dokument",
+      "reviewTitle": "{{name}} prüfen",
+      "comesFrom": "Stammt von {{origin}}",
+      "copiedOnce": "Einmal kopiert: spätere Änderungen der Vorlage erreichen diesen Check nicht.",
+      "script": "Skript",
+      "secretsWarning": "Dieses Skript kann {{names}} an jeden Host senden, den es erreicht.",
+      "secretsAck": "Ich habe das Skript gelesen und vertraue ihm diese Zugangsdaten an",
+      "secretsAckRequired": "Bestätigen Sie, dass Sie dem Skript seine Zugangsdaten anvertrauen.",
+      "checkTemplate": "Vorlage prüfen",
+      "freshness": {
+        "unchanged": "Unverändert",
+        "changed": "Die Vorlage wurde geändert",
+        "unreachable": "Nicht erreichbar"
+      },
+      "addAgain": "Erneut als neuen Check hinzufügen",
+      "markdown": "Markdown-Snippet",
+      "html": "HTML-Snippet"
+    }
   }
 }

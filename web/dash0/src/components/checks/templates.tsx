@@ -1,10 +1,19 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Copy, LayoutTemplate, Plus, RefreshCw, Unlink } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Copy, Download, LayoutTemplate, Plus, RefreshCw, Share2, Unlink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import type { Check, TemplateLinkState } from "@/api/hooks";
-import { parseTemplateRef, useDetachTemplateLink, useTemplateLinkedChecks } from "@/api/hooks";
+import type { Check, TemplateLinkState, TemplateVisibility } from "@/api/hooks";
+import {
+  downloadTemplateDocument,
+  parseTemplateRef,
+  resolveTemplate,
+  useDetachTemplateLink,
+  useSetTemplateVisibility,
+  useTemplateLinkedChecks,
+} from "@/api/hooks";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -21,7 +30,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
+import { DASH_BASE } from "@/lib/base-path";
 import { newCheckFromTemplateSearch } from "@/lib/new-check-search";
+import { templateShareLink, templateShareSnippets, templateSourceAddress } from "@/lib/template-share";
 
 // Check templates in the dashboard (spec 2026-12-17-30).
 
@@ -159,6 +170,226 @@ export function CheckTemplateSourceNote({ org, check }: { org: string; check: Ch
       )}
       {linked && source.state && <TemplateLinkStateBadge state={source.state} />}
       {linked && check.canEdit !== false && <DetachTemplateButton org={org} check={check} templateRef={source.ref} />}
+      {!linked && <CheckTheTemplate org={org} source={source.ref} hash={source.hash} />}
+    </div>
+  );
+}
+
+type FreshnessState = "unchanged" | "changed" | "unreachable";
+
+/** "Check the template" on a copy (spec 2026-12-17-32): reads the source
+ * again and compares hashes. No poll, no resync. */
+function CheckTheTemplate({ org, source, hash }: { org: string; source: string; hash?: string }) {
+  const { t } = useTranslation("checks");
+  const address = templateSourceAddress(source);
+  const [state, setState] = useState<FreshnessState>();
+  const [pending, setPending] = useState(false);
+  if (!address || !hash) return null;
+
+  const run = async () => {
+    setPending(true);
+    try {
+      const resolved = await resolveTemplate(org, { source: address });
+      setState(resolved.template.hash === hash ? "unchanged" : "changed");
+    } catch {
+      setState("unreachable");
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2"
+        disabled={pending}
+        onClick={() => void run()}
+        data-testid="check-template-freshness"
+      >
+        <RefreshCw className="mr-1 h-3.5 w-3.5" />
+        {t("templates.share.checkTemplate")}
+      </Button>
+      {state && (
+        <span data-testid="check-template-freshness-result" data-state={state}>
+          {t(`templates.share.freshness.${state}`)}
+        </span>
+      )}
+      {state === "changed" && (
+        <Link
+          to="/orgs/$org/checks/new"
+          params={{ org }}
+          search={newCheckFromTemplateSearch(address)}
+          className="underline"
+          data-testid="check-template-add-again"
+        >
+          {t("templates.share.addAgain")}
+        </Link>
+      )}
+    </span>
+  );
+}
+
+const VISIBILITIES: TemplateVisibility[] = ["private", "link", "listed"];
+
+/**
+ * The template page's sharing (spec 2026-12-17-32): who can read it, exactly
+ * what becomes readable before it is shared, the share link and its README
+ * snippets, and the download of the template as a file.
+ */
+export function TemplateSharePanel({ org, check }: { org: string; check: Check }) {
+  const { t } = useTranslation("checks");
+  const { user } = useAuth();
+  const current = (check.template?.visibility ?? "private") as TemplateVisibility;
+  const [choice, setChoice] = useState<TemplateVisibility>(current);
+  const setVisibility = useSetTemplateVisibility(org);
+  const shared = current === "link" || current === "listed";
+  const sharing = choice !== "private" && choice !== current;
+  const preview = useQuery({
+    queryKey: ["templateDocument", org, check.uid, check.updatedAt],
+    queryFn: () => downloadTemplateDocument(org, check.uid),
+    enabled: sharing,
+  });
+  const ref = templateAddress(org, check);
+  const link = templateShareLink(window.location.origin, DASH_BASE, ref);
+  const snippets = templateShareSnippets(link);
+  const canAdmin = !!user?.isAdmin && !user.isDemo;
+
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(t("templates.share.copiedText"));
+    } catch {
+      toast.error(t("templates.copyFailed"));
+    }
+  };
+
+  const download = async () => {
+    try {
+      const document = await downloadTemplateDocument(org, check.uid);
+      const url = URL.createObjectURL(new Blob([document], { type: "application/json" }));
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${check.slug || check.uid}.template.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error(t("templates.share.downloadFailed"));
+    }
+  };
+
+  const save = async () => {
+    try {
+      await setVisibility.mutateAsync({ checkUid: check.uid, visibility: choice });
+      toast.success(t("templates.share.saved"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("templates.share.saveFailed"));
+    }
+  };
+
+  return (
+    <Card data-testid="check-template-share">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Share2 className="h-4 w-4" />
+          {t("templates.share.title")}
+        </CardTitle>
+        <Button variant="outline" size="sm" onClick={() => void download()} data-testid="check-template-download">
+          <Download className="mr-2 h-4 w-4" />
+          {t("templates.share.download")}
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {canAdmin ? (
+          <div className="space-y-2" role="radiogroup" aria-label={t("templates.share.visibility")}>
+            {VISIBILITIES.filter((value) => value !== "listed" || user?.isSuperAdmin || current === "listed").map(
+              (value) => (
+                <label key={value} className="flex items-start gap-2 text-sm" htmlFor={`template-visibility-${value}`}>
+                  <input
+                    id={`template-visibility-${value}`}
+                    type="radio"
+                    name="template-visibility"
+                    className="mt-1"
+                    checked={choice === value}
+                    onChange={() => setChoice(value)}
+                    data-testid={`check-template-visibility-${value}`}
+                  />
+                  <span>
+                    <span className="font-medium">{t(`templates.share.visibilities.${value}`)}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {t(`templates.share.visibilityHints.${value}`)}
+                    </span>
+                  </span>
+                </label>
+              ),
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground" data-testid="check-template-visibility">
+            {t(`templates.share.visibilities.${current}`)}
+          </p>
+        )}
+        {canAdmin && sharing && (
+          <div className="space-y-2" data-testid="check-template-share-preview">
+            <p className="text-sm font-medium">{t("templates.share.previewTitle")}</p>
+            <pre className="max-h-80 overflow-auto rounded-md border bg-muted p-3 text-xs">
+              {preview.data ?? (preview.isError ? t("templates.share.previewFailed") : "…")}
+            </pre>
+          </div>
+        )}
+        {canAdmin && choice !== current && (
+          <Button
+            onClick={() => void save()}
+            disabled={setVisibility.isPending || (sharing && !preview.data)}
+            data-testid="check-template-visibility-save"
+          >
+            {sharing ? t("templates.share.makeReadable") : t("templates.share.makePrivate")}
+          </Button>
+        )}
+        {shared && (
+          <div className="space-y-3" data-testid="check-template-share-link-block">
+            <ShareLine label={t("templates.share.link")} value={link} testId="check-template-share-link" copy={copy} />
+            <ShareLine label={t("templates.share.markdown")} value={snippets.markdown} testId="check-template-share-markdown" copy={copy} />
+            <ShareLine label={t("templates.share.html")} value={snippets.html} testId="check-template-share-html" copy={copy} />
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ShareLine({
+  label,
+  value,
+  testId,
+  copy,
+}: {
+  label: string;
+  value: string;
+  testId: string;
+  copy: (text: string) => Promise<void>;
+}) {
+  const { t } = useTranslation("checks");
+
+  return (
+    <div className="space-y-1">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <div className="flex min-w-0 items-center gap-2">
+        <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 text-xs" data-testid={testId}>
+          {value}
+        </code>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 shrink-0"
+          aria-label={t("templates.share.copy")}
+          onClick={() => void copy(value)}
+          data-testid={`${testId}-copy`}
+        >
+          <Copy className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
 }
