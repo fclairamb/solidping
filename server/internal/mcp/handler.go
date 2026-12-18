@@ -31,6 +31,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
 	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/realtime"
@@ -125,6 +126,35 @@ type Handler struct {
 	toolsets map[string]string
 
 	cancel context.CancelFunc
+}
+
+// SetMaintenanceResolver shares the process-wide maintenance resolver
+// (issue #1615): the MCP surface opens and resolves incidents through its own
+// incidents.Service, and window writes must reach it on the next result
+// instead of up to maintenance.CacheTTL later. Nil-safe both ways.
+func (h *Handler) SetMaintenanceResolver(resolver *maintenance.Resolver) {
+	if resolver != nil && h.incidentsSvc != nil {
+		h.incidentsSvc.SetMaintenanceResolver(resolver)
+	}
+}
+
+// SetMaintenanceCacheInvalidator wires the shared resolver into the MCP
+// surface's own maintenance-window, checks and check-group services, so window
+// writes and group moves made through MCP invalidate it too (issues #1615,
+// #1627). Nil-safe both ways.
+func (h *Handler) SetMaintenanceCacheInvalidator(inv maintenancewindows.MaintenanceCacheInvalidator) {
+	if inv == nil {
+		return
+	}
+	if h.maintenanceSvc != nil {
+		h.maintenanceSvc.SetMaintenanceCacheInvalidator(inv)
+	}
+	if h.checksSvc != nil {
+		h.checksSvc.SetMaintenanceCacheInvalidator(inv)
+	}
+	if h.checkGroupsSvc != nil {
+		h.checkGroupsSvc.SetMaintenanceCacheInvalidator(inv)
+	}
 }
 
 type toolFunc func(ctx context.Context, orgSlug string, args map[string]any) ToolCallResult
