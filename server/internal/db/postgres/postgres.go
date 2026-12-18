@@ -2310,11 +2310,35 @@ const targetHostSortKeyExpr = `(COALESCE(` +
 	`NULLIF(config->>'host', ''), NULLIF(config->>'url', ''), NULLIF(config->>'target', ''), ` +
 	`'￿￿￿￿￿￿￿￿￿￿') COLLATE "C")`
 
+// attentionSortExprs are the sort=attention keys (spec 2026-12-18-10). The
+// bucket mirrors the dashboard's isAttentionStatus: 1 and 3 are the created
+// and up statuses, and a disabled check is never an attention item whatever
+// its stored status. The name key is the row label compared without case.
+// Forced to COLLATE "C" for the same reason as targetHostSortKeyExpr: the
+// default database collation is locale-aware, SQLite compares bytes, and both
+// stores must return the same order. The case is folded with translate() on
+// ASCII letters only: SQLite's LOWER() leaves non-ASCII letters alone while
+// PostgreSQL's would fold them ("É" to "é"), and the key must be the same
+// string on both stores.
+const (
+	attentionBucketExpr  = `(CASE WHEN NOT enabled THEN 2 WHEN status IN (1, 3) THEN 1 ELSE 0 END)`
+	attentionNameKeyExpr = `(translate(COALESCE(NULLIF(name, ''), slug, ''), ` +
+		`'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') COLLATE "C")`
+)
+
+func attentionSortExprs() db.AttentionSortExprs {
+	return db.AttentionSortExprs{Bucket: attentionBucketExpr, NameKey: attentionNameKeyExpr}
+}
+
 // applyChecksCursor adds the keyset cursor predicate to the ListChecks row
 // query. sort=group uses a composite (group key, created_at, uid) tuple;
 // sort=targetHost uses a composite (target host key, name, uid) tuple; the
 // default ordering keeps the two-part (created_at, uid) cursor.
 func applyChecksCursor(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
+	if filter.SortByAttention {
+		return db.ApplyAttentionCursor(query, filter, attentionSortExprs())
+	}
+
 	if filter.SortByGroup {
 		if filter.CursorGroupSortKey == nil || filter.CursorCreatedAt == nil || filter.CursorUID == nil {
 			return query
@@ -2363,6 +2387,10 @@ func applyChecksCursor(query *bun.SelectQuery, filter *models.ListChecksFilter) 
 // COALESCE sentinel), then name ascending, then uid ascending as the final
 // tiebreaker. Default is unchanged.
 func applyChecksOrdering(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
+	if filter != nil && filter.SortByAttention {
+		return db.ApplyAttentionOrdering(query, attentionSortExprs())
+	}
+
 	if filter != nil && filter.SortByGroup {
 		return query.
 			ColumnExpr("*").
@@ -2439,6 +2467,10 @@ func applyChecksFilter(
 		} else {
 			query = query.Where("sample_state IS NULL")
 		}
+	}
+
+	if len(filter.ExcludeUIDs) > 0 {
+		query = query.Where("uid NOT IN (?)", bun.List(filter.ExcludeUIDs))
 	}
 
 	return applyTemplateFilter(query, filter.Template, internalVal)
@@ -7620,12 +7652,17 @@ func (s *Service) GetCheckGroupStatusCounts(
 // the KPI tiles disagree with the list the user can open. Disabled checks ARE
 // counted (the enabled flag is a grouping dimension, not a filter) because the
 // dashboard's down/hard-down tiles filter on status alone.
+//
+// A non-nil filter narrows the histogram with applyChecksFilter, the predicate
+// ListChecks uses, so the counters of a filtered dashboard always describe the
+// rows its list shows (spec 2026-12-18-12). The scope stays non-internal
+// (db.CheckStatsScope).
 func (s *Service) GetCheckStatusCounts(
-	ctx context.Context, orgUID string,
+	ctx context.Context, orgUID string, filter *models.ListChecksFilter,
 ) ([]models.CheckStatusCount, error) {
 	var rows []models.CheckStatusCount
 
-	err := s.db.NewSelect().
+	query := s.db.NewSelect().
 		TableExpr("checks").
 		ColumnExpr("status").
 		ColumnExpr("enabled").
@@ -7633,9 +7670,9 @@ func (s *Service) GetCheckStatusCounts(
 		ColumnExpr("COUNT(sample_state) AS samples").
 		ColumnExpr("MIN(created_at) AS oldest_created_at").
 		Where("organization_uid = ?", orgUID).
-		Where("deleted_at IS NULL").
-		Where("internal = ?", false).
-		Where(db.NotTemplateCheckSQL("uid")).
+		Where("deleted_at IS NULL")
+
+	err := applyChecksFilter(query, orgUID, db.CheckStatsScope(filter)).
 		GroupExpr("status, enabled").
 		Scan(ctx, &rows)
 	if err != nil {
@@ -7690,13 +7727,30 @@ func (s *Service) GetChecksAvailability(
 		return make([]models.AvailabilityCounts, len(windows)), nil
 	}
 
-	return s.availabilityCounts(ctx, orgUID, checkUIDs, now, windows)
+	return s.availabilityCounts(ctx, orgUID, bun.List(checkUIDs), now, windows)
 }
 
-// availabilityCounts is GetOrgAvailability's body; a non-nil checkUIDs
-// restricts both tiers to those checks.
+// GetMatchingChecksAvailability is GetOrgAvailability restricted to the
+// non-deleted, non-internal checks matching filter (spec 2026-12-18-12). The
+// restriction is a sub-select on checks with applyChecksFilter, the predicate
+// of ListChecks, never a literal list of UIDs.
+func (s *Service) GetMatchingChecksAvailability(
+	ctx context.Context, orgUID string, filter *models.ListChecksFilter, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
+	matching := s.db.NewSelect().
+		TableExpr("checks").
+		Column("uid").
+		Where("organization_uid = ?", orgUID).
+		Where("deleted_at IS NULL")
+
+	return s.availabilityCounts(ctx, orgUID, applyChecksFilter(matching, orgUID, db.CheckStatsScope(filter)), now, windows)
+}
+
+// availabilityCounts is GetOrgAvailability's body; a non-nil checkScope (a
+// bun.List of UIDs or a sub-select of check UIDs) restricts both tiers to
+// those checks.
 func (s *Service) availabilityCounts(
-	ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+	ctx context.Context, orgUID string, checkScope any, now time.Time, windows []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
 	out := make([]models.AvailabilityCounts, len(windows))
 	if len(windows) == 0 {
@@ -7708,7 +7762,7 @@ func (s *Service) availabilityCounts(
 		widest = max(widest, window)
 	}
 
-	tiers := orgAvailabilityTiers(s.db, orgUID, checkUIDs, now.Add(-widest), now)
+	tiers := orgAvailabilityTiers(s.db, orgUID, checkScope, now.Add(-widest), now)
 
 	for _, window := range windows {
 		since := now.Add(-window)
@@ -7767,7 +7821,7 @@ type availabilityTier struct {
 // indexes do not carry, and turn both index-only scans into heap scans. Whether
 // the subset counts is the caller's uptimebar.Policy (spec 2026-12-10-01).
 func orgAvailabilityTiers(
-	db bun.IDB, orgUID string, checkUIDs []string, start, end time.Time,
+	db bun.IDB, orgUID string, checkScope any, start, end time.Time,
 ) []availabilityTier {
 	base := func(rawTier bool) *bun.SelectQuery {
 		query := db.NewSelect().
@@ -7776,10 +7830,11 @@ func orgAvailabilityTiers(
 			Where("period_start >= ?", start).
 			Where("period_start < ?", end)
 
-		// A check subset (GetChecksAvailability) still rides the same
-		// indexes: they all start with (organization_uid, check_uid).
-		if checkUIDs != nil {
-			query = query.Where("check_uid IN (?)", bun.List(checkUIDs))
+		// A check subset (GetChecksAvailability, or the sub-select of
+		// GetMatchingChecksAvailability) still rides the same indexes: they
+		// all start with (organization_uid, check_uid).
+		if checkScope != nil {
+			query = query.Where("check_uid IN (?)", checkScope)
 		}
 
 		if rawTier {

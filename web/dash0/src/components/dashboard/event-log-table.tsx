@@ -41,19 +41,6 @@ interface EventLogTableProps {
   org: string;
   events: Event[];
   t: EventT;
-  /**
-   * "standalone" (default) is the Events page: its own bordered/shadowed
-   * surface, and the table already scrolls horizontally at narrow widths so
-   * every column, including Actor, always renders.
-   *
-   * "embedded" is the dashboard's "Recent activity" card: no outer
-   * border/shadow (the parent Card already draws one), and the Actor column
-   * hides below the `md` breakpoint so the card does not get wider than its
-   * siblings on a laptop screen. Spec 2026-09-25-32's resolved open question
-   * is binding here: hide the column responsively, never drop it — it is
-   * still there, and still visible, at `md` and above.
-   */
-  variant?: "standalone" | "embedded";
 }
 
 // isAgentConnectionEvent covers the two private-location agent lifecycle
@@ -289,10 +276,7 @@ export function EventLogTable({
   org,
   events,
   t,
-  variant = "standalone",
 }: EventLogTableProps) {
-  const embedded = variant === "embedded";
-
   const table = (
     <Table>
       <TableHeader className="bg-muted/30">
@@ -303,7 +287,7 @@ export function EventLogTable({
             {t("table.time")}
           </TableHead>
           <TableHead className="md:w-[220px]">{t("table.event")}</TableHead>
-          <TableHead className={cn("w-[120px]", embedded && "hidden md:table-cell")}>
+          <TableHead className={"w-[120px]"}>
             {t("table.actor")}
           </TableHead>
           <TableHead>{t("table.related")}</TableHead>
@@ -363,7 +347,7 @@ export function EventLogTable({
                   </div>
                 ) : null}
               </TableCell>
-              <TableCell className={cn(embedded && "hidden md:table-cell")}>
+              <TableCell>
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   {event.actorType === "user" ? (
                     <User className="h-3 w-3 shrink-0 text-muted-foreground/70" />
@@ -429,10 +413,6 @@ export function EventLogTable({
       </TableBody>
     </Table>
   );
-
-  if (embedded) {
-    return <div className="overflow-x-auto">{table}</div>;
-  }
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card shadow-card">

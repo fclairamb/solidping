@@ -151,24 +151,19 @@
     "badgeNeedsAction": "Precisa de ação"
   },
   "glance": {
-    "title": "Monitores em resumo",
-    "footer_one": "Ver {{count}} monitor →",
-    "footer_other": "Ver todos os {{count}} monitores →",
+    "title": "Monitores",
     "since": "desde {{time}}",
-    "description": "Prévia da saúde da frota e telemetria de resposta ao vivo",
-    "viewAll": "Ver todos ({{count}})",
-    "rows": "Linhas exibidas"
+    "description": "Monitores com falha primeiro, depois os demais por nome",
+    "manage": "Gerenciar monitores",
+    "loadingMore": "Carregando mais monitores…",
+    "allShown_one": "{{count}} monitor exibido",
+    "allShown_other": "Todos os {{count}} monitores exibidos"
   },
   "activeIncidents": {
     "title": "Incidentes ativos",
     "footer": "Ver todos os incidentes →",
     "empty": "Nenhum incidente ativo",
     "untitled": "Incidente sem título"
-  },
-  "recentActivity": {
-    "title": "Atividade recente",
-    "footer": "Ver todos os eventos →",
-    "empty": "Nenhuma atividade recente"
   },
   "errors": {
     "section": "Falha ao carregar.",
@@ -211,5 +206,11 @@
     "count_other": "{{count}} monitores de exemplo",
     "paused_one": "{{count}} não pôde ser executado aqui",
     "paused_other": "{{count}} não puderam ser executados aqui"
+  },
+  "filters": {
+    "badge": "Filtrado",
+    "noMatchTitle": "Nenhum monitor corresponde a estes filtros",
+    "noMatchDescription": "Redefina os filtros para ver todos os monitores da organização.",
+    "allChecks": "todos os monitores"
   }
 }

@@ -151,24 +151,19 @@
     "badgeNeedsAction": "Action requise"
   },
   "glance": {
-    "title": "Sondes en un coup d'œil",
-    "footer_one": "Voir {{count}} sonde →",
-    "footer_other": "Voir les {{count}} sondes →",
+    "title": "Sondes",
     "since": "depuis {{time}}",
-    "description": "Aperçu de la santé de la flotte et télémétrie des temps de réponse en direct",
-    "viewAll": "Tout voir ({{count}})",
-    "rows": "Lignes affichées"
+    "description": "Les sondes en échec d'abord, puis les autres par nom",
+    "manage": "Gérer les sondes",
+    "loadingMore": "Chargement d'autres sondes…",
+    "allShown_one": "{{count}} sonde affichée",
+    "allShown_other": "Les {{count}} sondes sont affichées"
   },
   "activeIncidents": {
     "title": "Incidents actifs",
     "footer": "Voir tous les incidents →",
     "empty": "Aucun incident actif",
     "untitled": "Incident sans titre"
-  },
-  "recentActivity": {
-    "title": "Activité récente",
-    "footer": "Voir tous les événements →",
-    "empty": "Aucune activité récente"
   },
   "errors": {
     "section": "Échec du chargement.",
@@ -211,5 +206,11 @@
     "count_other": "{{count}} contrôles d'exemple",
     "paused_one": "{{count}} n'a pas pu s'exécuter ici",
     "paused_other": "{{count}} n'ont pas pu s'exécuter ici"
+  },
+  "filters": {
+    "badge": "Filtré",
+    "noMatchTitle": "Aucune sonde ne correspond à ces filtres",
+    "noMatchDescription": "Réinitialisez les filtres pour voir toutes les sondes de l'organisation.",
+    "allChecks": "toutes les sondes"
   }
 }

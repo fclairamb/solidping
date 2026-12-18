@@ -29,7 +29,9 @@ const (
 // Store is the narrow slice of db.Service the progress reads.
 type Store interface {
 	GetOrganizationBySlug(ctx context.Context, slug string) (*models.Organization, error)
-	GetCheckStatusCounts(ctx context.Context, orgUID string) ([]models.CheckStatusCount, error)
+	GetCheckStatusCounts(
+		ctx context.Context, orgUID string, filter *models.ListChecksFilter,
+	) ([]models.CheckStatusCount, error)
 	ListChannels(ctx context.Context, filter *models.ListIntegrationsFilter) ([]*models.Integration, error)
 	ListReportSchedules(ctx context.Context, orgUID string) ([]*models.ReportSchedule, error)
 	ListStatusPages(ctx context.Context, orgUID string) ([]*models.StatusPage, error)
@@ -120,7 +122,7 @@ func (s *Service) GetProgress(ctx context.Context, orgSlug string, canSeeInvitat
 // sample_state is set). The samples seeded at first boot do not tick the
 // step; a sample the user kept or edited has lost its marker and does.
 func (s *Service) hasCheck(ctx context.Context, orgUID string) (bool, error) {
-	rows, err := s.db.GetCheckStatusCounts(ctx, orgUID)
+	rows, err := s.db.GetCheckStatusCounts(ctx, orgUID, nil)
 	if err != nil {
 		return false, fmt.Errorf("count checks: %w", err)
 	}

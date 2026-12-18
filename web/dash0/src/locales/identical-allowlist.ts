@@ -269,6 +269,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "maintenanceWindows:table.checks": ["de"], // "Checks"
   "nav:checks": ["de"], // "Checks"
   "nav:command.groupChecks": ["de"], // "Checks"
+  "dashboard:glance.title": ["de"], // "Checks"
   "org:usage.checks": ["de"], // "Checks"
   "server:entitlements.columns.maxChecks": ["de"], // "Checks"
   "server:entitlements.limits.maxChecks": ["de"], // "Checks"

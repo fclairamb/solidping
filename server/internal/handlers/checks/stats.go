@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -226,7 +227,7 @@ func isHardDownWireStatus(status string) bool {
 // GetCheckStats returns every part of the org's aggregate check stats. See
 // GetCheckStatsParts.
 func (s *Service) GetCheckStats(ctx context.Context, orgSlug string) (CheckStatsResponse, error) {
-	return s.GetCheckStatsParts(ctx, orgSlug, AllCheckStatsParts())
+	return s.GetCheckStatsParts(ctx, orgSlug, AllCheckStatsParts(), nil)
 }
 
 // GetCheckStatsParts returns the requested parts of the org's aggregate check
@@ -235,25 +236,49 @@ func (s *Service) GetCheckStats(ctx context.Context, orgSlug string) (CheckStats
 // GROUP BY on a miss (never a listing of checks), the availability lives
 // defaultAvailabilityStatsTTL and costs the two `results` aggregates of
 // db.Service.GetOrgAvailability.
+//
+// A non-nil, non-empty filter narrows both parts to the checks GET /checks returns for
+// it (spec 2026-12-18-12). The unfiltered cache entries are then neither read
+// nor written: the filtered counters are computed on every call (one GROUP BY
+// on checks), the filtered availability has its own bounded cache.
 func (s *Service) GetCheckStatsParts(
-	ctx context.Context, orgSlug string, parts CheckStatsParts,
+	ctx context.Context, orgSlug string, parts CheckStatsParts, filter *CheckFilter,
 ) (CheckStatsResponse, error) {
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil {
 		return CheckStatsResponse{}, ErrOrganizationNotFound
 	}
 
+	if filter != nil && filter.IsZero() {
+		filter = nil
+	}
+
 	var stats CheckStatsResponse
 
 	if parts.Counts {
-		stats, err = s.checkStatusStats(ctx, org.UID)
+		if filter == nil {
+			stats, err = s.checkStatusStats(ctx, org.UID)
+		} else {
+			stats, err = s.filteredCheckStatusStats(ctx, org.UID, filter)
+		}
+
 		if err != nil {
 			return CheckStatsResponse{}, err
 		}
 	}
 
 	if parts.Availability {
-		avail, availErr := s.availabilityStats(ctx, org.UID)
+		var (
+			avail    [3]*float64
+			availErr error
+		)
+
+		if filter == nil {
+			avail, availErr = s.availabilityStats(ctx, org.UID)
+		} else {
+			avail, availErr = s.filteredAvailabilityStats(ctx, org.UID, filter)
+		}
+
 		if availErr != nil {
 			return CheckStatsResponse{}, availErr
 		}
@@ -277,7 +302,7 @@ func (s *Service) checkStatusStats(ctx context.Context, orgUID string) (CheckSta
 		return cached, nil
 	}
 
-	rows, err := s.db.GetCheckStatusCounts(ctx, orgUID)
+	rows, err := s.db.GetCheckStatusCounts(ctx, orgUID, nil)
 	if err != nil {
 		return CheckStatsResponse{}, err
 	}
@@ -286,6 +311,94 @@ func (s *Service) checkStatusStats(ctx context.Context, orgUID string) (CheckSta
 	s.checkStats.put(orgUID, &stats)
 
 	return stats, nil
+}
+
+// filteredCheckStatusStats returns the counts part for the checks matching
+// filter, never cached: it is one GROUP BY on checks.
+func (s *Service) filteredCheckStatusStats(
+	ctx context.Context, orgUID string, filter *CheckFilter,
+) (CheckStatsResponse, error) {
+	rows, err := s.db.GetCheckStatusCounts(ctx, orgUID, filter.listFilter())
+	if err != nil {
+		return CheckStatsResponse{}, err
+	}
+
+	return foldCheckStatusCounts(rows), nil
+}
+
+// filteredAvailabilityStats is availabilityStats for the checks matching
+// filter. Its entries live defaultAvailabilityStatsTTL in the bounded
+// filteredAvailability cache, keyed by the org, the maintenance policy and
+// the canonical filter, and concurrent misses for one key share the
+// single-flight of the unfiltered cache.
+func (s *Service) filteredAvailabilityStats(
+	ctx context.Context, orgUID string, filter *CheckFilter,
+) ([3]*float64, error) {
+	ttl := s.availabilityStatsTTL
+	if ttl <= 0 {
+		ttl = defaultAvailabilityStatsTTL
+	}
+
+	policy, err := uptimebar.OrgPolicy(ctx, s.db, orgUID)
+	if err != nil {
+		return [3]*float64{}, err
+	}
+
+	cacheKey := orgUID + availabilityCacheSuffix(policy) + "|filter|" + filter.cacheKey()
+
+	if cached, ok := s.filteredAvailability.get(cacheKey, ttl); ok {
+		return cached, nil
+	}
+
+	res, err, _ := s.availabilityCache.flight.Do(cacheKey, func() (any, error) {
+		computeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), availabilityComputeTimeout)
+		defer cancel()
+
+		counts, countErr := s.matchingAvailabilityCounts(computeCtx, orgUID, filter)
+		if countErr != nil {
+			return [3]*float64{}, countErr
+		}
+
+		avail := [3]*float64{
+			availabilityPct(policy, counts[0]), availabilityPct(policy, counts[1]), availabilityPct(policy, counts[2]),
+		}
+		s.filteredAvailability.put(orgUID, cacheKey, avail)
+
+		return avail, nil
+	})
+	if err != nil {
+		return [3]*float64{}, err
+	}
+
+	avail, _ := res.([3]*float64)
+
+	return avail, nil
+}
+
+// matchingAvailabilityCounts is orgAvailabilityCounts for the checks matching
+// filter: the samples that never worked are left out of the matching set.
+func (s *Service) matchingAvailabilityCounts(
+	ctx context.Context, orgUID string, filter *CheckFilter,
+) ([]models.AvailabilityCounts, error) {
+	samples, err := s.db.ListNeverWorkedSampleUIDs(ctx, orgUID)
+	if err != nil {
+		return nil, err
+	}
+
+	listFilter := filter.listFilter()
+	listFilter.ExcludeUIDs = samples
+
+	windows := []time.Duration{availability24hWindow, availability7dWindow, availability30dWindow}
+
+	return s.db.GetMatchingChecksAvailability(ctx, orgUID, listFilter, s.now(), windows)
+}
+
+// invalidateCheckStats drops the org's cached counters and every filtered
+// availability entry of the org: the set of checks a filter matches just
+// changed. See the defaultCheckStatsTTL doc comment for which writes call it.
+func (s *Service) invalidateCheckStats(orgUID string) {
+	s.checkStats.invalidate(orgUID)
+	s.filteredAvailability.invalidate(orgUID)
 }
 
 // availabilityStats returns the 24h, 7d and 30d availability percentages,
@@ -538,4 +651,176 @@ func (s *Service) orgAvailabilityCounts(ctx context.Context, orgUID string) ([]m
 	}
 
 	return counts, nil
+}
+
+// CheckFilter is the set of list filters GET /checks and GET /checks/stats
+// share (spec 2026-12-18-12): the search, status, type, group and label
+// parameters, parsed by ParseCheckFilter.
+type CheckFilter struct {
+	// Labels keeps the checks carrying every key:value pair.
+	Labels map[string]string
+	// CheckGroupUID keeps the checks of a group and its sub-groups; "none"
+	// keeps the ungrouped ones.
+	CheckGroupUID *string
+	// Query is the normalized search (checkfilter.SearchTerms joined by a space).
+	Query string
+	// Types keeps the checks of these types.
+	Types []string
+	// Statuses keeps the enabled checks in these statuses.
+	Statuses []models.CheckStatus
+	// StatusDisabled also keeps the disabled checks.
+	StatusDisabled bool
+}
+
+// IsZero reports whether the filter keeps every check.
+func (f *CheckFilter) IsZero() bool {
+	return len(f.Labels) == 0 && f.CheckGroupUID == nil && f.Query == "" &&
+		len(f.Types) == 0 && len(f.Statuses) == 0 && !f.StatusDisabled
+}
+
+// listFilter is the db filter of f.
+func (f *CheckFilter) listFilter() *models.ListChecksFilter {
+	return &models.ListChecksFilter{
+		Labels:         f.Labels,
+		CheckGroupUID:  f.CheckGroupUID,
+		Query:          f.Query,
+		Types:          f.Types,
+		Statuses:       f.Statuses,
+		StatusDisabled: f.StatusDisabled,
+	}
+}
+
+// cacheKey is a canonical form of f: keys and values sorted and quoted, so
+// two spellings of one filter share a cache entry and no value can forge
+// another filter's key.
+func (f *CheckFilter) cacheKey() string {
+	labels := make([]string, 0, len(f.Labels))
+	for key, value := range f.Labels {
+		labels = append(labels, strconv.Quote(key)+":"+strconv.Quote(value))
+	}
+
+	slices.Sort(labels)
+
+	types := make([]string, 0, len(f.Types))
+	for _, checkType := range f.Types {
+		types = append(types, strconv.Quote(checkType))
+	}
+
+	slices.Sort(types)
+	types = slices.Compact(types)
+
+	statuses := make([]string, 0, len(f.Statuses)+1)
+	for _, status := range f.Statuses {
+		statuses = append(statuses, strconv.Itoa(int(status)))
+	}
+
+	if f.StatusDisabled {
+		statuses = append(statuses, "disabled")
+	}
+
+	slices.Sort(statuses)
+	statuses = slices.Compact(statuses)
+
+	group := ""
+	if f.CheckGroupUID != nil {
+		group = strconv.Quote(*f.CheckGroupUID)
+	}
+
+	return "q=" + strconv.Quote(f.Query) +
+		"|group=" + group +
+		"|labels=" + strings.Join(labels, ",") +
+		"|status=" + strings.Join(statuses, ",") +
+		"|type=" + strings.Join(types, ",")
+}
+
+// defaultFilteredAvailabilityCacheSize bounds the filtered availability cache:
+// filters are made by hand, so their number is not bounded by the orgs.
+const defaultFilteredAvailabilityCacheSize = 256
+
+// filteredAvailabilityEntry is one cached filtered availability snapshot.
+type filteredAvailabilityEntry struct {
+	orgUID     string
+	avail      [3]*float64
+	computedAt time.Time
+}
+
+// filteredAvailabilityCache caches the availability of filtered stats
+// requests. It holds at most bound entries (defaultFilteredAvailabilityCacheSize
+// when zero): storing one more drops the oldest. Zero value is usable.
+type filteredAvailabilityCache struct {
+	mu      sync.Mutex
+	entries map[string]filteredAvailabilityEntry
+	bound   int
+}
+
+// get returns the cached availability of key when younger than ttl.
+func (c *filteredAvailabilityCache) get(key string, ttl time.Duration) ([3]*float64, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	entry, ok := c.entries[key]
+	if !ok || time.Since(entry.computedAt) >= ttl {
+		return [3]*float64{}, false
+	}
+
+	return entry.avail, true
+}
+
+// put stores the availability of key, computed for orgUID, dropping the
+// oldest entry first when the cache is full.
+func (c *filteredAvailabilityCache) put(orgUID, key string, avail [3]*float64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.entries == nil {
+		c.entries = make(map[string]filteredAvailabilityEntry)
+	}
+
+	bound := c.bound
+	if bound <= 0 {
+		bound = defaultFilteredAvailabilityCacheSize
+	}
+
+	if _, exists := c.entries[key]; !exists {
+		for len(c.entries) >= bound {
+			c.dropOldestLocked()
+		}
+	}
+
+	c.entries[key] = filteredAvailabilityEntry{orgUID: orgUID, avail: avail, computedAt: time.Now()}
+}
+
+// dropOldestLocked removes the entry computed first. The caller holds mu.
+func (c *filteredAvailabilityCache) dropOldestLocked() {
+	oldestKey := ""
+	var oldest time.Time
+
+	for key := range c.entries {
+		computedAt := c.entries[key].computedAt
+		if oldestKey == "" || computedAt.Before(oldest) {
+			oldestKey, oldest = key, computedAt
+		}
+	}
+
+	delete(c.entries, oldestKey)
+}
+
+// invalidate drops every entry of the org.
+func (c *filteredAvailabilityCache) invalidate(orgUID string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	for key := range c.entries {
+		if c.entries[key].orgUID == orgUID {
+			delete(c.entries, key)
+		}
+	}
+}
+
+// len is the number of entries held.
+func (c *filteredAvailabilityCache) len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return len(c.entries)
 }

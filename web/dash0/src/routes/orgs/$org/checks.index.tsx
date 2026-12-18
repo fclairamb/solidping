@@ -8,15 +8,12 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { useDebounce } from "@/lib/use-debounce";
 import { useTranslation } from "react-i18next";
-import { Kbd } from "@/components/ui/kbd";
 import { isEditableTarget, useHotkey } from "@/hooks/use-hotkey";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   Plus,
   Sparkles,
-  Search,
   RefreshCw,
   MoreVertical,
   Trash2,
@@ -41,7 +38,6 @@ import {
   BookOpen,
   Folder,
   Server,
-  X,
   PanelLeftOpen,
   Columns2,
   Copy,
@@ -76,7 +72,6 @@ import {
   useImportChecks,
   useConvertChecks,
   useEscalationPolicies,
-  useCheckTypes,
   useEntitlements,
   useCheckStatsCounts,
   useStalePublications,
@@ -161,23 +156,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { QueryErrorView } from "@/components/shared/error-views";
-import { LabelFilter } from "@/components/shared/label-filter";
-import { FacetedFilter } from "@/components/shared/faceted-filter";
+import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
+import {
+  groupSlugRegex,
+  useChecksFilters,
+  validateChecksFiltersSearch,
+  type ChecksFiltersSearch,
+} from "@/components/checks/use-checks-filters";
 import { checkLabel, tunnelCheckUidOf } from "@/components/checks/tunnel";
-import { CheckTypeBadge, translatedCheckTypeLabel } from "@/components/shared/check-type-identity";
+import { CheckTypeBadge } from "@/components/shared/check-type-identity";
 import { ApiError, apiFetch, getApiErrorField } from "@/api/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { parseLabelsParam, serializeLabelsParam } from "@/lib/labels";
 import {
   isGroupBucketSettled,
   isGroupSectionVisible,
   streamFrontier,
 } from "@/lib/check-group-buckets";
 import { allowedParents, groupChildren } from "@/lib/check-group-tree";
-import {
-  parseFacetedFilterParam,
-  serializeFacetedFilterParam,
-} from "@/lib/faceted-filter";
 import { useCheckGroupSlugPreview } from "@/components/shared/check-group-slug-preview";
 import { ParentGroupField } from "@/components/shared/parent-group-field";
 import { useAuth } from "@/contexts/AuthContext";
@@ -192,14 +187,8 @@ import { CHECKS_LIST_POLL_MS, useLiveSubscription } from "@/contexts/LiveEventsC
 const GROUP_BY_MODES = ["groups", "host"] as const;
 type GroupByMode = (typeof GROUP_BY_MODES)[number];
 
-interface ChecksIndexSearch {
-  labels?: string;
-  status?: string;
-  type?: string;
+interface ChecksIndexSearch extends ChecksFiltersSearch {
   groupBy?: GroupByMode;
-  q?: string;
-  /** A check-group slug, or "none" for ungrouped checks. */
-  group?: string;
   /** "split": the list with a check preview beside it (wide screens). */
   view?: "split";
   /** Uid of the check previewed in split view. */
@@ -210,24 +199,6 @@ interface ChecksIndexSearch {
   /** Only the check templates (spec 2026-12-17-30): `?template=true`. */
   template?: true;
 }
-
-// Status tokens the faceted filter offers, in display order. `degraded` is
-// deliberately excluded: models.CheckStatusDegraded is an aggregated/summary
-// value the live pipeline never assigns to a check
-// (server/internal/db/models/check.go), so it would sit in the list as a dead
-// option nothing could ever match. `?status=degraded` still parses and 200s
-// if a caller hand-types it — this only decides what the popover renders.
-// `stale` ("No data", spec 2026-09-25-02) sits right after the failure
-// states: a check nobody is measuring is the next thing an operator hunts for
-// when a region goes dark.
-const STATUS_FILTER_VALUES = ["up", "down", "validating", "warning", "stale", "created", "disabled"] as const;
-
-// Group slugs are 3-100 chars: a lowercase letter followed by 2-99 lowercase
-// letters/digits/hyphens. This mirrors slugRegex in
-// server/internal/handlers/checkgroups/service.go — same 3-100 rule as the
-// check form's slugRegex (check-form.tsx), which validates a different
-// resource.
-const groupSlugRegex = /^[a-z][a-z0-9-]{2,99}$/;
 
 // Import sources offered by the checks-list import flow: the native SolidPing
 // export document, plus the third-party converters served by
@@ -266,17 +237,12 @@ interface ImportPreview {
 export const Route = createFileRoute("/orgs/$org/checks/")({
   component: ChecksIndexPage,
   validateSearch: (search: Record<string, unknown>): ChecksIndexSearch => ({
-    labels: typeof search.labels === "string" && search.labels ? search.labels : undefined,
-    status: typeof search.status === "string" && search.status ? search.status : undefined,
-    type: typeof search.type === "string" && search.type ? search.type : undefined,
+    // q, status, type, labels and group: the filter bar's params, shared with
+    // the dashboard (spec 2026-12-18-12).
+    ...validateChecksFiltersSearch(search),
     groupBy: GROUP_BY_MODES.includes(search.groupBy as GroupByMode)
       ? (search.groupBy as GroupByMode)
       : undefined,
-    q: typeof search.q === "string" && search.q ? search.q : undefined,
-    group:
-      typeof search.group === "string" && (search.group === "none" || groupSlugRegex.test(search.group))
-        ? search.group
-        : undefined,
     view: search.view === "split" ? "split" : undefined,
     preview:
       typeof search.preview === "string" && previewParamRegex.test(search.preview) ? search.preview : undefined,
@@ -1361,7 +1327,6 @@ function ChecksIndexPage() {
     template: templateParam,
   } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const labelFilters = parseLabelsParam(labelsParam);
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
@@ -1375,49 +1340,47 @@ function ChecksIndexPage() {
   // thing to be reading and the banner says so (spec 2026-09-02-05).
   const stalePublications = useStalePublications(org);
 
-  // Status and type are both faceted (multi-value) filters. The URL is the
-  // source of truth — read directly off Route.useSearch() with no local-state
-  // mirror (like `groupBy` above), so a cold deep link with several values
-  // selected renders correctly on first paint. Parsing is lenient (unknown
-  // status tokens are dropped rather than crashing the UI); the backend still
-  // 400s a genuinely bad ?status= and the list error state covers that.
-  const statusValues = useMemo(
-    () => parseFacetedFilterParam(statusParam, new Set<string>(STATUS_FILTER_VALUES)),
-    [statusParam],
-  );
-  const typeValues = useMemo(() => parseFacetedFilterParam(typeParam), [typeParam]);
+  // Live updates: a `checks` hint (status transition, membership/config
+  // change) invalidates both the flat ["checks", org] root and the infinite
+  // ["checks", "infinite", org] root (see infiniteOrgRoot in
+  // LiveEventsContext), so the list reflects transitions without a reload.
+  // `results` hints deliberately no longer touch those roots — the
+  // refetchInterval below covers the steady-state per-run cells instead.
+  useLiveSubscription({ entity: "checks" });
 
-  const statusOptions = useMemo(
-    () =>
-      STATUS_FILTER_VALUES.map((value) => ({
-        value,
-        label: t(`status.${value}`),
-        // `disabled` filters on enabled=false: same grey dot as a paused row.
-        icon: value === "disabled" ? <StatusDot enabled={false} /> : undefined,
-      })),
-    [t],
-  );
-  const setStatusValues = (next: string[]) => {
-    void navigate({
-      search: (prev) => ({ ...prev, status: serializeFacetedFilterParam(next) || undefined }),
-      replace: true,
-    });
-  };
+  const {
+    data: groups,
+    isLoading: groupsLoading,
+    error: groupsError,
+    refetch: refetchGroups,
+    isRefetching,
+  } = useCheckGroups(org);
 
-  const { data: checkTypes } = useCheckTypes(org);
-  const typeOptions = useMemo(
-    () =>
-      (checkTypes ?? [])
-        .map((ct) => ({ value: ct.type, label: translatedCheckTypeLabel(t, ct.type) }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [checkTypes, t],
+  // The filter bar's state (search, status, type, group, labels), shared with
+  // the dashboard (spec 2026-12-18-12). The URL is the source of truth.
+  const updateFiltersSearch = useCallback(
+    (patch: ChecksFiltersSearch) => {
+      void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
+    },
+    [navigate],
   );
-  const setTypeValues = (next: string[]) => {
-    void navigate({
-      search: (prev) => ({ ...prev, type: serializeFacetedFilterParam(next) || undefined }),
-      replace: true,
-    });
-  };
+  const filters = useChecksFilters({
+    search: { q: qParam, status: statusParam, type: typeParam, labels: labelsParam, group: groupParam },
+    update: updateFiltersSearch,
+    groups,
+    groupsLoading,
+  });
+  const {
+    text: search,
+    setText: setSearch,
+    debouncedQuery: debouncedSearch,
+    statusValues,
+    typeValues,
+    groupFilterUid,
+    groupFilterUnknown,
+    groupFilterPending,
+    setGroupFilter,
+  } = filters;
 
   // The view mode ("Group by: Groups / Host") is the page's primary
   // navigation, so — per this repo's convention (see web/dash0/AGENTS.md,
@@ -1433,14 +1396,6 @@ function ChecksIndexPage() {
     });
   };
 
-  // The free-text search box mirrors `?q=` in the URL so a filtered view is
-  // bookmarkable/shareable and survives a reload. We seed local state from the
-  // URL once on mount via a lazy initializer (the layout route otherwise races
-  // a second search-validation pass that can drop the param on a cold load —
-  // same pitfall/fix as discovery.new.tsx's `type` state) and write the
-  // debounced value back to the URL on every change so the URL stays the
-  // source of truth.
-  const [search, setSearch] = useState(() => qParam ?? "");
   const [internalFilter, setInternalFilter] = useState<string>("false");
   const [deleteCheckUid, setDeleteCheckUid] = useState<string | null>(null);
   const [showNewGroup, setShowNewGroup] = useState(false);
@@ -1451,25 +1406,6 @@ function ChecksIndexPage() {
     string | undefined
   >(undefined);
   const [changeGroupCheck, setChangeGroupCheck] = useState<Check | null>(null);
-  const debouncedSearch = useDebounce(search, 300);
-
-  useEffect(() => {
-    const next = debouncedSearch || undefined;
-    // Skip the no-op write-back that would otherwise fire on every mount.
-    // `navigate` is anchored to this route (`from`), so a redundant call
-    // re-targets it from wherever the router has since moved — on a
-    // logged-out deep link the guard has already bounced to /login, and
-    // navigating back re-enters the guard with login's own search params
-    // (session_expired/returnTo) folded in. That nests returnTo one level
-    // deeper on every pass: an unbounded redirect loop that grows the URL
-    // until the renderer hangs. Only write when the URL is actually stale.
-    if (next === qParam) return;
-    void navigate({
-      search: (prev) => ({ ...prev, q: next }),
-      replace: true,
-    });
-  }, [debouncedSearch, qParam, navigate]);
-
   // True when any of the five filter dimensions narrows the check list away
   // from its default view: free-text search, the status filter, the type
   // filter, the label filter, or a non-default internal-checks toggle
@@ -1545,49 +1481,6 @@ function ChecksIndexPage() {
   useHotkey("n", () => {
     void navigate({ to: "/orgs/$org/checks/new", params: { org }, search: newCheckSearchForGroup(undefined) });
   });
-
-  // Live updates: a `checks` hint (status transition, membership/config
-  // change) invalidates both the flat ["checks", org] root and the infinite
-  // ["checks", "infinite", org] root (see infiniteOrgRoot in
-  // LiveEventsContext), so the list reflects transitions without a reload.
-  // `results` hints deliberately no longer touch those roots — the
-  // refetchInterval below covers the steady-state per-run cells instead.
-  useLiveSubscription({ entity: "checks" });
-
-  const {
-    data: groups,
-    isLoading: groupsLoading,
-    error: groupsError,
-    refetch: refetchGroups,
-    isRefetching,
-  } = useCheckGroups(org);
-
-  // ?group= is a slug (or "none"); the API wants the uid. An unknown slug
-  // (once the groups list has loaded) must show an empty state, never the
-  // whole list, so the query is held back in that case.
-  const groupFilterUid =
-    groupParam === "none"
-      ? "none"
-      : groupParam
-        ? (groups ?? []).find((g) => g.slug === groupParam)?.uid
-        : undefined;
-  const groupFilterUnknown = Boolean(groupParam) && !groupsLoading && !groupFilterUid;
-  const groupFilterPending = Boolean(groupParam) && !groupFilterUid;
-  const groupOptions = useMemo(
-    () => [
-      ...[...(groups ?? [])]
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((g) => ({ value: g.slug, label: g.name })),
-      { value: "none", label: t("filters.ungrouped") },
-    ],
-    [groups, t],
-  );
-  const setGroupFilter = (slug: string | undefined) => {
-    void navigate({
-      search: (prev) => ({ ...prev, group: slug }),
-      replace: true,
-    });
-  };
 
   // Group rail (issue 154, step 2): wide screens only, and only once the org
   // has groups. Hidden/shown is a per-browser preference.
@@ -2398,110 +2291,41 @@ function ChecksIndexPage() {
         className="min-w-0 flex-1 space-y-6"
         data-testid="checks-list-column"
       >
-      <div className="flex flex-wrap items-center gap-2">
-        {hasGroups && groupRailHidden && (
-          <Button
-            variant="outline"
-            size="icon"
-            className="hidden h-8 w-8 lg:inline-flex"
-            onClick={() => setGroupRailHidden(false)}
-            aria-label={t("groupRail.show")}
-            title={t("groupRail.show")}
-            data-testid="check-group-rail-show"
-          >
-            <PanelLeftOpen className="h-4 w-4" />
-          </Button>
-        )}
-        <Checkbox
-          checked={allVisibleSelected}
-          onCheckedChange={toggleSelectAllVisible}
-          disabled={loadedChecks.length === 0}
-          aria-label={t("bulkSelection.selectAll")}
-          data-testid="checks-select-all"
-        />
-        {/* basis-full, not w-full: flex-1's zero basis would override a width
-            and squeeze the search next to the filters on a phone. */}
-        <div className="relative min-w-[200px] grow basis-full sm:basis-0 sm:max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={t("searchChecks")}
-            value={search}
-            ref={searchInputRef}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            data-testid="checks-search-input"
-          />
-        </div>
-        {/*
-          Filters left, view controls right; one 36px height throughout. Below
-          sm the facet triggers scroll sideways in their own strip so the page
-          never does (spec 2026-09-30-02).
-        */}
-        <div className="flex w-full min-w-0 flex-1 items-center gap-2 sm:contents">
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto sm:contents">
-            <FacetedFilter
-              options={statusOptions}
-              selected={statusValues}
-              onChange={setStatusValues}
-              title={t("filters.status")}
-              testId="status-filter"
-            />
-            <FacetedFilter
-              options={typeOptions}
-              selected={typeValues}
-              onChange={setTypeValues}
-              title={t("filters.type")}
-              testId="type-filter"
-              searchPlaceholder={t("filters.typeSearchPlaceholder")}
-            />
-            {(groups?.length ?? 0) > 0 && (
-              <FacetedFilter
-                options={groupOptions}
-                selected={groupParam ? [groupParam] : []}
-                onChange={(next) => {
-                  // Single-select: keep only the option just ticked.
-                  const added = next.find((v) => v !== groupParam);
-                  setGroupFilter(added);
-                }}
-                title={t("filters.group")}
-                testId="group-filter"
-                searchPlaceholder={t("filters.groupSearchPlaceholder")}
-              />
-            )}
-            <LabelFilter
-              org={org}
-              value={labelFilters}
-              selection={{
-                status: statusParam,
-                type: typeParam,
-                checkGroupUid: groupFilterUid,
-                internal: internalFilter,
-                checkQuery: debouncedSearch || undefined,
-              }}
-              onChange={(next) => {
-                const serialized = serializeLabelsParam(next);
-                void navigate({
-                  search: (prev) => ({ ...prev, labels: serialized || undefined }),
-                  replace: true,
-                });
-              }}
-            />
-            {user?.isSuperAdmin && (
-              <ScopeFilter value={internalFilter} onChange={setInternalFilter} />
-            )}
-            {hasActiveFacets && (
+      <ChecksFilterBar
+        org={org}
+        filters={filters}
+        searchInputRef={searchInputRef}
+        leading={
+          <>
+            {hasGroups && groupRailHidden && (
               <Button
-                variant="ghost"
-                onClick={resetFilters}
-                className="shrink-0"
-                data-testid="reset-filters"
+                variant="outline"
+                size="icon"
+                className="hidden h-8 w-8 lg:inline-flex"
+                onClick={() => setGroupRailHidden(false)}
+                aria-label={t("groupRail.show")}
+                title={t("groupRail.show")}
+                data-testid="check-group-rail-show"
               >
-                {t("resetFilters")}
-                <X className="h-4 w-4" />
-                <Kbd className="ml-1 hidden md:inline-flex">{t("common:shortcuts.esc")}</Kbd>
+                <PanelLeftOpen className="h-4 w-4" />
               </Button>
             )}
-          </div>
+            <Checkbox
+              checked={allVisibleSelected}
+              onCheckedChange={toggleSelectAllVisible}
+              disabled={loadedChecks.length === 0}
+              aria-label={t("bulkSelection.selectAll")}
+              data-testid="checks-select-all"
+            />
+          </>
+        }
+        extraFilters={
+          user?.isSuperAdmin && <ScopeFilter value={internalFilter} onChange={setInternalFilter} />
+        }
+        labelInternal={internalFilter}
+        showReset={hasActiveFacets}
+        onReset={resetFilters}
+        trailing={
           <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
             {resultCountText && (
               <span
@@ -2575,8 +2399,8 @@ function ChecksIndexPage() {
               <TooltipContent>{t("common:refresh")}</TooltipContent>
             </Tooltip>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <CheckSplitView active={splitActive} org={org} checkUid={previewParam} onClose={() => setPreview(undefined)}>
       {groupBy === "groups" ? (

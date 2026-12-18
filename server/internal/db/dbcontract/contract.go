@@ -98,6 +98,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"enabled_checks_by_type", runEnabledChecksByType},
 		{"history_reset", runHistoryReset},
 		{"check_samples", runCheckSamples},
+		{"check_stats_filters", runCheckStatsFilters},
 		{"audit_streams", runAuditStreams},
 		{"system_audit_streams", runSystemAuditStreams},
 	}

@@ -1409,7 +1409,13 @@ type Service interface {
 	// checks list's 100-row page clamp (spec 2026-08-02-06). The non-internal
 	// predicate mirrors the list endpoint's `internal=false` default so the
 	// counters describe exactly the checks the operator can see in the list.
-	GetCheckStatusCounts(ctx context.Context, orgUID string) ([]models.CheckStatusCount, error)
+	//
+	// A non-nil filter narrows the histogram to the checks ListChecks returns
+	// for it (same predicate), the internal switch aside: the scope always
+	// stays non-internal (spec 2026-12-18-12).
+	GetCheckStatusCounts(
+		ctx context.Context, orgUID string, filter *models.ListChecksFilter,
+	) ([]models.CheckStatusCount, error)
 	// GetOrgAvailability returns the combined (success, countable-total)
 	// tally for the org over each trailing window [now-window, now), in the
 	// order given — the windows behind the dashboard's availability KPI and its
@@ -1429,6 +1435,12 @@ type Service interface {
 	// checks of the org (spec 2026-12-16-21). An empty list reads nothing.
 	GetChecksAvailability(
 		ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+	) ([]models.AvailabilityCounts, error)
+	// GetMatchingChecksAvailability is GetOrgAvailability restricted to the
+	// non-deleted, non-internal checks matching filter, through a sub-select
+	// on checks (spec 2026-12-18-12).
+	GetMatchingChecksAvailability(
+		ctx context.Context, orgUID string, filter *models.ListChecksFilter, now time.Time, windows []time.Duration,
 	) ([]models.AvailabilityCounts, error)
 	// ListCheckUIDsByGroup returns the UIDs of the group's enabled, non-deleted
 	// member checks — the same member set GetCheckGroupStatusCounts rolls up, so

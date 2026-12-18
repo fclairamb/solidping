@@ -1,18 +1,13 @@
 import type { Check } from "@/api/hooks";
 
-// Default rows in the "Checks at a glance" card; the user can pick another
-// count (GLANCE_ROW_OPTIONS). The footer always links to the full /checks list
-// so a capped card is never mistaken for the whole fleet.
-export const GLANCE_ROW_OPTIONS = [10, 25, 50, 100] as const;
-export type GlanceRows = (typeof GLANCE_ROW_OPTIONS)[number];
-export const DEFAULT_GLANCE_ROWS: GlanceRows = 10;
+// The dashboard's checks card lists every check, in the order the server
+// returns for `GET /checks?sort=attention` (spec 2026-12-18-10): enabled
+// checks that need attention first (latest status change first), then the
+// healthy enabled checks by name, then the disabled checks. The order is
+// computed over the whole org server-side, never on one page in the browser.
 
-/** The saved row count when it is one the card offers, else 10. */
-export function glanceRowsOrDefault(value: number | undefined): GlanceRows {
-  return (GLANCE_ROW_OPTIONS as readonly number[]).includes(value ?? 0)
-    ? (value as GlanceRows)
-    : DEFAULT_GLANCE_ROWS;
-}
+/** Checks loaded per page by the dashboard's checks card. */
+export const GLANCE_PAGE_SIZE = 50;
 
 export function effectiveStatus(check: Check): string | undefined {
   return check.status ?? check.lastResult?.status;
@@ -24,40 +19,43 @@ export function effectiveStatus(check: Check): string | undefined {
 // one page. Keeping a second copy here would let the two drift apart, which is
 // exactly the failure mode the stats endpoint exists to prevent.
 
+// Mirrors the server's bucket 0 of sort=attention: any status but up and
+// created. The row uses it for the "since" timestamp.
 export function isAttentionStatus(status?: string): boolean {
   return !!status && status !== "up" && status !== "created";
 }
 
-// Ordering for the glance card: enabled checks needing attention first (status
-// not up/created, most recent lastStatusChange first), then healthy enabled
-// checks by name, then disabled checks last. A disabled check keeps its last
-// status, so a paused "down" check is not an attention item
-// (solidping-business#17). Capped to `limit` rows.
-export function orderChecksForGlance(
-  checks: Check[],
-  limit: number = DEFAULT_GLANCE_ROWS,
-): Check[] {
-  const byName = (a: Check, b: Check) =>
-    (a.name || a.slug || a.uid).localeCompare(b.name || b.slug || b.uid);
+/** The loaded checks, flattened, and the UIDs each page brought. */
+export interface LoadedCheckPages {
+  checks: Check[];
+  /** One entry per page that brought at least one new check. */
+  uidPages: string[][];
+}
 
-  const needsAttention = (c: Check) =>
-    c.enabled !== false && isAttentionStatus(effectiveStatus(c));
+/**
+ * Flattens the pages of the sort=attention list and drops the checks already
+ * seen: the order moves while the client pages (a check that changes status
+ * changes bucket), so a later page can repeat a row. The first occurrence
+ * wins. `uidPages` keeps the page boundaries for the strips requests, so a
+ * new page never changes the UIDs of the previous ones.
+ */
+export function flattenCheckPages(
+  pages: ReadonlyArray<{ data?: Check[] }> | undefined,
+): LoadedCheckPages {
+  const seen = new Set<string>();
+  const checks: Check[] = [];
+  const uidPages: string[][] = [];
 
-  const attention = checks
-    .filter(needsAttention)
-    .sort((a, b) => {
-      const aTime = a.lastStatusChange?.time
-        ? new Date(a.lastStatusChange.time).getTime()
-        : 0;
-      const bTime = b.lastStatusChange?.time
-        ? new Date(b.lastStatusChange.time).getTime()
-        : 0;
-      return bTime - aTime;
-    });
+  for (const page of pages ?? []) {
+    const uids: string[] = [];
+    for (const check of page.data ?? []) {
+      if (seen.has(check.uid)) continue;
+      seen.add(check.uid);
+      checks.push(check);
+      uids.push(check.uid);
+    }
+    if (uids.length > 0) uidPages.push(uids);
+  }
 
-  const rest = checks.filter((c) => !needsAttention(c));
-  const healthyEnabled = rest.filter((c) => c.enabled !== false).sort(byName);
-  const disabled = rest.filter((c) => c.enabled === false).sort(byName);
-
-  return [...attention, ...healthyEnabled, ...disabled].slice(0, limit);
+  return { checks, uidPages };
 }
