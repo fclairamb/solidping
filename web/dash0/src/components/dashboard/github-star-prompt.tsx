@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Star, X } from "lucide-react";
 import {
+  GITHUB_STAR_LINK_UI_STATE_KEY,
   GITHUB_STAR_UI_STATE_KEY,
   useSetUiState,
   useUiState,
@@ -13,6 +14,7 @@ import { captureEvent } from "@/lib/analytics";
 import {
   checkAgeDays,
   GITHUB_REPO_URL,
+  type GitHubStarLinkUiState,
   shouldShowGitHubStarPrompt,
   type GitHubStarUiState,
 } from "@/lib/github-star";
@@ -41,6 +43,9 @@ export function GitHubStarPrompt({ stats, onboardingVisible }: GitHubStarPromptP
     enabled: active,
   });
   const setState = useSetUiState<GitHubStarUiState>(GITHUB_STAR_UI_STATE_KEY);
+  const linkQuery = useUiState<GitHubStarLinkUiState>(GITHUB_STAR_LINK_UI_STATE_KEY, {
+    enabled: active,
+  });
 
   const [hidden, setHidden] = useState(false);
   const [now] = useState(() => new Date());
@@ -55,7 +60,8 @@ export function GitHubStarPrompt({ stats, onboardingVisible }: GitHubStarPromptP
       isDemo,
       stats,
       uiState,
-      uiStateLoaded: !stateQuery.isPending,
+      uiStateLoaded: !stateQuery.isPending && !linkQuery.isPending,
+      linkClicked: Boolean(linkQuery.data?.clickedAt),
       now,
     });
 

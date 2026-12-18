@@ -11035,6 +11035,9 @@ export function useDeleteUiState(key: string) {
 /** User-global ui-state key of the one-time GitHub star prompt. */
 export const GITHUB_STAR_UI_STATE_KEY = "github-star";
 
+/** User-global ui-state key of the sidebar "Star on GitHub" link. */
+export const GITHUB_STAR_LINK_UI_STATE_KEY = "github-star.link";
+
 /** Per-user map `group -> expanded` of the sidebar navigation groups. */
 export const SIDEBAR_GROUPS_UI_STATE_KEY = "sidebar.groups";
 

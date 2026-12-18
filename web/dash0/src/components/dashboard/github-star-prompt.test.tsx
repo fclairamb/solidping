@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 const captureEvent = vi.fn();
 const mutate = vi.fn();
 let uiState: { shownAt?: string; outcome?: string } | null = null;
+let linkState: { shownAt?: string; clickedAt?: string } | null = null;
 
 vi.mock("@/lib/analytics", () => ({
   captureEvent: (...args: unknown[]) => captureEvent(...args),
@@ -19,7 +20,11 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { isDemo: fal
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock("@/api/hooks", () => ({
   GITHUB_STAR_UI_STATE_KEY: "github-star",
-  useUiState: () => ({ data: uiState, isPending: false }),
+  GITHUB_STAR_LINK_UI_STATE_KEY: "github-star.link",
+  useUiState: (key: string) => ({
+    data: key === "github-star.link" ? linkState : uiState,
+    isPending: false,
+  }),
   useSetUiState: () => ({ mutate }),
 }));
 
@@ -34,6 +39,7 @@ const stats = {
 describe("GitHubStarPrompt", () => {
   beforeEach(() => {
     uiState = null;
+    linkState = null;
     captureEvent.mockClear();
     mutate.mockClear();
   });
@@ -69,5 +75,11 @@ describe("GitHubStarPrompt", () => {
     fireEvent.click(screen.getByTestId(testId));
     expect(captureEvent).toHaveBeenCalledWith("github_star_prompt_dismissed", { via });
     expect(mutate).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: "dismissed" }));
+  });
+
+  it("stays hidden once the sidebar link was clicked", () => {
+    linkState = { shownAt: new Date().toISOString(), clickedAt: new Date().toISOString() };
+    render(<GitHubStarPrompt stats={stats} onboardingVisible={false} />);
+    expect(screen.queryByTestId("github-star-prompt")).toBeNull();
   });
 });
