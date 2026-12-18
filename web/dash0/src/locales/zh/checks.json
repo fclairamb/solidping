@@ -37,6 +37,7 @@
   },
   "noHostBucket": "无主机",
   "hostBucketDescription": "由每个监控项的配置推导而来，重命名主机会把它移到另一个分组。",
+  "disabledLastStatus": "禁用前的最后状态：{{status}}",
   "status": {
     "validating": "校验中",
     "up": "正常",

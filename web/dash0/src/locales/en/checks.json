@@ -40,6 +40,7 @@
   },
   "noHostBucket": "No host",
   "hostBucketDescription": "Derived from each check's config — renaming a host moves it to a different section.",
+  "disabledLastStatus": "Last status before it was disabled: {{status}}",
   "status": {
     "validating": "Validating",
     "up": "Up",

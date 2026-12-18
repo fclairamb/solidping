@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { statusStyle } from "@/lib/status-style";
 import type { TranslateFn } from "@/lib/i18n-types";
 import { cn } from "@/lib/utils";
 
@@ -78,9 +79,32 @@ export function CouldNotRunBadge({ className }: { className?: string }) {
 }
 
 /**
- * A check's status badge: "Could not run here" for a paused sample, whatever
- * its last status, the usual StatusBadge otherwise. StatusBadge itself keeps
- * taking a wire status.
+ * The neutral "Disabled" badge of a check the user turned off. A disabled check
+ * keeps the status of its last run, which is not its state now: the title
+ * names that last status instead.
+ */
+export function DisabledBadge({ lastStatus, className }: { lastStatus?: string | null; className?: string }) {
+  const { t } = useTranslation("checks");
+  const title = lastStatus
+    ? t("disabledLastStatus", { status: t(statusStyle(lastStatus).labelKey, statusStyle(lastStatus).defaultLabel) })
+    : undefined;
+  return (
+    <Badge
+      variant="secondary"
+      className={cn("shrink-0 whitespace-nowrap", className)}
+      data-testid="check-disabled-badge"
+      data-last-status={lastStatus ?? undefined}
+      title={title}
+    >
+      {t("status.disabled")}
+    </Badge>
+  );
+}
+
+/**
+ * A check's status badge: "Could not run here" for a paused sample and
+ * "Disabled" for a disabled check, whatever its last status, the usual
+ * StatusBadge otherwise. StatusBadge itself keeps taking a wire status.
  */
 export function CheckStatusBadge({
   check,
@@ -93,7 +117,9 @@ export function CheckStatusBadge({
   className?: string;
 }) {
   if (isPausedSample(check)) return <CouldNotRunBadge className={className} />;
-  return <StatusBadge status={status ?? check.status ?? check.lastResult?.status} className={className} />;
+  const shown = status ?? check.status ?? check.lastResult?.status;
+  if (check.enabled === false) return <DisabledBadge lastStatus={shown} className={className} />;
+  return <StatusBadge status={shown} className={className} />;
 }
 
 /** The title of a check's status dot: "Could not run here", "Disabled" or none. */
