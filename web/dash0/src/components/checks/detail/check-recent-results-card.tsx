@@ -159,6 +159,9 @@ export function CheckRecentResultsCard({
                 <TableHead>{t("checks:detail.results.status")}</TableHead>
                 <TableHead>{t("checks:detail.results.duration")}</TableHead>
                 <TableHead>{t("checks:detail.results.region")}</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {t("checks:detail.results.failureReason")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -258,6 +261,29 @@ export function CheckRecentResultsCard({
                             );
                           })()
                         : "-"}
+                    </TableCell>
+                    <TableCell
+                      className="hidden sm:table-cell"
+                      data-testid={`result-failure-reason-${result.uid}`}
+                    >
+                      {result.failureReason ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span
+                              tabIndex={0}
+                              onClick={(e) => e.stopPropagation()}
+                              className="block max-w-[280px] truncate text-sm text-muted-foreground"
+                            >
+                              {result.failureReason}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-[360px] whitespace-normal break-words">
+                            {result.failureReason}
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <span className="text-sm text-muted-foreground">–</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 );

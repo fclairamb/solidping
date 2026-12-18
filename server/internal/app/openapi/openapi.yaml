@@ -5260,7 +5260,10 @@ paths:
             rows (hour/day/month) from the stored duration_avg/duration_p95/
             duration_p50 columns; all are absent on raw rows, which don't
             store them. durationP50Ms is also absent on rollups that predate
-            the column.
+            the column. failureReason is a one-line cause of a failed raw
+            result (derived from the output error, else its message, else
+            "HTTP <status_code>", else the status); absent on rollups and
+            non-failing rows.
           schema:
             type: string
           example: "metrics,output,durationMs,region"
@@ -18554,6 +18557,14 @@ components:
             `lastSignalResultUid`; see the "Two kinds of result rows"
             section of the Heartbeat documentation
             (/docs/features/check-types#heartbeat).
+        failureReason:
+          type: string
+          description: >-
+            One-line cause of a failed raw result (with=failureReason): the
+            output error, else its message, else "HTTP <status_code>", else a
+            status fallback (Timed out / Error / Down). Whitespace collapsed,
+            capped at ~300 characters. Absent on rollup rows and non-failing
+            rows; never includes the rest of the output blob.
         availabilityPct:
           type: number
           description: >

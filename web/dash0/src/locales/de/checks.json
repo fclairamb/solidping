@@ -808,6 +808,7 @@
       "status": "Status",
       "duration": "Dauer",
       "region": "Region",
+      "failureReason": "Fehlergrund",
       "filterAll": "Alle",
       "filterFailures": "Fehler",
       "noFailures": "Keine fehlgeschlagene Ausführung unter den letzten Ergebnissen",

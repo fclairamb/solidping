@@ -832,6 +832,7 @@
       "status": "Статус",
       "duration": "Длительность",
       "region": "Регион",
+      "failureReason": "Причина сбоя",
       "filterAll": "Все",
       "filterFailures": "Сбои",
       "noFailures": "Среди недавних результатов нет сбоев",
