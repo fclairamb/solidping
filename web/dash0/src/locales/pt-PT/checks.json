@@ -2153,7 +2153,7 @@
     "expectedSecrets": "Segredos a fornecer: {{secrets}}",
     "createFrom": "Criar um check a partir deste modelo",
     "fromTemplate": "Do modelo {{ref}}",
-    "fromTemplateLinked": "Do modelo {{ref}}, mantido sincronizado",
+    "fromTemplateLinked": "Associado ao modelo {{ref}}",
     "fromATemplate": "A partir de um modelo",
     "pickTemplate": "Comece com um modelo de uma das suas organizações.",
     "noTemplates": "Ainda não há modelos. Guarde um check como modelo a partir do menu dele.",
@@ -2165,6 +2165,51 @@
     "secretRequired": "Preencha os segredos esperados pelo modelo: {{names}}",
     "keepInSync": "Manter sincronizado com o modelo",
     "keepInSyncHint": "As alterações futuras do modelo poderão ser aplicadas a este check.",
-    "reservedLabel": "Escrito pelo SolidPing para os modelos: só de leitura"
+    "reservedLabel": "Escrito pelo SolidPing para os modelos: só de leitura",
+    "state": {
+      "upToDate": "Atualizado",
+      "behind": "Desatualizado",
+      "orphan": "Modelo eliminado"
+    },
+    "detach": "Desassociar",
+    "detachTitle": "Desassociar do modelo?",
+    "detachDescription": "Este check deixa de seguir o modelo {{ref}}: as próximas alterações do modelo não lhe chegarão. Mantém a configuração atual.",
+    "detachConfirm": "Desassociar",
+    "detached": "Check desassociado do modelo",
+    "detachFailed": "Não foi possível desassociar o check",
+    "linkedTitle": "Checks associados",
+    "linkedSummary_one": "{{count}} associado, {{behind}} desatualizados",
+    "linkedSummary_other": "{{count}} associados, {{behind}} desatualizados",
+    "linkedNone": "Nenhum check segue este modelo ainda.",
+    "linkedHidden": "e {{hidden}} em organizações que não consegue ver",
+    "updateLinked": "Atualizar os checks associados",
+    "updateTitle": "Atualizar os checks associados",
+    "updateDescription": "Reveja o que cada check recebe do modelo {{ref}} e depois aplique. Um campo que um check alterou por si é mantido.",
+    "updateApply_one": "Atualizar {{count}} check",
+    "updateApply_other": "Atualizar {{count}} checks",
+    "updateDone_one": "{{count}} check atualizado",
+    "updateDone_other": "{{count}} checks atualizados",
+    "updateSomeFailed_one": "{{count}} check não pôde ser atualizado",
+    "updateSomeFailed_other": "{{count}} checks não puderam ser atualizados",
+    "updateFailed": "Não foi possível atualizar os checks associados",
+    "backToTemplate": "Voltar ao modelo",
+    "action": {
+      "update": "Vai ser atualizado",
+      "none": "Atualizado",
+      "needsReview": "A rever",
+      "skipped": "Ignorado",
+      "updated": "Concluído",
+      "failed": "Falhou"
+    },
+    "reason": {
+      "noAccess": "Não pode editar este check.",
+      "notSelected": "Não selecionado.",
+      "baseNotFound": "A versão do modelo de que este check saiu já não existe: reveja as alterações antes de o atualizar."
+    },
+    "conflictCount_one": "{{count}} conflito",
+    "conflictCount_other": "{{count}} conflitos",
+    "conflictsTitle": "Conflitos: o check mantém o seu próprio valor",
+    "conflictLine": "{{path}}: mantém {{ours}}, o modelo tem {{theirs}}",
+    "ownedFieldsNote": "A configuração e o intervalo vêm do modelo {{ref}}. Uma alteração feita aqui só é mantida na próxima atualização se o modelo não tiver alterado o mesmo campo."
   }
 }

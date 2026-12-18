@@ -2153,7 +2153,7 @@
     "expectedSecrets": "Secrets to provide: {{secrets}}",
     "createFrom": "Create a check from this template",
     "fromTemplate": "From template {{ref}}",
-    "fromTemplateLinked": "From template {{ref}}, kept in sync",
+    "fromTemplateLinked": "Linked to template {{ref}}",
     "fromATemplate": "From a template",
     "pickTemplate": "Start from a template of one of your organizations.",
     "noTemplates": "No template yet. Save a check as a template from its menu.",
@@ -2165,6 +2165,51 @@
     "secretRequired": "Fill in the secrets the template expects: {{names}}",
     "keepInSync": "Keep in sync with the template",
     "keepInSyncHint": "Later changes to the template can be applied to this check.",
-    "reservedLabel": "Written by SolidPing for templates: read-only"
+    "reservedLabel": "Written by SolidPing for templates: read-only",
+    "state": {
+      "upToDate": "Up to date",
+      "behind": "Behind",
+      "orphan": "Template deleted"
+    },
+    "detach": "Detach",
+    "detachTitle": "Detach from the template?",
+    "detachDescription": "This check stops following template {{ref}}: later changes to the template will not reach it. It keeps its current configuration.",
+    "detachConfirm": "Detach",
+    "detached": "Check detached from the template",
+    "detachFailed": "Could not detach the check",
+    "linkedTitle": "Linked checks",
+    "linkedSummary_one": "{{count}} linked, {{behind}} behind",
+    "linkedSummary_other": "{{count}} linked, {{behind}} behind",
+    "linkedNone": "No check follows this template yet.",
+    "linkedHidden": "and {{hidden}} in organizations you cannot see",
+    "updateLinked": "Update linked checks",
+    "updateTitle": "Update linked checks",
+    "updateDescription": "Review what each check gets from template {{ref}}, then apply. A field a check changed on its own is kept.",
+    "updateApply_one": "Update {{count}} check",
+    "updateApply_other": "Update {{count}} checks",
+    "updateDone_one": "{{count}} check updated",
+    "updateDone_other": "{{count}} checks updated",
+    "updateSomeFailed_one": "{{count}} check could not be updated",
+    "updateSomeFailed_other": "{{count}} checks could not be updated",
+    "updateFailed": "Could not update the linked checks",
+    "backToTemplate": "Back to the template",
+    "action": {
+      "update": "Will be updated",
+      "none": "Up to date",
+      "needsReview": "Needs review",
+      "skipped": "Skipped",
+      "updated": "Updated",
+      "failed": "Failed"
+    },
+    "reason": {
+      "noAccess": "You cannot edit this check.",
+      "notSelected": "Not selected.",
+      "baseNotFound": "The template version this check was made from is gone: review the changes before updating it."
+    },
+    "conflictCount_one": "{{count}} conflict",
+    "conflictCount_other": "{{count}} conflicts",
+    "conflictsTitle": "Conflicts: the check keeps its own value",
+    "conflictLine": "{{path}}: keeps {{ours}}, the template has {{theirs}}",
+    "ownedFieldsNote": "The configuration and the interval come from template {{ref}}. A change you make here is kept on the next update only where the template did not change the same field."
   }
 }

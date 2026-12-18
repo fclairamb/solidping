@@ -1,14 +1,25 @@
 import { Link } from "@tanstack/react-router";
-import { Copy, LayoutTemplate, Plus } from "lucide-react";
+import { Copy, LayoutTemplate, Plus, RefreshCw, Unlink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import type { Check } from "@/api/hooks";
-import { parseTemplateRef } from "@/api/hooks";
+import type { Check, TemplateLinkState } from "@/api/hooks";
+import { parseTemplateRef, useDetachTemplateLink, useTemplateLinkedChecks } from "@/api/hooks";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { newCheckFromTemplateSearch } from "@/lib/new-check-search";
 
@@ -118,8 +129,9 @@ export function CheckTemplatePanel({ org, check }: { org: string; check: Check }
 }
 
 /** "From template acme/keycloak-login" on a check made from a template, a
- * link when the reader belongs to the template's organization. */
-export function CheckTemplateSourceNote({ check }: { check: Check }) {
+ * link when the reader belongs to the template's organization. A linked
+ * check also shows its state and can be detached (spec 2026-12-17-31). */
+export function CheckTemplateSourceNote({ org, check }: { org: string; check: Check }) {
   const { t } = useTranslation("checks");
   const { organizations } = useAuth();
   const source = check.templateSource;
@@ -127,13 +139,12 @@ export function CheckTemplateSourceNote({ check }: { check: Check }) {
 
   const parsed = parseTemplateRef(source.ref);
   const readable = !!parsed && organizations.some((membership) => membership.slug === parsed.org);
-  const text = t(source.kind === "linked" ? "templates.fromTemplateLinked" : "templates.fromTemplate", {
-    ref: source.ref,
-  });
+  const linked = source.kind === "linked";
+  const text = t(linked ? "templates.fromTemplateLinked" : "templates.fromTemplate", { ref: source.ref });
 
   return (
-    <p className="text-sm text-muted-foreground" data-testid="check-template-source">
-      <LayoutTemplate className="mr-1 inline h-4 w-4 align-text-bottom" />
+    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" data-testid="check-template-source">
+      <LayoutTemplate className="h-4 w-4" />
       {readable && parsed ? (
         <Link
           to="/orgs/$org/checks/$checkUid"
@@ -144,8 +155,138 @@ export function CheckTemplateSourceNote({ check }: { check: Check }) {
           {text}
         </Link>
       ) : (
-        text
+        <span>{text}</span>
       )}
-    </p>
+      {linked && source.state && <TemplateLinkStateBadge state={source.state} />}
+      {linked && check.canEdit !== false && <DetachTemplateButton org={org} check={check} templateRef={source.ref} />}
+    </div>
+  );
+}
+
+/** The state of a linked check: up to date, behind, template deleted. */
+export function TemplateLinkStateBadge({ state }: { state: TemplateLinkState }) {
+  const { t } = useTranslation("checks");
+  const variant = state === "upToDate" ? "success" : state === "behind" ? "outline" : "destructive";
+
+  return (
+    <Badge variant={variant} className="text-xs" data-testid={`template-link-state-${state}`}>
+      {t(`templates.state.${state}`)}
+    </Badge>
+  );
+}
+
+/** "Detach", with a confirmation that says the check stops following the
+ * template. */
+function DetachTemplateButton({ org, check, templateRef }: { org: string; check: Check; templateRef: string }) {
+  const { t } = useTranslation(["checks", "common"]);
+  const detach = useDetachTemplateLink(org);
+
+  const confirm = async () => {
+    try {
+      await detach.mutateAsync(check.uid);
+      toast.success(t("templates.detached"));
+    } catch {
+      toast.error(t("templates.detachFailed"));
+    }
+  };
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="link" size="sm" className="h-auto p-0" data-testid="check-template-detach">
+          <Unlink className="mr-1 h-3 w-3" />
+          {t("templates.detach")}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent data-testid="check-template-detach-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("templates.detachTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("templates.detachDescription", { ref: templateRef })}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel data-testid="check-template-detach-cancel">{t("common:cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => void confirm()}
+            disabled={detach.isPending}
+            data-testid="check-template-detach-confirm"
+          >
+            {t("templates.detachConfirm")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** The template page's "Linked checks" section: the count per state, the
+ * list, and the way to update them (spec 2026-12-17-31). */
+export function TemplateLinkedChecks({ org, check }: { org: string; check: Check }) {
+  const { t } = useTranslation("checks");
+  const { data, isLoading } = useTemplateLinkedChecks(org, check.uid);
+
+  if (isLoading || !data) return null;
+
+  const behind = data.data.filter((item) => item.state === "behind").length;
+  const total = data.data.length + data.hiddenCount;
+
+  return (
+    <Card data-testid="template-linked-checks">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+        <div className="space-y-1">
+          <CardTitle className="text-base">{t("templates.linkedTitle")}</CardTitle>
+          <p className="text-sm text-muted-foreground" data-testid="template-linked-summary">
+            {t("templates.linkedSummary", { count: total, behind })}
+          </p>
+        </div>
+        {total > 0 && check.canEdit !== false && (
+          <Button asChild variant={behind > 0 ? "default" : "outline"} data-testid="template-update-linked">
+            <Link to="/orgs/$org/checks/$checkUid/update-linked" params={{ org, checkUid: check.uid }} data-testid="template-update-linked">
+              <RefreshCw className="mr-2 h-4 w-4" />
+              {t("templates.updateLinked")}
+            </Link>
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {total === 0 && (
+          <p className="text-sm text-muted-foreground" data-testid="template-linked-empty">
+            {t("templates.linkedNone")}
+          </p>
+        )}
+        {data.data.length > 0 && (
+          <ul className="divide-y rounded-md border" data-testid="template-linked-list">
+            {data.data.map((item) => (
+              <li
+                key={item.uid}
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+                data-testid={`template-linked-item-${item.slug}`}
+              >
+                <span className="min-w-0 truncate">
+                  <Link
+                    to="/orgs/$org/checks/$checkUid"
+                    params={{ org: item.organization, checkUid: item.uid }}
+                    className="hover:underline"
+                    data-testid="template-linked-item-link"
+                  >
+                    {item.name || item.slug}
+                  </Link>
+                  {item.organization !== org && (
+                    <span className="ml-2 text-muted-foreground" data-testid="template-linked-item-org">
+                      {item.organization}
+                    </span>
+                  )}
+                </span>
+                <TemplateLinkStateBadge state={item.state} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {data.hiddenCount > 0 && (
+          <p className="text-sm text-muted-foreground" data-testid="template-linked-hidden">
+            {t("templates.linkedHidden", { hidden: data.hiddenCount })}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

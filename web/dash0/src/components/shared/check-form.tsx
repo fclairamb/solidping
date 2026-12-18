@@ -2143,6 +2143,15 @@ const showSlugFromNameOffer =
                 errors={fieldErrors}
               />
 
+              {/* A linked check's config and interval come from its template
+                  (spec 2026-12-17-31): an edit is kept on the next update
+                  only where the template did not change the same field. */}
+              {isEdit && initialData?.templateSource?.kind === "linked" && (
+                <p className="text-xs text-muted-foreground" data-testid="check-form-template-owned-note">
+                  {t("templates.ownedFieldsNote", { ref: initialData.templateSource.ref })}
+                </p>
+              )}
+
               <div className="space-y-2">
                 <Label htmlFor="name">{mode === "create" ? t("form.nameOptional") : t("form.name")}</Label>
                 <Input id="name" type="text" placeholder={t("form.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} data-testid="check-name-input" />

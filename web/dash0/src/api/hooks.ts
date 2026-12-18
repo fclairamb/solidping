@@ -1341,6 +1341,126 @@ export interface CheckTemplateSource {
   /** `<org>/<slug>`. */
   ref: string;
   hash?: string;
+  /** On a linked check read alone (spec 2026-12-17-31). */
+  state?: TemplateLinkState;
+}
+
+/** A linked check against its template (spec 2026-12-17-31). */
+export type TemplateLinkState = "upToDate" | "behind" | "orphan";
+
+export interface LinkedCheck {
+  uid: string;
+  slug: string;
+  name: string;
+  /** The slug of the check's organization. */
+  organization: string;
+  state: TemplateLinkState;
+}
+
+export interface LinkedChecksResponse {
+  template: string;
+  hash: string;
+  data: LinkedCheck[];
+  /** Linked checks in organizations the caller is not a member of. */
+  hiddenCount: number;
+}
+
+export type TemplatePropagationAction =
+  | "update"
+  | "none"
+  | "needsReview"
+  | "skipped"
+  | "updated"
+  | "failed";
+
+export interface TemplateChange {
+  path: string;
+  from: string;
+  to: string;
+}
+
+export interface TemplateConflict {
+  path: string;
+  ours: string;
+  theirs: string;
+}
+
+export interface TemplatePropagationEntry {
+  uid: string;
+  slug: string;
+  name: string;
+  organization: string;
+  state: TemplateLinkState;
+  action: TemplatePropagationAction;
+  reason?: "noAccess" | "notSelected" | "baseNotFound";
+  changes: TemplateChange[];
+  conflicts: TemplateConflict[];
+  error?: string;
+}
+
+export interface TemplatePropagationResult {
+  template: string;
+  hash: string;
+  dryRun: boolean;
+  checks: TemplatePropagationEntry[];
+  hiddenCount: number;
+  updated: number;
+  failed: number;
+}
+
+/** GET /checks/:checkUid/template/linked: the checks following a template. */
+export function useTemplateLinkedChecks(org: string, checkUid: string, enabled = true) {
+  return useQuery({
+    queryKey: ["templateLinked", org, checkUid],
+    queryFn: () => apiFetch<LinkedChecksResponse>(`/api/v1/orgs/${org}/checks/${checkUid}/template/linked`),
+    enabled: enabled && !!org && !!checkUid,
+  });
+}
+
+/** POST /checks/:checkUid/template/propagate?dryRun=true: the plan. */
+export function useTemplatePropagationPlan(org: string, checkUid: string) {
+  return useQuery({
+    queryKey: ["templatePlan", org, checkUid],
+    queryFn: () =>
+      apiFetch<TemplatePropagationResult>(
+        `/api/v1/orgs/${org}/checks/${checkUid}/template/propagate?dryRun=true`,
+        { method: "POST", body: JSON.stringify({}) },
+      ),
+    enabled: !!org && !!checkUid,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** POST /checks/:checkUid/template/propagate: updates the listed checks. */
+export function usePropagateTemplate(org: string, checkUid: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUids: string[]) =>
+      apiFetch<TemplatePropagationResult>(`/api/v1/orgs/${org}/checks/${checkUid}/template/propagate`, {
+        method: "POST",
+        body: JSON.stringify({ checkUids }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["templateLinked"] });
+      queryClient.invalidateQueries({ queryKey: ["check"] });
+      queryClient.invalidateQueries({ queryKey: ["checks"] });
+    },
+  });
+}
+
+/** DELETE /checks/:checkUid/template-link: the check becomes a copy. */
+export function useDetachTemplateLink(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUid: string) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/${checkUid}/template-link`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["templateLinked"] });
+    },
+  });
 }
 
 export interface SaveAsTemplateRequest {

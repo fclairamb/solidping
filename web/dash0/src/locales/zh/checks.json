@@ -2088,7 +2088,7 @@
     "expectedSecrets": "需要提供的密钥：{{secrets}}",
     "createFrom": "基于此模板创建检查",
     "fromTemplate": "来自模板 {{ref}}",
-    "fromTemplateLinked": "来自模板 {{ref}}，保持同步",
+    "fromTemplateLinked": "已关联模板 {{ref}}",
     "fromATemplate": "基于模板",
     "pickTemplate": "从您所属组织的模板开始。",
     "noTemplates": "还没有模板。可从检查的菜单将其另存为模板。",
@@ -2100,6 +2100,46 @@
     "secretRequired": "请填写模板所需的密钥：{{names}}",
     "keepInSync": "与模板保持同步",
     "keepInSyncHint": "模板以后的更改可以应用到此检查。",
-    "reservedLabel": "由 SolidPing 为模板写入：只读"
+    "reservedLabel": "由 SolidPing 为模板写入：只读",
+    "state": {
+      "upToDate": "最新",
+      "behind": "落后",
+      "orphan": "模板已删除"
+    },
+    "detach": "解除关联",
+    "detachTitle": "解除与模板的关联？",
+    "detachDescription": "此检查将不再跟随模板 {{ref}}：模板之后的修改不会再应用到它。它保留当前配置。",
+    "detachConfirm": "解除关联",
+    "detached": "检查已与模板解除关联",
+    "detachFailed": "无法解除检查的关联",
+    "linkedTitle": "关联的检查",
+    "linkedSummary_other": "{{count}} 个关联，{{behind}} 个落后",
+    "linkedNone": "还没有检查跟随此模板。",
+    "linkedHidden": "以及您无法查看的组织中的 {{hidden}} 个",
+    "updateLinked": "更新关联的检查",
+    "updateTitle": "更新关联的检查",
+    "updateDescription": "查看每个检查将从模板 {{ref}} 获得的内容，然后应用。检查自己修改过的字段会被保留。",
+    "updateApply_other": "更新 {{count}} 个检查",
+    "updateDone_other": "已更新 {{count}} 个检查",
+    "updateSomeFailed_other": "{{count}} 个检查无法更新",
+    "updateFailed": "无法更新关联的检查",
+    "backToTemplate": "返回模板",
+    "action": {
+      "update": "将被更新",
+      "none": "最新",
+      "needsReview": "需要审查",
+      "skipped": "已跳过",
+      "updated": "已更新",
+      "failed": "失败"
+    },
+    "reason": {
+      "noAccess": "您无法编辑此检查。",
+      "notSelected": "未选择。",
+      "baseNotFound": "创建此检查所用的模板版本已不存在：请在更新前查看变更。"
+    },
+    "conflictCount_other": "{{count}} 个冲突",
+    "conflictsTitle": "冲突：检查保留自己的值",
+    "conflictLine": "{{path}}：保留 {{ours}}，模板为 {{theirs}}",
+    "ownedFieldsNote": "配置和间隔来自模板 {{ref}}。只有当模板没有修改同一字段时，您在此处的修改才会在下次更新时保留。"
   }
 }

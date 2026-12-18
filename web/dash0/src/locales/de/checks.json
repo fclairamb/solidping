@@ -2153,7 +2153,7 @@
     "expectedSecrets": "Anzugebende Geheimnisse: {{secrets}}",
     "createFrom": "Check aus dieser Vorlage erstellen",
     "fromTemplate": "Aus Vorlage {{ref}}",
-    "fromTemplateLinked": "Aus Vorlage {{ref}}, synchron gehalten",
+    "fromTemplateLinked": "Mit Vorlage {{ref}} verknüpft",
     "fromATemplate": "Aus einer Vorlage",
     "pickTemplate": "Beginnen Sie mit einer Vorlage aus einer Ihrer Organisationen.",
     "noTemplates": "Noch keine Vorlage. Speichern Sie einen Check über sein Menü als Vorlage.",
@@ -2165,6 +2165,51 @@
     "secretRequired": "Geben Sie die von der Vorlage erwarteten Geheimnisse an: {{names}}",
     "keepInSync": "Mit der Vorlage synchron halten",
     "keepInSyncHint": "Spätere Änderungen der Vorlage können auf diesen Check angewendet werden.",
-    "reservedLabel": "Von SolidPing für Vorlagen geschrieben: schreibgeschützt"
+    "reservedLabel": "Von SolidPing für Vorlagen geschrieben: schreibgeschützt",
+    "state": {
+      "upToDate": "Aktuell",
+      "behind": "Veraltet",
+      "orphan": "Vorlage gelöscht"
+    },
+    "detach": "Lösen",
+    "detachTitle": "Von der Vorlage lösen?",
+    "detachDescription": "Dieser Check folgt der Vorlage {{ref}} nicht mehr: spätere Änderungen an der Vorlage erreichen ihn nicht. Er behält seine aktuelle Konfiguration.",
+    "detachConfirm": "Lösen",
+    "detached": "Check von der Vorlage gelöst",
+    "detachFailed": "Der Check konnte nicht gelöst werden",
+    "linkedTitle": "Verknüpfte Checks",
+    "linkedSummary_one": "{{count}} verknüpft, {{behind}} veraltet",
+    "linkedSummary_other": "{{count}} verknüpft, {{behind}} veraltet",
+    "linkedNone": "Noch folgt kein Check dieser Vorlage.",
+    "linkedHidden": "und {{hidden}} in Organisationen, die Sie nicht sehen",
+    "updateLinked": "Verknüpfte Checks aktualisieren",
+    "updateTitle": "Verknüpfte Checks aktualisieren",
+    "updateDescription": "Prüfen Sie, was jeder Check von der Vorlage {{ref}} erhält, und wenden Sie es dann an. Ein Feld, das ein Check selbst geändert hat, bleibt erhalten.",
+    "updateApply_one": "{{count}} Check aktualisieren",
+    "updateApply_other": "{{count}} Checks aktualisieren",
+    "updateDone_one": "{{count}} Check aktualisiert",
+    "updateDone_other": "{{count}} Checks aktualisiert",
+    "updateSomeFailed_one": "{{count}} Check konnte nicht aktualisiert werden",
+    "updateSomeFailed_other": "{{count}} Checks konnten nicht aktualisiert werden",
+    "updateFailed": "Die verknüpften Checks konnten nicht aktualisiert werden",
+    "backToTemplate": "Zurück zur Vorlage",
+    "action": {
+      "update": "Wird aktualisiert",
+      "none": "Aktuell",
+      "needsReview": "Zu prüfen",
+      "skipped": "Übersprungen",
+      "updated": "Aktualisiert",
+      "failed": "Fehlgeschlagen"
+    },
+    "reason": {
+      "noAccess": "Sie können diesen Check nicht bearbeiten.",
+      "notSelected": "Nicht ausgewählt.",
+      "baseNotFound": "Die Vorlagenversion, aus der dieser Check erstellt wurde, existiert nicht mehr: prüfen Sie die Änderungen, bevor Sie ihn aktualisieren."
+    },
+    "conflictCount_one": "{{count}} Konflikt",
+    "conflictCount_other": "{{count}} Konflikte",
+    "conflictsTitle": "Konflikte: der Check behält seinen eigenen Wert",
+    "conflictLine": "{{path}}: behält {{ours}}, die Vorlage hat {{theirs}}",
+    "ownedFieldsNote": "Konfiguration und Intervall stammen aus der Vorlage {{ref}}. Eine Änderung hier bleibt bei der nächsten Aktualisierung nur erhalten, wenn die Vorlage dasselbe Feld nicht geändert hat."
   }
 }

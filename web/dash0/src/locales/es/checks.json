@@ -2153,7 +2153,7 @@
     "expectedSecrets": "Secretos que proporcionar: {{secrets}}",
     "createFrom": "Crear un check a partir de esta plantilla",
     "fromTemplate": "De la plantilla {{ref}}",
-    "fromTemplateLinked": "De la plantilla {{ref}}, sincronizado",
+    "fromTemplateLinked": "Vinculado a la plantilla {{ref}}",
     "fromATemplate": "A partir de una plantilla",
     "pickTemplate": "Empiece con una plantilla de una de sus organizaciones.",
     "noTemplates": "Aún no hay plantillas. Guarde un check como plantilla desde su menú.",
@@ -2165,6 +2165,51 @@
     "secretRequired": "Rellene los secretos que espera la plantilla: {{names}}",
     "keepInSync": "Mantener sincronizado con la plantilla",
     "keepInSyncHint": "Los cambios posteriores de la plantilla podrán aplicarse a este check.",
-    "reservedLabel": "Escrito por SolidPing para las plantillas: solo lectura"
+    "reservedLabel": "Escrito por SolidPing para las plantillas: solo lectura",
+    "state": {
+      "upToDate": "Al día",
+      "behind": "Desactualizado",
+      "orphan": "Plantilla eliminada"
+    },
+    "detach": "Desvincular",
+    "detachTitle": "¿Desvincular de la plantilla?",
+    "detachDescription": "Este check deja de seguir la plantilla {{ref}}: los próximos cambios de la plantilla no le llegarán. Conserva su configuración actual.",
+    "detachConfirm": "Desvincular",
+    "detached": "Check desvinculado de la plantilla",
+    "detachFailed": "No se pudo desvincular el check",
+    "linkedTitle": "Checks vinculados",
+    "linkedSummary_one": "{{count}} vinculado, {{behind}} desactualizados",
+    "linkedSummary_other": "{{count}} vinculados, {{behind}} desactualizados",
+    "linkedNone": "Ningún check sigue esta plantilla todavía.",
+    "linkedHidden": "y {{hidden}} en organizaciones que no puede ver",
+    "updateLinked": "Actualizar los checks vinculados",
+    "updateTitle": "Actualizar los checks vinculados",
+    "updateDescription": "Revise lo que cada check recibe de la plantilla {{ref}} y luego aplíquelo. Un campo que un check cambió por su cuenta se conserva.",
+    "updateApply_one": "Actualizar {{count}} check",
+    "updateApply_other": "Actualizar {{count}} checks",
+    "updateDone_one": "{{count}} check actualizado",
+    "updateDone_other": "{{count}} checks actualizados",
+    "updateSomeFailed_one": "{{count}} check no se pudo actualizar",
+    "updateSomeFailed_other": "{{count}} checks no se pudieron actualizar",
+    "updateFailed": "No se pudieron actualizar los checks vinculados",
+    "backToTemplate": "Volver a la plantilla",
+    "action": {
+      "update": "Se actualizará",
+      "none": "Al día",
+      "needsReview": "Revisar",
+      "skipped": "Omitido",
+      "updated": "Actualizado",
+      "failed": "Fallido"
+    },
+    "reason": {
+      "noAccess": "No puede editar este check.",
+      "notSelected": "No seleccionado.",
+      "baseNotFound": "La versión de la plantilla de la que salió este check ya no existe: revise los cambios antes de actualizarlo."
+    },
+    "conflictCount_one": "{{count}} conflicto",
+    "conflictCount_other": "{{count}} conflictos",
+    "conflictsTitle": "Conflictos: el check conserva su propio valor",
+    "conflictLine": "{{path}}: conserva {{ours}}, la plantilla tiene {{theirs}}",
+    "ownedFieldsNote": "La configuración y el intervalo vienen de la plantilla {{ref}}. Un cambio hecho aquí se conserva en la próxima actualización solo si la plantilla no cambió el mismo campo."
   }
 }

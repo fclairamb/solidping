@@ -46,7 +46,7 @@ import { ResponseTimeChart } from "@/components/checks/response-time-chart";
 import { AvailabilityTable } from "@/components/checks/availability-table";
 import { DependenciesCard } from "@/components/checks/dependencies-card";
 import { CheckDetailHeader } from "@/components/checks/detail/check-detail-header";
-import { CheckTemplatePanel, CheckTemplateSourceNote } from "@/components/checks/templates";
+import { CheckTemplatePanel, CheckTemplateSourceNote, TemplateLinkedChecks } from "@/components/checks/templates";
 import { CheckDetailNotices } from "@/components/checks/detail/check-detail-notices";
 import { CheckConfigurationCard } from "@/components/checks/detail/check-configuration-card";
 import { CheckLastResultCard } from "@/components/checks/detail/check-last-result-card";
@@ -558,11 +558,12 @@ function CheckDetailPage() {
       {check.template ? (
         <>
           <CheckTemplatePanel org={org} check={check} />
+          <TemplateLinkedChecks org={org} check={check} />
           <CheckConfigurationCard org={org} check={check} regions={regionsData?.regions} />
         </>
       ) : (
       <>
-      <CheckTemplateSourceNote check={check} />
+      <CheckTemplateSourceNote org={org} check={check} />
 
       {created === true && (
         <CheckPublicationHint
