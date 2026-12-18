@@ -27,14 +27,12 @@ import {
   useCheckGroups,
   useCheckStatsAvailability,
   useCheckStatsCounts,
-  useEvents,
   useIncidents,
   useInfiniteChecks,
   useOrgAvailabilityBucketsPages,
   type Check,
   type CheckStatsAvailability,
   type CheckStatsCounts,
-  type Event,
   type IncidentDetail,
   type OrgAvailabilityBucketsResponse,
 } from "@/api/hooks";
@@ -79,7 +77,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UptimeStrip, type UptimeBucket } from "@/components/ui/uptime-strip";
-import { EventLogTable } from "@/components/dashboard/event-log-table";
 import { MyOnCallWidget } from "@/components/dashboard/my-on-call";
 import { EmptyStateOnboarding } from "@/components/dashboard/empty-state-onboarding";
 import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
@@ -97,7 +94,6 @@ import { localizeGenerated } from "@/lib/localized-text";
 const CHECK_POLL_MS = 30_000;
 const INCIDENT_POLL_MS = 30_000;
 const RESULT_POLL_MS = 60_000;
-const EVENT_POLL_MS = 60_000;
 
 // Neutral snapshot used while the stats query is pending or has failed. Never
 // a source of truth — just keeps the tiles from rendering `undefined`.
@@ -208,10 +204,8 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   // rejected/unacked scope keeps polling at its base rate.
   useLiveSubscription({ entity: "checks" });
   useLiveSubscription({ entity: "incidents" });
-  useLiveSubscription({ entity: "events" });
   const checksLive = useScopeLive({ entity: "checks" });
   const incidentsLive = useScopeLive({ entity: "incidents" });
-  const eventsLive = useScopeLive({ entity: "events" });
 
   // Rows of the checks card: every check of the org, in the server's
   // sort=attention order (failing checks first, over the whole org: spec
@@ -239,10 +233,6 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     hideSuppressed: true,
     refetchInterval: stretchWhileLive(INCIDENT_POLL_MS, incidentsLive),
   });
-  const eventsQuery = useEvents(org, {
-    size: 8,
-    refetchInterval: stretchWhileLive(EVENT_POLL_MS, eventsLive),
-  });
 
   // Manual polling for checks: a tick + refetch(), which reloads the loaded
   // pages in order. Deliberately NOT stretched while live: a `results`
@@ -260,7 +250,6 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     [checksQuery.data],
   );
   const incidents = incidentsQuery.data?.data || [];
-  const events = eventsQuery.data?.data || [];
 
   // The glance strips ride their OWN requests, one per page of checks (the
   // endpoint takes at most 100 UIDs, and a new page must not refetch the
@@ -335,7 +324,6 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     availabilityQuery.refetch();
     incidentsQuery.refetch();
     hourlyResultsQuery.refetch();
-    eventsQuery.refetch();
   };
 
   const isRefetching =
@@ -343,8 +331,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     statsQuery.isRefetching ||
     availabilityQuery.isRefetching ||
     incidentsQuery.isRefetching ||
-    hourlyResultsQuery.isRefetching ||
-    eventsQuery.isRefetching;
+    hourlyResultsQuery.isRefetching;
 
   const latestUpdate = Math.max(
     checksQuery.dataUpdatedAt || 0,
@@ -352,7 +339,6 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     availabilityQuery.dataUpdatedAt || 0,
     incidentsQuery.dataUpdatedAt || 0,
     hourlyResultsQuery.dataUpdatedAt || 0,
-    eventsQuery.dataUpdatedAt || 0,
   );
   const updatedLabel =
     latestUpdate > 0
@@ -575,6 +561,8 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
             />
           ) : null}
 
+          <MyOnCallWidget org={org} />
+
           {checksQuery.isPending ? (
             <Skeleton
               data-testid="dashboard-glance-skeleton"
@@ -597,22 +585,6 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
               tickNow={tickNow}
             />
           )}
-
-          {eventsQuery.isPending ? (
-            <Skeleton
-              data-testid="dashboard-activity-skeleton"
-              className="h-72 rounded-xl"
-            />
-          ) : (
-            <RecentActivityList
-              org={org}
-              events={events}
-              isError={!!eventsQuery.error}
-              onRetry={() => eventsQuery.refetch()}
-            />
-          )}
-
-          <MyOnCallWidget org={org} />
         </>
       )}
     </div>
@@ -1205,65 +1177,6 @@ function ActiveIncidentsList({
           </ul>
         )}
       </CardContent>
-    </Card>
-  );
-}
-
-interface RecentActivityListProps {
-  org: string;
-  events: Event[];
-  isError: boolean;
-  onRetry: () => void;
-}
-
-// Renders with EventLogTable ("embedded" variant), the exact same table as
-// the Events page (spec 2026-09-25-32) — same EventTypeLabel icon, same
-// DurationAgo + hover timestamp, same actor cell (hidden below `md` here so
-// the card stays no wider than its siblings — never dropped, see the
-// component's own doc comment), same related check/incident links, and the
-// same activation-milestone description line. Only the Card chrome (title,
-// empty state, SectionError, the 8-event size, the footer link) stays
-// dashboard-specific.
-function RecentActivityList({
-  org,
-  events,
-  isError,
-  onRetry,
-}: RecentActivityListProps) {
-  const { t } = useTranslation("dashboard");
-  const { t: tEvents } = useTranslation("events");
-
-  return (
-    <Card>
-      <CardHeader className="py-4">
-        <CardTitle className="text-base">{t("recentActivity.title")}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {isError ? (
-          <SectionError onRetry={onRetry} />
-        ) : events.length === 0 ? (
-          <div className="text-sm text-muted-foreground py-6 text-center">
-            {t("recentActivity.empty")}
-          </div>
-        ) : (
-          <EventLogTable
-            org={org}
-            events={events}
-            t={tEvents}
-            variant="embedded"
-          />
-        )}
-      </CardContent>
-      <CardFooter>
-        <Link
-          to="/orgs/$org/events"
-          params={{ org }}
-          className="text-sm text-primary hover:underline ml-auto inline-flex items-center gap-1"
-          data-testid="recent-activity-footer"
-        >
-          {t("recentActivity.footer")}
-        </Link>
-      </CardFooter>
     </Card>
   );
 }

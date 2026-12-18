@@ -165,11 +165,6 @@
     "empty": "Nenhum incidente ativo",
     "untitled": "Incidente sem título"
   },
-  "recentActivity": {
-    "title": "Atividade recente",
-    "footer": "Ver todos os eventos →",
-    "empty": "Nenhuma atividade recente"
-  },
   "errors": {
     "section": "Falha ao carregar.",
     "retry": "Tentar novamente"

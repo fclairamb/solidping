@@ -157,11 +157,6 @@
     "empty": "无未解决的故障",
     "untitled": "未命名故障"
   },
-  "recentActivity": {
-    "title": "最近动态",
-    "footer": "查看所有事件 →",
-    "empty": "暂无最近动态"
-  },
   "errors": {
     "section": "加载失败。",
     "retry": "重试"

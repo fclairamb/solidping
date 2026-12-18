@@ -217,7 +217,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { AuroraPanel } from "@/components/ui/aurora-panel";
 import {
@@ -6040,34 +6040,6 @@ function EventLogTableSection() {
             />
           }
           importLine={`import { EventLogTable } from "@/components/dashboard/event-log-table";\n\n<EventLogTable org={org} events={events} t={t} />`}
-        />
-      </div>
-      <div className="space-y-2">
-        <h3 className="text-sm font-medium">
-          Embedded (dashboard "Recent activity" card)
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          No outer border, and the Actor column collapses below <code>md</code>{" "}
-          — shrink this pane to see it go, and widen it back to see the
-          column return.
-        </p>
-        <ExampleRow
-          preview={
-            <Card className="max-w-md">
-              <CardHeader>
-                <CardTitle>Recent activity</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <EventLogTable
-                  org={org}
-                  events={EVENT_LOG_TABLE_SAMPLES}
-                  t={asTranslateFn(designReferenceEventLogT)}
-                  variant="embedded"
-                />
-              </CardContent>
-            </Card>
-          }
-          importLine={`<EventLogTable org={org} events={events} t={t} variant="embedded" />`}
         />
       </div>
     </Section>

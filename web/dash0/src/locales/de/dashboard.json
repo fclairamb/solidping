@@ -165,11 +165,6 @@
     "empty": "Keine aktiven Vorfälle",
     "untitled": "Vorfall ohne Titel"
   },
-  "recentActivity": {
-    "title": "Letzte Aktivitäten",
-    "footer": "Alle Ereignisse anzeigen →",
-    "empty": "Keine letzten Aktivitäten"
-  },
   "errors": {
     "section": "Laden fehlgeschlagen.",
     "retry": "Erneut versuchen"

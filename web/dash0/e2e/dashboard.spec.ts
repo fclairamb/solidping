@@ -1,4 +1,4 @@
-import { test, expect, type Page, API_BASE } from "./fixtures";
+import { test, expect, type Page } from "./fixtures";
 
 // --- Helpers for the "Checks at a glance" tests -------------------------------
 // These tests mock the dashboard's data endpoints so the glance card is
@@ -118,7 +118,6 @@ async function mockDashboard(
   opts: {
     checks: MockCheck[];
     incidents?: unknown[];
-    events?: unknown[];
     /**
      * Overrides for GET /checks/stats. Deliberately independent of `checks`:
      * the dashboard's counters must come from this endpoint, never from the
@@ -206,82 +205,9 @@ async function mockDashboard(
       }),
     });
   });
-
-  await page.route("**/api/v1/orgs/*/events*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        data: opts.events ?? [],
-        pagination: { total: (opts.events ?? []).length },
-      }),
-    }),
-  );
 }
 
 test.describe("Dashboard", () => {
-  test("recent activity renders resolved labels and activation descriptions", async ({
-    authenticatedPage,
-  }) => {
-    const page = authenticatedPage;
-
-    // Authenticate against the API to emit the activation milestone directly.
-    const loginResp = await page.request.post(`${API_BASE}/api/v1/auth/login`, {
-      data: { org: "test", email: "test@test.com", password: "test" },
-    });
-    const token = (await loginResp.json()).accessToken as string;
-
-    // Creating the first check emits org.activation.first_check_created, which
-    // surfaces in the dashboard's recent-activity feed with its description.
-    const created = await page.request.post(`${API_BASE}/api/v1/orgs/test/checks`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: {
-        name: "Activation feed probe",
-        type: "http",
-        config: { url: "https://example.com" },
-      },
-    });
-    // Asserted, not fire-and-forget: an unchecked creation turns a server-side
-    // failure into "the activity link never appeared", 5000 ms and one
-    // screenshot later, with nothing pointing at the POST. (It was exactly
-    // that: the auto-slug ladder ran out of "-N" suffixes once the suite had
-    // accumulated 99 example.com checks in the shared test org, and this
-    // creation 500'd.)
-    expect(
-      created.status(),
-      `POST /checks -> ${await created.text()}`,
-    ).toBeLessThan(300);
-
-    await page.goto("orgs/test");
-    await page.waitForLoadState("networkidle");
-
-    const feed = page.getByTestId("recent-activity-footer");
-    // Recent-activity card renders for a non-empty org (we just created a check).
-    await expect(feed).toBeVisible({ timeout: 10000 });
-
-    // The footer link carries exactly one trailing right-arrow — the
-    // duplicate "→ →" bug is gone.
-    const footerText = (await feed.innerText()).trim();
-    expect((footerText.match(/→/g) || []).length).toBe(1);
-    expect(footerText).toMatch(/→$/);
-
-    // Labels must be resolved — no raw event keys leak into the feed.
-    const labels = await page.getByTestId("event-type-label").allTextContents();
-    expect(labels.length).toBeGreaterThan(0);
-    expect(labels.join("|")).not.toContain("org.activation.first_check_created");
-
-    // When the activation milestone is in the feed, its description renders.
-    if (labels.includes("First Check Created")) {
-      const details = await page.getByTestId("event-detail").allTextContents();
-      expect(details).toContain("Your first uptime check is live and monitoring.");
-    }
-
-    // The check.created event surfaces the check's name as a link to its detail page.
-    const nameLink = page.getByRole("link", { name: "Activation feed probe" });
-    await expect(nameLink.first()).toBeVisible();
-    await expect(nameLink.first()).toHaveAttribute("href", /\/checks\//);
-  });
-
   test("KPI tiles navigate to the right list pages", async ({
     authenticatedPage,
   }) => {
@@ -935,281 +861,6 @@ test.describe("Dashboard", () => {
     await expect(incidentsCard.locator('[data-testid="active-incident-title"][data-incident-title="Incident 0"]')).toBeVisible();
   });
 
-  test("Recent activity row for an incident event shows both incident and check links", async ({
-    authenticatedPage,
-  }) => {
-    const page = authenticatedPage;
-    const checkUid = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
-    const incidentUid = "ffffffff-ffff-ffff-ffff-ffffffffffff";
-
-    await mockDashboard(page, {
-      checks: [{ uid: checkUid, name: "Payments API", status: "down" }],
-      incidents: [],
-      events: [
-        {
-          uid: "event-incident-created",
-          eventType: "incident.created",
-          actorType: "system",
-          checkUid,
-          incidentUid,
-          payload: {
-            check_uid: checkUid,
-            check_slug: "payments-api",
-            check_name: "Payments API",
-          },
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    });
-
-    await page.goto("orgs/test");
-
-    const feed = page.getByTestId("recent-activity-footer");
-    await expect(feed).toBeVisible({ timeout: 10000 });
-
-    // Both links must be present: the incident link and a named check link.
-    // exact: true disambiguates from the sidebar's "Incidents" (plural) nav
-    // link, which also matches a substring "name" query.
-    const incidentLink = page.getByRole("link", { name: "Incident", exact: true });
-    await expect(incidentLink.first()).toBeVisible();
-    await expect(incidentLink.first()).toHaveAttribute(
-      "href",
-      new RegExp(`/incidents/${incidentUid}`),
-    );
-
-    const checkLink = page.getByRole("link", { name: "Payments API", exact: true });
-    await expect(checkLink.first()).toBeVisible();
-    await expect(checkLink.first()).toHaveAttribute(
-      "href",
-      new RegExp(`/checks/${checkUid}`),
-    );
-  });
-
-  // Spec 2026-09-25-32: the dashboard card and the Events page now share one
-  // renderer (EventLogTable), so the SAME event type must render the SAME
-  // icon on both pages. lucide-react stamps every icon's SVG with a
-  // `lucide-<name>` class (createLucideIcon.mjs), so "lucide-cpu" is a stable
-  // handle for "this is the Cpu icon" regardless of which page rendered it. A
-  // regression back to the old emoji-based getEventIcon path on either page
-  // would swap this class for something else (or an emoji glyph) and fail.
-  test("Recent activity row shows the same icon as the matching Events page row", async ({
-    authenticatedPage,
-  }) => {
-    const page = authenticatedPage;
-    const checkUid = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-
-    await mockDashboard(page, {
-      checks: [{ uid: checkUid, name: "Icon Parity Check", status: "up" }],
-      incidents: [],
-      events: [
-        {
-          uid: "event-check-created-icon-parity",
-          eventType: "check.created",
-          actorType: "user",
-          checkUid,
-          payload: { check_name: "Icon Parity Check" },
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    });
-
-    await page.goto("orgs/test");
-
-    const feed = page.getByTestId("recent-activity-footer");
-    await expect(feed).toBeVisible({ timeout: 10000 });
-
-    // The row also has a "Related" link with its own (differently-sized)
-    // Cpu icon, so scope to EventTypeLabel's own icon via its `size-4` class
-    // rather than matching either Cpu icon in the row.
-    const dashboardRow = page.getByRole("row", { name: /Check Created/ });
-    await expect(dashboardRow.locator("svg.lucide-cpu.size-4")).toBeVisible();
-
-    // Same mocked /events response backs the Events page's own query.
-    await page.goto("orgs/test/events");
-
-    const eventsRow = page.getByRole("row", { name: /Check Created/ });
-    await expect(eventsRow.locator("svg.lucide-cpu.size-4")).toBeVisible();
-  });
-
-  // Spec 2026-09-25-32 proposal step 5: the shared table's Actor column hides
-  // below `md` specifically so the card never forces the PAGE to scroll
-  // sideways on a phone — the table itself may still scroll horizontally
-  // inside its own overflow-x-auto wrapper.
-  test("Recent activity card has no horizontal page overflow at 375px", async ({
-    authenticatedPage,
-  }) => {
-    const page = authenticatedPage;
-    const checkUid = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
-    const incidentUid = "cccccccc-cccc-cccc-cccc-cccccccccccc";
-
-    await mockDashboard(page, {
-      checks: [{ uid: checkUid, name: "Mobile Layout Check", status: "down" }],
-      incidents: [],
-      events: [
-        {
-          uid: "event-mobile-incident-created",
-          eventType: "incident.created",
-          actorType: "user",
-          actorName: "Bob Operator",
-          checkUid,
-          incidentUid,
-          payload: { check_name: "Mobile Layout Check" },
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    });
-
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("orgs/test");
-    await page.waitForLoadState("networkidle");
-
-    const feed = page.getByTestId("recent-activity-footer");
-    await expect(feed).toBeVisible({ timeout: 10000 });
-
-    const hasPageOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-    );
-    expect(hasPageOverflow).toBe(false);
-  });
-
-  test("Recent activity folds the time into the event cell below md, leaving room for Related", async ({
-    authenticatedPage,
-  }) => {
-    // solidping-business#19: at 361px the Time and Event columns ate the row
-    // and pushed the Related links off screen.
-    const page = authenticatedPage;
-    const checkUid = "dddddddd-dddd-dddd-dddd-dddddddddddd";
-
-    await mockDashboard(page, {
-      checks: [{ uid: checkUid, name: "Fold Check", status: "up" }],
-      incidents: [],
-      events: [
-        {
-          uid: "event-fold-check-updated",
-          eventType: "check.updated",
-          actorType: "system",
-          checkUid,
-          payload: { check_name: "Fold Check" },
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    });
-
-    await page.setViewportSize({ width: 361, height: 700 });
-    await page.goto("orgs/test");
-    await page.waitForLoadState("networkidle");
-
-    const feed = page.getByTestId("recent-activity-footer");
-    await expect(feed).toBeVisible({ timeout: 10000 });
-
-    await feed.scrollIntoViewIfNeeded();
-    await expect(page.getByTestId("event-time")).toBeHidden();
-    await expect(page.getByTestId("event-time-inline")).toBeVisible();
-    // The Related check link fits on screen without scrolling the table.
-    const related = page.getByRole("link", { name: "Fold Check", exact: true });
-    await expect(related).toBeVisible();
-    const box = await related.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x + box!.width).toBeLessThanOrEqual(361);
-
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(page.getByTestId("event-time")).toBeVisible();
-    await expect(page.getByTestId("event-time-inline")).toBeHidden();
-  });
-
-  test("Recent activity row for a historical incident event (no check_name) falls back to check_slug", async ({
-    authenticatedPage,
-  }) => {
-    const page = authenticatedPage;
-    const checkUid = "12121212-1212-1212-1212-121212121212";
-    const incidentUid = "13131313-1313-1313-1313-131313131313";
-
-    await mockDashboard(page, {
-      checks: [{ uid: checkUid, name: "Legacy Check", status: "down" }],
-      incidents: [],
-      events: [
-        {
-          uid: "event-incident-resolved-old",
-          eventType: "incident.resolved",
-          actorType: "system",
-          checkUid,
-          incidentUid,
-          // Historical shape: no check_name captured, only check_slug.
-          payload: {
-            check_uid: checkUid,
-            check_slug: "legacy-check",
-          },
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    });
-
-    await page.goto("orgs/test");
-
-    const feed = page.getByTestId("recent-activity-footer");
-    await expect(feed).toBeVisible({ timeout: 10000 });
-
-    // Falls back to the slug as the link text since check_name is absent.
-    const checkLink = page.getByRole("link", { name: "legacy-check" });
-    await expect(checkLink.first()).toBeVisible();
-    await expect(checkLink.first()).toHaveAttribute(
-      "href",
-      new RegExp(`/checks/${checkUid}`),
-    );
-  });
-
-  test("Recent activity shows the notification channel name and links to the integration", async ({
-    authenticatedPage,
-  }) => {
-    const page = authenticatedPage;
-
-    // Real API round-trip: create a channel, which emits
-    // org.activation.first_notification_configured enriched with
-    // channel_uid/channel_name/channel_type.
-    const loginResp = await page.request.post(`${API_BASE}/api/v1/auth/login`, {
-      data: { org: "test", email: "test@test.com", password: "test" },
-    });
-    const token = (await loginResp.json()).accessToken as string;
-
-    const channelName = `E2E Recent Activity Channel ${Date.now()}`;
-    const createResp = await page.request.post(
-      `${API_BASE}/api/v1/orgs/test/channels`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        data: {
-          type: "webhook",
-          name: channelName,
-          settings: { url: "https://example.com/hook" },
-        },
-      },
-    );
-    const channel = await createResp.json();
-
-    await page.goto("orgs/test");
-    await page.waitForLoadState("networkidle");
-
-    const feed = page.getByTestId("recent-activity-footer");
-    await expect(feed).toBeVisible({ timeout: 10000 });
-
-    // The channel name renders as a link to its integration detail page —
-    // but only for the FIRST channel ever created in this org; on a reused
-    // test org where the milestone already fired for an earlier channel,
-    // skip rather than flake.
-    const channelLink = page.getByRole("link", { name: channelName });
-    if (await channelLink.first().isVisible().catch(() => false)) {
-      await expect(channelLink.first()).toHaveAttribute(
-        "href",
-        new RegExp(`/integrations/${channel.uid}`),
-      );
-    }
-
-    // Clean up.
-    await page.request.delete(
-      `${API_BASE}/api/v1/orgs/test/channels/${channel.uid}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-  });
-
   // --- Clickable status banner (spec 2026-08-28-10) --------------------------
   // The banner used to be a dead end: an operator who saw "Issues detected"
   // had to hunt through the sidebar for the incidents page or the checks
@@ -1372,7 +1023,7 @@ test.describe("Dashboard", () => {
     await expect(banner).not.toContainText("1 active incidents");
   });
 
-  test("KPIs render while the checks list and the events feed are still loading", async ({
+  test("KPIs render while the checks list is still loading", async ({
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
@@ -1383,7 +1034,7 @@ test.describe("Dashboard", () => {
       incidents: [],
     });
 
-    // Hold the two slowest sections (fclairamb/solidping-business#131): the
+    // Hold the slowest section (fclairamb/solidping-business#131): the
     // KPIs and the banner must not wait for them. Registered after
     // mockDashboard, so these routes win; released at the end of the test.
     let release: () => void = () => {};
@@ -1395,7 +1046,6 @@ test.describe("Dashboard", () => {
       await route.fallback();
     };
     await page.route((url) => /\/api\/v1\/orgs\/[^/]+\/checks$/.test(url.pathname), hold);
-    await page.route("**/api/v1/orgs/*/events*", hold);
 
     await page.goto("orgs/test");
 
@@ -1404,14 +1054,102 @@ test.describe("Dashboard", () => {
     await expect(page.getByTestId("kpi-tile-monitored")).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId("overall-status-banner")).toBeVisible();
     await expect(page.getByTestId("dashboard-glance-skeleton")).toBeVisible();
-    await expect(page.getByTestId("dashboard-activity-skeleton")).toBeVisible();
     await expect(page.getByTestId("checks-glance")).toHaveCount(0);
 
     release();
 
     await expect(page.getByTestId("checks-glance")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByTestId("recent-activity-footer")).toBeVisible();
     await expect(page.getByTestId("dashboard-glance-skeleton")).toHaveCount(0);
+  });
+
+  test("the dashboard has no recent activity card and never asks for the events", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await mockDashboard(page, {
+      checks: [
+        { uid: "b1111111-1111-1111-1111-111111111111", name: "Only check", status: "up" },
+      ],
+      incidents: [],
+    });
+    const eventRequests: string[] = [];
+    page.on("request", (req) => {
+      if (/\/api\/v1\/orgs\/[^/]+\/events/.test(new URL(req.url()).pathname)) {
+        eventRequests.push(req.url());
+      }
+    });
+
+    await page.goto("orgs/test");
+    // Positive control: the checks card is rendered.
+    await expect(page.getByTestId("checks-glance")).toBeVisible({ timeout: 10000 });
+    await page.waitForLoadState("networkidle");
+
+    await expect(page.getByTestId("recent-activity-footer")).toHaveCount(0);
     await expect(page.getByTestId("dashboard-activity-skeleton")).toHaveCount(0);
+    expect(eventRequests).toEqual([]);
+  });
+
+  async function mockOnCall(page: Page, userUids: string[]) {
+    await page.route("**/api/v1/orgs/*/members*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: [
+            { uid: "m1", userUid: "u1", email: "test@test.com", name: "Test", role: "admin" },
+          ],
+        }),
+      }),
+    );
+    await page.route("**/api/v1/orgs/*/on-call-schedules*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: [
+            { uid: "s1", name: "Primary rotation", userUids, currentlyOnCall: null },
+          ],
+        }),
+      }),
+    );
+  }
+
+  test("a user on call sees the widget above the checks card", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await mockDashboard(page, {
+      checks: [
+        { uid: "b2222222-2222-2222-2222-222222222222", name: "Only check", status: "up" },
+      ],
+      incidents: [],
+    });
+    await mockOnCall(page, ["u1"]);
+
+    await page.goto("orgs/test");
+    const widget = page.getByTestId("my-on-call");
+    const checks = page.getByTestId("checks-glance");
+    await expect(widget).toBeVisible({ timeout: 10000 });
+    await expect(checks).toBeVisible();
+
+    const w = await widget.boundingBox();
+    const c = await checks.boundingBox();
+    expect(w!.y + w!.height).toBeLessThanOrEqual(c!.y);
+  });
+
+  test("a user who is not on call sees no widget", async ({ authenticatedPage }) => {
+    const page = authenticatedPage;
+    await mockDashboard(page, {
+      checks: [
+        { uid: "b3333333-3333-3333-3333-333333333333", name: "Only check", status: "up" },
+      ],
+      incidents: [],
+    });
+    await mockOnCall(page, ["someone-else"]);
+
+    await page.goto("orgs/test");
+    await expect(page.getByTestId("checks-glance")).toBeVisible({ timeout: 10000 });
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByTestId("my-on-call")).toHaveCount(0);
   });
 });

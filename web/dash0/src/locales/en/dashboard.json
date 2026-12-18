@@ -165,11 +165,6 @@
     "empty": "No active incidents",
     "untitled": "Untitled incident"
   },
-  "recentActivity": {
-    "title": "Recent activity",
-    "footer": "View all events →",
-    "empty": "No recent activity"
-  },
   "errors": {
     "section": "Failed to load.",
     "retry": "Retry"

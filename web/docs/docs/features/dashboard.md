@@ -6,8 +6,8 @@ title: Dashboard
 # Dashboard
 
 The dashboard is the first page of an organization: the overall status, the
-availability figures, the active incidents, the list of every check and the
-recent activity.
+availability figures, the active incidents, the list of every check. The
+recent activity is on the Events page, in the sidebar.
 
 ## First steps
 
