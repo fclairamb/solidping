@@ -535,7 +535,10 @@ export function OrgDashboardPage({
                 }
               />
             </Link>
-            {availabilityPending ? (
+            {/* A no-match filter leaves this query disabled (it never
+                lands), so the tile shows its zero state instead of a
+                skeleton that would never resolve. */}
+            {availabilityPending && !noMatch ? (
               <Skeleton
                 data-testid="kpi-tile-availability-skeleton"
                 className="h-28 rounded-xl"
@@ -664,7 +667,10 @@ export function OrgDashboardPage({
 
           <MyOnCallWidget org={org} />
 
-          {checksQuery.isPending ? (
+          {/* Same as the availability tile: under no-match the query is
+              disabled and would pend forever — the card's empty row is the
+              honest state. */}
+          {checksQuery.isPending && !noMatch ? (
             <Skeleton
               data-testid="dashboard-glance-skeleton"
               className="h-96 rounded-xl"
