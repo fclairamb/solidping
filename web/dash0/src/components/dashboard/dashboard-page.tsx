@@ -535,9 +535,10 @@ export function OrgDashboardPage({
                 }
               />
             </Link>
-            {/* A no-match filter leaves this query disabled (it never
-                lands), so the tile shows its zero state instead of a
-                skeleton that would never resolve. */}
+            {/* Under a no-match filter the tile shows its zero state instead
+                of a skeleton: an unresolvable ?group= slug leaves this query
+                disabled (it never lands), and a resolved zero-match filter
+                lands with no availability anyway. */}
             {availabilityPending && !noMatch ? (
               <Skeleton
                 data-testid="kpi-tile-availability-skeleton"
