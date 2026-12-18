@@ -149,16 +149,13 @@ func (s *Service) StartDeviceAuthorization(
 	return s.StartDeviceAuthorizationWithRedirect(ctx, clientName, requester, nil)
 }
 
-// StartDeviceAuthorizationWithRedirect is StartDeviceAuthorization with the
-// optional redirect mode of a first-party app (spec 2026-12-18-01). In that
-// mode the consent page shows the registry's client name, never clientName.
-func (s *Service) StartDeviceAuthorizationWithRedirect(
-	ctx context.Context, clientName string, requester DeviceRequester, redirect *DeviceRedirectRequest,
-) (*DeviceAuthorizationResponse, error) {
+// resolveDeviceClientName returns the name the consent page shows: the
+// registry's name in redirect mode, the caller's otherwise.
+func (s *Service) resolveDeviceClientName(clientName string, redirect *DeviceRedirectRequest) (string, error) {
 	if redirect != nil {
 		name, err := s.validateDeviceRedirect(redirect)
 		if err != nil {
-			return nil, err
+			return "", err
 		}
 
 		clientName = name
@@ -170,7 +167,21 @@ func (s *Service) StartDeviceAuthorizationWithRedirect(
 	}
 
 	if len(clientName) > deviceClientNameMaxLength {
-		return nil, ErrDeviceClientNameTooLong
+		return "", ErrDeviceClientNameTooLong
+	}
+
+	return clientName, nil
+}
+
+// StartDeviceAuthorizationWithRedirect is StartDeviceAuthorization with the
+// optional redirect mode of a first-party app (spec 2026-12-18-01). In that
+// mode the consent page shows the registry's client name, never clientName.
+func (s *Service) StartDeviceAuthorizationWithRedirect(
+	ctx context.Context, clientName string, requester DeviceRequester, redirect *DeviceRedirectRequest,
+) (*DeviceAuthorizationResponse, error) {
+	clientName, err := s.resolveDeviceClientName(clientName, redirect)
+	if err != nil {
+		return nil, err
 	}
 
 	// Opportunistic sweep: requests whose human never showed up would
