@@ -58,7 +58,9 @@ vi.mock("@/contexts/LiveEventsContext", () => ({
 }));
 
 // One query-result shape per hook the page reads; `data === undefined` reads
-// as pending, everything else as landed.
+// as pending, everything else as landed. The hooks that the page can disable
+// (`enabled: false` — what an unresolved ?group= slug does to the scoped
+// queries) honor it here: a disabled query stays pending forever.
 function query(data: unknown, extra: Record<string, unknown> = {}) {
   return {
     data,
@@ -74,15 +76,18 @@ function query(data: unknown, extra: Record<string, unknown> = {}) {
 
 vi.mock("@/api/hooks", () => ({
   useCheckGroups: () => ({ data: [], isLoading: false }),
-  useCheckStatsCounts: (_org: string, opts?: { filter?: unknown }) =>
-    query(opts?.filter ? filterState.scopedStats : filterState.orgStats),
-  useCheckStatsAvailability: () => query({}),
+  useCheckStatsCounts: (_org: string, opts?: { filter?: unknown; enabled?: boolean }) =>
+    query(
+      opts?.enabled === false ? undefined : opts?.filter ? filterState.scopedStats : filterState.orgStats,
+    ),
+  useCheckStatsAvailability: (_org: string, opts?: { enabled?: boolean }) =>
+    query(opts?.enabled === false ? undefined : {}),
   useIncidents: () =>
     query({ data: [], total: 0 }, { error: null }),
-  useInfiniteChecks: () =>
+  useInfiniteChecks: (_org: string, opts?: { enabled?: boolean }) =>
     query(
-      { pages: filterState.checksPages },
-      { isSuccess: true, isError: false, hasNextPage: false, isFetchingNextPage: false, isFetchNextPageError: false },
+      opts?.enabled === false ? undefined : { pages: filterState.checksPages },
+      { isSuccess: opts?.enabled !== false, isError: false, hasNextPage: false, isFetchingNextPage: false, isFetchNextPageError: false },
     ),
   useOrgAvailabilityBucketsPages: () => query(undefined),
 }));
@@ -171,6 +176,27 @@ describe("OrgDashboardPage under a filter", () => {
     expect(screen.getByTestId("checks-glance")).toBeTruthy();
     expect(screen.getByTestId("checks-glance-empty")).toBeTruthy();
     expect(screen.queryByTestId("glance-row")).toBeNull();
+    // And with an empty list there is no "All 0 checks shown" footer.
+    expect(screen.queryByTestId("checks-glance-end")).toBeNull();
+  });
+
+  it("shows zero states, not endless skeletons, when an unknown ?group= disables the queries", () => {
+    render(<OrgDashboardPage org="acme" filtersSearch={{ group: "ghost" }} />);
+
+    // The slug resolves against the (empty) groups list: the no-match card
+    // stands where the banner would.
+    expect(screen.getByTestId("dashboard-no-match")).toBeTruthy();
+
+    // The scoped queries the page holds back while the slug is unresolved
+    // stay pending forever, so the widgets must show their zero states —
+    // a bare isPending skeleton would never resolve (Tech Lead review,
+    // PR #1618, med finding).
+    expect(screen.queryByTestId("kpi-tile-availability-skeleton")).toBeNull();
+    expect(screen.getByTestId("kpi-tile-availability")).toBeTruthy();
+    expect(within(screen.getByTestId("kpi-tile-availability")).getByText("—")).toBeTruthy();
+
+    expect(screen.queryByTestId("dashboard-glance-skeleton")).toBeNull();
+    expect(screen.getByTestId("checks-glance-empty")).toBeTruthy();
   });
 
   it("keeps the widgets and the banner when the filter matches checks", () => {
