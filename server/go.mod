@@ -11,11 +11,11 @@ replace github.com/fclairamb/solidping/server/third_party/grdp => ./third_party/
 require (
 	blitiri.com.ar/go/spf v1.6.0
 	filippo.io/age v1.4.0
-	github.com/ClickHouse/clickhouse-go/v2 v2.52.0
+	github.com/ClickHouse/clickhouse-go/v2 v2.53.0
 	github.com/IBM/sarama v1.62.0
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/a2aproject/a2a-go/v2 v2.9.0
-	github.com/anthropics/anthropic-sdk-go/v2 v2.24.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0
 	github.com/arran4/golang-ical v0.4.0
 	github.com/aws/aws-sdk-go-v2 v1.51.1
 	github.com/aws/aws-sdk-go-v2/config v1.34.2
@@ -31,7 +31,7 @@ require (
 	github.com/crewjam/saml v0.6.3
 	github.com/dlclark/regexp2/v2 v2.15.0
 	github.com/docker/go-units v0.5.0
-	github.com/dop251/goja v0.0.0-20261217183848-33019b5bd0fd
+	github.com/dop251/goja v0.0.0-20261218234239-9cb56fad7b37
 	github.com/dreamscached/minequery/v2 v2.5.0
 	github.com/dustin/go-humanize v1.1.0
 	github.com/eclipse/paho.mqtt.golang v1.5.2
@@ -78,7 +78,7 @@ require (
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/pkg/sftp v1.13.13
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2
-	github.com/posthog/posthog-go/v2 v2.23.0
+	github.com/posthog/posthog-go/v2 v2.23.1
 	github.com/pquerna/otp v1.5.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
@@ -98,7 +98,7 @@ require (
 	github.com/uptrace/bun/dialect/pgdialect v1.2.18
 	github.com/uptrace/bun/dialect/sqlitedialect v1.2.18
 	github.com/uptrace/bun/driver/pgdriver v1.2.18
-	github.com/urfave/cli/v3 v3.15.2
+	github.com/urfave/cli/v3 v3.16.0
 	github.com/vanng822/go-premailer v1.39.0
 	github.com/wneessen/go-mail v0.8.2
 	github.com/xdg-go/scram v1.4.1
