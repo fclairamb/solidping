@@ -117,6 +117,11 @@ Older agents ignore an unknown frame type: `readPump` (`backend/ws.go:1199-1233`
 1. **Frame shape.** Recommended: a new `tasks-available` frame with optional `kinds` (older agents ignore it, `ws.go:1231`). Alternative: an optional `kinds` field on `jobs-available`; it saves a type but wakes the check fetcher of every older and newer agent for task-only events, costing one empty check claim each time.
 2. **Watcher safety cap.** Recommended: cap the watcher's sleep at 1 minute (one query per replica per minute, independent of the agent count) as a net against missed events and clock skew. Alternative: no cap, pure deadline-driven sleep as the issue suggests; cheaper but a lost `NOTIFY` outside a listener reconnect would strand a task until the next event.
 
+## Resolved open questions
+
+1. **Frame shape.** Add a new `tasks-available` WebSocket frame with an optional `kinds` field; older agents ignore it. Do not extend `jobs-available`. (autopilot: recommended answer)
+2. **Watcher safety cap.** Cap the watcher's sleep at 1 minute (one query per replica per minute, independent of the agent count) as a net against missed events and clock skew. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1630. The implementing PR body **must** carry one `Closes #1630` line so the squash-merge closes it. When the spec is archived to `specs/done/`, verify the issue is closed and, if the merge did not close it, close it by hand:

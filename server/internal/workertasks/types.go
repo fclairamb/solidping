@@ -141,6 +141,34 @@ type TaskKind struct {
 	// End runs once the task reached a terminal status (done, failed or
 	// canceled), after Complete or Fail. Optional, best-effort.
 	End func(ctx context.Context, task *models.WorkerTask)
+	// Due reports the kind's work that is not a task yet and that its
+	// Materialize would turn into one (due crawl jobs): the groups claimable
+	// at current, scoped to identity when it is set, and the earliest later
+	// moment more work becomes due (zero: none known). The watchers and the
+	// after-hello check of an agent connection read it. Optional.
+	Due func(ctx context.Context, idb bun.IDB, identity *WorkerIdentity, current time.Time) ([]Group, time.Time, error)
+}
+
+// Group is claimable work of one kind for the workers of one org and region,
+// claimable since Since.
+type Group struct {
+	Org    string
+	Region string
+	Kind   string
+	Since  time.Time
+}
+
+// NewGroup builds the group of org's work in region (org is dropped for a
+// cloud region, whose workers serve every org).
+func NewGroup(org, region, kind string, since time.Time) Group {
+	sig := signalFor(org, region, kind)
+
+	return Group{Org: sig.Org, Region: sig.Region, Kind: kind, Since: since.UTC()}
+}
+
+// Signal is the signal announcing the group.
+func (g Group) Signal() Signal {
+	return Signal{Org: g.Org, Region: g.Region, Kind: g.Kind}
 }
 
 // Claim is what a worker receives for one slice. It is also the wire body of

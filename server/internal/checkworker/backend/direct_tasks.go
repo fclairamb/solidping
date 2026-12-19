@@ -3,7 +3,10 @@ package backend
 import (
 	"context"
 	"encoding/json"
+	"strings"
+	"sync"
 
+	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
@@ -13,12 +16,42 @@ import (
 type DirectTaskClient struct {
 	svc      *workertasks.Service
 	identity func() workertasks.WorkerIdentity
+
+	signalsOnce sync.Once
+	signals     *tasks.SignalQueue
 }
 
 // NewDirectTaskClient builds the client. identity is read on every claim: the
 // worker's uid is only known once it registered.
 func NewDirectTaskClient(svc *workertasks.Service, identity func() workertasks.WorkerIdentity) *DirectTaskClient {
 	return &DirectTaskClient{svc: svc, identity: identity}
+}
+
+// SignalsTasks implements tasks.Signaler: the service of this process always
+// signals claimable tasks.
+func (c *DirectTaskClient) SignalsTasks() bool {
+	return true
+}
+
+// TaskSignals implements tasks.Signaler: the signals of this process's hub
+// (the watcher relays every replica's events and finds the work time makes
+// claimable) that concern the worker's region. The first call queues one
+// signal, so the loop drains what was claimable before it subscribed.
+func (c *DirectTaskClient) TaskSignals() <-chan []string {
+	c.signalsOnce.Do(func() {
+		c.signals = tasks.NewSignalQueue()
+		c.svc.Signals().Subscribe(func(sig workertasks.Signal) {
+			region := c.identity().Region
+			if strings.HasPrefix(region, "@") || !sig.ForCloud(region) {
+				return
+			}
+
+			c.signals.Push(sig.Kinds())
+		})
+		c.signals.Push(nil)
+	})
+
+	return c.signals.C()
 }
 
 // Claim implements tasks.Client.

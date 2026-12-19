@@ -76,6 +76,7 @@ func Register(deps Deps) *Server {
 		Complete:     srv.complete,
 		Fail:         srv.fail,
 		End:          srv.end,
+		Due:          srv.due,
 	})
 
 	return srv
@@ -131,6 +132,110 @@ func (s *Server) materialize(ctx context.Context, tx bun.IDB, identity *workerta
 	}
 
 	return nil
+}
+
+// dueRow is one group of due crawl jobs.
+type dueRow struct {
+	Org    string    `bun:"org"`
+	Region string    `bun:"region"`
+	Since  time.Time `bun:"since"`
+}
+
+// due reports the crawl jobs materialize would start now, grouped by org and
+// region, and the earliest later moment a job becomes due: a schedule, or a
+// run lease that runs out (its task died).
+func (s *Server) due(
+	ctx context.Context, idb bun.IDB, identity *workertasks.WorkerIdentity, now time.Time,
+) ([]workertasks.Group, time.Time, error) {
+	activeTask := idb.NewSelect().
+		TableExpr("worker_tasks AS wt").
+		ColumnExpr("1").
+		Where("wt.check_uid = check_job.check_uid").
+		Where("wt.status IN (?)", bun.List(activeTaskStatuses())).
+		Where("wt.updated_at >= ?", now.Add(-models.WorkerTaskStaleAfter))
+
+	var rows []dueRow
+
+	query := idb.NewSelect().
+		TableExpr("check_jobs AS check_job").
+		ColumnExpr("check_job.organization_uid AS org, coalesce(check_job.region, '') AS region").
+		ColumnExpr("min(CASE WHEN check_job.run_requested_at IS NOT NULL AND "+
+			"check_job.run_requested_at < check_job.scheduled_at "+
+			"THEN check_job.run_requested_at ELSE check_job.scheduled_at END) AS since").
+		Where("check_job.lane = ?", models.LaneBulk).
+		Where("check_job.type = ?", string(checkerdef.CheckTypeCrawl)).
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where("check_job.scheduled_at <= ?", now).WhereOr("check_job.run_requested_at IS NOT NULL")
+		}).
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where("check_job.lease_expires_at IS NULL").WhereOr("check_job.lease_expires_at < ?", now)
+		}).
+		Where("NOT EXISTS (?)", activeTask).
+		GroupExpr("check_job.organization_uid, coalesce(check_job.region, '')")
+
+	if identity != nil {
+		query = scopeJobs(query, identity)
+	}
+
+	if err := query.Scan(ctx, &rows); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, time.Time{}, fmt.Errorf("list due crawl jobs: %w", err)
+	}
+
+	groups := make([]workertasks.Group, 0, len(rows))
+	for i := range rows {
+		groups = append(groups, workertasks.NewGroup(rows[i].Org, rows[i].Region, Kind, rows[i].Since))
+	}
+
+	next, err := nextDue(ctx, idb, identity, now)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+
+	return groups, next, nil
+}
+
+// nextDue is the earliest future schedule of an idle crawl job, or end of a
+// crawl job's run lease.
+func nextDue(
+	ctx context.Context, idb bun.IDB, identity *workertasks.WorkerIdentity, now time.Time,
+) (time.Time, error) {
+	scheduled := idb.NewSelect().
+		TableExpr("check_jobs AS check_job").
+		ColumnExpr("check_job.scheduled_at").
+		Where("check_job.lane = ?", models.LaneBulk).
+		Where("check_job.type = ?", string(checkerdef.CheckTypeCrawl)).
+		Where("check_job.scheduled_at > ?", now).
+		Where("check_job.run_requested_at IS NULL").
+		OrderExpr("check_job.scheduled_at ASC").
+		Limit(1)
+
+	leased := idb.NewSelect().
+		TableExpr("check_jobs AS check_job").
+		ColumnExpr("check_job.lease_expires_at").
+		Where("check_job.lane = ?", models.LaneBulk).
+		Where("check_job.type = ?", string(checkerdef.CheckTypeCrawl)).
+		Where("check_job.lease_expires_at > ?", now).
+		OrderExpr("check_job.lease_expires_at ASC").
+		Limit(1)
+
+	next := time.Time{}
+
+	for _, query := range []*bun.SelectQuery{scheduled, leased} {
+		if identity != nil {
+			query = scopeJobs(query, identity)
+		}
+
+		var found []time.Time
+		if err := query.Scan(ctx, &found); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return time.Time{}, fmt.Errorf("next due crawl job: %w", err)
+		}
+
+		if len(found) > 0 && (next.IsZero() || found[0].Before(next)) {
+			next = found[0]
+		}
+	}
+
+	return next, nil
 }
 
 // scopeJobs restricts the due jobs to the worker's scope: for an agent, its

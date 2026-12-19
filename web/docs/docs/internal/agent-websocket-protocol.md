@@ -51,8 +51,8 @@ server's Go types and tested against them, so they cannot drift:
   choice; the server's answer carries the same `id`. Requests may be
   pipelined: answers can arrive out of order.
 - **Unsolicited frames**: the server also sends frames without an `id`
-  (`jobs-available`, `upload-request`, `trace-request`, `upgrade`,
-  `rotate-key-request`). They need no answer.
+  (`jobs-available`, `tasks-available`, `upload-request`, `trace-request`,
+  `upgrade`, `rotate-key-request`). They need no answer.
 - **Scope**: an organization's worker belongs to one private region. It can
   only claim that region's jobs and write their results. It cannot read checks,
   configuration or any other data of the organization.
@@ -337,6 +337,7 @@ uses it only to know when to claim again.
 | `parameter` | Answer to `set-parameter` |
 | `rotate-key-challenge` | Answer to `rotate-key` |
 | `jobs-available` | Unsolicited: a check was created, claim now |
+| `tasks-available` | Unsolicited: worker tasks became claimable, claim them now |
 | `upload-request` | Unsolicited: upload a capture you hold |
 | `trace-request` | Unsolicited: run a path trace and upload it |
 | `upgrade` | Unsolicited: restart on the server's version |
@@ -356,6 +357,7 @@ uses it only to know when to claim again.
   "workerUid": "3b8e…",
   "region": "@lab",
   "reportsOnce": true,
+  "signalsTasks": true,
   "parameters": {"maxIdleSeconds": 0},
   "sealingFingerprints": {"current": "4f1c9a0b2d3e5f60"}
 }
@@ -369,6 +371,7 @@ uses it only to know when to claim again.
 | `sealingKinds` | Sealing key kinds the server seals to. `mlkem768x25519` is required by this page. |
 | `agentUid`, `workerUid`, `region` | Identity (absent from the first `hello` of an enrollment). `region` is the private region, prefixed `@`. |
 | `noWorkerTasks` | `true` for a platform agent: it never polls worker tasks. Not relevant to an organization worker. |
+| `signalsTasks` | The server sends `tasks-available` when worker tasks become claimable: claim worker tasks only after one, never on a timer. Absent from older servers: poll the task claim route instead. |
 | `reportsOnce` | The server keeps the capability set and version per connection (see `claim`). |
 | `parameters` | Connection parameters the server accepts, with their stored value. |
 | `sealingFingerprints` | The worker's sealing key fingerprints as the server holds them: `current`, `previous` (while sealed data still lists it), `next` (a hybrid key waiting for its region to switch). |
@@ -448,6 +451,27 @@ An `error` never closes the connection by itself.
 `{"type": "jobs-available"}`. A check was created somewhere: claim now instead
 of waiting for the next poll. It is a hint only, and it may concern a check
 the worker cannot claim (the claim then returns no jobs).
+
+The check fetcher alone reacts to it: worker tasks have their own signal,
+`tasks-available`.
+
+#### `tasks-available`
+
+`{"type": "tasks-available", "kinds": ["discovery"]}`. Worker tasks of these
+kinds became claimable for the worker's organization and region (`kinds`
+absent or empty: any kind). The server sends it when a task is created, when a
+slice is released or stepped back to pending, when a crawl becomes due, when a
+failed slice's retry delay or a dead worker's lease runs out, right after the
+identity `hello` when something is already claimable, and to every worker
+after its own event bus reconnected (events may have been lost).
+
+A worker whose `hello` carried `signalsTasks` claims worker tasks
+(`POST /api/v1/agent/tasks/claim`) only after this frame, never on a timer:
+on a signal it claims the named kinds until a claim answers `204`, runs each
+task it gets, and stops. A signal received while every slot is busy is kept
+until a slot frees. It is a nudge, never a count: a claim may still answer
+`204`. While the WebSocket is down no signal arrives and the worker claims
+nothing; the signal sent after the next `hello` restarts the drain.
 
 #### `set-parameter`
 
@@ -642,12 +666,16 @@ sequenceDiagram
     S->>W: jobs {id: "5", jobs: [], retryInMs: 19400}
     S-->>W: jobs-available
     W->>S: claim {id: "6", maxJobs: 5}
+    S-->>W: tasks-available {kinds: ["crawl"]}
+    W->>S: POST /api/v1/agent/tasks/claim {kinds: ["crawl"]} (HTTP)
 ```
 
 1. Claim. Run every returned job at its `scheduledAt`, concurrently if you can.
 2. Send one `result` per job, then claim again.
 3. When a claim returns nothing, sleep `retryInMs` (at most a minute), and wake
    up early on `jobs-available`.
+4. Worker tasks (crawls, discovery scans) are claimed over signed HTTP, and
+   only after a `tasks-available` frame (see above).
 
 ### Leases
 
