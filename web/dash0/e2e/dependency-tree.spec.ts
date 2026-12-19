@@ -55,6 +55,7 @@ async function createCheck(
   name: string,
   url: string,
   checkGroupUid?: string,
+  period?: string,
 ): Promise<string> {
   const resp = await page.request.post(`${API_BASE}/api/v1/orgs/test/checks`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -63,6 +64,7 @@ async function createCheck(
       type: "http",
       config: { url },
       checkGroupUid,
+      period,
       regions: ["default"],
       // No confirmation margin: a failing run flips the status immediately,
       // so the live-overlay test's down flip lands within seconds.
@@ -314,7 +316,18 @@ test.describe("Dependency tree", () => {
     const MARKER = uniqueMarker("live");
 
     const parent = await createCheck(page, token, `${MARKER} live parent`, UP_URL);
-    const child = await createCheck(page, token, `${MARKER} live child`, UP_URL);
+    // The shortest period (10 s): "Run now" below is limited to 60 per hour
+    // for the whole org, and the shared `test` org of a shard burns that
+    // budget in the earlier specs. Once it is refused (429), the flip would
+    // wait for the next scheduled run, minutes away at the default period.
+    const child = await createCheck(
+      page,
+      token,
+      `${MARKER} live child`,
+      UP_URL,
+      undefined,
+      "00:00:10",
+    );
     try {
       await addDependency(page, token, child, parent);
       // Both settle green before the page is opened, so the flip afterwards
@@ -329,7 +342,7 @@ test.describe("Dependency tree", () => {
       await expect(childNode).toHaveAttribute("data-status", "up");
 
       // Flip the child down WITHOUT reloading the page: repoint it at a
-      // dead port through the API and force a run, then let the live
+      // dead port through the API, then let a run and the live
       // overlay recolour the node.
       const patch = await page.request.patch(
         `${API_BASE}/api/v1/orgs/test/checks/${child}`,
@@ -339,13 +352,14 @@ test.describe("Dependency tree", () => {
         },
       );
       expect(patch.ok()).toBeTruthy();
-      // "Run now" makes the flip immediate instead of waiting for the next
-      // period; a side-car without probe workers still picks the change up
-      // on the following scheduled run.
+      // "Run now" makes the flip immediate while the org budget lasts;
+      // otherwise the 10 s period delivers it. Wait for the server to record
+      // it, so the 10 s below measures only the live overlay.
       await page.request.post(
         `${API_BASE}/api/v1/orgs/test/checks/${child}/run-now`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
+      await waitForNodeStatus(page, token, child, "down", 30000);
 
       await expect(childNode).toHaveAttribute("data-status", "down", {
         timeout: 10000,
