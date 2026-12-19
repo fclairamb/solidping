@@ -2324,8 +2324,10 @@ jobs:
         run: |
           helm template test deploy/helm/solidping \
             --set encryption.existingSecret=my-key-secret > /tmp/render-secret.yaml
-          grep -A4 'name: SP_ENCRYPTION_MASTER_KEY' /tmp/render-secret.yaml | \
-            grep -A2 'secretKeyRef:' | grep 'name: my-key-secret' | grep 'key: master-key'
+          grep -A4 'name: SP_ENCRYPTION_MASTER_KEY' /tmp/render-secret.yaml > /tmp/render-secret-env.yaml
+          grep -q 'secretKeyRef:' /tmp/render-secret-env.yaml
+          grep -q 'name: my-key-secret' /tmp/render-secret-env.yaml
+          grep -q 'key: master-key' /tmp/render-secret-env.yaml
 
       - name: helm template (persistence.enabled=false fails without a secret)
         run: |

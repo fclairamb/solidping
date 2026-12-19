@@ -474,6 +474,7 @@ func TestLoad_DockerImageEnvVars(t *testing.T) {
 // "ENV " plus every continuation line ending in a backslash, split into
 // KEY=value pairs.
 func dockerImageEnv(t *testing.T, path string) map[string]string {
+	t.Helper()
 	r := require.New(t)
 	content, err := os.ReadFile(path)
 	r.NoError(err)
