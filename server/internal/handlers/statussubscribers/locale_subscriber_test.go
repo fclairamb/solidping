@@ -33,7 +33,7 @@ func notifyOne(t *testing.T, s *subSetup, kind string, incidentUID *string, prio
 
 	sender := &fakeSender{}
 	link := "https://status.example.com/s/acme/acme-status"
-	statussubscribers.NewNotifier(s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil).
+	statussubscribers.NewNotifier(s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil, testTokenSecret).
 		NotifyStatusUpdate(t.Context(), statussubscribers.UpdateEventFor(
 			s.page.UID, incidentUID, kind, "API outage", "We are on it.", &link, "Acme Status", priorUpdates))
 
@@ -220,7 +220,7 @@ func TestSubscriberMailPrefersTheReadersAccount(t *testing.T) {
 	confirmedSubscriber(t, s, "stranger@example.com")
 
 	sender := &fakeSender{}
-	statussubscribers.NewNotifier(s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil).
+	statussubscribers.NewNotifier(s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil, testTokenSecret).
 		NotifyStatusUpdate(t.Context(), statussubscribers.UpdateEventFor(
 			s.page.UID, nil, string(models.StatusUpdateKindResolved), "All clear", "Done.", nil, "Acme Status", 1))
 

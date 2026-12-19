@@ -18,6 +18,12 @@ type subSetup struct {
 	page  *models.StatusPage
 }
 
+// testTokenSecret is the HMAC key every fixture in this package signs and
+// verifies subscriber unsubscribe link tokens with (production passes the
+// JWT secret's bytes). It doubles as the key the notifier mints mail links
+// with, so a mailed link resolves through the service like a real one.
+var testTokenSecret = []byte("status-subscribers-test-secret")
+
 func newSubSetup(t *testing.T) *subSetup {
 	t.Helper()
 
@@ -36,7 +42,7 @@ func newSubSetup(t *testing.T) *subSetup {
 	r.NoError(dbSvc.CreateStatusPage(ctx, page))
 
 	return &subSetup{
-		svc: statussubscribers.NewService(dbSvc, nil,
+		svc: statussubscribers.NewService(dbSvc, nil, testTokenSecret,
 			// The delivery tests point at an httptest server on 127.0.0.1, so
 			// the fixture follows a permissive (self-hosted) egress policy.
 			statussubscribers.WithEgressGuard(egress.New(true))),

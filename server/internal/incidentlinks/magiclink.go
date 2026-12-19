@@ -43,6 +43,12 @@ const (
 	// Mattermost server, so the token is the only proof that the action came
 	// from a post SolidPing created.
 	PurposeMattermostAction = "mm_action"
+	// PurposeStatusSubscriberUnsubscribe prefixes the unsubscribe tokens of
+	// status-page subscribers. Unlike the other purposes it carries NO expiry:
+	// the token is deterministic per (page, subscriber), so the same link in
+	// every mail of one subscription keeps working for as long as the
+	// subscription does — exactly like the random at-rest token it replaced.
+	PurposeStatusSubscriberUnsubscribe = "spsub"
 )
 
 // Magic-link token errors. Kept as sentinels so the handler can map each
@@ -121,10 +127,12 @@ func sign(secret []byte, payload string) string {
 // Checking the purpose first means the field-count check only ever runs on
 // a token that already claims to be the right purpose.
 //
-// Returns the pipe-split fields (purpose included as fields[0]) with the
-// trailing exp field already validated for non-expiry. Shared by Verify and
-// VerifyUnsubscribe.
-func verify(secret []byte, token, wantPurpose string, wantFields int) ([]string, error) {
+// Returns the pipe-split fields (purpose included as fields[0]). When
+// requireExpiry is true the trailing exp field is parsed and checked against
+// the current time; when false the payload has no exp field at all. Shared by
+// Verify, VerifyUnsubscribe, VerifyMattermostAction and
+// VerifyStatusSubscriberUnsubscribe.
+func verifyExt(secret []byte, token, wantPurpose string, wantFields int, requireExpiry bool) ([]string, error) {
 	parts := strings.Split(token, ".")
 	if len(parts) != 2 {
 		return nil, ErrMalformed
@@ -163,16 +171,24 @@ func verify(secret []byte, token, wantPurpose string, wantFields int) ([]string,
 		return nil, ErrMalformed
 	}
 
-	expUnix, err := strconv.ParseInt(fields[len(fields)-1], 10, 64)
-	if err != nil {
-		return nil, ErrMalformed
-	}
+	if requireExpiry {
+		expUnix, err := strconv.ParseInt(fields[len(fields)-1], 10, 64)
+		if err != nil {
+			return nil, ErrMalformed
+		}
 
-	if time.Now().After(time.Unix(expUnix, 0)) {
-		return nil, ErrExpired
+		if time.Now().After(time.Unix(expUnix, 0)) {
+			return nil, ErrExpired
+		}
 	}
 
 	return fields, nil
+}
+
+// verify is verifyExt with a mandatory trailing expiry field, the shape every
+// purpose except spsub uses.
+func verify(secret []byte, token, wantPurpose string, wantFields int) ([]string, error) {
+	return verifyExt(secret, token, wantPurpose, wantFields, true)
 }
 
 // Sign builds a magic-link ack token. exp is the absolute expiry time (the
@@ -322,6 +338,38 @@ func VerifyMattermostAction(secret []byte, token string) (*MattermostActionToken
 		Action:         fields[4],
 		Expiry:         time.Unix(expUnix, 0),
 	}, nil
+}
+
+// SignStatusSubscriberUnsubscribe builds the unsubscribe token embedded in
+// every status-page subscriber mail. pageUID + subUID identify the exact row
+// the link unsubscribes.
+//
+// Token shape: payload = `spsub|<page-uid>|<sub-uid>` — deliberately NO
+// trailing expiry, matching the at-rest random token it replaces: the link is
+// deterministic per subscription and stays valid until the subscription is
+// gone (or the JWT secret rotates, which invalidates it like any incident
+// link). The "spsub|" purpose tag means this token can never pass Verify,
+// VerifyUnsubscribe or VerifyMattermostAction, and none of those tokens can
+// pass VerifyStatusSubscriberUnsubscribe — every verifier checks the leading
+// segment before trusting anything else.
+func SignStatusSubscriberUnsubscribe(secret []byte, pageUID, subUID string) string {
+	payload := PurposeStatusSubscriberUnsubscribe + "|" + pageUID + "|" + subUID
+
+	return sign(secret, payload)
+}
+
+// VerifyStatusSubscriberUnsubscribe parses and validates a status-page
+// subscriber unsubscribe token issued by SignStatusSubscriberUnsubscribe.
+// Returns ErrPurposeMismatch for a token whose purpose segment isn't "spsub"
+// — including a well-formed, correctly-signed ack or unsub token — and
+// ErrMalformed/ErrSignature otherwise.
+func VerifyStatusSubscriberUnsubscribe(secret []byte, token string) (pageUID, subUID string, err error) {
+	fields, err := verifyExt(secret, token, PurposeStatusSubscriberUnsubscribe, 3, false) // spsub|page|sub
+	if err != nil {
+		return "", "", err
+	}
+
+	return fields[1], fields[2], nil
 }
 
 // Validate checks the verified payload against the values the callback

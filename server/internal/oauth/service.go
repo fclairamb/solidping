@@ -3,7 +3,9 @@ package oauth
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -49,6 +51,18 @@ const (
 	// dot, so splitting on the first one is unambiguous.
 	authCodeSep = "."
 )
+
+// authCodeStateKey is the state_entries key an authorization code's grant is
+// stored under: the prefix plus the SHA-256 hex of the code's random suffix.
+// Since the hash migration (issue #1641) the random value itself is never
+// stored — a state_entries dump yields only digests that cannot be redeemed.
+// Codes are 60s TTL single-use, so there is nothing to migrate: unclaimed
+// legacy rows simply expire and are reaped by the state cleanup.
+func authCodeStateKey(random string) string {
+	sum := sha256.Sum256([]byte(random))
+
+	return authCodeKeyPrefix + hex.EncodeToString(sum[:])
+}
 
 // Sentinel errors returned by the service for the token/authorize flows. The
 // handler maps these to the appropriate OAuth error response. They are
@@ -249,7 +263,9 @@ func (s *Service) IssueAuthCode(ctx context.Context, grant *AuthCodeGrant) (stri
 
 	ttl := authCodeTTL
 	orgUID := grant.OrgUID
-	if err := s.db.SetStateEntry(ctx, &orgUID, authCodeKeyPrefix+random, &value, &ttl); err != nil {
+	// Only the hash of the random suffix is stored; the code handed to the
+	// client keeps carrying the plaintext (same shape as before).
+	if err := s.db.SetStateEntry(ctx, &orgUID, authCodeStateKey(random), &value, &ttl); err != nil {
 		return "", fmt.Errorf("persist auth code: %w", err)
 	}
 
@@ -301,9 +317,22 @@ func (s *Service) ExchangeAuthCode(
 		return nil, errInvalidGrant
 	}
 
-	key := authCodeKeyPrefix + random
+	// Prefer the hashed key (current scheme); fall back to the legacy
+	// plaintext key so a code issued before the upgrade can still be redeemed
+	// within its 60s TTL. Whichever row exists is the one consumed, so a
+	// replay always finds nothing to delete.
+	key := authCodeStateKey(random)
 
 	entry, err := s.db.GetStateEntry(ctx, &orgUID, key)
+	if err == nil && entry == nil {
+		legacy := authCodeKeyPrefix + random
+		legacyEntry, legacyErr := s.db.GetStateEntry(ctx, &orgUID, legacy)
+		if legacyErr == nil && legacyEntry != nil {
+			key = legacy
+			entry = legacyEntry
+		}
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("get auth code: %w", err)
 	}

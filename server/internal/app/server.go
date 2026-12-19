@@ -1515,7 +1515,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// of them, is the only arrangement where that cannot happen by omission.
 	statusSubscriberNotifier := statussubscribers.NewNotifier(
 		s.dbService, s.services.EmailSender, s.services.EmailFormatter,
-		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard)
+		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard,
+		[]byte(s.config.Auth.JWTSecret))
 
 	incidentPublicationsService := incidentpublications.NewService(
 		s.dbService, s.services.Clock, s.services.Realtime)
@@ -2421,6 +2422,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// shared by the authed admin routes (below) and the public routes (further
 	// down, outside RequireAuth).
 	statusSubscribersService := statussubscribers.NewService(s.dbService, s.services.Credentials,
+		[]byte(s.config.Auth.JWTSecret),
 		statussubscribers.WithEgressGuard(s.services.EgressGuard),
 		statussubscribers.WithConfirmBudget(s.config.StatusSubscribers))
 	statusSubscribersHandler := statussubscribers.NewHandler(
