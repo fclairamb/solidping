@@ -622,3 +622,18 @@ func TestExecuteDurationIsAverageRTTNotBurstTime(t *testing.T) {
 	r.True(ok)
 	r.InDelta(avg, float64(result.Duration.Microseconds())/microsecondsToMillis, 0.001)
 }
+
+// TestNewEchoIDVaries guards issue #1667: the Echo identifier must change from
+// one burst to the next, not stay the process ID (1 in a container).
+func TestNewEchoIDVaries(t *testing.T) {
+	t.Parallel()
+
+	seen := make(map[uint16]struct{})
+	for range 64 {
+		seen[newEchoID()] = struct{}{}
+	}
+
+	// 64 draws from 65536 values: the odds of fewer than 32 distinct ones are
+	// negligible, while a constant identifier gives exactly one.
+	require.Greater(t, len(seen), 32)
+}
