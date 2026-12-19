@@ -771,7 +771,11 @@ func TestWaitForWithNoTimeoutEndsAtTheChecksTimeout(t *testing.T) {
 	session := &fakeSession{waitBlock: true}
 	installFakeBrowser(t, session)
 
-	const checkTimeout = 300 * time.Millisecond
+	// Wide enough for browser.open() to run before the deadline under the
+	// race detector on a CI runner: at 300ms the Nightly race job hit the
+	// deadline before the page was opened (2026-12-19), so no session existed
+	// to close. Same fix as TestScreenshotSurvivesAnInterrupt.
+	const checkTimeout = 2 * time.Second
 
 	start := time.Now()
 	result := runBrowserScript(t, `
