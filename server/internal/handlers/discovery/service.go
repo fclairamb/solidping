@@ -1047,10 +1047,12 @@ func (s *Service) PromoteChecks(
 	return created, nil
 }
 
-// checkRegionsOwned refuses rows found from a private region the org no longer has.
+// checkRegionsOwned refuses rows found from a private region the org no longer
+// has. A row a check listed from a cloud region (the server's "default", say)
+// names no private region: there is nothing to own (spec 2026-12-19-04).
 func (s *Service) checkRegionsOwned(ctx context.Context, orgUID string, rows []*models.DiscoveredCheck) error {
 	for _, row := range rows {
-		if row.Region == "" {
+		if !regions.IsPrivateRegion(row.Region) {
 			continue
 		}
 

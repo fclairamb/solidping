@@ -371,3 +371,42 @@ func TestPromoteWithANameOverrideAppliesTheSuggestedName(t *testing.T) {
 	r.NoError(err)
 	r.Equal("acme custom", *check.Name)
 }
+
+// A row a check listed from a cloud region promotes (spec 2026-12-19-04): the
+// region names no private location to own, and the check runs from it. A row
+// from a private region the org does not have is still refused.
+func TestPromoteARowListedFromACloudRegion(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	f := newListingFixture(t)
+
+	cloud := *f.rows["new"]
+	cloud.UID = "22222222-2222-2222-2222-222222222222"
+	cloud.GroupKey, cloud.Slug, cloud.Name = "name:acme-cloud", "acme-cloud", "acme-cloud"
+	cloud.Config = json.RawMessage(`{"host":"tcp://10.0.0.5:2375","containerName":"acme-cloud"}`)
+	cloud.Region = "default"
+	_, err := f.dbSvc.DB().NewInsert().Model(&cloud).Exec(ctx)
+	r.NoError(err)
+
+	private := *f.rows["new"]
+	private.UID = "33333333-3333-3333-3333-333333333333"
+	private.GroupKey, private.Slug, private.Name = "name:acme-lab", "acme-lab", "acme-lab"
+	private.Config = json.RawMessage(`{"host":"tcp://10.0.0.5:2375","containerName":"acme-lab"}`)
+	private.Region = "@lab"
+	_, err = f.dbSvc.DB().NewInsert().Model(&private).Exec(ctx)
+	r.NoError(err)
+
+	promote := f.path("/discovery/checks/promote")
+
+	rec := f.doAdminRequest(t, f.router, http.MethodPost, promote, map[string]any{"uids": []string{private.UID}})
+	r.Equal(http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, promote, map[string]any{"uids": []string{cloud.UID}})
+	r.Equal(http.StatusCreated, rec.Code, rec.Body.String())
+
+	promoted := new(models.DiscoveredCheck)
+	r.NoError(f.dbSvc.DB().NewSelect().Model(promoted).Where("uid = ?", cloud.UID).Scan(ctx))
+	r.NotNil(promoted.PromotedToCheckUID)
+}
