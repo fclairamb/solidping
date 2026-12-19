@@ -36,7 +36,7 @@ App Platform has no persistent volume, so SolidPing uses PostgreSQL there instea
 default SQLite file. `SP_BASE_URL` is set to the app's URL for you.
 
 The service is built from [`deploy/digitalocean/Dockerfile`](https://github.com/fclairamb/solidping/blob/main/deploy/digitalocean/Dockerfile),
-a one-line `FROM ghcr.io/fclairamb/solidping:0.70`: the button only accepts a Git source, so
+a one-line `FROM ghcr.io/fclairamb/solidping:0.71`: the button only accepts a Git source, so
 the build pulls the released image rather than compiling SolidPing.
 
 ### Deploy with the button
