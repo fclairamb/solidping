@@ -791,7 +791,7 @@ the same value.
 
 #### Auto-renewed domains
 
-*Since v0.71.*
+*Since v0.73.*
 
 Most registrars renew a domain on their own a few days before it expires, or
 on the expiry date itself, but the registry does not publish that setting: the
