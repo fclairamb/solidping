@@ -2,9 +2,11 @@ package badges
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -145,6 +147,69 @@ func (s *Service) badgeCheck(ctx context.Context, orgUID, identifier string) (*m
 	return check, nil
 }
 
+// publicBadgeTarget requires the check to be directly listed on an enabled
+// public status page (issue 1639): slugs are derived from the target and
+// predictable, so a public badge may only expose a check the operator has
+// deliberately made public. Group and aggregate components hide their members,
+// so they do not qualify; a private, password or disabled page does not either.
+// Every non-qualifying case is ErrCheckNotFound, indistinguishable from an
+// unknown check, and the target carrying a non-empty PublicName is preferred
+// (deterministically) as the default badge label.
+func (s *Service) publicBadgeTarget(
+	ctx context.Context, orgUID string, check *models.Check,
+) (*db.StatusPageTarget, error) {
+	targets, err := s.dbSvc.ListStatusPageTargetsForCheck(ctx, check.UID, check.CheckGroupUID)
+	if err != nil {
+		return nil, err
+	}
+
+	direct := make([]*db.StatusPageTarget, 0, len(targets))
+	for _, target := range targets {
+		if target != nil && !target.ViaGroup && !target.ViaAggregate {
+			direct = append(direct, target)
+		}
+	}
+
+	sort.Slice(direct, func(i, j int) bool {
+		if direct[i].PageUID != direct[j].PageUID {
+			return direct[i].PageUID < direct[j].PageUID
+		}
+
+		return direct[i].ResourceUID < direct[j].ResourceUID
+	})
+
+	fallback := (*db.StatusPageTarget)(nil)
+
+	for _, target := range direct {
+		page, errPage := s.dbSvc.GetStatusPage(ctx, orgUID, target.PageUID)
+		if errPage != nil {
+			if errors.Is(errPage, sql.ErrNoRows) {
+				continue
+			}
+
+			return nil, errPage
+		}
+
+		if page == nil || !page.Enabled || page.Visibility != models.StatusPageVisibilityPublic {
+			continue
+		}
+
+		if target.ResourcePublicName != nil && *target.ResourcePublicName != "" {
+			return target, nil
+		}
+
+		if fallback == nil {
+			fallback = target
+		}
+	}
+
+	if fallback != nil {
+		return fallback, nil
+	}
+
+	return nil, ErrCheckNotFound
+}
+
 // GenerateBadge generates a composable multi-row SVG badge for a check.
 func (s *Service) GenerateBadge(
 	ctx context.Context, orgSlug, checkIdentifier, components string, opts BadgeOptions,
@@ -167,8 +232,20 @@ func (s *Service) GenerateBadge(
 		return "", err
 	}
 
+	// The check must be directly listed on an enabled public status page;
+	// otherwise the badge is indistinguishable from an unknown check.
+	target, err := s.publicBadgeTarget(ctx, org.UID, check)
+	if err != nil {
+		return "", err
+	}
+
 	// 4. Set defaults.
-	opts = s.applyDefaults(opts, check)
+	publicName := ""
+	if target != nil && target.ResourcePublicName != nil {
+		publicName = *target.ResourcePublicName
+	}
+
+	opts = s.applyDefaults(opts, check, publicName)
 
 	// 5. Split tokens into row-1 text tokens and bar/graph rows.
 	textTokens, hasBar, hasGraph := splitTokens(tokens)
@@ -730,13 +807,18 @@ func (s *Service) composeValue(
 	return strings.Join(parts, " ")
 }
 
-func (s *Service) applyDefaults(opts BadgeOptions, check *models.Check) BadgeOptions {
+func (s *Service) applyDefaults(opts BadgeOptions, check *models.Check, publicName string) BadgeOptions {
 	if opts.Period == "" {
 		opts.Period = "30d"
 	}
 
-	if opts.Label == "" && check.Name != nil {
-		opts.Label = *check.Name
+	if opts.Label == "" {
+		switch {
+		case publicName != "":
+			opts.Label = publicName
+		case check.Name != nil:
+			opts.Label = *check.Name
+		}
 	}
 
 	if opts.Style == "" {
