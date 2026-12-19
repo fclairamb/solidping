@@ -19,7 +19,16 @@ export interface CheckGroupPickerProps {
   selectedLabel?: string;
   /** Optional data-testid for the trigger button. */
   triggerTestId?: string;
+  /**
+   * An extra entry listed above the groups, standing for "no group" (the bulk
+   * "Move to group" takes checks out of their group with it). Picking it calls
+   * `onChange(noneOption.value)`; while `value` equals it, the trigger shows
+   * its label.
+   */
+  noneOption?: { value: string; label: string };
 }
+
+type PickerEntry = { kind: "none"; label: string } | { kind: "group"; group: CheckGroup };
 
 /**
  * Single-select picker for a check GROUP. It deliberately mirrors CheckPicker's
@@ -43,6 +52,7 @@ export function CheckGroupPicker({
   disabled,
   selectedLabel,
   triggerTestId,
+  noneOption,
 }: CheckGroupPickerProps) {
   const { t } = useTranslation(["statusPages", "checkGroups", "common"]);
   const [open, setOpen] = useState(false);
@@ -88,28 +98,40 @@ export function CheckGroupPicker({
 
   const pathOf = (g: CheckGroup) => `${prefixByUid.get(g.uid) ?? ""}${g.name}`;
 
+  // What the list shows and the arrow keys walk: the "no group" entry (when
+  // given and matching the search) first, then the matching groups.
+  const entries = useMemo<PickerEntry[]>(() => {
+    const out: PickerEntry[] = [];
+    const needle = query.trim().toLowerCase();
+    if (noneOption && (!needle || noneOption.label.toLowerCase().includes(needle))) {
+      out.push({ kind: "none", label: noneOption.label });
+    }
+    for (const group of filtered) out.push({ kind: "group", group });
+    return out;
+  }, [noneOption, query, filtered]);
+
   // The highlighted row is clamped at render rather than reset from an effect:
   // the list can shrink under the cursor (a keystroke narrows it, or the groups
   // query refetches), and resetting in an effect would re-render a second time
   // for every keystroke. Typing also resets it directly in the change handler,
   // which is where the state actually belongs.
-  const active = Math.min(activeIndex, Math.max(filtered.length - 1, 0));
+  const active = Math.min(activeIndex, Math.max(entries.length - 1, 0));
 
   // The group list endpoint returns every group at once, so a `value` set by
   // something other than this component's own select() almost always
   // resolves from `groups` already in hand; the single-group fetch only
   // fires when it genuinely doesn't (e.g. a deleted group).
-  const needsResolve = !selectedLabel && !!value && value !== pickedUid;
+  const isNone = !!noneOption && value === noneOption.value;
+  const needsResolve = !selectedLabel && !isNone && !!value && value !== pickedUid;
   const fromList = needsResolve ? groups.find((g) => g.uid === value) : undefined;
-  const {
-    data: fetchedGroup,
-    isError: fetchFailed,
-  } = useCheckGroup(org, needsResolve && !fromList ? value! : "", {});
+  const { data: fetchedGroup, isError: fetchFailed } = useCheckGroup(org, needsResolve && !fromList ? value! : "", {});
 
   let triggerLabel: string;
   let isResolving = false;
   if (selectedLabel) {
     triggerLabel = selectedLabel;
+  } else if (isNone) {
+    triggerLabel = noneOption.label;
   } else if (!value) {
     triggerLabel = placeholder ?? t("statusPages:resources.selectGroup");
   } else if (value === pickedUid && pickedLabel) {
@@ -131,6 +153,19 @@ export function CheckGroupPicker({
     setPickedUid(uid);
     setPickedLabel(group ? pathOf(group) : uid);
     onChange(uid, group);
+    setOpen(false);
+    setQuery("");
+  };
+
+  const pick = (entry: PickerEntry) => {
+    if (entry.kind === "group") {
+      select(entry.group.uid, entry.group);
+      return;
+    }
+    if (!noneOption) return;
+    setPickedUid(noneOption.value);
+    setPickedLabel(noneOption.label);
+    onChange(noneOption.value);
     setOpen(false);
     setQuery("");
   };
@@ -171,7 +206,7 @@ export function CheckGroupPicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[--radix-popover-trigger-width] p-0"
+        className="w-(--radix-popover-trigger-width) p-0"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           inputRef.current?.focus();
@@ -191,14 +226,13 @@ export function CheckGroupPicker({
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
-                setActiveIndex((i) => Math.min(i + 1, filtered.length - 1));
+                setActiveIndex((i) => Math.min(i + 1, entries.length - 1));
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setActiveIndex((i) => Math.max(i - 1, 0));
-              } else if (e.key === "Enter" && filtered[active]) {
+              } else if (e.key === "Enter" && entries[active]) {
                 e.preventDefault();
-                const g = filtered[active];
-                select(g.uid, g);
+                pick(entries[active]);
               } else if (e.key === "Escape") {
                 e.preventDefault();
                 setOpen(false);
@@ -207,39 +241,60 @@ export function CheckGroupPicker({
           />
         </div>
         <div className="max-h-64 overflow-y-auto p-1">
-          {filtered.length === 0 ? (
+          {entries.length === 0 ? (
             <p className="px-2 py-3 text-center text-xs text-muted-foreground">
               {t("statusPages:resources.noGroupMatches")}
             </p>
           ) : (
-            filtered.map((g, idx) => (
-              <button
-                key={g.uid}
-                type="button"
-                onClick={() => select(g.uid, g)}
-                onMouseEnter={() => setActiveIndex(idx)}
-                className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm",
-                  idx === active && "bg-accent text-accent-foreground",
-                )}
-                data-testid={`check-group-picker-option-${g.slug}`}
-              >
-                <span className="flex flex-1 items-center gap-2 truncate">
-                  {value === g.uid && <Check className="h-3.5 w-3.5" />}
-                  <span className="truncate">
-                    {prefixByUid.get(g.uid) && (
-                      <span className="text-muted-foreground">{prefixByUid.get(g.uid)}</span>
+            entries.map((entry, idx) => {
+              if (entry.kind === "none") {
+                return (
+                  <button
+                    key="__none__"
+                    type="button"
+                    onClick={() => pick(entry)}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm italic",
+                      idx === active && "bg-accent text-accent-foreground",
                     )}
-                    <span className="font-medium">{g.name}</span>
+                    data-testid="check-group-picker-option-none"
+                  >
+                    {isNone && <Check className="h-3.5 w-3.5" />}
+                    <span className="truncate">{entry.label}</span>
+                  </button>
+                );
+              }
+              const g = entry.group;
+              return (
+                <button
+                  key={g.uid}
+                  type="button"
+                  onClick={() => select(g.uid, g)}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm",
+                    idx === active && "bg-accent text-accent-foreground",
+                  )}
+                  data-testid={`check-group-picker-option-${g.slug}`}
+                >
+                  <span className="flex flex-1 items-center gap-2 truncate">
+                    {value === g.uid && <Check className="h-3.5 w-3.5" />}
+                    <span className="truncate">
+                      {prefixByUid.get(g.uid) && (
+                        <span className="text-muted-foreground">{prefixByUid.get(g.uid)}</span>
+                      )}
+                      <span className="font-medium">{g.name}</span>
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {t("statusPages:resources.groupMemberCount", {
+                        count: g.checkCount,
+                      })}
+                    </span>
                   </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {t("statusPages:resources.groupMemberCount", {
-                      count: g.checkCount,
-                    })}
-                  </span>
-                </span>
-              </button>
-            ))
+                </button>
+              );
+            })
           )}
         </div>
       </PopoverContent>
