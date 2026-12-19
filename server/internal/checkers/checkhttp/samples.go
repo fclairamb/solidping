@@ -120,7 +120,7 @@ func (c *HTTPChecker) GetSampleConfigs(opts *checkerdef.ListSampleOptions) []che
 				Slug:   "demo-docs",
 				Period: time.Minute,
 				Config: (&HTTPConfig{
-					URL:                 "https://docs.solidping.io/",
+					URL:                 config.DocsSiteURL,
 					Method:              methodGET,
 					ExpectedStatusCodes: []string{statusCodePattern2XX},
 				}).GetConfig(),

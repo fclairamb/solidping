@@ -118,9 +118,11 @@ describe("inline docs links on settings screens (#1519)", () => {
   for (const [file, href, testId] of cards) {
     it(`${file} links ${testId} to ${href}`, () => {
       const source = readFileSync(join(SRC, file), "utf8");
-      expect(source).toMatch(
-        new RegExp(`<DocsLink\\s+href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*testId="${testId}"`),
-      );
+      // String search rather than a RegExp built from the URL: the href is not a pattern.
+      const hrefAt = source.indexOf(`href="${href}"`);
+      expect(hrefAt, `no href="${href}" in ${file}`).toBeGreaterThan(-1);
+      expect(source.slice(0, hrefAt)).toMatch(/<DocsLink\s+$/);
+      expect(source.slice(hrefAt, source.indexOf(">", hrefAt))).toContain(`testId="${testId}"`);
     });
 
     it(`${href} resolves to a docs page and heading`, () => {
