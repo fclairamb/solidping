@@ -59,7 +59,7 @@ Without a master key, the server logs a warning at startup that lists the secret
 | `SP_ENCRYPTION_MASTER_KEY` | - | Base64-encoded 32-byte master key (KEK) |
 | `SP_ENCRYPTION_MASTER_KEY_FILE` | - | Path to a file containing the base64 master key (wins over `SP_ENCRYPTION_MASTER_KEY` when both are set) |
 | `SP_ENCRYPTION_AUTO_MIGRATE` | `true` | Encrypt any existing plaintext credentials on startup |
-| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set |
+| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set. The official container images set this to `true` with `SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` |
 
 Generate a key with:
 
@@ -74,6 +74,33 @@ SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)
 For Kubernetes, mount the key as a secret file and point `SP_ENCRYPTION_MASTER_KEY_FILE` at it.
 
 To let the server create the key itself, set `SP_ENCRYPTION_GENERATE_KEY=true` and point `SP_ENCRYPTION_MASTER_KEY_FILE` at a path on a persistent volume (the [Docker Compose example](/installation/docker-compose) uses `/data/encryption.key`). On the first start with no file, the server writes a random key there (mode `0600`) and logs its path. It refuses to start instead if the database already holds secrets encrypted with a master key: restore the lost file rather than lose those secrets. The key then sits on the same host as the database, but not in it: a dump or a database backup still reveals none of the secrets.
+
+### The official container images generate the key by default
+
+The published Docker images (including the `-chrome` variant) set
+`SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` and
+`SP_ENCRYPTION_GENERATE_KEY=true`, so encryption at rest is on out of the box:
+
+- On the first start the server writes a random master key into `/data`
+  (mode `0600`) and encrypts every credential still stored in plaintext in
+  place. **Back the key file up apart from the database** — losing it loses
+  the encrypted secrets.
+- The key lives in the same volume as the SQLite database, so this protects a
+  dump or backup of the database, not the theft of the whole volume. Where
+  volume theft is in scope, supply the key out of band instead:
+  `SP_ENCRYPTION_MASTER_KEY` or `SP_ENCRYPTION_MASTER_KEY_FILE` pointed at an
+  externally mounted secret file (an explicit `SP_ENCRYPTION_MASTER_KEY`
+  wins over the generated file, and the server then skips generating one).
+- A Postgres install still needs a persistent `/data` for the generated key,
+  or an explicit key.
+- To opt out of the image default, set **both** `SP_ENCRYPTION_GENERATE_KEY=false`
+  and `SP_ENCRYPTION_MASTER_KEY_FILE=` (empty) — clearing one of the two is
+  not enough.
+
+On Kubernetes, the [Helm chart](/installation/kubernetes#with-helm) keeps the
+image default and renders a guard: `persistence.enabled=false` requires
+`encryption.existingSecret` (a Secret holding the base64 32-byte key under
+`master-key`), which it passes to the pod as `SP_ENCRYPTION_MASTER_KEY`.
 
 Without a master key, a super admin also sees a banner at the top of the dashboard saying that secrets are stored in plaintext.
 

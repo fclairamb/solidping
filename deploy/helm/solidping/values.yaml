@@ -30,6 +30,16 @@ database:
 auth:
   existingSecret: ""
 
+# Encryption master key. When existingSecret is empty, the chart leaves the
+# image default in place: the server generates a random master key in
+# /data/encryption.key on first start, which requires a persistent /data
+# (persistence.enabled=true). Setting existingSecret points at a Secret
+# holding the base64 32-byte master key under the key "existingSecretKey";
+# the explicit key wins over the generated file.
+encryption:
+  existingSecret: ""
+  existingSecretKey: "master-key"
+
 # The /data volume: the SQLite database and uploaded files (logos, status page
 # assets, screenshots). It is mounted with PostgreSQL too, for the files.
 persistence:

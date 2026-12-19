@@ -262,6 +262,33 @@ under the key `url` and set `database.type=postgres` and
 `database.existingSecret=<secret name>`. All values are in the chart's
 [`values.yaml`](https://github.com/fclairamb/solidping/blob/main/deploy/helm/solidping/values.yaml).
 
+### Encryption
+
+The chart encrypts stored secrets out of the box: with the defaults, the
+server generates its master key in `/data/encryption.key` on first start, on
+the persistent volume, so a database backup alone reveals no secrets. Back
+that key file up apart from the database — losing it loses every encrypted
+secret. The key is co-located with the database on the same volume, so it
+does not protect against the theft of the volume itself.
+
+To manage the key yourself, put a base64 32-byte key in a Secret and set
+`encryption.existingSecret`:
+
+```bash
+kubectl create secret generic solidping-encryption \
+  --from-literal=master-key="$(openssl rand -base64 32)"
+helm install solidping oci://ghcr.io/fclairamb/charts/solidping \
+  --set baseUrl=https://status.example.com \
+  --set encryption.existingSecret=solidping-encryption
+```
+
+The chart passes it to the pod as `SP_ENCRYPTION_MASTER_KEY` (under the key
+`encryption.existingSecretKey`, `master-key` by default), which wins over the
+generated file. Because a non-persistent volume would lose a generated key on
+the first pod restart, `persistence.enabled=false` requires
+`encryption.existingSecret` — the chart refuses to render without one. See
+[Security & Encryption](/configuration/security).
+
 ## PostgreSQL on Kubernetes
 
 If you need PostgreSQL on the same cluster:
