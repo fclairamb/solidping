@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
+import { GoneFromSourceAlert } from "@/components/checks/detail/check-discovery-cards";
 import {
   useCheckDependencies,
   useCloneCheck,
@@ -316,6 +317,14 @@ export function CheckDetailHeader({
         canEdit={editable}
         busy={updateCheck.isPending}
         onTryAgain={handleTryAgain}
+        onDelete={() => setDeleteOpen(true)}
+      />
+      <GoneFromSourceAlert
+        org={org}
+        check={check}
+        canEdit={editable}
+        busy={updateCheck.isPending || disableAwaitsIncidents}
+        onPause={handleDisableClick}
         onDelete={() => setDeleteOpen(true)}
       />
       <div className="flex flex-wrap items-start gap-3">
