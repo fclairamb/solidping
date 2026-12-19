@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.73.0](https://github.com/fclairamb/solidping/compare/v0.72.0...v0.73.0) (2026-12-19)
+
+
+### Features
+
+* **agents:** claim worker tasks on server signal instead of polling ([#1662](https://github.com/fclairamb/solidping/issues/1662)) ([45b7962](https://github.com/fclairamb/solidping/commit/45b7962ad639d1e282b09474431e20fd03e65de9))
+* **discovery:** a check lists what its target holds, with the dashboard and promoted checks that follow their source ([#1642](https://github.com/fclairamb/solidping/issues/1642)) ([bd8f874](https://github.com/fclairamb/solidping/commit/bd8f8749fee81e9d12fb7271c102bf4498eff5c7))
+
+
+### Bug Fixes
+
+* **agents:** keep the agent connection when the revocation check fails transiently ([#1632](https://github.com/fclairamb/solidping/issues/1632)) ([d133280](https://github.com/fclairamb/solidping/commit/d133280daec3aa35384f8d1e2360d495d0fd9ec1))
+* **dash:** keep the dependency tree filter bar when no check matches ([#1661](https://github.com/fclairamb/solidping/issues/1661)) ([5b8e204](https://github.com/fclairamb/solidping/commit/5b8e204c423dbc847fbbe98f9e0dd30916188b9a))
+* **dash:** searchable group picker in the bulk move-to-group dialog ([#1659](https://github.com/fclairamb/solidping/issues/1659)) ([42b7709](https://github.com/fclairamb/solidping/commit/42b77098817b2c517b2706ddfab3166361940c21))
+* **deps:** update go dependencies (non-major) ([#1663](https://github.com/fclairamb/solidping/issues/1663)) ([8cc6176](https://github.com/fclairamb/solidping/commit/8cc617636ffab0f55aeff476882a37d71cd1d74b))
+* **notifications:** never log webhook or response URLs on transport errors ([#1643](https://github.com/fclairamb/solidping/issues/1643)) ([688d5b4](https://github.com/fclairamb/solidping/commit/688d5b4241f9d5c18305c9d3c721d55e6d6084d3))
+* quieter logs for expected cases, and a retryable 503 on database timeouts ([#1658](https://github.com/fclairamb/solidping/issues/1658)) ([6be414d](https://github.com/fclairamb/solidping/commit/6be414dc3ef6cfba9243cc4a85078e4117de18da))
+* **security:** enable at-rest encryption by default in images and Helm ([#1644](https://github.com/fclairamb/solidping/issues/1644)) ([c3071c3](https://github.com/fclairamb/solidping/commit/c3071c3d909fc5d87a4a72813a3f7250576214e8))
+* **security:** encrypt 2FA TOTP seeds and hash recovery codes at rest ([#1646](https://github.com/fclairamb/solidping/issues/1646)) ([92b3c2a](https://github.com/fclairamb/solidping/commit/92b3c2a3050dde98e375d0ddfb549afa835faa8f))
+* **security:** encrypt tls_storage values with the system DEK ([#1647](https://github.com/fclairamb/solidping/issues/1647)) ([40614b0](https://github.com/fclairamb/solidping/commit/40614b082821f372efecc230501780633f9e3dd7))
+* **security:** hash device codes and seal pending device PATs at rest ([#1648](https://github.com/fclairamb/solidping/issues/1648)) ([f9e1826](https://github.com/fclairamb/solidping/commit/f9e1826d56557a30e43da35305c7b27e5f7fde69))
+* **security:** hash presented bearer tokens and iCal secrets at rest ([#1654](https://github.com/fclairamb/solidping/issues/1654)) ([767b3a4](https://github.com/fclairamb/solidping/commit/767b3a4ef2437d1a5a09d1a9f47f52ad420f1cc2))
+* **security:** mask credential URLs in integration test results for non-admins ([#1645](https://github.com/fclairamb/solidping/issues/1645)) ([053ddb5](https://github.com/fclairamb/solidping/commit/053ddb53920b6c6ec1a2ebc094c5a14c79645c82))
+* **security:** require public status-page listing for per-check badges ([#1651](https://github.com/fclairamb/solidping/issues/1651)) ([553b38a](https://github.com/fclairamb/solidping/commit/553b38a47f3dece979273afd6b1b21ade45f22ac))
+* **security:** route WHOIS dials through the egress guard ([#1650](https://github.com/fclairamb/solidping/issues/1650)) ([a6f14fb](https://github.com/fclairamb/solidping/commit/a6f14fb8ef87aff3e9b4bf67d4ae1d6642ca0076))
+* **security:** use resource publicName in public status-page check names ([#1649](https://github.com/fclairamb/solidping/issues/1649)) ([17de944](https://github.com/fclairamb/solidping/commit/17de9441bf2b4667b3d6014cd4de08c5b7755b50))
+* **tracediag:** store a path trace with its own timeout, not the expired trace budget ([#1656](https://github.com/fclairamb/solidping/issues/1656)) ([6c8594a](https://github.com/fclairamb/solidping/commit/6c8594ad0db36084133480f33270cffbfb53c7aa))
+
 ## [0.72.0](https://github.com/fclairamb/solidping/compare/v0.71.0...v0.72.0) (2026-12-18)
 
 
