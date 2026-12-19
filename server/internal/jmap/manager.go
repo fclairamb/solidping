@@ -799,7 +799,7 @@ func validateConfig(cfg *Config) error {
 // best-effort Trash mailboxes. Trash failure is non-fatal — the cleanup loop
 // just skips its work in that case.
 func resolveMailboxes(ctx context.Context, client *Client, cfg *Config) (*Mailboxes, error) {
-	inbox, err := client.FindMailboxByName(ctx, client.AccountID(), cfg.MailboxName)
+	inbox, err := findInbox(ctx, client, cfg.MailboxName)
 	if err != nil {
 		return nil, fmt.Errorf("inbox lookup: %w", err)
 	}
@@ -817,6 +817,24 @@ func resolveMailboxes(ctx context.Context, client *Client, cfg *Config) (*Mailbo
 	}
 
 	return mboxes, nil
+}
+
+// findInbox resolves the inbox by its configured name. When that name is the
+// default one and no mailbox carries it (a server that localizes or renames
+// the inbox), it falls back to the mailbox with the standard inbox role. An
+// explicitly configured name never falls back: it names a specific mailbox.
+func findInbox(ctx context.Context, client *Client, name string) (*Mailbox, error) {
+	inbox, err := client.FindMailboxByName(ctx, client.AccountID(), name)
+	if err == nil || name != DefaultMailboxName || !errors.Is(err, ErrMailboxNotFound) {
+		return inbox, err
+	}
+
+	byRole, roleErr := client.FindMailboxByRole(ctx, client.AccountID(), MailboxRoleInbox)
+	if roleErr != nil {
+		return nil, err
+	}
+
+	return byRole, nil
 }
 
 // extractEmailState parses an EventSource event and returns the new Email
