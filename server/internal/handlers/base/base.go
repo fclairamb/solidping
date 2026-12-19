@@ -336,8 +336,8 @@ func (h *HandlerBase) WriteErrorErr(
 // each new handler having to remember. When no hub is on the context (a unit
 // test, a non-HTTP caller) the capture is a silent no-op.
 func (h *HandlerBase) WriteInternalError(writer http.ResponseWriter, req *http.Request, err error) error {
-	if IsTransientDBError(err) {
-		slog.WarnContext(req.Context(), "Database too slow, answering 503", "error", err, "path", req.URL.Path)
+	if kind := TransientDBErrorKind(err); kind != "" {
+		slog.WarnContext(req.Context(), "Database too slow, answering 503", "kind", kind, "path", req.URL.Path)
 		writer.Header().Set("Retry-After", strconv.Itoa(transientRetryAfterSeconds))
 
 		return h.writeJSONError(

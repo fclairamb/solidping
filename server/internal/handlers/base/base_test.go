@@ -232,6 +232,19 @@ func TestIsTransientDBError(t *testing.T) {
 	r.False(base.IsTransientDBError(&net.OpError{Op: "read", Err: errDatabaseExploded}))
 }
 
+func TestTransientDBErrorKind(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	r.Empty(base.TransientDBErrorKind(nil))
+	r.Empty(base.TransientDBErrorKind(errDatabaseExploded))
+	r.Empty(base.TransientDBErrorKind(pgFakeError{code: "23505"}))
+	r.Equal(base.TransientKindDeadline, base.TransientDBErrorKind(context.DeadlineExceeded))
+	r.Equal(base.TransientKindNetTimeout,
+		base.TransientDBErrorKind(&net.OpError{Op: "read", Err: timeoutError{}}))
+	r.Equal(base.TransientKindQueryCanceled, base.TransientDBErrorKind(pgFakeError{code: "57014"}))
+}
+
 type timeoutError struct{}
 
 func (timeoutError) Error() string { return "i/o timeout" }
