@@ -242,7 +242,7 @@ func normalizedApplied(
 ) map[string]any {
 	values := appliedOwned(owned, applied)
 
-	config := make(map[string]any, len(check.Config)+len(owned))
+	config := make(map[string]any, len(check.Config))
 	for key, value := range check.Config {
 		config[key] = value
 	}
