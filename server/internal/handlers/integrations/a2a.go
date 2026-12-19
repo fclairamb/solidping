@@ -124,5 +124,13 @@ func (h *Handler) ResolveA2ACard(writer http.ResponseWriter, req *http.Request) 
 		return h.handleError(writer, req, err)
 	}
 
+	// The route is on the org member group, not the admin one: a failed card
+	// resolution quotes the agent card URL, which may carry a secret path or
+	// query, so below admin every absolute URL in the error is masked. A nil
+	// user (a service request) reads nothing in full.
+	if result != nil && !h.canReadCredentials(req) {
+		result.Error = notifications.MaskCredentialURLsInText(result.Error)
+	}
+
 	return h.WriteJSON(writer, http.StatusOK, result)
 }
