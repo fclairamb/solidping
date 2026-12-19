@@ -125,8 +125,88 @@ accessibles pour Kubernetes.
 Au sein d'un groupe, vous pouvez sélectionner des contrôles suggérés
 individuellement, ou sélectionner le groupe entier, puis **Promote selected**
 pour les créer comme vrais contrôles. Un contrôle déjà promu ne peut plus être
-sélectionné ni ignoré. **Dismiss** supprime un seul contrôle suggéré, ou un
-groupe entier, sans le promouvoir — il ne réapparaîtra pas pour cette analyse.
+sélectionné ni ignoré. **Dismiss** masque un seul contrôle suggéré, ou un groupe entier, sans le
+promouvoir. Le rejet tient : les analyses et les listages suivants ne
+suggèrent plus la chose tant qu'un administrateur ne l'a pas restaurée
+(`POST /api/v1/orgs/:org/discovery/checks/:uid/restore`). Une chose trouvée
+deux fois est une seule ligne : une analyse relancée met à jour les lignes
+qu'elle avait trouvées.
+
+## Depuis un contrôle {#from-a-check}
+
+*Depuis v0.73.*
+
+Un contrôle peut aussi lister ce que contient sa cible. Un contrôle `docker`
+avec la découverte activée liste les conteneurs en cours d'exécution de son
+hôte Docker, et chaque conteneur devient des contrôles suggérés : un contrôle
+`docker` sur le conteneur, sur le même hôte, et un contrôle par port publié.
+Le listage s'exécute comme une tâche de worker du contrôle, dans chaque région
+d'où le contrôle s'exécute : un contrôle épinglé sur une localisation privée
+liste depuis l'agent de cette localisation, avec les identifiants que le
+contrôle utilise déjà.
+
+Activez-la avec la clé `discovery` de la configuration du contrôle :
+
+```json
+{
+  "host": "tcp://10.0.0.5:2376",
+  "containerName": "web",
+  "discovery": { "period": "15m", "goneAfter": 2 }
+}
+```
+
+| Clé | Défaut | Signification |
+|---|---|---|
+| `enabled` | `true` quand la clé est présente | `false` garde les réglages mais arrête de lister. |
+| `period` | `15m` | Fréquence des listages, de `5m` à `24h`. Un listage démarre après un résultat up, une fois par période. |
+| `goneAfter` | `2` pour Docker | Nombre de listages complets consécutifs qui peuvent manquer une chose avant qu'elle soit partie, de `1` à `30`. |
+
+Seul un administrateur de l'organisation peut ajouter, modifier ou retirer la
+clé `discovery` (403 sinon). Un membre qui modifie un autre champ du contrôle
+la conserve telle quelle. Seuls les types capables de lister l'acceptent :
+`docker` aujourd'hui.
+
+Ce qu'un listage trouve suit la chose dans le temps :
+
+- **Nouveau** : suggéré, pas encore promu. Une chose renommée à sa source
+  garde ses lignes : un conteneur est connu par son nom.
+- **Promu** : promu en contrôle. La promotion ajoute une dépendance forte du
+  nouveau contrôle sur son contrôle source, si bien qu'un incident sur l'hôte
+  Docker regroupe les conteneurs qu'il porte. Promouvez avec
+  `"relations": {"<uid>": "autonomous"}` pour ne pas créer la dépendance.
+- **Parti** : une chose promue manquée par `goneAfter` listages complets
+  consécutifs. Une suggestion jamais promue est supprimée à la place. Un
+  listage en échec, interrompu ou demandé avec **Découvrir maintenant** ne
+  compte aucun manque, et une chose revue repart de zéro.
+- **Rejeté** : masqué jusqu'à sa restauration, à travers tous les listages
+  suivants.
+
+Désactiver la découverte supprime les suggestions du contrôle, garde les
+contrôles promus depuis lui et leurs dépendances, et efface leurs marques
+« parti ». Supprimer le contrôle supprime ses suggestions, et supprimer un
+contrôle promu rejette sa ligne, pour que la chose ne soit plus suggérée
+d'elle-même.
+
+Le tableau de bord n'affiche pas encore les listages. Par l'API :
+
+- `GET /api/v1/orgs/:org/discovery/sources` : les contrôles avec la découverte
+  activée, et leur état de listage par région (dernier démarrage, dernier
+  succès, erreur, nombre d'éléments, lignes par état).
+- `GET /api/v1/orgs/:org/discovery/checks?sourceCheckUid=<uid>&state=new,promoted,gone,dismissed` :
+  les lignes trouvées par un contrôle. Sans `state`, les lignes rejetées
+  restent masquées.
+- `POST /api/v1/orgs/:org/checks/:checkUid/discovery/run` : **Découvrir
+  maintenant**, quelle que soit la période, dans chaque région du contrôle ou
+  dans celle nommée par `{"region": "..."}`. La réponse `202` donne le
+  résultat par région : `listing_active` quand un listage tourne encore,
+  `no_capable_worker` quand aucun agent de la localisation ne peut lister.
+
+Un état de listage peut porter une erreur : `no_capable_worker` (aucun agent
+de la localisation ne déclare la capacité `check-discovery` ; nouvel essai une
+période plus tard), `list_failed`, `payload_rejected` (une page était mal
+formée, trop grande ou contenait une clé en double ; rien n'en est enregistré)
+et `inventory_full` (l'organisation détient 20 000 suggestions ; promouvez ou
+rejetez-en).
 
 ## API {#api}
 

@@ -193,6 +193,7 @@ drain.
 | `SP_EGRESS_ALLOW_PRIVATE` | `true` on an agent | Whether checks may reach non-public addresses. An agent exists to reach your private network, so it allows them unless you set `false`. See [Egress policy](/configuration/egress-policy) |
 | `SP_AGENT_DISCOVERY_ENABLED` | `false` | Lets this agent run [network discovery](#scan-the-locations-network) scans. Never set it on a system agent |
 | `SP_AGENT_DISCOVERY_CIDRS` | — | Comma-separated IPv4 prefixes discovery may probe, e.g. `10.0.0.0/8,192.168.0.0/16`. Required when discovery is enabled |
+| `SP_AGENT_CHECK_DISCOVERY_ENABLED` | `true` | Lets this agent list what the targets of its checks hold, for the checks with [discovery from a check](./discovery.md#from-a-check) on. Set `false` and the agent stops reporting the `check-discovery` capability: the listings of the location wait for another agent, or show `no_capable_worker` |
 | `SP_AGENT_REWRAP_ENABLED` | `true` | Lets this agent [re-seal sealed secrets](./browser-sealed-secrets.md#re-sealing-on-an-agent) for the recipients the server sends. Set `false` on every agent of a location to keep the server out of that loop entirely |
 | `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` in the container image, `true` for a binary | Pins this agent to the version it runs: it tells the server it does not auto-upgrade and ignores upgrade requests. It still reports its version, so it keeps its "Drifted" badge, labelled "Pinned". See [Keeping agents on the server's version](#keeping-agents-on-the-servers-version) |
 | `SP_AGENT_SELF_UPDATE` | `auto` | On an upgrade request, download the server's release binary, verify it and run it in place instead of only exiting. `auto` does it on Docker and Podman, `true` everywhere (Kubernetes included), `false` never. See [Self-update](#self-update) |
@@ -787,6 +788,12 @@ marketing:
 - **Scans and crawls use the generic agent task routes.** A discovery scan (and
   a crawl) is claimed through `/api/v1/agent/tasks/*`, with the same
   org-and-exact-region scoping as check claims.
+- **A listing on a local socket follows the agent that runs it.** A check with
+  [discovery from a check](./discovery.md#from-a-check) on lists with the
+  agent that claims the listing, which needs the `check-discovery` capability
+  (`SP_AGENT_CHECK_DISCOVERY_ENABLED`, on by default). A `docker` check on a
+  local socket, in a location with two agents, lists the two hosts in turn.
+  Give such a check a location with one agent.
 - **The allow-list bounds discovery only.** `SP_AGENT_DISCOVERY_CIDRS` limits
   what a scan may probe. Checks and trace requests can already reach any host
   the agent routes to, so network filtering of the agent host is the real

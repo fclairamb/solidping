@@ -195,6 +195,7 @@ puis désélectionnez la variable et redémarrez — et considérez l'agent comm
 | `SP_EGRESS_ALLOW_PRIVATE` | `true` sur un agent | Si les contrôles peuvent atteindre des adresses non publiques. Un agent existe pour atteindre votre réseau privé, donc il les autorise sauf si vous définissez `false`. Voir [Politique d'egress](/configuration/egress-policy) |
 | `SP_AGENT_DISCOVERY_ENABLED` | `false` | Permet à cet agent d'exécuter des analyses de [découverte réseau](#scan-the-locations-network). Ne le définissez jamais sur un agent système |
 | `SP_AGENT_DISCOVERY_CIDRS` | — | Préfixes IPv4 séparés par des virgules que la découverte peut sonder, p. ex. `10.0.0.0/8,192.168.0.0/16`. Requis lorsque la découverte est activée |
+| `SP_AGENT_CHECK_DISCOVERY_ENABLED` | `true` | Permet à cet agent de lister ce que contiennent les cibles de ses contrôles, pour les contrôles avec la [découverte depuis un contrôle](./discovery.md#from-a-check) activée. Avec `false`, l'agent ne déclare plus la capacité `check-discovery` : les listages de la localisation attendent un autre agent, ou affichent `no_capable_worker` |
 | `SP_AGENT_REWRAP_ENABLED` | `true` | Permet à cet agent de [re-sceller les secrets scellés](./browser-sealed-secrets.md#re-sealing-on-an-agent) pour les destinataires que le serveur envoie. Définissez `false` sur chaque agent d'une localisation pour tenir le serveur entièrement hors de cette boucle |
 | `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` dans l'image conteneur, `true` pour un binaire | Épingle cet agent à la version qu'il exécute : il indique au serveur qu'il ne se met pas à niveau automatiquement et ignore les demandes de mise à niveau. Il signale toujours sa version, de sorte qu'il conserve son badge « Drifted », étiqueté « Pinned ». Voir [Garder les agents sur la version du serveur](#keeping-agents-on-the-servers-version) |
 | `SP_AGENT_SELF_UPDATE` | `auto` | Lors d'une demande de mise à niveau, télécharger le binaire de publication du serveur, le vérifier et l'exécuter sur place au lieu de simplement quitter. `auto` le fait sur Docker et Podman, `true` partout (Kubernetes inclus), `false` jamais. Voir [Auto-mise à niveau](#self-update) |
@@ -783,6 +784,13 @@ son marketing :
 - **Les analyses et les crawls utilisent les routes de tâches génériques de l'agent.** Une analyse
   de découverte (et un crawl) est réclamée via `/api/v1/agent/tasks/*`, avec la même limitation
   organisation-et-région-exacte que les réclamations de contrôles.
+- **Un listage sur un socket local suit l'agent qui l'exécute.** Un contrôle
+  avec la [découverte depuis un contrôle](./discovery.md#from-a-check) activée
+  liste avec l'agent qui prend le listage, qui doit avoir la capacité
+  `check-discovery` (`SP_AGENT_CHECK_DISCOVERY_ENABLED`, activée par défaut).
+  Un contrôle `docker` sur un socket local, dans une localisation à deux
+  agents, liste les deux hôtes tour à tour. Donnez à un tel contrôle une
+  localisation à un seul agent.
 - **La liste d'autorisation ne borne que la découverte.** `SP_AGENT_DISCOVERY_CIDRS` limite ce
   qu'une analyse peut sonder. Les contrôles et les requêtes de trace peuvent déjà atteindre tout
   hôte vers lequel l'agent route, de sorte que le filtrage réseau de l'hôte de l'agent est la vraie

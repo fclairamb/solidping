@@ -484,7 +484,7 @@ means "not reported", `[]` means "I have none of these".
 | `ipv4`, `ipv6` | The worker can reach the internet over that family. | Hint for the region picker and the check form. |
 | `icmp` | The worker can send pings. | When `capabilities` is reported without it, `icmp` jobs are never handed out. |
 | `browser` | The worker can run `browser` checks (a Chrome is reachable). | Form warning only. |
-| `discovery`, `crawl` | Worker tasks (network scans, crawls) the worker runs. | Not covered here: they use separate signed HTTP routes. |
+| `discovery`, `crawl`, `check-discovery` | Worker tasks (network scans, crawls, listings of checks with discovery on) the worker runs. | Not covered here: they use separate signed HTTP routes. |
 | `rotate-key` | The worker can rotate its sealing key on request. | Enables the admin's "Rotate sealing key" action. |
 | `region-key-<fingerprint>` | The worker holds the region's shared sealing key with that fingerprint. | Jobs sealed to the region key are handed out. |
 

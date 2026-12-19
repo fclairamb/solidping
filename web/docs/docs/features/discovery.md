@@ -113,8 +113,80 @@ replica counts, and reachable endpoints for Kubernetes.
 Within a group you can select individual suggested checks, or select the
 whole group, then **Promote selected** to create them as real checks. A check
 that has already been promoted can't be selected or dismissed again.
-**Dismiss** removes a single suggested check, or an entire group, without
-promoting it — it will not resurface for this scan.
+**Dismiss** hides a single suggested check, or an entire group, without
+promoting it. The dismissal sticks: later scans and listings do not suggest
+the thing again until an admin restores it
+(`POST /api/v1/orgs/:org/discovery/checks/:uid/restore`). A thing found twice
+is one row: a scan run again updates the rows it found before.
+
+## From a check
+
+*Since v0.73.*
+
+A check can also list what its target holds. A `docker` check with discovery
+on lists the running containers of its Docker host, and each container becomes
+suggested checks: a `docker` check on the container, on the same host, and one
+check per published port. The listing runs as a worker task of the check, in
+every region the check runs from, so a check pinned to a private location lists
+from that location's agent, with the credentials the check already uses.
+
+Turn it on with the `discovery` key of the check's config:
+
+```json
+{
+  "host": "tcp://10.0.0.5:2376",
+  "containerName": "web",
+  "discovery": { "period": "15m", "goneAfter": 2 }
+}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` when the key is present | Set `false` to keep the settings but stop listing. |
+| `period` | `15m` | How often the check lists, `5m` to `24h`. A listing starts after an up result, once per period. |
+| `goneAfter` | `2` for Docker | How many complete listings in a row may miss a thing before it is gone, `1` to `30`. |
+
+Only an organization admin can add, change or remove the `discovery` key
+(403 otherwise). A member who edits another field of the check keeps it as it
+is. Only the types that can list accept it: `docker` today.
+
+What a listing finds follows the thing over time:
+
+- **New**: suggested, not promoted yet. A thing renamed at its source keeps
+  its rows: a container is known by its name.
+- **Promoted**: promoted to a check. Promotion adds a hard dependency of the
+  new check on its source check, so an incident on the Docker host rolls up
+  the containers on it. Promote with `"relations": {"<uid>": "autonomous"}` to
+  skip the dependency.
+- **Gone**: a promoted thing missed by `goneAfter` complete listings in a row.
+  A suggestion that was never promoted is removed instead. A listing that
+  failed, was cut short, or was asked with **Discover now** counts no miss, and
+  a thing seen again starts from zero.
+- **Dismissed**: hidden until restored, across every later listing.
+
+Turning discovery off removes the suggestions of the check, keeps the checks
+promoted from it and their dependencies, and clears their gone flags. Deleting
+the check removes its suggestions, and deleting a promoted check dismisses its
+row, so the thing is not suggested again by itself.
+
+The dashboard does not show listings yet. Through the API:
+
+- `GET /api/v1/orgs/:org/discovery/sources`: the checks with discovery on,
+  with their listing state per region (last start, last success, error, item
+  count, rows by state).
+- `GET /api/v1/orgs/:org/discovery/checks?sourceCheckUid=<uid>&state=new,promoted,gone,dismissed`:
+  the rows a check found. Without `state`, dismissed rows stay hidden.
+- `POST /api/v1/orgs/:org/checks/:checkUid/discovery/run`: **Discover now**,
+  whatever the period, in every region of the check or in the one named in
+  `{"region": "..."}`. It answers `202` with the outcome per region:
+  `listing_active` when a listing is still running, `no_capable_worker` when
+  no agent of the location can list.
+
+A listing state can carry an error: `no_capable_worker` (no agent of the
+location reports the `check-discovery` capability; tried again one period
+later), `list_failed`, `payload_rejected` (a page was malformed, oversized or
+held a duplicate key; nothing from it is stored) and `inventory_full` (the
+organization holds 20,000 suggestions; promote or dismiss some).
 
 ## API
 
