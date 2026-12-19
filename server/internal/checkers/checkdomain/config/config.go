@@ -34,6 +34,10 @@ const (
 	defaultCriticalDays  = DefaultThresholdDays
 	defaultWarningDays   = DefaultThresholdDays
 	maxThresholdDays     = 3650 // 10 years — generous sanity cap, mirrors checkssl
+
+	// MaxAutoRenewGraceDays caps AutoRenewGraceDays: a registrar that has not
+	// renewed a month after expiry will not do it on its own.
+	MaxAutoRenewGraceDays = 30
 )
 
 // DomainConfig defines the configuration for domain expiration checks.
@@ -66,6 +70,16 @@ type DomainConfig struct {
 	// first and falls back to WHOIS on any RDAP failure, "rdap" forces RDAP
 	// only (no fallback), "whois" forces the legacy WHOIS-only path.
 	Method string `json:"method,omitempty"`
+
+	// AutoRenew tells the check the registrar renews the domain on its own.
+	// The expiry thresholds are then ignored: the check stays up until the
+	// expiry date, reports warning during AutoRenewGraceDays after it, then
+	// goes down if no new expiry date has shown up.
+	AutoRenew bool `json:"autoRenew,omitempty"`
+
+	// AutoRenewGraceDays is how many days after the expiry date the renewal
+	// may take before the check goes down (AutoRenew only). Default 0.
+	AutoRenewGraceDays int `json:"autoRenewGraceDays,omitempty"`
 }
 
 // FromMap populates the configuration from a map. Accepts both camelCase
@@ -97,6 +111,14 @@ func (c *DomainConfig) FromMap(configMap map[string]any) error {
 
 	if method, ok := configMap["method"].(string); ok {
 		c.Method = method
+	}
+
+	if autoRenew, ok := configMap["autoRenew"].(bool); ok {
+		c.AutoRenew = autoRenew
+	}
+
+	if grace, ok := readIntKey(configMap, "autoRenewGraceDays"); ok {
+		c.AutoRenewGraceDays = grace
 	}
 
 	return nil
@@ -145,6 +167,14 @@ func (c *DomainConfig) GetConfig() map[string]any {
 		cfg["method"] = c.Method
 	}
 
+	if c.AutoRenew {
+		cfg["autoRenew"] = true
+	}
+
+	if c.AutoRenewGraceDays != 0 {
+		cfg["autoRenewGraceDays"] = c.AutoRenewGraceDays
+	}
+
 	return cfg
 }
 
@@ -164,6 +194,10 @@ func (c *DomainConfig) Validate() error {
 
 	if err := c.validateThresholds(); err != nil {
 		return err
+	}
+
+	if c.AutoRenewGraceDays < 0 || c.AutoRenewGraceDays > MaxAutoRenewGraceDays {
+		return checkerdef.NewConfigErrorf("autoRenewGraceDays", "must be between 0 and %d", MaxAutoRenewGraceDays)
 	}
 
 	return nil

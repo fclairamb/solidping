@@ -444,3 +444,63 @@ func TestDomainChecker_Execute_ContextCancellation(t *testing.T) {
 	require.Contains(t, result.Output["error"], "context canceled")
 	require.Equal(t, int32(0), whoisCalls.Load(), "method=rdap must not fall back even on ctx cancellation")
 }
+
+func TestDomainChecker_Execute_AutoRenew(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		expiryIn     time.Duration
+		graceDays    int
+		wantStatus   checkerdef.Status
+		wantSeverity string
+	}{
+		{
+			// Inside the critical tier, but the registrar renews on its own.
+			name: "before expiry → up", expiryIn: 2 * 24 * time.Hour, graceDays: 0,
+			wantStatus: checkerdef.StatusUp, wantSeverity: checkerdef.SeverityNone,
+		},
+		{
+			name: "expired, inside grace → warning", expiryIn: -12 * time.Hour, graceDays: 2,
+			wantStatus: checkerdef.StatusWarning, wantSeverity: checkerdef.SeverityWarning,
+		},
+		{
+			name: "expired, grace over → down", expiryIn: -3 * 24 * time.Hour, graceDays: 2,
+			wantStatus: checkerdef.StatusDown, wantSeverity: checkerdef.SeverityCritical,
+		},
+		{
+			name: "expired, no grace → down", expiryIn: -time.Hour, graceDays: 0,
+			wantStatus: checkerdef.StatusDown, wantSeverity: checkerdef.SeverityCritical,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+
+			expiry := time.Now().Add(tt.expiryIn).Truncate(time.Second)
+			srv := newFakeRDAPServer(t, []string{"com"}, rdapSuccessHandler(expiry, "Registrar"))
+			whoisFunc, _ := countingWhoisFunc("")
+
+			checker := &DomainChecker{rdapClient: srv.client(), whoisFunc: whoisFunc}
+			cfg := &DomainConfig{
+				Domain:             "example.com",
+				WarningDays:        30,
+				CriticalDays:       7,
+				AutoRenew:          true,
+				AutoRenewGraceDays: tt.graceDays,
+			}
+
+			result, err := checker.Execute(context.Background(), cfg)
+			r.NoError(err)
+			r.Equal(tt.wantStatus, result.Status)
+			r.Equal(tt.wantSeverity, result.Output["severity"])
+			r.Equal(true, result.Output["auto_renew"])
+
+			deadline := expiry.Add(time.Duration(tt.graceDays) * 24 * time.Hour)
+			r.Equal(deadline.UTC().Format(time.RFC3339), result.Output["alerts_deferred_until"])
+		})
+	}
+}

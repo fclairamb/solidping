@@ -775,6 +775,8 @@ which says nothing about the domain. A domain the registry does not know stays
 | Warning Days | Days before expiry to warn | `30` |
 | Critical Days | Days before expiry to alert | `7` |
 | Lookup method (Advanced) | `auto` (default, RDAP first with WHOIS fallback), `rdap` (RDAP only, no fallback), or `whois` (WHOIS only) | `auto` |
+| Auto-renewed by the registrar (`autoRenew`) | Wait for the expiry date before alerting (see below) | off |
+| Grace (`autoRenewGraceDays`) | Days after the expiry date before the check goes down (0 to 30, auto-renew only) | `0` |
 
 The check result reports which path answered via a `method` field
 (`"rdap"` or `"whois"`) alongside the existing `expiry_date`, `days_remaining`,
@@ -786,6 +788,29 @@ below **Critical Days** the check goes **down** (pages); between Critical and
 Existing checks that only set the legacy single threshold keep working
 unchanged — it's treated as Critical Days, with Warning Days defaulting to
 the same value.
+
+#### Auto-renewed domains
+
+*Since v0.71.*
+
+Most registrars renew a domain on their own a few days before it expires, or
+on the expiry date itself, but the registry does not publish that setting: the
+check only sees the expiry date get closer, and the day thresholds raise a
+warning, then an alert, for a renewal that is already planned.
+
+Turn on **Auto-renewed by the registrar** and the check ignores the day
+thresholds:
+
+- before the expiry date, it stays **up**;
+- once the expiry date has passed without a new one, it reports **warning**
+  for the **Grace** days;
+- after the grace days, it goes **down**: the renewal failed (expired card,
+  auto-renewal turned off) and the domain is about to be lost.
+
+The result then carries `auto_renew: true` and `alerts_deferred_until`, the
+moment the check goes down if nothing changes. The check runs once a day by
+default, so set a grace of at least 1 day to give the registry time to publish
+the new date.
 
 ### DNSBL (DNS Blocklist) {#dnsbl-dns-blocklist}
 

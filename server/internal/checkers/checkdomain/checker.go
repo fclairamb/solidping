@@ -129,8 +129,16 @@ func (c *DomainChecker) Execute(ctx context.Context, config checkerdef.Config) (
 
 	daysRemaining := int(time.Until(expiryDate).Hours() / hoursPerDay)
 
-	warningDays, criticalDays := cfg.EffectiveThresholds()
-	status, severity := checkerdef.GradedExpiryStatus(daysRemaining, warningDays, criticalDays)
+	var status checkerdef.Status
+
+	var severity string
+
+	if cfg.AutoRenew {
+		status, severity = autoRenewStatus(time.Now(), expiryDate, cfg.AutoRenewGraceDays)
+	} else {
+		warningDays, criticalDays := cfg.EffectiveThresholds()
+		status, severity = checkerdef.GradedExpiryStatus(daysRemaining, warningDays, criticalDays)
+	}
 
 	output := map[string]any{
 		checkerdef.OutputKeyDomain: cfg.Domain,
@@ -139,6 +147,11 @@ func (c *DomainChecker) Execute(ctx context.Context, config checkerdef.Config) (
 		"registrar":                registrar,
 		outputKeyMethod:            method,
 		"severity":                 severity,
+	}
+
+	if cfg.AutoRenew {
+		output["auto_renew"] = true
+		output["alerts_deferred_until"] = autoRenewDeadline(expiryDate, cfg.AutoRenewGraceDays).UTC().Format(time.RFC3339)
 	}
 
 	return &checkerdef.Result{
@@ -213,4 +226,24 @@ func parseWHOISExpiry(expiryDateStr string) (time.Time, error) {
 	}
 
 	return expiryDate, nil
+}
+
+// autoRenewDeadline is the moment an auto-renewed domain is late: its expiry
+// date plus the grace days.
+func autoRenewDeadline(expiryDate time.Time, graceDays int) time.Time {
+	return expiryDate.Add(time.Duration(graceDays) * hoursPerDay * time.Hour)
+}
+
+// autoRenewStatus grades a domain the registrar renews on its own: up until
+// its expiry date (the renewal is expected by then), warning during the grace
+// days after it, down once the grace is over without a new expiry date.
+func autoRenewStatus(now, expiryDate time.Time, graceDays int) (checkerdef.Status, string) {
+	switch {
+	case now.Before(expiryDate):
+		return checkerdef.StatusUp, checkerdef.SeverityNone
+	case now.Before(autoRenewDeadline(expiryDate, graceDays)):
+		return checkerdef.StatusWarning, checkerdef.SeverityWarning
+	default:
+		return checkerdef.StatusDown, checkerdef.SeverityCritical
+	}
 }

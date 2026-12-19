@@ -135,3 +135,30 @@ func TestDomainChecker_Execute_OldConfigRoundTripsToSameBehavior(t *testing.T) {
 	require.Equal(t, checkerdef.StatusDown, result.Status)
 	require.Equal(t, checkerdef.SeverityCritical, result.Output["severity"])
 }
+
+func TestDomainConfig_AutoRenew_RoundTripAndValidate(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	cfg := &DomainConfig{Domain: "example.com", AutoRenew: true, AutoRenewGraceDays: 2}
+	r.NoError(cfg.Validate())
+
+	exported := cfg.GetConfig()
+	r.Equal(true, exported["autoRenew"])
+	r.Equal(2, exported["autoRenewGraceDays"])
+
+	roundTripped := &DomainConfig{}
+	r.NoError(roundTripped.FromMap(map[string]any{
+		"domain": "example.com", "autoRenew": true, "autoRenewGraceDays": float64(2),
+	}))
+	r.True(roundTripped.AutoRenew)
+	r.Equal(2, roundTripped.AutoRenewGraceDays)
+
+	// Off by default: the key is not emitted.
+	_, present := (&DomainConfig{Domain: "example.com"}).GetConfig()["autoRenew"]
+	r.False(present)
+
+	r.Error((&DomainConfig{Domain: "example.com", AutoRenewGraceDays: -1}).Validate())
+	r.Error((&DomainConfig{Domain: "example.com", AutoRenewGraceDays: 31}).Validate())
+}
