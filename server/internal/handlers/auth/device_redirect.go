@@ -250,10 +250,9 @@ func newDeviceAuthCode() (string, string, error) {
 	return code, hashDeviceAuthCode(code), nil
 }
 
+// hashDeviceAuthCode delegates to the shared model helper (issue 1637).
 func hashDeviceAuthCode(code string) string {
-	sum := sha256.Sum256([]byte(code))
-
-	return hex.EncodeToString(sum[:])
+	return models.HashDeviceAuthCode(code)
 }
 
 // verifyDevicePKCE checks an RFC 7636 S256 verifier in constant time.
@@ -272,6 +271,10 @@ func verifyDevicePKCE(verifier, challenge string) bool {
 // returns the PAT once, when the code and the verifier match the approved
 // request. Any mismatch burns the request and revokes its PAT, so a code
 // cannot be tried twice.
+//
+// The stored token is opened before the row is consumed: a mismatch still
+// burns as above, but an unopenable sealed token (lost key) fails loudly as a
+// plain error without burning the row and without delivering ciphertext.
 func (s *Service) ExchangeDeviceCode(ctx context.Context, deviceCode, code, verifier string) (string, error) {
 	if strings.TrimSpace(deviceCode) == "" || code == "" {
 		return "", ErrDeviceInvalidGrant
@@ -302,6 +305,13 @@ func (s *Service) ExchangeDeviceCode(ctx context.Context, deviceCode, code, veri
 		return "", ErrDeviceInvalidGrant
 	}
 
+	// Open before consuming: an unopenable sealed token must not burn the
+	// row (the request stays recoverable) and must never be delivered.
+	token, openErr := s.openDeviceToken(ctx, *req.TokenValue)
+	if openErr != nil {
+		return "", openErr
+	}
+
 	consumed, err := s.db.ConsumeDeviceAuthRequest(ctx, req.UID)
 	if err != nil {
 		return "", err
@@ -311,7 +321,7 @@ func (s *Service) ExchangeDeviceCode(ctx context.Context, deviceCode, code, veri
 		return "", ErrDeviceInvalidGrant
 	}
 
-	return *req.TokenValue, nil
+	return token, nil
 }
 
 // burnDeviceRequest deletes a request whose exchange failed and revokes the

@@ -1,6 +1,8 @@
 package models
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,17 +24,26 @@ const (
 // DeviceCode is the requesting client's secret and the real capability (32
 // random bytes); UserCode is the short, human-typed code and therefore the
 // brute-forceable surface — the consent lookup is rate limited on top of the
-// global limiter. TokenValue holds the PAT minted at consent time until the
-// client's next poll picks it up, at which point the whole row is deleted so
-// the token can only ever be delivered once.
+// global limiter.
 //
 // OrganizationUID is the org the approving user SELECTED on the consent page,
 // not implicitly their session org: solidping is multi-tenant and the minted
 // PAT is scoped to that choice.
+//
+// DeviceCode is stored hashed (models.HashDeviceAuthCode): the plaintext code
+// lives only in the start response and the polling client. TokenValue holds
+// the PAT minted at consent time, sealed by the auth service, until the
+// client's next poll picks it up, at which point the whole row is deleted so
+// the token can only ever be delivered once.
 type DeviceAuthRequest struct {
 	bun.BaseModel `bun:"table:device_auth_requests,alias:device_auth_request"`
 
-	UID        string `bun:"uid,pk,type:varchar(36)"`
+	UID string `bun:"uid,pk,type:varchar(36)"`
+	// DeviceCode carries only a SHA-256 hex digest of the client's device
+	// code (issue 1637): the plaintext code is the real capability and lives
+	// only in the start response and on the polling client. Rows written
+	// before the change may still hold the plaintext until their TTL expires;
+	// lookups accept both.
 	DeviceCode string `bun:"device_code,notnull"`
 	UserCode   string `bun:"user_code,notnull"`
 	ClientName string `bun:"client_name,notnull"`
@@ -59,6 +70,16 @@ type DeviceAuthRequest struct {
 	ExpiresAt    time.Time `bun:"expires_at,notnull"`
 	CreatedAt    time.Time `bun:"created_at,notnull,default:current_timestamp"`
 	UpdatedAt    time.Time `bun:"updated_at,notnull,default:current_timestamp"`
+}
+
+// HashDeviceAuthCode returns the SHA-256 hex digest of a device-authorization
+// device code, the only form stored at rest (issue 1637): the plaintext code
+// is the client's capability and must not sit in the database. The one-time
+// auth code of redirect mode is hashed the same way.
+func HashDeviceAuthCode(code string) string {
+	sum := sha256.Sum256([]byte(code))
+
+	return hex.EncodeToString(sum[:])
 }
 
 // NewDeviceAuthRequest builds a pending request with a generated UID.

@@ -440,28 +440,56 @@ func (s *Service) notifyDeviceTokenCreated(
 	)
 }
 
-// publishDeviceDecision runs the compare-and-set and, when it loses after a PAT
-// was already minted, revokes that PAT.
+// publishDeviceDecision publishes the consent decision and, when anything
+// fails after the PAT was minted, revokes that PAT so no orphaned token can
+// survive: a sealing failure, a storage failure or a lost compare-and-set all
+// end with the token deleted again.
+//
+// The pending token is sealed here (issue 1637), before the row is written:
+// the caller's resolution keeps the plaintext, the published copy carries the
+// sealed envelope.
 func (s *Service) publishDeviceDecision(
 	ctx context.Context, uid string, res *models.DeviceAuthResolution, pat *CreateTokenResponse,
 ) error {
-	won, err := s.db.ResolveDeviceAuthRequest(ctx, uid, res)
+	published := *res
+
+	if res.TokenValue != "" {
+		sealed, sealErr := s.sealDeviceToken(ctx, res.TokenValue)
+		if sealErr != nil {
+			s.revokeDevicePAT(ctx, pat, "failed to seal the pending device PAT")
+
+			return sealErr
+		}
+
+		published.TokenValue = sealed
+	}
+
+	won, err := s.db.ResolveDeviceAuthRequest(ctx, uid, &published)
 	if err != nil {
+		s.revokeDevicePAT(ctx, pat, "failed to publish the device consent decision")
+
 		return err
 	}
 
 	if !won {
-		if pat != nil {
-			if _, delErr := s.db.DeleteUserToken(ctx, pat.UID); delErr != nil {
-				slog.ErrorContext(ctx, "failed to revoke PAT after losing device consent race",
-					"error", delErr, "tokenUid", pat.UID)
-			}
-		}
+		s.revokeDevicePAT(ctx, pat, "lost device consent race")
 
 		return ErrDeviceAuthAlreadyResolved
 	}
 
 	return nil
+}
+
+// revokeDevicePAT deletes the PAT minted for a device request that can no
+// longer deliver it. Best effort: a failure is logged, never returned.
+func (s *Service) revokeDevicePAT(ctx context.Context, pat *CreateTokenResponse, why string) {
+	if pat == nil {
+		return
+	}
+
+	if _, delErr := s.db.DeleteUserToken(ctx, pat.UID); delErr != nil {
+		slog.ErrorContext(ctx, "failed to revoke a device-flow PAT", "error", delErr, "tokenUid", pat.UID, "why", why)
+	}
 }
 
 // PollDeviceToken is the RFC 8628 §3.4 token endpoint body. It returns the
@@ -472,6 +500,11 @@ func (s *Service) publishDeviceDecision(
 // caller whose delete affected a row receives the token. A poll that arrives
 // after delivery therefore looks exactly like an unknown device code
 // (expired_token), which is also what a replayed device code should look like.
+//
+// The stored token is opened BEFORE the row is consumed, so a token that
+// cannot be opened (a sealed envelope whose key is unavailable) leaves the row
+// intact for a later retry and never delivers ciphertext. An open failure is a
+// plain error, which the handler maps to a 500 — never to expired_token.
 func (s *Service) PollDeviceToken(ctx context.Context, deviceCode string) (string, error) {
 	if strings.TrimSpace(deviceCode) == "" {
 		return "", ErrDeviceExpiredToken
@@ -513,17 +546,34 @@ func (s *Service) PollDeviceToken(ctx context.Context, deviceCode string) (strin
 
 		return "", ErrDeviceAccessDenied
 	default:
+		if req.TokenValue == nil {
+			// Consume so a token-less request stops answering; either way the
+			// caller is told expired_token.
+			if _, delErr := s.db.ConsumeDeviceAuthRequest(ctx, req.UID); delErr != nil {
+				slog.WarnContext(ctx, "failed to consume tokenless device auth request", "error", delErr)
+			}
+
+			return "", ErrDeviceExpiredToken
+		}
+
+		// Open before consuming: an unopenable sealed token must leave the
+		// row unconsumed so a later poll can retry.
+		token, openErr := s.openDeviceToken(ctx, *req.TokenValue)
+		if openErr != nil {
+			return "", openErr
+		}
+
 		consumed, delErr := s.db.ConsumeDeviceAuthRequest(ctx, req.UID)
 		if delErr != nil {
 			return "", delErr
 		}
 
-		if !consumed || req.TokenValue == nil {
+		if !consumed {
 			// Another poll already took it: never hand out the same token twice.
 			return "", ErrDeviceExpiredToken
 		}
 
-		return *req.TokenValue, nil
+		return token, nil
 	}
 }
 
