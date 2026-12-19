@@ -368,6 +368,7 @@ func manualReaderPlatformEnvVars() []string {
 		"SP_DB_MAX_IDLE_CONNS",
 		"SP_DB_CONN_MAX_LIFETIME",
 		"SP_DB_CONN_MAX_IDLE_TIME",
+		"SP_DB_READ_TIMEOUT",
 		// applyDBSlowQueryEnv
 		"SP_DB_SLOW_QUERY_THRESHOLD",
 		// applyMigrationGuardModeEnv

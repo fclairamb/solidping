@@ -1,8 +1,11 @@
 package base_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -181,4 +184,67 @@ func TestHandlerBase_5xxReachesPostHogWithSessionID(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestHandlerBase_WriteInternalErrorTransientIs503(t *testing.T) {
+	t.Parallel()
+
+	_, transport, err := errorreporttest.NewHub(t)
+	require.NoError(t, err)
+
+	cases := map[string]error{
+		"net timeout":    fmt.Errorf("query: %w", &net.OpError{Op: "read", Err: timeoutError{}}),
+		"deadline":       fmt.Errorf("query: %w", context.DeadlineExceeded),
+		"query canceled": fmt.Errorf("query: %w", pgFakeError{code: "57014"}),
+	}
+
+	for name, cause := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/orgs/acme/results", http.NoBody)
+
+			handlerBase := base.NewHandlerBase(nil)
+			r.NoError(handlerBase.WriteInternalError(rec, req, cause))
+			r.Equal(http.StatusServiceUnavailable, rec.Code)
+			r.NotEmpty(rec.Header().Get("Retry-After"))
+
+			var body base.ErrorResponse
+
+			r.NoError(json.NewDecoder(rec.Body).Decode(&body))
+			r.Equal("SERVICE_BUSY", body.Code)
+			r.Equal(0, transport.Len())
+		})
+	}
+}
+
+func TestIsTransientDBError(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	r.False(base.IsTransientDBError(nil))
+	r.False(base.IsTransientDBError(errDatabaseExploded))
+	r.False(base.IsTransientDBError(pgFakeError{code: "23505"}))
+	r.True(base.IsTransientDBError(context.DeadlineExceeded))
+	r.True(base.IsTransientDBError(&net.OpError{Op: "read", Err: timeoutError{}}))
+	r.False(base.IsTransientDBError(&net.OpError{Op: "read", Err: errDatabaseExploded}))
+}
+
+type timeoutError struct{}
+
+func (timeoutError) Error() string { return "i/o timeout" }
+func (timeoutError) Timeout() bool { return true }
+
+type pgFakeError struct{ code string }
+
+func (pgFakeError) Error() string { return "pg error" }
+
+func (e pgFakeError) Field(k byte) string {
+	if k == 'C' {
+		return e.code
+	}
+
+	return ""
 }

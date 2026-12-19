@@ -97,6 +97,9 @@ type Config struct {
 	// MaxIdleConns × replica-count connections against the Postgres role's
 	// rolconnlimit indefinitely. See spec 2026-07-05-09 (D2).
 	ConnMaxIdleTime time.Duration
+	// ReadTimeout is pgdriver's socket read timeout. 0 keeps the driver
+	// default (10 s).
+	ReadTimeout time.Duration
 
 	// SlowQueryThreshold logs a successful query at WARN once it takes at
 	// least this long (see internal/db/sloghook). 0 disables slow-query
@@ -241,7 +244,12 @@ func New(ctx context.Context, cfg *Config) (*Service, error) {
 
 	installDriverLogger()
 
-	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(DriverDSN(cfg.DSN))))
+	opts := []pgdriver.Option{pgdriver.WithDSN(DriverDSN(cfg.DSN))}
+	if cfg.ReadTimeout > 0 {
+		opts = append(opts, pgdriver.WithReadTimeout(cfg.ReadTimeout))
+	}
+
+	sqldb := sql.OpenDB(pgdriver.NewConnector(opts...))
 	applyPoolLimits(sqldb, cfg)
 	bunDB := bun.NewDB(sqldb, pgdialect.New())
 

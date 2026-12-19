@@ -3,10 +3,10 @@ package base
 
 import (
 	"encoding/json"
-	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
-	"runtime"
+	"strconv"
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -278,7 +278,7 @@ func (h *HandlerBase) WriteJSON(w http.ResponseWriter, status int, data interfac
 }
 
 func (h *HandlerBase) writeJSONError(
-	writer http.ResponseWriter, status int, code ErrorCode, message string, internalErr error, callDepth int,
+	writer http.ResponseWriter, status int, code ErrorCode, message string, internalErr error,
 ) error {
 	errResp := ErrorResponse{
 		Code:  string(code),
@@ -288,11 +288,6 @@ func (h *HandlerBase) writeJSONError(
 	// In development mode, include internal error details
 	if internalErr != nil {
 		errResp.Detail = internalErr.Error()
-	}
-
-	if callDepth > 0 {
-		_, file, line, _ := runtime.Caller(callDepth)
-		errResp.Source = fmt.Sprintf("%s:%d", file, line)
 	}
 
 	return h.WriteJSON(writer, status, errResp)
@@ -315,7 +310,7 @@ func (h *HandlerBase) WriteValidationError(
 // reports to Sentry: it carries no error to report, and every caller uses it
 // for an expected, client-visible outcome.
 func (h *HandlerBase) WriteError(w http.ResponseWriter, status int, code ErrorCode, message string) error {
-	return h.writeJSONError(w, status, code, message, nil, 0)
+	return h.writeJSONError(w, status, code, message, nil)
 }
 
 // WriteErrorErr writes an error response with an internal error. The request is
@@ -330,7 +325,7 @@ func (h *HandlerBase) WriteErrorErr(
 		errorreport.CaptureOnRequest(request, internalErr)
 	}
 
-	return h.writeJSONError(writer, status, code, message, internalErr, 0)
+	return h.writeJSONError(writer, status, code, message, internalErr)
 }
 
 // WriteInternalError writes a 500 internal server error response and reports the
@@ -340,16 +335,28 @@ func (h *HandlerBase) WriteErrorErr(
 // server broke", so taking the request is what makes every 500 visible without
 // each new handler having to remember. When no hub is on the context (a unit
 // test, a non-HTTP caller) the capture is a silent no-op.
-func (h *HandlerBase) WriteInternalError(w http.ResponseWriter, r *http.Request, err error) error {
-	errorreport.CaptureOnRequest(r, err)
+func (h *HandlerBase) WriteInternalError(writer http.ResponseWriter, req *http.Request, err error) error {
+	if IsTransientDBError(err) {
+		slog.WarnContext(req.Context(), "Database too slow, answering 503", "error", err, "path", req.URL.Path)
+		writer.Header().Set("Retry-After", strconv.Itoa(transientRetryAfterSeconds))
+
+		return h.writeJSONError(
+			writer,
+			http.StatusServiceUnavailable,
+			ErrorCodeServiceBusy,
+			"The service is busy, please try again in a few seconds",
+			err,
+		)
+	}
+
+	errorreport.CaptureOnRequest(req, err)
 
 	return h.writeJSONError(
-		w,
+		writer,
 		http.StatusInternalServerError,
 		ErrorCodeInternalError,
 		"Internal server error",
 		err,
-		0,
 	)
 }
 
