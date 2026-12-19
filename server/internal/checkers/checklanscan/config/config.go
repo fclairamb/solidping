@@ -213,7 +213,10 @@ func ChunkCount(prefixes []netip.Prefix) int {
 // Chunk returns the chunk at index: a prefix of at most ChunkAddresses
 // addresses. False past the last chunk.
 func Chunk(prefixes []netip.Prefix, index int) (netip.Prefix, bool) {
-	if index < 0 {
+	// The whole IPv4 space holds 1<<chunkBits chunks: no index reaches it. The
+	// cursor comes back from the worker, so the bound is checked here, before
+	// the conversion below, and not left to the walk of the prefixes.
+	if index < 0 || index >= 1<<chunkBits {
 		return netip.Prefix{}, false
 	}
 
@@ -231,7 +234,9 @@ func Chunk(prefixes []netip.Prefix, index int) (netip.Prefix, bool) {
 
 		base := prefix.Addr().As4()
 		value := uint32(base[0])<<24 | uint32(base[1])<<16 | uint32(base[2])<<8 | uint32(base[3])
-		value += uint32(index) * ChunkAddresses //nolint:gosec // index < 2^24 here
+		// 0 <= index < 1<<chunkBits, checked above: neither the conversion nor
+		// the product can overflow 32 bits.
+		value += uint32(index) * ChunkAddresses
 
 		addr := netip.AddrFrom4([4]byte{byte(value >> 24), byte(value >> 16), byte(value >> 8), byte(value)})
 
