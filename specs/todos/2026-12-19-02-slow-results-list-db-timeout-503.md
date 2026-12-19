@@ -89,6 +89,11 @@ here (read access to it is needed for the EXPLAIN).
    it less often (it only feeds a gauge). Trade-off: the `reltuples` estimate is free but
    collapses the rollup tiers into one number.
 
+## Resolved open questions
+
+1. Map a DB read timeout / context deadline to a retryable 503 in `base.WriteInternalError`, so every endpoint gets it at once. (autopilot: recommended answer)
+2. Keep the exact per-tier count of the period-type gauge, but sample it less often. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec covers the remaining item of fclairamb/solidping-business#190 (the issue was closed
