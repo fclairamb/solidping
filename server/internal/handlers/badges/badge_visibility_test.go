@@ -20,7 +20,7 @@ import (
 // listing the given checks directly, so the checks qualify for public badges.
 func seedBadgePublicPage(
 	ctx context.Context, t *testing.T, dbSvc db.Service, orgUID, slug string, checkUIDs ...string,
-) *models.StatusPage {
+) {
 	t.Helper()
 
 	r := require.New(t)
@@ -35,8 +35,6 @@ func seedBadgePublicPage(
 		resource := models.NewStatusPageResource(section.UID, checkUID, i+1)
 		r.NoError(dbSvc.CreateStatusPageResource(ctx, resource))
 	}
-
-	return page
 }
 
 // seedBadgePageWithCheck creates a page with one direct check resource and
@@ -44,7 +42,7 @@ func seedBadgePublicPage(
 func seedBadgePageWithCheck(
 	ctx context.Context, t *testing.T, dbSvc db.Service, orgUID, slug string, checkUID string,
 	publicName string, mutate func(*models.StatusPage),
-) (*models.StatusPage, *models.StatusPageResource) {
+) {
 	t.Helper()
 
 	r := require.New(t)
@@ -63,8 +61,6 @@ func seedBadgePageWithCheck(
 		resource.PublicName = &publicName
 	}
 	r.NoError(dbSvc.CreateStatusPageResource(ctx, resource))
-
-	return page, resource
 }
 
 // TestGenerateBadgeRequiresPublicStatusPageListing pins issue 1639: the public
@@ -209,14 +205,14 @@ func TestGetBadge_CacheControlOnErrors(t *testing.T) {
 	h := NewHandler(svc, &config.Config{})
 
 	do := func(identifier string) *httptest.ResponseRecorder {
-		req := httptest.NewRequestWithContext(ctx, http.MethodGet,
-			"/api/v1/orgs/"+org.Slug+"/checks/"+identifier+"/badges/status", nil)
-
 		rctx := chi.NewRouteContext()
 		rctx.URLParams.Add("org", org.Slug)
 		rctx.URLParams.Add("check", identifier)
 		rctx.URLParams.Add("components", "status")
-		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+
+		reqCtx := context.WithValue(ctx, chi.RouteCtxKey, rctx)
+		req := httptest.NewRequestWithContext(reqCtx, http.MethodGet,
+			"/api/v1/orgs/"+org.Slug+"/checks/"+identifier+"/badges/status", nil)
 
 		rec := httptest.NewRecorder()
 		r.NoError(h.GetBadge(rec, req))

@@ -163,7 +163,14 @@ func (s *Service) publicBadgeTarget(
 		return nil, err
 	}
 
+	return s.firstPublicTarget(ctx, orgUID, directBadgeTargets(targets))
+}
+
+// directBadgeTargets keeps only resources that target the check itself (not a
+// group or aggregate hiding it) and orders them deterministically.
+func directBadgeTargets(targets []*db.StatusPageTarget) []*db.StatusPageTarget {
 	direct := make([]*db.StatusPageTarget, 0, len(targets))
+
 	for _, target := range targets {
 		if target != nil && !target.ViaGroup && !target.ViaAggregate {
 			direct = append(direct, target)
@@ -178,19 +185,23 @@ func (s *Service) publicBadgeTarget(
 		return direct[i].ResourceUID < direct[j].ResourceUID
 	})
 
+	return direct
+}
+
+// firstPublicTarget returns the first direct target on an enabled public page,
+// preferring one carrying a publicName as the default badge label.
+func (s *Service) firstPublicTarget(
+	ctx context.Context, orgUID string, direct []*db.StatusPageTarget,
+) (*db.StatusPageTarget, error) {
 	fallback := (*db.StatusPageTarget)(nil)
 
 	for _, target := range direct {
-		page, errPage := s.dbSvc.GetStatusPage(ctx, orgUID, target.PageUID)
-		if errPage != nil {
-			if errors.Is(errPage, sql.ErrNoRows) {
-				continue
-			}
-
-			return nil, errPage
+		public, err := s.isPublicStatusPage(ctx, orgUID, target.PageUID)
+		if err != nil {
+			return nil, err
 		}
 
-		if page == nil || !page.Enabled || page.Visibility != models.StatusPageVisibilityPublic {
+		if !public {
 			continue
 		}
 
@@ -210,6 +221,45 @@ func (s *Service) publicBadgeTarget(
 	return nil, ErrCheckNotFound
 }
 
+// isPublicStatusPage reports whether pageUID names an enabled, publicly
+// visible status page of the organization.
+func (s *Service) isPublicStatusPage(ctx context.Context, orgUID, pageUID string) (bool, error) {
+	page, err := s.dbSvc.GetStatusPage(ctx, orgUID, pageUID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+
+		return false, err
+	}
+
+	return page != nil && page.Enabled && page.Visibility == models.StatusPageVisibilityPublic, nil
+}
+
+// resolveBadgeCheck resolves the check by UID or slug and requires it to be
+// directly listed on an enabled public status page. It returns the check and
+// the public name of its public status-page component (empty when none).
+func (s *Service) resolveBadgeCheck(
+	ctx context.Context, orgUID, identifier string,
+) (*models.Check, string, error) {
+	check, err := s.badgeCheck(ctx, orgUID, identifier)
+	if err != nil {
+		return nil, "", err
+	}
+
+	target, err := s.publicBadgeTarget(ctx, orgUID, check)
+	if err != nil {
+		return nil, "", err
+	}
+
+	publicName := ""
+	if target != nil && target.ResourcePublicName != nil {
+		publicName = *target.ResourcePublicName
+	}
+
+	return check, publicName, nil
+}
+
 // GenerateBadge generates a composable multi-row SVG badge for a check.
 func (s *Service) GenerateBadge(
 	ctx context.Context, orgSlug, checkIdentifier, components string, opts BadgeOptions,
@@ -226,25 +276,15 @@ func (s *Service) GenerateBadge(
 		return "", ErrOrganizationNotFound
 	}
 
-	// 3. Resolve check by UID or slug (auto-detected).
-	check, err := s.badgeCheck(ctx, org.UID, checkIdentifier)
-	if err != nil {
-		return "", err
-	}
-
-	// The check must be directly listed on an enabled public status page;
-	// otherwise the badge is indistinguishable from an unknown check.
-	target, err := s.publicBadgeTarget(ctx, org.UID, check)
+	// 3. Resolve the check (by UID or slug) and require it to be directly
+	// listed on an enabled public status page; otherwise the badge is
+	// indistinguishable from an unknown check.
+	check, publicName, err := s.resolveBadgeCheck(ctx, org.UID, checkIdentifier)
 	if err != nil {
 		return "", err
 	}
 
 	// 4. Set defaults.
-	publicName := ""
-	if target != nil && target.ResourcePublicName != nil {
-		publicName = *target.ResourcePublicName
-	}
-
 	opts = s.applyDefaults(opts, check, publicName)
 
 	// 5. Split tokens into row-1 text tokens and bar/graph rows.
