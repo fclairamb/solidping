@@ -639,3 +639,45 @@ func TestDatabaseErrors(t *testing.T) {
 	r.NoError(err)
 	r.Nil(src)
 }
+
+// A page accepted twice (the lease lost in between) gives the same rows, and
+// a listing never blocks the other task of its check.
+//
+//nolint:paralleltest // AfterResult reaches the last server registered
+func TestPageAcceptedTwiceAndOtherTasks(t *testing.T) {
+	r := require.New(t)
+	ctx := t.Context()
+	h := newHarness(t, newSQLite(t), "acme-twice", nil, nil)
+	check := h.sleepCheck("things", 3)
+
+	_, err := h.srv.RunNow(ctx, check, "")
+	r.NoError(err)
+
+	task := new(models.WorkerTask)
+	r.NoError(h.db.DB().NewSelect().Model(task).Where("check_uid = ?", check.UID).Scan(ctx))
+
+	page := json.RawMessage(`{"items":[{"key":"thing-0001","facts":{"name":"thing-0001"}}]}`)
+
+	for range 2 {
+		code, acceptErr := h.srv.acceptStep(ctx, task, workertasks.StepRequest{Output: page})
+		r.NoError(acceptErr)
+		r.Empty(code)
+	}
+
+	r.Len(h.rows(check, ""), 1)
+
+	// The one-active-task rule of the other kinds still holds beside a listing.
+	other := func() bool {
+		crawl := models.NewWorkerTask(h.org.UID, "crawl", "")
+		crawl.CheckUID = &check.UID
+
+		created, createErr := h.tasks.CreateIfNone(ctx, h.db.DB(), crawl)
+		r.NoError(createErr)
+
+		return created
+	}
+
+	r.True(other())
+	r.False(other())
+	r.Equal(1, h.taskCount(check))
+}
