@@ -175,7 +175,8 @@ func (s *Service) SealPlaintextTLSStorageRows(ctx context.Context) (int, error) 
 	// Cleared before the sweep: a gated write racing it sets the flag again.
 	s.tlsSealPending.Store(false)
 
-	infos, err := s.Service.TLSStorageList(ctx, "")
+	raw := s.Service
+	infos, err := raw.TLSStorageList(ctx, "")
 	if err != nil {
 		s.tlsSealPending.Store(true)
 
@@ -184,26 +185,27 @@ func (s *Service) SealPlaintextTLSStorageRows(ctx context.Context) (int, error) 
 
 	sealed := 0
 
-	for _, info := range infos {
-		raw, loadErr := s.Service.TLSStorageLoad(ctx, info.Key)
+	for i := range infos {
+		info := &infos[i]
+		value, loadErr := raw.TLSStorageLoad(ctx, info.Key)
 		if loadErr != nil {
 			s.tlsSealPending.Store(true)
 
 			return sealed, fmt.Errorf("load TLS storage asset %q: %w", info.Key, loadErr)
 		}
 
-		if _, isSealed := SealedTLSValue(raw); isSealed {
+		if _, isSealed := SealedTLSValue(value); isSealed {
 			continue
 		}
 
-		stored, sealErr := s.sealTLSValue(ctx, info.Key, raw)
+		stored, sealErr := s.sealTLSValue(ctx, info.Key, value)
 		if sealErr != nil {
 			s.tlsSealPending.Store(true)
 
 			return sealed, sealErr
 		}
 
-		if storeErr := s.Service.TLSStorageStore(ctx, info.Key, stored); storeErr != nil {
+		if storeErr := raw.TLSStorageStore(ctx, info.Key, stored); storeErr != nil {
 			s.tlsSealPending.Store(true)
 
 			return sealed, fmt.Errorf("store sealed TLS storage asset %q: %w", info.Key, storeErr)
@@ -219,7 +221,7 @@ func (s *Service) SealPlaintextTLSStorageRows(ctx context.Context) (int, error) 
 // raw rows, so it answers even when encryption is disabled — for the startup
 // warning about rows this process cannot open.
 func (s *Service) SealedTLSRowCount(ctx context.Context) (int, error) {
-	return s.countTLSRows(ctx, func(key string, raw []byte, sealed bool) bool {
+	return s.countTLSRows(ctx, func(_ string, _ []byte, sealed bool) bool {
 		return sealed
 	})
 }
@@ -238,21 +240,23 @@ func (s *Service) PlaintextTLSKeyCount(ctx context.Context) (int, error) {
 func (s *Service) countTLSRows(
 	ctx context.Context, pick func(key string, raw []byte, sealed bool) bool,
 ) (int, error) {
-	infos, err := s.Service.TLSStorageList(ctx, "")
+	rawSvc := s.Service
+	infos, err := rawSvc.TLSStorageList(ctx, "")
 	if err != nil {
 		return 0, fmt.Errorf("list TLS storage: %w", err)
 	}
 
 	count := 0
 
-	for _, info := range infos {
-		raw, loadErr := s.Service.TLSStorageLoad(ctx, info.Key)
+	for i := range infos {
+		info := &infos[i]
+		value, loadErr := rawSvc.TLSStorageLoad(ctx, info.Key)
 		if loadErr != nil {
 			return count, fmt.Errorf("load TLS storage asset %q: %w", info.Key, loadErr)
 		}
 
-		_, sealed := SealedTLSValue(raw)
-		if pick(info.Key, raw, sealed) {
+		_, sealed := SealedTLSValue(value)
+		if pick(info.Key, value, sealed) {
 			count++
 		}
 	}

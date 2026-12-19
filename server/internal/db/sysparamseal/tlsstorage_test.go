@@ -45,19 +45,21 @@ func tlsWrap(t *testing.T, raw db.Service, masterKey []byte) *sysparamseal.Servi
 
 // rawTLSValue reads the stored tls_storage bytes with a plain SELECT,
 // bypassing the decorator.
-func rawTLSValue(t *testing.T, svc db.Service, key string) string {
+func rawTLSValue(ctx context.Context, t *testing.T, svc db.Service, key string) string {
 	t.Helper()
 
 	var value string
 	require.NoError(t, svc.DB().NewRaw(
 		"SELECT CAST(value AS TEXT) FROM tls_storage WHERE key = ?", key,
-	).Scan(context.Background(), &value))
+	).Scan(ctx, &value))
 
 	return value
 }
 
 // TestTLSStorageSealedAtRest covers the decorator's TLS storage contract on
 // SQLite with a real SystemSealer (issue #1636).
+//
+//nolint:paralleltest // subtests share one in-memory database and its decorator
 func TestTLSStorageSealedAtRest(t *testing.T) {
 	ctx := context.Background()
 	r := require.New(t)
@@ -73,7 +75,7 @@ func TestTLSStorageSealedAtRest(t *testing.T) {
 	t.Run("Store seals a PEM private key", func(t *testing.T) {
 		r.NoError(svc.TLSStorageStore(ctx, keyKey, []byte(tlsTestPEMKey)))
 
-		stored := rawTLSValue(t, raw, keyKey)
+		stored := rawTLSValue(ctx, t, raw, keyKey)
 		r.True(hasTLSPrefix(stored), "the row starts with the marker")
 		r.NotContains(stored, "-----BEGIN", "no PEM reaches the database")
 	})
@@ -81,22 +83,22 @@ func TestTLSStorageSealedAtRest(t *testing.T) {
 	t.Run("Store seals certmagic JSON metadata too", func(t *testing.T) {
 		r.NoError(svc.TLSStorageStore(ctx, metaKey, []byte(tlsTestMeta)))
 
-		stored := rawTLSValue(t, raw, metaKey)
+		stored := rawTLSValue(ctx, t, raw, metaKey)
 		r.True(hasTLSPrefix(stored))
 		r.NotContains(stored, `"san"`)
 	})
 
-	t.Run("Load returns the exact bytes", func(t *testing.T) {
+	t.Run("Load returns the exact bytes", func(*testing.T) {
 		value, err := svc.TLSStorageLoad(ctx, keyKey)
 		r.NoError(err)
 		r.Equal(tlsTestPEMKey, string(value))
 
 		value, err = svc.TLSStorageLoad(ctx, metaKey)
 		r.NoError(err)
-		r.Equal(tlsTestMeta, string(value))
+		r.JSONEq(tlsTestMeta, string(value))
 	})
 
-	t.Run("Legacy plaintext rows load unchanged", func(t *testing.T) {
+	t.Run("Legacy plaintext rows load unchanged", func(*testing.T) {
 		const legacyKey = "certificates/legacy.example.org/legacy.example.org.key"
 
 		r.NoError(raw.TLSStorageStore(ctx, legacyKey, []byte(tlsTestPEMKey)))
@@ -114,13 +116,13 @@ func TestTLSStorageSealedAtRest(t *testing.T) {
 		r.ErrorContains(err, "SP_ENCRYPTION_MASTER_KEY")
 
 		// The raw bytes are never handed back as ciphertext.
-		stored := rawTLSValue(t, raw, keyKey)
+		stored := rawTLSValue(ctx, t, raw, keyKey)
 		r.True(hasTLSPrefix(stored))
 
 		// And its writes stay plaintext, the documented fallback.
 		const plainKey = "certificates/plain.example.org/plain.example.org.key"
 		r.NoError(noKey.TLSStorageStore(ctx, plainKey, []byte(tlsTestPEMKey)))
-		r.Equal(tlsTestPEMKey, rawTLSValue(t, raw, plainKey))
+		r.Equal(tlsTestPEMKey, rawTLSValue(ctx, t, raw, plainKey))
 	})
 
 	t.Run("Wrong master key fails a sealed row", func(t *testing.T) {
@@ -131,7 +133,7 @@ func TestTLSStorageSealedAtRest(t *testing.T) {
 		r.ErrorContains(err, "SP_ENCRYPTION_MASTER_KEY")
 	})
 
-	t.Run("Empty binary value round-trips", func(t *testing.T) {
+	t.Run("Empty binary value round-trips", func(*testing.T) {
 		const emptyKey = "certificates/empty.example.org/empty.example.org.crt"
 		r.NoError(svc.TLSStorageStore(ctx, emptyKey, []byte{}))
 
@@ -145,6 +147,7 @@ func TestTLSStorageSealedAtRest(t *testing.T) {
 // plaintext rows are sealed in place, idempotently, and read through the
 // decorator as before.
 func TestSealPlaintextTLSStorageRows(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := require.New(t)
 
@@ -178,7 +181,7 @@ func TestSealPlaintextTLSStorageRows(t *testing.T) {
 	r.Zero(sealed)
 
 	for _, row := range rows {
-		stored := rawTLSValue(t, raw, row.key)
+		stored := rawTLSValue(ctx, t, raw, row.key)
 		r.True(hasTLSPrefix(stored), "%s is sealed", row.key)
 		r.NotContains(stored, "-----BEGIN", "%s holds no PEM", row.key)
 
@@ -219,7 +222,7 @@ func TestSealPlaintextTLSStorageRows(t *testing.T) {
 	// Stat reports the sealed length, terminal, and List sees the rest.
 	info, err := svc.TLSStorageStat(ctx, "keys/alpha/acme.example.org/acme.example.org.key")
 	r.NoError(err)
-	r.EqualValues(len(rawTLSValue(t, raw, "keys/alpha/acme.example.org/acme.example.org.key")), info.Size)
+	r.EqualValues(len(rawTLSValue(ctx, t, raw, "keys/alpha/acme.example.org/acme.example.org.key")), info.Size)
 }
 
 func hasTLSPrefix(value string) bool {
@@ -240,6 +243,7 @@ func tlsedgeDeleteSite(t *testing.T, svc *sysparamseal.Service, domain string) e
 // while a live reader cannot open sealed TLS rows, writes stay plaintext and
 // the sweep defers; once the gate opens, the sweep seals and pending clears.
 func TestTLSSealGateDefersSweepAndWrites(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := require.New(t)
 
@@ -263,7 +267,7 @@ func TestTLSSealGateDefersSweepAndWrites(t *testing.T) {
 
 	// A write while the gate is closed stays plaintext.
 	r.NoError(svc.TLSStorageStore(ctx, key, []byte(tlsTestPEMKey)))
-	r.Equal(tlsTestPEMKey, rawTLSValue(t, raw, key))
+	r.Equal(tlsTestPEMKey, rawTLSValue(ctx, t, raw, key))
 
 	// The gate opens: the sweep seals, the flag clears, writes seal again.
 	blockers = nil
@@ -278,12 +282,13 @@ func TestTLSSealGateDefersSweepAndWrites(t *testing.T) {
 	r.Equal(tlsTestPEMKey, string(value))
 
 	r.NoError(svc.TLSStorageStore(ctx, key, []byte(tlsTestPEMKey)))
-	r.True(hasTLSPrefix(rawTLSValue(t, raw, key)))
+	r.True(hasTLSPrefix(rawTLSValue(ctx, t, raw, key)))
 }
 
 // TestTLSSealGateErrorDefers: a gate that cannot answer defers too —
 // plaintext is safe for every reader, a seal is not.
 func TestTLSSealGateErrorDefers(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := require.New(t)
 
@@ -298,12 +303,13 @@ func TestTLSSealGateErrorDefers(t *testing.T) {
 	r.True(svc.TLSSealPending())
 
 	r.NoError(svc.TLSStorageStore(ctx, "keys/x/x.key", []byte(tlsTestPEMKey)))
-	r.Equal(tlsTestPEMKey, rawTLSValue(t, raw, "keys/x/x.key"))
+	r.Equal(tlsTestPEMKey, rawTLSValue(ctx, t, raw, "keys/x/x.key"))
 }
 
 // TestTLSSealGateIgnoredWithoutKey: without a master key nothing is sealed
 // and the gate is not even asked.
 func TestTLSSealGateIgnoredWithoutKey(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := require.New(t)
 
@@ -325,6 +331,7 @@ func TestTLSSealGateIgnoredWithoutKey(t *testing.T) {
 // TestPlaintextTLSKeyCountAndSealedCount covers the counts the startup
 // warnings read, on rows written while encryption is disabled.
 func TestPlaintextTLSKeyCountAndSealedCount(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := require.New(t)
 

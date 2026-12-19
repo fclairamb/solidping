@@ -22,7 +22,7 @@ import (
 
 // selfSignedPEMFor mints a throwaway self-signed certificate and returns both
 // halves PEM-encoded, exactly how certmagic stores them.
-func selfSignedPEMFor(t *testing.T, host string) (certPEM, keyPEM []byte) {
+func selfSignedPEMFor(t *testing.T, host string) ([]byte, []byte) {
 	t.Helper()
 
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -42,8 +42,8 @@ func selfSignedPEMFor(t *testing.T, host string) (certPEM, keyPEM []byte) {
 	keyDER, err := x509.MarshalECPrivateKey(key)
 	require.NoError(t, err)
 
-	certPEM = pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	keyPEM = pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
 
 	return certPEM, keyPEM
 }
@@ -84,6 +84,7 @@ func rawTLSBytes(t *testing.T, wrapped *sysparamseal.Service, key string) []byte
 // back identically through the decorator, while legacy plaintext material and
 // the full certmagic.Storage contract keep working unchanged.
 func TestStorageSealsTLSAssets(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	r := require.New(t)
 

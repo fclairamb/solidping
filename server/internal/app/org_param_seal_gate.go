@@ -89,11 +89,6 @@ func directWorkerSealGate(
 	}
 }
 
-// blocksOrgSeal reports whether worker holds the org-parameter seal back.
-func blocksOrgSeal(worker *models.Worker, serverVersion string, now time.Time) bool {
-	return blocksSeal(worker, serverVersion, now, minSealedOrgParamWorkerVersion)
-}
-
 // blocksSeal reports whether worker holds a seal back at the given minimum
 // version: a live worker, not an enrolled agent, with no version or one older
 // than minVersion. A worker on the server's own build always passes.

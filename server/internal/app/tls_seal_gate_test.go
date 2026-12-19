@@ -55,6 +55,7 @@ func TestDirectWorkerTLSSealGate(t *testing.T) {
 // succeeds); once the worker is upgraded to 0.73.0, the retry tick seals them
 // and certmagic keeps loading the same material.
 func TestStartupDefersTLSSealForOldWorker(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := require.New(t)
 
@@ -137,6 +138,7 @@ func TestStartupDefersTLSSealForOldWorker(t *testing.T) {
 // end-to-end: sealed rows are counted with encryption disabled, and plaintext
 // .key rows are counted when no master key is configured.
 func TestWarnCountersCoverTLSRows(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := require.New(t)
 
