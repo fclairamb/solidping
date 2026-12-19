@@ -2,10 +2,11 @@ package checkicmp
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"net"
-	"os"
 	"sync"
 	"time"
 
@@ -390,9 +391,9 @@ func performICMPPings(ctx context.Context, ip net.IP, isIPv6 bool, params burstP
 		replyType:    ipv4.ICMPTypeEchoReply,
 		exceededType: ipv4.ICMPTypeTimeExceeded,
 		useUDP:       useUDP,
-		// Process ID as identifier, masked to 16 bits — same as before; all
-		// packets of the burst share it and are told apart by sequence number.
-		id:  uint16(os.Getpid() & 0xffff),
+		// A fresh identifier per burst; all packets of the burst share it and
+		// are told apart by sequence number.
+		id:  newEchoID(),
 		ttl: params.ttl,
 	}
 
@@ -437,6 +438,20 @@ func performICMPPings(ctx context.Context, ip net.IP, isIPv6 bool, params burstP
 	}
 
 	return out, nil
+}
+
+// newEchoID returns a random Echo identifier for one burst. It used to be the
+// process ID, which is 1 for a server running as PID 1 in a container: every
+// burst then sent the same (id, seq) pairs, and a NAT that keeps an ICMP
+// mapping per identifier for about a minute (rootless Podman) dropped the
+// replies of a check that runs every minute (issue #1667). A random identifier
+// also keeps two concurrent bursts to the same target apart on a raw socket.
+func newEchoID() uint16 {
+	var b [2]byte
+
+	_, _ = rand.Read(b[:]) // crypto/rand.Read never fails (Go 1.24+)
+
+	return binary.BigEndian.Uint16(b[:])
 }
 
 // sendBurst writes the Echo Requests on schedule: packet i at i × interval,
