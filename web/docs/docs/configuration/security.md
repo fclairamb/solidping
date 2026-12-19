@@ -39,6 +39,7 @@ With a master key set, these values are stored encrypted:
 - the secret server settings: the JWT signing key (`auth.jwt_secret`), the SMTP password, the SSO client secrets (Google, GitHub, GitLab, Microsoft, Slack, Discord, OIDC), the Slack signing secret and app token, the Discord bot token, the MS Teams app secret, the LDAP bind password, the PostHog personal API key, the metrics scrape token, and the email inbox configuration (`email.inbox`, which holds its password);
 - secret organization parameters (`${param:…}` values). A parameter saved as not secret stays in plaintext, since the API returns its value anyway;
 - the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext;
+- the pending API token of an approved device-authorization request (`device_auth_requests.token_value`) until the device collects it; the row is deleted on first delivery.
 - the TLS assets in-server ACME keeps in the database: issued certificates, their private keys and the ACME account keys certmagic generates.
 
 Because the master key lives outside the database, a dump of a database encrypted this way does not reveal these secrets.
@@ -136,12 +137,15 @@ Encryption protects secrets the server must read again. A credential that is onl
 | Status-page subscriber unsubscribe link | one-click unsubscribe of an email subscription |
 | On-call schedule iCal feed secret | subscribing to the public iCal feed |
 | OAuth authorization code | exchanging for an OAuth access token |
+| Device authorization code (`device_code`) | device sign-in polling |
 
 **A database dump alone is useless against this.** There is no plaintext column to read: a backup, a replica or a SQL-injection read yields digests that cannot be replayed as a session, an API token or an invite link. That is the difference from the encryption above — encryption is reversible by anyone holding the master key, a hash is not reversible by anyone.
 
 Lookups work the same way everywhere in the table: the value that was presented is hashed on the spot and matched against what is stored. For a single-use link the digest *is* the row's key, so the plaintext token from the link never lands on disk, and a digest on its own never authenticates anything.
 
 The status-page subscriber unsubscribe token is a deterministic signed link token over the page and subscriber IDs, and only its hash is stored; it therefore no longer rotates when an address re-subscribes, and rotating `SP_AUTH_JWT_SECRET` invalidates links already sent (the same behaviour incident notification links already have). Unsubscribe links sent before the upgrade keep working through the stored hash (or the legacy plaintext fallback until the startup hash sweep runs). The on-call iCal feed secret is a one-time reveal: its URL is returned when the feed is enabled or rotated, and only its hash is kept.
+
+The device-authorization pending token is the exception that is sealed rather than hashed: the client must receive the PAT itself, so `device_auth_requests.token_value` holds it sealed with the system DEK until the first poll or code exchange deletes the row. Without a master key it sits in the plaintext envelope fallback (not encrypted) for at most the 15-minute request TTL. In a rolling upgrade, an older node may not find a hash-only device request or may hand back an unreadable pending token; neither leaks a secret and both resolve within the request TTL.
 
 **Why SHA-256 and not argon2id:** every value in that table is CSPRNG output of at least 192 bits — there is no dictionary to attack — and tokens are verified on hot paths where a memory-hard hash would cost a great deal and buy nothing. Passwords and OAuth client secrets are the opposite case (short, low-entropy, human-adjacent) and use argon2id — see [Password Hashing](/configuration/authentication#password-hashing).
 
