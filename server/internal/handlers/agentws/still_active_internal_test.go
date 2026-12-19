@@ -27,7 +27,7 @@ func TestAgentStillActiveKeepsTheConnectionOnALookupError(t *testing.T) {
 }
 
 // TestAgentStillActiveReportsInactiveOnShutdown: when the lookup fails because
-// the server is shutting down (its context is cancelled), the connection is
+// the server is shutting down (its context is canceled), the connection is
 // reported as no longer active without being closed as "agent revoked":
 // disconnectReason reports server_shutdown instead.
 func TestAgentStillActiveReportsInactiveOnShutdown(t *testing.T) {
