@@ -685,3 +685,42 @@ func TestPageAcceptedTwiceAndOtherTasks(t *testing.T) {
 	r.False(other())
 	r.Equal(1, h.taskCount(check))
 }
+
+// TestCheckRunsUntouched: a check that lists keeps the scheduling of its runs
+// (spec 2026-12-19-02, Tests): its job row, schedule, lane and cost, is the
+// same after a listing as before, and the same as for a check that does not
+// list. The listing is a task of its own, never part of the run.
+//
+//nolint:paralleltest // AfterResult reaches the last server registered
+func TestCheckRunsUntouched(t *testing.T) {
+	r := require.New(t)
+	ctx := t.Context()
+	h := newHarness(t, newSQLite(t), "acme-runs", nil, nil)
+	worker := cloudWorker("worker-runs")
+
+	listing := h.sleepCheck("lists", 3)
+	plain := h.sleepCheck("plain", 3)
+	h.setConfig(plain, models.JSONMap{"discoverCount": 3})
+
+	snapshot := func(check *models.Check) models.CheckJob {
+		job := h.job(check, "")
+		job.Config = nil
+		job.UpdatedAt = time.Time{}
+
+		return *job
+	}
+
+	beforeListing, beforePlain := snapshot(listing), snapshot(plain)
+
+	AfterResult(ctx, h.job(listing, ""), worker.UID, int(models.ResultStatusUp))
+	AfterResult(ctx, h.job(plain, ""), worker.UID, int(models.ResultStatusUp))
+	r.Equal(1, h.drive(worker))
+	r.Len(h.rows(listing, ""), 3)
+	r.Empty(h.rows(plain, ""))
+
+	afterListing, afterPlain := snapshot(listing), snapshot(plain)
+	r.Equal(beforeListing, afterListing)
+	r.Equal(beforePlain, afterPlain)
+	r.Equal(afterPlain.Lane, afterListing.Lane)
+	r.Equal(afterPlain.Period, afterListing.Period)
+}

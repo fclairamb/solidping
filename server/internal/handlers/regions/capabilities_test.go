@@ -282,7 +282,8 @@ func TestRegionListResponseCapabilityShape(t *testing.T) {
 	// spec 2026-10-22-04; `check-discovery`, spec 2026-12-19-02) are published
 	// too, and neither worker runs them.
 	r.Equal(map[string]string{
-		"ipv6": "yes", "ipv4": "yes", "browser": "no", "crawl": "no", "discovery": "no", "check-discovery": "no", "icmp": "no",
+		"ipv6": "yes", "ipv4": "yes", "browser": "no", "crawl": "no", "discovery": "no",
+		"check-discovery": "no", "icmp": "no",
 	}, byslug["eu"])
 	r.Equal(map[string]string{
 		"ipv6": "no", "ipv4": "yes", "browser": "no", "crawl": "no", "discovery": "no", "check-discovery": "no", "icmp": "no",
