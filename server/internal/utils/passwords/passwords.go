@@ -71,3 +71,11 @@ func NeedsRehash(hash string) bool {
 		return argon2idNeedsRehash(hash, policy.Argon2)
 	}
 }
+
+// IsHash reports whether hash looks like a stored password hash (argon2id or
+// bcrypt) rather than a plaintext value. Used by callers that store hashes
+// mixed with legacy plaintext (recovery codes) to pick verify-by-hash or
+// constant-time plaintext comparison.
+func IsHash(hash string) bool {
+	return isBcryptHash(hash) || isArgon2idHash(hash)
+}

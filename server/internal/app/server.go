@@ -603,6 +603,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	authService := auth.NewService(dbService, cfg.Auth, cfg, jobService, entitlementsService)
 	authService.SetCredentialsEncryption(credSvc.Enabled())
 	authService.SetJobSecrets(svcList.JobSecrets)
+	// TOTP seeds are sealed with the same system DEK when a master key is
+	// configured; nil/disabled keeps the legacy base32 plaintext at rest.
+	authService.SetSystemSealer(sysParams.Sealer())
 	// PAT revocations are broadcast so every replica evicts its cache.
 	authService.SetEventNotifier(ctx, eventNotifier)
 
@@ -4896,6 +4899,13 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 			return err
 		}
 
+		// Even without a master key the recovery codes can still be hashed
+		// (hashing needs no key); TOTP seeds stay plaintext until one is set.
+		// Gated on AutoMigrate like the other startup row rewrites.
+		if err := s.maybeMigrate2FAMaterial(ctx); err != nil {
+			return err
+		}
+
 		return s.maybeNormalizePushoverSettings(ctx, nil)
 	}
 
@@ -4937,7 +4947,37 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 			"connectionsReconciled", recStats.ConnectionsReconciled)
 	}
 
+	if err := s.maybeMigrate2FAMaterial(ctx); err != nil {
+		return err
+	}
+
 	return s.maybeNormalizePushoverSettings(ctx, s.services.Credentials)
+}
+
+// maybeMigrate2FAMaterial runs the auth service's 2FA-material migration at
+// startup with the other encryption auto-migrations: plaintext TOTP seeds are
+// sealed with the system DEK (when a master key is configured) and plaintext
+// recovery codes are hashed with Argon2id. Idempotent; gated on the same
+// AutoMigrate flag as the rest of the row rewrites.
+func (s *Server) maybeMigrate2FAMaterial(ctx context.Context) error {
+	if !s.config.Encryption.AutoMigrate || s.authService == nil {
+		return nil
+	}
+
+	stats, err := s.authService.Migrate2FAMaterial(ctx)
+	if err != nil {
+		return fmt.Errorf("auto-migrate 2FA material: %w", err)
+	}
+
+	if stats.Migrated() {
+		slog.InfoContext(ctx, "migrated 2FA material at startup",
+			"usersScanned", stats.UsersScanned,
+			"totpSecretsSealed", stats.SecretsSealed,
+			"recoveryCodeSetsHashed", stats.RecoverySetsHashed,
+			"recoveryCodesHashed", stats.RecoveryCodesHashed)
+	}
+
+	return nil
 }
 
 // sealPlaintextSystemParameters seals the secret system parameters still stored
@@ -5151,13 +5191,22 @@ func (s *Server) warnIfEncryptedRowsExist(ctx context.Context) {
 		return
 	}
 
-	if checkCount == 0 && connCount == 0 {
+	// Sealed TOTP seeds: a JSON envelope always starts with '{', the legacy
+	// base32 seed never does. Those users' 2FA secrets are unreadable while
+	// encryption stays off.
+	totpSealedCount, err := bun.NewSelect().Model((*models.User)(nil)).
+		Where("totp_secret IS NOT NULL AND totp_secret LIKE '{%'").Count(ctx)
+	if err != nil {
+		return
+	}
+
+	if checkCount == 0 && connCount == 0 && totpSealedCount == 0 {
 		return
 	}
 
 	//nolint:sloglint // startup-only; no request context
 	slog.Warn("encrypted rows present but credentials encryption is disabled — these rows are unreadable",
-		"checks", checkCount, "connections", connCount,
+		"checks", checkCount, "connections", connCount, "totpSecrets", totpSealedCount,
 		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to the original key")
 }
 
