@@ -97,6 +97,9 @@ type Config struct {
 	// MaxIdleConns × replica-count connections against the Postgres role's
 	// rolconnlimit indefinitely. See spec 2026-07-05-09 (D2).
 	ConnMaxIdleTime time.Duration
+	// ReadTimeout is pgdriver's socket read timeout. 0 keeps the driver
+	// default (10 s).
+	ReadTimeout time.Duration
 
 	// SlowQueryThreshold logs a successful query at WARN once it takes at
 	// least this long (see internal/db/sloghook). 0 disables slow-query
@@ -239,7 +242,14 @@ func New(ctx context.Context, cfg *Config) (*Service, error) {
 		slog.InfoContext(ctx, "Postgres DSN has both a host and a host= socket parameter: connecting via the Unix socket")
 	}
 
-	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(DriverDSN(cfg.DSN))))
+	installDriverLogger()
+
+	opts := []pgdriver.Option{pgdriver.WithDSN(DriverDSN(cfg.DSN))}
+	if cfg.ReadTimeout > 0 {
+		opts = append(opts, pgdriver.WithReadTimeout(cfg.ReadTimeout))
+	}
+
+	sqldb := sql.OpenDB(pgdriver.NewConnector(opts...))
 	applyPoolLimits(sqldb, cfg)
 	bunDB := bun.NewDB(sqldb, pgdialect.New())
 
@@ -300,6 +310,8 @@ func NewEmbedded(
 	// peer. The Postgres test layer runs packages concurrently, and an EXPLAIN
 	// ANALYZE that takes 10 s alone crossed that line under load and failed
 	// with "i/o timeout" (2026-10-11).
+	installDriverLogger()
+
 	sqldb := sql.OpenDB(pgdriver.NewConnector(
 		pgdriver.WithDSN(inst.DSN()),
 		pgdriver.WithReadTimeout(embeddedReadTimeout),
@@ -384,6 +396,13 @@ func (s *Service) Initialize(ctx context.Context) error {
 	// Data half of 024's hash-user-tokens section; idempotent, and must run
 	// before anything reads or writes user_tokens (spec 2026-09-25-23).
 	if _, hashErr := db.HashPlaintextUserTokens(ctx, s.db); hashErr != nil {
+		return hashErr
+	}
+
+	// Data half of the hash-tokens-at-rest work (issue #1641): subscriber
+	// confirm/unsubscribe tokens and iCal feed secrets. Idempotent, same
+	// contract as above.
+	if _, hashErr := db.HashPlaintextPresentedTokens(ctx, s.db); hashErr != nil {
 		return hashErr
 	}
 
@@ -2466,17 +2485,7 @@ func applyChecksFilter(
 		query = query.Where("enabled = FALSE")
 	}
 
-	if filter.Sample != nil {
-		if *filter.Sample {
-			query = query.Where("sample_state IS NOT NULL")
-		} else {
-			query = query.Where("sample_state IS NULL")
-		}
-	}
-
-	if len(filter.ExcludeUIDs) > 0 {
-		query = query.Where("uid NOT IN (?)", bun.List(filter.ExcludeUIDs))
-	}
+	query = db.ApplyCheckMarkerFilters(query, filter)
 
 	return applyTemplateFilter(query, filter.Template, internalVal)
 }

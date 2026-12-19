@@ -29,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { FromChecksCard } from "@/components/discovery/from-checks-card";
 import {
   useDiscoveryTypes,
   useListDiscoveryScans,
@@ -187,6 +188,8 @@ function DiscoveryIndexPage() {
           </>
         }
       />
+
+      <FromChecksCard org={org} />
 
       <Card>
         <CardHeader>

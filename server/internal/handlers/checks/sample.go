@@ -85,3 +85,20 @@ func parseOptionalBoolFilter(raw string) (*bool, error) {
 
 	return &value, nil
 }
+
+// errInvalidGoneFromSource refuses a `?goneFromSource=` other than true or
+// false.
+var errInvalidGoneFromSource = errors.New("invalid goneFromSource filter: expected true or false")
+
+// parseGoneFromSource reads the `?goneFromSource=` list filter (spec
+// 2026-12-19-03): false when absent.
+func parseGoneFromSource(raw string) (bool, error) {
+	switch raw {
+	case "", "false":
+		return false, nil
+	case "true":
+		return true, nil
+	}
+
+	return false, errInvalidGoneFromSource
+}

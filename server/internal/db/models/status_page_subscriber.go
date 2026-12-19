@@ -70,6 +70,13 @@ func (c SubscriberChannel) IsEndpoint() bool {
 // The endpoint URL is treated with the SAME opacity and then some: it is a
 // credential, so it lives encrypted in EndpointPrivate and only EndpointHint
 // ever reaches a response.
+//
+// Both token columns store only a hash (HashSubscriberToken) of the plaintext
+// value, never the value itself (spec L-5): the confirm token is a random
+// single-use value the DB layer hashes on write, and the unsubscribe token is
+// a deterministic signed link token (incidentlinks.SignStatusSubscriberUnsubscribe)
+// that the DB layer also hashes on write. Token lookups hash the presented
+// value, with a legacy plaintext fallback for rows stored before the migration.
 type StatusPageSubscriber struct {
 	bun.BaseModel `bun:"table:status_page_subscriber"`
 
@@ -136,6 +143,16 @@ func (s *StatusPageSubscriber) EmailAddress() string {
 	}
 
 	return *s.Email
+}
+
+// HashSubscriberToken is the at-rest form of a status-page subscriber's
+// confirm or unsubscribe token: the lowercase hex SHA-256 of the plaintext
+// value (same shape as HashUserToken — both hash CSPRNG output, so an
+// unsalted fast hash is enough). Lookups hash the presented value and match
+// the hash, with a plaintext fallback so tokens stored before the hash
+// migration keep working.
+func HashSubscriberToken(token string) string {
+	return HashUserToken(token)
 }
 
 // NewStatusPageSubscriber creates an unconfirmed subscriber with a generated

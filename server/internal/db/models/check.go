@@ -963,7 +963,10 @@ type ListChecksFilter struct {
 	ExcludeUIDs []string
 	// Template: true = templates only, false = no template. nil leaves
 	// templates out too, unless Internal is "all" (spec 2026-12-17-30).
-	Template        *bool
+	Template *bool
+	// GoneFromSource keeps the checks promoted from a thing that is gone
+	// from the source that listed it (spec 2026-12-19-03).
+	GoneFromSource  bool
 	Limit           int        // max results to return (0 = no limit)
 	CursorCreatedAt *time.Time // cursor: created_at of last item from previous page
 	CursorUID       *string    // cursor: uid of last item from previous page

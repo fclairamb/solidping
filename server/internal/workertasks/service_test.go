@@ -190,6 +190,15 @@ func runServiceSuite(t *testing.T, dbSvc db.Service) {
 		"FinishAndCancel":      testFinishAndCancel,
 		"LazyExpiry":           testLazyExpiry,
 		"KindHooks":            testKindHooks,
+		"AcceptStep":           testAcceptStep,
+		"ListingIndex":         testListingIndex,
+		"Claimable":            testClaimable,
+		"WatcherRelaysEvents":  testWatcherRelaysEvents,
+		"WatcherDeadline":      testWatcherSleepsUntilDeadline,
+		"WatcherExpiredLease":  testWatcherSignalsExpiredLease,
+		"WatcherResignals":     testWatcherResignals,
+		"AnnouncesChanges":     testServiceAnnouncesStateChanges,
+		"HubWithoutNotifier":   testHubWithoutNotifier,
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

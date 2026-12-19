@@ -34,7 +34,17 @@ type SleepConfig struct {
 	// Status optionally forces the returned status: ""|up|down|timeout|error
 	// (default up). It is returned after sleeping.
 	Status string `json:"status,omitempty"`
+	// DiscoverCount is how many things a listing of this check finds
+	// (spec 2026-12-19-02), named thing-0001 to thing-N: a synthetic source
+	// for the tests of discovery from a check. 0 lists nothing.
+	DiscoverCount int `json:"discoverCount,omitempty"`
+	// DiscoverLabelSuffix is appended to the label of every thing listed, to
+	// test a rename at the source.
+	DiscoverLabelSuffix string `json:"discoverLabelSuffix,omitempty"`
 }
+
+// MaxDiscoverCount caps DiscoverCount.
+const MaxDiscoverCount = 100000
 
 // FromMap populates the configuration from a map.
 func (c *SleepConfig) FromMap(configMap map[string]any) error {
@@ -56,6 +66,18 @@ func (c *SleepConfig) FromMap(configMap map[string]any) error {
 		return checkerdef.NewConfigError("status", "must be a string")
 	}
 
+	if v, ok := readIntKey(configMap, "discoverCount"); ok {
+		c.DiscoverCount = v
+	} else if configMap["discoverCount"] != nil {
+		return checkerdef.NewConfigError("discoverCount", "must be a number")
+	}
+
+	if suffix, ok := configMap["discoverLabelSuffix"].(string); ok {
+		c.DiscoverLabelSuffix = suffix
+	} else if configMap["discoverLabelSuffix"] != nil {
+		return checkerdef.NewConfigError("discoverLabelSuffix", "must be a string")
+	}
+
 	return nil
 }
 
@@ -71,6 +93,14 @@ func (c *SleepConfig) GetConfig() map[string]any {
 
 	if c.Status != "" {
 		cfg["status"] = c.Status
+	}
+
+	if c.DiscoverCount != 0 {
+		cfg["discoverCount"] = c.DiscoverCount
+	}
+
+	if c.DiscoverLabelSuffix != "" {
+		cfg["discoverLabelSuffix"] = c.DiscoverLabelSuffix
 	}
 
 	return cfg

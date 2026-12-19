@@ -20,7 +20,7 @@ import (
 const (
 	// DefaultInventoryCap is how many active discovered checks an org may hold
 	// before a chunk is refused: a dishonest agent cannot flood the database.
-	DefaultInventoryCap = 20_000
+	DefaultInventoryCap = disc.DefaultInventoryCap
 	maxHostnameLength   = 253
 	// maxRefusalEvents bounds the refusal events read to deduplicate one.
 	maxRefusalEvents = 1000

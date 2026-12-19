@@ -43,6 +43,7 @@ const (
 // rolconnlimit even at idle. See spec 2026-07-05-09.
 const (
 	dbPoolMaxOpenConnsDefault       = 25
+	dbReadTimeoutDefault            = 10 * time.Second
 	dbPoolMaxIdleConnsDefault       = 10
 	dbPoolMaxOpenConnsChecksDefault = 8
 	dbPoolMaxIdleConnsChecksDefault = 2
@@ -257,6 +258,14 @@ type AgentConfig struct {
 	// — SP_AGENT_DISCOVERY_CIDRS, comma-separated. Required when discovery is
 	// enabled.
 	DiscoveryCIDRs []string `koanf:"discovery_cidrs"`
+	// CheckDiscoveryDisabled stops this agent from listing what the targets
+	// of its checks hold (spec 2026-12-19-02) — SP_AGENT_CHECK_DISCOVERY_ENABLED
+	// =false. The agent then neither runs the listing executor nor reports the
+	// "check-discovery" capability, so it never claims a listing. Stored
+	// inverted so the zero value keeps the listings on: a listing is one more
+	// call to an endpoint the operator already allowed, with the check's own
+	// credentials.
+	CheckDiscoveryDisabled bool `koanf:"check_discovery_disabled"`
 	// RewrapDisabled turns the peer re-wrap of sealed secrets off on this
 	// agent (spec 2026-11-10-04) — SP_AGENT_REWRAP_ENABLED=false. The agent
 	// then neither runs the executor nor reports the "rewrap" capability, so
@@ -2703,6 +2712,11 @@ type DatabaseConfig struct {
 	ConnMaxLifetime time.Duration `koanf:"conn_max_lifetime"`  // 0 = no expiry
 	ConnMaxIdleTime time.Duration `koanf:"conn_max_idle_time"` // 0 = no reap; idle conns held forever
 
+	// ReadTimeout bounds how long a PostgreSQL connection waits on the socket
+	// for a query result (SP_DB_READ_TIMEOUT). A query running longer is killed
+	// at the socket and answered as a retryable 503. 0 = driver default (10s).
+	ReadTimeout time.Duration `koanf:"read_timeout"`
+
 	// SlowQueryThreshold logs a successful query at WARN once it takes at
 	// least this long (internal/db/sloghook). 0 disables slow-query logging.
 	// Multi-word koanf key → read via applyDBSlowQueryEnv
@@ -2812,6 +2826,7 @@ func Load() (*Config, error) {
 			MaxIdleConns:       dbPoolMaxIdleConnsDefault,
 			ConnMaxLifetime:    time.Hour,
 			ConnMaxIdleTime:    5 * time.Minute,
+			ReadTimeout:        dbReadTimeoutDefault,
 			// Comfortably above healthy queries here (the post-fix uptime-bar
 			// tiers measure ~10ms and ~97ms) and below anything a user would
 			// call slow (spec 2026-08-17-04).
@@ -3522,6 +3537,12 @@ func applyAgentEnv(cfg *AgentConfig) {
 		}
 	}
 
+	if v := os.Getenv("SP_AGENT_CHECK_DISCOVERY_ENABLED"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			cfg.CheckDiscoveryDisabled = !b
+		}
+	}
+
 	applyAgentSecurityEnv(cfg)
 
 	if v := os.Getenv("SP_AGENT_DISCOVERY_CIDRS"); v != "" {
@@ -4066,6 +4087,11 @@ func applyDatabasePoolEnv(cfg *DatabaseConfig) {
 	if v := os.Getenv("SP_DB_CONN_MAX_LIFETIME"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.ConnMaxLifetime = d
+		}
+	}
+	if v := os.Getenv("SP_DB_READ_TIMEOUT"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			cfg.ReadTimeout = d
 		}
 	}
 	if v := os.Getenv("SP_DB_CONN_MAX_IDLE_TIME"); v != "" {

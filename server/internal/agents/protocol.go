@@ -66,6 +66,12 @@ const (
 	MsgTypeAck           = "ack"
 	MsgTypeError         = "error"
 	MsgTypeJobsAvailable = "jobs-available"
+	// MsgTypeTasksAvailable tells the agent there may be worker tasks to
+	// claim (spec 2026-12-19-01). Kinds, when set, names the kinds with work;
+	// absent means any kind. A nudge, never a count: the claim stays the
+	// authority. An agent claims worker tasks only after one, once the
+	// identity hello carried SignalsTasks.
+	MsgTypeTasksAvailable = "tasks-available"
 	// MsgTypeUploadRequest asks the agent to upload a binary capture it is
 	// holding (spec 2026-08-21-05). It is the server's half of the split the
 	// JSON control channel forces: the result frame carries only a marker
@@ -381,6 +387,14 @@ type ServerFrame struct {
 	// regions' tasks), so it never starts its task loop. Absent from old
 	// servers, which keeps the loop on.
 	NoWorkerTasks bool `json:"noWorkerTasks,omitempty"`
+	// SignalsTasks, on the identity hello, tells the agent the server sends
+	// tasks-available frames when worker tasks become claimable: the agent
+	// claims only after one, never on a timer. Absent from old servers, so the
+	// agent keeps polling.
+	SignalsTasks bool `json:"signalsTasks,omitempty"`
+	// Kinds, on a tasks-available frame, are the task kinds with work. Absent
+	// or empty means any kind.
+	Kinds []string `json:"kinds,omitempty"`
 	// ReportsOnce, on the identity hello, tells the agent the server keeps its
 	// capability set and version for the whole connection: the agent sends
 	// them on its first claim, then the set again only when it changes.

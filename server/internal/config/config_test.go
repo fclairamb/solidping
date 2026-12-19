@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -467,6 +468,72 @@ func TestLoad_DockerImageEnvVars(t *testing.T) {
 	r.Equal(DatabaseTypeSQLite, cfg.Database.Type)
 	r.Equal("/data", cfg.Database.Dir)
 	r.Equal("/data/files", cfg.FileStorage.LocalRoot)
+}
+
+// dockerImageEnv parses the ENV block of a Dockerfile: the line starting with
+// "ENV " plus every continuation line ending in a backslash, split into
+// KEY=value pairs.
+func dockerImageEnv(t *testing.T, path string) map[string]string {
+	t.Helper()
+	r := require.New(t)
+	content, err := os.ReadFile(path)
+	r.NoError(err)
+
+	env := map[string]string{}
+	inBlock := false
+
+	for _, line := range strings.Split(string(content), "\n") {
+		if !inBlock {
+			if strings.HasPrefix(line, "ENV ") {
+				inBlock = true
+				pairs := strings.Split(strings.TrimSuffix(strings.TrimPrefix(line, "ENV "), "\\"), " ")
+				for _, kv := range pairs {
+					if key, value, found := strings.Cut(kv, "="); found {
+						env[key] = value
+					}
+				}
+			}
+
+			continue
+		}
+
+		inBlock = strings.HasSuffix(line, "\\")
+		for _, kv := range strings.Split(strings.TrimSuffix(line, "\\"), " ") {
+			if key, value, found := strings.Cut(kv, "="); found {
+				env[key] = value
+			}
+		}
+	}
+
+	return env
+}
+
+// TestLoad_DockerImageEncryptionEnvVars is the encryption counterpart of
+// TestLoad_DockerImageEnvVars: it parses the real ENV block of BOTH the root
+// Dockerfile and Dockerfile.chrome (the images installers and agents actually
+// run) and asserts the encryption defaults issue #1633 asks for — a generated
+// master key at /data/encryption.key — land on the Encryption config through
+// a full Load(), the path production takes at startup.
+func TestLoad_DockerImageEncryptionEnvVars(t *testing.T) {
+	for _, dockerfile := range []string{"../../../Dockerfile", "../../../Dockerfile.chrome"} {
+		t.Run(filepath.Base(filepath.Dir(dockerfile))+"/"+filepath.Base(dockerfile), func(t *testing.T) {
+			r := require.New(t)
+
+			env := dockerImageEnv(t, dockerfile)
+			r.Equal("/data/encryption.key", env["SP_ENCRYPTION_MASTER_KEY_FILE"])
+			r.Equal("true", env["SP_ENCRYPTION_GENERATE_KEY"])
+
+			for key, value := range env {
+				t.Setenv(key, value)
+			}
+
+			cfg, err := Load()
+			r.NoError(err)
+			r.Equal("/data/encryption.key", cfg.Encryption.MasterKeyFile)
+			r.True(cfg.Encryption.GenerateKey)
+			r.Empty(cfg.Encryption.MasterKey, "no explicit key is baked into the images")
+		})
+	}
 }
 
 // TestLoad_ArchiveEnabled covers the Vortex archive switch (spec 2026-11-25-01):
@@ -2441,4 +2508,18 @@ func TestApplyAuthEnv_RequireTwoFactor(t *testing.T) {
 	t.Setenv(EnvAuthRequireTwoFactor, "false")
 	applyAuthEnv(&cfg)
 	r.False(cfg.RequireTwoFactor)
+}
+
+func TestLoad_DatabaseReadTimeout(t *testing.T) {
+	r := require.New(t)
+
+	cfg, err := Load()
+	r.NoError(err)
+	r.Equal(dbReadTimeoutDefault, cfg.Database.ReadTimeout)
+
+	t.Setenv("SP_DB_READ_TIMEOUT", "45s")
+
+	cfg, err = Load()
+	r.NoError(err)
+	r.Equal(45*time.Second, cfg.Database.ReadTimeout)
 }

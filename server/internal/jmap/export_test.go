@@ -25,3 +25,8 @@ func (m *Manager) RecordErrorForTest(err error) {
 //
 //nolint:gochecknoglobals // test-only export.
 var ExpandEventSourceURLForTest = expandEventSourceURL
+
+// ResolveMailboxesForTest exposes resolveMailboxes for unit tests.
+func ResolveMailboxesForTest(ctx context.Context, client *Client, cfg *Config) (*Mailboxes, error) {
+	return resolveMailboxes(ctx, client, cfg)
+}

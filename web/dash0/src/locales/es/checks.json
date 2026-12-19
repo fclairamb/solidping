@@ -1797,7 +1797,8 @@
       "mcp": "MCP",
       "system": "Sistema",
       "ai_generate": "Generada por IA",
-      "ai_repair": "Reparación por IA"
+      "ai_repair": "Reparación por IA",
+      "discovery": "Descubrimiento"
     }
   },
   "ai": {

@@ -411,6 +411,13 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "dependencies:description": ["fr"], // "Description"
   "discovery:hostname": ["de", "pt-BR", "pt-PT"], // "Hostname"
   "discovery:status": ["de", "pt-BR"], // "Status"
+  // Discovery from a check (spec 2026-12-19-04): the same words.
+  "discovery:form.periods.5m": ["fr"], // "5 minutes"
+  "discovery:form.periods.15m": ["fr"], // "15 minutes"
+  "discovery:promotedCard.fields.config.port": ["fr"], // "port"
+  "discovery:sources.server": ["de"], // "Server"
+  "discovery:sources.columns.check": ["de"], // "Check"
+  "discovery:sources.itemCount_one": ["pt-BR"], // "{{count}} item"
   "discovery:portsLabel": ["fr", "de"], // "Ports"
   "discovery:clusterNamespaces": ["de"], // "Namespaces (optional)"
   "discovery:details": ["de"], // "Details"

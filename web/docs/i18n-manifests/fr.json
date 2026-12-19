@@ -143,8 +143,8 @@
       "translatedHash": "sha256:48e90c9b74234f5a952494af883a4e08431164cdff9e60b11078e20e094b834f"
     },
     "features/discovery.md": {
-      "sourceHash": "sha256:39dd58b6cd76e354dc4d0f06df2822d6ff70e75fe81d6eee19a3eb92ae4a2ec6",
-      "translatedHash": "sha256:1462a556a9efc445439eba6b41686af69a9bb6048ac0901816322748f855f8c2"
+      "sourceHash": "sha256:c26e1461e062068101839a9bf99cc143b6794038fddb0d97457b8dd814eac18c",
+      "translatedHash": "sha256:9ca6a5bfa3e12dd04890282abc108ee748b63544888e06282137ddbcba720d12"
     },
     "features/embedded-push.md": {
       "sourceHash": "sha256:7d700d2f55347b4c3c95d8f0d00075c56134c3209a510ebdedbed7c5a12aa070",
@@ -239,8 +239,8 @@
       "translatedHash": "sha256:e8cf1ecbc39dca91ee9f44c221a832604a3fd1d9f945b4a7ef21e5881378e0db"
     },
     "features/private-locations.md": {
-      "sourceHash": "sha256:4956451786a16cec6796dbf10ec96f1a0845e2c40a8eb9ec9814df90ba67c914",
-      "translatedHash": "sha256:b7d75fec31fd851b7536cb01f8eb2dad15a24b3d706fad8939ada885b35b0aaa"
+      "sourceHash": "sha256:d436e30971d2f18d5975badf238d30a7c401467989bd9b2ae9431570eaa0d7ca",
+      "translatedHash": "sha256:9643ef79d1d16be3693935a3d07de9bc3b8ef0dabc41d559a6078fa884f175ac"
     },
     "features/region-placement.md": {
       "sourceHash": "sha256:481c5f38e9751857f6641bd12ccaaceac66e3cf034575b257a294eaf8380500f",
@@ -331,8 +331,8 @@
       "translatedHash": "sha256:fc5fd2a92dfc175dadaad6a0741607ebc2d86876c767bca5470e0bfc3aa353f4"
     },
     "installation/fly-io.md": {
-      "sourceHash": "sha256:105d3c6425e88076c2f92edd773b7ece7b97f7dd80232d4bba246686e8111bc6",
-      "translatedHash": "sha256:e0d911bbdd863f3612cf526aec1044f585454eff621f7b24a7f76a80edeffebc"
+      "sourceHash": "sha256:d26648f59c09075dd3d6f85ba19a3ced52c0644a0ee207cb8d3865ea3a219ba8",
+      "translatedHash": "sha256:2047e80d5dcc2f1b6abca5321dba8d805391a3957424d9db43c37e65b275e8e2"
     },
     "installation/freebsd.md": {
       "sourceHash": "sha256:8ad743abf4cf301920a28bf5252225dfc8b352bbfaa69ba50e177ccd075c7422",

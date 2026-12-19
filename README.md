@@ -71,7 +71,17 @@ docker compose up -d
 
 Then sign in as `admin@solidping.io` with that password. Leave `SP_ADMIN_PASSWORD` out and the password is generated instead: `docker compose logs solidping | grep "First login"`.
 
-Stored secrets are encrypted with a master key the server generates on first start in the `solidping-data` volume. Back that volume up apart from the database: losing the key loses those secrets ([security docs](https://solidping.io/docs/configuration/security)).
+Stored secrets are encrypted out of the box: on first start the server
+generates a master key at `/data/encryption.key` and encrypts any existing
+plaintext credentials in place (an upgrade does the same). Back the key file
+up apart from the database — losing it loses the encrypted secrets
+([security docs](https://solidping.io/docs/configuration/security)). The key
+sits in the same volume as the SQLite DB, so this protects a database dump
+or backup, not the theft of the whole volume: where that is in scope, supply
+`SP_ENCRYPTION_MASTER_KEY` (or an external key file) instead, and to opt out
+set both `SP_ENCRYPTION_GENERATE_KEY=false` and `SP_ENCRYPTION_MASTER_KEY_FILE=`.
+A Postgres install still needs a persistent `/data` for the generated key (or
+an explicit key).
 
 Every other setting is an `SP_` environment variable, all optional: see the [configuration docs](https://solidping.io/docs/configuration/).
 

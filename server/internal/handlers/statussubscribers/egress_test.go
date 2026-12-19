@@ -76,7 +76,7 @@ func TestEndpointSaveFollowsTheEgressPolicy(t *testing.T) {
 			r := require.New(t)
 			s := newSubSetup(t)
 
-			svc := statussubscribers.NewService(s.dbSvc, nil, statussubscribers.WithEgressGuard(tc.guard))
+			svc := statussubscribers.NewService(s.dbSvc, nil, testTokenSecret, statussubscribers.WithEgressGuard(tc.guard))
 
 			created, err := svc.CreateEndpointSubscriber(t.Context(), s.org.Slug, s.page.UID,
 				&statussubscribers.CreateEndpointSubscriberRequest{Channel: "webhook", URL: tc.url})
@@ -154,7 +154,7 @@ func TestDeliveryRefusedByTheEgressPolicyAtSendTime(t *testing.T) {
 	created := endpointSubscriber(t, s, server.URL+"/hooks/in", "sec")
 
 	notifier := statussubscribers.NewNotifier(
-		s.dbSvc, nil, nil, "https://status.example.com", nil, nil, egress.New(false))
+		s.dbSvc, nil, nil, "https://status.example.com", nil, nil, egress.New(false), testTokenSecret)
 
 	publish(t, s, notifier)
 	r.Zero(target.hits.Load(), "a refused endpoint must never be contacted")
@@ -210,7 +210,7 @@ func TestDeliveryRedirectIntoAPrivateTargetIsRefused(t *testing.T) {
 
 	guard := egress.New(false, egress.WithPublicOverride(net.ParseIP("::1")))
 	notifier := statussubscribers.NewNotifier(
-		s.dbSvc, nil, nil, "https://status.example.com", nil, nil, guard)
+		s.dbSvc, nil, nil, "https://status.example.com", nil, nil, guard, testTokenSecret)
 	notifier.SetHTTPClient(guardedTLSClient(guard, hop1))
 
 	publish(t, s, notifier)
@@ -233,7 +233,7 @@ func TestDeliveryReachesAPublicTargetThroughTheGuard(t *testing.T) {
 
 	guard := egress.New(false, egress.WithPublicOverride(net.ParseIP("127.0.0.1")))
 	notifier := statussubscribers.NewNotifier(
-		s.dbSvc, nil, nil, "https://status.example.com", nil, nil, guard)
+		s.dbSvc, nil, nil, "https://status.example.com", nil, nil, guard, testTokenSecret)
 	notifier.SetHTTPClient(guardedTLSClient(guard, rec.server))
 
 	publish(t, s, notifier)

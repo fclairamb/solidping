@@ -27,6 +27,17 @@ The `/data` volume stays mounted with PostgreSQL, for uploaded files. With
 The JWT signing key is generated on first install and kept across upgrades.
 Set `auth.existingSecret` (key `jwt-secret`) to manage it yourself.
 
+Secrets (check credentials, notification tokens) are encrypted at rest: by
+default the server generates the master key in `/data/encryption.key` on first
+start, which requires a persistent `/data`. Back that key up apart from the
+database — losing it loses the encrypted secrets. To manage the key yourself,
+create a Secret holding a base64 32-byte master key and set
+`encryption.existingSecret=<name>` (key `master-key` by default); the chart
+sets `SP_ENCRYPTION_MASTER_KEY` from it and the explicit key wins over the
+generated file. `persistence.enabled=false` therefore requires
+`encryption.existingSecret` (the chart fails to render otherwise). Details:
+[security docs](https://docs.solidping.io/docs/configuration/security).
+
 Logs are JSON, one object per line (`SP_LOG_FORMAT=json`). Set
 `extraEnv.SP_LOG_FORMAT` to change it.
 

@@ -424,6 +424,13 @@ func (s *Service) migrate(ctx context.Context) error {
 		return hashErr
 	}
 
+	// Data half of the hash-tokens-at-rest work (issue #1641): subscriber
+	// confirm/unsubscribe tokens and iCal feed secrets. Idempotent, same
+	// contract as above.
+	if _, hashErr := db.HashPlaintextPresentedTokens(ctx, s.db); hashErr != nil {
+		return hashErr
+	}
+
 	mismatches, err = guard.Reconcile(ctx, s.guardMode)
 	if err != nil {
 		return err
@@ -2444,17 +2451,7 @@ func applyChecksFilter(
 		query = query.Where("enabled = FALSE")
 	}
 
-	if filter.Sample != nil {
-		if *filter.Sample {
-			query = query.Where("sample_state IS NOT NULL")
-		} else {
-			query = query.Where("sample_state IS NULL")
-		}
-	}
-
-	if len(filter.ExcludeUIDs) > 0 {
-		query = query.Where("uid NOT IN (?)", bun.List(filter.ExcludeUIDs))
-	}
+	query = db.ApplyCheckMarkerFilters(query, filter)
 
 	return applyTemplateFilter(query, filter.Template, internalVal)
 }

@@ -182,6 +182,7 @@ import { Route as OrgsOrgSlosUidAlertPoliciesPolicyUidRouteImport } from './rout
 import { Route as OrgsOrgOrganizationPrivateLocationsRegionsSlugRouteImport } from './routes/orgs/$org/organization.private-locations.regions.$slug'
 import { Route as OrgsOrgOrganizationPrivateLocationsAgentsUidRouteImport } from './routes/orgs/$org/organization.private-locations.agents.$uid'
 import { Route as OrgsOrgOrganizationMembersMemberUidPagingRouteImport } from './routes/orgs/$org/organization.members_.$memberUid.paging'
+import { Route as OrgsOrgOrganizationDiscoveryChecksCheckUidRouteImport } from './routes/orgs/$org/organization.discovery.checks.$checkUid'
 import { Route as OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRouteImport } from './routes/orgs/$org/incidents.$incidentUid_.notifications.$notificationUid'
 import { Route as OrgsOrgChecksCheckUidResultsResultUidRouteImport } from './routes/orgs/$org/checks.$checkUid.results.$resultUid'
 
@@ -1127,6 +1128,12 @@ const OrgsOrgOrganizationMembersMemberUidPagingRoute =
     path: '/members/$memberUid/paging',
     getParentRoute: () => OrgsOrgOrganizationRoute,
   } as any)
+const OrgsOrgOrganizationDiscoveryChecksCheckUidRoute =
+  OrgsOrgOrganizationDiscoveryChecksCheckUidRouteImport.update({
+    id: '/checks/$checkUid',
+    path: '/checks/$checkUid',
+    getParentRoute: () => OrgsOrgOrganizationDiscoveryRoute,
+  } as any)
 const OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRoute =
   OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRouteImport.update({
     id: '/$incidentUid_/notifications/$notificationUid',
@@ -1309,6 +1316,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/status-pages/$statusPageUid/': typeof OrgsOrgStatusPagesStatusPageUidIndexRoute
   '/orgs/$org/checks/$checkUid/results/$resultUid': typeof OrgsOrgChecksCheckUidResultsResultUidRoute
   '/orgs/$org/incidents/$incidentUid/notifications/$notificationUid': typeof OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRoute
+  '/orgs/$org/organization/discovery/checks/$checkUid': typeof OrgsOrgOrganizationDiscoveryChecksCheckUidRoute
   '/orgs/$org/organization/members/$memberUid/paging': typeof OrgsOrgOrganizationMembersMemberUidPagingRoute
   '/orgs/$org/organization/private-locations/agents/$uid': typeof OrgsOrgOrganizationPrivateLocationsAgentsUidRoute
   '/orgs/$org/organization/private-locations/regions/$slug': typeof OrgsOrgOrganizationPrivateLocationsRegionsSlugRoute
@@ -1458,6 +1466,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/status-pages/$statusPageUid': typeof OrgsOrgStatusPagesStatusPageUidIndexRoute
   '/orgs/$org/checks/$checkUid/results/$resultUid': typeof OrgsOrgChecksCheckUidResultsResultUidRoute
   '/orgs/$org/incidents/$incidentUid/notifications/$notificationUid': typeof OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRoute
+  '/orgs/$org/organization/discovery/checks/$checkUid': typeof OrgsOrgOrganizationDiscoveryChecksCheckUidRoute
   '/orgs/$org/organization/members/$memberUid/paging': typeof OrgsOrgOrganizationMembersMemberUidPagingRoute
   '/orgs/$org/organization/private-locations/agents/$uid': typeof OrgsOrgOrganizationPrivateLocationsAgentsUidRoute
   '/orgs/$org/organization/private-locations/regions/$slug': typeof OrgsOrgOrganizationPrivateLocationsRegionsSlugRoute
@@ -1636,6 +1645,7 @@ export interface FileRoutesById {
   '/orgs/$org/status-pages/$statusPageUid/': typeof OrgsOrgStatusPagesStatusPageUidIndexRoute
   '/orgs/$org/checks/$checkUid/results/$resultUid': typeof OrgsOrgChecksCheckUidResultsResultUidRoute
   '/orgs/$org/incidents/$incidentUid_/notifications/$notificationUid': typeof OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRoute
+  '/orgs/$org/organization/discovery/checks/$checkUid': typeof OrgsOrgOrganizationDiscoveryChecksCheckUidRoute
   '/orgs/$org/organization/members_/$memberUid/paging': typeof OrgsOrgOrganizationMembersMemberUidPagingRoute
   '/orgs/$org/organization/private-locations/agents/$uid': typeof OrgsOrgOrganizationPrivateLocationsAgentsUidRoute
   '/orgs/$org/organization/private-locations/regions/$slug': typeof OrgsOrgOrganizationPrivateLocationsRegionsSlugRoute
@@ -1815,6 +1825,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/status-pages/$statusPageUid/'
     | '/orgs/$org/checks/$checkUid/results/$resultUid'
     | '/orgs/$org/incidents/$incidentUid/notifications/$notificationUid'
+    | '/orgs/$org/organization/discovery/checks/$checkUid'
     | '/orgs/$org/organization/members/$memberUid/paging'
     | '/orgs/$org/organization/private-locations/agents/$uid'
     | '/orgs/$org/organization/private-locations/regions/$slug'
@@ -1964,6 +1975,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/status-pages/$statusPageUid'
     | '/orgs/$org/checks/$checkUid/results/$resultUid'
     | '/orgs/$org/incidents/$incidentUid/notifications/$notificationUid'
+    | '/orgs/$org/organization/discovery/checks/$checkUid'
     | '/orgs/$org/organization/members/$memberUid/paging'
     | '/orgs/$org/organization/private-locations/agents/$uid'
     | '/orgs/$org/organization/private-locations/regions/$slug'
@@ -2141,6 +2153,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/status-pages/$statusPageUid/'
     | '/orgs/$org/checks/$checkUid/results/$resultUid'
     | '/orgs/$org/incidents/$incidentUid_/notifications/$notificationUid'
+    | '/orgs/$org/organization/discovery/checks/$checkUid'
     | '/orgs/$org/organization/members_/$memberUid/paging'
     | '/orgs/$org/organization/private-locations/agents/$uid'
     | '/orgs/$org/organization/private-locations/regions/$slug'
@@ -3383,6 +3396,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgOrganizationMembersMemberUidPagingRouteImport
       parentRoute: typeof OrgsOrgOrganizationRoute
     }
+    '/orgs/$org/organization/discovery/checks/$checkUid': {
+      id: '/orgs/$org/organization/discovery/checks/$checkUid'
+      path: '/checks/$checkUid'
+      fullPath: '/orgs/$org/organization/discovery/checks/$checkUid'
+      preLoaderRoute: typeof OrgsOrgOrganizationDiscoveryChecksCheckUidRouteImport
+      parentRoute: typeof OrgsOrgOrganizationDiscoveryRoute
+    }
     '/orgs/$org/incidents/$incidentUid_/notifications/$notificationUid': {
       id: '/orgs/$org/incidents/$incidentUid_/notifications/$notificationUid'
       path: '/$incidentUid/notifications/$notificationUid'
@@ -3690,6 +3710,7 @@ interface OrgsOrgOrganizationDiscoveryRouteChildren {
   OrgsOrgOrganizationDiscoveryJobUidRoute: typeof OrgsOrgOrganizationDiscoveryJobUidRouteWithChildren
   OrgsOrgOrganizationDiscoveryNewRoute: typeof OrgsOrgOrganizationDiscoveryNewRoute
   OrgsOrgOrganizationDiscoveryIndexRoute: typeof OrgsOrgOrganizationDiscoveryIndexRoute
+  OrgsOrgOrganizationDiscoveryChecksCheckUidRoute: typeof OrgsOrgOrganizationDiscoveryChecksCheckUidRoute
 }
 
 const OrgsOrgOrganizationDiscoveryRouteChildren: OrgsOrgOrganizationDiscoveryRouteChildren =
@@ -3699,6 +3720,8 @@ const OrgsOrgOrganizationDiscoveryRouteChildren: OrgsOrgOrganizationDiscoveryRou
     OrgsOrgOrganizationDiscoveryNewRoute: OrgsOrgOrganizationDiscoveryNewRoute,
     OrgsOrgOrganizationDiscoveryIndexRoute:
       OrgsOrgOrganizationDiscoveryIndexRoute,
+    OrgsOrgOrganizationDiscoveryChecksCheckUidRoute:
+      OrgsOrgOrganizationDiscoveryChecksCheckUidRoute,
   }
 
 const OrgsOrgOrganizationDiscoveryRouteWithChildren =

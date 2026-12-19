@@ -50,6 +50,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/tracediag"
 	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/plugins"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
@@ -449,7 +450,7 @@ func newInProcessIncidentService(
 	// all, and the notifier skips only the email leg when the sender is nil.
 	publicationSvc.SetSubscriberNotifier(statussubscribers.NewNotifier(
 		dbService, svc.EmailSender, svc.EmailFormatter, cfg.Server.BaseURL,
-		slog.Default(), svc.Credentials, svc.EgressGuard))
+		slog.Default(), svc.Credentials, svc.EgressGuard, []byte(cfg.Auth.JWTSecret)))
 
 	incidentSvc.SetPublicationHook(publicationSvc)
 
@@ -568,7 +569,7 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	})
 	checkjs.SetDeploymentGate(NewDeploymentGate(cfg))
 
-	return &CheckWorker{
+	worker := &CheckWorker{
 		backend:     workerBackend,
 		config:      cfg,
 		logger:      logger,
@@ -584,6 +585,60 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 		completionChan:   make(chan struct{}, 1),
 		schedParams:      schedParams,
 	}
+
+	// Listings of checks with discovery on run on every worker (spec
+	// 2026-12-19-02), unless an agent's operator refused them with
+	// SP_AGENT_CHECK_DISCOVERY_ENABLED=false: no executor, no capability, no
+	// claim.
+	if listsChecks(cfg) {
+		tasks.Register(listingtask.NewExecutor(registry.GetChecker, worker.listingConfig))
+	}
+
+	return worker
+}
+
+// listsChecks reports whether this worker runs the listings of checks: every
+// worker but an agent with SP_AGENT_CHECK_DISCOVERY_ENABLED=false.
+func listsChecks(cfg *config.Config) bool {
+	return !cfg.IsAgentMode() || !cfg.Agent.CheckDiscoveryDisabled
+}
+
+// SealedJobOpener is a backend that opens a job's sealed envelope with its
+// own identities (the agent's WSBackend).
+type SealedJobOpener interface {
+	OpenSealedJob(ctx context.Context, job *models.CheckJob) error
+}
+
+// listingConfig builds the checker config a listing uses, exactly as a run of
+// the job would (spec 2026-12-19-02): the sealed envelope opened with the
+// agent's identities, the references resolved, the typed config parsed. It
+// returns the resolved secret values for masking.
+func (r *CheckWorker) listingConfig(ctx context.Context, job *models.CheckJob) (checkerdef.Config, []string, error) {
+	if job.ConfigSealed != nil && *job.ConfigSealed != "" {
+		opener, ok := r.backend.(SealedJobOpener)
+		if !ok {
+			return nil, nil, backend.ErrSealedForOthers
+		}
+
+		if err := opener.OpenSealedJob(ctx, job); err != nil {
+			return nil, nil, err
+		}
+	}
+
+	if err := r.materializeConfig(job); err != nil { //nolint:contextcheck // resolves references in memory, no I/O
+		return nil, job.ResolvedRefValues, err
+	}
+
+	config, ok := r.parseConfig(checkerdef.CheckType(job.Type))
+	if !ok {
+		return nil, job.ResolvedRefValues, fmt.Errorf("%w: %s", ErrUnknownCheckType, job.Type)
+	}
+
+	if err := config.FromMap(job.Config); err != nil {
+		return nil, job.ResolvedRefValues, fmt.Errorf("%w: %w", ErrFailedToParseConf, err)
+	}
+
+	return config, job.ResolvedRefValues, nil
 }
 
 // Run starts the runner loop (blocking).

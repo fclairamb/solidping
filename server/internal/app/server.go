@@ -150,6 +150,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobworker"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/mcp"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
@@ -330,6 +331,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 			MaxIdleConns:       cfg.Database.MaxIdleConns,
 			ConnMaxLifetime:    cfg.Database.ConnMaxLifetime,
 			ConnMaxIdleTime:    cfg.Database.ConnMaxIdleTime,
+			ReadTimeout:        cfg.Database.ReadTimeout,
 			SlowQueryThreshold: cfg.Database.SlowQueryThreshold,
 		})
 		if err != nil {
@@ -448,6 +450,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	)
 	svcList.CheckJobs = checkJobService
 	svcList.WorkerTasks = workertasks.NewService(dbService.DB())
+	// Claimable worker tasks are announced on the event bus (spec
+	// 2026-12-19-01); every replica's watcher relays them to its workers.
+	svcList.WorkerTasks.SetNotifier(eventNotifier)
 
 	// Create email services
 	// The sender resolves the effective email config (env over DB) on every
@@ -1422,12 +1427,24 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	discoverySvc.SetWorkerTasks(s.services.WorkerTasks)
 	discoverySvc.SetEntitlements(s.services.Entitlements)
 	discoverytask.Register(discoverytask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
+	// A check with discovery on lists what its target holds, as worker tasks
+	// of the check (spec 2026-12-19-02).
+	listingServer := listingtask.Register(listingtask.Deps{
+		DB:          s.dbService,
+		Tasks:       s.services.WorkerTasks,
+		Agents:      regions.NewService(s.dbService),
+		Credentials: s.services.Credentials,
+		// Promoted checks follow their source (spec 2026-12-19-03).
+		Updater: checksService,
+	})
+	discoverySvc.SetListings(listingServer)
 	rewrapServer := rewraptask.Register(rewraptask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
 	checksService.SetRewrapper(rewrapServer)
 
 	discoveryHandler := discovery.NewHandler(discoverySvc, s.config)
 	orgDiscovery := orgGroup("/orgs/:org/discovery")
 	discoveryHandler.RegisterRoutes(orgDiscovery)
+	discoveryHandler.RegisterCheckRoutes(orgGroup("/orgs/:org/checks"))
 
 	// Label autocomplete routes
 	labelsService := labels.NewService(s.dbService)
@@ -1515,7 +1532,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// of them, is the only arrangement where that cannot happen by omission.
 	statusSubscriberNotifier := statussubscribers.NewNotifier(
 		s.dbService, s.services.EmailSender, s.services.EmailFormatter,
-		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard)
+		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard,
+		[]byte(s.config.Auth.JWTSecret))
 
 	incidentPublicationsService := incidentpublications.NewService(
 		s.dbService, s.services.Clock, s.services.Realtime)
@@ -1618,6 +1636,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		agentsAdminSvc.ResealRegion,
 	)
 	agentWSHandler.SetLivenessMonitors(checksService)
+	// Agents claim worker tasks only on the server's signal (spec 2026-12-19-01).
+	agentWSHandler.SetWorkerTasks(s.services.WorkerTasks)
 	// Sealing key rotation (issue #1177 part B): the re-wrap of the blobs left
 	// on the old key, and the admin's rotation request down the socket.
 	agentWSHandler.SetRotationRewrapper(rewrapServer)
@@ -2421,6 +2441,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// shared by the authed admin routes (below) and the public routes (further
 	// down, outside RequireAuth).
 	statusSubscribersService := statussubscribers.NewService(s.dbService, s.services.Credentials,
+		[]byte(s.config.Auth.JWTSecret),
 		statussubscribers.WithEgressGuard(s.services.EgressGuard),
 		statussubscribers.WithConfirmBudget(s.config.StatusSubscribers))
 	statusSubscribersHandler := statussubscribers.NewHandler(
@@ -4207,7 +4228,7 @@ func (s *Server) Start(ctx context.Context) error {
 		go s.runJMAPManager(runnerCtx)
 	}
 
-	s.startOrgParamSealRetry(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
+	s.startReplicaRunners(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
 
 	// Start Slack Socket Mode supervisor when configured. The supervisor
 	// dials Slack's outgoing WebSocket and dispatches events through the
@@ -4546,6 +4567,26 @@ func (s *Server) startPassiveEvaluator(ctx context.Context) {
 			slog.ErrorContext(ctx, "Passive evaluator error", "error", err)
 		}
 	}()
+}
+
+// startReplicaRunners starts the background runners every replica runs,
+// whatever its role.
+func (s *Server) startReplicaRunners(ctx context.Context) {
+	s.startOrgParamSealRetry(ctx)
+	s.startWorkerTaskWatcher(ctx)
+}
+
+// startWorkerTaskWatcher starts this replica's worker-task watcher (spec
+// 2026-12-19-01): it signals claimable tasks to the agents connected here and
+// to the in-process worker, which claim tasks only on its signals.
+func (s *Server) startWorkerTaskWatcher(ctx context.Context) {
+	if s.services.WorkerTasks == nil {
+		return
+	}
+
+	watcher := workertasks.NewWatcher(s.services.WorkerTasks, s.services.EventNotifier)
+
+	s.workersWg.Go(func() { watcher.Run(ctx) })
 }
 
 // startCheckWorker starts the configured number of check runner goroutines.

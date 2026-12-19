@@ -164,6 +164,7 @@ func manualReaderAgentEnvVars() []string {
 		"SP_AGENT_REGION_KEYS",
 		"SP_AGENT_REGION_KEYS_FILE",
 		"SP_AGENT_DISCOVERY_ENABLED",
+		"SP_AGENT_CHECK_DISCOVERY_ENABLED",
 		"SP_AGENT_DISCOVERY_CIDRS",
 		"SP_AGENT_REWRAP_ENABLED",
 		"SP_AGENT_ALLOW_INSECURE_SERVER",
@@ -368,6 +369,7 @@ func manualReaderPlatformEnvVars() []string {
 		"SP_DB_MAX_IDLE_CONNS",
 		"SP_DB_CONN_MAX_LIFETIME",
 		"SP_DB_CONN_MAX_IDLE_TIME",
+		"SP_DB_READ_TIMEOUT",
 		// applyDBSlowQueryEnv
 		"SP_DB_SLOW_QUERY_THRESHOLD",
 		// applyMigrationGuardModeEnv

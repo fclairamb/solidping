@@ -60,7 +60,7 @@ Without a master key, the server logs a warning at startup that lists the secret
 | `SP_ENCRYPTION_MASTER_KEY` | - | Base64-encoded 32-byte master key (KEK) |
 | `SP_ENCRYPTION_MASTER_KEY_FILE` | - | Path to a file containing the base64 master key (wins over `SP_ENCRYPTION_MASTER_KEY` when both are set) |
 | `SP_ENCRYPTION_AUTO_MIGRATE` | `true` | Encrypt any existing plaintext credentials on startup |
-| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set |
+| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set. The official container images set this to `true` with `SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` |
 
 Generate a key with:
 
@@ -75,6 +75,33 @@ SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)
 For Kubernetes, mount the key as a secret file and point `SP_ENCRYPTION_MASTER_KEY_FILE` at it.
 
 To let the server create the key itself, set `SP_ENCRYPTION_GENERATE_KEY=true` and point `SP_ENCRYPTION_MASTER_KEY_FILE` at a path on a persistent volume (the [Docker Compose example](/installation/docker-compose) uses `/data/encryption.key`). On the first start with no file, the server writes a random key there (mode `0600`) and logs its path. It refuses to start instead if the database already holds secrets encrypted with a master key: restore the lost file rather than lose those secrets. The key then sits on the same host as the database, but not in it: a dump or a database backup still reveals none of the secrets.
+
+### The official container images generate the key by default
+
+The published Docker images (including the `-chrome` variant) set
+`SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` and
+`SP_ENCRYPTION_GENERATE_KEY=true`, so encryption at rest is on out of the box:
+
+- On the first start the server writes a random master key into `/data`
+  (mode `0600`) and encrypts every credential still stored in plaintext in
+  place. **Back the key file up apart from the database** — losing it loses
+  the encrypted secrets.
+- The key lives in the same volume as the SQLite database, so this protects a
+  dump or backup of the database, not the theft of the whole volume. Where
+  volume theft is in scope, supply the key out of band instead:
+  `SP_ENCRYPTION_MASTER_KEY` or `SP_ENCRYPTION_MASTER_KEY_FILE` pointed at an
+  externally mounted secret file (an explicit `SP_ENCRYPTION_MASTER_KEY`
+  wins over the generated file, and the server then skips generating one).
+- A Postgres install still needs a persistent `/data` for the generated key,
+  or an explicit key.
+- To opt out of the image default, set **both** `SP_ENCRYPTION_GENERATE_KEY=false`
+  and `SP_ENCRYPTION_MASTER_KEY_FILE=` (empty) — clearing one of the two is
+  not enough.
+
+On Kubernetes, the [Helm chart](/installation/kubernetes#with-helm) keeps the
+image default and renders a guard: `persistence.enabled=false` requires
+`encryption.existingSecret` (a Secret holding the base64 32-byte key under
+`master-key`), which it passes to the pod as `SP_ENCRYPTION_MASTER_KEY`.
 
 Without a master key, a super admin also sees a banner at the top of the dashboard saying that secrets are stored in plaintext.
 
@@ -101,11 +128,17 @@ Encryption protects secrets the server must read again. A credential that is onl
 | SSO handoff code | the one-time exchange after an SSO round-trip |
 | Status page kiosk token | TV / wallboard mode |
 | Private-location agent enrollment token | pairing an agent |
+| Status-page subscriber confirm link | double opt-in of an email subscription |
+| Status-page subscriber unsubscribe link | one-click unsubscribe of an email subscription |
+| On-call schedule iCal feed secret | subscribing to the public iCal feed |
+| OAuth authorization code | exchanging for an OAuth access token |
 | Device authorization code (`device_code`) | device sign-in polling |
 
 **A database dump alone is useless against this.** There is no plaintext column to read: a backup, a replica or a SQL-injection read yields digests that cannot be replayed as a session, an API token or an invite link. That is the difference from the encryption above — encryption is reversible by anyone holding the master key, a hash is not reversible by anyone.
 
 Lookups work the same way everywhere in the table: the value that was presented is hashed on the spot and matched against what is stored. For a single-use link the digest *is* the row's key, so the plaintext token from the link never lands on disk, and a digest on its own never authenticates anything.
+
+The status-page subscriber unsubscribe token is a deterministic signed link token over the page and subscriber IDs, and only its hash is stored; it therefore no longer rotates when an address re-subscribes, and rotating `SP_AUTH_JWT_SECRET` invalidates links already sent (the same behaviour incident notification links already have). Unsubscribe links sent before the upgrade keep working through the stored hash (or the legacy plaintext fallback until the startup hash sweep runs). The on-call iCal feed secret is a one-time reveal: its URL is returned when the feed is enabled or rotated, and only its hash is kept.
 
 The device-authorization pending token is the exception that is sealed rather than hashed: the client must receive the PAT itself, so `device_auth_requests.token_value` holds it sealed with the system DEK until the first poll or code exchange deletes the row. Without a master key it sits in the plaintext envelope fallback (not encrypted) for at most the 15-minute request TTL. In a rolling upgrade, an older node may not find a hash-only device request or may hand back an unreadable pending token; neither leaks a secret and both resolve within the request TTL.
 
