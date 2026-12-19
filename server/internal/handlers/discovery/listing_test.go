@@ -1,0 +1,265 @@
+package discovery_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/handlers/discovery"
+	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
+)
+
+// listingFixture is a docker check with discovery on, and one listed row in
+// each state.
+type listingFixture struct {
+	*discoveryFixture
+
+	router *httpx.Router
+	source *models.Check
+	rows   map[string]*models.DiscoveredCheck
+}
+
+func newListingFixture(t *testing.T) *listingFixture {
+	t.Helper()
+
+	r := require.New(t)
+	ctx := t.Context()
+	f := newDiscoveryFixture(t)
+
+	source := models.NewCheck(f.org.UID, "docker-host", "docker")
+	source.Config = models.JSONMap{"host": "tcp://10.0.0.5:2375", "containerName": "acme-web", "discovery": map[string]any{}}
+	r.NoError(f.dbSvc.CreateCheck(ctx, source))
+	r.NoError(listingtask.SyncStates(ctx, f.dbSvc.DB(), source))
+
+	promotedCheck := models.NewCheck(f.org.UID, "acme-api", "docker")
+	r.NoError(f.dbSvc.CreateCheck(ctx, promotedCheck))
+
+	now := time.Now()
+	rows := map[string]*models.DiscoveredCheck{}
+
+	for _, state := range []string{"new", "promoted", "dismissed", "gone"} {
+		name := "acme-" + state
+		config := json.RawMessage(`{"host":"tcp://10.0.0.5:2375","containerName":"` + name + `"}`)
+		row := models.NewDiscoveredCheck(f.org.UID, "", models.DiscoverySourceContainer, "name:"+name, name,
+			name, name, "docker", config, json.RawMessage(`{"owned":["name","config.containerName"]}`), "")
+		row.SourceCheckUID = &source.UID
+		row.ItemKey = "docker"
+
+		relation := models.DiscoveryRelationDepends
+		row.Relation = &relation
+
+		switch state {
+		case "promoted":
+			row.PromotedToCheckUID = &promotedCheck.UID
+		case "dismissed":
+			row.DismissedAt = &now
+		case "gone":
+			row.PromotedToCheckUID = &promotedCheck.UID
+			row.GoneAt = &now
+		}
+
+		_, err := f.dbSvc.DB().NewInsert().Model(row).Exec(ctx)
+		r.NoError(err)
+
+		rows[state] = row
+	}
+
+	router := f.newRouter(t)
+	handler := discovery.NewHandler(f.svc, &config.Config{})
+	handler.RegisterCheckRoutes(router.NewGroup("/api/v1/orgs/:org/checks"))
+
+	return &listingFixture{discoveryFixture: f, router: router, source: source, rows: rows}
+}
+
+func (f *listingFixture) path(suffix string) string {
+	return "/api/v1/orgs/" + f.org.Slug + suffix
+}
+
+type listedResponse struct {
+	Data []struct {
+		UID   string `json:"uid"`
+		State string `json:"state"`
+	} `json:"data"`
+}
+
+func TestListChecksOfASource(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newListingFixture(t)
+	base := f.path("/discovery/checks?sourceCheckUid=" + f.source.UID)
+
+	rec := f.doAdminRequest(t, f.router, http.MethodGet, base, nil)
+	r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+
+	var resp listedResponse
+	r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
+
+	states := []string{}
+	for _, row := range resp.Data {
+		states = append(states, row.State)
+	}
+
+	r.ElementsMatch([]string{"new", "promoted", "gone"}, states, "a dismissed row stays hidden")
+
+	rec = f.doAdminRequest(t, f.router, http.MethodGet, base+"&state=dismissed", nil)
+	r.Equal(http.StatusOK, rec.Code)
+	resp = listedResponse{}
+	r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
+	r.Len(resp.Data, 1)
+	r.Equal(f.rows["dismissed"].UID, resp.Data[0].UID)
+
+	rec = f.doAdminRequest(t, f.router, http.MethodGet, base+"&state=bogus", nil)
+	r.Equal(http.StatusBadRequest, rec.Code)
+
+	rec = f.doUserRequest(t, f.router, http.MethodGet, base, nil)
+	r.Equal(http.StatusForbidden, rec.Code)
+}
+
+// A dismissed row stays dismissed and comes back with restore.
+func TestDismissAndRestore(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	f := newListingFixture(t)
+	uid := f.rows["new"].UID
+
+	rec := f.doAdminRequest(t, f.router, http.MethodDelete, f.path("/discovery/checks/"+uid), nil)
+	r.Equal(http.StatusNoContent, rec.Code, rec.Body.String())
+
+	stored := new(models.DiscoveredCheck)
+	r.NoError(f.dbSvc.DB().NewSelect().Model(stored).Where("uid = ?", uid).Scan(ctx))
+	r.Equal(models.DiscoveredStateDismissed, stored.State())
+
+	rec = f.doUserRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"), nil)
+	r.Equal(http.StatusForbidden, rec.Code)
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"), nil)
+	r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+	r.Contains(rec.Body.String(), `"state":"new"`)
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"), nil)
+	r.Equal(http.StatusConflict, rec.Code)
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/nope/restore"), nil)
+	r.Equal(http.StatusNotFound, rec.Code)
+}
+
+func TestListSources(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newListingFixture(t)
+
+	rec := f.doUserRequest(t, f.router, http.MethodGet, f.path("/discovery/sources"), nil)
+	r.Equal(http.StatusForbidden, rec.Code)
+
+	for _, query := range []string{"", "?checkUid=" + f.source.UID} {
+		rec = f.doAdminRequest(t, f.router, http.MethodGet, f.path("/discovery/sources"+query), nil)
+		r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+
+		var resp struct {
+			Data []discovery.Source `json:"data"`
+		}
+		r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
+		r.Len(resp.Data, 1)
+		r.Equal(f.source.UID, resp.Data[0].Check.UID)
+		r.Len(resp.Data[0].Regions, 1)
+		r.Equal(map[string]int{"new": 1, "promoted": 1, "dismissed": 1, "gone": 1}, resp.Data[0].Regions[0].Counts)
+	}
+}
+
+func TestRunListing(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newListingFixture(t)
+	run := f.path("/checks/" + f.source.UID + "/discovery/run")
+
+	rec := f.doUserRequest(t, f.router, http.MethodPost, run, nil)
+	r.Equal(http.StatusForbidden, rec.Code)
+
+	// A server that does not serve listings.
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, run, nil)
+	r.Equal(http.StatusInternalServerError, rec.Code)
+
+	f.svc.SetListings(listingtask.Register(listingtask.Deps{
+		DB: f.dbSvc, Tasks: workertasks.NewService(f.dbSvc.DB()),
+	}))
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, run, nil)
+	r.Equal(http.StatusAccepted, rec.Code, rec.Body.String())
+	r.Contains(rec.Body.String(), `"started":true`)
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, run, map[string]string{"region": "@nowhere"})
+	r.Equal(http.StatusUnprocessableEntity, rec.Code)
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, f.path("/checks/nope/discovery/run"), nil)
+	r.Equal(http.StatusNotFound, rec.Code)
+
+	plain := models.NewCheck(f.org.UID, "plain", "docker")
+	r.NoError(f.dbSvc.CreateCheck(t.Context(), plain))
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, f.path("/checks/"+plain.UID+"/discovery/run"), nil)
+	r.Equal(http.StatusConflict, rec.Code)
+}
+
+// Promotion of a depends row creates the hard dependency; the override
+// creates none; any other override is refused.
+func TestPromoteRelation(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	f := newListingFixture(t)
+
+	extra := *f.rows["new"]
+	extra.UID = "11111111-1111-1111-1111-111111111111"
+	extra.GroupKey, extra.Slug, extra.Name = "name:acme-other", "acme-other", "acme-other"
+	extra.Config = json.RawMessage(`{"host":"tcp://10.0.0.5:2375","containerName":"acme-other"}`)
+	_, err := f.dbSvc.DB().NewInsert().Model(&extra).Exec(ctx)
+	r.NoError(err)
+
+	promote := f.path("/discovery/checks/promote")
+
+	rec := f.doAdminRequest(t, f.router, http.MethodPost, promote, map[string]any{
+		"uids": []string{f.rows["new"].UID}, "relations": map[string]string{f.rows["new"].UID: "through"},
+	})
+	r.Equal(http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, promote, map[string]any{
+		"uids": []string{f.rows["new"].UID}, "relations": map[string]string{"stranger": "autonomous"},
+	})
+	r.Equal(http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, promote, map[string]any{"uids": []string{f.rows["new"].UID}})
+	r.Equal(http.StatusCreated, rec.Code, rec.Body.String())
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, promote, map[string]any{
+		"uids": []string{extra.UID}, "relations": map[string]string{extra.UID: "autonomous"},
+	})
+	r.Equal(http.StatusCreated, rec.Code, rec.Body.String())
+
+	var deps []*models.CheckDependency
+	r.NoError(f.dbSvc.DB().NewSelect().Model(&deps).Where("parent_check_uid = ?", f.source.UID).Scan(ctx))
+	r.Len(deps, 1)
+	r.Equal(models.CheckDependencyKindHard, deps[0].Kind)
+
+	promoted := new(models.DiscoveredCheck)
+	r.NoError(f.dbSvc.DB().NewSelect().Model(promoted).Where("uid = ?", f.rows["new"].UID).Scan(ctx))
+	r.NotNil(promoted.PromotedToCheckUID)
+	r.Equal(*promoted.PromotedToCheckUID, deps[0].ChildCheckUID)
+	r.Equal("acme-new", promoted.Applied["name"])
+
+	other := new(models.DiscoveredCheck)
+	r.NoError(f.dbSvc.DB().NewSelect().Model(other).Where("uid = ?", extra.UID).Scan(ctx))
+	r.NotNil(other.PromotedToCheckUID, "promoted, without a dependency")
+}
