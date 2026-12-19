@@ -71,6 +71,10 @@ var (
 	ErrNoStateStore = errors.New("worker task state store not configured")
 	// ErrUnknownKind means no kind is registered under the task's name.
 	ErrUnknownKind = errors.New("unknown worker task kind")
+	// ErrStepRejected means the kind's AcceptStep refused the step's output:
+	// the slice was failed with the kind's code, nothing of the step was
+	// recorded. The agent route answers 422.
+	ErrStepRejected = errors.New("worker task step rejected")
 	// ErrCancelTask is what a kind's PrepareClaim returns (wrapped or not)
 	// when the task has no reason to run any more (its check was paused or
 	// deleted): the claim cancels it instead of handing it out.
@@ -123,6 +127,13 @@ type TaskKind struct {
 	// Fail records a terminal failure decided by the mechanism (attempts,
 	// slice failures, missing state). Optional.
 	Fail func(ctx context.Context, task *models.WorkerTask, errorCode string) error
+	// AcceptStep validates and records the output a non-final slice sends
+	// (StepRequest.Output) before its state is stored. A non-empty code fails
+	// the slice with it, as FailSlice does, and Step returns ErrStepRejected;
+	// an error records nothing. Optional: a kind without it never reads the
+	// output. Unlike Step, a page recorded here cannot be lost while the
+	// task moves on (spec 2026-12-19-02).
+	AcceptStep func(ctx context.Context, task *models.WorkerTask, req StepRequest) (errorCode string, err error)
 	// Step runs after a non-final slice was recorded, with the task as it
 	// was claimed (UnitsGranted is the slice's grant). Optional, best-effort:
 	// its error is logged.
@@ -161,6 +172,9 @@ type StepRequest struct {
 	State    json.RawMessage `json:"state"`
 	Progress models.JSONMap  `json:"progress,omitempty"`
 	Units    int             `json:"units,omitempty"`
+	// Output is what the slice produced, for the kind's AcceptStep. The
+	// mechanism never stores it.
+	Output json.RawMessage `json:"output,omitempty"`
 }
 
 // FailRequest is a failed slice's report.
@@ -173,8 +187,10 @@ type HeartbeatResponse struct {
 	LeaseUntil time.Time `json:"leaseUntil"`
 }
 
-// CancelFilter selects the tasks to cancel: those of one check or one job.
+// CancelFilter selects the tasks to cancel: those of one check or one job,
+// of one kind when Kind is set.
 type CancelFilter struct {
 	CheckUID string
 	JobUID   string
+	Kind     string
 }

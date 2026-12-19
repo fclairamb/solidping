@@ -114,5 +114,146 @@
     "DISCOVERY_DISABLED": "La découverte n'est pas activée sur l'agent (SP_AGENT_DISCOVERY_ENABLED).",
     "DISCOVERY_EGRESS_REFUSED": "La politique de sortie de l'agent a refusé le scan.",
     "DISCOVERY_INVALID_CHUNK": "L'agent a rejeté le lot comme invalide."
+  },
+  "dismissConfirmTitle": "Écarter cette suggestion ?",
+  "dismissGroupConfirmTitle": "Écarter les suggestions de ce groupe ?",
+  "restore": "Restaurer",
+  "restored": "Suggestion restaurée",
+  "restoreFailed": "Échec de la restauration de la suggestion",
+  "noDismissed": "Rien d'écarté. Une suggestion écartée reste masquée lors des inventaires suivants, jusqu'à ce que vous la restauriez.",
+  "state": {
+    "gone": "Disparu"
+  },
+  "tabs": {
+    "suggested": "Suggérés",
+    "new": "Nouveaux",
+    "promoted": "Promus",
+    "gone": "Disparus",
+    "dismissed": "Écartés"
+  },
+  "relation": {
+    "label": "Relation à la source",
+    "depends": "Dépend de la source",
+    "autonomous": "Autonome",
+    "through": "Passe par la source"
+  },
+  "form": {
+    "toggle": "Suggérer des contrôles pour ce que ce contrôle trouve",
+    "adminsOnly": "Admins uniquement",
+    "hintDocker": "Le contrôle liste aussi les conteneurs de ce point d'accès Docker et suggère des contrôles pour eux dans Découverte. Rien n'est créé tout seul : un admin promeut une suggestion, et un contrôle promu dépend de celui-ci.",
+    "hintGeneric": "Le contrôle liste aussi ce que sa cible contient et suggère des contrôles dans Découverte. Rien n'est créé tout seul : un admin promeut une suggestion, et un contrôle promu dépend de celui-ci.",
+    "readOnly": "Seul un admin peut modifier ce réglage. Enregistrer le contrôle le conserve tel quel.",
+    "period": "Inventorier toutes les",
+    "periods": {
+      "5m": "5 minutes",
+      "15m": "15 minutes",
+      "1h": "1 heure",
+      "6h": "6 heures",
+      "24h": "24 heures"
+    },
+    "goneAfter": "Disparu après",
+    "goneAfterSuffix_one": "inventaire sans lui",
+    "goneAfterSuffix_other": "inventaires sans lui",
+    "goneHint_one": "Un élément absent de {{count}} inventaire, soit {{duration}} ici, est signalé disparu. Augmentez la valeur pour ce qui va et vient.",
+    "goneHint_other": "Un élément absent de {{count}} inventaires d'affilée, soit {{duration}} ici, est signalé disparu. Augmentez la valeur pour ce qui va et vient.",
+    "whereServer": "Le contrôle fait l'inventaire depuis les régions où il s'exécute.",
+    "whereRegions": "Le contrôle fait l'inventaire depuis {{regions}}, avec les agents de ce site.",
+    "noCapableAgent": "Aucun agent de {{regions}} ne déclare la découverte depuis un contrôle : le contrôle n'y fera pas d'inventaire tant qu'un agent n'est pas mis à jour ou autorisé (SP_AGENT_CHECK_DISCOVERY_ENABLED)."
+  },
+  "sources": {
+    "title": "Depuis des contrôles",
+    "empty": "Aucun contrôle n'inventorie encore ce que sa cible contient. La découverte s'active dans le formulaire d'un contrôle.",
+    "emptyDocs": "Comment ça marche",
+    "notListing": "Pas d'inventaire : {{reason}}",
+    "errors": {
+      "no_capable_worker": "aucun agent ne peut inventorier",
+      "list_failed": "le dernier inventaire a échoué",
+      "payload_rejected": "l'agent a envoyé un inventaire invalide",
+      "inventory_full": "l'organisation a trop de suggestions",
+      "not_supported": "ce type ne sait pas inventorier"
+    },
+    "incomplete": "Incomplet",
+    "neverListed": "Pas encore inventorié",
+    "itemCount_one": "{{count}} élément",
+    "itemCount_other": "{{count}} éléments",
+    "server": "Serveur",
+    "columns": {
+      "check": "Contrôle",
+      "runsFrom": "Exécuté depuis",
+      "lastListing": "Dernier inventaire"
+    }
+  },
+  "suggestions": {
+    "title": "Suggestions de {{name}}",
+    "off": "La découverte est désactivée pour ce contrôle. Activez-la dans le formulaire du contrôle.",
+    "openCheck": "Ouvrir le contrôle",
+    "empty": {
+      "new": "Aucune nouvelle suggestion",
+      "promoted": "Rien de promu",
+      "gone": "Rien de disparu",
+      "dismissed": "Rien d'écarté"
+    },
+    "emptyDescription": "Utilisez « Découvrir maintenant » pour refaire l'inventaire sans attendre la période.",
+    "goneNote": "Un contrôle disparu continue de s'exécuter. Le signalement disparaît si l'élément est de nouveau inventorié."
+  },
+  "discoverNow": {
+    "button": "Découvrir maintenant",
+    "listing": "Inventaire…",
+    "started": "Inventaire lancé",
+    "listingActive": "Un inventaire est déjà en cours",
+    "notStarted": "Aucun inventaire lancé : {{reason}}",
+    "reasons": {
+      "no_capable_worker": "aucun agent ne peut inventorier",
+      "not_due": "pas encore dû",
+      "discovery_off": "la découverte est désactivée pour ce contrôle",
+      "listing_active": "un inventaire est déjà en cours"
+    },
+    "off": "La découverte est désactivée pour ce contrôle",
+    "failed": "Échec du lancement de l'inventaire"
+  },
+  "sourceCard": {
+    "title": "Découverte",
+    "suggestions": "Voir les suggestions",
+    "counts": {
+      "listed": "Inventoriés",
+      "new": "Nouveaux",
+      "promoted": "Promus",
+      "gone": "Disparus"
+    },
+    "lastListing": "Dernier inventaire depuis {{region}} :",
+    "dependents": "Contrôles qui dépendent de celui-ci",
+    "noDependents": "Aucune suggestion promue pour l'instant.",
+    "goneSince": "Disparu depuis"
+  },
+  "promotedCard": {
+    "title": "Découverte",
+    "foundBy": "Trouvé par",
+    "lastSeen": "Vu pour la dernière fois",
+    "inStep": "Tenu à jour",
+    "keptInStep": "La découverte met ce contrôle à jour quand sa source change",
+    "notUpdated": "Pas mis à jour par la découverte : {{fields}} modifié à la main",
+    "fields": {
+      "name": "nom",
+      "config": {
+        "containerName": "nom du conteneur",
+        "port": "port",
+        "url": "URL cible"
+      }
+    },
+    "managed": "Pas mis à jour par la découverte : le contrôle est géré comme du code.",
+    "reconcileError": "La découverte n'a pas pu mettre à jour le contrôle : {{message}}"
+  },
+  "gone": {
+    "title": "Disparu de la source",
+    "descriptionPrefix": "La source",
+    "description_one": "ne liste plus cet élément : il manquait à {{count}} inventaire",
+    "description_other": "ne liste plus cet élément : il manquait à {{count}} inventaires d'affilée",
+    "keepsRunning": "Le contrôle continue de s'exécuter. Cet avis disparaît si l'élément revient.",
+    "pause": "Mettre en pause",
+    "delete": "Supprimer le contrôle",
+    "badge": "Disparu de la source",
+    "filter": "Disparus de la source",
+    "listNotice": "Affichage des contrôles que leur source de découverte ne liste plus.",
+    "showAll": "Afficher tous les contrôles"
   }
 }

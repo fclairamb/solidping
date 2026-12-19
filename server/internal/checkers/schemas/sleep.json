@@ -10,6 +10,33 @@
     },
     "status": {
       "type": "string"
+    },
+    "discoverCount": {
+      "type": "integer"
+    },
+    "discoverLabelSuffix": {
+      "type": "string"
+    },
+    "discovery": {
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the check lists what its target holds. Defaults to true."
+        },
+        "period": {
+          "type": "string",
+          "description": "How often a listing is due, a Go duration from 5m to 24h. Defaults to 15m."
+        },
+        "goneAfter": {
+          "type": "integer",
+          "maximum": 30,
+          "minimum": 1,
+          "description": "Complete listings in a row a thing may be missing from before it counts as gone."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Discovery settings: list what the target holds and suggest checks. Admin only."
     }
   },
   "type": "object",

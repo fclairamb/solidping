@@ -463,6 +463,17 @@ type CheckTypeMeta struct {
 	// rather than run silently from the worker's own network.
 	SupportsTunnel bool `json:"supportsTunnel"`
 
+	// SupportsDiscovery reports whether the type lists what its target holds
+	// (spec 2026-12-19-02): its checker implements Discoverer and a suggester
+	// is registered for it (pinned by a registry test), so a check of the type
+	// may carry the `discovery` config key.
+	SupportsDiscovery bool `json:"supportsDiscovery"`
+
+	// DefaultGoneAfter is the default of `discovery.goneAfter` for the type:
+	// how many complete listings in a row a thing may be missing from before
+	// it counts as gone. 0 on a type without discovery.
+	DefaultGoneAfter int `json:"defaultGoneAfter,omitempty"`
+
 	// SupportsIPVersion reports whether the type honors the shared `ipVersion`
 	// config key (auto/ipv4/ipv6). Declarative metadata for the same reason as
 	// SupportsTunnel: the API serves it and the dashboard gates its selector on
@@ -551,7 +562,7 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeMinecraft, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Monitor Minecraft servers (Java + Bedrock)"},
 	{Type: CheckTypeRabbitMQ, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Check RabbitMQ server health", SupportsTunnel: true},
 	{Type: CheckTypeSNMP, Labels: []string{labelSafe, labelStandalone, labelCatInfrastructure}, Description: "Monitor devices via SNMP"},
-	{Type: CheckTypeDocker, Labels: []string{labelUnsafe, labelReqDockerSocket, labelCatInfrastructure}, Description: "Monitor Docker container health"},
+	{Type: CheckTypeDocker, Labels: []string{labelUnsafe, labelReqDockerSocket, labelCatInfrastructure}, Description: "Monitor Docker container health", SupportsDiscovery: true, DefaultGoneAfter: 2},
 	{Type: CheckTypeHost, Labels: []string{labelUnsafe, labelCatInfrastructure}, Description: "Check the disk, memory and CPU usage of the host"},
 	{Type: CheckTypeSystemd, Labels: []string{labelUnsafe, labelReqSystemd, labelCatInfrastructure}, Description: "Check the state of a systemd unit"},
 	{Type: CheckTypeBrowser, Labels: []string{labelUnsafe, labelReqChrome, labelCatOther}, Description: "Monitor pages with headless Chrome", MinPeriod: time.Minute, DefaultPeriod: 5 * time.Minute},
@@ -568,7 +579,7 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeHealth, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Read an application's health endpoint and report per component", DefaultPeriod: time.Minute, SupportsTunnel: true, SupportsIPVersion: true, SupportsLocalSocket: true},
 	{Type: CheckTypeVendorStatus, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Alert when a vendor's status page (GitHub, Cloudflare, OpenAI...) reports an outage", DefaultPeriod: 5 * time.Minute},
 	{Type: CheckTypeCrawl, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Crawl a website for broken links, mixed content and sitemap errors", MinPeriod: time.Hour, DefaultPeriod: 24 * time.Hour, MultiStep: true},
-	{Type: CheckTypeSleep, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Sleep for a fixed duration (synthetic/testing)", DefaultPeriod: 1 * time.Minute, ExcludedFromTally: true},
+	{Type: CheckTypeSleep, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Sleep for a fixed duration (synthetic/testing)", DefaultPeriod: 1 * time.Minute, ExcludedFromTally: true, SupportsDiscovery: true, DefaultGoneAfter: 2},
 }
 
 // AdvertisedCheckTypes returns the check types counted in the public

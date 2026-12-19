@@ -68,6 +68,7 @@ func buildSchema(checkType checkerdef.CheckType) ([]byte, error) {
 	secrets := sortedSecretFields(cfg)
 	annotateSecrets(schema, secrets)
 	applyExclusiveGroups(schema, cfg)
+	declareDiscovery(schema, checkType)
 
 	notes := reconcileRequired(checkType, cfg, schema)
 
@@ -109,15 +110,48 @@ func reflectConfig(cfg checkerdef.Config) *jsonschema.Schema {
 	return reflector.Reflect(cfg)
 }
 
+// declareDiscovery adds the generic `discovery` key to the schema of a type
+// that lists what its target holds (spec 2026-12-19-02). Like
+// `tunnelCheckUid`, no config struct models it: the checks service reads it
+// off the raw config.
+func declareDiscovery(schema *jsonschema.Schema, checkType checkerdef.CheckType) {
+	meta := checkerdef.GetCheckTypeMeta(checkType)
+	if meta == nil || !meta.SupportsDiscovery || schema.Properties == nil {
+		return
+	}
+
+	props := jsonschema.NewProperties()
+	props.Set("enabled", &jsonschema.Schema{
+		Type: "boolean", Description: "Whether the check lists what its target holds. Defaults to true.",
+	})
+	props.Set("period", &jsonschema.Schema{
+		Type: schemaTypeString, Description: "How often a listing is due, a Go duration from 5m to 24h. Defaults to 15m.",
+	})
+	props.Set("goneAfter", &jsonschema.Schema{
+		Type: "integer", Minimum: json.Number("1"), Maximum: json.Number("30"),
+		Description: "Complete listings in a row a thing may be missing from before it counts as gone.",
+	})
+
+	schema.Properties.Set(checkerdef.DiscoveryConfigKey, &jsonschema.Schema{
+		Type:                 "object",
+		Description:          "Discovery settings: list what the target holds and suggest checks. Admin only.",
+		Properties:           props,
+		AdditionalProperties: jsonschema.FalseSchema,
+	})
+}
+
 // mapGoType overrides the reflection of Go types whose JSON shape the reflector
 // would get wrong. time.Duration is an int64 in Go and a string on the wire —
 // every config's FromMap runs time.ParseDuration over it — so a reflected
 // `"type": "integer"` would tell an editor to emit exactly the value the server
 // rejects.
+// schemaTypeString is the JSON Schema type of a string.
+const schemaTypeString = "string"
+
 func mapGoType(typ reflect.Type) *jsonschema.Schema {
 	if typ == reflect.TypeOf(time.Duration(0)) {
 		return &jsonschema.Schema{
-			Type:        "string",
+			Type:        schemaTypeString,
 			Description: durationNote,
 			Extras:      map[string]any{"x-solidping-go-type": "time.Duration"},
 		}

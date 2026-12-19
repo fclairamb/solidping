@@ -12,10 +12,13 @@ import (
 )
 
 // UpsertDiscoveredChecks inserts or updates the given suggested-check rows for a
-// scan, one DiscoveredCheck per SuggestedCheck. It upserts on
-// (organization_uid, source, group_key, slug, region) so a re-scan updates rows in place
-// rather than duplicating them. region is the scan's private region ("@slug"),
-// or "" when the server itself scanned: the same IP in two networks stays two rows.
+// scan, one DiscoveredCheck per SuggestedCheck. It upserts on the scan identity
+// (organization_uid, source, region, group_key, item_key; spec 2026-12-19-02),
+// so a re-scan updates rows in place rather than duplicating them, whatever
+// their state: a dismissed row stays dismissed and a promoted thing is not
+// suggested a second time. item_key is the suggester's key when it gives one,
+// the slug otherwise. region is the scan's private region ("@slug"), or ""
+// when the server itself scanned: the same IP in two networks stays two rows.
 //
 // It preserves the per-item log-and-continue resilience contract: a single bad
 // row is logged and skipped, never aborting the whole run. It returns an error
@@ -42,6 +45,9 @@ func UpsertDiscoveredChecks(
 			row.GroupKey, row.GroupLabel, row.Name, row.Slug, row.Type,
 			row.Config, row.Metadata, region,
 		)
+		if row.ItemKey != "" {
+			check.ItemKey = row.ItemKey
+		}
 
 		if err := upsertOne(ctx, db, check, isPostgres); err != nil {
 			log.WarnContext(ctx, "failed to upsert discovered check",
@@ -53,10 +59,11 @@ func UpsertDiscoveredChecks(
 	return nil
 }
 
-// upsertOne upserts a single DiscoveredCheck on the group identity key.
+// upsertOne upserts a single DiscoveredCheck on the scan identity index. It
+// never touches dismissed_at, promoted_to_check_uid or applied.
 func upsertOne(ctx context.Context, db *bun.DB, check *models.DiscoveredCheck, isPostgres bool) error {
-	conflict := "CONFLICT (organization_uid, source, group_key, slug, region) " +
-		"WHERE deleted_at IS NULL AND promoted_to_check_uid IS NULL DO UPDATE"
+	conflict := "CONFLICT (organization_uid, source, region, group_key, item_key) " +
+		"WHERE source_check_uid IS NULL AND deleted_at IS NULL DO UPDATE"
 
 	excluded := "EXCLUDED"
 	if !isPostgres {
@@ -72,7 +79,11 @@ func upsertOne(ctx context.Context, db *bun.DB, check *models.DiscoveredCheck, i
 		Set("type = " + excluded + ".type").
 		Set("config = " + excluded + ".config").
 		Set("metadata = " + excluded + ".metadata").
+		Set("slug = " + excluded + ".slug").
 		Set("discovered_at = " + excluded + ".discovered_at").
+		Set("last_seen_at = " + excluded + ".last_seen_at").
+		Set("missed_listings = 0").
+		Set("missing_since = NULL").
 		Set("updated_at = " + excluded + ".updated_at").
 		Exec(ctx)
 	if err != nil {
