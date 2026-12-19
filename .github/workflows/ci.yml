@@ -2297,6 +2297,45 @@ jobs:
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
 
+  # PR-safe chart validation: the helm-chart job below only runs on release
+  # tags, so lint/template errors would otherwise reach main unnoticed.
+  helm-chart-validate:
+    name: Helm Chart Lint & Template
+    runs-on: ubuntu-26.04
+    needs: [changes]
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+
+      - name: helm lint
+        run: helm lint deploy/helm/solidping
+
+      # Encryption defaults: with a persistent /data the image default stands
+      # (no SP_ENCRYPTION_MASTER_KEY env from the chart); an explicit secret
+      # wins and is wired as secretKeyRef; an emptyDir /data without a secret
+      # must fail (the generated key would be lost on the first restart).
+      - name: helm template (defaults render, no chart-managed key env)
+        run: |
+          helm template test deploy/helm/solidping > /tmp/render-default.yaml
+          ! grep -q SP_ENCRYPTION_MASTER_KEY /tmp/render-default.yaml
+
+      - name: helm template (encryption.existingSecret wires secretKeyRef)
+        run: |
+          helm template test deploy/helm/solidping \
+            --set encryption.existingSecret=my-key-secret > /tmp/render-secret.yaml
+          grep -A4 'name: SP_ENCRYPTION_MASTER_KEY' /tmp/render-secret.yaml | \
+            grep -A2 'secretKeyRef:' | grep 'name: my-key-secret' | grep 'key: master-key'
+
+      - name: helm template (persistence.enabled=false fails without a secret)
+        run: |
+          ! helm template test deploy/helm/solidping --set persistence.enabled=false
+
+      - name: helm template (persistence.enabled=false with existingSecret renders)
+        run: |
+          helm template test deploy/helm/solidping --set persistence.enabled=false \
+            --set encryption.existingSecret=my-key-secret
+
   helm-chart:
     name: Publish the Helm chart
     runs-on: ubuntu-26.04
