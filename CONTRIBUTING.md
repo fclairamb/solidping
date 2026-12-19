@@ -121,7 +121,7 @@ How the sync works: [`wiki/conventions/crowdin.md`](wiki/conventions/crowdin.md)
 ## Docs & wiki
 
 [`web/docs/`](web/docs/) is the published documentation site
-(solidping.io/docs); [`wiki/`](wiki/) is internal engineering notes. Competitor
+(docs.solidping.io); [`wiki/`](wiki/) is internal engineering notes. Competitor
 comparisons never go in `web/docs/` — they belong in `wiki/competitors/`. The
 only competitor-facing pages `web/docs/` carries are the `migrate-from-*`
 import guides.

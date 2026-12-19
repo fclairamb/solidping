@@ -1055,7 +1055,7 @@ import { PageHeader } from "@/components/shared/page-header";
       </Link>
     </Button>
   }
-  docsHref="/docs/features/status-pages"
+  docsHref="https://docs.solidping.io/features/status-pages"
   className="flex-wrap"
 />`;
   return (
@@ -1097,7 +1097,7 @@ import { PageHeader } from "@/components/shared/page-header";
               New page
             </Button>
           }
-          docsHref="/docs/features/status-pages"
+          docsHref="https://docs.solidping.io/features/status-pages"
           className="flex-wrap"
         />
       </div>
@@ -1338,7 +1338,7 @@ function ButtonPlacementSection() {
           <DropdownMenuItem onSelect={openImport}><Upload className="mr-2 h-4 w-4" />Import checks…</DropdownMenuItem>
           <DropdownMenuItem onSelect={exportAll}><Download className="mr-2 h-4 w-4" />Export checks</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild><a href="/docs/features/check-types" target="_blank" rel="noreferrer"><BookOpen className="mr-2 h-4 w-4" />Check types docs</a></DropdownMenuItem>
+          <DropdownMenuItem asChild><a href="https://docs.solidping.io/features/check-types" target="_blank" rel="noreferrer"><BookOpen className="mr-2 h-4 w-4" />Check types docs</a></DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>
@@ -1493,15 +1493,15 @@ function ButtonPlacementSection() {
 function DocsLinkSection() {
   const importLine = `import { DocsLink } from "@/components/shared/docs-link";
 
-<DocsLink href="/docs/features/check-types" />`;
+<DocsLink href="https://docs.solidping.io/features/check-types" />`;
   return (
     <Section
       id="docs-link"
       title="Docs link"
-      description="A small, discreet ghost icon button that opens the embedded docs site (served same-origin at /docs on every host) in a new tab. Intended for header-level placement via PageHeader's docsHref prop — see the Page header section above — but usable standalone anywhere a contextual doc link is warranted. Only wire it when a genuinely relevant docs page exists; never point it at a generic landing page like /docs/intro."
+      description="A small, discreet ghost icon button that opens the docs site (docs.solidping.io) in a new tab. Intended for header-level placement via PageHeader's docsHref prop — see the Page header section above — but usable standalone anywhere a contextual doc link is warranted. Only wire it when a genuinely relevant docs page exists; never point it at a generic landing page like /docs/intro."
     >
       <ExampleRow
-        preview={<DocsLink href="/docs/features/check-types" />}
+        preview={<DocsLink href="https://docs.solidping.io/features/check-types" />}
         importLine={importLine}
       />
       <p className="text-sm text-muted-foreground">
@@ -1510,9 +1510,9 @@ function DocsLinkSection() {
         icon in a ~h-8 w-8 ghost button, with a "Documentation" tooltip and{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">aria-label</code>
         . The <code className="rounded bg-muted px-1 py-0.5 text-xs">href</code>{" "}
-        is a same-origin relative path (e.g.{" "}
+        is an absolute URL of the docs site (e.g.{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">
-          /docs/features/...
+          https://docs.solidping.io/features/...
         </code>
         ), opened with{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">
@@ -4809,7 +4809,7 @@ function MutedInlineExternalLinkSection() {
             SolidPing
           </a>{" "}
           <a
-            href="https://solidping.io/docs/changelog"
+            href="https://docs.solidping.io/changelog"
             target="_blank"
             rel="noopener noreferrer"
             className="underline-offset-4 hover:underline"

@@ -162,7 +162,7 @@ function AnalyticsSettingsPage() {
           <CardTitle>{t("server:analytics.title")}</CardTitle>
           <CardDescription>{t("server:analytics.description")}</CardDescription>
         </div>
-        <DocsLink href="/docs/configuration/analytics" className="shrink-0" testId="server-analytics-docs-link" />
+        <DocsLink href="https://docs.solidping.io/configuration/analytics" className="shrink-0" testId="server-analytics-docs-link" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-6">

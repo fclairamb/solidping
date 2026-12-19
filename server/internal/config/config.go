@@ -852,6 +852,12 @@ const DefaultPostHogUIHost = "https://eu.posthog.com"
 // hosts do not silently drop events.
 const PostHogProxyPath = "/ingest"
 
+// DocsSiteURL is the public documentation site, where every documentation
+// link the server hands to a human (emails, manifests, error messages) points.
+// The docs are not part of the binary: /docs/<page> on an instance only
+// redirects there (server.docs_host, see Server.DocsHost).
+const DocsSiteURL = "https://docs.solidping.io/"
+
 // DashboardBasePath and StatusBasePath are the URL prefixes the two embedded
 // SPAs are mounted at (see internal/app/server.go). Every URL the server hands
 // to a human — emails, chat notifications, OAuth handoffs, MCP resources, the

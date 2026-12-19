@@ -164,7 +164,7 @@ function SlackSettingsPage() {
               {t("server:slack.socketMode.description")}
             </CardDescription>
           </div>
-          <DocsLink href="/docs/configuration/notifications#slack" className="shrink-0" testId="server-slack-docs-link" />
+          <DocsLink href="https://docs.solidping.io/configuration/notifications#slack" className="shrink-0" testId="server-slack-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-4">

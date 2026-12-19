@@ -28,7 +28,7 @@ d'incidents). Aucun service de base de données séparé à gérer — voir
    diverger de ce qui est testé en CI.
 
    ```yaml
-   # documentation: https://solidping.io/docs/installation/coolify
+   # documentation: https://docs.solidping.io/installation/coolify
    # slogan: Uptime monitoring, alerting and status pages, self-hosted in one container.
    # category: monitoring
    # tags: monitoring,uptime,status-page,alerting,ssl,cron

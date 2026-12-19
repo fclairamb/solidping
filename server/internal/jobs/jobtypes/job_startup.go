@@ -1028,7 +1028,7 @@ func (r *StartupJobRun) ensureUsageJob(ctx context.Context, jctx *jobdef.JobCont
 
 	log.InfoContext(ctx, "Anonymous usage ping is on: one daily JSON of counts, versions and host facts, never user data",
 		"nextPingAt", next.UTC().Format(time.RFC3339),
-		"docs", "https://docs.solidping.io/configuration/usage-ping",
+		"docs", config.DocsSiteURL+"configuration/usage-ping",
 		"optOut", config.EnvUsageOptOut+"=true")
 }
 

@@ -315,7 +315,7 @@ function AuditPage() {
             </p>
           </div>
         </div>
-        <DocsLink href="/docs/features/audit-log" />
+        <DocsLink href="https://docs.solidping.io/features/audit-log" />
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -498,7 +498,7 @@ function AuditPage() {
         </Link>{" "}
         (
         <a
-          href="/docs/features/audit-log#streaming-to-a-siem"
+          href="https://docs.solidping.io/features/audit-log#streaming-to-a-siem"
           target="_blank"
           rel="noreferrer"
           className="underline underline-offset-2 hover:text-foreground"

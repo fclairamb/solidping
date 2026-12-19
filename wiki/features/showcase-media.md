@@ -359,7 +359,7 @@ assets** listed above rather than growing its own hand-captured screenshots.
 Two ways for that repo to pick them up, whichever the website maintainers
 prefer:
 
-- reference them at their served URLs under `https://solidping.io/docs/showcase/…`, or
+- reference them at their served URLs under `https://docs.solidping.io/showcase/…`, or
 - copy the committed files out of this repo at build time.
 
 Either way, the source of truth is `web/docs/static/showcase/` here, and the

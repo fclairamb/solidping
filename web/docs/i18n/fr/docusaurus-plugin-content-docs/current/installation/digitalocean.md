@@ -130,7 +130,7 @@ par le [script d'installation Linux](./linux.md).
 
    ```sh
    #!/bin/sh
-   # SolidPing on a DigitalOcean droplet: https://solidping.io/docs/installation/digitalocean
+   # SolidPing on a DigitalOcean droplet: https://docs.solidping.io/installation/digitalocean
    # Optional: a domain whose A record points at this droplet. With it, Caddy
    # serves SolidPing over HTTPS (Let's Encrypt). Empty: http://<droplet IP>:4000
    DOMAIN=

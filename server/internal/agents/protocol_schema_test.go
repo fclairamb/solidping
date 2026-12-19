@@ -47,7 +47,7 @@ var protocolSchemas = []struct {
 		title: "SolidPing agent protocol: worker to server frame",
 		description: "Every frame a worker sends on GET /api/v1/agent/ws. `type` selects the frame; " +
 			"fields that do not belong to it are omitted. Generated from agents.ClientFrame: " +
-			"see https://solidping.io/docs/internal/agent-websocket-protocol for which fields each frame carries.",
+			"see https://docs.solidping.io/internal/agent-websocket-protocol for which fields each frame carries.",
 	},
 	{
 		file:  "server-frame.schema.json",
@@ -56,7 +56,7 @@ var protocolSchemas = []struct {
 		description: "Every frame the server sends on GET /api/v1/agent/ws. `type` selects the frame; " +
 			"fields that do not belong to it are omitted. A worker ignores unknown frame types and " +
 			"unknown fields. Generated from agents.ServerFrame: " +
-			"see https://solidping.io/docs/internal/agent-websocket-protocol.",
+			"see https://docs.solidping.io/internal/agent-websocket-protocol.",
 	},
 }
 

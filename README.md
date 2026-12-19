@@ -9,7 +9,7 @@
 incidents and on-call escalation, in a single Go binary.
 
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/sdEQSynua8)
-[![Docs](https://img.shields.io/badge/docs-solidping.io%2Fdocs-informational?style=for-the-badge&logo=readthedocs&logoColor=white)](https://solidping.io/docs/)
+[![Docs](https://img.shields.io/badge/docs-docs.solidping.io-informational?style=for-the-badge&logo=readthedocs&logoColor=white)](https://docs.solidping.io/)
 [![Website](https://img.shields.io/badge/hosted-www.solidping.io-2ea44f?style=for-the-badge&logo=icloud&logoColor=white)](https://www.solidping.io)
 
 [![Build](https://img.shields.io/github/actions/workflow/status/fclairamb/solidping/ci.yml?branch=main&label=build&logo=github)](https://github.com/fclairamb/solidping/actions/workflows/ci.yml)
@@ -21,11 +21,11 @@ incidents and on-call escalation, in a single Go binary.
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17405/badge)](https://www.bestpractices.dev/projects/17405)
 
 <p align="center">
-  <a href="https://solidping.io/docs/tour"><b>Tour</b></a> ·
+  <a href="https://docs.solidping.io/tour"><b>Tour</b></a> ·
   <a href="https://status.solidping.io">Status</a> ·
   <a href="https://github.com/fclairamb/solidping/releases/latest">Releases</a> ·
   <a href="https://github.com/fclairamb/solidping/pkgs/container/solidping">Container</a> ·
-  <a href="https://solidping.io/docs/changelog">Changelog</a> ·
+  <a href="https://docs.solidping.io/changelog">Changelog</a> ·
   <a href="https://github.com/fclairamb/solidping/issues">Issues</a> ·
   <a href="https://github.com/fclairamb/solidping/discussions">Discussions</a> ·
   <a href="https://discord.gg/sdEQSynua8"><b>Discord</b></a> ·
@@ -75,7 +75,7 @@ Stored secrets are encrypted out of the box: on first start the server
 generates a master key at `/data/encryption.key` and encrypts any existing
 plaintext credentials in place (an upgrade does the same). Back the key file
 up apart from the database — losing it loses the encrypted secrets
-([security docs](https://solidping.io/docs/configuration/security)). The key
+([security docs](https://docs.solidping.io/configuration/security)). The key
 sits in the same volume as the SQLite DB, so this protects a database dump
 or backup, not the theft of the whole volume: where that is in scope, supply
 `SP_ENCRYPTION_MASTER_KEY` (or an external key file) instead, and to opt out
@@ -83,7 +83,7 @@ set both `SP_ENCRYPTION_GENERATE_KEY=false` and `SP_ENCRYPTION_MASTER_KEY_FILE=`
 A Postgres install still needs a persistent `/data` for the generated key (or
 an explicit key).
 
-Every other setting is an `SP_` environment variable, all optional: see the [configuration docs](https://solidping.io/docs/configuration/).
+Every other setting is an `SP_` environment variable, all optional: see the [configuration docs](https://docs.solidping.io/configuration/).
 
 Prefer someone else runs it? [www.solidping.io](https://www.solidping.io), no card needed.
 
@@ -101,12 +101,12 @@ A single Go binary means SolidPing runs pretty much anywhere — pick the channe
 
 ### Containers
 
-- [Docker Compose](https://solidping.io/docs/installation/docker-compose)
-- Kubernetes — [Helm chart](deploy/helm/solidping), [guide](https://solidping.io/docs/installation/kubernetes)
+- [Docker Compose](https://docs.solidping.io/installation/docker-compose)
+- Kubernetes — [Helm chart](deploy/helm/solidping), [guide](https://docs.solidping.io/installation/kubernetes)
 
 ### Package managers
 
-Signed repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), details in the [Linux guide](https://solidping.io/docs/installation/linux).
+Signed repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), details in the [Linux guide](https://docs.solidping.io/installation/linux).
 
 **Debian, Ubuntu**
 
@@ -195,10 +195,10 @@ choco install solidping
 > [!TIP]
 > Every release publishes prebuilt, checksummed binaries for all platforms — find them all on the [releases page](https://github.com/fclairamb/solidping/releases/latest).
 
-- Linux — [guide](https://solidping.io/docs/installation/linux)
-- macOS — [guide](https://solidping.io/docs/installation/macos)
-- Windows — [guide](https://solidping.io/docs/installation/windows)
-- FreeBSD — [guide](https://solidping.io/docs/installation/freebsd)
+- Linux — [guide](https://docs.solidping.io/installation/linux)
+- macOS — [guide](https://docs.solidping.io/installation/macos)
+- Windows — [guide](https://docs.solidping.io/installation/windows)
+- FreeBSD — [guide](https://docs.solidping.io/installation/freebsd)
 
 ### No server at all
 
@@ -207,33 +207,33 @@ choco install solidping
 
 ### Platforms & app stores
 
-- DigitalOcean — [one-click deploy](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://solidping.io/docs/installation/digitalocean))
-- Railway, Fly.io, Coolify, CasaOS, YunoHost — [installation guides](https://solidping.io/docs/installation/railway)
-- TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi — [app stores and one-click platforms](https://solidping.io/docs/installation/app-stores)
+- DigitalOcean — [one-click deploy](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://docs.solidping.io/installation/digitalocean))
+- Railway, Fly.io, Coolify, CasaOS, YunoHost — [installation guides](https://docs.solidping.io/installation/railway)
+- TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi — [app stores and one-click platforms](https://docs.solidping.io/installation/app-stores)
 
 ## ✨ Highlights
 
 - **48 check types** — from a plain ping to PostgreSQL, Kafka, Kubernetes workloads and headless-browser flows ([full list below](#-check-types)).
 - **Monitor from where your users are** — run workers in multiple regions, and private agents behind NAT for hosts the internet cannot reach.
 - **More than pings** — incidents with timelines, on-call escalation, maintenance windows, and status pages with custom domains.
-- **Config as code** — a [Terraform provider](https://solidping.io/docs/terraform), an [Ansible collection](https://solidping.io/docs/ansible), a CLI, and [SDKs](https://solidping.io/docs/sdks) in four languages.
-- **AI-friendly** — the built-in [MCP server](https://solidping.io/docs/features/mcp) lets your coding agent create checks, read incidents and diagnose failures.
+- **Config as code** — a [Terraform provider](https://docs.solidping.io/terraform), an [Ansible collection](https://docs.solidping.io/ansible), a CLI, and [SDKs](https://docs.solidping.io/sdks) in four languages.
+- **AI-friendly** — the built-in [MCP server](https://docs.solidping.io/features/mcp) lets your coding agent create checks, read incidents and diagnose failures.
 - **One binary, zero dependencies** — SQLite by default, PostgreSQL when you grow. No Node, no Redis, no sidecars.
-- **Migrating?** Bring your monitors from [Uptime Kuma](https://solidping.io/docs/features/migrate/from-uptime-kuma), [Gatus](https://solidping.io/docs/features/migrate/from-gatus), [UptimeRobot](https://solidping.io/docs/features/migrate/from-uptimerobot) or [Better Stack](https://solidping.io/docs/features/migrate/from-better-stack) — from Uptime Kuma it is one command: `sp checks import --from uptime-kuma-db ./kuma.db --apply`.
+- **Migrating?** Bring your monitors from [Uptime Kuma](https://docs.solidping.io/features/migrate/from-uptime-kuma), [Gatus](https://docs.solidping.io/features/migrate/from-gatus), [UptimeRobot](https://docs.solidping.io/features/migrate/from-uptimerobot) or [Better Stack](https://docs.solidping.io/features/migrate/from-better-stack) — from Uptime Kuma it is one command: `sp checks import --from uptime-kuma-db ./kuma.db --apply`.
 
 ## 📚 Documentation
 
-- **[The Tour](https://solidping.io/docs/tour)** — what SolidPing looks like, in 5 minutes
-- **[Installation](https://solidping.io/docs/category/installation)** — Linux, macOS, Windows, FreeBSD, Docker, Compose, Kubernetes, app stores
-- **[Configuration](https://solidping.io/docs/configuration)** — every `SP_` environment variable, PostgreSQL, reverse proxies
-- **[Check types](https://solidping.io/docs/features/check-types)** — the 48 checks and their options
-- **[Status pages](https://solidping.io/docs/features/status-pages), [incidents](https://solidping.io/docs/features/incidents), [on-call](https://solidping.io/docs/features/on-call)**
-- **[Private locations & multi-region workers](https://solidping.io/docs/features/private-locations)**
-- **[REST API](https://solidping.io/docs/api) & [OpenAPI explorer](https://solidping.io/openapi)**
-- **[CLI](https://solidping.io/docs/cli)** — the `sp` command line
-- **[Terraform](https://solidping.io/docs/terraform), [Ansible](https://solidping.io/docs/ansible), [SDKs](https://solidping.io/docs/sdks)** — config as code
-- **[AI agents](https://solidping.io/docs/features/mcp)** — built-in MCP server: create checks, read incidents, diagnose failures
-- **[Migration guides](https://solidping.io/docs/features/migrate/)** — Uptime Kuma, Gatus, UptimeRobot, Better Stack
+- **[The Tour](https://docs.solidping.io/tour)** — what SolidPing looks like, in 5 minutes
+- **[Installation](https://docs.solidping.io/category/installation)** — Linux, macOS, Windows, FreeBSD, Docker, Compose, Kubernetes, app stores
+- **[Configuration](https://docs.solidping.io/configuration)** — every `SP_` environment variable, PostgreSQL, reverse proxies
+- **[Check types](https://docs.solidping.io/features/check-types)** — the 48 checks and their options
+- **[Status pages](https://docs.solidping.io/features/status-pages), [incidents](https://docs.solidping.io/features/incidents), [on-call](https://docs.solidping.io/features/on-call)**
+- **[Private locations & multi-region workers](https://docs.solidping.io/features/private-locations)**
+- **[REST API](https://docs.solidping.io/api) & [OpenAPI explorer](https://solidping.io/openapi)**
+- **[CLI](https://docs.solidping.io/cli)** — the `sp` command line
+- **[Terraform](https://docs.solidping.io/terraform), [Ansible](https://docs.solidping.io/ansible), [SDKs](https://docs.solidping.io/sdks)** — config as code
+- **[AI agents](https://docs.solidping.io/features/mcp)** — built-in MCP server: create checks, read incidents, diagnose failures
+- **[Migration guides](https://docs.solidping.io/features/migrate/)** — Uptime Kuma, Gatus, UptimeRobot, Better Stack
 
 ## 🖥️ Screenshots
 
@@ -243,67 +243,67 @@ choco install solidping
 
 https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 
-<sub>From <code>docker run</code> to the first result in 41 seconds, recorded from a real server with <code>make showcase</code>. <a href="https://solidping.io/docs/tour">The Tour page</a> has the same cut if the player does not load.</sub>
+<sub>From <code>docker run</code> to the first result in 41 seconds, recorded from a real server with <code>make showcase</code>. <a href="https://docs.solidping.io/tour">The Tour page</a> has the same cut if the player does not load.</sub>
 
 ## 🧩 Check types
 
 | Check | Type | What it checks |
 |---|---|---|
-| [HTTP/HTTPS](https://solidping.io/docs/features/check-types#httphttps) | `http` | Status codes, body, JSON and header assertions, timing breakdown |
-| [TCP](https://solidping.io/docs/features/check-types#tcp) | `tcp` | Port connectivity, optional send/expect payload |
-| [UDP](https://solidping.io/docs/features/check-types#udp) | `udp` | Port reachability, optional send/expect payload |
-| [ICMP](https://solidping.io/docs/features/check-types#icmp-ping) | `icmp` | Ping |
-| [DNS](https://solidping.io/docs/features/check-types#dns) | `dns` | Record resolution |
-| [WebSocket](https://solidping.io/docs/features/check-types#websocket) | `websocket` | Connection handshake |
-| [RDP](https://solidping.io/docs/features/check-types#rdp-remote-desktop) | `rdp` | RDP negotiation, optional authenticated logon |
-| [VNC](https://solidping.io/docs/features/check-types#vnc) | `vnc` | RFB handshake and authentication |
-| [Website crawl](https://solidping.io/docs/features/check-types#website-crawl) | `crawl` | Broken links, mixed content, sitemap errors |
-| [Application health](https://solidping.io/docs/features/check-types#application-health) | `health` | Health endpoint, reported per component |
-| [Vendor status page](https://solidping.io/docs/features/check-types#vendor-status) | `vendor-status` | Outages reported by a vendor's status page |
-| [SSL/TLS](https://solidping.io/docs/features/check-types#ssltls-certificate) | `ssl` | Certificate validity and expiration |
-| [Domain](https://solidping.io/docs/features/check-types#domain-expiration) | `domain` | Domain expiration (WHOIS/RDAP) |
-| [DNSBL](https://solidping.io/docs/features/check-types#dnsbl-dns-blocklist) | `dnsbl` | DNS blocklist membership |
-| [PostgreSQL](https://solidping.io/docs/features/check-types#postgresql) | `postgresql` | Connection and query |
-| [MySQL/MariaDB](https://solidping.io/docs/features/check-types#mysql--mariadb) | `mysql` | Connection and query |
-| [MongoDB](https://solidping.io/docs/features/check-types#mongodb) | `mongodb` | Ping command |
-| [Redis](https://solidping.io/docs/features/check-types#redis) | `redis` | PING command |
-| [MSSQL](https://solidping.io/docs/features/check-types#microsoft-sql-server) | `mssql` | Connection and query |
-| [Oracle](https://solidping.io/docs/features/check-types#oracle-database) | `oracle` | Connection and query |
-| [ClickHouse](https://solidping.io/docs/features/check-types#clickhouse) | `clickhouse` | Connection and query |
-| [SMTP](https://solidping.io/docs/features/check-types#smtp) | `smtp` | Connectivity, STARTTLS, AUTH, optional real probe email |
-| [IMAP](https://solidping.io/docs/features/check-types#imap) | `imap` | Server availability |
-| [POP3](https://solidping.io/docs/features/check-types#pop3) | `pop3` | Server availability |
-| [Email reception](https://solidping.io/docs/features/check-types#email-reception-passive-inbox) | `email` | A known message reaches an inbox (JMAP) |
-| [SSH](https://solidping.io/docs/features/check-types#ssh) | `ssh` | Server availability |
-| [SOCKS5](https://solidping.io/docs/features/check-types#socks5) | `socks5` | Proxy handshake, authentication and CONNECT; usable as a tunnel |
-| [FTP](https://solidping.io/docs/features/check-types#ftp) | `ftp` | Server availability |
-| [SFTP](https://solidping.io/docs/features/check-types#sftp) | `sftp` | Server availability |
-| [gRPC](https://solidping.io/docs/features/check-types#grpc) | `grpc` | Service health |
-| [Kafka](https://solidping.io/docs/features/check-types#kafka) | `kafka` | Broker connectivity |
-| [RabbitMQ](https://solidping.io/docs/features/check-types#rabbitmq) | `rabbitmq` | Broker connectivity |
-| [MQTT](https://solidping.io/docs/features/check-types#mqtt) | `mqtt` | Broker connectivity |
-| [MQTT listening](https://solidping.io/docs/features/check-types#mqtt-listening) | `mqtt-listen` | Passive: alerts when a topic stays silent |
-| [SIP](https://solidping.io/docs/features/check-types#sip-voip) | `sip` | VoIP server OPTIONS ping |
-| [NTP](https://solidping.io/docs/features/check-types#ntp-time-server) | `ntp` | Reachability and clock drift |
-| [SNMP](https://solidping.io/docs/features/check-types#snmp) | `snmp` | Device monitoring |
-| [Docker](https://solidping.io/docs/features/check-types#docker) | `docker` | Container health |
-| [systemd](https://solidping.io/docs/features/check-types#systemd) | `systemd` | State of a systemd unit (active/running) |
-| [Host resources](https://solidping.io/docs/features/check-types#host) | `host` | Disk, memory and CPU usage of the host |
-| [Kubernetes](https://solidping.io/docs/features/check-types#kubernetes-workload-replica-health) | `kubernetes` | Workload replica health |
-| [A2S](https://solidping.io/docs/features/check-types#a2s-game-server-source--steam) | `a2s` | Source / Steam game server query |
-| [Minecraft](https://solidping.io/docs/features/check-types#minecraft) | `minecraft` | Java and Bedrock server query |
-| [Freebox line](https://solidping.io/docs/features/check-types#freebox-line-xdsl--ftth) | `freebox_line` | xDSL/FTTH line quality |
-| [Prometheus](https://solidping.io/docs/features/check-types#prometheus-metric) | `prometheus` | Thresholds on a scraped metric |
-| [Heartbeat](https://solidping.io/docs/features/check-types#heartbeat) | `heartbeat` | Passive: alerts when pings stop (cron jobs, CI) |
-| [JavaScript](https://solidping.io/docs/features/javascript-checks) | `js` | Sandboxed scripts: multi-step API flows, logins, aggregation |
-| [Browser](https://solidping.io/docs/features/check-types#browser) | `browser` | Headless Chrome: full render, screenshots |
+| [HTTP/HTTPS](https://docs.solidping.io/features/check-types#httphttps) | `http` | Status codes, body, JSON and header assertions, timing breakdown |
+| [TCP](https://docs.solidping.io/features/check-types#tcp) | `tcp` | Port connectivity, optional send/expect payload |
+| [UDP](https://docs.solidping.io/features/check-types#udp) | `udp` | Port reachability, optional send/expect payload |
+| [ICMP](https://docs.solidping.io/features/check-types#icmp-ping) | `icmp` | Ping |
+| [DNS](https://docs.solidping.io/features/check-types#dns) | `dns` | Record resolution |
+| [WebSocket](https://docs.solidping.io/features/check-types#websocket) | `websocket` | Connection handshake |
+| [RDP](https://docs.solidping.io/features/check-types#rdp-remote-desktop) | `rdp` | RDP negotiation, optional authenticated logon |
+| [VNC](https://docs.solidping.io/features/check-types#vnc) | `vnc` | RFB handshake and authentication |
+| [Website crawl](https://docs.solidping.io/features/check-types#website-crawl) | `crawl` | Broken links, mixed content, sitemap errors |
+| [Application health](https://docs.solidping.io/features/check-types#application-health) | `health` | Health endpoint, reported per component |
+| [Vendor status page](https://docs.solidping.io/features/check-types#vendor-status) | `vendor-status` | Outages reported by a vendor's status page |
+| [SSL/TLS](https://docs.solidping.io/features/check-types#ssltls-certificate) | `ssl` | Certificate validity and expiration |
+| [Domain](https://docs.solidping.io/features/check-types#domain-expiration) | `domain` | Domain expiration (WHOIS/RDAP) |
+| [DNSBL](https://docs.solidping.io/features/check-types#dnsbl-dns-blocklist) | `dnsbl` | DNS blocklist membership |
+| [PostgreSQL](https://docs.solidping.io/features/check-types#postgresql) | `postgresql` | Connection and query |
+| [MySQL/MariaDB](https://docs.solidping.io/features/check-types#mysql--mariadb) | `mysql` | Connection and query |
+| [MongoDB](https://docs.solidping.io/features/check-types#mongodb) | `mongodb` | Ping command |
+| [Redis](https://docs.solidping.io/features/check-types#redis) | `redis` | PING command |
+| [MSSQL](https://docs.solidping.io/features/check-types#microsoft-sql-server) | `mssql` | Connection and query |
+| [Oracle](https://docs.solidping.io/features/check-types#oracle-database) | `oracle` | Connection and query |
+| [ClickHouse](https://docs.solidping.io/features/check-types#clickhouse) | `clickhouse` | Connection and query |
+| [SMTP](https://docs.solidping.io/features/check-types#smtp) | `smtp` | Connectivity, STARTTLS, AUTH, optional real probe email |
+| [IMAP](https://docs.solidping.io/features/check-types#imap) | `imap` | Server availability |
+| [POP3](https://docs.solidping.io/features/check-types#pop3) | `pop3` | Server availability |
+| [Email reception](https://docs.solidping.io/features/check-types#email-reception-passive-inbox) | `email` | A known message reaches an inbox (JMAP) |
+| [SSH](https://docs.solidping.io/features/check-types#ssh) | `ssh` | Server availability |
+| [SOCKS5](https://docs.solidping.io/features/check-types#socks5) | `socks5` | Proxy handshake, authentication and CONNECT; usable as a tunnel |
+| [FTP](https://docs.solidping.io/features/check-types#ftp) | `ftp` | Server availability |
+| [SFTP](https://docs.solidping.io/features/check-types#sftp) | `sftp` | Server availability |
+| [gRPC](https://docs.solidping.io/features/check-types#grpc) | `grpc` | Service health |
+| [Kafka](https://docs.solidping.io/features/check-types#kafka) | `kafka` | Broker connectivity |
+| [RabbitMQ](https://docs.solidping.io/features/check-types#rabbitmq) | `rabbitmq` | Broker connectivity |
+| [MQTT](https://docs.solidping.io/features/check-types#mqtt) | `mqtt` | Broker connectivity |
+| [MQTT listening](https://docs.solidping.io/features/check-types#mqtt-listening) | `mqtt-listen` | Passive: alerts when a topic stays silent |
+| [SIP](https://docs.solidping.io/features/check-types#sip-voip) | `sip` | VoIP server OPTIONS ping |
+| [NTP](https://docs.solidping.io/features/check-types#ntp-time-server) | `ntp` | Reachability and clock drift |
+| [SNMP](https://docs.solidping.io/features/check-types#snmp) | `snmp` | Device monitoring |
+| [Docker](https://docs.solidping.io/features/check-types#docker) | `docker` | Container health |
+| [systemd](https://docs.solidping.io/features/check-types#systemd) | `systemd` | State of a systemd unit (active/running) |
+| [Host resources](https://docs.solidping.io/features/check-types#host) | `host` | Disk, memory and CPU usage of the host |
+| [Kubernetes](https://docs.solidping.io/features/check-types#kubernetes-workload-replica-health) | `kubernetes` | Workload replica health |
+| [A2S](https://docs.solidping.io/features/check-types#a2s-game-server-source--steam) | `a2s` | Source / Steam game server query |
+| [Minecraft](https://docs.solidping.io/features/check-types#minecraft) | `minecraft` | Java and Bedrock server query |
+| [Freebox line](https://docs.solidping.io/features/check-types#freebox-line-xdsl--ftth) | `freebox_line` | xDSL/FTTH line quality |
+| [Prometheus](https://docs.solidping.io/features/check-types#prometheus-metric) | `prometheus` | Thresholds on a scraped metric |
+| [Heartbeat](https://docs.solidping.io/features/check-types#heartbeat) | `heartbeat` | Passive: alerts when pings stop (cron jobs, CI) |
+| [JavaScript](https://docs.solidping.io/features/javascript-checks) | `js` | Sandboxed scripts: multi-step API flows, logins, aggregation |
+| [Browser](https://docs.solidping.io/features/check-types#browser) | `browser` | Headless Chrome: full render, screenshots |
 
 ## 💡 Inspiration
 
-- [Uptime Kuma](https://github.com/louislam/uptime-kuma): a self-hosted monitor that is easy to run ([migration guide](https://solidping.io/docs/features/migrate/from-uptime-kuma)).
-- [Better Stack](https://betterstack.com): incidents, on-call escalation and status pages in one product ([migration guide](https://solidping.io/docs/features/migrate/from-better-stack)).
-- [Gatus](https://github.com/TwiN/gatus): checks defined as configuration ([migration guide](https://solidping.io/docs/features/migrate/from-gatus)).
-- [UptimeRobot](https://uptimerobot.com): fast onboarding, one URL and you are monitoring ([migration guide](https://solidping.io/docs/features/migrate/from-uptimerobot)).
+- [Uptime Kuma](https://github.com/louislam/uptime-kuma): a self-hosted monitor that is easy to run ([migration guide](https://docs.solidping.io/features/migrate/from-uptime-kuma)).
+- [Better Stack](https://betterstack.com): incidents, on-call escalation and status pages in one product ([migration guide](https://docs.solidping.io/features/migrate/from-better-stack)).
+- [Gatus](https://github.com/TwiN/gatus): checks defined as configuration ([migration guide](https://docs.solidping.io/features/migrate/from-gatus)).
+- [UptimeRobot](https://uptimerobot.com): fast onboarding, one URL and you are monitoring ([migration guide](https://docs.solidping.io/features/migrate/from-uptimerobot)).
 - [Healthchecks.io](https://healthchecks.io): heartbeat monitoring for cron jobs.
 - [Checkly](https://www.checklyhq.com): scripted API and browser checks.
 

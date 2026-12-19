@@ -234,7 +234,7 @@ measured yet (needs a prod deploy).
    - Description: `Uptime and incident monitoring. List, create and diagnose
      checks, read incidents and results, manage status pages and maintenance
      windows.`
-   - Homepage `https://www.solidping.io`, docs `https://docs.solidping.io/docs`,
+   - Homepage `https://www.solidping.io`, docs `https://docs.solidping.io/`,
      repository `https://github.com/fclairamb/solidping`, license AGPL-3.0,
      icon `web/dash0/public/logo.png`.
    - Categories: `monitoring`, `devops`, `observability`.

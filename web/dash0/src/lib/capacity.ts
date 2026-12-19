@@ -53,7 +53,7 @@ export function statusVariant(
 }
 
 /** The docs page on right-sizing workers. */
-export const WORKER_SIZING_DOCS = "/docs/configuration/worker-sizing";
+export const WORKER_SIZING_DOCS = "https://docs.solidping.io/configuration/worker-sizing";
 
 /**
  * Runners slow checks may use: the fast-check reserve is kept from them. Fast

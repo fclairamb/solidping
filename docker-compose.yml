@@ -18,10 +18,10 @@
 # volume (/data/encryption.key). Back that volume up separately from the
 # database: losing the key loses the stored credentials. To manage the key
 # yourself, set SP_ENCRYPTION_MASTER_KEY in .env (openssl rand -base64 32).
-# See https://solidping.io/docs/configuration/security
+# See https://docs.solidping.io/configuration/security
 #
 # Every other setting is an optional SP_ variable, see
-# https://solidping.io/docs/configuration/ (add them under `environment:` or
+# https://docs.solidping.io/configuration/ (add them under `environment:` or
 # in .env and reference them here).
 #
 # Browser checks (headless Chrome) are one flag away:

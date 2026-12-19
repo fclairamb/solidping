@@ -69,7 +69,7 @@ function IncidentInsightsPage() {
         icon={BarChart3}
         title={t("insights.title")}
         description={t("insights.subtitle")}
-        docsHref="/docs/features/incidents"
+        docsHref="https://docs.solidping.io/features/incidents"
         actions={
           <SegmentedControl<InsightsPeriod>
             value={period}

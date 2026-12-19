@@ -279,7 +279,7 @@ function RegionsCard({ org }: { org: string }) {
               {t("privateLocations.reseal.link")}
             </Link>
           </Button>
-          <DocsLink href="/docs/features/private-locations" />
+          <DocsLink href="https://docs.solidping.io/features/private-locations" />
         </div>
       </CardHeader>
       <CardContent className="space-y-4">

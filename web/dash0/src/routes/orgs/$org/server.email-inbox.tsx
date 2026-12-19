@@ -168,7 +168,7 @@ function EmailInboxPage() {
             <CardTitle>{t("server:emailInbox.title")}</CardTitle>
             <CardDescription>{t("server:emailInbox.description")}</CardDescription>
           </div>
-          <DocsLink href="/docs/features/check-types#email-reception-passive-inbox" className="shrink-0" testId="server-email-inbox-docs-link" />
+          <DocsLink href="https://docs.solidping.io/features/check-types#email-reception-passive-inbox" className="shrink-0" testId="server-email-inbox-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-4">

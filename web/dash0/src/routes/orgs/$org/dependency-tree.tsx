@@ -452,7 +452,7 @@ function DependencyTreePage() {
           icon={Network}
           title={t("title")}
           description={t("purpose")}
-          docsHref="/docs/features/dependency-tree"
+          docsHref="https://docs.solidping.io/features/dependency-tree"
         />
         <QueryErrorView error={error} org={org} onRetry={() => refetch()} />
       </div>
@@ -465,7 +465,7 @@ function DependencyTreePage() {
         icon={Network}
         title={t("title")}
         description={t("purpose")}
-        docsHref="/docs/features/dependency-tree"
+        docsHref="https://docs.solidping.io/features/dependency-tree"
         className="flex-wrap"
         actions={
           <div className="flex flex-wrap items-center gap-2">
