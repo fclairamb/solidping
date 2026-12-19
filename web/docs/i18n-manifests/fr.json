@@ -331,8 +331,8 @@
       "translatedHash": "sha256:fc5fd2a92dfc175dadaad6a0741607ebc2d86876c767bca5470e0bfc3aa353f4"
     },
     "installation/fly-io.md": {
-      "sourceHash": "sha256:d26648f59c09075dd3d6f85ba19a3ced52c0644a0ee207cb8d3865ea3a219ba8",
-      "translatedHash": "sha256:2047e80d5dcc2f1b6abca5321dba8d805391a3957424d9db43c37e65b275e8e2"
+      "sourceHash": "sha256:30f333ba4639798d70063d95cf8de0994b2444e1d0ecdb36040fa9240618d63a",
+      "translatedHash": "sha256:2bb170ce2c12d8fc586b82f6cd9b500655cb3a7ae734d1adf43e2dd952600284"
     },
     "installation/freebsd.md": {
       "sourceHash": "sha256:8ad743abf4cf301920a28bf5252225dfc8b352bbfaa69ba50e177ccd075c7422",
