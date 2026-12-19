@@ -3,6 +3,7 @@ package notifications
 import (
 	"errors"
 	neturl "net/url"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -24,6 +25,41 @@ func MaskCredentialURL(raw string) string {
 	}
 
 	return parsed.Scheme + "://" + parsed.Host + "/" + CredentialURLMask
+}
+
+// credentialURLPattern matches an absolute URL (a scheme followed by "://")
+// inside arbitrary error text. Only real "://" URLs are matched: a bare
+// "scheme:" like "mailto:" or the "dial tcp 10.0.0.5:443" of a transport
+// error is left untouched. The URL body stops at the characters Go's
+// error strings quote with (whitespace, quotes, backtick) and at the
+// delimiters of HTML and shell contexts, so the closing quote of a
+// *url.Error (Post "https://…": dial tcp) is never swallowed.
+var credentialURLPattern = regexp.MustCompile(
+	`[A-Za-z][A-Za-z0-9+.\-]*://[^\s"'` + "`" + `<>\\^{}|]*`)
+
+// trailingURLPunctuation is punctuation that may legally follow a URL in
+// prose or an error message without belonging to it: "see https://x.y/a.",
+// "(https://x.y/a)", "Post "https://x.y/a": dial tcp". It is stripped from
+// the end of a match before masking and appended back afterwards, so it
+// survives in the text.
+const trailingURLPunctuation = ".,;:!?)"
+
+// MaskCredentialURLsInText replaces every absolute URL in free-form error
+// text with MaskCredentialURL of it: scheme and host kept, path, query,
+// fragment and user info masked. It is the defense in depth for error text
+// assembled outside DeliveryErrorText — a *url.Error embedded in a wrapper,
+// an HTTP client error from a handler-level probe — which may still print
+// the full credential URL. Text without an absolute URL is unchanged.
+func MaskCredentialURLsInText(text string) string {
+	if text == "" {
+		return ""
+	}
+
+	return credentialURLPattern.ReplaceAllStringFunc(text, func(match string) string {
+		trimmed := strings.TrimRight(match, trailingURLPunctuation)
+
+		return MaskCredentialURL(trimmed) + match[len(trimmed):]
+	})
 }
 
 // DeliveryErrorText is the text of a delivery error as it is stored on the
