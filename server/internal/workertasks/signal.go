@@ -17,7 +17,11 @@ import (
 // back to pending, a crawl job made due. Its payload is a Signal. On Postgres
 // it reaches every replica; each replica's Watcher fans it out to its own
 // agent connections and in-process workers.
-const EventTaskAvailable = "worker_task.available"
+//
+// No underscore in the name: the Postgres notifier turns "." into "_" for the
+// channel and back, so "worker_task.available" would come back as
+// "worker.task.available" and reach no listener.
+const EventTaskAvailable = "workertask.available"
 
 // Signal says which workers may have tasks to claim. The zero Signal concerns
 // every worker (sent after the event bus reconnected: events may be lost).
