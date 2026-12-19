@@ -113,5 +113,142 @@
     "DISCOVERY_DISABLED": "代理未启用发现（SP_AGENT_DISCOVERY_ENABLED）。",
     "DISCOVERY_EGRESS_REFUSED": "代理的出口策略拒绝了这次扫描。",
     "DISCOVERY_INVALID_CHUNK": "代理认为该分块无效并拒绝了它。"
+  },
+  "dismissConfirmTitle": "忽略此建议？",
+  "dismissGroupConfirmTitle": "忽略此分组的建议？",
+  "restore": "恢复",
+  "restored": "建议已恢复",
+  "restoreFailed": "恢复建议失败",
+  "noDismissed": "没有已忽略的建议。已忽略的建议在之后的清点中保持隐藏，直到你恢复它。",
+  "state": {
+    "gone": "已消失"
+  },
+  "tabs": {
+    "suggested": "建议",
+    "new": "新建议",
+    "promoted": "已转为监控项",
+    "gone": "已消失",
+    "dismissed": "已忽略"
+  },
+  "relation": {
+    "label": "与来源的关系",
+    "depends": "依赖来源",
+    "autonomous": "独立",
+    "through": "通过来源运行"
+  },
+  "form": {
+    "toggle": "为此监控项发现的内容建议监控项",
+    "adminsOnly": "仅限管理员",
+    "hintDocker": "此监控项还会列出该 Docker 端点的容器，并在“发现”中为它们建议监控项。不会自动创建任何内容：由管理员将建议转为监控项，转换后的监控项依赖此监控项。",
+    "hintGeneric": "此监控项还会列出其目标包含的内容，并在“发现”中建议监控项。不会自动创建任何内容：由管理员将建议转为监控项，转换后的监控项依赖此监控项。",
+    "readOnly": "只有管理员可以更改此设置。保存监控项时它保持不变。",
+    "period": "清点间隔",
+    "periods": {
+      "5m": "5 分钟",
+      "15m": "15 分钟",
+      "1h": "1 小时",
+      "6h": "6 小时",
+      "24h": "24 小时"
+    },
+    "goneAfter": "判定消失",
+    "goneAfterSuffix_other": "次清点未出现后",
+    "goneHint_other": "连续 {{count}} 次清点中都不存在的内容（此处为 {{duration}}）会被标记为已消失。对于时有时无的内容，请调高此值。",
+    "whereServer": "此监控项从其运行的区域进行清点。",
+    "whereRegions": "此监控项从 {{regions}} 进行清点，使用该位置的代理。",
+    "noCapableAgent": "{{regions}} 没有代理支持从监控项发现：在代理升级或获准之前，此监控项不会在那里清点（SP_AGENT_CHECK_DISCOVERY_ENABLED）。"
+  },
+  "sources": {
+    "title": "来自监控项",
+    "empty": "还没有监控项列出其目标包含的内容。发现功能在监控项的表单中开启。",
+    "emptyDocs": "工作原理",
+    "notListing": "未在清点：{{reason}}",
+    "errors": {
+      "no_capable_worker": "没有代理可以清点",
+      "list_failed": "上次清点失败",
+      "payload_rejected": "代理发送的清点无效",
+      "inventory_full": "组织的建议过多",
+      "not_supported": "此类型不支持清点"
+    },
+    "incomplete": "不完整",
+    "neverListed": "尚未清点",
+    "itemCount_other": "{{count}} 项",
+    "server": "服务器",
+    "columns": {
+      "check": "监控项",
+      "runsFrom": "运行位置",
+      "lastListing": "上次清点"
+    }
+  },
+  "suggestions": {
+    "title": "{{name}} 的建议",
+    "off": "此监控项的发现功能已关闭。请在监控项的表单中开启。",
+    "openCheck": "打开监控项",
+    "empty": {
+      "new": "没有新建议",
+      "promoted": "没有已转换的建议",
+      "gone": "没有已消失的内容",
+      "dismissed": "没有已忽略的建议"
+    },
+    "emptyDescription": "使用“立即发现”可以立即重新清点，无需等待间隔。",
+    "goneNote": "已消失的监控项会继续运行。如果该内容再次出现在清点中，标记会自动清除。"
+  },
+  "discoverNow": {
+    "button": "立即发现",
+    "listing": "清点中…",
+    "started": "清点已开始",
+    "listingActive": "已有清点在进行中",
+    "notStarted": "未开始清点：{{reason}}",
+    "reasons": {
+      "no_capable_worker": "没有代理可以清点",
+      "not_due": "尚未到时间",
+      "discovery_off": "此监控项的发现功能已关闭",
+      "listing_active": "已有清点在进行中"
+    },
+    "off": "此监控项的发现功能已关闭",
+    "failed": "开始清点失败"
+  },
+  "sourceCard": {
+    "title": "发现",
+    "suggestions": "查看建议",
+    "counts": {
+      "listed": "已清点",
+      "new": "新建议",
+      "promoted": "已转换",
+      "gone": "已消失"
+    },
+    "lastListing": "从 {{region}} 的上次清点：",
+    "dependents": "依赖此监控项的监控项",
+    "noDependents": "还没有建议被转为监控项。",
+    "goneSince": "消失于"
+  },
+  "promotedCard": {
+    "title": "发现",
+    "foundBy": "发现者",
+    "lastSeen": "最后出现",
+    "inStep": "保持同步",
+    "keptInStep": "来源变化时，发现功能会更新此监控项",
+    "notUpdated": "发现功能不再更新：{{fields}} 已被手动修改",
+    "fields": {
+      "name": "名称",
+      "config": {
+        "containerName": "容器名称",
+        "port": "端口",
+        "url": "目标 URL"
+      }
+    },
+    "managed": "发现功能不更新：此监控项以代码方式管理。",
+    "reconcileError": "发现功能无法更新此监控项：{{message}}"
+  },
+  "gone": {
+    "title": "已从来源消失",
+    "descriptionPrefix": "来源",
+    "description_other": "不再列出此内容：连续 {{count}} 次清点中都没有它",
+    "keepsRunning": "此监控项会继续运行。如果该内容重新出现，此提示会消失。",
+    "pause": "暂停",
+    "delete": "删除监控项",
+    "badge": "已从来源消失",
+    "filter": "已从来源消失",
+    "listNotice": "正在显示发现来源不再列出的监控项。",
+    "showAll": "显示所有监控项"
   }
 }

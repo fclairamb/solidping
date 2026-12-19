@@ -257,6 +257,14 @@ type AgentConfig struct {
 	// — SP_AGENT_DISCOVERY_CIDRS, comma-separated. Required when discovery is
 	// enabled.
 	DiscoveryCIDRs []string `koanf:"discovery_cidrs"`
+	// CheckDiscoveryDisabled stops this agent from listing what the targets
+	// of its checks hold (spec 2026-12-19-02) — SP_AGENT_CHECK_DISCOVERY_ENABLED
+	// =false. The agent then neither runs the listing executor nor reports the
+	// "check-discovery" capability, so it never claims a listing. Stored
+	// inverted so the zero value keeps the listings on: a listing is one more
+	// call to an endpoint the operator already allowed, with the check's own
+	// credentials.
+	CheckDiscoveryDisabled bool `koanf:"check_discovery_disabled"`
 	// RewrapDisabled turns the peer re-wrap of sealed secrets off on this
 	// agent (spec 2026-11-10-04) — SP_AGENT_REWRAP_ENABLED=false. The agent
 	// then neither runs the executor nor reports the "rewrap" capability, so
@@ -3519,6 +3527,12 @@ func applyAgentEnv(cfg *AgentConfig) {
 	if v := os.Getenv("SP_AGENT_DISCOVERY_ENABLED"); v != "" {
 		if b, err := strconv.ParseBool(v); err == nil {
 			cfg.DiscoveryEnabled = b
+		}
+	}
+
+	if v := os.Getenv("SP_AGENT_CHECK_DISCOVERY_ENABLED"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			cfg.CheckDiscoveryDisabled = !b
 		}
 	}
 

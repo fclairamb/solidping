@@ -423,48 +423,11 @@ func (f *validateFindings) response() ValidateCheckResponse {
 func (s *Service) configValidationErrors(
 	ctx context.Context, orgUID, checkType string, effective map[string]any, checkRegions []string,
 ) []error {
-	var errs []error
-
 	if effective == nil {
 		return nil
 	}
 
-	// Uniform per-check timeout cap (spec 2026-07-11-05).
-	if err := validateConfigTimeout(effective); err != nil {
-		errs = append(errs, err)
-	}
-
-	// Uniform per-check address-family rule (spec 2026-08-09-02).
-	if err := checkerdef.ValidateIPVersionConfig(checkType, effective); err != nil {
-		errs = append(errs, err)
-	}
-
-	// Unknown generated-value names (`${var:nope}`): rejected before they can
-	// reach a worker, where they would only surface as an error result.
-	errs = append(errs, validateVarRefs(effective)...)
-
-	// `${env:NAME}` outside the operator allowlist (spec 2026-10-16-03): it
-	// would never resolve at run time, and must not be stored either.
-	errs = append(errs, validateEnvRefs(effective, s.envRefAllow)...)
-
-	// Host-local checks (docker, a Unix socket target): the SaaS placement
-	// rule, then the socket path rules (spec 2026-11-24-01). Neither needs
-	// the org, so they run before the org-backed validators.
-	typed := parsedConfigForType(checkType, effective)
-	if err := s.validateHostLocalDeploymentConfig(checkType, typed, checkRegions); err != nil {
-		errs = append(errs, err)
-	}
-
-	if err := s.validateLocalSocketConfig(typed, checkRegions); err != nil {
-		errs = append(errs, err)
-	}
-
-	// A plugin type this deployment's activation gate turns off (an unsafe
-	// exec/nagios type on a SaaS cloud node, spec 2026-10-17-05 §19) has no
-	// cloud worker to run it.
-	if err := s.validateTypeActivation(checkType, checkRegions); err != nil {
-		errs = append(errs, err)
-	}
+	errs := s.orgFreeValidationErrors(checkType, effective, checkRegions)
 
 	if orgUID == "" {
 		return errs
@@ -505,6 +468,57 @@ func (s *Service) configValidationErrors(
 	}
 
 	if err := validateMultiStepPlacement(checkType, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
+	return errs
+}
+
+// orgFreeValidationErrors runs the rules of configValidationErrors that need no
+// organization, in order.
+func (s *Service) orgFreeValidationErrors(checkType string, effective map[string]any, checkRegions []string) []error {
+	var errs []error
+
+	// Uniform per-check timeout cap (spec 2026-07-11-05).
+	if err := validateConfigTimeout(effective); err != nil {
+		errs = append(errs, err)
+	}
+
+	// Uniform per-check address-family rule (spec 2026-08-09-02).
+	if err := checkerdef.ValidateIPVersionConfig(checkType, effective); err != nil {
+		errs = append(errs, err)
+	}
+
+	// Unknown generated-value names (`${var:nope}`): rejected before they can
+	// reach a worker, where they would only surface as an error result.
+	errs = append(errs, validateVarRefs(effective)...)
+
+	// `${env:NAME}` outside the operator allowlist (spec 2026-10-16-03): it
+	// would never resolve at run time, and must not be stored either.
+	errs = append(errs, validateEnvRefs(effective, s.envRefAllow)...)
+
+	// Host-local checks (docker, a Unix socket target): the SaaS placement
+	// rule, then the socket path rules (spec 2026-11-24-01). Neither needs
+	// the org, so they run before the org-backed validators.
+	typed := parsedConfigForType(checkType, effective)
+	if err := s.validateHostLocalDeploymentConfig(checkType, typed, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
+	if err := s.validateLocalSocketConfig(typed, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
+	// A plugin type this deployment's activation gate turns off (an unsafe
+	// exec/nagios type on a SaaS cloud node, spec 2026-10-17-05 §19) has no
+	// cloud worker to run it.
+	if err := s.validateTypeActivation(checkType, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
+	// The generic `discovery` key (spec 2026-12-19-02): a type that lists,
+	// values in range, never with a tunnel.
+	if err := checkerdef.ValidateDiscoveryConfig(checkType, effective); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -679,7 +693,8 @@ func (s *Service) firstConfigValidationError(
 		return errs[0]
 	}
 
-	return nil
+	// Only an admin adds, changes or removes the discovery settings.
+	return s.validateDiscoveryGate(ctx, orgUID, effective)
 }
 
 // ValidateCheck validates a check configuration without persisting it.

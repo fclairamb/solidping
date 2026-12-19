@@ -75,3 +75,27 @@ func TestAgentDiscoveryEnvBinds(t *testing.T) {
 	r.Contains(recognized, "SP_AGENT_DISCOVERY_ENABLED")
 	r.Contains(recognized, "SP_AGENT_DISCOVERY_CIDRS")
 }
+
+// SP_AGENT_CHECK_DISCOVERY_ENABLED (spec 2026-12-19-02): listings are on by
+// default, and only false turns them off.
+func TestAgentCheckDiscoveryEnvBinds(t *testing.T) {
+	r := require.New(t)
+
+	cfg := &AgentConfig{}
+	applyAgentEnv(cfg)
+	r.False(cfg.CheckDiscoveryDisabled, "on by default")
+
+	t.Setenv("SP_AGENT_CHECK_DISCOVERY_ENABLED", "false")
+
+	cfg = &AgentConfig{}
+	applyAgentEnv(cfg)
+	r.True(cfg.CheckDiscoveryDisabled)
+
+	t.Setenv("SP_AGENT_CHECK_DISCOVERY_ENABLED", "true")
+
+	cfg = &AgentConfig{}
+	applyAgentEnv(cfg)
+	r.False(cfg.CheckDiscoveryDisabled)
+
+	r.Contains(RecognizedEnvVars(), "SP_AGENT_CHECK_DISCOVERY_ENABLED")
+}

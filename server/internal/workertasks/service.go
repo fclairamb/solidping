@@ -647,6 +647,10 @@ func (s *Service) Step(ctx context.Context, uid, worker string, req StepRequest)
 		return err
 	}
 
+	if acceptErr := s.acceptStep(ctx, task, worker, req); acceptErr != nil {
+		return acceptErr
+	}
+
 	fileUID, err := s.putState(ctx, task, req)
 	if err != nil {
 		return err
@@ -680,6 +684,30 @@ func (s *Service) Step(ctx context.Context, uid, worker string, req StepRequest)
 	}
 
 	return nil
+}
+
+// acceptStep runs the kind's AcceptStep. A refused output fails the slice
+// with the kind's code and returns ErrStepRejected.
+func (s *Service) acceptStep(ctx context.Context, task *models.WorkerTask, worker string, req StepRequest) error {
+	kind, ok := s.kind(task.Kind)
+	if !ok || kind.AcceptStep == nil {
+		return nil
+	}
+
+	code, err := kind.AcceptStep(ctx, task, req)
+	if err != nil {
+		return fmt.Errorf("accept worker task step %s: %w", task.Kind, err)
+	}
+
+	if code == "" {
+		return nil
+	}
+
+	if err := s.failHeld(ctx, task, worker, code); err != nil {
+		return err
+	}
+
+	return fmt.Errorf("%w: %s", ErrStepRejected, code)
 }
 
 // putState stores the next state of a held task and returns its file uid.
@@ -767,6 +795,12 @@ func (s *Service) FailSlice(ctx context.Context, uid, worker, errorCode string) 
 		return err
 	}
 
+	return s.failHeld(ctx, task, worker, errorCode)
+}
+
+// failHeld records a failed slice of a held task.
+func (s *Service) failHeld(ctx context.Context, task *models.WorkerTask, worker, errorCode string) error {
+	uid := task.UID
 	code := sanitizeErrorCode(errorCode)
 
 	if task.SliceFailures+1 >= MaxSliceFailures {
@@ -821,6 +855,10 @@ func (s *Service) Cancel(ctx context.Context, filter CancelFilter) (int, error) 
 		query = query.Where("check_uid = ?", filter.CheckUID)
 	} else {
 		query = query.Where("job_uid = ?", filter.JobUID)
+	}
+
+	if filter.Kind != "" {
+		query = query.Where("kind = ?", filter.Kind)
 	}
 
 	if err := query.Scan(ctx); err != nil && !errors.Is(err, sql.ErrNoRows) {
