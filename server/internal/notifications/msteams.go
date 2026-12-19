@@ -79,7 +79,7 @@ func (s *MSTeamsSender) Send(ctx context.Context, _ *jobdef.JobContext, payload 
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("sending microsoft teams webhook: %w", err)
+		return fmt.Errorf("sending microsoft teams webhook: %w", httpclientpool.RedactURLError(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 

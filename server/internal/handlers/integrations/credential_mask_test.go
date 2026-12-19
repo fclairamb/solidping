@@ -306,8 +306,9 @@ func (e *handlerTestEnv) postAs(
 const canaryWebhookURL = "http://127.0.0.1:1/hooks/SECRET_PATH_CANARY?token=SECRET_QUERY_CANARY"
 
 // POST /integrations/:uid/test reports the URL a failed delivery was attempted
-// on. That URL is a credential: below admin only its scheme and host survive,
-// while admins, owners and super admins read it in full.
+// on. That URL is a credential: the webhook sender already cuts it down to
+// scheme and host in its transport errors, and below admin the handler masks
+// whatever URL remains.
 func TestTestIntegrationMasksWebhookURLBelowAdmin(t *testing.T) {
 	t.Parallel()
 
@@ -352,14 +353,17 @@ func TestTestIntegrationMasksWebhookURLBelowAdmin(t *testing.T) {
 	r.Contains(none["error"], "http://127.0.0.1:1/…")
 	r.NotContains(none["error"], "SECRET_PATH_CANARY")
 
-	// Positive control: admins, owners and super admins read the full error,
-	// canaries included.
+	// Admins, owners and super admins get the sender's own error. Webhook
+	// senders redact the URL from their transport errors at the source (the
+	// URL is a bearer capability and those errors get logged), so even they
+	// read only scheme and host, never the secret path or query.
 	for _, caller := range []*models.User{admin, owner, superAdmin} {
 		out := env.postAs(t, caller, "viewer", env.basePath()+"/"+uid+"/test", nil)
 		errText, ok := out["error"].(string)
 		r.True(ok, caller.Email)
-		r.Contains(errText, "SECRET_PATH_CANARY", caller.Email)
-		r.Contains(errText, "SECRET_QUERY_CANARY", caller.Email)
+		r.Contains(errText, `Post "http://127.0.0.1:1"`, caller.Email)
+		r.NotContains(errText, "SECRET_PATH_CANARY", caller.Email)
+		r.NotContains(errText, "SECRET_QUERY_CANARY", caller.Email)
 	}
 }
 

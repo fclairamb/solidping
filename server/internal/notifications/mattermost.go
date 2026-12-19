@@ -97,7 +97,7 @@ func (s *MattermostSender) Send(ctx context.Context, jctx *jobdef.JobContext, pa
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("sending mattermost webhook: %w", err)
+		return fmt.Errorf("sending mattermost webhook: %w", httpclientpool.RedactURLError(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 

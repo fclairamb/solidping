@@ -65,7 +65,7 @@ func (s *SlackWebhookSender) Send(ctx context.Context, jctx *jobdef.JobContext, 
 
 	resp, err := httpclientpool.NewGuardedClient(slackWebhookTimeout, guard).Do(req)
 	if err != nil {
-		return fmt.Errorf("sending slack webhook: %w", err)
+		return fmt.Errorf("sending slack webhook: %w", httpclientpool.RedactURLError(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 

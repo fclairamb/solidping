@@ -276,7 +276,7 @@ func (s *WebhookSender) sendAndCapture(
 		// duration) so the failure is still debuggable.
 		payload.DeliveryDetails = details
 
-		return fmt.Errorf("sending webhook: %w", err)
+		return fmt.Errorf("sending webhook: %w", httpclientpool.RedactURLError(err))
 	}
 	defer func() {
 		_ = resp.Body.Close()
