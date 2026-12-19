@@ -11,6 +11,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
@@ -34,6 +35,10 @@ const (
 	defaultCriticalDays  = DefaultThresholdDays
 	defaultWarningDays   = DefaultThresholdDays
 	maxThresholdDays     = 3650 // 10 years — generous sanity cap, mirrors checkssl
+
+	// PaidUntilLayout is the format of DomainConfig.PaidUntil (a calendar
+	// date, read as midnight UTC).
+	PaidUntilLayout = "2006-01-02"
 )
 
 // DomainConfig defines the configuration for domain expiration checks.
@@ -66,6 +71,14 @@ type DomainConfig struct {
 	// first and falls back to WHOIS on any RDAP failure, "rdap" forces RDAP
 	// only (no fallback), "whois" forces the legacy WHOIS-only path.
 	Method string `json:"method,omitempty"`
+
+	// PaidUntil is the date ("YYYY-MM-DD") up to which the renewal is already
+	// paid at the registrar, which the registry only publishes once the
+	// registrar renews. While the registry expiry is still ahead and before
+	// this date, the thresholds count the days left until PaidUntil instead.
+	// Once the registry expiry has passed, it no longer counts: the domain
+	// did expire.
+	PaidUntil string `json:"paidUntil,omitempty"`
 }
 
 // FromMap populates the configuration from a map. Accepts both camelCase
@@ -97,6 +110,10 @@ func (c *DomainConfig) FromMap(configMap map[string]any) error {
 
 	if method, ok := configMap["method"].(string); ok {
 		c.Method = method
+	}
+
+	if paidUntil, ok := configMap["paidUntil"].(string); ok {
+		c.PaidUntil = paidUntil
 	}
 
 	return nil
@@ -145,6 +162,10 @@ func (c *DomainConfig) GetConfig() map[string]any {
 		cfg["method"] = c.Method
 	}
 
+	if c.PaidUntil != "" {
+		cfg["paidUntil"] = c.PaidUntil
+	}
+
 	return cfg
 }
 
@@ -164,6 +185,12 @@ func (c *DomainConfig) Validate() error {
 
 	if err := c.validateThresholds(); err != nil {
 		return err
+	}
+
+	if c.PaidUntil != "" {
+		if _, err := time.Parse(PaidUntilLayout, c.PaidUntil); err != nil {
+			return checkerdef.NewConfigError("paidUntil", "must be a date formatted as YYYY-MM-DD")
+		}
 	}
 
 	return nil
@@ -243,4 +270,19 @@ func (c *DomainConfig) EffectiveMethod() string {
 	}
 
 	return c.Method
+}
+
+// PaidUntilTime returns PaidUntil as midnight UTC, and false when it is unset
+// or not a valid date.
+func (c *DomainConfig) PaidUntilTime() (time.Time, bool) {
+	if c.PaidUntil == "" {
+		return time.Time{}, false
+	}
+
+	paidUntil, err := time.Parse(PaidUntilLayout, c.PaidUntil)
+	if err != nil {
+		return time.Time{}, false
+	}
+
+	return paidUntil, true
 }
