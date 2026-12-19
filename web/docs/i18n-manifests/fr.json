@@ -143,8 +143,8 @@
       "translatedHash": "sha256:48e90c9b74234f5a952494af883a4e08431164cdff9e60b11078e20e094b834f"
     },
     "features/discovery.md": {
-      "sourceHash": "sha256:39dd58b6cd76e354dc4d0f06df2822d6ff70e75fe81d6eee19a3eb92ae4a2ec6",
-      "translatedHash": "sha256:1462a556a9efc445439eba6b41686af69a9bb6048ac0901816322748f855f8c2"
+      "sourceHash": "sha256:54af10a14ab68f02a047f4fa647f0951b06467dc168b3b9265fff6046e989cf8",
+      "translatedHash": "sha256:2a005540d5b55259d65021968a5724f42363f301c27c8043ba6cc3f49af678c8"
     },
     "features/embedded-push.md": {
       "sourceHash": "sha256:7d700d2f55347b4c3c95d8f0d00075c56134c3209a510ebdedbed7c5a12aa070",
@@ -239,8 +239,8 @@
       "translatedHash": "sha256:e8cf1ecbc39dca91ee9f44c221a832604a3fd1d9f945b4a7ef21e5881378e0db"
     },
     "features/private-locations.md": {
-      "sourceHash": "sha256:4956451786a16cec6796dbf10ec96f1a0845e2c40a8eb9ec9814df90ba67c914",
-      "translatedHash": "sha256:b7d75fec31fd851b7536cb01f8eb2dad15a24b3d706fad8939ada885b35b0aaa"
+      "sourceHash": "sha256:6c9890245722c259f20f3ed4497c9750551dfeffede511a260dac59c3e1fc2de",
+      "translatedHash": "sha256:201c6b906d158836d295ea81d9781c470363f20847d5bb142a2331f91f9a38d4"
     },
     "features/region-placement.md": {
       "sourceHash": "sha256:481c5f38e9751857f6641bd12ccaaceac66e3cf034575b257a294eaf8380500f",
