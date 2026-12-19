@@ -62,9 +62,16 @@ EOF
 
 # Same environment as Dockerfile, plus the local Chrome. No CDP URL: the
 # checker starts this Chrome for each check.
+# Same encryption defaults as Dockerfile: a generated master key in
+# /data/encryption.key protects a DB dump/backup, not theft of the whole
+# volume. Supply SP_ENCRYPTION_MASTER_KEY (or an external key file) where
+# volume theft is in scope; to opt out set BOTH SP_ENCRYPTION_GENERATE_KEY=false
+# and SP_ENCRYPTION_MASTER_KEY_FILE= (empty).
 ENV SP_DB_TYPE=sqlite \
     SP_DB_DIR=/data \
     SP_FILESTORAGE_LOCAL_ROOT=/data/files \
+    SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key \
+    SP_ENCRYPTION_GENERATE_KEY=true \
     SP_RUNS_IN_IMAGE=true \
     SP_CHECKERS_BROWSER_CHROME_PATH=/usr/local/bin/chrome \
     HOME=/tmp
