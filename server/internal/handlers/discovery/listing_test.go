@@ -179,6 +179,7 @@ func TestListSources(t *testing.T) {
 		r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
 		r.Len(resp.Data, 1)
 		r.Equal(f.source.UID, resp.Data[0].Check.UID)
+		r.Equal("periodic", resp.Data[0].Check.Schedule)
 		r.Len(resp.Data[0].Regions, 1)
 		r.Equal(map[string]int{"new": 1, "promoted": 1, "dismissed": 1, "gone": 1}, resp.Data[0].Regions[0].Counts)
 	}
@@ -410,3 +411,4 @@ func TestPromoteARowListedFromACloudRegion(t *testing.T) {
 	r.NoError(f.dbSvc.DB().NewSelect().Model(promoted).Where("uid = ?", cloud.UID).Scan(ctx))
 	r.NotNil(promoted.PromotedToCheckUID)
 }
+

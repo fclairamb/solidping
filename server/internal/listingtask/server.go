@@ -110,7 +110,8 @@ func AfterResult(ctx context.Context, job *models.CheckJob, workerUID string, st
 	}
 
 	settings := settingsOf(job)
-	if !settings.Enabled {
+	if !settings.Enabled || settings.Manual() {
+		// A manual check lists only on "Discover now" (spec 2026-12-19-05).
 		return
 	}
 

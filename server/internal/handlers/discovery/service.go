@@ -15,6 +15,7 @@ import (
 	"github.com/uptrace/bun/dialect/pgdialect"
 
 	"github.com/fclairamb/solidping/server/internal/audit"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/dblock"
@@ -1374,6 +1375,8 @@ type SourceCheck struct {
 	Slug string `json:"slug"`
 	Name string `json:"name"`
 	Type string `json:"type"`
+	// Schedule is "periodic" or "manual" (spec 2026-12-19-05).
+	Schedule string `json:"schedule"`
 }
 
 // SourceRegion is the listing state of a source in one region, and the count
@@ -1441,6 +1444,7 @@ func (s *Service) ListSources(ctx context.Context, orgUID, checkUID string) ([]S
 			index[state.CheckUID] = pos
 			out = append(out, Source{Check: SourceCheck{
 				UID: check.UID, Slug: derefString(check.Slug), Name: derefString(check.Name), Type: check.Type,
+				Schedule: scheduleOf(check),
 			}})
 		}
 
@@ -1528,4 +1532,15 @@ func (s *Service) RunListing(
 	}
 
 	return s.listings.RunNow(ctx, check, region)
+}
+
+// scheduleOf is the discovery schedule of a source check, periodic when its
+// settings cannot be read.
+func scheduleOf(check *models.Check) string {
+	settings, err := checkerdef.DiscoverySettingsFrom(check.Config)
+	if err != nil || settings.Schedule == "" {
+		return checkerdef.DiscoverySchedulePeriodic
+	}
+
+	return settings.Schedule
 }
