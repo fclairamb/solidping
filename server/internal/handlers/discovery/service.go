@@ -433,7 +433,7 @@ func (s *Service) promoteOne(
 		Period: overrides.Period,
 		Config: config,
 		Labels: map[string]string{
-			"auto-discovery": "true",
+			"auto-discovery": queryTrue,
 		},
 	}
 

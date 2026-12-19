@@ -259,7 +259,7 @@ func kubernetesEndpoint(entry any) (KubernetesEndpoint, bool) {
 	scheme := factString(obj, "scheme")
 
 	if !ok || port == 0 || address == "" || strings.ContainsAny(address, " /\\@?#") ||
-		(scheme != schemeHTTPLower && scheme != schemeHTTPSLower && scheme != "tcp") {
+		(scheme != schemeHTTPLower && scheme != schemeHTTPSLower && scheme != checkTypeTCP) {
 		return KubernetesEndpoint{}, false
 	}
 

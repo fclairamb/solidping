@@ -355,10 +355,6 @@ func TestCreateJobBlockedTypesAsAdmin(t *testing.T) {
 			name:    "notification",
 			payload: `{"type":"notification","config":{}}`,
 		},
-		{
-			name:    "network discovery",
-			payload: `{"type":"network_discovery","config":{"ranges":["10.0.0.0/8"]}}`,
-		},
 	}
 
 	for _, testCase := range tests {

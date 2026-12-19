@@ -47,28 +47,42 @@ type LANScanConfig struct {
 	Ports []int `json:"ports,omitempty"`
 }
 
+// readCIDRs reads the cidrs key: a list of strings, as JSON or Go gives it.
+func readCIDRs(raw any) ([]string, error) {
+	if typed, isStrings := raw.([]string); isStrings {
+		return append([]string(nil), typed...), nil
+	}
+
+	list, isList := raw.([]any)
+	if !isList {
+		return nil, checkerdef.NewConfigError(KeyCIDRs, "must be a list of CIDRs")
+	}
+
+	cidrs := make([]string, 0, len(list))
+
+	for _, entry := range list {
+		text, isText := entry.(string)
+		if !isText {
+			return nil, checkerdef.NewConfigError(KeyCIDRs, "must be a list of CIDRs")
+		}
+
+		cidrs = append(cidrs, text)
+	}
+
+	return cidrs, nil
+}
+
 // FromMap populates the configuration from a map.
 func (c *LANScanConfig) FromMap(configMap map[string]any) error {
 	c.CIDRs, c.Ports = nil, nil
 
 	if raw, ok := configMap[KeyCIDRs]; ok && raw != nil {
-		list, isList := raw.([]any)
-		if !isList {
-			if typed, isStrings := raw.([]string); isStrings {
-				c.CIDRs = append(c.CIDRs, typed...)
-			} else {
-				return checkerdef.NewConfigError(KeyCIDRs, "must be a list of CIDRs")
-			}
+		cidrs, err := readCIDRs(raw)
+		if err != nil {
+			return err
 		}
 
-		for _, entry := range list {
-			text, isText := entry.(string)
-			if !isText {
-				return checkerdef.NewConfigError(KeyCIDRs, "must be a list of CIDRs")
-			}
-
-			c.CIDRs = append(c.CIDRs, text)
-		}
+		c.CIDRs = cidrs
 	}
 
 	if raw, ok := configMap[KeyPorts]; ok && raw != nil {
@@ -203,7 +217,8 @@ func chunksOf(prefix netip.Prefix) int {
 // ChunkCount is how many chunks, so pages, a listing of the range walks.
 func ChunkCount(prefixes []netip.Prefix) int {
 	total := 0
-	for _, prefix := range prefixes {
+	for i := range prefixes {
+		prefix := prefixes[i]
 		total += chunksOf(prefix)
 	}
 
@@ -217,7 +232,8 @@ func Chunk(prefixes []netip.Prefix, index int) (netip.Prefix, bool) {
 		return netip.Prefix{}, false
 	}
 
-	for _, prefix := range prefixes {
+	for i := range prefixes {
+		prefix := prefixes[i]
 		count := chunksOf(prefix)
 		if index >= count {
 			index -= count
@@ -231,7 +247,7 @@ func Chunk(prefixes []netip.Prefix, index int) (netip.Prefix, bool) {
 
 		base := prefix.Addr().As4()
 		value := uint32(base[0])<<24 | uint32(base[1])<<16 | uint32(base[2])<<8 | uint32(base[3])
-		value += uint32(index) * ChunkAddresses //nolint:gosec // index < 2^24 here
+		value += uint32(index) * ChunkAddresses
 
 		addr := netip.AddrFrom4([4]byte{byte(value >> 24), byte(value >> 16), byte(value >> 8), byte(value)})
 
@@ -274,7 +290,8 @@ func (c *LANScanConfig) ChunkAt(cursor string) (netip.Prefix, bool) {
 
 // Contains reports whether an address is in the range.
 func Contains(prefixes []netip.Prefix, addr netip.Addr) bool {
-	for _, prefix := range prefixes {
+	for i := range prefixes {
+		prefix := prefixes[i]
 		if prefix.Contains(addr) {
 			return true
 		}
@@ -320,4 +337,10 @@ func slugOf(prefix netip.Prefix) string {
 	}
 
 	return string(out)
+}
+
+// SchemaBaselines implements checkerdef.SchemaBaseliner: a range the
+// validator accepts, so the schema generator can check the required keys.
+func (c *LANScanConfig) SchemaBaselines() []map[string]any {
+	return []map[string]any{{KeyCIDRs: []any{"192.168.1.0/24"}}}
 }

@@ -62,28 +62,18 @@ func (f *discoveryFixture) doAdminRequest(
 	return rec
 }
 
-// doUserRequest issues a request with a non-admin (viewer) role.
+// doUserRequest issues a bodiless request with a non-admin (viewer) role.
 func (f *discoveryFixture) doUserRequest(
-	t *testing.T, router *httpx.Router, method, path string, body any,
+	t *testing.T, router *httpx.Router, method, path string,
 ) *httptest.ResponseRecorder {
 	t.Helper()
-
-	r := require.New(t)
-
-	var bodyBytes []byte
-	if body != nil {
-		var err error
-		bodyBytes, err = json.Marshal(body)
-		r.NoError(err)
-	}
 
 	ctx := context.WithValue(t.Context(), base.ContextKeyClaims, &auth.Claims{
 		UserUID: "test-user", OrgSlug: f.org.Slug, Role: "viewer",
 	})
 	ctx = context.WithValue(ctx, base.ContextKeyOrganization, f.org)
 
-	req := httptest.NewRequestWithContext(ctx, method, path, bytes.NewBuffer(bodyBytes))
-	req.Header.Set("Content-Type", "application/json")
+	req := httptest.NewRequestWithContext(ctx, method, path, http.NoBody)
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)

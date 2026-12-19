@@ -55,7 +55,7 @@ func TestPrefixes(t *testing.T) {
 		{"10.0.0.0/7"},
 		{"10.0.0.0/8", "11.0.0.0/32"},
 	} {
-		_, err := (&config.LANScanConfig{CIDRs: cidrs}).Prefixes()
+		_, err = (&config.LANScanConfig{CIDRs: cidrs}).Prefixes()
 		r.Error(err, cidrs)
 	}
 

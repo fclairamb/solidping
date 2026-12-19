@@ -704,6 +704,7 @@ const (
 	CheckTypeJs              CheckType = "js"
 	CheckTypeKafka           CheckType = "kafka"
 	CheckTypeKubernetes      CheckType = "kubernetes"
+	CheckTypeLanScan         CheckType = "lan-scan"
 	CheckTypeMinecraft       CheckType = "minecraft"
 	CheckTypeMongodb         CheckType = "mongodb"
 	CheckTypeMqtt            CheckType = "mqtt"
@@ -779,6 +780,8 @@ func (e CheckType) Valid() bool {
 	case CheckTypeKafka:
 		return true
 	case CheckTypeKubernetes:
+		return true
+	case CheckTypeLanScan:
 		return true
 	case CheckTypeMinecraft:
 		return true
@@ -1094,6 +1097,7 @@ const (
 	CheckListItemTypeJs              CheckListItemType = "js"
 	CheckListItemTypeKafka           CheckListItemType = "kafka"
 	CheckListItemTypeKubernetes      CheckListItemType = "kubernetes"
+	CheckListItemTypeLanScan         CheckListItemType = "lan-scan"
 	CheckListItemTypeMinecraft       CheckListItemType = "minecraft"
 	CheckListItemTypeMongodb         CheckListItemType = "mongodb"
 	CheckListItemTypeMqtt            CheckListItemType = "mqtt"
@@ -1169,6 +1173,8 @@ func (e CheckListItemType) Valid() bool {
 	case CheckListItemTypeKafka:
 		return true
 	case CheckListItemTypeKubernetes:
+		return true
+	case CheckListItemTypeLanScan:
 		return true
 	case CheckListItemTypeMinecraft:
 		return true
@@ -1433,6 +1439,7 @@ const (
 	CreateCheckFromTemplateRequestTypeJs              CreateCheckFromTemplateRequestType = "js"
 	CreateCheckFromTemplateRequestTypeKafka           CreateCheckFromTemplateRequestType = "kafka"
 	CreateCheckFromTemplateRequestTypeKubernetes      CreateCheckFromTemplateRequestType = "kubernetes"
+	CreateCheckFromTemplateRequestTypeLanScan         CreateCheckFromTemplateRequestType = "lan-scan"
 	CreateCheckFromTemplateRequestTypeMinecraft       CreateCheckFromTemplateRequestType = "minecraft"
 	CreateCheckFromTemplateRequestTypeMongodb         CreateCheckFromTemplateRequestType = "mongodb"
 	CreateCheckFromTemplateRequestTypeMqtt            CreateCheckFromTemplateRequestType = "mqtt"
@@ -1508,6 +1515,8 @@ func (e CreateCheckFromTemplateRequestType) Valid() bool {
 	case CreateCheckFromTemplateRequestTypeKafka:
 		return true
 	case CreateCheckFromTemplateRequestTypeKubernetes:
+		return true
+	case CreateCheckFromTemplateRequestTypeLanScan:
 		return true
 	case CreateCheckFromTemplateRequestTypeMinecraft:
 		return true
@@ -1634,6 +1643,7 @@ const (
 	CreateCheckRequestTypeJs              CreateCheckRequestType = "js"
 	CreateCheckRequestTypeKafka           CreateCheckRequestType = "kafka"
 	CreateCheckRequestTypeKubernetes      CreateCheckRequestType = "kubernetes"
+	CreateCheckRequestTypeLanScan         CreateCheckRequestType = "lan-scan"
 	CreateCheckRequestTypeMinecraft       CreateCheckRequestType = "minecraft"
 	CreateCheckRequestTypeMongodb         CreateCheckRequestType = "mongodb"
 	CreateCheckRequestTypeMqtt            CreateCheckRequestType = "mqtt"
@@ -1709,6 +1719,8 @@ func (e CreateCheckRequestType) Valid() bool {
 	case CreateCheckRequestTypeKafka:
 		return true
 	case CreateCheckRequestTypeKubernetes:
+		return true
+	case CreateCheckRequestTypeLanScan:
 		return true
 	case CreateCheckRequestTypeMinecraft:
 		return true
@@ -4781,6 +4793,7 @@ const (
 	UpsertCheckRequestTypeJs              UpsertCheckRequestType = "js"
 	UpsertCheckRequestTypeKafka           UpsertCheckRequestType = "kafka"
 	UpsertCheckRequestTypeKubernetes      UpsertCheckRequestType = "kubernetes"
+	UpsertCheckRequestTypeLanScan         UpsertCheckRequestType = "lan-scan"
 	UpsertCheckRequestTypeMinecraft       UpsertCheckRequestType = "minecraft"
 	UpsertCheckRequestTypeMongodb         UpsertCheckRequestType = "mongodb"
 	UpsertCheckRequestTypeMqtt            UpsertCheckRequestType = "mqtt"
@@ -4856,6 +4869,8 @@ func (e UpsertCheckRequestType) Valid() bool {
 	case UpsertCheckRequestTypeKafka:
 		return true
 	case UpsertCheckRequestTypeKubernetes:
+		return true
+	case UpsertCheckRequestTypeLanScan:
 		return true
 	case UpsertCheckRequestTypeMinecraft:
 		return true

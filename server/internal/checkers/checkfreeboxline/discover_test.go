@@ -60,7 +60,7 @@ func TestDiscoverMatchesTheScan(t *testing.T) {
 
 	source := models.NewCheck("org", "box", string(checkerdef.CheckTypeFreeboxLine))
 
-	var listed []discovery.SuggestedCheck
+	listed := make([]discovery.SuggestedCheck, 0, len(items))
 	for _, item := range items {
 		listed = append(listed, discovery.SuggestFreeboxFinding(source, "", item)...)
 	}

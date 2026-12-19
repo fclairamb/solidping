@@ -68,7 +68,7 @@ func TestScansRemovedMigration_Postgres(t *testing.T) {
 		return created.UID
 	}
 
-	ended := []string{}
+	ended := make([]string, 0, len(removedScanTypesPG)+1)
 	for _, jobType := range removedScanTypesPG {
 		ended = append(ended, job(jobType, models.JobStatusPending))
 	}
@@ -126,7 +126,7 @@ func TestScansRemovedMigration_Postgres(t *testing.T) {
 	r.Equal("pending", state)
 
 	state, detail := status("worker_tasks", chunk)
-	r.Equal("cancelled", state)
+	r.Equal(string(models.WorkerTaskStatusCancelled), state)
 	r.Equal("scans_removed_v0_73_0", detail)
 
 	state, _ = status("worker_tasks", listing)
