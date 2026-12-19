@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	mw "github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
 // Validation-error field/message constants. Kept as constants to satisfy
@@ -298,6 +299,15 @@ func (h *Handler) TestIntegration(writer http.ResponseWriter, req *http.Request)
 	result, err := h.svc.TestIntegration(req.Context(), orgSlug, connectionUID)
 	if err != nil {
 		return h.handleError(writer, req, err)
+	}
+
+	// The route is open to every member, viewers included: a failure error
+	// quotes the URL the delivery was attempted on, and that URL is a
+	// credential, so below admin every absolute URL in it is masked (spec
+	// 2026-12-18-13). A nil user (a service request) reads nothing in full.
+	if result != nil && !h.canReadCredentials(req) {
+		result.Error = notifications.MaskCredentialURLsInText(result.Error)
+		result.Detail = notifications.MaskCredentialURLsInText(result.Detail)
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, result)
