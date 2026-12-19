@@ -38,19 +38,24 @@ With a master key set, these values are stored encrypted:
 - integration and notification channel credentials;
 - the secret server settings: the JWT signing key (`auth.jwt_secret`), the SMTP password, the SSO client secrets (Google, GitHub, GitLab, Microsoft, Slack, Discord, OIDC), the Slack signing secret and app token, the Discord bot token, the MS Teams app secret, the LDAP bind password, the PostHog personal API key, the metrics scrape token, and the email inbox configuration (`email.inbox`, which holds its password);
 - secret organization parameters (`${param:…}` values). A parameter saved as not secret stays in plaintext, since the API returns its value anyway;
-- the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext.
+- the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext;
+- the TLS assets in-server ACME keeps in the database: issued certificates, their private keys and the ACME account keys certmagic generates.
 
 Because the master key lives outside the database, a dump of a database encrypted this way does not reveal these secrets.
 
-On startup, `SP_ENCRYPTION_AUTO_MIGRATE` also encrypts the server settings, the two private keys and the secret organization parameters that are still stored in plaintext. The values stay the same, so signed-in users stay signed in, checks that use `${param:…}` keep running, existing Web Push subscriptions keep receiving notifications, and the IdP's copy of the SP certificate stays valid.
+On startup, `SP_ENCRYPTION_AUTO_MIGRATE` also encrypts the server settings, the two private keys, the secret organization parameters and the TLS assets that are still stored in plaintext. The values stay the same, so signed-in users stay signed in, checks that use `${param:…}` keep running, existing Web Push subscriptions keep receiving notifications, the IdP's copy of the SP certificate stays valid, and issued certificates keep renewing without re-issuance.
+
+The TLS asset migration waits for the fleet, too: while a live monitoring worker on a build that predates this encryption is up, the assets are sealed on the next startup or retry tick after it has been upgraded. Workers on older builds read `tls_storage` directly through certmagic and would treat a sealed row as a corrupt asset and re-issue over it, so sealing stays deferred — with a startup warning — until none is live. Assets written in the meantime stay plaintext and are sealed by the same retry.
 
 A server that finds an encrypted setting it cannot open, because the master key is missing or different, refuses to start and names the variable to fix. It never replaces the JWT signing key, the SAML SP key or the VAPID key with a new one: an unreadable SAML SP key fails SAML sign-in and the metadata endpoint, and an unreadable VAPID key leaves Web Push disabled, with an error naming the variable.
+
+Losing the master key also loses the TLS assets: sealed certificates and private keys cannot be opened, and certmagic treats them as missing — certificates are re-issued and ACME account keys regenerated on the next issuance. That costs rate-limit budget at the ACME provider, not data. With encryption disabled after having been enabled (the key removed), the same applies: sealed rows fail to load and the certificates they hold are re-issued in plaintext once the server can write again. A startup warning names the encrypted rows that are present but unreadable.
 
 ### The JWT signing key
 
 When `SP_AUTH_JWT_SECRET` is unset, SolidPing generates the signing key on first start and stores it in the database: encrypted with a master key, in plaintext without one. Anyone who can read that key can sign a valid session token for any user. To keep it out of the database entirely, set `SP_AUTH_JWT_SECRET` from your secret store: the environment value always wins over the stored one.
 
-Without a master key, the server logs a warning at startup that lists the secret settings stored in plaintext and counts the secret organization parameters in the same state.
+Without a master key, the server logs a warning at startup that lists the secret settings stored in plaintext and counts the secret organization parameters and the TLS private keys in the same state.
 
 ## Configuration
 
