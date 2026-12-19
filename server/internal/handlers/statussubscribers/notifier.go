@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpclientpool"
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/i18n/recipient"
+	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 )
 
 // Compile-time assertion that *Notifier satisfies the statusupdates fan-out hook.
@@ -109,6 +110,11 @@ type Notifier struct {
 	// httpClient delivers webhook/slack payloads. Injectable so tests can
 	// point it at an httptest server.
 	httpClient *http.Client
+	// tokenSecret signs the unsubscribe link token of every mail (purpose
+	// "spsub"). Required, same key the subscribers service verifies with: the
+	// bytes of the JWT secret. Never logged, and never stored — only its HMAC
+	// over the page + subscriber UIDs travels, and the DB keeps a hash.
+	tokenSecret []byte
 }
 
 // NewNotifier builds a subscriber fan-out notifier.
@@ -119,7 +125,7 @@ type Notifier struct {
 // service is a plain SSRF.
 func NewNotifier(
 	dbService db.Service, sender email.Sender, formatter email.Formatter, baseURL string,
-	logger *slog.Logger, creds credentials.Service, guard *egress.Guard,
+	logger *slog.Logger, creds credentials.Service, guard *egress.Guard, tokenSecret []byte,
 ) *Notifier {
 	if logger == nil {
 		logger = slog.Default()
@@ -127,7 +133,7 @@ func NewNotifier(
 
 	return &Notifier{
 		db: dbService, sender: sender, formatter: formatter, baseURL: baseURL,
-		logger: logger, creds: creds, guard: guard,
+		logger: logger, creds: creds, guard: guard, tokenSecret: tokenSecret,
 		httpClient: httpclientpool.NewGuardedClient(deliveryTimeout, guard),
 	}
 }
@@ -256,10 +262,17 @@ func (n *Notifier) sendOne(
 	ctx context.Context, sub *models.StatusPageSubscriber, event *UpdateEvent, kind MailKind, loc i18n.Locale,
 ) {
 	data := &MailData{
-		PageName:       event.PageName,
-		Title:          event.Title,
-		BodyMarkdown:   event.BodyMarkdown,
-		UnsubscribeURL: unsubscribeURL(n.baseURL, sub.UnsubscribeToken),
+		PageName:     event.PageName,
+		Title:        event.Title,
+		BodyMarkdown: event.BodyMarkdown,
+		// The unsubscribe token is minted here, from the page + subscriber
+		// UIDs, NEVER read off the row: that column stores a hash since the
+		// tokens-at-rest migration, and the signed token is deterministic
+		// anyway. A nil secret yields a token that will not verify — which
+		// only misconfigured construction can produce, since the constructor
+		// requires the secret.
+		UnsubscribeURL: unsubscribeURL(n.baseURL,
+			incidentlinks.SignStatusSubscriberUnsubscribe(n.tokenSecret, sub.StatusPageUID, sub.UID)),
 	}
 
 	if event.LinkURL != nil {

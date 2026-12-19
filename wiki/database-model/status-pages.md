@@ -76,8 +76,8 @@ Double opt-in via `confirm_token`; one-click opt-out via `unsubscribe_token`.
 | status_page_uid | uuid | FK to status_pages |
 | email | text | Subscriber address |
 | confirmed_at | timestamptz | When the subscription was confirmed (NULL = pending) |
-| confirm_token | text | Single-use confirmation token (globally unique) |
-| unsubscribe_token | text | Unsubscribe token (globally unique) |
+| confirm_token | text | SHA-256 hash of the single-use confirmation token, or the consumed sentinel (globally unique) |
+| unsubscribe_token | text | SHA-256 hash of the signed unsubscribe token (globally unique) |
 | scope | text | page (all updates) or incident (one incident only) |
 | incident_uid | uuid | FK to incidents; set when scope = incident |
 

@@ -450,7 +450,7 @@ func newInProcessIncidentService(
 	// all, and the notifier skips only the email leg when the sender is nil.
 	publicationSvc.SetSubscriberNotifier(statussubscribers.NewNotifier(
 		dbService, svc.EmailSender, svc.EmailFormatter, cfg.Server.BaseURL,
-		slog.Default(), svc.Credentials, svc.EgressGuard))
+		slog.Default(), svc.Credentials, svc.EgressGuard, []byte(cfg.Auth.JWTSecret)))
 
 	incidentSvc.SetPublicationHook(publicationSvc)
 

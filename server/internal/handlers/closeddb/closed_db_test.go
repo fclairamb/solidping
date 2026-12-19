@@ -89,7 +89,7 @@ func TestServicesReportAClosedDatabase(t *testing.T) {
 		{"statuspages", func(d db.Service) any {
 			return statuspages.NewService(d, cfg, entitlements.NewService(d, entitlements.DefaultsFor(""), 0))
 		}},
-		{"statussubscribers", func(d db.Service) any { return statussubscribers.NewService(d, newCreds(d)) }},
+		{"statussubscribers", func(d db.Service) any { return statussubscribers.NewService(d, newCreds(d), nil) }},
 		{"statusupdates", func(d db.Service) any { return statusupdates.NewService(d) }},
 		{"system", func(d db.Service) any { return system.NewService(d) }},
 		{"uistate", func(d db.Service) any { return uistate.NewService(d) }},

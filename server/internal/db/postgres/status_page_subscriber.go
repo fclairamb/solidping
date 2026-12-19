@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -10,9 +11,38 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
-// CreateSubscriber inserts a new status page subscriber row.
+// hashStoredConfirmToken returns the at-rest form of a confirm token. The
+// consumed sentinel and already-hashed (64 lowercase hex) values pass through
+// untouched, everything else is hashed (models.HashSubscriberToken) so the
+// plaintext never lands in the table.
+func hashStoredConfirmToken(token string) string {
+	if token == "" || strings.HasPrefix(token, "consumed:") || len(token) == 64 {
+		return token
+	}
+
+	return models.HashSubscriberToken(token)
+}
+
+// hashStoredUnsubscribeToken returns the at-rest form of an unsubscribe token:
+// already-hashed values pass through, everything else (the signed token or a
+// legacy plaintext one) is hashed.
+func hashStoredUnsubscribeToken(token string) string {
+	if token == "" || len(token) == 64 {
+		return token
+	}
+
+	return models.HashSubscriberToken(token)
+}
+
+// CreateSubscriber inserts a new status page subscriber row. The caller's
+// struct keeps the PLAINTEXT tokens (the service needs them to build the
+// confirm/unsubscribe links); only the stored copy is hashed.
 func (s *Service) CreateSubscriber(ctx context.Context, sub *models.StatusPageSubscriber) error {
-	_, err := s.db.NewInsert().Model(sub).Exec(ctx)
+	stored := *sub
+	stored.ConfirmToken = hashStoredConfirmToken(sub.ConfirmToken)
+	stored.UnsubscribeToken = hashStoredUnsubscribeToken(sub.UnsubscribeToken)
+
+	_, err := s.db.NewInsert().Model(&stored).Exec(ctx)
 
 	return err
 }
@@ -36,7 +66,9 @@ func (s *Service) GetSubscriber(
 	return sub, nil
 }
 
-// GetSubscriberByConfirmToken retrieves a non-deleted subscriber by confirm token.
+// GetSubscriberByConfirmToken retrieves a non-deleted subscriber by confirm
+// token. The presented value is hashed and matched, with a plaintext fallback
+// so rows stored before the hash migration keep confirming.
 func (s *Service) GetSubscriberByConfirmToken(
 	ctx context.Context, token string,
 ) (*models.StatusPageSubscriber, error) {
@@ -44,7 +76,7 @@ func (s *Service) GetSubscriberByConfirmToken(
 
 	err := s.db.NewSelect().
 		Model(sub).
-		Where("confirm_token = ?", token).
+		Where("confirm_token = ? OR confirm_token = ?", models.HashSubscriberToken(token), token).
 		Where("deleted_at IS NULL").
 		Scan(ctx)
 	if err != nil {
@@ -54,7 +86,9 @@ func (s *Service) GetSubscriberByConfirmToken(
 	return sub, nil
 }
 
-// GetSubscriberByUnsubToken retrieves a non-deleted subscriber by unsubscribe token.
+// GetSubscriberByUnsubToken retrieves a non-deleted subscriber by unsubscribe
+// token. The presented value is hashed and matched, with a plaintext fallback
+// for legacy random tokens stored before the hash migration.
 func (s *Service) GetSubscriberByUnsubToken(
 	ctx context.Context, token string,
 ) (*models.StatusPageSubscriber, error) {
@@ -62,7 +96,7 @@ func (s *Service) GetSubscriberByUnsubToken(
 
 	err := s.db.NewSelect().
 		Model(sub).
-		Where("unsubscribe_token = ?", token).
+		Where("unsubscribe_token = ? OR unsubscribe_token = ?", models.HashSubscriberToken(token), token).
 		Where("deleted_at IS NULL").
 		Scan(ctx)
 	if err != nil {
@@ -148,7 +182,10 @@ func (s *Service) ConfirmSubscriber(ctx context.Context, uid string, confirmedAt
 
 // ResubscribeSubscriber soft-undeletes an existing row and refreshes its tokens
 // and confirmation state so a returning visitor must confirm again. The new
-// confirm token's issue time (confirm_sent_at) restarts its expiry.
+// confirm token's issue time (confirm_sent_at) restarts its expiry. Both
+// tokens arrive as plaintext and are hashed before the update; the
+// unsubscribe token is deterministic (a signed link token), so it does not
+// rotate across re-subscribes.
 func (s *Service) ResubscribeSubscriber(
 	ctx context.Context, uid, confirmToken, unsubscribeToken string,
 ) error {
@@ -156,8 +193,8 @@ func (s *Service) ResubscribeSubscriber(
 		Model((*models.StatusPageSubscriber)(nil)).
 		Set("deleted_at = NULL").
 		Set("confirmed_at = NULL").
-		Set("confirm_token = ?", confirmToken).
-		Set("unsubscribe_token = ?", unsubscribeToken).
+		Set("confirm_token = ?", hashStoredConfirmToken(confirmToken)).
+		Set("unsubscribe_token = ?", hashStoredUnsubscribeToken(unsubscribeToken)).
 		Set("confirm_sent_at = ?", time.Now().UTC()).
 		Where("uid = ?", uid).
 		Exec(ctx)

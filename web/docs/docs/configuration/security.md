@@ -127,10 +127,16 @@ Encryption protects secrets the server must read again. A credential that is onl
 | SSO handoff code | the one-time exchange after an SSO round-trip |
 | Status page kiosk token | TV / wallboard mode |
 | Private-location agent enrollment token | pairing an agent |
+| Status-page subscriber confirm link | double opt-in of an email subscription |
+| Status-page subscriber unsubscribe link | one-click unsubscribe of an email subscription |
+| On-call schedule iCal feed secret | subscribing to the public iCal feed |
+| OAuth authorization code | exchanging for an OAuth access token |
 
 **A database dump alone is useless against this.** There is no plaintext column to read: a backup, a replica or a SQL-injection read yields digests that cannot be replayed as a session, an API token or an invite link. That is the difference from the encryption above — encryption is reversible by anyone holding the master key, a hash is not reversible by anyone.
 
 Lookups work the same way everywhere in the table: the value that was presented is hashed on the spot and matched against what is stored. For a single-use link the digest *is* the row's key, so the plaintext token from the link never lands on disk, and a digest on its own never authenticates anything.
+
+The status-page subscriber unsubscribe token is a deterministic signed link token over the page and subscriber IDs, and only its hash is stored; it therefore no longer rotates when an address re-subscribes, and rotating `SP_AUTH_JWT_SECRET` invalidates links already sent (the same behaviour incident notification links already have). Unsubscribe links sent before the upgrade keep working through the stored hash (or the legacy plaintext fallback until the startup hash sweep runs). The on-call iCal feed secret is a one-time reveal: its URL is returned when the feed is enabled or rotated, and only its hash is kept.
 
 **Why SHA-256 and not argon2id:** every value in that table is CSPRNG output of at least 192 bits — there is no dictionary to attack — and tokens are verified on hot paths where a memory-hard hash would cost a great deal and buy nothing. Passwords and OAuth client secrets are the opposite case (short, low-entropy, human-adjacent) and use argon2id — see [Password Hashing](/configuration/authentication#password-hashing).
 

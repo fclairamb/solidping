@@ -119,7 +119,7 @@ itself — escalation policies consume it at fan-out time.
 | handoff_time | text | HH:MM in the schedule timezone |
 | handoff_weekday | integer | 0–6 (Mon=0); required for weekly rotations |
 | start_at | timestamptz | First handoff in the rotation cycle |
-| ical_secret | text | Secret for the read-only iCal feed (NULL = feed disabled) |
+| ical_secret | text | SHA-256 hash of the iCal feed secret (NULL = feed disabled) |
 
 **Foreign Keys**: `organization_uid` → organizations(uid)
 

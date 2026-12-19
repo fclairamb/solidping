@@ -30,10 +30,18 @@ type OnCallSchedule struct {
 	HandoffTime     string       `bun:"handoff_time,notnull"` // HH:MM in schedule timezone
 	HandoffWeekday  *int         `bun:"handoff_weekday"`      // 0–6 (Mon=0); required for weekly
 	StartAt         time.Time    `bun:"start_at,notnull"`     // First handoff in the rotation cycle
-	ICalSecret      *string      `bun:"ical_secret"`          // NULL = feed disabled
+	ICalSecret      *string      `bun:"ical_secret"`          // NULL = feed disabled; stores a hash (see below)
 	CreatedAt       time.Time    `bun:"created_at,notnull,default:current_timestamp"`
 	UpdatedAt       time.Time    `bun:"updated_at,notnull,default:current_timestamp"`
 	DeletedAt       *time.Time   `bun:"deleted_at"`
+}
+
+// HashOnCallICalSecret is the at-rest form of a schedule's iCal feed secret:
+// the lowercase hex SHA-256 of the plaintext value. The secret is CSPRNG
+// output (24 bytes) that is only ever presented in the feed URL, so an
+// unsalted fast hash is enough and the lookup can stay indexed.
+func HashOnCallICalSecret(secret string) string {
+	return HashUserToken(secret)
 }
 
 // NewOnCallSchedule builds a schedule with a fresh UID; caller fills the

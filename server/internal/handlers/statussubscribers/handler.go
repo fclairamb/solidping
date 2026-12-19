@@ -195,18 +195,33 @@ func (h *Handler) Unsubscribe(writer http.ResponseWriter, req *http.Request) err
 }
 
 // tokenSubscriber is the live subscriber a confirm (or, with unsubscribe, an
-// unsubscribe) token points at, nil when none does.
+// unsubscribe) token points at, nil when none does. Confirm keeps the DB
+// layer's hash + legacy-plaintext lookup; unsubscribe resolves through the
+// service (signed token first, hash/legacy fallback after) so both signed
+// link tokens and pre-migration random links work.
 func (h *Handler) tokenSubscriber(ctx context.Context, token string, unsubscribe bool) *models.StatusPageSubscriber {
-	if h.dbService == nil || token == "" {
+	if token == "" {
 		return nil
 	}
 
-	lookup := h.dbService.GetSubscriberByConfirmToken
-	if unsubscribe {
-		lookup = h.dbService.GetSubscriberByUnsubToken
+	if unsubscribe && h.svc != nil {
+		sub, err := h.svc.ResolveUnsubscribeToken(ctx, token)
+		if err != nil {
+			if !errors.Is(err, ErrInvalidToken) {
+				h.logger.DebugContext(ctx, "status subscriber landing: token lookup failed", "error", err)
+			}
+
+			return nil
+		}
+
+		return sub
 	}
 
-	sub, err := lookup(ctx, token)
+	if h.dbService == nil {
+		return nil
+	}
+
+	sub, err := h.dbService.GetSubscriberByConfirmToken(ctx, token)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			h.logger.DebugContext(ctx, "status subscriber landing: token lookup failed", "error", err)
