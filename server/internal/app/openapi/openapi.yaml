@@ -8773,6 +8773,11 @@ paths:
           description: The rows a check with discovery on found. Admin only.
           schema:
             type: string
+        - name: fromScans
+          in: query
+          description: When true, only the rows of past scans (found by no check). Discovery scans were removed in v0.73.0; their rows stay promotable and dismissable.
+          schema:
+            type: boolean
         - name: state
           in: query
           description: Comma-separated states to return (new, promoted, dismissed, gone). Default new,promoted,gone, so a dismissed row stays hidden.

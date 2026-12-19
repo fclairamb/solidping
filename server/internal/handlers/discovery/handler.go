@@ -91,6 +91,7 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	opts := ListChecksOptions{
 		JobUID:         queryParams.Get("jobUid"),
 		SourceCheckUID: queryParams.Get("sourceCheckUid"),
+		FromScans:      queryParams.Get("fromScans") == "true",
 		Group:          queryParams.Get("group"),
 		States:         splitList(queryParams.Get("state")),
 	}

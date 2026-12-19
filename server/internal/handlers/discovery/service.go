@@ -47,9 +47,12 @@ type ListChecksOptions struct {
 	JobUID string
 	// SourceCheckUID selects the rows a check found (spec 2026-12-19-02).
 	SourceCheckUID string
-	Group          string
-	Promoted       *bool
-	Sources        []models.DiscoverySource
+	// FromScans keeps the rows of past scans, found by no check (spec
+	// 2026-12-19-05).
+	FromScans bool
+	Group     string
+	Promoted  *bool
+	Sources   []models.DiscoverySource
 	// States keeps the rows in these states (new, promoted, dismissed, gone).
 	// Empty: DefaultStates, so a dismissed row stays hidden.
 	States []string
@@ -127,6 +130,10 @@ func (s *Service) ListDiscoveredChecks(
 
 	if opts.SourceCheckUID != "" {
 		query = query.Where("source_check_uid = ?", opts.SourceCheckUID)
+	}
+
+	if opts.FromScans {
+		query = query.Where("source_check_uid IS NULL")
 	}
 
 	states := opts.States

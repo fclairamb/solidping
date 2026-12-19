@@ -14228,6 +14228,9 @@ type ListDiscoveredChecksParams struct {
 	// SourceCheckUid The rows a check with discovery on found. Admin only.
 	SourceCheckUid *string `form:"sourceCheckUid,omitempty" json:"sourceCheckUid,omitempty"`
 
+	// FromScans When true, only the rows of past scans (found by no check). Discovery scans were removed in v0.73.0; their rows stay promotable and dismissable.
+	FromScans *bool `form:"fromScans,omitempty" json:"fromScans,omitempty"`
+
 	// State Comma-separated states to return (new, promoted, dismissed, gone). Default new,promoted,gone, so a dismissed row stays hidden.
 	State *string `form:"state,omitempty" json:"state,omitempty"`
 }
@@ -35997,6 +36000,18 @@ func NewListDiscoveredChecksRequest(server string, org OrgPath, params *ListDisc
 		if params.SourceCheckUid != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceCheckUid", *params.SourceCheckUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FromScans != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fromScans", *params.FromScans, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
