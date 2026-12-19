@@ -192,19 +192,19 @@ func (c *LANScanConfig) EffectivePorts(defaults []int) ([]int, error) {
 }
 
 // chunksOf is how many chunks a prefix makes.
-func chunksOf(prefix netip.Prefix) int {
+func chunksOf(prefix netip.Prefix) uint32 {
 	if prefix.Bits() >= chunkBits {
 		return 1
 	}
 
-	return 1 << (chunkBits - prefix.Bits())
+	return uint32(1) << (chunkBits - prefix.Bits())
 }
 
 // ChunkCount is how many chunks, so pages, a listing of the range walks.
 func ChunkCount(prefixes []netip.Prefix) int {
 	total := 0
 	for _, prefix := range prefixes {
-		total += chunksOf(prefix)
+		total += int(chunksOf(prefix))
 	}
 
 	return total
@@ -214,16 +214,18 @@ func ChunkCount(prefixes []netip.Prefix) int {
 // addresses. False past the last chunk.
 func Chunk(prefixes []netip.Prefix, index int) (netip.Prefix, bool) {
 	// The whole IPv4 space holds 1<<chunkBits chunks: no index reaches it. The
-	// cursor comes back from the worker, so the bound is checked here, before
-	// the conversion below, and not left to the walk of the prefixes.
+	// cursor comes back from the worker, so the bound is checked here, and the
+	// index is converted once, before the walk of the prefixes.
 	if index < 0 || index >= 1<<chunkBits {
 		return netip.Prefix{}, false
 	}
 
+	rest := uint32(index)
+
 	for _, prefix := range prefixes {
 		count := chunksOf(prefix)
-		if index >= count {
-			index -= count
+		if rest >= count {
+			rest -= count
 
 			continue
 		}
@@ -232,11 +234,11 @@ func Chunk(prefixes []netip.Prefix, index int) (netip.Prefix, bool) {
 			return prefix, true
 		}
 
+		// rest < count <= 1<<chunkBits and the base is aligned on the prefix:
+		// the sum stays inside the prefix, so inside 32 bits.
 		base := prefix.Addr().As4()
 		value := uint32(base[0])<<24 | uint32(base[1])<<16 | uint32(base[2])<<8 | uint32(base[3])
-		// 0 <= index < 1<<chunkBits, checked above: neither the conversion nor
-		// the product can overflow 32 bits.
-		value += uint32(index) * ChunkAddresses
+		value += rest * ChunkAddresses
 
 		addr := netip.AddrFrom4([4]byte{byte(value >> 24), byte(value >> 16), byte(value >> 8), byte(value)})
 
