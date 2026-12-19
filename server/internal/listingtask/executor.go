@@ -40,6 +40,8 @@ type Executor struct {
 	getChecker func(checkerdef.CheckType) (checkerdef.Checker, bool)
 	build      ConfigBuilder
 	logger     *slog.Logger
+	// grace is how long a checker ignoring its context is waited for.
+	grace time.Duration
 }
 
 var _ tasks.Executor = (*Executor)(nil)
@@ -50,6 +52,7 @@ func NewExecutor(build ConfigBuilder) *Executor {
 		getChecker: registry.GetChecker,
 		build:      build,
 		logger:     slog.Default().With("component", "listing_task"),
+		grace:      abandonGrace,
 	}
 }
 
@@ -98,7 +101,7 @@ func (e *Executor) Run(ctx context.Context, claim *workertasks.Claim, rep tasks.
 		budget = SliceBudget
 	}
 
-	findings, err := runDiscover(ctx, discoverer, config, state.Cursor, budget)
+	findings, err := runDiscover(ctx, discoverer, config, state.Cursor, budget, e.grace)
 	if err != nil {
 		e.logger.WarnContext(ctx, "Listing failed", "task", claim.UID,
 			"error", mask.ErrorText(secrets, err.Error()))
@@ -162,7 +165,7 @@ func maskFindings(items []checkerdef.Finding, secrets []string, checkUID string)
 // up on a checker that ignores its context.
 func runDiscover(
 	ctx context.Context, discoverer checkerdef.Discoverer, config checkerdef.Config, cursor string,
-	budget time.Duration,
+	budget, grace time.Duration,
 ) (*checkerdef.Findings, error) {
 	listCtx, cancel := context.WithTimeout(ctx, budget+stepMargin)
 	defer cancel()
@@ -186,7 +189,7 @@ func runDiscover(
 		done <- outcome{findings: findings, err: err}
 	}()
 
-	timer := time.NewTimer(budget + stepMargin + abandonGrace)
+	timer := time.NewTimer(budget + stepMargin + grace)
 	defer timer.Stop()
 
 	select {
