@@ -136,6 +136,11 @@ Table-driven, in `server/internal/discovery/` and `server/internal/handlers/chec
 1. **Origin of the version.** Recommended: `system` with the `discovery:` reason (B3), no migration. Alternative: add `discovery` to the constraint now, which swaps a constraint on Postgres and rebuilds `check_versions`, the table that holds every version of every check, on SQLite.
 2. **`handEdited` in the API.** Recommended: yes, it is what lets the dashboard say why a check was not updated. Alternative: leave it out and show only `reconcileError`.
 
+## Resolved open questions
+
+1. Origin of the version: `system` with the `discovery:` reason (B3), no migration. (autopilot: recommended answer)
+2. Expose `handEdited` in the API, so the dashboard can say why a check was not updated. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec is part of #1588 and does not close it. The implementing PR body carries `Part of #1588`, never `Closes`. Spec C closes the issue.

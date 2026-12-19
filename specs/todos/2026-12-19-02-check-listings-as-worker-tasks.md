@@ -366,6 +366,11 @@ The dashboard is spec C. Until it ships, the feature is usable through the API o
 1. **A listing that finds no capable worker keeps its stamp.** Recommended: yes, so it is tried again one period later and the state says why. Alternative: roll the stamp back, which retries at every up result and costs one write and one agent lookup each time.
 2. **Paging by step.** Recommended: `Output` on the step request with `AcceptStep`, as above. Alternative: only single-page listings in this spec (the page in the finish body, no change to the mechanism), which caps a source at 200 things until a later spec.
 
+## Resolved open questions
+
+1. A listing that finds no capable worker keeps its stamp: it is tried again one period later and the state says why. (autopilot: recommended answer)
+2. Paging by step: `Output` on the step request with `AcceptStep`, as described in the proposal. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec is part of #1588 and does not close it. The implementing PR body carries `Part of #1588`, never `Closes`. Spec C closes the issue.

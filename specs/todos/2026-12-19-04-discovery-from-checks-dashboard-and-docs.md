@@ -135,6 +135,11 @@ Playwright, one spec file per screen where it makes sense:
 1. **Where "Discover now" lives.** Recommended: on the suggestions page and on the Discovery card of the source check. Alternative: also on each line of the "From checks" list, which adds an action column to a list that is otherwise read-only.
 2. **The relation control.** Recommended: a small select on each suggestion row, default "Depends on the source". Alternative: one choice for the whole promotion in the promote dialog, simpler but coarser.
 
+## Resolved open questions
+
+1. "Discover now" lives on the suggestions page and on the Discovery card of the source check only. (autopilot: recommended answer)
+2. The relation control is a small select on each suggestion row, default "Depends on the source". (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1588. The implementing PR body **must** carry one `Closes #1588` line so the squash-merge closes it. When the spec is archived to `specs/done/`, verify the issue is closed and, if the merge did not close it, close it by hand:
