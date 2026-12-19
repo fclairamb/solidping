@@ -1384,8 +1384,25 @@ func disconnectReason(ctx context.Context, state *connState) string {
 
 // agentStillActive re-fetches the agent and closes the connection when it has
 // been revoked (or deleted). Shared by the keepalive probe and every frame handler.
+//
+// A lookup that fails for any other reason (a database hiccup, a timeout) says
+// nothing about revocation: the connection is kept and the next probe or frame
+// checks again, so a transient error never kicks a healthy agent off as
+// "agent revoked" (4403).
 func (h *Handler) agentStillActive(ctx context.Context, conn *websocket.Conn, state *connState) bool {
 	agent, err := h.dbService.GetAgent(ctx, state.agent.UID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		if ctx.Err() != nil {
+			// Shutdown: disconnectReason reports server_shutdown.
+			return false
+		}
+
+		h.logger.WarnContext(ctx, "agent revocation check failed, keeping the connection",
+			"agent", state.agent.UID, "region", state.agent.Region, "error", err)
+
+		return true
+	}
+
 	if err != nil || agent.Status != models.AgentStatusActive {
 		state.closeReason = models.AgentDisconnectReasonRevoked
 		_ = conn.Close(CloseForbidden, "agent revoked")
