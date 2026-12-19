@@ -5,20 +5,19 @@
 
 ### Features
 
-* **agents:** claim worker tasks on a server signal, never on a timer ([#1631](https://github.com/fclairamb/solidping/issues/1631)) ([0787c3d](https://github.com/fclairamb/solidping/commit/0787c3d36f605471fb68cbdd2c07213a1cfc7094))
-* **auth:** let the Firefox add-on connect in one click ([#1612](https://github.com/fclairamb/solidping/issues/1612)) ([967d442](https://github.com/fclairamb/solidping/commit/967d4420c94974028e4100ab6b3d1ef082d5958f))
-* **checks:** count All checks and Ungrouped in the groups rail ([#1617](https://github.com/fclairamb/solidping/issues/1617)) ([#1624](https://github.com/fclairamb/solidping/issues/1624)) ([beb6f71](https://github.com/fclairamb/solidping/commit/beb6f71f358e7a4ebccd73dd05cd4a92e2ecafb2))
-* **checks:** fold the template entry points into one row above the new-check form ([#1626](https://github.com/fclairamb/solidping/issues/1626)) ([42a86bb](https://github.com/fclairamb/solidping/commit/42a86bb6f64e9406eb1b99f88e1ddff2e470eaef))
-* **checks:** show a disabled check as Disabled, for how long, not its last status ([#1628](https://github.com/fclairamb/solidping/issues/1628)) ([f63b079](https://github.com/fclairamb/solidping/commit/f63b079e84bce2419c081299485f86441994f2ee))
-* **checks:** show failure reason in the recent results list ([#1607](https://github.com/fclairamb/solidping/issues/1607)) ([#1613](https://github.com/fclairamb/solidping/issues/1613)) ([ec15dec](https://github.com/fclairamb/solidping/commit/ec15deca43b25a2d8d2d67ce0c00e351f6833114))
+* **checks:** the recent results list shows why a check failed, contributed by [@matheusfenolio](https://github.com/matheusfenolio), requested by [@skibbipl](https://github.com/skibbipl) ([#1613](https://github.com/fclairamb/solidping/issues/1613), [#1607](https://github.com/fclairamb/solidping/issues/1607)) ([ec15dec](https://github.com/fclairamb/solidping/commit/ec15deca43b25a2d8d2d67ce0c00e351f6833114))
+* **checks:** a disabled check shows as Disabled, and since when, instead of its last status ([#1628](https://github.com/fclairamb/solidping/issues/1628)) ([f63b079](https://github.com/fclairamb/solidping/commit/f63b079e84bce2419c081299485f86441994f2ee))
+* **checks:** the groups rail counts All checks and Ungrouped, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1624](https://github.com/fclairamb/solidping/issues/1624), [#1617](https://github.com/fclairamb/solidping/issues/1617)) ([beb6f71](https://github.com/fclairamb/solidping/commit/beb6f71f358e7a4ebccd73dd05cd4a92e2ecafb2))
+* **checks:** the template entry points fold into one row above the new-check form ([#1626](https://github.com/fclairamb/solidping/issues/1626)) ([42a86bb](https://github.com/fclairamb/solidping/commit/42a86bb6f64e9406eb1b99f88e1ddff2e470eaef))
+* **auth:** the Firefox add-on connects in one click ([#1612](https://github.com/fclairamb/solidping/issues/1612)) ([967d442](https://github.com/fclairamb/solidping/commit/967d4420c94974028e4100ab6b3d1ef082d5958f))
+* **agents:** agents claim worker tasks as soon as the server signals them, not on a timer ([#1631](https://github.com/fclairamb/solidping/issues/1631)) ([0787c3d](https://github.com/fclairamb/solidping/commit/0787c3d36f605471fb68cbdd2c07213a1cfc7094))
 
 
 ### Bug Fixes
 
-* **availability:** invalidate the maintenance resolver on window writes ([#1623](https://github.com/fclairamb/solidping/issues/1623)) ([7d19582](https://github.com/fclairamb/solidping/commit/7d19582a9dad55e2e73daccb7324bb4193a95370))
-* **dashboard:** keep widgets mounted when a filter matches no check ([#1622](https://github.com/fclairamb/solidping/issues/1622)) ([4988d99](https://github.com/fclairamb/solidping/commit/4988d992f0b82df0d4643687343d877e198419c0))
-* **deps:** update go dependencies (non-major) ([#1609](https://github.com/fclairamb/solidping/issues/1609)) ([3de111e](https://github.com/fclairamb/solidping/commit/3de111e29050c02e7c5537cdfaa605acf6e51a16))
-* **maintenance:** broadcast cache invalidation and invalidate on group moves ([#1627](https://github.com/fclairamb/solidping/issues/1627)) ([#1629](https://github.com/fclairamb/solidping/issues/1629)) ([9e39cff](https://github.com/fclairamb/solidping/commit/9e39cff15ddc8bbb7b5f99ddae4a76b10b2127d0))
+* **maintenance:** uptime no longer counts downtime during a maintenance window: the cache is invalidated on window writes, on group moves and across replicas, contributed and reported by [@matheusfenolio](https://github.com/matheusfenolio) ([#1623](https://github.com/fclairamb/solidping/issues/1623), [#1629](https://github.com/fclairamb/solidping/issues/1629), [#1627](https://github.com/fclairamb/solidping/issues/1627)) ([7d19582](https://github.com/fclairamb/solidping/commit/7d19582a9dad55e2e73daccb7324bb4193a95370), [9e39cff](https://github.com/fclairamb/solidping/commit/9e39cff15ddc8bbb7b5f99ddae4a76b10b2127d0))
+* **dashboard:** widgets stay in place when a filter matches no check, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1622](https://github.com/fclairamb/solidping/issues/1622)) ([4988d99](https://github.com/fclairamb/solidping/commit/4988d992f0b82df0d4643687343d877e198419c0))
+* **deps:** Go dependencies updated ([#1609](https://github.com/fclairamb/solidping/issues/1609)) ([3de111e](https://github.com/fclairamb/solidping/commit/3de111e29050c02e7c5537cdfaa605acf6e51a16))
 
 ## [0.71.0](https://github.com/fclairamb/solidping/compare/v0.70.0...v0.71.0) (2026-12-18)
 
@@ -42,7 +41,7 @@
 
 ### Bug Fixes
 
-* **workers:** worker registration no longer races, and is retried, so a region is not shown offline by mistake, reported by [@skibbipl](https://github.com/skibbipl) ([#1608](https://github.com/fclairamb/solidping/issues/1608), [#1582](https://github.com/fclairamb/solidping/issues/1582)) ([36c8e96](https://github.com/fclairamb/solidping/commit/36c8e96cc4a817f63011e1b12e4f2e81864b4a5a))
+* **workers:** worker registration no longer races, and is retried, so a region is not shown offline by mistake, contributed by [@matheusfenolio](https://github.com/matheusfenolio), reported by [@skibbipl](https://github.com/skibbipl) ([#1608](https://github.com/fclairamb/solidping/issues/1608), [#1582](https://github.com/fclairamb/solidping/issues/1582)) ([36c8e96](https://github.com/fclairamb/solidping/commit/36c8e96cc4a817f63011e1b12e4f2e81864b4a5a))
 * **dash0:** browser-autofilled fields keep the theme's colours, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1568](https://github.com/fclairamb/solidping/issues/1568), [#1566](https://github.com/fclairamb/solidping/issues/1566)) ([a4b9f78](https://github.com/fclairamb/solidping/commit/a4b9f78a1d84ef019b5b2a311a191a2d4f768173))
 * **security:** webhook URLs are masked below the admin role, one-time tokens are sealed in email jobs, and the two-factor enrolment page refuses a backslash `returnTo` ([#1604](https://github.com/fclairamb/solidping/issues/1604), [#1572](https://github.com/fclairamb/solidping/issues/1572)) ([2969f73](https://github.com/fclairamb/solidping/commit/2969f734035f9b5a30708ded92f2ab4c3bc208ec), [5e5ecda](https://github.com/fclairamb/solidping/commit/5e5ecda4adff6c54bf1a139652af397ea880116b))
 * **agentregistry:** the agent image cache no longer fills the disk ([#1580](https://github.com/fclairamb/solidping/issues/1580)) ([cd6d019](https://github.com/fclairamb/solidping/commit/cd6d019d7e8a1a2ea7696145b36e41c418c240bd))
