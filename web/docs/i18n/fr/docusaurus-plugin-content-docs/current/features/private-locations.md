@@ -791,6 +791,10 @@ son marketing :
   Un contrôle `docker` sur un socket local, dans une localisation à deux
   agents, liste les deux hôtes tour à tour. Donnez à un tel contrôle une
   localisation à un seul agent.
+  La section Découverte du formulaire d'un contrôle le dit aussi : pour une
+  localisation dont aucun agent ne déclare la capacité, elle prévient que le
+  contrôle n'y fera pas d'inventaire tant qu'un agent n'est pas mis à jour ou
+  autorisé (*depuis v0.73*).
 - **La liste d'autorisation ne borne que la découverte.** `SP_AGENT_DISCOVERY_CIDRS` limite ce
   qu'une analyse peut sonder. Les contrôles et les requêtes de trace peuvent déjà atteindre tout
   hôte vers lequel l'agent route, de sorte que le filtrage réseau de l'hôte de l'agent est la vraie

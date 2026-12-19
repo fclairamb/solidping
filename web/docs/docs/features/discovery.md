@@ -169,6 +169,72 @@ promoted from it and their dependencies, and clears their gone flags. Deleting
 the check removes its suggestions, and deleting a promoted check dismisses its
 row, so the thing is not suggested again by itself.
 
+### In the dashboard
+
+*Since v0.73.*
+
+**Turning it on.** In the form of a check whose type can list (`docker`
+today), the **Suggest checks for what this check finds** switch sits after
+the target fields. Only an admin can change it; a member sees it read-only and
+saves the check without touching it. With the switch on, two fields:
+
+- **List every**: 5 minutes, 15 minutes, 1 hour, 6 hours or 24 hours (the
+  `period` key).
+- **Gone after**: 1 to 30 listings without the thing (the `goneAfter` key).
+  The hint under it gives the time it makes: 2 listings every 15 minutes flag
+  a container gone after 30 minutes. Raise it for things that come and go.
+
+A line under the fields says where the check lists from. For a private
+location whose agents do not report check discovery, a warning says the
+check will not list there until an agent is upgraded or allowed
+(`SP_AGENT_CHECK_DISCOVERY_ENABLED`).
+
+![The Discovery section of the check form](/img/features/discovery-check-form.webp)
+
+**The From checks list.** **Organization → Discovery** lists, above the
+scans, every check with discovery on: one line per check and region, with
+where it runs, the last listing (its time and how many things it held), and
+the counts of new, promoted and gone suggestions. A line that is not listing
+says why (no agent can list, the last listing failed, the organization holds
+too many suggestions), and a partial listing reads **Incomplete**. A line
+opens the suggestions of its check.
+
+**The suggestions of a check.** One page per check, with tabs for **New**,
+**Promoted**, **Gone** and **Dismissed**, each with its count. Suggestions are
+grouped by thing (a container), one row per suggested check:
+
+- Select rows and **Promote selected**. Each new row carries its relation to
+  the source: **Depends on the source** by default (a hard dependency on the
+  source check), or **Autonomous** to skip the dependency.
+- **Dismiss** a row, or a whole group: it moves to **Dismissed** and stays
+  there across every later listing. **Restore** brings it back to **New**.
+- **Discover now** lists again without waiting for the period, and the page
+  refreshes when the listing ends. When a listing is still running, it says
+  so. **Open check** goes to the source check.
+
+The page of a scan has the same **Dismissed** tab and **Restore**.
+
+![The suggestions of a check, grouped by thing](/img/features/discovery-check-suggestions.webp)
+
+**The source check's page** carries a **Discovery** card for an admin: the
+last listing per region, the counts of things listed, new, promoted and gone,
+a link to the suggestions, **Discover now**, and the checks that depend on it,
+with their status and, for the ones the source no longer lists, since when.
+
+**A promoted check's page** carries a **Discovery** card: **Found by** links
+to the source check, with the relation, when the thing was last seen, and
+whether discovery keeps the check in step. When you changed a field discovery
+owns, the card says so (**Not updated by discovery: name changed by hand**),
+and an update the check refused shows its message.
+
+**Gone from source.** When the thing is gone, a banner on the promoted check's
+page names the source and after how many listings it was flagged. The check
+keeps running, and the banner goes away if the thing comes back. **Pause** and
+**Delete check** act on it, with their usual confirmations. In the checks
+list, such a check carries a **Gone from source** badge, and the **Gone from
+source** link above the list shows only them. A version discovery wrote shows
+in the check's history as made by **Discovery**, with its reason.
+
 ### A promoted check follows its source
 
 *Since v0.73.*
@@ -228,7 +294,7 @@ from their source with `GET /api/v1/orgs/:org/checks?goneFromSource=true`.
 
 ### Listings in the API
 
-The dashboard does not show listings yet. Through the API:
+The dashboard shows them (see above). Through the API:
 
 - `GET /api/v1/orgs/:org/discovery/sources`: the checks with discovery on,
   with their listing state per region (last start, last success, error, item

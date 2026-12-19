@@ -794,6 +794,9 @@ marketing:
   (`SP_AGENT_CHECK_DISCOVERY_ENABLED`, on by default). A `docker` check on a
   local socket, in a location with two agents, lists the two hosts in turn.
   Give such a check a location with one agent.
+  The Discovery section of the check form says it too: for a location none
+  of whose agents reports the capability, it warns that the check will not
+  list there until an agent is upgraded or allowed (*since v0.73*).
 - **The allow-list bounds discovery only.** `SP_AGENT_DISCOVERY_CIDRS` limits
   what a scan may probe. Checks and trace requests can already reach any host
   the agent routes to, so network filtering of the agent host is the real
