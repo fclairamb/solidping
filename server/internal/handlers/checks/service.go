@@ -1149,8 +1149,12 @@ type CheckResponse struct {
 	// RegionalIssue is set (detail, with=region_freshness) while some, but
 	// fewer than the quorum, of the check's regions are failing: the check is
 	// `warning` and no incident opens.
-	RegionalIssue    *RegionalIssueResponse    `json:"regionalIssue,omitempty"`
-	LastResult       *LastResultResponse       `json:"lastResult,omitempty"`
+	RegionalIssue *RegionalIssueResponse `json:"regionalIssue,omitempty"`
+	LastResult    *LastResultResponse    `json:"lastResult,omitempty"`
+	// Discovery is where a check promoted from a listing comes from, and how
+	// it stands with its source (spec 2026-12-19-03): on the single-check
+	// route, and on the list with with=discovery.
+	Discovery        *CheckDiscovery           `json:"discovery,omitempty"`
 	LastStatusChange *LastStatusChangeResponse `json:"lastStatusChange,omitempty"`
 	CreatedAt        *time.Time                `json:"createdAt,omitempty"`
 	// CreatedBy is the users.uid of whoever created the check, omitted when
@@ -1357,9 +1361,15 @@ func StatusChangeLabel(status string) string {
 type ListChecksOptions struct {
 	IncludeLastResult       bool
 	IncludeLastStatusChange bool
-	Labels                  map[string]string
-	CheckGroupUID           *string
-	Query                   string
+	// IncludeDiscovery attaches the discovery object (with=discovery, spec
+	// 2026-12-19-03). One query.
+	IncludeDiscovery bool
+	// GoneFromSource keeps the checks whose thing is gone from the source
+	// that listed it (`?goneFromSource=true`).
+	GoneFromSource bool
+	Labels         map[string]string
+	CheckGroupUID  *string
+	Query          string
 	// Types optionally restricts the listing to given check types (`?type=ssh`).
 	// The dashboard's tunnel selector needs "the org's ssh checks" and there is
 	// no other primitive for it; comma-separated multi-value, per the API's
@@ -1407,6 +1417,9 @@ type GetCheckOptions struct {
 	// IncludeRegionFreshness attaches the per-region newest real result
 	// (with=region_freshness, spec 2026-09-25-02). One grouped query.
 	IncludeRegionFreshness bool
+	// IncludeDiscovery attaches the discovery object of a promoted check
+	// (spec 2026-12-19-03). One query.
+	IncludeDiscovery bool
 }
 
 // ListChecks retrieves checks for an organization with pagination and filtering.
@@ -1434,6 +1447,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		StatusDisabled:   opts.StatusDisabled,
 		Sample:           opts.Sample,
 		Template:         opts.Template,
+		GoneFromSource:   opts.GoneFromSource,
 		Limit:            opts.Limit,
 		SortByGroup:      sortByGroup,
 		SortByTargetHost: sortByTargetHost,
@@ -1522,6 +1536,17 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 	if opts.IncludeLastStatusChange {
 		for i := range responses {
 			responses[i].LastStatusChange = lastStatusChangeOf(checks[i])
+		}
+	}
+
+	if opts.IncludeDiscovery {
+		found, discErr := s.discoveryOf(ctx, checks)
+		if discErr != nil {
+			return nil, discErr
+		}
+
+		for i := range responses {
+			responses[i].Discovery = found[checks[i].UID]
 		}
 	}
 
@@ -2170,20 +2195,41 @@ func (s *Service) GetCheck(
 		response.LastStatusChange = lastStatusChangeOf(check)
 	}
 
+	if err := s.attachDetailExtras(ctx, check, opts, &response); err != nil {
+		return CheckResponse{}, err
+	}
+
+	return response, nil
+}
+
+// attachDetailExtras attaches the optional parts of the single-check route
+// that cost a query: the region freshness and the discovery object.
+func (s *Service) attachDetailExtras(
+	ctx context.Context, check *models.Check, opts GetCheckOptions, response *CheckResponse,
+) error {
 	if opts.IncludeRegionFreshness {
 		freshness, freshErr := s.regionFreshness(ctx, check)
 		if freshErr != nil {
-			return CheckResponse{}, freshErr
+			return freshErr
 		}
 
 		response.RegionFreshness = freshness
 
-		if statesErr := s.attachRegionStates(ctx, check, &response); statesErr != nil {
-			return CheckResponse{}, statesErr
+		if statesErr := s.attachRegionStates(ctx, check, response); statesErr != nil {
+			return statesErr
 		}
 	}
 
-	return response, nil
+	if opts.IncludeDiscovery {
+		found, discErr := s.discoveryOf(ctx, []*models.Check{check})
+		if discErr != nil {
+			return discErr
+		}
+
+		response.Discovery = found[check.UID]
+	}
+
+	return nil
 }
 
 // regionFreshness builds the per-region freshness list: every region that
@@ -2793,6 +2839,11 @@ func (s *Service) writeCheckUpdate(
 		}
 	}
 
+	// Discovery turned off by this save (spec 2026-12-19-02, section 12).
+	if req.Config != nil {
+		s.discoveryTurnedOff(ctx, check.UID, configBefore, check.Config)
+	}
+
 	// check.Config holds the stored public config once applyConfigUpdate ran.
 	if req.Config != nil && dnsBaselineReset(check.Type, configBefore, check.Config) {
 		if dueErr := s.makeCheckJobsDue(ctx, check.UID); dueErr != nil {
@@ -3228,6 +3279,12 @@ func (s *Service) assertCheckDeletable(ctx context.Context, check *models.Check)
 		return brokerErr
 	}
 
+	// Refuse to delete a check another one was promoted from with the
+	// relation "through" (spec 2026-12-19-02): it runs through it.
+	if sourceErr := s.assertNotDiscoverySource(ctx, check); sourceErr != nil {
+		return sourceErr
+	}
+
 	// Refuse to delete a bastion other checks tunnel through — they would all
 	// start failing on their next execution with no explanation.
 	return s.assertNotUsedAsTunnel(ctx, check)
@@ -3275,6 +3332,10 @@ func (s *Service) deleteCheckRow(ctx context.Context, org *models.Organization, 
 	}
 
 	s.notifyCheckDeletedIncidents(ctx, org.UID, check, activeIncidents)
+
+	// Discovery: its rows as a source go, its row as a promoted check becomes
+	// dismissed (spec 2026-12-19-02, section 12).
+	s.releaseDiscovery(ctx, check.UID)
 
 	s.reapCheckAttachments(ctx, org.UID, check.UID)
 
@@ -3551,6 +3612,10 @@ func (s *Service) insertCheckResolvingSlugRace(
 		// through — busting here covers create, upsert-create, import,
 		// apply, and clone in one place (spec 2026-09-01-01).
 		s.invalidateCheckStats(orgUID)
+
+		// Its listing state, when it lists what its target holds (spec
+		// 2026-12-19-02).
+		s.syncDiscoveryStates(ctx, check)
 	}
 
 	return err
@@ -3685,9 +3750,21 @@ func mergeChecksByUID(first, second []*models.Check) []*models.Check {
 // Syncing the dispatch payload (config, secrets, plan weight) and re-leveling
 // the schedule are two separate decisions — see the scheduleChanged /
 // contentChanged split below (spec 2026-08-29-09).
+func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, relevel bool) error {
+	if err := s.reconcileJobRows(ctx, check, relevel); err != nil {
+		return err
+	}
+
+	// The listing state follows the job rows (spec 2026-12-19-02).
+	s.syncDiscoveryStates(ctx, check)
+
+	return nil
+}
+
+// reconcileJobRows is the check_jobs half of reconcileCheckJobs.
 //
 //nolint:cyclop,gocognit,funlen // Reconciliation handles multiple update paths
-func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, relevel bool) error {
+func (s *Service) reconcileJobRows(ctx context.Context, check *models.Check, relevel bool) error {
 	existingJobs, err := s.db.ListCheckJobsByCheckUID(ctx, check.UID)
 	if err != nil {
 		return fmt.Errorf("failed to list check jobs: %w", err)

@@ -122,7 +122,7 @@ func (c *HTTPTaskClient) Fail(ctx context.Context, uid, errorCode string) error 
 }
 
 // post sends one signed POST and maps the status: 404 is ErrNotSupported (an
-// old server), 410 ErrTaskGone, 413 ErrTooLarge.
+// old server), 410 ErrTaskGone, 413 ErrTooLarge, 422 ErrStepRejected.
 func (c *HTTPTaskClient) post(ctx context.Context, path string, body []byte) (int, []byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, taskRequestTimeout)
 	defer cancel()
@@ -153,6 +153,8 @@ func (c *HTTPTaskClient) post(ctx context.Context, path string, body []byte) (in
 		return resp.StatusCode, nil, workertasks.ErrTaskGone
 	case http.StatusRequestEntityTooLarge:
 		return resp.StatusCode, nil, workertasks.ErrTooLarge
+	case http.StatusUnprocessableEntity:
+		return resp.StatusCode, nil, workertasks.ErrStepRejected
 	default:
 		detail := strings.TrimSpace(string(respBody[:min(len(respBody), 512)]))
 

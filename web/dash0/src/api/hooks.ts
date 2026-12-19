@@ -151,6 +151,12 @@ export type SampleState = "pending" | "ok" | "unavailable";
 export interface Check {
   uid: string;
   /**
+   * Where a promoted check comes from (spec 2026-12-19-03): always on the
+   * detail answer, on a list with `with=discovery`. Absent on a check no
+   * discovered row points to.
+   */
+  discovery?: CheckDiscovery;
+  /**
    * Whether the caller may edit the check (team rights, spec 2026-12-08-03).
    * Absent on responses that do not depend on the caller: treat as true.
    */
@@ -907,6 +913,8 @@ function buildChecksUrl(
     sample?: string;
     /** "true": only the check templates (spec 2026-12-17-30). */
     template?: string;
+    /** "true": only the checks their discovery source no longer lists. */
+    goneFromSource?: string;
     status?: string;
     limit?: number;
     cursor?: string;
@@ -925,6 +933,7 @@ function buildChecksUrl(
   if (options?.internal) params.set("internal", options.internal);
   if (options?.sample) params.set("sample", options.sample);
   if (options?.template) params.set("template", options.template);
+  if (options?.goneFromSource) params.set("goneFromSource", options.goneFromSource);
   if (options?.status) params.set("status", options.status);
   if (options?.limit) params.set("limit", options.limit.toString());
   if (options?.cursor) params.set("cursor", options.cursor);
@@ -1128,6 +1137,8 @@ export function useInfiniteChecks(
     sample?: string;
     /** "true": only the check templates. */
     template?: string;
+    /** "true": only the checks their discovery source no longer lists. */
+    goneFromSource?: string;
     status?: string;
     limit?: number;
     /** Opt-in ordering: "group" loads in the page's display order,
@@ -7168,6 +7179,13 @@ export interface CheckTypeInfo {
   targetFields?: string[];
   /** Set on a type loaded from a server plugin (spec 2026-10-17-05). */
   plugin?: { name: string; version: string };
+  /**
+   * True when the type lists what its target holds (spec 2026-12-19-02): a
+   * check of the type may carry the `discovery` config key.
+   */
+  supportsDiscovery?: boolean;
+  /** Default of `discovery.goneAfter` for the type. */
+  defaultGoneAfter?: number;
 }
 
 /** A check type's config JSON Schema (GET /api/v1/orgs/:org/check-types/:type/schema). */
@@ -8924,6 +8942,64 @@ export interface DiscoveredCheck {
   metadata?: Record<string, unknown>;
   promotedToCheckUid?: string;
   discoveredAt: string;
+  /** new, promoted, gone or dismissed (spec 2026-12-19-02). */
+  state?: DiscoveredCheckState;
+  /** The check that listed the thing; absent on a row found by a scan. */
+  sourceCheckUid?: string;
+  /** What promotion applies towards the source: through, depends or autonomous. */
+  relation?: DiscoveryRelation;
+  lastSeenAt?: string;
+  missingSince?: string;
+  missedListings?: number;
+  goneAt?: string;
+  dismissedAt?: string;
+  reconcileError?: string;
+}
+
+export type DiscoveredCheckState = "new" | "promoted" | "gone" | "dismissed";
+export type DiscoveryRelation = "through" | "depends" | "autonomous";
+
+/** Where a promoted check comes from and how it stands with its source. */
+export interface CheckDiscovery {
+  sourceCheckUid: string;
+  sourceRegion: string;
+  relation: DiscoveryRelation | "";
+  lastSeenAt: string | null;
+  missingSince: string | null;
+  /** Set once the thing missed discovery.goneAfter listings in a row. */
+  goneAt: string | null;
+  /** Why discovery could not update the check ("managed" under config-as-code). */
+  reconcileError: string | null;
+  /** The fields discovery owns that a person changed: it leaves them alone. */
+  handEdited: string[];
+}
+
+/** The listing state of a source check in one region. */
+export interface DiscoverySourceRegion {
+  region: string;
+  lastStartedAt?: string;
+  lastSucceededAt?: string;
+  /** no_capable_worker, list_failed, payload_rejected, inventory_full, not_supported. */
+  error?: string;
+  itemCount?: number;
+  /** False when the last listing was partial. */
+  complete?: boolean;
+  /** Rows by state: new, promoted, gone, dismissed. */
+  counts: Partial<Record<DiscoveredCheckState, number>>;
+}
+
+/** A check with discovery on, and its listing state per region. */
+export interface DiscoverySourceInfo {
+  check: { uid: string; slug: string; name: string; type: string };
+  regions: DiscoverySourceRegion[];
+}
+
+/** What "Discover now" did in a region. */
+export interface DiscoveryRunOutcome {
+  region: string;
+  started: boolean;
+  /** listing_active, no_capable_worker, not_due or discovery_off. */
+  reason?: string;
 }
 
 // StartDiscoveryScanRequest is the generic scan-start body: a registered type
@@ -8943,6 +9019,8 @@ export interface PromoteChecksRequest {
     name?: string;
     period?: string;
   };
+  /** Per row uid: promote a "depends" row as "autonomous" (spec 2026-12-19-02). */
+  relations?: Record<string, "autonomous">;
 }
 
 export function useDiscoveryTypes(org: string) {
@@ -9041,11 +9119,18 @@ export function useListDiscoveredChecks(
     group?: string;
     promoted?: boolean;
     source?: string;
+    /** The rows a check found (admin only). */
+    sourceCheckUid?: string;
+    /** Comma-separated states; omitted = new, promoted and gone. */
+    state?: string;
   },
   pollWhileActive = false,
+  enabled = true,
 ) {
   const params = new URLSearchParams();
   if (opts?.jobUid) params.set("jobUid", opts.jobUid);
+  if (opts?.sourceCheckUid) params.set("sourceCheckUid", opts.sourceCheckUid);
+  if (opts?.state) params.set("state", opts.state);
   if (opts?.group) params.set("group", opts.group);
   if (opts?.promoted !== undefined)
     params.set("promoted", String(opts.promoted));
@@ -9060,6 +9145,7 @@ export function useListDiscoveredChecks(
       ),
     select: (res) => res?.data ?? [],
     refetchInterval: pollWhileActive ? 3000 : false,
+    enabled: !!org && enabled,
   });
 }
 
@@ -9077,6 +9163,7 @@ export function usePromoteChecks(org: string) {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["discoveryChecks", org] });
+      queryClient.invalidateQueries({ queryKey: ["discoverySources", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
     },
   });
@@ -9111,6 +9198,77 @@ export function useDismissGroup(org: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["discoveryChecks", org] });
+    },
+  });
+}
+
+// useDismissChecks dismisses several discovered checks one by one: the rows
+// of a group on the suggestions of a check, which the group dismissal of a
+// scan does not scope to a source.
+export function useDismissChecks(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (uids: string[]) => {
+      for (const uid of uids) {
+        await apiFetch<void>(`/api/v1/orgs/${org}/discovery/checks/${uid}`, {
+          method: "DELETE",
+        });
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["discoveryChecks", org] });
+      queryClient.invalidateQueries({ queryKey: ["discoverySources", org] });
+    },
+  });
+}
+
+// useRestoreDiscoveredCheck clears the dismissal of a discovered check.
+export function useRestoreDiscoveredCheck(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (uid: string) =>
+      apiFetch<{ data: DiscoveredCheck }>(
+        `/api/v1/orgs/${org}/discovery/checks/${uid}/restore`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["discoveryChecks", org] });
+      queryClient.invalidateQueries({ queryKey: ["discoverySources", org] });
+    },
+  });
+}
+
+// useDiscoverySources lists the checks with discovery on and their listing
+// state per region (admin only); one check when checkUid is set.
+export function useDiscoverySources(
+  org: string,
+  opts?: { checkUid?: string; enabled?: boolean; refetchInterval?: number | false },
+) {
+  const qs = opts?.checkUid ? `?checkUid=${encodeURIComponent(opts.checkUid)}` : "";
+  return useQuery({
+    queryKey: ["discoverySources", org, opts?.checkUid ?? null],
+    queryFn: () =>
+      apiFetch<{ data: DiscoverySourceInfo[] }>(
+        `/api/v1/orgs/${org}/discovery/sources${qs}`,
+      ),
+    select: (res) => res?.data ?? [],
+    enabled: !!org && (opts?.enabled ?? true),
+    refetchInterval: opts?.refetchInterval,
+  });
+}
+
+// useRunDiscovery starts a listing of a check now ("Discover now"), in every
+// region it runs in. 202 with the outcome per region, 409 when discovery is off.
+export function useRunDiscovery(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (checkUid: string) =>
+      apiFetch<{ data: DiscoveryRunOutcome[] }>(
+        `/api/v1/orgs/${org}/checks/${checkUid}/discovery/run`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["discoverySources", org] });
     },
   });
 }
