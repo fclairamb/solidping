@@ -175,20 +175,20 @@ func (w *Watcher) pass(ctx context.Context) *time.Time {
 
 	for _, name := range kinds {
 		kind, ok := w.svc.kind(name)
-		if !ok || kind.Due == nil {
+		if !ok || kind.Due == nil || kind.Due.List == nil {
 			continue
 		}
 
-		due, dueNext, err := kind.Due(ctx, w.svc.db, current)
+		due, dueNext, err := kind.Due.List(ctx, w.svc.db, current)
 		if err != nil {
 			w.warn(ctx, "Worker task watcher due work failed", "kind", name, "error", err)
 
 			continue
 		}
 
-		for _, item := range due {
-			group := signalGroup{org: item.Org, region: item.Region, kind: name}
-			groups[group] = append(groups[group], "due:"+item.Key)
+		for i := range due {
+			group := signalGroup{org: due[i].Org, region: due[i].Region, kind: name}
+			groups[group] = append(groups[group], "due:"+due[i].Key)
 		}
 
 		next = earliest(next, dueNext)

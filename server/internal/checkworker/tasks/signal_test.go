@@ -24,6 +24,10 @@ func task(uid string) claimStep {
 	return func() (*workertasks.Claim, error) { return &workertasks.Claim{UID: uid, Kind: "fake"}, nil }
 }
 
+func nothing() claimStep {
+	return func() (*workertasks.Claim, error) { return nil, nil }
+}
+
 func failing() claimStep {
 	return func() (*workertasks.Claim, error) { return nil, errTransient }
 }
@@ -164,14 +168,15 @@ func TestSignaledLoopSignalWhileBusy(t *testing.T) {
 	started := make(chan string, 2)
 
 	client := newSignalClient(true, task("a"), task("b"))
-	startLoop(t, newLoop(client, fakeExecutor{run: func(ctx context.Context, claim *workertasks.Claim, rep tasks.Reporter) error {
+	blocking := fakeExecutor{run: func(ctx context.Context, claim *workertasks.Claim, rep tasks.Reporter) error {
 		started <- claim.UID
 		if claim.UID == "a" {
 			<-release
 		}
 
 		return rep.Finish(ctx, json.RawMessage(`{}`))
-	}}))
+	}}
+	startLoop(t, newLoop(client, blocking))
 
 	client.signal()
 	r.Equal("a", <-started)
@@ -193,7 +198,7 @@ func TestSignaledLoopSignalDuringEmptyClaim(t *testing.T) {
 
 	r := require.New(t)
 
-	client := newSignalClient(true, func() (*workertasks.Claim, error) { return nil, nil }, task("b"))
+	client := newSignalClient(true, nothing(), task("b"))
 	client.onClaim = func(n int32) {
 		if n == 1 {
 			// Task b is created while claim 1 runs.

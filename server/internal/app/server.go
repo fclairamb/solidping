@@ -4260,25 +4260,8 @@ func (s *Server) Start(ctx context.Context) error {
 		slog.InfoContext(ctx, "Skipping job worker", "role", s.config.Node.Role)
 	}
 
-	// The worker-task Watcher signals claimable tasks to the agents connected
-	// to this replica and to its in-process check worker.
-	if s.config.ShouldRunChecks() || s.servesAPI() {
-		s.startWorkerTaskWatcher(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
-	}
-
-	// Start check worker (only if role allows)
-	if s.config.ShouldRunChecks() {
-		// Validate worker region against defined regions
-		regionSvc := regions.NewService(s.dbService)
-		workerRegion := s.config.Server.CheckWorker.Region
-		if err := regionSvc.ValidateWorkerRegion(ctx, workerRegion); err != nil {
-			return fmt.Errorf("region validation failed: %w", err)
-		}
-		slog.DebugContext(ctx, "Worker region validated", "region", workerRegion)
-
-		s.startCheckWorker(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
-	} else {
-		slog.InfoContext(ctx, "Skipping check worker", "role", s.config.Node.Role)
+	if err := s.startCheckRunners(ctx, runnerCtx); err != nil {
+		return err
 	}
 
 	// The startup job has run and the workers are up: a headless caller may
@@ -4374,6 +4357,33 @@ func (s *Server) healthy() bool {
 
 // servesAPI reports whether this process runs the api role's inbound
 // surfaces: the role asks for them and the server is not headless.
+// startCheckRunners starts the worker-task Watcher, which signals claimable
+// tasks to the agents connected to this replica and to its in-process check
+// worker, and the check worker (only if the role allows).
+func (s *Server) startCheckRunners(ctx, runnerCtx context.Context) error {
+	if s.config.ShouldRunChecks() || s.servesAPI() {
+		s.startWorkerTaskWatcher(runnerCtx)
+	}
+
+	if !s.config.ShouldRunChecks() {
+		slog.InfoContext(ctx, "Skipping check worker", "role", s.config.Node.Role)
+
+		return nil
+	}
+
+	// Validate worker region against defined regions
+	regionSvc := regions.NewService(s.dbService)
+	workerRegion := s.config.Server.CheckWorker.Region
+	if err := regionSvc.ValidateWorkerRegion(ctx, workerRegion); err != nil {
+		return fmt.Errorf("region validation failed: %w", err)
+	}
+	slog.DebugContext(ctx, "Worker region validated", "region", workerRegion)
+
+	s.startCheckWorker(runnerCtx)
+
+	return nil
+}
+
 // startWorkerTaskWatcher runs this replica's worker-task Watcher (spec
 // 2026-12-19-01): workers claim tasks only when signaled, and the Watcher
 // signals the work no write announces (a retry delay or a lease running out,

@@ -79,7 +79,7 @@ func Notify(ctx context.Context, events notifier.EventNotifier, sig Signal) {
 		return
 	}
 
-	payload, _ := json.Marshal(sig) // a struct of strings and bools always encodes
+	payload, _ := json.Marshal(sig) //nolint:errchkjson // a struct of strings and bools always encodes
 
 	_ = events.Notify(ctx, EventAvailable, string(payload))
 }
@@ -95,38 +95,38 @@ func ParseSignal(payload string) Signal {
 	return sig
 }
 
-// Coalesce queues kinds on ch (capacity 1) without ever blocking: when a
+// Coalesce queues kinds on queue (capacity 1) without ever blocking: when a
 // signal is already queued, the two merge (nil, any kind, absorbs the other),
 // so a burst never blocks the sender and the last signal is never lost.
 // Calls on one channel must not run concurrently.
-func Coalesce(ch chan []string, kinds []string) {
+func Coalesce(queue chan []string, kinds []string) {
 	if len(kinds) == 0 {
 		kinds = nil
 	}
 
 	for {
 		select {
-		case ch <- kinds:
+		case queue <- kinds:
 			return
 		default:
 		}
 
 		select {
-		case queued := <-ch:
+		case queued := <-queue:
 			kinds = mergeKinds(queued, kinds)
 		default:
 		}
 	}
 }
 
-func mergeKinds(a, b []string) []string {
-	if a == nil || b == nil {
+func mergeKinds(queued, kinds []string) []string {
+	if queued == nil || kinds == nil {
 		return nil
 	}
 
-	out := slices.Clone(a)
+	out := slices.Clone(queued)
 
-	for _, kind := range b {
+	for _, kind := range kinds {
 		if !slices.Contains(out, kind) {
 			out = append(out, kind)
 		}
@@ -157,8 +157,12 @@ func (s *Subscription) Nudge(kinds []string) {
 	Coalesce(s.ch, kinds)
 }
 
-// Close stops the subscription. Safe to call twice.
+// Close stops the subscription. Safe to call twice, and on nil.
 func (s *Subscription) Close() {
+	if s == nil {
+		return
+	}
+
 	s.hub.subsMu.Lock()
 	defer s.hub.subsMu.Unlock()
 

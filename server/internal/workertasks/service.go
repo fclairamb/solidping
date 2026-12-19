@@ -279,8 +279,8 @@ func (s *Service) claimRow(
 
 	// The tasks Materialize created are committed now: the claimer takes
 	// one, the worker's other slots and its peers the rest.
-	for _, sig := range deferred {
-		s.Signal(ctx, sig)
+	for i := range deferred {
+		s.Signal(ctx, deferred[i])
 	}
 
 	return task, nil
@@ -414,11 +414,11 @@ func (s *Service) HasClaimable(ctx context.Context, identity *WorkerIdentity) (b
 
 	for _, name := range kinds {
 		kind, ok := s.kind(name)
-		if !ok || kind.HasDue == nil {
+		if !ok || kind.Due == nil || kind.Due.Has == nil {
 			continue
 		}
 
-		due, err := kind.HasDue(ctx, s.db, identity)
+		due, err := kind.Due.Has(ctx, s.db, identity)
 		if err != nil {
 			return false, fmt.Errorf("look for due %s work: %w", name, err)
 		}

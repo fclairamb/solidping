@@ -79,7 +79,7 @@ func taskFrames(t *testing.T, conn *websocket.Conn) <-chan agentcrypto.ServerFra
 	return out
 }
 
-func expectTaskFrame(t *testing.T, frames <-chan agentcrypto.ServerFrame, within time.Duration) agentcrypto.ServerFrame {
+func expectTaskFrame(t *testing.T, frames <-chan agentcrypto.ServerFrame) agentcrypto.ServerFrame {
 	t.Helper()
 
 	select {
@@ -87,7 +87,7 @@ func expectTaskFrame(t *testing.T, frames <-chan agentcrypto.ServerFrame, within
 		require.True(t, ok, "the connection closed")
 
 		return frame
-	case <-time.After(within):
+	case <-time.After(time.Second):
 		t.Fatal("no tasks-available frame")
 
 		return agentcrypto.ServerFrame{}
@@ -150,7 +150,7 @@ func TestTaskSignalReachesTheAgent(t *testing.T) {
 	started := time.Now()
 	task := e.scan(e.org.UID, testRegion)
 
-	frame := expectTaskFrame(t, frames, time.Second)
+	frame := expectTaskFrame(t, frames)
 	r.Equal([]string{discoverytask.Kind}, frame.Kinds)
 
 	claim, err := e.tasks.Claim(t.Context(), &workertasks.WorkerIdentity{
@@ -181,7 +181,7 @@ func TestTaskSignalStaysScoped(t *testing.T) {
 
 	// Positive control.
 	e.scan(e.org.UID, testRegion)
-	expectTaskFrame(t, frames, time.Second)
+	expectTaskFrame(t, frames)
 }
 
 // An agent that reconnects is told about the task created while it was away,
@@ -205,7 +205,7 @@ func TestTaskSignalAfterReconnect(t *testing.T) {
 	e.scan(e.org.UID, testRegion)
 
 	back, _ := e.reconnect(keys, enrolled.AgentUID)
-	frame := expectTaskFrame(t, taskFrames(t, back), time.Second)
+	frame := expectTaskFrame(t, taskFrames(t, back))
 	r.Empty(frame.Kinds, "the post-hello signal names no kind")
 }
 
@@ -252,5 +252,5 @@ func TestTaskSignalWhenTheLookupFails(t *testing.T) {
 	r.NoError(err)
 
 	back, _ := e.reconnect(keys, enrolled.AgentUID)
-	expectTaskFrame(t, taskFrames(t, back), time.Second)
+	expectTaskFrame(t, taskFrames(t, back))
 }

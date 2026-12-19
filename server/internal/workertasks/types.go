@@ -130,14 +130,21 @@ type TaskKind struct {
 	// End runs once the task reached a terminal status (done, failed or
 	// canceled), after Complete or Fail. Optional, best-effort.
 	End func(ctx context.Context, task *models.WorkerTask)
-	// Due lists the kind's work that is due at now but has no task yet (it
-	// becomes one in Materialize), one entry per item, and the earliest
+	// Due is the kind's work that becomes due with time and has no task
+	// until a claim materializes it (a crawl job's scheduled_at), so no
+	// write signals it. Optional.
+	Due *DueHooks
+}
+
+// DueHooks find a kind's due work that has no task yet.
+type DueHooks struct {
+	// List lists the work due at now (one entry per item) and the earliest
 	// moment after now when more may become due (nil: none known). The
-	// Watcher signals it, since only a claim materializes it. Optional.
-	Due func(ctx context.Context, idb bun.IDB, now time.Time) ([]DueWork, *time.Time, error)
-	// HasDue reports whether identity's Materialize would create a task now
-	// (an agent connection's post-hello check). Optional.
-	HasDue func(ctx context.Context, idb bun.IDB, identity *WorkerIdentity) (bool, error)
+	// Watcher signals it.
+	List func(ctx context.Context, idb bun.IDB, now time.Time) ([]DueWork, *time.Time, error)
+	// Has reports whether identity's Materialize would create a task now
+	// (an agent connection's post-hello check).
+	Has func(ctx context.Context, idb bun.IDB, identity *WorkerIdentity) (bool, error)
 }
 
 // DueWork is one item of a kind's due work without a task (TaskKind.Due).

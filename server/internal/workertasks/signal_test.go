@@ -45,6 +45,8 @@ func agentSub(svc *workertasks.Service, orgUID, region string) *workertasks.Subs
 	return svc.Subscribe(func(sig workertasks.Signal) bool { return sig.MatchesAgent(orgUID, region) })
 }
 
+var errDue = errors.New("due failed")
+
 func TestSignalMatching(t *testing.T) {
 	t.Parallel()
 
@@ -276,18 +278,18 @@ func testHasClaimable(t *testing.T, e *env) {
 	r.NoError(e.svc.FailSlice(ctx, task.UID, holder.UID, "boom"))
 	r.False(has(identity))
 
-	dueErr := errors.New("due failed")
+	dueErr := errDue
 	due := false
 
 	e.svc.RegisterKind(workertasks.TaskKind{
 		Name: "due-" + uuid.NewString()[:8],
-		HasDue: func(context.Context, bun.IDB, *workertasks.WorkerIdentity) (bool, error) {
+		Due: &workertasks.DueHooks{Has: func(context.Context, bun.IDB, *workertasks.WorkerIdentity) (bool, error) {
 			if dueErr != nil {
 				return false, dueErr
 			}
 
 			return due, nil
-		},
+		}},
 	})
 
 	_, err = e.svc.HasClaimable(ctx, identity)

@@ -77,8 +77,7 @@ func Register(deps Deps) *Server {
 		Complete:     srv.complete,
 		Fail:         srv.fail,
 		End:          srv.end,
-		Due:          srv.due,
-		HasDue:       srv.hasDue,
+		Due:          &workertasks.DueHooks{List: srv.due, Has: srv.hasDue},
 	})
 
 	return srv

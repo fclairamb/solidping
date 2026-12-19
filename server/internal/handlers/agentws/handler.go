@@ -1120,29 +1120,14 @@ func (h *Handler) runAgentConnection(
 	hints := h.events.Listen("check.created")
 	defer h.events.Unlisten("check.created", hints)
 
-	// The worker-task signal, subscribed before the hello for the same
-	// reason (spec 2026-12-19-01). A system agent is refused worker tasks.
-	var taskSignals <-chan []string
-
-	if h.tasks != nil && !agent.IsSystem() {
-		sub := h.tasks.Subscribe(func(sig workertasks.Signal) bool {
-			return sig.MatchesAgent(agent.OrgUID(), agent.Region)
-		})
-		defer sub.Close()
-
-		taskSignals = sub.C()
-	}
+	// The worker-task signal, subscribed before the hello for the same reason (spec 2026-12-19-01).
+	taskSignals := h.subscribeTaskSignals(agent)
+	defer taskSignals.Close()
 
 	// Reconnects have not seen a hello-with-identity yet; enrollment
 	// connections got theirs in the enrolled frame — a second hello echoing
 	// the identity is harmless and keeps the protocol uniform.
 	if err := wsjson.Write(ctx, conn, identityHello(agent, workerUID, h.tasks != nil)); err != nil {
-		return
-	}
-
-	// The agent claims tasks only when signaled: tell it about the work that
-	// waited for it (created while it was away, or before it ever connected).
-	if taskSignals != nil && !h.signalWaitingTasks(ctx, conn, agent) {
 		return
 	}
 
@@ -1168,6 +1153,7 @@ func (h *Handler) runAgentConnection(
 	readErr := make(chan error, 1)
 
 	go readFrames(loopCtx, conn, live, frames, readErr)
+	go h.forwardTaskSignals(loopCtx, agent, taskSignals, outbound)
 
 	probes := make(chan probeResult)
 	// An agent that set an idle window is probed only after that much
@@ -1185,18 +1171,58 @@ func (h *Handler) runAgentConnection(
 		observed: live.observed,
 		outbound: outbound,
 		hints:    hints,
-		tasks:    taskSignals,
 		upgrade:  upgradeTick,
 	})
 
 	h.finishConnection(ctx, agent, connID, reason)
 }
 
-// signalWaitingTasks sends a tasks-available frame when the agent has
-// claimable work, and reports false when the connection failed. A failed
-// lookup sends the frame anyway: a spurious claim is cheap, a lost signal
+// subscribeTaskSignals subscribes the agent to the worker-task signals of
+// its org and region. Nil (no signal) without a worker-task service, and for
+// a system agent, which is refused worker tasks.
+func (h *Handler) subscribeTaskSignals(agent *models.Agent) *workertasks.Subscription {
+	if h.tasks == nil || agent.IsSystem() {
+		return nil
+	}
+
+	return h.tasks.Subscribe(func(sig workertasks.Signal) bool {
+		return sig.MatchesAgent(agent.OrgUID(), agent.Region)
+	})
+}
+
+// forwardTaskSignals queues a tasks-available frame on the connection's
+// outbound queue for each signal, until ctx ends, starting with the work that
+// waited for the agent (signalWaitingTasks). The subscription coalesces the
+// signals that arrive while the queue is full.
+func (h *Handler) forwardTaskSignals(
+	ctx context.Context, agent *models.Agent, sub *workertasks.Subscription, outbound chan<- agentcrypto.ServerFrame,
+) {
+	if sub == nil {
+		return
+	}
+
+	h.signalWaitingTasks(ctx, agent, sub)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case kinds := <-sub.C():
+			select {
+			case <-ctx.Done():
+				return
+			case outbound <- agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeTasksAvailable, Kinds: kinds}:
+			}
+		}
+	}
+}
+
+// signalWaitingTasks queues a signal for the agent when it has claimable
+// work: it claims tasks only when signaled, so the work that waited for it
+// (created while it was away, or before it ever connected) needs one. A
+// failed lookup signals anyway: a spurious claim is cheap, a lost signal
 // strands the work until the next one.
-func (h *Handler) signalWaitingTasks(ctx context.Context, conn *websocket.Conn, agent *models.Agent) bool {
+func (h *Handler) signalWaitingTasks(ctx context.Context, agent *models.Agent, sub *workertasks.Subscription) {
 	waiting, err := h.tasks.HasClaimable(ctx, &workertasks.WorkerIdentity{
 		UID:     agent.UID,
 		Region:  agent.Region,
@@ -1209,11 +1235,9 @@ func (h *Handler) signalWaitingTasks(ctx context.Context, conn *websocket.Conn, 
 		waiting = true
 	}
 
-	if !waiting {
-		return true
+	if waiting {
+		sub.Nudge(nil)
 	}
-
-	return wsjson.Write(ctx, conn, agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeTasksAvailable}) == nil
 }
 
 // newConnectionID returns a short random ID for one agent connection: 8 hex
@@ -1356,8 +1380,6 @@ type connChannels struct {
 	outbound <-chan agentcrypto.ServerFrame
 	// hints fans out the "a check was created" express hint.
 	hints <-chan string
-	// tasks carries the worker-task signals for this agent (nil: none).
-	tasks <-chan []string
 	// upgrade ticks the rolling agent upgrade (nil when it is off).
 	upgrade <-chan time.Time
 }
@@ -1398,11 +1420,6 @@ func (h *Handler) serveConnEvents(
 			// hard-scoped, so forwarding unconditionally is safe — a claim for a
 			// foreign check simply returns no jobs.
 			_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeJobsAvailable})
-		case kinds := <-chans.tasks:
-			frame := agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeTasksAvailable, Kinds: kinds}
-			if err := wsjson.Write(ctx, conn, frame); err != nil {
-				return disconnectReason(ctx, state)
-			}
 		case frame := <-chans.frames:
 			// select picks among ready cases at random: a frame drained after
 			// shutdown began must not be handled on a dead context (its

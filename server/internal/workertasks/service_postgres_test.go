@@ -45,14 +45,17 @@ func TestService_Postgres(t *testing.T) {
 	connString := fmt.Sprintf("postgres://postgres:postgres@localhost:%d/solidping_test?sslmode=disable",
 		portWorkerTasksPG)
 
+	//nolint:paralleltest // after the parallel suite: the notifiers share the instance's 10 connections
 	t.Run("Watcher", func(t *testing.T) {
 		runWatcherSuite(t, dbSvc, pgNotifier(t, dbSvc, connString))
 	})
 
+	//nolint:paralleltest // its own notifier: any event wakes a Watcher
 	t.Run("WakesOnEvent", func(t *testing.T) {
 		testWatcherWakesOnEvent(t, dbSvc, pgNotifier(t, dbSvc, connString))
 	})
 
+	//nolint:paralleltest // two more notifiers on the instance's 10 connections
 	t.Run("MultiReplica", func(t *testing.T) {
 		testMultiReplica(t, dbSvc, connString)
 	})

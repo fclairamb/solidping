@@ -2,7 +2,6 @@ package workertasks_test
 
 import (
 	"context"
-	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -261,15 +260,18 @@ func testWatcherDueWork(t *testing.T, dbSvc db.Service, events notifier.EventNot
 	var org, region atomic.Value
 
 	e := newWatchEnv(t, dbSvc, events, workertasks.TaskKind{
-		Due: func(_ context.Context, _ bun.IDB, now time.Time) ([]workertasks.DueWork, *time.Time, error) {
+		Due: &workertasks.DueHooks{List: func(
+			_ context.Context, _ bun.IDB, now time.Time,
+		) ([]workertasks.DueWork, *time.Time, error) {
 			if now.Before(dueAt) {
 				return nil, &dueAt, nil
 			}
 
-			return []workertasks.DueWork{{
-				Org: org.Load().(string), Region: region.Load().(string), Key: "job-1",
-			}}, nil, nil
-		},
+			orgUID, _ := org.Load().(string)
+			regionName, _ := region.Load().(string)
+
+			return []workertasks.DueWork{{Org: orgUID, Region: regionName, Key: "job-1"}}, nil, nil
+		}},
 	})
 	org.Store(e.org)
 	region.Store(e.region)
@@ -446,13 +448,15 @@ func TestWatcherSurvivesErrorsAndForgetsGroups(t *testing.T) {
 	failDue.Store(true)
 
 	e := newWatchEnv(t, dbSvc, nil, workertasks.TaskKind{
-		Due: func(context.Context, bun.IDB, time.Time) ([]workertasks.DueWork, *time.Time, error) {
+		Due: &workertasks.DueHooks{List: func(
+			context.Context, bun.IDB, time.Time,
+		) ([]workertasks.DueWork, *time.Time, error) {
 			if failDue.Load() {
-				return nil, nil, errors.New("due failed")
+				return nil, nil, errDue
 			}
 
 			return nil, nil, nil
-		},
+		}},
 	})
 	task := e.newTask(t, time.Now().UTC())
 	_, err := dbSvc.DB().NewInsert().Model(task).Exec(ctx)
