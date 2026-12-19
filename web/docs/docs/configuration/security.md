@@ -39,8 +39,9 @@ With a master key set, these values are stored encrypted:
 - the secret server settings: the JWT signing key (`auth.jwt_secret`), the SMTP password, the SSO client secrets (Google, GitHub, GitLab, Microsoft, Slack, Discord, OIDC), the Slack signing secret and app token, the Discord bot token, the MS Teams app secret, the LDAP bind password, the PostHog personal API key, the metrics scrape token, and the email inbox configuration (`email.inbox`, which holds its password);
 - secret organization parameters (`${param:…}` values). A parameter saved as not secret stays in plaintext, since the API returns its value anyway;
 - the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext;
-- the pending API token of an approved device-authorization request (`device_auth_requests.token_value`) until the device collects it; the row is deleted on first delivery.
-- the TLS assets in-server ACME keeps in the database: issued certificates, their private keys and the ACME account keys certmagic generates.
+- the pending API token of an approved device-authorization request (`device_auth_requests.token_value`) until the device collects it; the row is deleted on first delivery;
+- the TLS assets in-server ACME keeps in the database: issued certificates, their private keys and the ACME account keys certmagic generates;
+- the TOTP seed of every user's two-factor authentication (the authenticator-app enrollment secret).
 
 Because the master key lives outside the database, a dump of a database encrypted this way does not reveal these secrets.
 
@@ -130,6 +131,7 @@ Encryption protects secrets the server must read again. A credential that is onl
 | Invitation link | joining an organization |
 | Registration confirmation link | activating a new account |
 | Password reset link | account recovery |
+| 2FA recovery code | one-time sign-in when the authenticator is lost |
 | SSO handoff code | the one-time exchange after an SSO round-trip |
 | Status page kiosk token | TV / wallboard mode |
 | Private-location agent enrollment token | pairing an agent |
@@ -147,7 +149,13 @@ The status-page subscriber unsubscribe token is a deterministic signed link toke
 
 The device-authorization pending token is the exception that is sealed rather than hashed: the client must receive the PAT itself, so `device_auth_requests.token_value` holds it sealed with the system DEK until the first poll or code exchange deletes the row. Without a master key it sits in the plaintext envelope fallback (not encrypted) for at most the 15-minute request TTL. In a rolling upgrade, an older node may not find a hash-only device request or may hand back an unreadable pending token; neither leaks a secret and both resolve within the request TTL.
 
-**Why SHA-256 and not argon2id:** every value in that table is CSPRNG output of at least 192 bits — there is no dictionary to attack — and tokens are verified on hot paths where a memory-hard hash would cost a great deal and buy nothing. Passwords and OAuth client secrets are the opposite case (short, low-entropy, human-adjacent) and use argon2id — see [Password Hashing](/configuration/authentication#password-hashing).
+**Why SHA-256 and not argon2id:** every value in that table is CSPRNG output of at least 192 bits — there is no dictionary to attack — and tokens are verified on hot paths where a memory-hard hash would cost a great deal and buy nothing. Passwords and OAuth client secrets are the opposite case (short, low-entropy, human-adjacent) and use argon2id — see [Password Hashing](/configuration/authentication#password-hashing). The 2FA recovery codes in the table use the configured **password hash** too (Argon2id by default): they are shorter, user-handled values, so the memory-hard hash is worth the cost.
+
+**2FA material is migrated in place.** On startup (with `SP_ENCRYPTION_AUTO_MIGRATE`, on by default) the server also hashes 2FA recovery codes that are still stored in plaintext, in place: codes issued before that release keep working. The TOTP seeds of users who enrolled 2FA earlier are encrypted the same way once a master key is set.
+
+:::warning Lost master key means resetting 2FA
+If the master key is lost, a sealed TOTP seed can no longer be decrypted: those users must have their 2FA reset by an operator (clearing the account's stored secret in the database) and re-enroll. Recovery codes are unaffected — they are hashes, not encrypted values — and remain the way back in.
+:::
 
 **Upgrades are transparent.** Existing rows are hashed in place and the plaintext column is dropped in the same transaction, so sessions, API tokens and outstanding invitations keep working across an upgrade. Registration links still pending at upgrade time fail their confirmation once and must be requested again.
 

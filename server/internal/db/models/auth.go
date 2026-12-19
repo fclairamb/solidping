@@ -71,9 +71,17 @@ type User struct {
 	// nil for a local grant (seeded, or set by a super admin), which an IdP
 	// claim never touches, and SuperAdminSourceOIDC for a grant by the OIDC
 	// super-admin group claim, revoked by the next login without the group.
-	SuperAdminSource  *string  `bun:"super_admin_source"`
-	TOTPSecret        *string  `bun:"totp_secret"`
-	TOTPEnabled       bool     `bun:"totp_enabled,notnull"`
+	SuperAdminSource *string `bun:"super_admin_source"`
+	// TOTPSecret holds the user's TOTP seed for 2FA. With a master key
+	// configured it is a sealed envelope (JSON, encrypted with the system
+	// DEK); without one it stays the legacy base32 plaintext. Sealed at
+	// write time and by the startup 2FA-material migration.
+	TOTPSecret  *string `bun:"totp_secret"`
+	TOTPEnabled bool    `bun:"totp_enabled,notnull"`
+	// TOTPRecoveryCodes holds only password-hash digests (Argon2id by default) of the one-time recovery
+	// codes; the plaintext codes are returned once at 2FA confirmation and
+	// never stored. Legacy rows may still hold plaintext codes, which verify
+	// through a constant-time fallback until migrated.
 	TOTPRecoveryCodes []string `bun:"totp_recovery_codes,type:jsonb"`
 	// MustChangePassword forces a password rotation before the account can do
 	// anything else. It is a GENERAL user-level capability, not a property of

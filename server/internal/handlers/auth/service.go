@@ -216,6 +216,11 @@ type Service struct {
 	// jobSecrets seals the one-time tokens of the auth emails in the email
 	// job's config (spec 2026-12-18-14). Nil writes a plaintext envelope.
 	jobSecrets *credentials.JobSecrets
+
+	// systemSealer seals the TOTP seeds at rest with the system DEK. Wired
+	// late, like jobSecrets. Nil or disabled (no master key) stores the seed
+	// as the legacy base32 plaintext.
+	systemSealer credentials.SystemScopeSealer
 }
 
 // SetJobSecrets wires the sealer of the credential-bearing email values.
@@ -5307,7 +5312,10 @@ const (
 	twoFAPurpose         = "2fa"
 	twoFATempTokenExpiry = 5 * time.Minute
 	recoveryCodeCount    = 10
-	recoveryCodeBytes    = 5 // 10 hex chars
+	// 16 random bytes (128 bits) per code → 32 hex chars. Hashed at rest
+	// before storage, so the 128-bit entropy is what stands between an
+	// attacker and the account, not the storage format.
+	recoveryCodeBytes = 16
 
 	// Authenticated 2FA-verification rate limit. TOTP and recovery-code
 	// verification share one per-user budget under this key prefix, on the
@@ -5404,8 +5412,14 @@ func (s *Service) Setup2FA(ctx context.Context, userUID string, req Setup2FARequ
 	}
 
 	secret := key.Secret()
+
+	sealed, err := s.sealTOTPSecret(ctx, secret)
+	if err != nil {
+		return nil, err
+	}
+
 	if updateErr := s.db.UpdateUser(ctx, userUID, &models.UserUpdate{
-		TOTPSecret: &secret,
+		TOTPSecret: &sealed,
 	}); updateErr != nil {
 		return nil, updateErr
 	}
@@ -5447,11 +5461,16 @@ func (s *Service) Confirm2FA(ctx context.Context, userUID string, req Confirm2FA
 		return nil, ErrTwoFANotEnabled
 	}
 
-	if err = s.checkTOTPSetupToken(req.SetupToken, userUID, *user.TOTPSecret); err != nil {
+	secret, err := s.openTOTPSecret(ctx, *user.TOTPSecret)
+	if err != nil {
 		return nil, err
 	}
 
-	if err = s.consumeTOTPCode(ctx, userUID, req.Code, *user.TOTPSecret); err != nil {
+	if err = s.checkTOTPSetupToken(req.SetupToken, userUID, secret); err != nil {
+		return nil, err
+	}
+
+	if err = s.consumeTOTPCode(ctx, userUID, req.Code, secret); err != nil {
 		return nil, err
 	}
 
@@ -5460,10 +5479,20 @@ func (s *Service) Confirm2FA(ctx context.Context, userUID string, req Confirm2FA
 		return nil, fmt.Errorf("failed to generate recovery codes: %w", err)
 	}
 
+	// Store only the password-hash digests (Argon2id by default): the
+	// plaintext codes exist in the response and nowhere else on the server side.
+	hashedCodes := make([]string, len(recoveryCodes))
+	for i, code := range recoveryCodes {
+		hashedCodes[i], err = passwords.Hash(code)
+		if err != nil {
+			return nil, fmt.Errorf("failed to hash recovery code: %w", err)
+		}
+	}
+
 	enabled := true
 	if updateErr := s.db.UpdateUser(ctx, userUID, &models.UserUpdate{
 		TOTPEnabled:       &enabled,
-		TOTPRecoveryCodes: &recoveryCodes,
+		TOTPRecoveryCodes: &hashedCodes,
 	}); updateErr != nil {
 		return nil, updateErr
 	}
@@ -5528,9 +5557,14 @@ func (s *Service) Verify2FA(
 		return nil, ErrTwoFANotEnabled
 	}
 
+	secret, err := s.openTOTPSecret(ctx, *user.TOTPSecret)
+	if err != nil {
+		return nil, err
+	}
+
 	// Single use: a replayed code is refused like a wrong one and, the
 	// budget being spent above, counts as a failed attempt.
-	if err = s.consumeTOTPCode(ctx, claims.UserUID, code, *user.TOTPSecret); err != nil {
+	if err = s.consumeTOTPCode(ctx, claims.UserUID, code, secret); err != nil {
 		return nil, err
 	}
 
@@ -5573,12 +5607,17 @@ func (s *Service) Recovery2FA(
 		return nil, ErrTwoFANotEnabled
 	}
 
-	// Find and remove the recovery code
+	// Verify the candidate against every stored entry, never exiting early:
+	// the configured password hash is deliberately slow, and skipping it for some
+	// entries would let the response time hint at where a matching code sits.
+	// Fresh entries are hashes; rows written before hashing store the
+	// plaintext code and keep verifying through the constant-time fallback.
 	found := false
 	remaining := make([]string, 0, len(user.TOTPRecoveryCodes))
 
 	for _, storedCode := range user.TOTPRecoveryCodes {
-		if storedCode == recoveryCode && !found {
+		matched := verifyRecoveryCode(recoveryCode, storedCode)
+		if matched && !found {
 			found = true
 
 			continue
@@ -5632,8 +5671,13 @@ func (s *Service) Disable2FA(ctx context.Context, userUID, code string) error {
 		return ErrTwoFANotEnabled
 	}
 
+	secret, err := s.openTOTPSecret(ctx, *user.TOTPSecret)
+	if err != nil {
+		return err
+	}
+
 	// The code that just signed the user in cannot also remove the factor.
-	if err = s.consumeTOTPCode(ctx, userUID, code, *user.TOTPSecret); err != nil {
+	if err = s.consumeTOTPCode(ctx, userUID, code, secret); err != nil {
 		return err
 	}
 
