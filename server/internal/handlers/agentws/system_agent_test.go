@@ -52,6 +52,14 @@ type sysEnv struct {
 func newSysEnv(t *testing.T) *sysEnv {
 	t.Helper()
 
+	return newSysEnvConfigured(t, nil)
+}
+
+// newSysEnvConfigured is newSysEnv plus a hook that tunes the handler over
+// the database before the test server starts serving.
+func newSysEnvConfigured(t *testing.T, configure func(*agentws.Handler, *sqlite.Service)) *sysEnv {
+	t.Helper()
+
 	ctx := t.Context()
 	r := require.New(t)
 
@@ -80,6 +88,9 @@ func newSysEnv(t *testing.T) *sysEnv {
 	)
 
 	handler := agentws.NewHandler(&config.Config{}, dbSvc, checkJobSvc, workersSvc, nil, events, creds, nil)
+	if configure != nil {
+		configure(handler, dbSvc)
+	}
 
 	router := httpx.New()
 	router.GET("/api/v1/agent/ws", handler.Serve)
