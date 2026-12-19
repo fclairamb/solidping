@@ -52,27 +52,27 @@ type DiscoveredCheck struct {
 
 	// SourceCheckUID is the check that listed the thing (spec 2026-12-19-02).
 	// Nil for a row found by a scan.
-	SourceCheckUID *string `bun:"source_check_uid"                json:"sourceCheckUid,omitempty"`
+	SourceCheckUID *string `bun:"source_check_uid" json:"sourceCheckUid,omitempty"`
 	// ItemKey is the stable key of the suggested check inside its group. With
 	// the group, it is the identity of the row whatever its state.
-	ItemKey string `bun:"item_key,notnull"                        json:"itemKey"`
+	ItemKey string `bun:"item_key,notnull" json:"itemKey"`
 	// Relation is what promotion applies towards the source check: through,
 	// depends or autonomous. Nil for a row found by a scan.
-	Relation *string `bun:"relation"                              json:"relation,omitempty"`
+	Relation *string `bun:"relation" json:"relation,omitempty"`
 	// LastSeenAt is the last listing or scan that held the thing.
-	LastSeenAt *time.Time `bun:"last_seen_at"                     json:"lastSeenAt,omitempty"`
+	LastSeenAt *time.Time `bun:"last_seen_at" json:"lastSeenAt,omitempty"`
 	// MissingSince is the first complete listing that did not hold it.
-	MissingSince *time.Time `bun:"missing_since"                  json:"missingSince,omitempty"`
+	MissingSince *time.Time `bun:"missing_since" json:"missingSince,omitempty"`
 	// MissedListings counts the complete listings in a row without it.
 	MissedListings int `bun:"missed_listings,notnull" json:"missedListings"`
 	// GoneAt flags a promoted row whose thing missed goneAfter listings.
-	GoneAt *time.Time `bun:"gone_at"                              json:"goneAt,omitempty"`
+	GoneAt *time.Time `bun:"gone_at" json:"goneAt,omitempty"`
 	// DismissedAt is when an admin dismissed the suggestion.
-	DismissedAt *time.Time `bun:"dismissed_at"                    json:"dismissedAt,omitempty"`
+	DismissedAt *time.Time `bun:"dismissed_at" json:"dismissedAt,omitempty"`
 	// Applied holds the owned values promotion last wrote on the check.
-	Applied map[string]any `bun:"applied,type:jsonb,nullzero"     json:"applied,omitempty"`
+	Applied map[string]any `bun:"applied,type:jsonb,nullzero" json:"applied,omitempty"`
 	// ReconcileError is why the last update of the promoted check was refused.
-	ReconcileError *string `bun:"reconcile_error"                 json:"reconcileError,omitempty"`
+	ReconcileError *string `bun:"reconcile_error" json:"reconcileError,omitempty"`
 }
 
 // Relations of a check found by a check to its source (spec 2026-12-19-02).

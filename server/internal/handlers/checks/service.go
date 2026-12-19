@@ -3704,7 +3704,6 @@ func mergeChecksByUID(first, second []*models.Check) []*models.Check {
 // Syncing the dispatch payload (config, secrets, plan weight) and re-leveling
 // the schedule are two separate decisions — see the scheduleChanged /
 // contentChanged split below (spec 2026-08-29-09).
-//
 func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, relevel bool) error {
 	if err := s.reconcileJobRows(ctx, check, relevel); err != nil {
 		return err

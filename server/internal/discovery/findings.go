@@ -139,7 +139,8 @@ func (s *Sink) RecordFindings(
 
 	rows := make([]*models.DiscoveredCheck, 0, len(items))
 
-	for _, finding := range items {
+	for i := range items {
+		finding := items[i]
 		suggested := suggester.Suggest(source, region, finding)
 		if len(suggested) == 0 {
 			outcome.Skipped++
@@ -275,7 +276,8 @@ func (s *Sink) allowNew(
 		return nil, fmt.Errorf("load listed rows: %w", err)
 	}
 
-	for _, row := range existing {
+	for i := range existing {
+		row := &existing[i]
 		allowed[row.GroupKey+"\x00"+row.ItemKey] = true
 	}
 

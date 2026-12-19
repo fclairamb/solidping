@@ -2,6 +2,7 @@ package checksleep
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -9,6 +10,9 @@ import (
 )
 
 var _ checkerdef.Discoverer = (*SleepChecker)(nil)
+
+// ErrInvalidCursor is returned for a cursor that is not the index of a thing.
+var ErrInvalidCursor = errors.New("invalid cursor")
 
 // Discover implements checkerdef.Discoverer with a synthetic source (spec
 // 2026-12-19-02): discoverCount things named thing-0001 to thing-N, in pages
@@ -28,7 +32,7 @@ func (c *SleepChecker) Discover(
 	if cursor != "" {
 		start, err = strconv.Atoi(cursor)
 		if err != nil || start < 0 {
-			return nil, fmt.Errorf("invalid cursor %q", cursor)
+			return nil, fmt.Errorf("%w: %q", ErrInvalidCursor, cursor)
 		}
 	}
 

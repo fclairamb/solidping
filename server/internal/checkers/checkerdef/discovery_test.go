@@ -44,16 +44,16 @@ func TestDiscoverySettingsFrom(t *testing.T) {
 			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 1},
 		},
 		{name: "not an object", config: map[string]any{"discovery": true}, wantErr: "must be an object"},
-		{name: "bad enabled", config: map[string]any{"discovery": map[string]any{"enabled": "yes"}}, wantErr: "boolean"},
-		{name: "period not a string", config: map[string]any{"discovery": map[string]any{"period": 5}}, wantErr: "duration string"},
-		{name: "period unparsable", config: map[string]any{"discovery": map[string]any{"period": "soon"}}, wantErr: "period"},
-		{name: "period too short", config: map[string]any{"discovery": map[string]any{"period": "4m"}}, wantErr: "between"},
-		{name: "period too long", config: map[string]any{"discovery": map[string]any{"period": "25h"}}, wantErr: "between"},
-		{name: "goneAfter zero", config: map[string]any{"discovery": map[string]any{"goneAfter": float64(0)}}, wantErr: "between"},
-		{name: "goneAfter 31", config: map[string]any{"discovery": map[string]any{"goneAfter": float64(31)}}, wantErr: "between"},
-		{name: "goneAfter fraction", config: map[string]any{"discovery": map[string]any{"goneAfter": 1.5}}, wantErr: "integer"},
-		{name: "goneAfter string", config: map[string]any{"discovery": map[string]any{"goneAfter": "2"}}, wantErr: "integer"},
-		{name: "unknown field", config: map[string]any{"discovery": map[string]any{"every": "1h"}}, wantErr: "unknown field"},
+		{name: "bad enabled", config: disc(map[string]any{"enabled": "yes"}), wantErr: "boolean"},
+		{name: "period not a string", config: disc(map[string]any{"period": 5}), wantErr: "duration string"},
+		{name: "period unparsable", config: disc(map[string]any{"period": "soon"}), wantErr: "period"},
+		{name: "period too short", config: disc(map[string]any{"period": "4m"}), wantErr: "between"},
+		{name: "period too long", config: disc(map[string]any{"period": "25h"}), wantErr: "between"},
+		{name: "goneAfter zero", config: disc(map[string]any{"goneAfter": float64(0)}), wantErr: "between"},
+		{name: "goneAfter 31", config: disc(map[string]any{"goneAfter": float64(31)}), wantErr: "between"},
+		{name: "goneAfter fraction", config: disc(map[string]any{"goneAfter": 1.5}), wantErr: "integer"},
+		{name: "goneAfter string", config: disc(map[string]any{"goneAfter": "2"}), wantErr: "integer"},
+		{name: "unknown field", config: disc(map[string]any{"every": "1h"}), wantErr: "unknown field"},
 	}
 
 	for _, tt := range tests {
@@ -154,4 +154,9 @@ func TestValidateFindings(t *testing.T) {
 	}), checkerdef.ErrFindingFacts)
 	require.ErrorIs(t, checkerdef.ValidateFindings([]checkerdef.Finding{finding("a"), finding("a")}),
 		checkerdef.ErrDuplicateFinding)
+}
+
+// disc wraps settings in the discovery key of a config.
+func disc(settings map[string]any) map[string]any {
+	return map[string]any{"discovery": settings}
 }

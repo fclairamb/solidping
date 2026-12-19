@@ -1213,8 +1213,10 @@ func (s *Service) promoteOne(
 func (s *Service) markPromoted(ctx context.Context, orgUID, checkUID, createdUID string, applied map[string]any) {
 	var appliedJSON any
 	if applied != nil {
-		raw, _ := json.Marshal(applied)
-		appliedJSON = string(raw)
+		raw, err := json.Marshal(applied)
+		if err == nil {
+			appliedJSON = string(raw)
+		}
 	}
 
 	_, err := s.db.NewUpdate().
@@ -1473,18 +1475,19 @@ func (s *Service) sourceCounts(
 
 	if err := s.db.NewSelect().TableExpr("discovered_checks").
 		ColumnExpr("source_check_uid, region").
-		ColumnExpr(stateCaseExpr + " AS state").
+		ColumnExpr(stateCaseExpr+" AS state").
 		ColumnExpr("count(*) AS count").
 		Where("source_check_uid IN (?)", bun.List(uids)).
 		Where("deleted_at IS NULL").
-		GroupExpr("source_check_uid, region, " + stateCaseExpr).
+		GroupExpr("source_check_uid, region, "+stateCaseExpr).
 		Scan(ctx, &rows); err != nil {
 		return nil, fmt.Errorf("count discovered checks by source: %w", err)
 	}
 
 	out := map[string]map[string]int{}
 
-	for _, row := range rows {
+	for i := range rows {
+		row := &rows[i]
 		key := row.SourceCheckUID + "\x00" + row.Region
 		if out[key] == nil {
 			out[key] = map[string]int{}

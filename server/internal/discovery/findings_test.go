@@ -63,7 +63,7 @@ func TestSuggestDockerFinding(t *testing.T) {
 	r.Equal([]string{"name", "config.containerName"}, suggested[0].Owned)
 	r.Contains(string(suggested[0].Config), "tcp://10.0.0.9:2375")
 
-	keys := []string{}
+	keys := make([]string, 0, len(suggested)-1)
 	for _, s := range suggested[1:] {
 		keys = append(keys, s.ItemKey)
 		r.Equal(models.DiscoveryRelationDepends, s.Relation)
@@ -85,7 +85,8 @@ func TestSuggestSleepFinding(t *testing.T) {
 
 	r := require.New(t)
 
-	suggested := discovery.SuggestSleepFinding(nil, "", checkerdef.Finding{Key: "thing-0001", Facts: map[string]any{"name": "thing-0001"}})
+	thing := checkerdef.Finding{Key: "thing-0001", Facts: map[string]any{"name": "thing-0001"}}
+	suggested := discovery.SuggestSleepFinding(nil, "", thing)
 	r.Len(suggested, 1)
 	r.Equal("thing-0001", suggested[0].Name)
 	r.Equal("sleep", suggested[0].ItemKey)
@@ -172,16 +173,18 @@ func TestSourceLifecycle(t *testing.T) {
 		return checkerdef.Finding{Key: "name:" + name, Label: name, Facts: map[string]any{"name": name}}
 	}
 
-	outcome, err := discovery.NewSink().RecordFindings(ctx, idb, source, "",
-		[]checkerdef.Finding{finding("acme-web"), finding("acme-db"), finding("acme-cache"), {Key: "bad", Facts: map[string]any{}}})
+	listed := []checkerdef.Finding{
+		finding("acme-web"), finding("acme-db"), finding("acme-cache"), {Key: "bad", Facts: map[string]any{}},
+	}
+	outcome, err := discovery.NewSink().RecordFindings(ctx, idb, source, "", listed)
 	r.NoError(err)
 	r.Equal(3, outcome.Suggested)
 	r.Equal(1, outcome.Skipped)
 
 	set := func(group, column string, value any) {
-		_, err := idb.NewUpdate().Model((*models.DiscoveredCheck)(nil)).Set(column+" = ?", value).
+		_, setErr := idb.NewUpdate().Model((*models.DiscoveredCheck)(nil)).Set(column+" = ?", value).
 			Where("source_check_uid = ?", source.UID).Where("group_key = ?", group).Exec(ctx)
-		r.NoError(err)
+		r.NoError(setErr)
 	}
 
 	set("name:acme-web", "promoted_to_check_uid", promoted.UID)
@@ -260,7 +263,8 @@ func TestScanOnSharedIdentity(t *testing.T) {
 	}}
 
 	upsert := func() {
-		r.NoError(discovery.UpsertDiscoveredChecks(ctx, dbSvc.DB(), org.UID, job.UID, "", models.DiscoverySourceLAN, rows, nil))
+		r.NoError(discovery.UpsertDiscoveredChecks(
+			ctx, dbSvc.DB(), org.UID, job.UID, "", models.DiscoverySourceLAN, rows, nil))
 	}
 
 	upsert()

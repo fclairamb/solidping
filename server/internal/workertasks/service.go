@@ -647,8 +647,8 @@ func (s *Service) Step(ctx context.Context, uid, worker string, req StepRequest)
 		return err
 	}
 
-	if err := s.acceptStep(ctx, task, worker, req); err != nil {
-		return err
+	if acceptErr := s.acceptStep(ctx, task, worker, req); acceptErr != nil {
+		return acceptErr
 	}
 
 	fileUID, err := s.putState(ctx, task, req)

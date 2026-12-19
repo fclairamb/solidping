@@ -360,13 +360,13 @@ func (s *Server) load(ctx context.Context, task *models.WorkerTask) (*models.Che
 
 	settings, settingsErr := checkerdef.DiscoverySettingsFrom(check.Config)
 	if !check.Enabled || settingsErr != nil || !settings.Enabled {
-		return nil, nil, nil
+		return nil, nil, nil //nolint:nilerr // unreadable settings mean discovery is off: the source is gone
 	}
 
 	job := new(models.CheckJob)
 	query := s.deps.DB.DB().NewSelect().Model(job).Where("check_uid = ?", check.UID)
 
-	if region := payloadString(task, payloadJobRegion); region != "" {
+	if region := taskJobRegion(task); region != "" {
 		query = query.Where("region = ?", region)
 	} else {
 		query = query.Where("region IS NULL")
@@ -389,12 +389,12 @@ func (s *Server) load(ctx context.Context, task *models.WorkerTask) (*models.Che
 // source returns the task's check, nil when it is gone.
 func (s *Server) source(ctx context.Context, task *models.WorkerTask) (*models.Check, error) {
 	if task.CheckUID == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // nil means gone
 	}
 
 	check, err := s.deps.DB.GetCheck(ctx, task.OrganizationUID, *task.CheckUID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && check == nil) {
-		return nil, nil
+		return nil, nil //nolint:nilnil // nil means gone
 	}
 
 	if err != nil {
@@ -404,8 +404,9 @@ func (s *Server) source(ctx context.Context, task *models.WorkerTask) (*models.C
 	return check, nil
 }
 
-func payloadString(task *models.WorkerTask, key string) string {
-	value, _ := task.Payload[key].(string)
+// taskJobRegion is the region of the job a listing runs for, empty for none.
+func taskJobRegion(task *models.WorkerTask) string {
+	value, _ := task.Payload[payloadJobRegion].(string)
 
 	return value
 }
@@ -474,7 +475,7 @@ func (s *Server) record(ctx context.Context, task *models.WorkerTask, page *Page
 		return codeSourceGone, nil
 	}
 
-	outcome, err := s.deps.Sink.RecordFindings(ctx, s.deps.DB.DB(), check, payloadString(task, payloadJobRegion),
+	outcome, err := s.deps.Sink.RecordFindings(ctx, s.deps.DB.DB(), check, taskJobRegion(task),
 		page.Items)
 	if errors.Is(err, discovery.ErrPageRejected) || errors.Is(err, discovery.ErrNoSuggester) {
 		s.logger.WarnContext(ctx, "Listing page rejected", "task", task.UID, "error", err)
@@ -533,7 +534,7 @@ func (s *Server) complete(ctx context.Context, task *models.WorkerTask, body jso
 		return codePayloadRejected, nil
 	}
 
-	region := payloadString(task, payloadJobRegion)
+	region := taskJobRegion(task)
 	idb := s.deps.DB.DB()
 
 	state, err := s.state(ctx, task)
@@ -563,9 +564,9 @@ func (s *Server) complete(ctx context.Context, task *models.WorkerTask, body jso
 	if !page.Partial && !payloadBool(task, payloadManual) {
 		settings, _ := checkerdef.DiscoverySettingsFrom(check.Config)
 
-		if _, err := discovery.CountMisses(ctx, idb, check.UID, region, task.CreatedAt,
-			settings.EffectiveGoneAfter(checkerdef.CheckType(check.Type))); err != nil {
-			return "", err
+		if _, missErr := discovery.CountMisses(ctx, idb, check.UID, region, task.CreatedAt,
+			settings.EffectiveGoneAfter(checkerdef.CheckType(check.Type))); missErr != nil {
+			return "", missErr
 		}
 	}
 
@@ -583,13 +584,13 @@ func (s *Server) recordLast(
 	ctx context.Context, task *models.WorkerTask, page *Page, state *models.CheckDiscoveryState, hash string,
 ) (string, error) {
 	if hash != "" && state != nil && state.ListingHash != nil && *state.ListingHash == hash {
-		missing, err := discovery.HasMissing(ctx, s.deps.DB.DB(), *task.CheckUID, payloadString(task, payloadJobRegion))
+		missing, err := discovery.HasMissing(ctx, s.deps.DB.DB(), *task.CheckUID, taskJobRegion(task))
 		if err != nil {
 			return "", err
 		}
 
 		if !missing {
-			return "", discovery.TouchListed(ctx, s.deps.DB.DB(), *task.CheckUID, payloadString(task, payloadJobRegion))
+			return "", discovery.TouchListed(ctx, s.deps.DB.DB(), *task.CheckUID, taskJobRegion(task))
 		}
 	}
 
@@ -603,10 +604,10 @@ func (s *Server) state(ctx context.Context, task *models.WorkerTask) (*models.Ch
 
 	err := s.deps.DB.DB().NewSelect().Model(state).
 		Where("check_uid = ?", *task.CheckUID).
-		Where("region = ?", payloadString(task, payloadJobRegion)).
+		Where("region = ?", taskJobRegion(task)).
 		Scan(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+		return nil, nil //nolint:nilnil // nil means discovery was turned off
 	}
 
 	if err != nil {
@@ -684,7 +685,7 @@ func (s *Server) updateState(
 	query := s.deps.DB.DB().NewUpdate().Model((*models.CheckDiscoveryState)(nil)).
 		Set("updated_at = ?", time.Now().UTC()).
 		Where("check_uid = ?", *task.CheckUID).
-		Where("region = ?", payloadString(task, payloadJobRegion))
+		Where("region = ?", taskJobRegion(task))
 
 	if _, err := set(query).Exec(ctx); err != nil {
 		return fmt.Errorf("update listing state: %w", err)

@@ -40,7 +40,7 @@ const (
 	MaxFindingKeyBytes = 200
 	// MaxFindingLabelBytes caps the label of a finding.
 	MaxFindingLabelBytes = 200
-	// MaxFindingFactsBytes caps the marshalled facts of a finding.
+	// MaxFindingFactsBytes caps the marshaled facts of a finding.
 	MaxFindingFactsBytes = 4 * 1024
 )
 

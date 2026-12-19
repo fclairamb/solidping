@@ -81,7 +81,9 @@ func (h *Handler) mutationRoleDenial(ctx context.Context, orgSlug, tool string, 
 // hasOrgRole reports whether the human behind claims holds at least required
 // in the organization, read from the membership row. A super admin always
 // does; every unresolvable step is a no.
-func (h *Handler) hasOrgRole(ctx context.Context, orgSlug string, required models.MemberRole, claims *auth.Claims) bool {
+func (h *Handler) hasOrgRole(
+	ctx context.Context, orgSlug string, required models.MemberRole, claims *auth.Claims,
+) bool {
 	if claims == nil || h.dbService == nil {
 		return false
 	}

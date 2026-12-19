@@ -3,7 +3,6 @@ package listingtask
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -253,7 +252,9 @@ func TestRenameKeepsRows(t *testing.T) {
 	h.listUp(check, worker)
 	uid := h.row(check, "thing-0001").UID
 
-	h.setConfig(check, models.JSONMap{"discoverCount": 2, "discoverLabelSuffix": " (renamed)", "discovery": map[string]any{}})
+	h.setConfig(check, models.JSONMap{
+		"discoverCount": 2, "discoverLabelSuffix": " (renamed)", "discovery": map[string]any{},
+	})
 	h.listUp(check, worker)
 
 	rows := h.rows(check, "")
@@ -299,7 +300,7 @@ func TestPrivateRegion(t *testing.T) {
 	r.NoError(err)
 	r.Equal(ReasonNoCapableWorker, out[0].Reason)
 
-	h.srv.deps.Agents = liveAgents{err: errors.New("boom")}
+	h.srv.deps.Agents = liveAgents{err: errListing}
 	_, err = h.srv.RunNow(ctx, check, "@dc1")
 	r.Error(err)
 
@@ -480,7 +481,10 @@ func oversizedPage() string {
 		items[i] = checkerdef.Finding{Key: fmt.Sprintf("k%d", i)}
 	}
 
-	raw, _ := json.Marshal(Page{Items: items})
+	raw, err := json.Marshal(Page{Items: items})
+	if err != nil {
+		panic(err)
+	}
 
 	return string(raw)
 }

@@ -84,8 +84,9 @@ func DiscoveryOn(config map[string]any) bool {
 }
 
 // OffLifecycle applies the lifecycle of a check whose discovery was turned
-// off (spec 2026-12-19-02, section 12): its active listing is cancelled, its unpromoted and undismissed rows go, the gone flags of its
-// promoted rows are cleared.
+// off (spec 2026-12-19-02, section 12): its active listing is canceled, its
+// unpromoted and undismissed rows go, the gone flags of its promoted rows are
+// cleared.
 func OffLifecycle(ctx context.Context, idb bun.IDB, tasks Canceler, checkUID string) error {
 	if tasks != nil {
 		if _, err := tasks.Cancel(ctx, workertasks.CancelFilter{CheckUID: checkUID, Kind: Kind}); err != nil {

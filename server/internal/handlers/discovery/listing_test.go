@@ -34,7 +34,9 @@ func newListingFixture(t *testing.T) *listingFixture {
 	f := newDiscoveryFixture(t)
 
 	source := models.NewCheck(f.org.UID, "docker-host", "docker")
-	source.Config = models.JSONMap{"host": "tcp://10.0.0.5:2375", "containerName": "acme-web", "discovery": map[string]any{}}
+	source.Config = models.JSONMap{
+		"host": "tcp://10.0.0.5:2375", "containerName": "acme-web", "discovery": map[string]any{},
+	}
 	r.NoError(f.dbSvc.CreateCheck(ctx, source))
 	r.NoError(listingtask.SyncStates(ctx, f.dbSvc.DB(), source))
 
@@ -102,7 +104,7 @@ func TestListChecksOfASource(t *testing.T) {
 	var resp listedResponse
 	r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
 
-	states := []string{}
+	states := make([]string, 0, len(resp.Data))
 	for _, row := range resp.Data {
 		states = append(states, row.State)
 	}

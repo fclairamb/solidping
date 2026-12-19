@@ -519,8 +519,8 @@ const teamForbiddenMessage = "Your teams do not give you the edit right on this 
 
 // discoveryCtx marks the request context with whether the caller may change
 // the discovery settings of a check: the admin role (spec 2026-12-19-02).
-func (h *Handler) discoveryCtx(req *http.Request) context.Context {
-	return WithDiscoveryEditor(req.Context(), h.orgRoleAtLeast(req, models.MemberRoleAdmin))
+func (h *Handler) discoveryCtx(ctx context.Context, req *http.Request) context.Context {
+	return WithDiscoveryEditor(ctx, h.orgRoleAtLeast(req, models.MemberRoleAdmin))
 }
 
 // setCanEdit fills canEdit on a check answered to the caller (spec
@@ -576,7 +576,7 @@ func (h *Handler) CreateCheck(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	check, err := h.svc.CreateCheck(h.discoveryCtx(req), orgSlug, createReq)
+	check, err := h.svc.CreateCheck(h.discoveryCtx(req.Context(), req), orgSlug, createReq)
 	if err != nil {
 		return h.handleCreateError(writer, req, err)
 	}
@@ -655,7 +655,7 @@ func (h *Handler) UpdateCheck(writer http.ResponseWriter, req *http.Request) err
 		})
 	}
 
-	check, err := h.svc.UpdateCheck(h.discoveryCtx(req), orgSlug, identifier, &updateReq)
+	check, err := h.svc.UpdateCheck(h.discoveryCtx(req.Context(), req), orgSlug, identifier, &updateReq)
 	if err != nil {
 		return h.handleUpdateError(writer, req, err)
 	}
@@ -743,7 +743,7 @@ func (h *Handler) UpsertCheck(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	check, created, err := h.svc.UpsertCheck(h.discoveryCtx(req), orgSlug, slug, &upsertReq)
+	check, created, err := h.svc.UpsertCheck(h.discoveryCtx(req.Context(), req), orgSlug, slug, &upsertReq)
 	if err != nil {
 		return h.handleUpsertError(writer, req, err)
 	}
@@ -848,7 +848,7 @@ func (h *Handler) BulkUpdateChecks(writer http.ResponseWriter, req *http.Request
 		})
 	}
 
-	resp, err := h.svc.BulkUpdateChecks(h.discoveryCtx(req), orgSlug, &body)
+	resp, err := h.svc.BulkUpdateChecks(h.discoveryCtx(req.Context(), req), orgSlug, &body)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):
@@ -967,7 +967,7 @@ func (h *Handler) ImportChecks(writer http.ResponseWriter, req *http.Request) er
 		})
 	}
 
-	result, err := h.svc.ImportChecks(h.discoveryCtx(req), orgSlug, doc, dryRun)
+	result, err := h.svc.ImportChecks(h.discoveryCtx(req.Context(), req), orgSlug, doc, dryRun)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):
@@ -1021,7 +1021,7 @@ func (h *Handler) ApplyChecks(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	result, err := h.svc.ApplyChecks(h.discoveryCtx(req), orgSlug, doc, opts)
+	result, err := h.svc.ApplyChecks(h.discoveryCtx(req.Context(), req), orgSlug, doc, opts)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):

@@ -63,9 +63,9 @@ func SuggestDockerFinding(source *models.Check, _ string, finding checkerdef.Fin
 	// published port, in the order of the ports.
 	published := make([]ContainerPort, 0, len(input.Ports))
 
-	for _, port := range input.Ports {
-		if port.PublicPort != 0 {
-			published = append(published, port)
+	for i := range input.Ports {
+		if input.Ports[i].PublicPort != 0 {
+			published = append(published, input.Ports[i])
 		}
 	}
 
@@ -122,8 +122,8 @@ func factPorts(raw any) []ContainerPort {
 
 		ip, _ := obj["ip"].(string)
 		ports = append(ports, ContainerPort{
-			PrivatePort: uint16(private), //nolint:gosec // bounded by factPort
-			PublicPort:  uint16(public),  //nolint:gosec // bounded by factPort
+			PrivatePort: uint16(private),
+			PublicPort:  uint16(public),
 			Type:        protocol,
 			IP:          ip,
 		})

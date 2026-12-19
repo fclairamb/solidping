@@ -81,7 +81,8 @@ func pageContainers(containers []discovery.DiscoveredContainer, cursor string, s
 func containerFinding(ctr *discovery.DiscoveredContainer) checkerdef.Finding {
 	ports := make([]any, 0, len(ctr.Ports))
 
-	for _, port := range ctr.Ports {
+	for i := range ctr.Ports {
+		port := &ctr.Ports[i]
 		ports = append(ports, map[string]any{
 			"private":  int(port.PrivatePort),
 			"public":   int(port.PublicPort),

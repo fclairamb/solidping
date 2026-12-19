@@ -125,7 +125,7 @@ func declareDiscovery(schema *jsonschema.Schema, checkType checkerdef.CheckType)
 		Type: "boolean", Description: "Whether the check lists what its target holds. Defaults to true.",
 	})
 	props.Set("period", &jsonschema.Schema{
-		Type: "string", Description: "How often a listing is due, a Go duration from 5m to 24h. Defaults to 15m.",
+		Type: schemaTypeString, Description: "How often a listing is due, a Go duration from 5m to 24h. Defaults to 15m.",
 	})
 	props.Set("goneAfter", &jsonschema.Schema{
 		Type: "integer", Minimum: json.Number("1"), Maximum: json.Number("30"),
@@ -145,10 +145,13 @@ func declareDiscovery(schema *jsonschema.Schema, checkType checkerdef.CheckType)
 // every config's FromMap runs time.ParseDuration over it — so a reflected
 // `"type": "integer"` would tell an editor to emit exactly the value the server
 // rejects.
+// schemaTypeString is the JSON Schema type of a string.
+const schemaTypeString = "string"
+
 func mapGoType(typ reflect.Type) *jsonschema.Schema {
 	if typ == reflect.TypeOf(time.Duration(0)) {
 		return &jsonschema.Schema{
-			Type:        "string",
+			Type:        schemaTypeString,
 			Description: durationNote,
 			Extras:      map[string]any{"x-solidping-go-type": "time.Duration"},
 		}
