@@ -130,6 +130,15 @@
         "noWorkerTasks": {
           "type": "boolean"
         },
+        "signalsTasks": {
+          "type": "boolean"
+        },
+        "kinds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "reportsOnce": {
           "type": "boolean"
         },

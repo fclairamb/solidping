@@ -778,10 +778,24 @@ marketing:
   A shared (e.g. Redis/Postgres-backed) nonce store would close the multi-replica
   gap; until then, prefer terminating agent connections on a single replica if
   this is in your threat model.
-- **`jobs-available` hints are per-instance too.** An agent connected to replica
-  A is only nudged by check-creation events observed on replica A. This is a
-  latency optimization, not a correctness mechanism: the agent's regular claim
-  poll picks the work up regardless.
+- **`jobs-available` hints reach every replica on PostgreSQL.** A check created
+  through replica B nudges an agent connected to replica A: the event travels
+  over PostgreSQL `NOTIFY`, which every replica listens to. On SQLite there is a
+  single instance by construction. The hint is a latency optimization, not a
+  correctness mechanism: the agent's regular check claim picks the work up
+  regardless.
+- **Worker tasks are claimed on a signal, never on a timer.** An agent claims a
+  discovery scan or a crawl only after the server sends it a `tasks-available`
+  frame, so an idle agent sends no task claims at all. The server signals when a
+  task is created, released or stepped back to pending, when a crawl is created,
+  edited or run now, right after the agent connects when work is already
+  waiting, and to every agent after its own PostgreSQL listener reconnected.
+  Each replica also runs a watcher for the work that becomes claimable with time
+  alone (a failed slice's retry delay, a dead agent's lease, a crawl's
+  schedule): it sleeps until the next such deadline, at most one minute, and
+  signals the agents connected to it. Work nobody takes (an organization with no
+  agent connected) is signaled again every five minutes. Older agents ignore the
+  frame and keep polling.
 - **Revocation is not retroactive.** See the rotation caveat above — revoking an
   agent stops it from receiving *new* work and *future* credentials, but
   anything it already decrypted is already known to it.
