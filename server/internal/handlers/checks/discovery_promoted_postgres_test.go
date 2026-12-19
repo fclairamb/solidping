@@ -59,7 +59,9 @@ func TestPromotedDiscovery_Postgres(t *testing.T) {
 
 	promoted := f.check(f.promoted)
 	r.Equal("acme-api", promoted.Config["containerName"])
-	r.Equal("acme-api", f.row().Applied["config"].(map[string]any)["containerName"])
+	applied, ok := f.row().Applied["config"].(map[string]any)
+	r.True(ok)
+	r.Equal("acme-api", applied["containerName"])
 	r.Nil(promoted.Discovery.GoneAt)
 	r.Empty(f.listChecks("?goneFromSource=true"))
 }

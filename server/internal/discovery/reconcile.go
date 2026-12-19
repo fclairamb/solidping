@@ -424,7 +424,10 @@ func canonical(value any) string {
 		return string(raw)
 	}
 
-	out, _ := json.Marshal(decoded)
+	out, err := json.Marshal(decoded)
+	if err != nil {
+		return string(raw)
+	}
 
 	return string(out)
 }

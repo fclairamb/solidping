@@ -186,6 +186,14 @@ func TestCheckDiscoveryObject(t *testing.T) {
 
 	r.Nil(f.check(f.plain).Discovery)
 
+	// A check promoted from a scan has no source: no discovery object.
+	scanned := models.NewDiscoveredCheck(f.org.UID, "", models.DiscoverySourceLAN, "10.0.0.7", "10.0.0.7",
+		"acme scan", "acme-scan", "docker", nil, nil, "")
+	scanned.PromotedToCheckUID = &f.plain
+	_, err := f.dbSvc.DB().NewInsert().Model(scanned).Exec(t.Context())
+	r.NoError(err)
+	r.Nil(f.check(f.plain).Discovery)
+
 	_, raw = f.get("/" + f.plain)
 	r.NotContains(string(raw), `"discovery"`)
 
@@ -199,7 +207,7 @@ func TestCheckDiscoveryObject(t *testing.T) {
 
 	// A hand edit shows in handEdited.
 	hand := "acme hand"
-	_, err := f.svc.UpdateCheck(t.Context(), f.org.Slug, f.promoted, &checks.UpdateCheckRequest{Name: &hand})
+	_, err = f.svc.UpdateCheck(t.Context(), f.org.Slug, f.promoted, &checks.UpdateCheckRequest{Name: &hand})
 	r.NoError(err)
 	r.Equal([]string{"name"}, f.check(f.promoted).Discovery.HandEdited)
 
@@ -216,7 +224,7 @@ func TestCheckGoneFromSource(t *testing.T) {
 	r := require.New(t)
 	f := newPromotedFixture(t)
 
-	r.Empty(f.listChecks("?goneFromSource=true"))
+	r.Empty(f.listChecks("?goneFromSource=true&with=discovery"))
 
 	f.miss()
 

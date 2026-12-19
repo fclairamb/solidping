@@ -1,6 +1,12 @@
 package db
 
-import "context"
+import (
+	"context"
+
+	"github.com/uptrace/bun"
+
+	"github.com/fclairamb/solidping/server/internal/db/models"
+)
 
 // TemplateCheckUIDsSQL is a subquery selecting the UIDs of the checks that
 // are templates: the checks carrying the reserved `solidping-template` label
@@ -18,6 +24,29 @@ const TemplateCheckUIDsSQL = `SELECT tcl.check_uid FROM check_labels tcl
 // 2026-12-19-03). Plain SQL that runs unchanged on Postgres and SQLite.
 const GoneFromSourceCheckUIDsSQL = `SELECT gdc.promoted_to_check_uid FROM discovered_checks gdc
 	WHERE gdc.gone_at IS NOT NULL AND gdc.deleted_at IS NULL AND gdc.promoted_to_check_uid IS NOT NULL`
+
+// ApplyCheckMarkerFilters adds the sample, excluded-uid and gone-from-source
+// predicates of a ListChecksFilter to a checks query: plain SQL shared by the
+// Postgres and SQLite stores.
+func ApplyCheckMarkerFilters(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
+	if filter.Sample != nil {
+		if *filter.Sample {
+			query = query.Where("sample_state IS NOT NULL")
+		} else {
+			query = query.Where("sample_state IS NULL")
+		}
+	}
+
+	if len(filter.ExcludeUIDs) > 0 {
+		query = query.Where("uid NOT IN (?)", bun.List(filter.ExcludeUIDs))
+	}
+
+	if filter.GoneFromSource {
+		query = query.Where("uid IN (" + GoneFromSourceCheckUIDsSQL + ")")
+	}
+
+	return query
+}
 
 // NotTemplateCheckSQL is the predicate keeping a `checks` row that is not a
 // template. column is the checks UID column ("uid", "c.uid").

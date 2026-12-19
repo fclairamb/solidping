@@ -2195,29 +2195,41 @@ func (s *Service) GetCheck(
 		response.LastStatusChange = lastStatusChangeOf(check)
 	}
 
+	if err := s.attachDetailExtras(ctx, check, opts, &response); err != nil {
+		return CheckResponse{}, err
+	}
+
+	return response, nil
+}
+
+// attachDetailExtras attaches the optional parts of the single-check route
+// that cost a query: the region freshness and the discovery object.
+func (s *Service) attachDetailExtras(
+	ctx context.Context, check *models.Check, opts GetCheckOptions, response *CheckResponse,
+) error {
 	if opts.IncludeRegionFreshness {
 		freshness, freshErr := s.regionFreshness(ctx, check)
 		if freshErr != nil {
-			return CheckResponse{}, freshErr
+			return freshErr
 		}
 
 		response.RegionFreshness = freshness
 
-		if statesErr := s.attachRegionStates(ctx, check, &response); statesErr != nil {
-			return CheckResponse{}, statesErr
+		if statesErr := s.attachRegionStates(ctx, check, response); statesErr != nil {
+			return statesErr
 		}
 	}
 
 	if opts.IncludeDiscovery {
 		found, discErr := s.discoveryOf(ctx, []*models.Check{check})
 		if discErr != nil {
-			return CheckResponse{}, discErr
+			return discErr
 		}
 
 		response.Discovery = found[check.UID]
 	}
 
-	return response, nil
+	return nil
 }
 
 // regionFreshness builds the per-region freshness list: every region that

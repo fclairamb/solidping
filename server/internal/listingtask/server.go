@@ -73,6 +73,8 @@ var current atomic.Pointer[Server]
 
 // Register registers the kind on deps.Tasks and returns its server side. The
 // last server registered is the one AfterResult uses.
+//
+//nolint:gocritic // called once per process at startup; Deps is a value on purpose
 func Register(deps Deps) *Server {
 	if deps.Sink == nil {
 		deps.Sink = discovery.NewSink()

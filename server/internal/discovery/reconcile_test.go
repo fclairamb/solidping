@@ -205,7 +205,7 @@ func TestReconcileRenameAtSource(t *testing.T) {
 	r.Equal(before, f.untouched(check.UID), "slug, type, period, regions, labels and edges are kept")
 
 	r.Equal(row.Name, row.Applied["name"])
-	r.Equal("acme-api", row.Applied["config"].(map[string]any)["containerName"])
+	r.Equal("acme-api", appliedContainer(t, row))
 
 	versions := f.versions(check.UID)
 	r.Len(versions, versionsBefore+1, "one version for both fields")
@@ -249,6 +249,18 @@ func TestReconcileKeepsAHandEdit(t *testing.T) {
 	f.list("acme-db")
 	r.Equal(hand, *f.check(check.UID).Name)
 	r.Equal("acme-db", f.check(check.UID).Config["containerName"])
+
+	// Every owned field changed by hand: nothing left to write.
+	_, err = f.svc.UpdateCheck(ctx, f.org.Slug, check.UID, &checks.UpdateCheckRequest{
+		Config: &map[string]any{"host": "tcp://10.0.0.9:2375", "containerName": "acme-hand"},
+	})
+	r.NoError(err)
+
+	versions := len(f.versions(check.UID))
+
+	f.list("acme-cache")
+	r.Len(f.versions(check.UID), versions)
+	r.Equal("acme-hand", f.check(check.UID).Config["containerName"])
 }
 
 // A name overridden at promotion is a hand edit from the first day.
@@ -316,7 +328,19 @@ func TestReconcileLeavesAManagedCheck(t *testing.T) {
 	row := f.row()
 	r.NotNil(row.ReconcileError)
 	r.Equal(discovery.ReconcileErrorManaged, *row.ReconcileError)
-	r.Equal("acme-web", row.Applied["config"].(map[string]any)["containerName"])
+	r.Equal("acme-web", appliedContainer(t, row))
+}
+
+var errRefused = errors.New("refused")
+
+// appliedContainer is the containerName discovery applied on a row.
+func appliedContainer(t *testing.T, row *models.DiscoveredCheck) any {
+	t.Helper()
+
+	config, ok := row.Applied["config"].(map[string]any)
+	require.True(t, ok)
+
+	return config["containerName"]
 }
 
 // fakeUpdater refuses updates until told otherwise, and counts the calls.
@@ -348,7 +372,7 @@ func TestReconcileRefusedUpdate(t *testing.T) {
 	f.list("acme-web")
 	check := f.promote("", nil)
 
-	updater := &fakeUpdater{refuse: errors.New(strings.Repeat("é", 600))}
+	updater := &fakeUpdater{refuse: fmt.Errorf("%w: %s", errRefused, strings.Repeat("é", 600))}
 	f.sink.Updater = updater
 
 	f.list("acme-api")
@@ -357,7 +381,7 @@ func TestReconcileRefusedUpdate(t *testing.T) {
 	row := f.row()
 	r.NotNil(row.ReconcileError)
 	r.Len([]rune(*row.ReconcileError), 500)
-	r.Equal("acme-web", row.Applied["config"].(map[string]any)["containerName"])
+	r.Equal("acme-web", appliedContainer(t, row))
 	r.Equal("acme-web", f.check(check.UID).Config["containerName"])
 
 	f.list("acme-api")
@@ -369,7 +393,7 @@ func TestReconcileRefusedUpdate(t *testing.T) {
 
 	row = f.row()
 	r.Nil(row.ReconcileError)
-	r.Equal("acme-db", row.Applied["config"].(map[string]any)["containerName"])
+	r.Equal("acme-db", appliedContainer(t, row))
 }
 
 // A row that still points to a missing check is skipped, and a sink without
@@ -397,7 +421,7 @@ func TestReconcileSkipsAMissingCheck(t *testing.T) {
 
 	f.sink.Updater = nil
 	f.list("acme-db")
-	r.Equal("acme-web", f.row().Applied["config"].(map[string]any)["containerName"])
+	r.Equal("acme-web", appliedContainer(t, f.row()))
 }
 
 // Turning discovery off clears the reconcile errors with the gone flags.
