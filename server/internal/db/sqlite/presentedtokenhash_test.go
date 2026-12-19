@@ -67,7 +67,7 @@ func TestHashPlaintextPresentedTokensMigration(t *testing.T) {
 	r.NoError(err)
 	r.Equal(4, hashed, "the live row's two tokens, the confirmed row's unsubscribe token and the schedule's secret")
 
-	readSub := func(uid string) (confirm, unsub string) {
+	readSub := func(uid string) (string, string) {
 		var row struct {
 			ConfirmToken     string `bun:"confirm_token"`
 			UnsubscribeToken string `bun:"unsubscribe_token"`

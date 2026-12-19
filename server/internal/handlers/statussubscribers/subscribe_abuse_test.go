@@ -116,6 +116,7 @@ func (f *abuseFixture) subscribeHTTP(t *testing.T, address string) {
 }
 
 func (f *abuseFixture) row(t *testing.T, address string) *models.StatusPageSubscriber {
+	t.Helper()
 	sub, err := f.dbSvc.FindAnySubscriber(t.Context(), f.page.UID, address, models.SubscriberScopePage, nil)
 	require.NoError(t, err)
 
@@ -133,7 +134,7 @@ func (f *abuseFixture) confirmTokenFromMail(t *testing.T, address string) string
 	for i := len(sent) - 1; i >= 0; i-- {
 		msg := sent[i]
 		if len(msg.Recipients.To) == 1 && msg.Recipients.To[0] == address {
-			if tok, ok := extractQueryToken(msg.HTML, "confirm?token="); ok {
+			if tok, ok := extractConfirmToken(msg.HTML); ok {
 				return tok
 			}
 		}
@@ -151,8 +152,9 @@ func (f *abuseFixture) unsubTokenFor(row *models.StatusPageSubscriber) string {
 	return incidentlinks.SignStatusSubscriberUnsubscribe(testTokenSecret, f.page.UID, row.UID)
 }
 
-// extractQueryToken pulls the token parameter value out of an emailed link.
-func extractQueryToken(htmlBody, marker string) (string, bool) {
+// extractConfirmToken pulls the confirm token value out of a mailed link.
+func extractConfirmToken(htmlBody string) (string, bool) {
+	const marker = "confirm?token="
 	idx := strings.Index(htmlBody, marker)
 	if idx < 0 {
 		return "", false
@@ -306,7 +308,7 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 
 		r.Len(f.sender.sent(), 1)
 		r.Equal(1, f.mailsTo(address))
-		firstMailToken, ok := extractQueryToken(f.sender.sent()[0].HTML, "confirm?token=")
+		firstMailToken, ok := extractConfirmToken(f.sender.sent()[0].HTML)
 		r.True(ok)
 		r.Equal(f.confirmTokenFromMail(t, address), firstMailToken)
 	})
@@ -329,9 +331,9 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 		revived := f.row(t, address)
 		r.Nil(revived.DeletedAt)
 		r.Nil(revived.ConfirmedAt)
-		secondMailToken, ok := extractQueryToken(f.sender.sent()[1].HTML, "confirm?token=")
+		secondMailToken, ok := extractConfirmToken(f.sender.sent()[1].HTML)
 		r.True(ok)
-		firstMailToken, ok := extractQueryToken(f.sender.sent()[0].HTML, "confirm?token=")
+		firstMailToken, ok := extractConfirmToken(f.sender.sent()[0].HTML)
 		r.True(ok)
 		r.NotEqual(firstMailToken, secondMailToken,
 			"the revived subscription mails a NEW confirm token")

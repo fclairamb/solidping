@@ -363,7 +363,7 @@ func SignStatusSubscriberUnsubscribe(secret []byte, pageUID, subUID string) stri
 // Returns ErrPurposeMismatch for a token whose purpose segment isn't "spsub"
 // — including a well-formed, correctly-signed ack or unsub token — and
 // ErrMalformed/ErrSignature otherwise.
-func VerifyStatusSubscriberUnsubscribe(secret []byte, token string) (pageUID, subUID string, err error) {
+func VerifyStatusSubscriberUnsubscribe(secret []byte, token string) (string, string, error) {
 	fields, err := verifyExt(secret, token, PurposeStatusSubscriberUnsubscribe, 3, false) // spsub|page|sub
 	if err != nil {
 		return "", "", err

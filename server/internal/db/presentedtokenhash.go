@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -11,6 +12,10 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
+
+// errUnsupportedPresentedTokenDialect is returned for a database dialect this helper does
+// not know how to probe.
+var errUnsupportedPresentedTokenDialect = errors.New("unsupported database dialect")
 
 // HashPlaintextPresentedTokens is the data half of the hash-tokens-at-rest
 // work (issue #1641, L-5): three columns that hold *presented* credentials in
@@ -64,51 +69,24 @@ func HashPlaintextPresentedTokens(ctx context.Context, bunDB *bun.DB) (int, erro
 		// that do not exist; the boot that creates them re-runs this helper
 		// right after, so nothing is missed.
 		if haveSubs {
-			subs, err := plaintextSubscriberTokens(ctx, tx)
-			if err != nil {
-				return err
+			n, subErr := hashSubscriberTokens(ctx, tx)
+			if subErr != nil {
+				return subErr
 			}
 
-			for i := range subs {
-				row := &subs[i]
-
-				updates := map[string]string{}
-				if row.confirm != nil {
-					updates["confirm_token"] = models.HashSubscriberToken(*row.confirm)
-				}
-
-				if row.unsub != nil {
-					updates["unsubscribe_token"] = models.HashSubscriberToken(*row.unsub)
-				}
-
-				if err := updateSubscriberTokens(ctx, tx, row.uid, updates); err != nil {
-					return err
-				}
-
-				hashed += len(updates)
-			}
+			hashed += n
 		}
 
 		if !haveSchedules {
 			return nil
 		}
 
-		schedules, err := plaintextICalSecrets(ctx, tx)
-		if err != nil {
-			return err
+		n, schedErr := hashICalSecrets(ctx, tx)
+		if schedErr != nil {
+			return schedErr
 		}
 
-		for i := range schedules {
-			row := &schedules[i]
-			if _, execErr := tx.ExecContext(ctx,
-				"UPDATE on_call_schedules SET ical_secret = ? WHERE uid = ?",
-				models.HashOnCallICalSecret(row.secret), row.uid,
-			); execErr != nil {
-				return fmt.Errorf("failed to hash ical secret %s: %w", row.uid, execErr)
-			}
-
-			hashed++
-		}
+		hashed += n
 
 		return nil
 	})
@@ -128,6 +106,62 @@ func HashPlaintextPresentedTokens(ctx context.Context, bunDB *bun.DB) (int, erro
 	return hashed, nil
 }
 
+// hashSubscriberTokens hashes the plaintext subscriber tokens of one
+// transaction and returns how many columns it rewrote.
+func hashSubscriberTokens(ctx context.Context, tx bun.Tx) (int, error) {
+	subs, err := plaintextSubscriberTokens(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+
+	hashed := 0
+
+	for i := range subs {
+		row := &subs[i]
+
+		updates := map[string]string{}
+		if row.confirm != nil {
+			updates["confirm_token"] = models.HashSubscriberToken(*row.confirm)
+		}
+
+		if row.unsub != nil {
+			updates["unsubscribe_token"] = models.HashSubscriberToken(*row.unsub)
+		}
+
+		if err := updateSubscriberTokens(ctx, tx, row.uid, updates); err != nil {
+			return 0, err
+		}
+
+		hashed += len(updates)
+	}
+
+	return hashed, nil
+}
+
+// hashICalSecrets hashes the plaintext iCal secrets of one transaction.
+func hashICalSecrets(ctx context.Context, tx bun.Tx) (int, error) {
+	schedules, err := plaintextICalSecrets(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+
+	hashed := 0
+
+	for i := range schedules {
+		row := &schedules[i]
+		if _, execErr := tx.ExecContext(ctx,
+			"UPDATE on_call_schedules SET ical_secret = ? WHERE uid = ?",
+			models.HashOnCallICalSecret(row.secret), row.uid,
+		); execErr != nil {
+			return 0, fmt.Errorf("failed to hash ical secret %s: %w", row.uid, execErr)
+		}
+
+		hashed++
+	}
+
+	return hashed, nil
+}
+
 // isAlreadyHashed reports whether v is a 64-char lowercase hex digest, i.e.
 // already the at-rest form.
 func isAlreadyHashed(v string) bool {
@@ -136,7 +170,7 @@ func isAlreadyHashed(v string) bool {
 	}
 
 	for _, c := range v {
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
 			return false
 		}
 	}
@@ -160,7 +194,7 @@ func plaintextSubscriberTokens(ctx context.Context, tx bun.Tx) ([]subscriberToke
 	if err != nil {
 		return nil, fmt.Errorf("failed to list subscriber tokens: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []subscriberTokenRow
 
@@ -223,14 +257,16 @@ func tableExists(ctx context.Context, bunDB *bun.DB, table string) (bool, error)
 
 	// Only the two engines this project ships (same rule as
 	// userTokensHasColumn).
-	switch bunDB.Dialect().Name() {
+	dialectName := bunDB.Dialect().Name()
+	//nolint:exhaustive // only the two engines this project ships are supported
+	switch dialectName {
 	case dialect.PG:
 		query = `SELECT count(*) FROM information_schema.tables
 			WHERE table_schema = current_schema() AND table_name = ?`
 	case dialect.SQLite:
 		query = `SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?`
 	default:
-		return false, fmt.Errorf("unsupported database dialect %q", bunDB.Dialect().Name())
+		return false, fmt.Errorf("%w %q", errUnsupportedPresentedTokenDialect, dialectName)
 	}
 
 	var count int
@@ -250,7 +286,7 @@ func plaintextICalSecrets(ctx context.Context, tx bun.Tx) ([]icalSecretRow, erro
 	if err != nil {
 		return nil, fmt.Errorf("failed to list plaintext ical secrets: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []icalSecretRow
 

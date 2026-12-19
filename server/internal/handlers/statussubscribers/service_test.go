@@ -22,6 +22,8 @@ type subSetup struct {
 // verifies subscriber unsubscribe link tokens with (production passes the
 // JWT secret's bytes). It doubles as the key the notifier mints mail links
 // with, so a mailed link resolves through the service like a real one.
+//
+//nolint:gochecknoglobals // shared by every fixture in this package
 var testTokenSecret = []byte("status-subscribers-test-secret")
 
 func newSubSetup(t *testing.T) *subSetup {

@@ -272,6 +272,37 @@ func (s *Service) IssueAuthCode(ctx context.Context, grant *AuthCodeGrant) (stri
 	return code, nil
 }
 
+// findAuthCodeEntry looks up the auth-code state entry under the hashed key
+// (current scheme), falling back to the legacy plaintext key so a code issued
+// before the upgrade can still be redeemed within its 60s TTL. Whichever row
+// exists is returned (with its key) so the caller consumes exactly that row.
+func (s *Service) findAuthCodeEntry(
+	ctx context.Context, orgUID, random string,
+) (string, *models.StateEntry, error) {
+	key := authCodeStateKey(random)
+
+	entry, err := s.db.GetStateEntry(ctx, &orgUID, key)
+	if err != nil {
+		return "", nil, fmt.Errorf("get auth code: %w", err)
+	}
+
+	if entry != nil {
+		return key, entry, nil
+	}
+
+	legacy := authCodeKeyPrefix + random
+	legacyEntry, legacyErr := s.db.GetStateEntry(ctx, &orgUID, legacy)
+	if legacyErr != nil {
+		return "", nil, fmt.Errorf("get legacy auth code: %w", legacyErr)
+	}
+
+	if legacyEntry != nil {
+		return legacy, legacyEntry, nil
+	}
+
+	return key, nil, nil
+}
+
 // splitAuthCode extracts the org uid and random suffix embedded in a code
 // issued by IssueAuthCode. The final bool is false for anything that isn't in
 // that shape (never a valid grant, so the caller rejects it the same as any
@@ -317,24 +348,9 @@ func (s *Service) ExchangeAuthCode(
 		return nil, errInvalidGrant
 	}
 
-	// Prefer the hashed key (current scheme); fall back to the legacy
-	// plaintext key so a code issued before the upgrade can still be redeemed
-	// within its 60s TTL. Whichever row exists is the one consumed, so a
-	// replay always finds nothing to delete.
-	key := authCodeStateKey(random)
-
-	entry, err := s.db.GetStateEntry(ctx, &orgUID, key)
-	if err == nil && entry == nil {
-		legacy := authCodeKeyPrefix + random
-		legacyEntry, legacyErr := s.db.GetStateEntry(ctx, &orgUID, legacy)
-		if legacyErr == nil && legacyEntry != nil {
-			key = legacy
-			entry = legacyEntry
-		}
-	}
-
+	key, entry, err := s.findAuthCodeEntry(ctx, orgUID, random)
 	if err != nil {
-		return nil, fmt.Errorf("get auth code: %w", err)
+		return nil, err
 	}
 
 	if entry == nil || entry.Value == nil {
