@@ -61,7 +61,7 @@ here (read access to it is needed for the EXPLAIN).
 
 ## Proposal
 
-1. **Investigate first.** Capture the slow results list statements from the logs (the
+1. **Investigate first.** _Moved to fclairamb/solidping-business#193 (needs access to the dev database; autopilot). Not part of this spec any more._ Original text: Capture the slow results list statements from the logs (the
    `statement` field of `slow SQL query`), run `EXPLAIN (ANALYZE, BUFFERS)` on the dev
    database, and record the plan in this spec. Fix what it shows: a missing `ANALYZE` /
    autovacuum setting, an index, or a query shape. Add a Postgres test in the style of
