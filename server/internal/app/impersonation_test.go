@@ -196,10 +196,9 @@ func TestImpersonateEndpoint(t *testing.T) {
 	r.Equal(http.StatusForbidden, status)
 	r.Equal(string(base.ErrorCodeImpersonationForbidden), body["code"])
 
-	// No discovery scan from the customer's agents on their behalf (spec
-	// 2026-10-22-04).
-	status, body = env.do(http.MethodPost, "/api/v1/orgs/impa/discovery/scans", token,
-		`{"type":"lan","region":"@dc1","parameters":{"cidrs":["10.0.0.0/24"]}}`)
+	// No listing from the customer's agents on their behalf (spec
+	// 2026-10-22-04, 2026-12-19-05).
+	status, body = env.do(http.MethodPost, "/api/v1/orgs/impa/checks/any-check/discovery/run", token, `{}`)
 	r.Equal(http.StatusForbidden, status)
 	r.Equal(string(base.ErrorCodeImpersonationForbidden), body["code"])
 

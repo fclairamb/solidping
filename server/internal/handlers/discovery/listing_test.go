@@ -411,4 +411,3 @@ func TestPromoteARowListedFromACloudRegion(t *testing.T) {
 	r.NoError(f.dbSvc.DB().NewSelect().Model(promoted).Where("uid = ?", cloud.UID).Scan(ctx))
 	r.NotNil(promoted.PromotedToCheckUID)
 }
-

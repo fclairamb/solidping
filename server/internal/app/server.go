@@ -50,7 +50,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/db/sysparamseal"
-	"github.com/fclairamb/solidping/server/internal/discoverytask"
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/email"
 	entitlementsapi "github.com/fclairamb/solidping/server/internal/entitlements"
@@ -140,6 +139,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/heartbeatpush"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/integrations/discord"
+	"github.com/fclairamb/solidping/server/internal/integrations/freebox"
 	integrationk8s "github.com/fclairamb/solidping/server/internal/integrations/kubernetes"
 	"github.com/fclairamb/solidping/server/internal/integrations/msteams"
 	"github.com/fclairamb/solidping/server/internal/integrations/slack"
@@ -1424,15 +1424,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// write floor (RequireOrgWrite) applies structurally here too, same as
 	// every other org route — the in-handler isAdmin() checks on the write
 	// endpoints stay on top of it unchanged.
-	discoverySvc := discovery.NewService(
-		s.dbService.DB(), s.dbService, checksService, s.jobSvc, s.services.Credentials,
-		s.services.EgressGuard, s.config.DockerChecksBlocked(),
-	)
-	// Region-bound LAN scans run on the private region's agents as worker
-	// tasks (spec 2026-10-22-04), bounded by a daily address entitlement.
-	discoverySvc.SetWorkerTasks(s.services.WorkerTasks)
-	discoverySvc.SetEntitlements(s.services.Entitlements)
-	discoverytask.Register(discoverytask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
+	discoverySvc := discovery.NewService(s.dbService.DB(), s.dbService, checksService)
 	// A check with discovery on lists what its target holds, as worker tasks
 	// of the check (spec 2026-12-19-02).
 	listingServer := listingtask.Register(listingtask.Deps{
@@ -1442,6 +1434,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Credentials: s.services.Credentials,
 		// Promoted checks follow their source (spec 2026-12-19-03).
 		Updater: checksService,
+		// LAN listings draw the daily address entitlement (spec 2026-12-19-05).
+		Quota: lanAddressQuota(s.services.Entitlements),
 	})
 	discoverySvc.SetListings(listingServer)
 	rewrapServer := rewraptask.Register(rewraptask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
@@ -5361,7 +5355,9 @@ var (
 	errFreeboxEncryptionDisabled = errors.New(
 		"connection has encrypted settings but credentials service is disabled",
 	)
-	errFreeboxNoAppToken = errors.New("connection has no app_token")
+	// errFreeboxNoAppToken is a connection that is not paired: a listing of
+	// it fails with FREEBOX_NOT_GRANTED (spec 2026-12-19-05).
+	errFreeboxNoAppToken = fmt.Errorf("connection has no app_token: %w", freebox.ErrFreeboxNotGranted)
 	errFreeboxNotFound   = errors.New("freebox connection not found in the check's organization")
 )
 
@@ -5617,5 +5613,22 @@ func (s *Server) mountDiscordBotRoutes(
 			"missing", strings.Join(missing, ", "),
 			"effect", "install routes not mounted, install button hidden; Discord login unaffected",
 			"runbook", "wiki/runbooks/discord-bot-setup.md")
+	}
+}
+
+// lanAddressQuota is the daily address quota of the LAN listings of an
+// organization (discovery_agent_addresses_per_day); nil is unlimited.
+func lanAddressQuota(svc *entitlementsapi.Service) listingtask.QuotaFunc {
+	if svc == nil {
+		return nil
+	}
+
+	return func(ctx context.Context, orgUID string) (*int, error) {
+		resolved, err := svc.Resolve(ctx, orgUID)
+		if err != nil {
+			return nil, fmt.Errorf("resolve entitlements: %w", err)
+		}
+
+		return resolved.Limits.MaxDiscoveryAgentAddressesPerDay, nil
 	}
 }

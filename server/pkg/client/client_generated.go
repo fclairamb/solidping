@@ -843,6 +843,27 @@ func (e CheckType) Valid() bool {
 	}
 }
 
+// Defines values for CheckDiscoveryRelation.
+const (
+	CheckDiscoveryRelationAutonomous CheckDiscoveryRelation = "autonomous"
+	CheckDiscoveryRelationDepends    CheckDiscoveryRelation = "depends"
+	CheckDiscoveryRelationThrough    CheckDiscoveryRelation = "through"
+)
+
+// Valid indicates whether the value is a known member of the CheckDiscoveryRelation enum.
+func (e CheckDiscoveryRelation) Valid() bool {
+	switch e {
+	case CheckDiscoveryRelationAutonomous:
+		return true
+	case CheckDiscoveryRelationDepends:
+		return true
+	case CheckDiscoveryRelationThrough:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CheckGroupStatus.
 const (
 	CheckGroupStatusCreated    CheckGroupStatus = "created"
@@ -2135,6 +2156,7 @@ const (
 	DeviceTokenErrorErrorAccessDenied         DeviceTokenErrorError = "access_denied"
 	DeviceTokenErrorErrorAuthorizationPending DeviceTokenErrorError = "authorization_pending"
 	DeviceTokenErrorErrorExpiredToken         DeviceTokenErrorError = "expired_token"
+	DeviceTokenErrorErrorInvalidGrant         DeviceTokenErrorError = "invalid_grant"
 	DeviceTokenErrorErrorInvalidRequest       DeviceTokenErrorError = "invalid_request"
 	DeviceTokenErrorErrorSlowDown             DeviceTokenErrorError = "slow_down"
 	DeviceTokenErrorErrorUnsupportedGrantType DeviceTokenErrorError = "unsupported_grant_type"
@@ -2149,6 +2171,8 @@ func (e DeviceTokenErrorError) Valid() bool {
 		return true
 	case DeviceTokenErrorErrorExpiredToken:
 		return true
+	case DeviceTokenErrorErrorInvalidGrant:
+		return true
 	case DeviceTokenErrorErrorInvalidRequest:
 		return true
 	case DeviceTokenErrorErrorSlowDown:
@@ -2162,12 +2186,15 @@ func (e DeviceTokenErrorError) Valid() bool {
 
 // Defines values for DeviceTokenRequestGrantType.
 const (
+	DeviceTokenRequestGrantTypeAuthorizationCode                     DeviceTokenRequestGrantType = "authorization_code"
 	DeviceTokenRequestGrantTypeUrnIetfParamsOauthGrantTypeDeviceCode DeviceTokenRequestGrantType = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
 // Valid indicates whether the value is a known member of the DeviceTokenRequestGrantType enum.
 func (e DeviceTokenRequestGrantType) Valid() bool {
 	switch e {
+	case DeviceTokenRequestGrantTypeAuthorizationCode:
+		return true
 	case DeviceTokenRequestGrantTypeUrnIetfParamsOauthGrantTypeDeviceCode:
 		return true
 	default:
@@ -2190,24 +2217,63 @@ func (e DeviceTokenResponseTokenType) Valid() bool {
 	}
 }
 
-// Defines values for DiscoveryScanProgressDerivedStatus.
+// Defines values for DiscoveredCheckRelation.
 const (
-	DiscoveryScanProgressDerivedStatusFailed  DiscoveryScanProgressDerivedStatus = "failed"
-	DiscoveryScanProgressDerivedStatusPending DiscoveryScanProgressDerivedStatus = "pending"
-	DiscoveryScanProgressDerivedStatusRunning DiscoveryScanProgressDerivedStatus = "running"
-	DiscoveryScanProgressDerivedStatusSuccess DiscoveryScanProgressDerivedStatus = "success"
+	DiscoveredCheckRelationAutonomous DiscoveredCheckRelation = "autonomous"
+	DiscoveredCheckRelationDepends    DiscoveredCheckRelation = "depends"
+	DiscoveredCheckRelationThrough    DiscoveredCheckRelation = "through"
 )
 
-// Valid indicates whether the value is a known member of the DiscoveryScanProgressDerivedStatus enum.
-func (e DiscoveryScanProgressDerivedStatus) Valid() bool {
+// Valid indicates whether the value is a known member of the DiscoveredCheckRelation enum.
+func (e DiscoveredCheckRelation) Valid() bool {
 	switch e {
-	case DiscoveryScanProgressDerivedStatusFailed:
+	case DiscoveredCheckRelationAutonomous:
 		return true
-	case DiscoveryScanProgressDerivedStatusPending:
+	case DiscoveredCheckRelationDepends:
 		return true
-	case DiscoveryScanProgressDerivedStatusRunning:
+	case DiscoveredCheckRelationThrough:
 		return true
-	case DiscoveryScanProgressDerivedStatusSuccess:
+	default:
+		return false
+	}
+}
+
+// Defines values for DiscoveredCheckState.
+const (
+	DiscoveredCheckStateDismissed DiscoveredCheckState = "dismissed"
+	DiscoveredCheckStateGone      DiscoveredCheckState = "gone"
+	DiscoveredCheckStateNew       DiscoveredCheckState = "new"
+	DiscoveredCheckStatePromoted  DiscoveredCheckState = "promoted"
+)
+
+// Valid indicates whether the value is a known member of the DiscoveredCheckState enum.
+func (e DiscoveredCheckState) Valid() bool {
+	switch e {
+	case DiscoveredCheckStateDismissed:
+		return true
+	case DiscoveredCheckStateGone:
+		return true
+	case DiscoveredCheckStateNew:
+		return true
+	case DiscoveredCheckStatePromoted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DiscoverySourceCheckSchedule.
+const (
+	DiscoverySourceCheckScheduleManual   DiscoverySourceCheckSchedule = "manual"
+	DiscoverySourceCheckSchedulePeriodic DiscoverySourceCheckSchedule = "periodic"
+)
+
+// Valid indicates whether the value is a known member of the DiscoverySourceCheckSchedule enum.
+func (e DiscoverySourceCheckSchedule) Valid() bool {
+	switch e {
+	case DiscoverySourceCheckScheduleManual:
+		return true
+	case DiscoverySourceCheckSchedulePeriodic:
 		return true
 	default:
 		return false
@@ -3357,6 +3423,21 @@ func (e PrivateRegionState) Valid() bool {
 	case PrivateRegionStateOffline:
 		return true
 	case PrivateRegionStateOnline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PromoteChecksRequestRelations.
+const (
+	PromoteChecksRequestRelationsAutonomous PromoteChecksRequestRelations = "autonomous"
+)
+
+// Valid indicates whether the value is a known member of the PromoteChecksRequestRelations enum.
+func (e PromoteChecksRequestRelations) Valid() bool {
+	switch e {
+	case PromoteChecksRequestRelationsAutonomous:
 		return true
 	default:
 		return false
@@ -5178,6 +5259,24 @@ func (e ListChecksParamsSample) Valid() bool {
 	}
 }
 
+// Defines values for ListChecksParamsGoneFromSource.
+const (
+	ListChecksParamsGoneFromSourceFalse ListChecksParamsGoneFromSource = "false"
+	ListChecksParamsGoneFromSourceTrue  ListChecksParamsGoneFromSource = "true"
+)
+
+// Valid indicates whether the value is a known member of the ListChecksParamsGoneFromSource enum.
+func (e ListChecksParamsGoneFromSource) Valid() bool {
+	switch e {
+	case ListChecksParamsGoneFromSourceFalse:
+		return true
+	case ListChecksParamsGoneFromSourceTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListChecksParamsTemplate.
 const (
 	ListChecksParamsTemplateFalse ListChecksParamsTemplate = "false"
@@ -6604,7 +6703,10 @@ type Channel struct {
 
 	// ManagedBy Name of the `sp apply` manifest that owns this channel.
 	ManagedBy *string `json:"managedBy,omitempty"`
-	Name      string  `json:"name"`
+
+	// Masked True when credential settings were masked because the caller is not an org admin: webhook URLs (`settings.webhook_url` of discord, googlechat, mattermost, msteams and slack-webhook, `settings.url` of webhook) keep only their scheme and host (`https://hooks.slack.com/…`), and webhook header values and signing secrets become `…`. Absent for admins, owners and super admins, who get the stored values.
+	Masked *bool  `json:"masked,omitempty"`
+	Name   string `json:"name"`
 
 	// SecretHeaderNames Names of the webhook or otlp-logs headers sealed at rest (`settings.secretHeaders`), sorted. Their values are never returned.
 	SecretHeaderNames *[]string `json:"secretHeaderNames,omitempty"`
@@ -6684,6 +6786,12 @@ type Check struct {
 
 	// Description Optional documentation describing what this check monitors
 	Description *string `json:"description,omitempty"`
+
+	// DisabledAt When the check was last disabled. Omitted while it is enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+
+	// Discovery Where a check promoted from a listing comes from, and how it stands with its source. On the single-check route, and on the list with `with=discovery`. Absent on a check no live discovered row points to.
+	Discovery *CheckDiscovery `json:"discovery,omitempty"`
 
 	// EffectiveFailQuorum What failQuorum resolves to for the check's current regions: how many of them must be failing, for the confirmation period, before the check is down. Omitted for passive checks (no regions).
 	EffectiveFailQuorum *int  `json:"effectiveFailQuorum,omitempty"`
@@ -6910,6 +7018,36 @@ type CheckConfigSchemaRef struct {
 	Ref string `json:"ref"`
 }
 
+// CheckDiscovery Where a check promoted from a listing comes from, and how it stands with its source. On the single-check route, and on the list with `with=discovery`. Absent on a check no live discovered row points to.
+type CheckDiscovery struct {
+	// GoneAt Set once the thing missed `discovery.goneAfter` listings in a row: the check is gone from its source. It keeps running. Cleared when the thing is listed again.
+	GoneAt *time.Time `json:"goneAt"`
+
+	// HandEdited The owned fields (`name`, `config.<key>`) a person changed on the check: discovery leaves them alone.
+	HandEdited []string `json:"handEdited"`
+
+	// LastSeenAt The last listing that held the thing.
+	LastSeenAt *time.Time `json:"lastSeenAt"`
+
+	// MissingSince The first complete listing that did not hold it.
+	MissingSince *time.Time `json:"missingSince"`
+
+	// ReconcileError Why discovery could not update the check: the validation message of the refused update, or "managed" for a check under config-as-code.
+	ReconcileError *string `json:"reconcileError"`
+
+	// Relation What promotion applied towards the source check.
+	Relation CheckDiscoveryRelation `json:"relation"`
+
+	// SourceCheckUid The check whose listing found the thing.
+	SourceCheckUid openapi_types.UUID `json:"sourceCheckUid"`
+
+	// SourceRegion The region of the listing, empty for the server.
+	SourceRegion string `json:"sourceRegion"`
+}
+
+// CheckDiscoveryRelation What promotion applied towards the source check.
+type CheckDiscoveryRelation string
+
 // CheckFieldChange One field an update would change, rendered as strings (JSON for anything structured). Secret-bearing values and any value containing a ${env:}/${param:} reference are masked as "***" — a plan is printed in CI logs and pasted into tickets. A generated ${var:} value is not a secret and is shown as is.
 type CheckFieldChange struct {
 	Field string `json:"field"`
@@ -7058,6 +7196,12 @@ type CheckListItem struct {
 
 	// Description Optional documentation describing what this check monitors
 	Description *string `json:"description,omitempty"`
+
+	// DisabledAt When the check was last disabled. Omitted while it is enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+
+	// Discovery Where a check promoted from a listing comes from, and how it stands with its source. On the single-check route, and on the list with `with=discovery`. Absent on a check no live discovered row points to.
+	Discovery *CheckDiscovery `json:"discovery,omitempty"`
 
 	// EffectiveFailQuorum What failQuorum resolves to for the check's current regions: how many of them must be failing, for the confirmation period, before the check is down. Omitted for passive checks (no regions).
 	EffectiveFailQuorum *int  `json:"effectiveFailQuorum,omitempty"`
@@ -7359,7 +7503,10 @@ type CheckStats struct {
 // CheckTypeInfo defines model for CheckTypeInfo.
 type CheckTypeInfo struct {
 	// Advisory Message for an otherwise-enabled type whose availability still depends on something the org must satisfy — e.g. on a SaaS deployment, docker only runs when pinned to one of the org's private locations. Absent when there is nothing to say.
-	Advisory             *string `json:"advisory,omitempty"`
+	Advisory *string `json:"advisory,omitempty"`
+
+	// DefaultGoneAfter Default of `discovery.goneAfter` for the type. Absent on a type without discovery.
+	DefaultGoneAfter     *int    `json:"defaultGoneAfter,omitempty"`
 	DefaultPeriodSeconds *int    `json:"defaultPeriodSeconds,omitempty"`
 	Description          string  `json:"description"`
 	DisabledReason       *string `json:"disabledReason,omitempty"`
@@ -7376,6 +7523,9 @@ type CheckTypeInfo struct {
 
 	// SecretFields Top-level config keys this type stores encrypted. Their values are never returned by a read, so a client must not echo them back when it preserves config keys its own form does not model.
 	SecretFields *[]string `json:"secretFields,omitempty"`
+
+	// SupportsDiscovery The type lists what its target holds (a docker check lists its containers) and accepts the `discovery` config key.
+	SupportsDiscovery *bool `json:"supportsDiscovery,omitempty"`
 
 	// SupportsIpVersion The type honours the shared `ipVersion` key (auto/ipv4/ipv6).
 	SupportsIpVersion *bool `json:"supportsIpVersion,omitempty"`
@@ -8303,11 +8453,17 @@ type DependencyWarningCode string
 
 // DeviceAuthorizationRequest defines model for DeviceAuthorizationRequest.
 type DeviceAuthorizationRequest struct {
-	// ClientId Accepted for OAuth compatibility and ignored
+	// ClientId Ignored. In redirect mode, an informational name of the app (solidping-chrome): the redirect URI decides whether the app is a registered one.
 	ClientId *string `json:"clientId,omitempty"`
 
 	// ClientName Label shown to the approving user on the consent page
 	ClientName *string `json:"clientName,omitempty"`
+
+	// CodeChallenge PKCE S256 challenge (base64url, 43 characters) of the redirect mode
+	CodeChallenge *string `json:"codeChallenge,omitempty"`
+
+	// RedirectUri Redirect mode (since v0.71): the redirect URI of a browser extension (https://<extension-id>.chromiumapp.org/, or https://<sha1>.extensions.allizom.org/ in Firefox) or one registered for a first-party app. The approval sends a one-time code there, and the request is no longer delivered by polling. Requires codeChallenge.
+	RedirectUri *string `json:"redirectUri,omitempty"`
 }
 
 // DeviceAuthorizationResponse defines model for DeviceAuthorizationResponse.
@@ -8318,6 +8474,9 @@ type DeviceAuthorizationResponse struct {
 
 	// Interval Minimum seconds between polls; polling faster earns slow_down
 	Interval int `json:"interval"`
+
+	// RedirectUri Redirect mode only (since v0.71): the redirect URI of the request, telling the client the server took the mode.
+	RedirectUri *string `json:"redirect_uri,omitempty"`
 
 	// UserCode Short human-typed code, displayed as XXXX-XXXX
 	UserCode                string `json:"user_code"`
@@ -8331,6 +8490,15 @@ type DeviceConsentInfo struct {
 	ApproverIp *string   `json:"approverIp,omitempty"`
 	ClientName string    `json:"clientName"`
 	ExpiresAt  time.Time `json:"expiresAt"`
+
+	// ExtensionId Redirect mode, unverified app: the ID of the browser extension that will receive the code.
+	ExtensionId *string `json:"extensionId,omitempty"`
+
+	// RedirectMode True for a request of a first-party app (redirect mode): the decision answer carries redirectTo.
+	RedirectMode *bool `json:"redirectMode,omitempty"`
+
+	// RedirectVerified Redirect mode: true when the redirect URI is a registered one, so clientName is the server's name for the app. Otherwise clientName is self-declared.
+	RedirectVerified *bool `json:"redirectVerified,omitempty"`
 
 	// RequestedAt When the device-authorization request was opened.
 	RequestedAt time.Time `json:"requestedAt"`
@@ -8359,6 +8527,9 @@ type DeviceConsentRequest struct {
 // DeviceConsentResponse defines model for DeviceConsentResponse.
 type DeviceConsentResponse struct {
 	Approved *bool `json:"approved,omitempty"`
+
+	// RedirectTo Redirect mode only: where the consent page sends the browser, with the one-time code (or error=access_denied) and state.
+	RedirectTo *string `json:"redirectTo,omitempty"`
 }
 
 // DeviceTokenError defines model for DeviceTokenError.
@@ -8372,9 +8543,15 @@ type DeviceTokenErrorError string
 
 // DeviceTokenRequest defines model for DeviceTokenRequest.
 type DeviceTokenRequest struct {
-	ClientId   *string                     `json:"client_id,omitempty"`
-	DeviceCode string                      `json:"device_code"`
-	GrantType  DeviceTokenRequestGrantType `json:"grant_type"`
+	ClientId *string `json:"client_id,omitempty"`
+
+	// Code One-time code received on the redirect URI (grant_type authorization_code)
+	Code *string `json:"code,omitempty"`
+
+	// CodeVerifier PKCE verifier of the codeChallenge (grant_type authorization_code)
+	CodeVerifier *string                     `json:"code_verifier,omitempty"`
+	DeviceCode   string                      `json:"device_code"`
+	GrantType    DeviceTokenRequestGrantType `json:"grant_type"`
 }
 
 // DeviceTokenRequestGrantType defines model for DeviceTokenRequest.GrantType.
@@ -8415,6 +8592,10 @@ type DiscordLinkResponse struct {
 type DiscoveredCheck struct {
 	Config       *map[string]any `json:"config,omitempty"`
 	DiscoveredAt *time.Time      `json:"discoveredAt,omitempty"`
+	DismissedAt  *time.Time      `json:"dismissedAt,omitempty"`
+
+	// GoneAt Set on a promoted row whose thing missed `discovery.goneAfter` listings.
+	GoneAt *time.Time `json:"goneAt,omitempty"`
 
 	// GroupKey Stable grouping identity (IP, container ID, workload uid)
 	GroupKey *string `json:"groupKey,omitempty"`
@@ -8422,79 +8603,78 @@ type DiscoveredCheck struct {
 	// GroupLabel Display label (hostname-or-IP, container name, "ns/name")
 	GroupLabel *string `json:"groupLabel,omitempty"`
 
+	// ItemKey Stable key of the suggested check inside its group (docker, port:8080/tcp). With the group, the identity of the row whatever its state.
+	ItemKey *string `json:"itemKey,omitempty"`
+
 	// JobUid The scan UID (plan UID for chunked scans)
-	JobUid *string `json:"jobUid,omitempty"`
+	JobUid     *string    `json:"jobUid,omitempty"`
+	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
 
 	// Metadata Denormalized group-display hints (identical across a group's rows)
-	Metadata           *map[string]any `json:"metadata,omitempty"`
-	Name               *string         `json:"name,omitempty"`
-	OrganizationUid    *string         `json:"organizationUid,omitempty"`
-	PromotedToCheckUid *string         `json:"promotedToCheckUid"`
+	Metadata *map[string]any `json:"metadata,omitempty"`
+
+	// MissedListings Complete listings in a row that did not hold the thing.
+	MissedListings *int `json:"missedListings,omitempty"`
+
+	// MissingSince First complete listing that did not hold the thing.
+	MissingSince       *time.Time `json:"missingSince,omitempty"`
+	Name               *string    `json:"name,omitempty"`
+	OrganizationUid    *string    `json:"organizationUid,omitempty"`
+	PromotedToCheckUid *string    `json:"promotedToCheckUid"`
 
 	// Region Private region (@slug) of the scan that found the row; omitted when the server found it. Promotion pins the created check to it.
 	Region *string `json:"region,omitempty"`
-	Slug   *string `json:"slug,omitempty"`
+
+	// Relation What promotion applies towards the source check. Absent for a row found by a scan.
+	Relation *DiscoveredCheckRelation `json:"relation,omitempty"`
+	Slug     *string                  `json:"slug,omitempty"`
 
 	// Source Example: lan
 	Source *string `json:"source,omitempty"`
+
+	// SourceCheckUid The check that listed the thing. Absent for a row found by a scan.
+	SourceCheckUid *string               `json:"sourceCheckUid,omitempty"`
+	State          *DiscoveredCheckState `json:"state,omitempty"`
 
 	// Type Check type (http|tcp|icmp|docker|kubernetes…)
 	Type *string `json:"type,omitempty"`
 	Uid  *string `json:"uid,omitempty"`
 }
 
-// DiscoveryScan A discovery scan job. Its UID is the scan UID.
-type DiscoveryScan struct {
-	Config      *map[string]any `json:"config,omitempty"`
-	CreatedAt   *time.Time      `json:"createdAt,omitempty"`
-	ScheduledAt *time.Time      `json:"scheduledAt,omitempty"`
-	Status      *string         `json:"status,omitempty"`
+// DiscoveredCheckRelation What promotion applies towards the source check. Absent for a row found by a scan.
+type DiscoveredCheckRelation string
 
-	// Type The underlying job type (e.g. network_discovery_plan, freebox_lan_discovery)
-	Type      *string    `json:"type,omitempty"`
-	Uid       *string    `json:"uid,omitempty"`
-	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+// DiscoveredCheckState defines model for DiscoveredCheck.State.
+type DiscoveredCheckState string
+
+// DiscoverySource defines model for DiscoverySource.
+type DiscoverySource struct {
+	Check *struct {
+		Name *string `json:"name,omitempty"`
+
+		// Schedule periodic lists once per period after an up result; manual lists only on Discover now, and never flags anything gone
+		Schedule *DiscoverySourceCheckSchedule `json:"schedule,omitempty"`
+		Slug     *string                       `json:"slug,omitempty"`
+		Type     *string                       `json:"type,omitempty"`
+		Uid      *string                       `json:"uid,omitempty"`
+	} `json:"check,omitempty"`
+	Regions *[]struct {
+		Complete *bool `json:"complete,omitempty"`
+
+		// Counts Rows by state (new, promoted, dismissed, gone)
+		Counts *map[string]int `json:"counts,omitempty"`
+
+		// Error Why the last attempt recorded nothing or only a part (no_capable_worker, list_failed, payload_rejected, inventory_full, quota_exceeded, discovery_disabled, discovery_not_allowed, egress_refused, FREEBOX_NOT_GRANTED)
+		Error           *string    `json:"error,omitempty"`
+		ItemCount       *int       `json:"itemCount,omitempty"`
+		LastStartedAt   *time.Time `json:"lastStartedAt,omitempty"`
+		LastSucceededAt *time.Time `json:"lastSucceededAt,omitempty"`
+		Region          *string    `json:"region,omitempty"`
+	} `json:"regions,omitempty"`
 }
 
-// DiscoveryScanProgress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-type DiscoveryScanProgress struct {
-	// CheckCount Total suggested-check count rolled up under the scan
-	CheckCount      *int                                `json:"checkCount,omitempty"`
-	CompletedChunks *int                                `json:"completedChunks,omitempty"`
-	DerivedStatus   *DiscoveryScanProgressDerivedStatus `json:"derivedStatus,omitempty"`
-	FailedChunks    *int                                `json:"failedChunks,omitempty"`
-
-	// GroupCount Distinct group_key count rolled up under the scan
-	GroupCount *int `json:"groupCount,omitempty"`
-
-	// LastErrorCode Error code of the agent-run scan's latest failed chunk
-	LastErrorCode *string `json:"lastErrorCode,omitempty"`
-	PendingChunks *int    `json:"pendingChunks,omitempty"`
-
-	// Region Private region an agent-run scan runs from
-	Region        *string `json:"region,omitempty"`
-	RunningChunks *int    `json:"runningChunks,omitempty"`
-	TotalChunks   *int    `json:"totalChunks,omitempty"`
-}
-
-// DiscoveryScanProgressDerivedStatus defines model for DiscoveryScanProgress.DerivedStatus.
-type DiscoveryScanProgressDerivedStatus string
-
-// DiscoveryType A registered discovery type that can drive a scan.
-type DiscoveryType struct {
-	// ServerAvailable False when the server itself may not run this type (lan under an enforcing egress policy): a scan then needs a private region.
-	ServerAvailable *bool `json:"serverAvailable,omitempty"`
-
-	// Source The discovery source rows from this type carry
-	//
-	// Example: lan
-	Source *string `json:"source,omitempty"`
-
-	// Type User-facing discovery type id
-	//
-	// Example: lan
-	Type *string `json:"type,omitempty"`
-}
+// DiscoverySourceCheckSchedule periodic lists once per period after an up result; manual lists only on Discover now, and never flags anything gone
+type DiscoverySourceCheckSchedule string
 
 // DnsRecord defines model for DnsRecord.
 type DnsRecord struct {
@@ -9089,6 +9269,9 @@ type GetOrgResultResponse struct {
 
 	// DurationP95Ms 95th-percentile duration in milliseconds, from the stored aggregate (with=durationP95Ms). Populated on aggregated rollup rows (hour/day/month); absent on raw rows, which don't store it.
 	DurationP95Ms *float32 `json:"durationP95Ms,omitempty"`
+
+	// FailureReason One-line cause of a failed raw result (with=failureReason): the output error, else its message, else "HTTP <status_code>", else a status fallback (Timed out / Error / Down). Whitespace collapsed, capped at ~300 characters. Absent on rollup rows and non-failing rows; never includes the rest of the output blob.
+	FailureReason *string `json:"failureReason,omitempty"`
 
 	// Fallback Present when the requested raw result UID had already been rolled up into an aggregation; describes the substitution.
 	Fallback *ResultFallbackInfo `json:"fallback,omitempty"`
@@ -10581,6 +10764,9 @@ type OrgResult struct {
 	// DurationP95Ms 95th-percentile duration in milliseconds, from the stored aggregate (with=durationP95Ms). Populated on aggregated rollup rows (hour/day/month); absent on raw rows, which don't store it.
 	DurationP95Ms *float32 `json:"durationP95Ms,omitempty"`
 
+	// FailureReason One-line cause of a failed raw result (with=failureReason): the output error, else its message, else "HTTP <status_code>", else a status fallback (Timed out / Error / Down). Whitespace collapsed, capped at ~300 characters. Absent on rollup rows and non-failing rows; never includes the rest of the output blob.
+	FailureReason *string `json:"failureReason,omitempty"`
+
 	// Metrics Performance metrics (with=metrics). HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain. Checks with `reuseConnections` also record connection_reused (1 when the probe rode a connection an earlier probe opened, so connect_time_ms and tls_time_ms are absent, 0 otherwise).
 	Metrics *map[string]any `json:"metrics,omitempty"`
 
@@ -10783,9 +10969,15 @@ type PromoteChecksRequest struct {
 		Period *string `json:"period,omitempty"`
 	} `json:"overrides,omitempty"`
 
+	// Relations Per row uid, the relation to apply instead of the row's own. Only "autonomous" over a "depends" row.
+	Relations *map[string]PromoteChecksRequestRelations `json:"relations,omitempty"`
+
 	// Uids The discovered-check UIDs to promote (a group's UIDs promote the whole group)
 	Uids []string `json:"uids"`
 }
+
+// PromoteChecksRequestRelations defines model for PromoteChecksRequest.Relations.
+type PromoteChecksRequestRelations string
 
 // PropagateTemplateRequest defines model for PropagateTemplateRequest.
 type PropagateTemplateRequest struct {
@@ -11751,27 +11943,6 @@ type Severity struct {
 // SeverityListResponse defines model for SeverityListResponse.
 type SeverityListResponse struct {
 	Data *[]Severity `json:"data,omitempty"`
-}
-
-// StartDiscoveryScanRequest defines model for StartDiscoveryScanRequest.
-type StartDiscoveryScanRequest struct {
-	// Parameters Type-specific parameters. LAN -> {cidrs, ports?, concurrency?, timeout?};
-	// Freebox -> {channelUid}; Container -> {hosts, timeout?};
-	// Kubernetes -> {clusterUid, namespaces?, timeout?}.
-	//
-	//
-	// Example: {"cidrs":["192.168.1.0/24"]}
-	Parameters *map[string]any `json:"parameters,omitempty"`
-
-	// Region lan only. A private region of the organization (@slug) whose agents run the scan instead of the server.
-	//
-	// Example: @dc1
-	Region *string `json:"region,omitempty"`
-
-	// Type A registered discovery type (see /discovery/types)
-	//
-	// Example: lan
-	Type string `json:"type"`
 }
 
 // StatusCounts Tallies the page's resources per overallStatus category.
@@ -13521,9 +13692,6 @@ type SLOAlertPolicyUidPath = openapi_types.UUID
 // SLOUidPath defines model for SLOUidPath.
 type SLOUidPath = string
 
-// ScanJobUidPath defines model for ScanJobUidPath.
-type ScanJobUidPath = openapi_types.UUID
-
 // SectionUidPath defines model for SectionUidPath.
 type SectionUidPath = string
 
@@ -13746,7 +13914,7 @@ type ListChecksParams struct {
 	// Type Filter by check types (comma-separated, e.g. `http,tcp`). At most 50 values; more answers 400 VALIDATION_ERROR.
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
 
-	// With Comma-separated list of additional data to include: "last_result" (the check's newest raw result) and "last_status_change" (when the derived check status last changed — served from the check row itself, so it costs no extra query and is omitted for checks that have never transitioned).
+	// With Comma-separated list of additional data to include: "last_result" (the check's newest raw result), "last_status_change" (when the derived check status last changed — served from the check row itself, so it costs no extra query and is omitted for checks that have never transitioned) and "discovery" (where a check promoted from a listing comes from, and how it stands with its source).
 	With *string `form:"with,omitempty" json:"with,omitempty"`
 
 	// Status Filter by derived check status. Comma-separated tokens from created, up, down, validating, degraded, warning, stale and disabled (e.g. "down,stale"). The live tokens only match enabled checks; `disabled` matches paused checks (`enabled = false`) whatever their last status. Tokens are OR-ed. `stale` ("No data") is a check whose newest real result is older than max(3 × period, 5 min). An unknown token is a 400 validation error.
@@ -13757,6 +13925,9 @@ type ListChecksParams struct {
 
 	// Sample Filter on the first-boot sample marker: "true" lists only the checks the server seeded as samples, "false" only the others. Absent lists both; any other value is a `VALIDATION_ERROR`.
 	Sample *ListChecksParamsSample `form:"sample,omitempty" json:"sample,omitempty"`
+
+	// GoneFromSource "true" keeps the checks promoted from a thing that is gone from the source check that listed it (it missed `discovery.goneAfter` listings in a row). Such a check keeps running. Absent or "false" does not filter; any other value is a `VALIDATION_ERROR`.
+	GoneFromSource *ListChecksParamsGoneFromSource `form:"goneFromSource,omitempty" json:"goneFromSource,omitempty"`
 
 	// Template "true" lists the check templates only. Absent or "false" leaves the templates out: a template never runs and is not a monitored check. Any other value is a `VALIDATION_ERROR`.
 	Template *ListChecksParamsTemplate `form:"template,omitempty" json:"template,omitempty"`
@@ -13770,6 +13941,9 @@ type ListChecksParamsInternal string
 
 // ListChecksParamsSample defines parameters for ListChecks.
 type ListChecksParamsSample string
+
+// ListChecksParamsGoneFromSource defines parameters for ListChecks.
+type ListChecksParamsGoneFromSource string
 
 // ListChecksParamsTemplate defines parameters for ListChecks.
 type ListChecksParamsTemplate string
@@ -13895,6 +14069,12 @@ type ListVendorStatusComponents200JSONResponseBodyFormat string
 type GetCheckParams struct {
 	// With Comma-separated list of additional data to include: "last_result" (the check's newest raw result), "last_status_change" (when the derived check status last changed — served from the check row itself, so it costs no extra query and is omitted for checks that have never transitioned) and "region_freshness" (the newest real result per region, so a silent region shows up even while others keep the check fresh).
 	With *string `form:"with,omitempty" json:"with,omitempty"`
+}
+
+// RunCheckDiscoveryJSONBody defines body for RunCheckDiscovery for application/json ContentType.
+type RunCheckDiscoveryJSONBody struct {
+	// Region Only this region of the check ("" for a check without a region)
+	Region *string `json:"region,omitempty"`
 }
 
 // ListCheckEventsParams defines parameters for ListCheckEvents.
@@ -14033,7 +14213,7 @@ type DismissDiscoveredGroupParams struct {
 
 // ListDiscoveredChecksParams defines parameters for ListDiscoveredChecks.
 type ListDiscoveredChecksParams struct {
-	// JobUid Filter to one scan's checks
+	// JobUid Filter to the checks of one past scan (scans were removed in v0.73.0; their rows stay)
 	JobUid *string `form:"jobUid,omitempty" json:"jobUid,omitempty"`
 
 	// Group Narrow to one group (groupKey)
@@ -14044,6 +14224,18 @@ type ListDiscoveredChecksParams struct {
 
 	// Promoted Filter by promotion state
 	Promoted *bool `form:"promoted,omitempty" json:"promoted,omitempty"`
+
+	// SourceCheckUid The rows a check with discovery on found. Admin only.
+	SourceCheckUid *string `form:"sourceCheckUid,omitempty" json:"sourceCheckUid,omitempty"`
+
+	// State Comma-separated states to return (new, promoted, dismissed, gone). Default new,promoted,gone, so a dismissed row stays hidden.
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+}
+
+// ListDiscoverySourcesParams defines parameters for ListDiscoverySources.
+type ListDiscoverySourcesParams struct {
+	// CheckUid Only this check
+	CheckUid *string `form:"checkUid,omitempty" json:"checkUid,omitempty"`
 }
 
 // GetEntitlementsParams defines parameters for GetEntitlements.
@@ -14459,7 +14651,7 @@ type ListOrgResultsParams struct {
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	Size *int `form:"size,omitempty" json:"size,omitempty"`
 
-	// With Comma-separated optional fields to include. durationAvgMs and durationP95Ms and durationP50Ms are populated on aggregated rollup rows (hour/day/month) from the stored duration_avg/duration_p95/ duration_p50 columns; all are absent on raw rows, which don't store them. durationP50Ms is also absent on rollups that predate the column.
+	// With Comma-separated optional fields to include. durationAvgMs and durationP95Ms and durationP50Ms are populated on aggregated rollup rows (hour/day/month) from the stored duration_avg/duration_p95/ duration_p50 columns; all are absent on raw rows, which don't store them. durationP50Ms is also absent on rollups that predate the column. failureReason is a one-line cause of a failed raw result (derived from the output error, else its message, else "HTTP <status_code>", else the status); absent on rollups and non-failing rows.
 	With *string `form:"with,omitempty" json:"with,omitempty"`
 }
 
@@ -14859,6 +15051,9 @@ type UpdateCheckJSONRequestBody = UpdateCheckRequest
 // CloneCheckJSONRequestBody defines body for CloneCheck for application/json ContentType.
 type CloneCheckJSONRequestBody = CloneCheckRequest
 
+// RunCheckDiscoveryJSONRequestBody defines body for RunCheckDiscovery for application/json ContentType.
+type RunCheckDiscoveryJSONRequestBody RunCheckDiscoveryJSONBody
+
 // SaveCheckAsTemplateJSONRequestBody defines body for SaveCheckAsTemplate for application/json ContentType.
 type SaveCheckAsTemplateJSONRequestBody = SaveAsTemplateRequest
 
@@ -14882,9 +15077,6 @@ type UpsertCheckJSONRequestBody = UpsertCheckRequest
 
 // PromoteDiscoveredChecksJSONRequestBody defines body for PromoteDiscoveredChecks for application/json ContentType.
 type PromoteDiscoveredChecksJSONRequestBody = PromoteChecksRequest
-
-// StartDiscoveryScanJSONRequestBody defines body for StartDiscoveryScan for application/json ContentType.
-type StartDiscoveryScanJSONRequestBody = StartDiscoveryScanRequest
 
 // PatchEntitlementsJSONRequestBody defines body for PatchEntitlements for application/json ContentType.
 type PatchEntitlementsJSONRequestBody = SetEntitlementsRequest
@@ -15694,12 +15886,16 @@ type ClientInterface interface {
 
 	// PollDeviceTokenWithBody Poll for the device authorization result (RFC 8628 token endpoint)
 	//
+	// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /api/v1/auth/device/token (the `PollDeviceToken` operationId).
 	PollDeviceTokenWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PollDeviceToken Poll for the device authorization result (RFC 8628 token endpoint)
+	//
+	// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -16752,6 +16948,8 @@ type ClientInterface interface {
 
 	// GetCheck Get check details
 	//
+	// A check promoted from a listing always carries its `discovery` object here: where it comes from, whether it is gone from its source, and the fields a person changed.
+	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid} (the `GetCheck` operationId).
 	GetCheck(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *GetCheckParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -16793,6 +16991,28 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/crawl-reports (the `ListCheckCrawlReports` operationId).
 	ListCheckCrawlReports(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RunCheckDiscoveryWithBody List what a check's target holds now
+	//
+	// Admin only. "Discover now": starts a listing in every region of the
+	// check, or in the one named, whatever the discovery period. Such a
+	// listing refreshes what is seen and counts no miss.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+	RunCheckDiscoveryWithBody(ctx context.Context, org OrgPath, checkUid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RunCheckDiscovery List what a check's target holds now
+	//
+	// Admin only. "Discover now": starts a listing in every region of the
+	// check, or in the one named, whatever the discovery period. Such a
+	// listing refreshes what is seen and counts no miss.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+	RunCheckDiscovery(ctx context.Context, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListCheckEvents List events for a check
 	//
@@ -17109,7 +17329,10 @@ type ClientInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// found gets a hard dependency on that check when its relation is
+	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -17120,7 +17343,10 @@ type ClientInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// found gets a hard dependency on that check when its relation is
+	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -17129,80 +17355,24 @@ type ClientInterface interface {
 
 	// DismissDiscoveredCheck Dismiss a single discovered check
 	//
+	// Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
+	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/discovery/checks/{uid} (the `DismissDiscoveredCheck` operationId).
 	DismissDiscoveredCheck(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListDiscoveryScans List discovery scans
+	// RestoreDiscoveredCheck Restore a dismissed discovered check
 	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/scans (the `ListDiscoveryScans` operationId).
-	ListDiscoveryScans(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Admin only. Clears the dismissal, so the row is suggested again.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/discovery/checks/{uid}/restore (the `RestoreDiscoveredCheck` operationId).
+	RestoreDiscoveredCheck(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// StartDiscoveryScanWithBody Start a discovery scan
+	// ListDiscoverySources List the checks with discovery on
 	//
-	// Admin only. The generic body is `{type, parameters}`; the discovery-type
-	// registry validates the parameters and resolves the job to enqueue. For LAN,
-	// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-	// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-	// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-	// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-	// stored Kubernetes cluster connection (empty `namespaces` scans every
-	// visible namespace).
+	// Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
 	//
-	// A `lan` scan may carry a top-level `region` (one of the organization's
-	// private regions, `@slug`): the region's agents run it, never the
-	// server. It needs an admin membership of the organization (no super
-	// admin bypass, refused under impersonation), a live agent of that
-	// region whose operator enabled discovery, at most 32 ports, and room in
-	// the organization's daily agent address quota.
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-	StartDiscoveryScanWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// StartDiscoveryScan Start a discovery scan
-	//
-	// Admin only. The generic body is `{type, parameters}`; the discovery-type
-	// registry validates the parameters and resolves the job to enqueue. For LAN,
-	// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-	// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-	// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-	// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-	// stored Kubernetes cluster connection (empty `namespaces` scans every
-	// visible namespace).
-	//
-	// A `lan` scan may carry a top-level `region` (one of the organization's
-	// private regions, `@slug`): the region's agents run it, never the
-	// server. It needs an admin membership of the organization (no super
-	// admin bypass, refused under impersonation), a live agent of that
-	// region whose operator enabled discovery, at most 32 ports, and room in
-	// the organization's daily agent address quota.
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-	StartDiscoveryScan(ctx context.Context, org OrgPath, body StartDiscoveryScanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetDiscoveryScan Get a discovery scan with progress
-	//
-	// Returns the scan job plus a uniform progress block for every scan type (chunked scans roll up their children; non-chunked scans report totalChunks=1).
-	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/scans/{jobUid} (the `GetDiscoveryScan` operationId).
-	GetDiscoveryScan(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// CancelDiscoveryScan Cancel a discovery scan
-	//
-	// Admin only. Cancels the scan and drops every pending fan-out child chunk. Children already running finish naturally.
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans/{jobUid}/cancel (the `CancelDiscoveryScan` operationId).
-	CancelDiscoveryScan(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// ListDiscoveryTypes List registered discovery types
-	//
-	// Returns the discovery types (lan, freebox, …) available to drive a scan, so a client can build its type picker without hard-coding the set.
-	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/types (the `ListDiscoveryTypes` operationId).
-	ListDiscoveryTypes(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with GET /api/v1/orgs/{org}/discovery/sources (the `ListDiscoverySources` operationId).
+	ListDiscoverySources(ctx context.Context, org OrgPath, params *ListDiscoverySourcesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListEmailSuppressions List email suppressions
 	//
@@ -20137,6 +20307,8 @@ func (c *Client) RespondToDeviceConsent(ctx context.Context, body RespondToDevic
 
 // PollDeviceTokenWithBody Poll for the device authorization result (RFC 8628 token endpoint)
 //
+// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /api/v1/auth/device/token (the `PollDeviceToken` operationId).
@@ -20153,6 +20325,8 @@ func (c *Client) PollDeviceTokenWithBody(ctx context.Context, contentType string
 }
 
 // PollDeviceToken Poll for the device authorization result (RFC 8628 token endpoint)
+//
+// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -22323,6 +22497,8 @@ func (c *Client) DeleteCheck(ctx context.Context, org OrgPath, checkUid CheckUid
 
 // GetCheck Get check details
 //
+// A check promoted from a listing always carries its `discovery` object here: where it comes from, whether it is gone from its source, and the fields a person changed.
+//
 // Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid} (the `GetCheck` operationId).
 func (c *Client) GetCheck(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *GetCheckParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCheckRequest(c.Server, org, checkUid, params)
@@ -22415,6 +22591,48 @@ func (c *Client) CloneCheck(ctx context.Context, org OrgPath, checkUid CheckUidP
 // Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/crawl-reports (the `ListCheckCrawlReports` operationId).
 func (c *Client) ListCheckCrawlReports(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListCheckCrawlReportsRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RunCheckDiscoveryWithBody List what a check's target holds now
+//
+// Admin only. "Discover now": starts a listing in every region of the
+// check, or in the one named, whatever the discovery period. Such a
+// listing refreshes what is seen and counts no miss.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+func (c *Client) RunCheckDiscoveryWithBody(ctx context.Context, org OrgPath, checkUid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRunCheckDiscoveryRequestWithBody(c.Server, org, checkUid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RunCheckDiscovery List what a check's target holds now
+//
+// Admin only. "Discover now": starts a listing in every region of the
+// check, or in the one named, whatever the discovery period. Such a
+// listing refreshes what is seen and counts no miss.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+func (c *Client) RunCheckDiscovery(ctx context.Context, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRunCheckDiscoveryRequest(c.Server, org, checkUid, body)
 	if err != nil {
 		return nil, err
 	}
@@ -23170,7 +23388,10 @@ func (c *Client) ListDiscoveredChecks(ctx context.Context, org OrgPath, params *
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// found gets a hard dependency on that check when its relation is
+// `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
 // Takes any type of body and a specified content type.
 //
@@ -23191,7 +23412,10 @@ func (c *Client) PromoteDiscoveredChecksWithBody(ctx context.Context, org OrgPat
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// found gets a hard dependency on that check when its relation is
+// `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -23210,6 +23434,8 @@ func (c *Client) PromoteDiscoveredChecks(ctx context.Context, org OrgPath, body 
 
 // DismissDiscoveredCheck Dismiss a single discovered check
 //
+// Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
+//
 // Corresponds with DELETE /api/v1/orgs/{org}/discovery/checks/{uid} (the `DismissDiscoveredCheck` operationId).
 func (c *Client) DismissDiscoveredCheck(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDismissDiscoveredCheckRequest(c.Server, org, uid)
@@ -23223,11 +23449,13 @@ func (c *Client) DismissDiscoveredCheck(ctx context.Context, org OrgPath, uid st
 	return c.Client.Do(req)
 }
 
-// ListDiscoveryScans List discovery scans
+// RestoreDiscoveredCheck Restore a dismissed discovered check
 //
-// Corresponds with GET /api/v1/orgs/{org}/discovery/scans (the `ListDiscoveryScans` operationId).
-func (c *Client) ListDiscoveryScans(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListDiscoveryScansRequest(c.Server, org)
+// Admin only. Clears the dismissal, so the row is suggested again.
+//
+// Corresponds with POST /api/v1/orgs/{org}/discovery/checks/{uid}/restore (the `RestoreDiscoveredCheck` operationId).
+func (c *Client) RestoreDiscoveredCheck(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestoreDiscoveredCheckRequest(c.Server, org, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -23238,113 +23466,13 @@ func (c *Client) ListDiscoveryScans(ctx context.Context, org OrgPath, reqEditors
 	return c.Client.Do(req)
 }
 
-// StartDiscoveryScanWithBody Start a discovery scan
+// ListDiscoverySources List the checks with discovery on
 //
-// Admin only. The generic body is `{type, parameters}`; the discovery-type
-// registry validates the parameters and resolves the job to enqueue. For LAN,
-// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-// stored Kubernetes cluster connection (empty `namespaces` scans every
-// visible namespace).
+// Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
 //
-// A `lan` scan may carry a top-level `region` (one of the organization's
-// private regions, `@slug`): the region's agents run it, never the
-// server. It needs an admin membership of the organization (no super
-// admin bypass, refused under impersonation), a live agent of that
-// region whose operator enabled discovery, at most 32 ports, and room in
-// the organization's daily agent address quota.
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-func (c *Client) StartDiscoveryScanWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewStartDiscoveryScanRequestWithBody(c.Server, org, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// StartDiscoveryScan Start a discovery scan
-//
-// Admin only. The generic body is `{type, parameters}`; the discovery-type
-// registry validates the parameters and resolves the job to enqueue. For LAN,
-// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-// stored Kubernetes cluster connection (empty `namespaces` scans every
-// visible namespace).
-//
-// A `lan` scan may carry a top-level `region` (one of the organization's
-// private regions, `@slug`): the region's agents run it, never the
-// server. It needs an admin membership of the organization (no super
-// admin bypass, refused under impersonation), a live agent of that
-// region whose operator enabled discovery, at most 32 ports, and room in
-// the organization's daily agent address quota.
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-func (c *Client) StartDiscoveryScan(ctx context.Context, org OrgPath, body StartDiscoveryScanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewStartDiscoveryScanRequest(c.Server, org, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// GetDiscoveryScan Get a discovery scan with progress
-//
-// Returns the scan job plus a uniform progress block for every scan type (chunked scans roll up their children; non-chunked scans report totalChunks=1).
-//
-// Corresponds with GET /api/v1/orgs/{org}/discovery/scans/{jobUid} (the `GetDiscoveryScan` operationId).
-func (c *Client) GetDiscoveryScan(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetDiscoveryScanRequest(c.Server, org, jobUid)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CancelDiscoveryScan Cancel a discovery scan
-//
-// Admin only. Cancels the scan and drops every pending fan-out child chunk. Children already running finish naturally.
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans/{jobUid}/cancel (the `CancelDiscoveryScan` operationId).
-func (c *Client) CancelDiscoveryScan(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCancelDiscoveryScanRequest(c.Server, org, jobUid)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// ListDiscoveryTypes List registered discovery types
-//
-// Returns the discovery types (lan, freebox, …) available to drive a scan, so a client can build its type picker without hard-coding the set.
-//
-// Corresponds with GET /api/v1/orgs/{org}/discovery/types (the `ListDiscoveryTypes` operationId).
-func (c *Client) ListDiscoveryTypes(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListDiscoveryTypesRequest(c.Server, org)
+// Corresponds with GET /api/v1/orgs/{org}/discovery/sources (the `ListDiscoverySources` operationId).
+func (c *Client) ListDiscoverySources(ctx context.Context, org OrgPath, params *ListDiscoverySourcesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDiscoverySourcesRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -32754,6 +32882,18 @@ func NewListChecksRequest(server string, org OrgPath, params *ListChecksParams) 
 
 		}
 
+		if params.GoneFromSource != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "goneFromSource", *params.GoneFromSource, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Template != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "template", *params.Template, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -33664,6 +33804,60 @@ func NewListCheckCrawlReportsRequest(server string, org OrgPath, checkUid CheckU
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewRunCheckDiscoveryRequest calls the generic RunCheckDiscovery builder with application/json body
+func NewRunCheckDiscoveryRequest(server string, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRunCheckDiscoveryRequestWithBody(server, org, checkUid, "application/json", bodyReader)
+}
+
+// NewRunCheckDiscoveryRequestWithBody constructs an http.Request for the RunCheckDiscovery method, with any body, and a specified content type
+func NewRunCheckDiscoveryRequestWithBody(server string, org OrgPath, checkUid string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/discovery/run"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -35800,6 +35994,30 @@ func NewListDiscoveredChecksRequest(server string, org OrgPath, params *ListDisc
 
 		}
 
+		if params.SourceCheckUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceCheckUid", *params.SourceCheckUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.State != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", *params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -35902,89 +36120,8 @@ func NewDismissDiscoveredCheckRequest(server string, org OrgPath, uid string) (*
 	return req, nil
 }
 
-// NewListDiscoveryScansRequest constructs an http.Request for the ListDiscoveryScans method
-func NewListDiscoveryScansRequest(server string, org OrgPath) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/scans"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewStartDiscoveryScanRequest calls the generic StartDiscoveryScan builder with application/json body
-func NewStartDiscoveryScanRequest(server string, org OrgPath, body StartDiscoveryScanJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := runtime.JSONMarshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewStartDiscoveryScanRequestWithBody(server, org, "application/json", bodyReader)
-}
-
-// NewStartDiscoveryScanRequestWithBody constructs an http.Request for the StartDiscoveryScan method, with any body, and a specified content type
-func NewStartDiscoveryScanRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/scans"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
-// NewGetDiscoveryScanRequest constructs an http.Request for the GetDiscoveryScan method
-func NewGetDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUidPath) (*http.Request, error) {
+// NewRestoreDiscoveredCheckRequest constructs an http.Request for the RestoreDiscoveredCheck method
+func NewRestoreDiscoveredCheckRequest(server string, org OrgPath, uid string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -35996,7 +36133,7 @@ func NewGetDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUidPat
 
 	var pathParam1 string
 
-	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "jobUid", jobUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
 	if err != nil {
 		return nil, err
 	}
@@ -36006,48 +36143,7 @@ func NewGetDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUidPat
 		return nil, err
 	}
 
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/scans/" + pathParam1
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewCancelDiscoveryScanRequest constructs an http.Request for the CancelDiscoveryScan method
-func NewCancelDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUidPath) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	var pathParam1 string
-
-	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "jobUid", jobUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/scans/" + pathParam1 + "/cancel"
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/checks/" + pathParam1 + "/restore"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -36065,8 +36161,8 @@ func NewCancelDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUid
 	return req, nil
 }
 
-// NewListDiscoveryTypesRequest constructs an http.Request for the ListDiscoveryTypes method
-func NewListDiscoveryTypesRequest(server string, org OrgPath) (*http.Request, error) {
+// NewListDiscoverySourcesRequest constructs an http.Request for the ListDiscoverySources method
+func NewListDiscoverySourcesRequest(server string, org OrgPath, params *ListDiscoverySourcesParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -36081,7 +36177,7 @@ func NewListDiscoveryTypesRequest(server string, org OrgPath) (*http.Request, er
 		return nil, err
 	}
 
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/types"
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/sources"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -36089,6 +36185,33 @@ func NewListDiscoveryTypesRequest(server string, org OrgPath) (*http.Request, er
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.CheckUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "checkUid", *params.CheckUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -49131,12 +49254,16 @@ type ClientWithResponsesInterface interface {
 
 	// PollDeviceTokenWithBodyWithResponse Poll for the device authorization result (RFC 8628 token endpoint)
 	//
+	// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/auth/device/token (the `PollDeviceToken` operationId).
 	PollDeviceTokenWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PollDeviceTokenResult, error)
 
 	// PollDeviceTokenWithResponse Poll for the device authorization result (RFC 8628 token endpoint)
+	//
+	// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -50275,6 +50402,8 @@ type ClientWithResponsesInterface interface {
 
 	// GetCheckWithResponse Get check details
 	//
+	// A check promoted from a listing always carries its `discovery` object here: where it comes from, whether it is gone from its source, and the fields a person changed.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid} (the `GetCheck` operationId).
@@ -50320,6 +50449,28 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/crawl-reports (the `ListCheckCrawlReports` operationId).
 	ListCheckCrawlReportsWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*ListCheckCrawlReportsResult, error)
+
+	// RunCheckDiscoveryWithBodyWithResponse List what a check's target holds now
+	//
+	// Admin only. "Discover now": starts a listing in every region of the
+	// check, or in the one named, whatever the discovery period. Such a
+	// listing refreshes what is seen and counts no miss.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+	RunCheckDiscoveryWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RunCheckDiscoveryResult, error)
+
+	// RunCheckDiscoveryWithResponse List what a check's target holds now
+	//
+	// Admin only. "Discover now": starts a listing in every region of the
+	// check, or in the one named, whatever the discovery period. Such a
+	// listing refreshes what is seen and counts no miss.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+	RunCheckDiscoveryWithResponse(ctx context.Context, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*RunCheckDiscoveryResult, error)
 
 	// ListCheckEventsWithResponse List events for a check
 	//
@@ -50694,7 +50845,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// found gets a hard dependency on that check when its relation is
+	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -50705,7 +50859,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// found gets a hard dependency on that check when its relation is
+	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -50714,90 +50871,30 @@ type ClientWithResponsesInterface interface {
 
 	// DismissDiscoveredCheckWithResponse Dismiss a single discovered check
 	//
+	// Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/discovery/checks/{uid} (the `DismissDiscoveredCheck` operationId).
 	DismissDiscoveredCheckWithResponse(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*DismissDiscoveredCheckResult, error)
 
-	// ListDiscoveryScansWithResponse List discovery scans
+	// RestoreDiscoveredCheckWithResponse Restore a dismissed discovered check
+	//
+	// Admin only. Clears the dismissal, so the row is suggested again.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/scans (the `ListDiscoveryScans` operationId).
-	ListDiscoveryScansWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListDiscoveryScansResult, error)
+	// Corresponds with POST /api/v1/orgs/{org}/discovery/checks/{uid}/restore (the `RestoreDiscoveredCheck` operationId).
+	RestoreDiscoveredCheckWithResponse(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*RestoreDiscoveredCheckResult, error)
 
-	// StartDiscoveryScanWithBodyWithResponse Start a discovery scan
+	// ListDiscoverySourcesWithResponse List the checks with discovery on
 	//
-	// Admin only. The generic body is `{type, parameters}`; the discovery-type
-	// registry validates the parameters and resolves the job to enqueue. For LAN,
-	// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-	// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-	// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-	// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-	// stored Kubernetes cluster connection (empty `namespaces` scans every
-	// visible namespace).
-	//
-	// A `lan` scan may carry a top-level `region` (one of the organization's
-	// private regions, `@slug`): the region's agents run it, never the
-	// server. It needs an admin membership of the organization (no super
-	// admin bypass, refused under impersonation), a live agent of that
-	// region whose operator enabled discovery, at most 32 ports, and room in
-	// the organization's daily agent address quota.
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-	StartDiscoveryScanWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartDiscoveryScanResult, error)
-
-	// StartDiscoveryScanWithResponse Start a discovery scan
-	//
-	// Admin only. The generic body is `{type, parameters}`; the discovery-type
-	// registry validates the parameters and resolves the job to enqueue. For LAN,
-	// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-	// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-	// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-	// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-	// stored Kubernetes cluster connection (empty `namespaces` scans every
-	// visible namespace).
-	//
-	// A `lan` scan may carry a top-level `region` (one of the organization's
-	// private regions, `@slug`): the region's agents run it, never the
-	// server. It needs an admin membership of the organization (no super
-	// admin bypass, refused under impersonation), a live agent of that
-	// region whose operator enabled discovery, at most 32 ports, and room in
-	// the organization's daily agent address quota.
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-	StartDiscoveryScanWithResponse(ctx context.Context, org OrgPath, body StartDiscoveryScanJSONRequestBody, reqEditors ...RequestEditorFn) (*StartDiscoveryScanResult, error)
-
-	// GetDiscoveryScanWithResponse Get a discovery scan with progress
-	//
-	// Returns the scan job plus a uniform progress block for every scan type (chunked scans roll up their children; non-chunked scans report totalChunks=1).
+	// Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/scans/{jobUid} (the `GetDiscoveryScan` operationId).
-	GetDiscoveryScanWithResponse(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*GetDiscoveryScanResult, error)
-
-	// CancelDiscoveryScanWithResponse Cancel a discovery scan
-	//
-	// Admin only. Cancels the scan and drops every pending fan-out child chunk. Children already running finish naturally.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans/{jobUid}/cancel (the `CancelDiscoveryScan` operationId).
-	CancelDiscoveryScanWithResponse(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*CancelDiscoveryScanResult, error)
-
-	// ListDiscoveryTypesWithResponse List registered discovery types
-	//
-	// Returns the discovery types (lan, freebox, …) available to drive a scan, so a client can build its type picker without hard-coding the set.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/types (the `ListDiscoveryTypes` operationId).
-	ListDiscoveryTypesWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListDiscoveryTypesResult, error)
+	// Corresponds with GET /api/v1/orgs/{org}/discovery/sources (the `ListDiscoverySources` operationId).
+	ListDiscoverySourcesWithResponse(ctx context.Context, org OrgPath, params *ListDiscoverySourcesParams, reqEditors ...RequestEditorFn) (*ListDiscoverySourcesResult, error)
 
 	// ListEmailSuppressionsWithResponse List email suppressions
 	//
@@ -54392,6 +54489,8 @@ type StartDeviceAuthorizationResult struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *DeviceAuthorizationResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *DeviceTokenError
 	// JSON422 the response for an HTTP 422 `application/json` response
 	JSON422 *ValidationError
 }
@@ -54399,6 +54498,11 @@ type StartDeviceAuthorizationResult struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r StartDeviceAuthorizationResult) GetJSON200() *DeviceAuthorizationResponse {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r StartDeviceAuthorizationResult) GetJSON400() *DeviceTokenError {
+	return r.JSON400
 }
 
 // GetJSON422 returns the response for an HTTP 422 `application/json` response
@@ -59250,6 +59354,89 @@ func (r ListCheckCrawlReportsResult) ContentType() string {
 	return ""
 }
 
+type RunCheckDiscoveryResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data *[]struct {
+			// Reason Why no listing started (listing_active, no_capable_worker)
+			Reason  *string `json:"reason,omitempty"`
+			Region  *string `json:"region,omitempty"`
+			Started *bool   `json:"started,omitempty"`
+		} `json:"data,omitempty"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON202() *struct {
+	Data *[]struct {
+		// Reason Why no listing started (listing_active, no_capable_worker)
+		Reason  *string `json:"reason,omitempty"`
+		Region  *string `json:"region,omitempty"`
+		Started *bool   `json:"started,omitempty"`
+	} `json:"data,omitempty"`
+} {
+	return r.JSON202
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r RunCheckDiscoveryResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RunCheckDiscoveryResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RunCheckDiscoveryResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RunCheckDiscoveryResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListCheckEventsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -61426,6 +61613,8 @@ type PromoteDiscoveredChecksResult struct {
 	JSON404 *NotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
@@ -61448,6 +61637,11 @@ func (r PromoteDiscoveredChecksResult) GetJSON404() *NotFound {
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
 func (r PromoteDiscoveredChecksResult) GetJSON409() *Error {
 	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r PromoteDiscoveredChecksResult) GetJSON422() *Error {
+	return r.JSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -61527,117 +61721,52 @@ func (r DismissDiscoveredCheckResult) ContentType() string {
 	return ""
 }
 
-type ListDiscoveryScansResult struct {
+type RestoreDiscoveredCheckResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
-		Data *[]DiscoveryScan `json:"data,omitempty"`
+		// Data One suggested check produced by a scan. Grouped for display by groupKey.
+		Data *DiscoveredCheck `json:"data,omitempty"`
 	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListDiscoveryScansResult) GetJSON200() *struct {
-	Data *[]DiscoveryScan `json:"data,omitempty"`
+func (r RestoreDiscoveredCheckResult) GetJSON200() *struct {
+	// Data One suggested check produced by a scan. Grouped for display by groupKey.
+	Data *DiscoveredCheck `json:"data,omitempty"`
 } {
 	return r.JSON200
 }
 
-// GetBody returns the raw response body bytes
-func (r ListDiscoveryScansResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r ListDiscoveryScansResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ListDiscoveryScansResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListDiscoveryScansResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type StartDiscoveryScanResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *struct {
-		// Data A discovery scan job. Its UID is the scan UID.
-		Data *DiscoveryScan `json:"data,omitempty"`
-
-		// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-		Progress *DiscoveryScanProgress `json:"progress,omitempty"`
-	}
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *Error
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Forbidden
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *Error
-	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Error
-	// JSON422 the response for an HTTP 422 `application/json` response
-	JSON422 *Error
-}
-
-// GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON201() *struct {
-	// Data A discovery scan job. Its UID is the scan UID.
-	Data *DiscoveryScan `json:"data,omitempty"`
-
-	// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-	Progress *DiscoveryScanProgress `json:"progress,omitempty"`
-} {
-	return r.JSON201
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON400() *Error {
-	return r.JSON400
-}
-
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON403() *Forbidden {
+func (r RestoreDiscoveredCheckResult) GetJSON403() *Forbidden {
 	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON404() *Error {
+func (r RestoreDiscoveredCheckResult) GetJSON404() *NotFound {
 	return r.JSON404
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON409() *Error {
+func (r RestoreDiscoveredCheckResult) GetJSON409() *Error {
 	return r.JSON409
 }
 
-// GetJSON422 returns the response for an HTTP 422 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON422() *Error {
-	return r.JSON422
-}
-
 // GetBody returns the raw response body bytes
-func (r StartDiscoveryScanResult) GetBody() []byte {
+func (r RestoreDiscoveredCheckResult) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r StartDiscoveryScanResult) Status() string {
+func (r RestoreDiscoveredCheckResult) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -61645,7 +61774,7 @@ func (r StartDiscoveryScanResult) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r StartDiscoveryScanResult) StatusCode() int {
+func (r RestoreDiscoveredCheckResult) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -61653,99 +61782,43 @@ func (r StartDiscoveryScanResult) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r StartDiscoveryScanResult) ContentType() string {
+func (r RestoreDiscoveredCheckResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
 	return ""
 }
 
-type GetDiscoveryScanResult struct {
+type ListDiscoverySourcesResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
-		// Data A discovery scan job. Its UID is the scan UID.
-		Data *DiscoveryScan `json:"data,omitempty"`
-
-		// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-		Progress *DiscoveryScanProgress `json:"progress,omitempty"`
+		Data *[]DiscoverySource `json:"data,omitempty"`
 	}
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *NotFound
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetDiscoveryScanResult) GetJSON200() *struct {
-	// Data A discovery scan job. Its UID is the scan UID.
-	Data *DiscoveryScan `json:"data,omitempty"`
-
-	// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-	Progress *DiscoveryScanProgress `json:"progress,omitempty"`
+func (r ListDiscoverySourcesResult) GetJSON200() *struct {
+	Data *[]DiscoverySource `json:"data,omitempty"`
 } {
 	return r.JSON200
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r GetDiscoveryScanResult) GetJSON404() *NotFound {
-	return r.JSON404
-}
-
-// GetBody returns the raw response body bytes
-func (r GetDiscoveryScanResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetDiscoveryScanResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetDiscoveryScanResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetDiscoveryScanResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type CancelDiscoveryScanResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Forbidden
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *NotFound
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r CancelDiscoveryScanResult) GetJSON403() *Forbidden {
+func (r ListDiscoverySourcesResult) GetJSON403() *Forbidden {
 	return r.JSON403
 }
 
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r CancelDiscoveryScanResult) GetJSON404() *NotFound {
-	return r.JSON404
-}
-
 // GetBody returns the raw response body bytes
-func (r CancelDiscoveryScanResult) GetBody() []byte {
+func (r ListDiscoverySourcesResult) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r CancelDiscoveryScanResult) Status() string {
+func (r ListDiscoverySourcesResult) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -61753,7 +61826,7 @@ func (r CancelDiscoveryScanResult) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r CancelDiscoveryScanResult) StatusCode() int {
+func (r ListDiscoverySourcesResult) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -61761,52 +61834,7 @@ func (r CancelDiscoveryScanResult) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r CancelDiscoveryScanResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type ListDiscoveryTypesResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *struct {
-		Data *[]DiscoveryType `json:"data,omitempty"`
-	}
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListDiscoveryTypesResult) GetJSON200() *struct {
-	Data *[]DiscoveryType `json:"data,omitempty"`
-} {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r ListDiscoveryTypesResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r ListDiscoveryTypesResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ListDiscoveryTypesResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListDiscoveryTypesResult) ContentType() string {
+func (r ListDiscoverySourcesResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -76840,6 +76868,8 @@ func (c *ClientWithResponses) RespondToDeviceConsentWithResponse(ctx context.Con
 
 // PollDeviceTokenWithBodyWithResponse Poll for the device authorization result (RFC 8628 token endpoint)
 //
+// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /api/v1/auth/device/token (the `PollDeviceToken` operationId).
@@ -76852,6 +76882,8 @@ func (c *ClientWithResponses) PollDeviceTokenWithBodyWithResponse(ctx context.Co
 }
 
 // PollDeviceTokenWithResponse Poll for the device authorization result (RFC 8628 token endpoint)
+//
+// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -78661,6 +78693,8 @@ func (c *ClientWithResponses) DeleteCheckWithResponse(ctx context.Context, org O
 
 // GetCheckWithResponse Get check details
 //
+// A check promoted from a listing always carries its `discovery` object here: where it comes from, whether it is gone from its source, and the fields a person changed.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid} (the `GetCheck` operationId).
@@ -78741,6 +78775,40 @@ func (c *ClientWithResponses) ListCheckCrawlReportsWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParseListCheckCrawlReportsResult(rsp)
+}
+
+// RunCheckDiscoveryWithBodyWithResponse List what a check's target holds now
+//
+// Admin only. "Discover now": starts a listing in every region of the
+// check, or in the one named, whatever the discovery period. Such a
+// listing refreshes what is seen and counts no miss.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+func (c *ClientWithResponses) RunCheckDiscoveryWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RunCheckDiscoveryResult, error) {
+	rsp, err := c.RunCheckDiscoveryWithBody(ctx, org, checkUid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRunCheckDiscoveryResult(rsp)
+}
+
+// RunCheckDiscoveryWithResponse List what a check's target holds now
+//
+// Admin only. "Discover now": starts a listing in every region of the
+// check, or in the one named, whatever the discovery period. Such a
+// listing refreshes what is seen and counts no miss.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+func (c *ClientWithResponses) RunCheckDiscoveryWithResponse(ctx context.Context, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*RunCheckDiscoveryResult, error) {
+	rsp, err := c.RunCheckDiscovery(ctx, org, checkUid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRunCheckDiscoveryResult(rsp)
 }
 
 // ListCheckEventsWithResponse List events for a check
@@ -79374,7 +79442,10 @@ func (c *ClientWithResponses) ListDiscoveredChecksWithResponse(ctx context.Conte
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// found gets a hard dependency on that check when its relation is
+// `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -79391,7 +79462,10 @@ func (c *ClientWithResponses) PromoteDiscoveredChecksWithBodyWithResponse(ctx co
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// found gets a hard dependency on that check when its relation is
+// `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -79406,6 +79480,8 @@ func (c *ClientWithResponses) PromoteDiscoveredChecksWithResponse(ctx context.Co
 
 // DismissDiscoveredCheckWithResponse Dismiss a single discovered check
 //
+// Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /api/v1/orgs/{org}/discovery/checks/{uid} (the `DismissDiscoveredCheck` operationId).
@@ -79417,120 +79493,34 @@ func (c *ClientWithResponses) DismissDiscoveredCheckWithResponse(ctx context.Con
 	return ParseDismissDiscoveredCheckResult(rsp)
 }
 
-// ListDiscoveryScansWithResponse List discovery scans
+// RestoreDiscoveredCheckWithResponse Restore a dismissed discovered check
+//
+// Admin only. Clears the dismissal, so the row is suggested again.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /api/v1/orgs/{org}/discovery/scans (the `ListDiscoveryScans` operationId).
-func (c *ClientWithResponses) ListDiscoveryScansWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListDiscoveryScansResult, error) {
-	rsp, err := c.ListDiscoveryScans(ctx, org, reqEditors...)
+// Corresponds with POST /api/v1/orgs/{org}/discovery/checks/{uid}/restore (the `RestoreDiscoveredCheck` operationId).
+func (c *ClientWithResponses) RestoreDiscoveredCheckWithResponse(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*RestoreDiscoveredCheckResult, error) {
+	rsp, err := c.RestoreDiscoveredCheck(ctx, org, uid, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseListDiscoveryScansResult(rsp)
+	return ParseRestoreDiscoveredCheckResult(rsp)
 }
 
-// StartDiscoveryScanWithBodyWithResponse Start a discovery scan
+// ListDiscoverySourcesWithResponse List the checks with discovery on
 //
-// Admin only. The generic body is `{type, parameters}`; the discovery-type
-// registry validates the parameters and resolves the job to enqueue. For LAN,
-// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-// stored Kubernetes cluster connection (empty `namespaces` scans every
-// visible namespace).
-//
-// A `lan` scan may carry a top-level `region` (one of the organization's
-// private regions, `@slug`): the region's agents run it, never the
-// server. It needs an admin membership of the organization (no super
-// admin bypass, refused under impersonation), a live agent of that
-// region whose operator enabled discovery, at most 32 ports, and room in
-// the organization's daily agent address quota.
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-func (c *ClientWithResponses) StartDiscoveryScanWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartDiscoveryScanResult, error) {
-	rsp, err := c.StartDiscoveryScanWithBody(ctx, org, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseStartDiscoveryScanResult(rsp)
-}
-
-// StartDiscoveryScanWithResponse Start a discovery scan
-//
-// Admin only. The generic body is `{type, parameters}`; the discovery-type
-// registry validates the parameters and resolves the job to enqueue. For LAN,
-// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-// stored Kubernetes cluster connection (empty `namespaces` scans every
-// visible namespace).
-//
-// A `lan` scan may carry a top-level `region` (one of the organization's
-// private regions, `@slug`): the region's agents run it, never the
-// server. It needs an admin membership of the organization (no super
-// admin bypass, refused under impersonation), a live agent of that
-// region whose operator enabled discovery, at most 32 ports, and room in
-// the organization's daily agent address quota.
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-func (c *ClientWithResponses) StartDiscoveryScanWithResponse(ctx context.Context, org OrgPath, body StartDiscoveryScanJSONRequestBody, reqEditors ...RequestEditorFn) (*StartDiscoveryScanResult, error) {
-	rsp, err := c.StartDiscoveryScan(ctx, org, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseStartDiscoveryScanResult(rsp)
-}
-
-// GetDiscoveryScanWithResponse Get a discovery scan with progress
-//
-// Returns the scan job plus a uniform progress block for every scan type (chunked scans roll up their children; non-chunked scans report totalChunks=1).
+// Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /api/v1/orgs/{org}/discovery/scans/{jobUid} (the `GetDiscoveryScan` operationId).
-func (c *ClientWithResponses) GetDiscoveryScanWithResponse(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*GetDiscoveryScanResult, error) {
-	rsp, err := c.GetDiscoveryScan(ctx, org, jobUid, reqEditors...)
+// Corresponds with GET /api/v1/orgs/{org}/discovery/sources (the `ListDiscoverySources` operationId).
+func (c *ClientWithResponses) ListDiscoverySourcesWithResponse(ctx context.Context, org OrgPath, params *ListDiscoverySourcesParams, reqEditors ...RequestEditorFn) (*ListDiscoverySourcesResult, error) {
+	rsp, err := c.ListDiscoverySources(ctx, org, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseGetDiscoveryScanResult(rsp)
-}
-
-// CancelDiscoveryScanWithResponse Cancel a discovery scan
-//
-// Admin only. Cancels the scan and drops every pending fan-out child chunk. Children already running finish naturally.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans/{jobUid}/cancel (the `CancelDiscoveryScan` operationId).
-func (c *ClientWithResponses) CancelDiscoveryScanWithResponse(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*CancelDiscoveryScanResult, error) {
-	rsp, err := c.CancelDiscoveryScan(ctx, org, jobUid, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCancelDiscoveryScanResult(rsp)
-}
-
-// ListDiscoveryTypesWithResponse List registered discovery types
-//
-// Returns the discovery types (lan, freebox, …) available to drive a scan, so a client can build its type picker without hard-coding the set.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with GET /api/v1/orgs/{org}/discovery/types (the `ListDiscoveryTypes` operationId).
-func (c *ClientWithResponses) ListDiscoveryTypesWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListDiscoveryTypesResult, error) {
-	rsp, err := c.ListDiscoveryTypes(ctx, org, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseListDiscoveryTypesResult(rsp)
+	return ParseListDiscoverySourcesResult(rsp)
 }
 
 // ListEmailSuppressionsWithResponse List email suppressions
@@ -84902,6 +84892,13 @@ func ParseStartDeviceAuthorizationResult(rsp *http.Response) (*StartDeviceAuthor
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest DeviceTokenError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest ValidationError
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -88410,6 +88407,67 @@ func ParseListCheckCrawlReportsResult(rsp *http.Response) (*ListCheckCrawlReport
 	return response, nil
 }
 
+// ParseRunCheckDiscoveryResult parses an HTTP response from a RunCheckDiscoveryWithResponse call
+func ParseRunCheckDiscoveryResult(rsp *http.Response) (*RunCheckDiscoveryResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RunCheckDiscoveryResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data *[]struct {
+				// Reason Why no listing started (listing_active, no_capable_worker)
+				Reason  *string `json:"reason,omitempty"`
+				Region  *string `json:"region,omitempty"`
+				Started *bool   `json:"started,omitempty"`
+			} `json:"data,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListCheckEventsResult parses an HTTP response from a ListCheckEventsWithResponse call
 func ParseListCheckEventsResult(rsp *http.Response) (*ListCheckEventsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -90106,6 +90164,13 @@ func ParsePromoteDiscoveredChecksResult(rsp *http.Response) (*PromoteDiscoveredC
 		}
 		response.JSON409 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
 	}
 
 	return response, nil
@@ -90147,15 +90212,15 @@ func ParseDismissDiscoveredCheckResult(rsp *http.Response) (*DismissDiscoveredCh
 	return response, nil
 }
 
-// ParseListDiscoveryScansResult parses an HTTP response from a ListDiscoveryScansWithResponse call
-func ParseListDiscoveryScansResult(rsp *http.Response) (*ListDiscoveryScansResult, error) {
+// ParseRestoreDiscoveredCheckResult parses an HTTP response from a RestoreDiscoveredCheckWithResponse call
+func ParseRestoreDiscoveredCheckResult(rsp *http.Response) (*RestoreDiscoveredCheckResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ListDiscoveryScansResult{
+	response := &RestoreDiscoveredCheckResult{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -90163,51 +90228,13 @@ func ParseListDiscoveryScansResult(rsp *http.Response) (*ListDiscoveryScansResul
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Data *[]DiscoveryScan `json:"data,omitempty"`
+			// Data One suggested check produced by a scan. Grouped for display by groupKey.
+			Data *DiscoveredCheck `json:"data,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseStartDiscoveryScanResult parses an HTTP response from a StartDiscoveryScanWithResponse call
-func ParseStartDiscoveryScanResult(rsp *http.Response) (*StartDiscoveryScanResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &StartDiscoveryScanResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest struct {
-			// Data A discovery scan job. Its UID is the scan UID.
-			Data *DiscoveryScan `json:"data,omitempty"`
-
-			// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-			Progress *DiscoveryScanProgress `json:"progress,omitempty"`
-		}
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON201 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest Error
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Forbidden
@@ -90217,7 +90244,7 @@ func ParseStartDiscoveryScanResult(rsp *http.Response) (*StartDiscoveryScanResul
 		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest Error
+		var dest NotFound
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -90230,27 +90257,20 @@ func ParseStartDiscoveryScanResult(rsp *http.Response) (*StartDiscoveryScanResul
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
-		var dest Error
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON422 = &dest
-
 	}
 
 	return response, nil
 }
 
-// ParseGetDiscoveryScanResult parses an HTTP response from a GetDiscoveryScanWithResponse call
-func ParseGetDiscoveryScanResult(rsp *http.Response) (*GetDiscoveryScanResult, error) {
+// ParseListDiscoverySourcesResult parses an HTTP response from a ListDiscoverySourcesWithResponse call
+func ParseListDiscoverySourcesResult(rsp *http.Response) (*ListDiscoverySourcesResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &GetDiscoveryScanResult{
+	response := &ListDiscoverySourcesResult{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -90258,45 +90278,12 @@ func ParseGetDiscoveryScanResult(rsp *http.Response) (*GetDiscoveryScanResult, e
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			// Data A discovery scan job. Its UID is the scan UID.
-			Data *DiscoveryScan `json:"data,omitempty"`
-
-			// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-			Progress *DiscoveryScanProgress `json:"progress,omitempty"`
+			Data *[]DiscoverySource `json:"data,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest NotFound
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseCancelDiscoveryScanResult parses an HTTP response from a CancelDiscoveryScanWithResponse call
-func ParseCancelDiscoveryScanResult(rsp *http.Response) (*CancelDiscoveryScanResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &CancelDiscoveryScanResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case rsp.StatusCode == 204:
-		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Forbidden
@@ -90304,41 +90291,6 @@ func ParseCancelDiscoveryScanResult(rsp *http.Response) (*CancelDiscoveryScanRes
 			return nil, err
 		}
 		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest NotFound
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseListDiscoveryTypesResult parses an HTTP response from a ListDiscoveryTypesWithResponse call
-func ParseListDiscoveryTypesResult(rsp *http.Response) (*ListDiscoveryTypesResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ListDiscoveryTypesResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Data *[]DiscoveryType `json:"data,omitempty"`
-		}
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
 
 	}
 

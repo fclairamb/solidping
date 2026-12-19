@@ -23,18 +23,12 @@ import (
 // faultSweepSkipped lists job types that reach the network, the filesystem or
 // a long sleep regardless of the database, so a sweep would only be slow.
 var faultSweepSkipped = map[jobdef.JobType]bool{ //nolint:gochecknoglobals // test table
-	jobdef.JobTypeSleep:                     true,
-	jobdef.JobTypeEmail:                     true,
-	jobdef.JobTypeWebhook:                   true,
-	jobdef.JobTypeAIRepair:                  true,
-	jobdef.JobTypeNetworkDiscovery:          true,
-	jobdef.JobTypeNetworkDiscoveryPlan:      true,
-	jobdef.JobTypeNetworkDiscoveryAgentPlan: true,
-	jobdef.JobTypeFreeboxLanDiscovery:       true,
-	jobdef.JobTypeContainerDiscovery:        true,
-	jobdef.JobTypeKubernetesDiscovery:       true,
-	jobdef.JobTypeCustomDomainVerify:        true,
-	jobdef.JobTypePlatformWatchdog:          true,
+	jobdef.JobTypeSleep:              true,
+	jobdef.JobTypeEmail:              true,
+	jobdef.JobTypeWebhook:            true,
+	jobdef.JobTypeAIRepair:           true,
+	jobdef.JobTypeCustomDomainVerify: true,
+	jobdef.JobTypePlatformWatchdog:   true,
 }
 
 // TestJobsSurviveAFailingQuery runs every database-only job once per query it

@@ -36,23 +36,23 @@ func TestListJobsTypesFilter(t *testing.T) {
 		r.NoError(dbSvc.CreateJob(ctx, job))
 	}
 
-	mkJob(jobdef.JobTypeNetworkDiscovery)
-	mkJob(jobdef.JobTypeFreeboxLanDiscovery)
+	mkJob(jobdef.JobTypeEmail)
+	mkJob(jobdef.JobTypeWebhook)
 	mkJob(jobdef.JobTypeAggregation) // must be excluded
 
 	jobs, err := svc.ListJobs(ctx, org.UID, jobsvc.ListJobsOptions{
 		Types: []string{
-			string(jobdef.JobTypeNetworkDiscovery),
-			string(jobdef.JobTypeFreeboxLanDiscovery),
+			string(jobdef.JobTypeEmail),
+			string(jobdef.JobTypeWebhook),
 		},
 	})
 	r.NoError(err)
-	r.Len(jobs, 2, "both discovery job types must be returned, aggregation excluded")
+	r.Len(jobs, 2, "both job types asked must be returned, aggregation excluded")
 
 	types := map[string]bool{}
 	for _, j := range jobs {
 		types[j.Type] = true
 	}
-	r.True(types[string(jobdef.JobTypeNetworkDiscovery)])
-	r.True(types[string(jobdef.JobTypeFreeboxLanDiscovery)])
+	r.True(types[string(jobdef.JobTypeEmail)])
+	r.True(types[string(jobdef.JobTypeWebhook)])
 }
