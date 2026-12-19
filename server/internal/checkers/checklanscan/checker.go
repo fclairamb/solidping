@@ -91,17 +91,17 @@ func (c *LANScanChecker) Validate(spec *checkerdef.CheckSpec) error {
 // availability returns the coded refusal of a range where the check runs,
 // nil when it may be scanned.
 func availability(ctx context.Context, prefixes []netip.Prefix) error {
-	s := current()
+	settings := current()
 
-	if s.Agent {
-		if !s.Enabled {
+	if settings.Agent {
+		if !settings.Enabled {
 			return checkerdef.NewListingError(checkerdef.ListingCodeDiscoveryDisabled, ErrDiscoveryDisabled)
 		}
 
-		for _, prefix := range prefixes {
-			if !allowed(s.Allowed, prefix) {
+		for i := range prefixes {
+			if !allowed(settings.Allowed, prefixes[i]) {
 				return checkerdef.NewListingError(checkerdef.ListingCodeNotAllowed,
-					fmt.Errorf("%w: %s", ErrNotAllowed, prefix))
+					fmt.Errorf("%w: %s", ErrNotAllowed, prefixes[i]))
 			}
 		}
 	}
@@ -114,8 +114,8 @@ func availability(ctx context.Context, prefixes []netip.Prefix) error {
 }
 
 func allowed(list []netip.Prefix, prefix netip.Prefix) bool {
-	for _, entry := range list {
-		if entry.Bits() <= prefix.Bits() && entry.Contains(prefix.Addr()) {
+	for i := range list {
+		if list[i].Bits() <= prefix.Bits() && list[i].Contains(prefix.Addr()) {
 			return true
 		}
 	}
@@ -143,8 +143,8 @@ func (c *LANScanChecker) Execute(ctx context.Context, config checkerdef.Config) 
 	}
 
 	addresses := 0
-	for _, prefix := range prefixes {
-		addresses += 1 << (32 - prefix.Bits())
+	for i := range prefixes {
+		addresses += 1 << (32 - prefixes[i].Bits())
 	}
 
 	return &checkerdef.Result{
@@ -188,7 +188,7 @@ func (c *LANScanChecker) Discover(
 		return nil, err
 	}
 
-	if err := availability(ctx, prefixes); err != nil {
+	if err = availability(ctx, prefixes); err != nil {
 		return nil, err
 	}
 

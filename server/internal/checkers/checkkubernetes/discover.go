@@ -78,12 +78,14 @@ func WorkloadFinding(workload *discovery.DiscoveredWorkload) checkerdef.Finding 
 	}
 
 	conditions := make([]any, 0, min(len(workload.Conditions), maxFactConditions))
-	for _, cond := range workload.Conditions[:min(len(workload.Conditions), maxFactConditions)] {
+	for i := range min(len(workload.Conditions), maxFactConditions) {
+		cond := &workload.Conditions[i]
 		conditions = append(conditions, map[string]any{"type": cond.Type, "status": cond.Status, "reason": cond.Reason})
 	}
 
 	endpoints := make([]any, 0, min(len(workload.Endpoints), maxFactEndpoints))
-	for _, endpoint := range workload.Endpoints[:min(len(workload.Endpoints), maxFactEndpoints)] {
+	for i := range min(len(workload.Endpoints), maxFactEndpoints) {
+		endpoint := &workload.Endpoints[i]
 		endpoints = append(endpoints, map[string]any{
 			"address": endpoint.Address, "port": endpoint.Port, "scheme": endpoint.Scheme, "source": endpoint.Source,
 		})

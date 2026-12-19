@@ -65,7 +65,7 @@ func scanSuggestions(t *testing.T, client kubernetes.Interface, clusterUID strin
 	workloads, err := discovery.ListWorkloads(t.Context(), client, nil, 0, nil)
 	require.NoError(t, err)
 
-	var out []discovery.SuggestedCheck
+	out := make([]discovery.SuggestedCheck, 0, len(workloads))
 
 	for i := range workloads {
 		w := &workloads[i]
@@ -76,15 +76,11 @@ func scanSuggestions(t *testing.T, client kubernetes.Interface, clusterUID strin
 		}
 
 		for _, cond := range w.Conditions {
-			input.Conditions = append(input.Conditions, discovery.KubernetesCondition{
-				Type: cond.Type, Status: cond.Status, Reason: cond.Reason,
-			})
+			input.Conditions = append(input.Conditions, discovery.KubernetesCondition(cond))
 		}
 
 		for _, endpoint := range w.Endpoints {
-			input.Endpoints = append(input.Endpoints, discovery.KubernetesEndpoint{
-				Address: endpoint.Address, Port: endpoint.Port, Scheme: endpoint.Scheme, Source: endpoint.Source,
-			})
+			input.Endpoints = append(input.Endpoints, discovery.KubernetesEndpoint(endpoint))
 		}
 
 		out = append(out, discovery.SuggestKubernetesChecks(input)...)

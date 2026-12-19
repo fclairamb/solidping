@@ -126,7 +126,7 @@ func TestListChecksOfASource(t *testing.T) {
 	rec = f.doAdminRequest(t, f.router, http.MethodGet, base+"&state=bogus", nil)
 	r.Equal(http.StatusBadRequest, rec.Code)
 
-	rec = f.doUserRequest(t, f.router, http.MethodGet, base, nil)
+	rec = f.doUserRequest(t, f.router, http.MethodGet, base)
 	r.Equal(http.StatusForbidden, rec.Code)
 }
 
@@ -146,7 +146,7 @@ func TestDismissAndRestore(t *testing.T) {
 	r.NoError(f.dbSvc.DB().NewSelect().Model(stored).Where("uid = ?", uid).Scan(ctx))
 	r.Equal(models.DiscoveredStateDismissed, stored.State())
 
-	rec = f.doUserRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"), nil)
+	rec = f.doUserRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"))
 	r.Equal(http.StatusForbidden, rec.Code)
 
 	rec = f.doAdminRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"), nil)
@@ -166,7 +166,7 @@ func TestListSources(t *testing.T) {
 	r := require.New(t)
 	f := newListingFixture(t)
 
-	rec := f.doUserRequest(t, f.router, http.MethodGet, f.path("/discovery/sources"), nil)
+	rec := f.doUserRequest(t, f.router, http.MethodGet, f.path("/discovery/sources"))
 	r.Equal(http.StatusForbidden, rec.Code)
 
 	for _, query := range []string{"", "?checkUid=" + f.source.UID} {
@@ -192,7 +192,7 @@ func TestRunListing(t *testing.T) {
 	f := newListingFixture(t)
 	run := f.path("/checks/" + f.source.UID + "/discovery/run")
 
-	rec := f.doUserRequest(t, f.router, http.MethodPost, run, nil)
+	rec := f.doUserRequest(t, f.router, http.MethodPost, run)
 	r.Equal(http.StatusForbidden, rec.Code)
 
 	// A server that does not serve listings.

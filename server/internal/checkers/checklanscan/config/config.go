@@ -52,23 +52,12 @@ func (c *LANScanConfig) FromMap(configMap map[string]any) error {
 	c.CIDRs, c.Ports = nil, nil
 
 	if raw, ok := configMap[KeyCIDRs]; ok && raw != nil {
-		list, isList := raw.([]any)
-		if !isList {
-			if typed, isStrings := raw.([]string); isStrings {
-				c.CIDRs = append(c.CIDRs, typed...)
-			} else {
-				return checkerdef.NewConfigError(KeyCIDRs, "must be a list of CIDRs")
-			}
+		cidrs, err := readCIDRs(raw)
+		if err != nil {
+			return err
 		}
 
-		for _, entry := range list {
-			text, isText := entry.(string)
-			if !isText {
-				return checkerdef.NewConfigError(KeyCIDRs, "must be a list of CIDRs")
-			}
-
-			c.CIDRs = append(c.CIDRs, text)
-		}
+		c.CIDRs = cidrs
 	}
 
 	if raw, ok := configMap[KeyPorts]; ok && raw != nil {
@@ -81,6 +70,30 @@ func (c *LANScanConfig) FromMap(configMap map[string]any) error {
 	}
 
 	return nil
+}
+
+func readCIDRs(raw any) ([]string, error) {
+	if typed, ok := raw.([]string); ok {
+		return append([]string(nil), typed...), nil
+	}
+
+	list, ok := raw.([]any)
+	if !ok {
+		return nil, checkerdef.NewConfigError(KeyCIDRs, "must be a list of CIDRs")
+	}
+
+	cidrs := make([]string, 0, len(list))
+
+	for _, entry := range list {
+		text, isText := entry.(string)
+		if !isText {
+			return nil, checkerdef.NewConfigError(KeyCIDRs, "must be a list of CIDRs")
+		}
+
+		cidrs = append(cidrs, text)
+	}
+
+	return cidrs, nil
 }
 
 func readPorts(raw any) ([]int, error) {
@@ -203,8 +216,8 @@ func chunksOf(prefix netip.Prefix) uint32 {
 // ChunkCount is how many chunks, so pages, a listing of the range walks.
 func ChunkCount(prefixes []netip.Prefix) int {
 	total := 0
-	for _, prefix := range prefixes {
-		total += int(chunksOf(prefix))
+	for i := range prefixes {
+		total += int(chunksOf(prefixes[i]))
 	}
 
 	return total
@@ -222,7 +235,9 @@ func Chunk(prefixes []netip.Prefix, index int) (netip.Prefix, bool) {
 
 	rest := uint32(index)
 
-	for _, prefix := range prefixes {
+	for i := range prefixes {
+		prefix := prefixes[i]
+
 		count := chunksOf(prefix)
 		if rest >= count {
 			rest -= count
@@ -281,8 +296,8 @@ func (c *LANScanConfig) ChunkAt(cursor string) (netip.Prefix, bool) {
 
 // Contains reports whether an address is in the range.
 func Contains(prefixes []netip.Prefix, addr netip.Addr) bool {
-	for _, prefix := range prefixes {
-		if prefix.Contains(addr) {
+	for i := range prefixes {
+		if prefixes[i].Contains(addr) {
 			return true
 		}
 	}

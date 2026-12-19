@@ -38,12 +38,16 @@ func TestDiscoverySettingsFrom(t *testing.T) {
 		{
 			name:   "int goneAfter",
 			config: map[string]any{"discovery": map[string]any{"goneAfter": 30}},
-			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 30, Schedule: "periodic"},
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 30, Schedule: "periodic",
+			},
 		},
 		{
 			name:   "int64 goneAfter",
 			config: map[string]any{"discovery": map[string]any{"goneAfter": int64(1)}},
-			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 1, Schedule: "periodic"},
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 1, Schedule: "periodic",
+			},
 		},
 		{name: "not an object", config: map[string]any{"discovery": true}, wantErr: "must be an object"},
 		{name: "bad enabled", config: disc(map[string]any{"enabled": "yes"}), wantErr: "boolean"},
@@ -187,10 +191,12 @@ func disc(settings map[string]any) map[string]any {
 	return map[string]any{"discovery": settings}
 }
 
+var errNotAllowed = errors.New("not allowed")
+
 func TestListingError(t *testing.T) {
 	t.Parallel()
 
-	cause := errors.New("not allowed")
+	cause := errNotAllowed
 	err := fmt.Errorf("wrapped: %w", checkerdef.NewListingError("discovery_not_allowed", cause))
 
 	require.Equal(t, "discovery_not_allowed", checkerdef.ListingErrorCode(err))

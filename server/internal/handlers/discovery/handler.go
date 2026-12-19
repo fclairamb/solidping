@@ -21,6 +21,8 @@ const (
 	ErrorCodeDiscoveryRegionUnavailable base.ErrorCode = "DISCOVERY_REGION_UNAVAILABLE"
 	// keyData is the standard JSON response wrapper key.
 	keyData = "data"
+	// queryTrue is the value that turns a boolean query parameter on.
+	queryTrue = "true"
 )
 
 // isAdmin returns true if the request context has an admin or super admin role.
@@ -31,22 +33,6 @@ func isAdmin(req *http.Request) bool {
 	}
 
 	return claims.HasOrgRole(models.MemberRoleAdmin)
-}
-
-// isAdminMember reports whether the caller holds an admin (or owner)
-// membership row in the org, read from the database rather than the token.
-func (h *Handler) isAdminMember(req *http.Request, orgUID string) bool {
-	claims, ok := mw.GetClaimsFromContext(req.Context())
-	if !ok || claims == nil || claims.UserUID == "" {
-		return false
-	}
-
-	member, err := h.svc.dbSvc.GetMemberByUserAndOrg(req.Context(), claims.UserUID, orgUID)
-	if err != nil || member == nil {
-		return false
-	}
-
-	return member.Role.AtLeast(models.MemberRoleAdmin)
 }
 
 // Handler provides HTTP handlers for network discovery endpoints.
@@ -91,7 +77,7 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	opts := ListChecksOptions{
 		JobUID:         queryParams.Get("jobUid"),
 		SourceCheckUID: queryParams.Get("sourceCheckUid"),
-		FromScans:      queryParams.Get("fromScans") == "true",
+		FromScans:      queryParams.Get("fromScans") == queryTrue,
 		Group:          queryParams.Get("group"),
 		States:         splitList(queryParams.Get("state")),
 	}
@@ -103,7 +89,7 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	}
 
 	if promoted := queryParams.Get("promoted"); promoted != "" {
-		b := promoted == "true"
+		b := promoted == queryTrue
 		opts.Promoted = &b
 	}
 

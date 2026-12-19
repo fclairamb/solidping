@@ -31,7 +31,9 @@ type fixtureLAN struct {
 	err   error
 }
 
-func (f *fixtureLAN) Discover(_ context.Context, config checkerdef.Config, cursor string) (*checkerdef.Findings, error) {
+func (f *fixtureLAN) Discover(
+	_ context.Context, config checkerdef.Config, cursor string,
+) (*checkerdef.Findings, error) {
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -78,14 +80,22 @@ func fixtureHosts() map[int][]discovery.DiscoveredHost {
 // scanRows are the rows the LAN scan gave for the fixture hosts, captured
 // from its code (SuggestChecks over each host) before it was removed: group,
 // label, name, slug, type and config.
-var scanRows = [][6]string{
-	{"192.168.1.10", "nas.lan", "nas.lan · ICMP", "icmp-nas-lan", "ping", `{"host":"192.168.1.10"}`},
-	{"192.168.1.10", "nas.lan", "nas.lan · TCP/22", "tcp-nas-lan-22", "tcp", `{"host":"192.168.1.10","port":22}`},
-	{"192.168.1.10", "nas.lan", "nas.lan · HTTP", "http-nas-lan-80", "http", `{"url":"http://192.168.1.10"}`},
-	{"192.168.1.10", "nas.lan", "nas.lan · HTTPS", "https-nas-lan-443", "http", `{"url":"https://192.168.1.10"}`},
-	{"192.168.1.130", "printer", "printer · ICMP", "icmp-printer", "ping", `{"host":"192.168.1.130"}`},
-	{"192.168.1.20", "192.168.1.20", "192.168.1.20 · TCP/5432", "tcp-192-168-1-20-5432", "tcp", `{"host":"192.168.1.20","port":5432}`},
-	{"192.168.1.20", "192.168.1.20", "192.168.1.20 · TCP/8080", "tcp-192-168-1-20-8080", "tcp", `{"host":"192.168.1.20","port":8080}`},
+func scanRows() [][6]string {
+	return [][6]string{
+		{"192.168.1.10", "nas.lan", "nas.lan · ICMP", "icmp-nas-lan", "ping", `{"host":"192.168.1.10"}`},
+		{"192.168.1.10", "nas.lan", "nas.lan · TCP/22", "tcp-nas-lan-22", "tcp", `{"host":"192.168.1.10","port":22}`},
+		{"192.168.1.10", "nas.lan", "nas.lan · HTTP", "http-nas-lan-80", "http", `{"url":"http://192.168.1.10"}`},
+		{"192.168.1.10", "nas.lan", "nas.lan · HTTPS", "https-nas-lan-443", "http", `{"url":"https://192.168.1.10"}`},
+		{"192.168.1.130", "printer", "printer · ICMP", "icmp-printer", "ping", `{"host":"192.168.1.130"}`},
+		{
+			"192.168.1.20", "192.168.1.20", "192.168.1.20 · TCP/5432", "tcp-192-168-1-20-5432", "tcp",
+			`{"host":"192.168.1.20","port":5432}`,
+		},
+		{
+			"192.168.1.20", "192.168.1.20", "192.168.1.20 · TCP/8080", "tcp-192-168-1-20-8080", "tcp",
+			`{"host":"192.168.1.20","port":8080}`,
+		},
+	}
 }
 
 func lanHarness(t *testing.T, slug string, fixture *fixtureLAN, quota QuotaFunc, live LiveAgents) *harness {
@@ -144,7 +154,7 @@ func TestLANListingRows(t *testing.T) {
 		r.Equal(models.DiscoverySource(checkerdef.CheckTypeLANScan), row.Source)
 	}
 
-	r.ElementsMatch(scanRows, got)
+	r.ElementsMatch(scanRows(), got)
 	r.True(*h.state(check, "").Complete)
 	r.Equal(3, *h.state(check, "").ItemCount)
 
@@ -184,7 +194,7 @@ func TestLANListingQuota(t *testing.T) {
 	check := h.lanCheck("lan", map[string]any{"goneAfter": float64(1)})
 
 	h.listUp(check, worker)
-	r.Len(h.rows(check, ""), len(scanRows))
+	r.Len(h.rows(check, ""), len(scanRows()))
 
 	used, err := h.db.GetMonthlyUsage(ctx, h.org.UID, UsageCounterKindLANAddresses,
 		time.Now().UTC().Format(time.DateOnly))
@@ -198,7 +208,7 @@ func TestLANListingQuota(t *testing.T) {
 	state := h.state(check, "")
 	r.False(*state.Complete)
 	r.Equal(models.ListingErrorQuotaExceeded, *state.Error)
-	r.Len(h.rows(check, ""), len(scanRows))
+	r.Len(h.rows(check, ""), len(scanRows()))
 
 	for _, row := range h.rows(check, "") {
 		r.Zero(row.MissedListings)
@@ -216,7 +226,9 @@ func TestLANListingQuota(t *testing.T) {
 	_, _, err = h.srv.prepareLAN(ctx, task, worker, h.job(check, ""), nil)
 	r.ErrorIs(err, errFixture)
 
-	h.srv.deps.Quota = func(context.Context, string) (*int, error) { return nil, nil }
+	h.srv.deps.Quota = func(context.Context, string) (*int, error) {
+		return nil, nil //nolint:nilnil // no limit: the contract of QuotaFunc
+	}
 	prepared, stop, err := h.srv.prepareLAN(ctx, task, worker, h.job(check, ""), nil)
 	r.NoError(err)
 	r.Nil(prepared)
