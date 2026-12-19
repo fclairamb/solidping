@@ -2095,6 +2095,8 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 		// Don't fail check creation for event emission errors
 	}
 
+	s.announceTaskJobs(ctx, check.Type, check.UID)
+
 	// Activation funnel: idempotent — only fires for the org's first check.
 	// A check the server created on its own (a private location's liveness
 	// monitor) is not the org activating anything.
@@ -3758,7 +3760,27 @@ func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, r
 	// The listing state follows the job rows (spec 2026-12-19-02).
 	s.syncDiscoveryStates(ctx, check)
 
+	s.announceTaskJobs(ctx, check.Type, check.UID)
+
 	return nil
+}
+
+// announceTaskJobs tells the workers about a crawl check's jobs (spec
+// 2026-12-19-01): workers claim worker tasks only on a signal, and a crawl
+// job only becomes a task inside a claim. Best-effort.
+func (s *Service) announceTaskJobs(ctx context.Context, checkType, checkUID string) {
+	if s.eventNotifier == nil || checkType != string(checkerdef.CheckTypeCrawl) {
+		return
+	}
+
+	jobs, err := s.db.ListCheckJobsByCheckUID(ctx, checkUID)
+	if err != nil {
+		slog.WarnContext(ctx, "Failed to list the jobs of a crawl check to announce", "check", checkUID, "error", err)
+
+		return
+	}
+
+	workertasks.AnnounceJobs(ctx, s.eventNotifier, jobs)
 }
 
 // reconcileJobRows is the check_jobs half of reconcileCheckJobs.

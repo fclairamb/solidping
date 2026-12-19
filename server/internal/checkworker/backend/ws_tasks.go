@@ -53,6 +53,24 @@ func (c *HTTPTaskClient) TasksAllowed() bool {
 	return !c.backend.noWorkerTasks
 }
 
+// SignalsTasks implements tasks.Signaler: true when the server's identity
+// hello said it sends tasks-available frames. Only meaningful once the
+// backend is registered.
+func (c *HTTPTaskClient) SignalsTasks() bool {
+	c.backend.mu.Lock()
+	defer c.backend.mu.Unlock()
+
+	return c.backend.signalsTasks
+}
+
+// TaskSignals implements tasks.Signaler: the kinds of each tasks-available
+// frame. While the WebSocket is down none arrives, so the agent claims
+// nothing; the server signals again right after the next hello when work is
+// claimable.
+func (c *HTTPTaskClient) TaskSignals() <-chan []string {
+	return c.backend.taskSignals.C()
+}
+
 // IdleDelay implements tasks.IdleDelayer: the idle window the server applied
 // to the agent's connection, 0 (the loop's default) without one.
 func (c *HTTPTaskClient) IdleDelay() time.Duration {
