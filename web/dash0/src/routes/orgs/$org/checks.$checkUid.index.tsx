@@ -45,6 +45,10 @@ import { CheckSummaryCards } from "@/components/checks/check-summary-cards";
 import { ResponseTimeChart } from "@/components/checks/response-time-chart";
 import { AvailabilityTable } from "@/components/checks/availability-table";
 import { DependenciesCard } from "@/components/checks/dependencies-card";
+import {
+  PromotedDiscoveryCard,
+  SourceDiscoveryCard,
+} from "@/components/checks/detail/check-discovery-cards";
 import { CheckDetailHeader } from "@/components/checks/detail/check-detail-header";
 import {
   CheckTemplatePanel,
@@ -776,6 +780,9 @@ function CheckDetailPage() {
         check={check}
         canEdit={ownsThisCheck}
       />
+
+      <SourceDiscoveryCard org={org} check={check} />
+      <PromotedDiscoveryCard org={org} check={check} />
 
       <DependenciesCard org={org} checkUid={checkUid} />
 

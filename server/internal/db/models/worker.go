@@ -133,6 +133,10 @@ const (
 	// CapabilityDiscovery means the worker runs LAN discovery chunks (spec
 	// 2026-10-22-04): only an agent whose operator enabled discovery reports it.
 	CapabilityDiscovery = "discovery"
+	// CapabilityCheckDiscovery means the worker runs the listings of checks
+	// with discovery on (spec 2026-12-19-02): every worker, unless an agent's
+	// operator set SP_AGENT_CHECK_DISCOVERY_ENABLED=false.
+	CapabilityCheckDiscovery = "check-discovery"
 	// CapabilityICMP means the worker can open an ICMP socket (unprivileged
 	// datagram or raw), self-probed at start (spec 2026-10-28-06). Without it
 	// every ICMP check fails on that worker.

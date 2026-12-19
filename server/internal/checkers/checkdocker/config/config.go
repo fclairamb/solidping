@@ -42,6 +42,12 @@ var (
 	containerIDRe = regexp.MustCompile(`^[a-fA-F0-9]{1,64}$`)
 )
 
+// ValidContainerName reports whether name follows Docker's container name
+// syntax, the rule a docker check's containerName is validated against.
+func ValidContainerName(name string) bool {
+	return name != "" && containerNameRe.MatchString(name)
+}
+
 // DockerConfig holds the configuration for Docker container health checks.
 type DockerConfig struct {
 	Host          string        `json:"host,omitempty"`

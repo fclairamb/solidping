@@ -114,5 +114,146 @@
     "DISCOVERY_DISABLED": "Die Erkennung ist auf dem Agent nicht aktiviert (SP_AGENT_DISCOVERY_ENABLED).",
     "DISCOVERY_EGRESS_REFUSED": "Die Egress-Richtlinie des Agents hat den Scan abgelehnt.",
     "DISCOVERY_INVALID_CHUNK": "Der Agent hat den Abschnitt als ungültig abgelehnt."
+  },
+  "dismissConfirmTitle": "Diesen Vorschlag verwerfen?",
+  "dismissGroupConfirmTitle": "Die Vorschläge dieser Gruppe verwerfen?",
+  "restore": "Wiederherstellen",
+  "restored": "Vorschlag wiederhergestellt",
+  "restoreFailed": "Vorschlag konnte nicht wiederhergestellt werden",
+  "noDismissed": "Nichts verworfen. Ein verworfener Vorschlag bleibt bei späteren Inventaren ausgeblendet, bis Sie ihn wiederherstellen.",
+  "state": {
+    "gone": "Verschwunden"
+  },
+  "tabs": {
+    "suggested": "Vorgeschlagen",
+    "new": "Neu",
+    "promoted": "Übernommen",
+    "gone": "Verschwunden",
+    "dismissed": "Verworfen"
+  },
+  "relation": {
+    "label": "Beziehung zur Quelle",
+    "depends": "Hängt von der Quelle ab",
+    "autonomous": "Eigenständig",
+    "through": "Läuft über die Quelle"
+  },
+  "form": {
+    "toggle": "Checks für das vorschlagen, was dieser Check findet",
+    "adminsOnly": "Nur Admins",
+    "hintDocker": "Der Check listet auch die Container dieses Docker-Endpunkts auf und schlägt unter Erkennung Checks für sie vor. Nichts wird von selbst angelegt: Ein Admin übernimmt einen Vorschlag, und ein übernommener Check hängt von diesem ab.",
+    "hintGeneric": "Der Check listet auch auf, was sein Ziel enthält, und schlägt unter Erkennung Checks dafür vor. Nichts wird von selbst angelegt: Ein Admin übernimmt einen Vorschlag, und ein übernommener Check hängt von diesem ab.",
+    "readOnly": "Nur ein Admin kann diese Einstellung ändern. Beim Speichern des Checks bleibt sie unverändert.",
+    "period": "Inventar alle",
+    "periods": {
+      "5m": "5 Minuten",
+      "15m": "15 Minuten",
+      "1h": "1 Stunde",
+      "6h": "6 Stunden",
+      "24h": "24 Stunden"
+    },
+    "goneAfter": "Verschwunden nach",
+    "goneAfterSuffix_one": "Inventar ohne ihn",
+    "goneAfterSuffix_other": "Inventaren ohne ihn",
+    "goneHint_one": "Was in {{count}} Inventar fehlt, hier {{duration}}, gilt als verschwunden. Erhöhen Sie den Wert für Dinge, die kommen und gehen.",
+    "goneHint_other": "Was in {{count}} Inventaren nacheinander fehlt, hier {{duration}}, gilt als verschwunden. Erhöhen Sie den Wert für Dinge, die kommen und gehen.",
+    "whereServer": "Der Check erstellt das Inventar aus den Regionen, in denen er läuft.",
+    "whereRegions": "Der Check erstellt das Inventar aus {{regions}}, mit den Agents dieses Standorts.",
+    "noCapableAgent": "Kein Agent von {{regions}} meldet die Erkennung aus Checks: Der Check erstellt dort kein Inventar, bis ein Agent aktualisiert oder freigegeben ist (SP_AGENT_CHECK_DISCOVERY_ENABLED)."
+  },
+  "sources": {
+    "title": "Aus Checks",
+    "empty": "Noch kein Check listet auf, was sein Ziel enthält. Die Erkennung wird im Formular eines Checks eingeschaltet.",
+    "emptyDocs": "So funktioniert es",
+    "notListing": "Kein Inventar: {{reason}}",
+    "errors": {
+      "no_capable_worker": "kein Agent kann das Inventar erstellen",
+      "list_failed": "das letzte Inventar ist fehlgeschlagen",
+      "payload_rejected": "der Agent hat ein ungültiges Inventar gesendet",
+      "inventory_full": "die Organisation hat zu viele Vorschläge",
+      "not_supported": "dieser Typ kann kein Inventar erstellen"
+    },
+    "incomplete": "Unvollständig",
+    "neverListed": "Noch kein Inventar",
+    "itemCount_one": "{{count}} Element",
+    "itemCount_other": "{{count}} Elemente",
+    "server": "Server",
+    "columns": {
+      "check": "Check",
+      "runsFrom": "Läuft von",
+      "lastListing": "Letztes Inventar"
+    }
+  },
+  "suggestions": {
+    "title": "Vorschläge von {{name}}",
+    "off": "Die Erkennung ist für diesen Check ausgeschaltet. Schalten Sie sie im Formular des Checks ein.",
+    "openCheck": "Check öffnen",
+    "empty": {
+      "new": "Kein neuer Vorschlag",
+      "promoted": "Nichts übernommen",
+      "gone": "Nichts verschwunden",
+      "dismissed": "Nichts verworfen"
+    },
+    "emptyDescription": "Mit „Jetzt erkennen“ wird das Inventar sofort erstellt, ohne auf das Intervall zu warten.",
+    "goneNote": "Ein verschwundener Check läuft weiter. Die Markierung verschwindet, wenn das Element wieder im Inventar auftaucht."
+  },
+  "discoverNow": {
+    "button": "Jetzt erkennen",
+    "listing": "Inventar läuft…",
+    "started": "Inventar gestartet",
+    "listingActive": "Ein Inventar läuft bereits",
+    "notStarted": "Kein Inventar gestartet: {{reason}}",
+    "reasons": {
+      "no_capable_worker": "kein Agent kann das Inventar erstellen",
+      "not_due": "noch nicht fällig",
+      "discovery_off": "die Erkennung ist für diesen Check ausgeschaltet",
+      "listing_active": "ein Inventar läuft bereits"
+    },
+    "off": "Die Erkennung ist für diesen Check ausgeschaltet",
+    "failed": "Inventar konnte nicht gestartet werden"
+  },
+  "sourceCard": {
+    "title": "Erkennung",
+    "suggestions": "Vorschläge ansehen",
+    "counts": {
+      "listed": "Im Inventar",
+      "new": "Neu",
+      "promoted": "Übernommen",
+      "gone": "Verschwunden"
+    },
+    "lastListing": "Letztes Inventar aus {{region}}:",
+    "dependents": "Checks, die von diesem abhängen",
+    "noDependents": "Noch kein Vorschlag übernommen.",
+    "goneSince": "Verschwunden seit"
+  },
+  "promotedCard": {
+    "title": "Erkennung",
+    "foundBy": "Gefunden von",
+    "lastSeen": "Zuletzt gesehen",
+    "inStep": "Abgeglichen",
+    "keptInStep": "Die Erkennung aktualisiert diesen Check, wenn sich seine Quelle ändert",
+    "notUpdated": "Nicht von der Erkennung aktualisiert: {{fields}} von Hand geändert",
+    "fields": {
+      "name": "Name",
+      "config": {
+        "containerName": "Containername",
+        "port": "Port",
+        "url": "Ziel-URL"
+      }
+    },
+    "managed": "Nicht von der Erkennung aktualisiert: Der Check wird als Code verwaltet.",
+    "reconcileError": "Die Erkennung konnte den Check nicht aktualisieren: {{message}}"
+  },
+  "gone": {
+    "title": "Aus der Quelle verschwunden",
+    "descriptionPrefix": "Die Quelle",
+    "description_one": "listet dieses Element nicht mehr: Es fehlte in {{count}} Inventar",
+    "description_other": "listet dieses Element nicht mehr: Es fehlte in {{count}} Inventaren nacheinander",
+    "keepsRunning": "Der Check läuft weiter. Dieser Hinweis verschwindet, wenn das Element zurückkommt.",
+    "pause": "Pausieren",
+    "delete": "Check löschen",
+    "badge": "Aus der Quelle verschwunden",
+    "filter": "Aus der Quelle verschwunden",
+    "listNotice": "Es werden die Checks angezeigt, die ihre Erkennungsquelle nicht mehr listet.",
+    "showAll": "Alle Checks anzeigen"
   }
 }

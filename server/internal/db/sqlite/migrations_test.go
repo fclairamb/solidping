@@ -373,13 +373,17 @@ func TestMigrationDiscoveredChecks(t *testing.T) {
 	for _, i := range indexes {
 		idxNames = append(idxNames, i.Name)
 	}
-	assert.Contains(t, idxNames, "idx_discovered_checks_identity_active",
-		"per-group identity unique index must exist")
+	// Since 063 (spec 2026-12-19-02) the identity is the item key in its
+	// group, one index for scans and one for listings of a check.
+	assert.Contains(t, idxNames, "idx_discovered_checks_identity_scan",
+		"per-group identity unique index of scans must exist")
+	assert.Contains(t, idxNames, "idx_discovered_checks_identity_check",
+		"per-group identity unique index of listings must exist")
 
 	// The identity index covers region.
 	var idxSQL string
 	r.NoError(svc.db.NewRaw(
-		"SELECT sql FROM sqlite_master WHERE type='index' AND name='idx_discovered_checks_identity_active'",
+		"SELECT sql FROM sqlite_master WHERE type='index' AND name='idx_discovered_checks_identity_scan'",
 	).Scan(ctx, &idxSQL))
 	assert.Contains(t, idxSQL, "region", "identity index must include region")
 }
@@ -412,9 +416,9 @@ func TestMigrationDiscoveredChecksDefaultConfig(t *testing.T) {
 	r.NoError(err)
 	_, err = svc.db.NewRaw(
 		"INSERT INTO discovered_checks "+
-			"(uid, organization_uid, job_uid, source, group_key, group_label, name, slug, type) "+
-			"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		uuid.New().String(), orgUID, jobUID, "lan", "192.168.1.99", "192.168.1.99",
+			"(uid, organization_uid, job_uid, source, group_key, group_label, item_key, name, slug, type) "+
+			"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		uuid.New().String(), orgUID, jobUID, "lan", "192.168.1.99", "192.168.1.99", "icmp",
 		"192.168.1.99 · ICMP", "192-168-1-99-icmp", "icmp",
 	).Exec(ctx)
 	r.NoError(err)
@@ -723,7 +727,8 @@ func regionSection(t *testing.T, name string) string {
 }
 
 // TestMigrationDiscoveredChecksRegionUpDownUp proves the region column and the
-// 5-column identity index round-trip through the 030 down and up blocks.
+// 5-column identity index round-trip through the 030 down and up blocks, on
+// the schema before 063 (which replaced that index, spec 2026-12-19-02).
 func TestMigrationDiscoveredChecksRegionUpDownUp(t *testing.T) {
 	t.Parallel()
 
@@ -735,6 +740,7 @@ func TestMigrationDiscoveredChecksRegionUpDownUp(t *testing.T) {
 	t.Cleanup(func() { _ = svc.Close() })
 
 	r.NoError(svc.Initialize(ctx))
+	execMigrationStatements(ctx, t, svc, downMigrationSection(t, "discovery-from-checks"))
 
 	hasRegion := func() bool {
 		var count int

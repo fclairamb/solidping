@@ -18,6 +18,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
 )
@@ -322,6 +323,9 @@ func (b *DirectBackend) SubmitResult(
 		// A dns run asking for its region's first baseline (spec 2026-10-03-04).
 		baselinecapture.Capture(ctx, b.dbService, job, job.Check, result.Region, req.Output)
 		configpatch.Apply(ctx, b.dbService, job, req.ConfigPatch)
+		// A listing of what the target holds, when one is due (spec
+		// 2026-12-19-02). Best-effort, never fails the result.
+		listingtask.AfterResult(ctx, job, workerUID, req.Status)
 
 		incStart := time.Now()
 		b.processIncidents(ctx, job, result)

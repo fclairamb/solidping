@@ -59,6 +59,10 @@ import {
 } from "@/components/checks/sample";
 import { ChecksSamplesSection } from "@/components/checks/samples-section";
 import { ChecksTemplatesLink, TemplateBadge } from "@/components/checks/templates";
+import {
+  ChecksGoneFromSourceFilter,
+  GoneFromSourceBadge,
+} from "@/components/checks/detail/check-discovery-cards";
 import { ChecksSelectionContext, GroupSelectCheckbox, useChecksSelection } from "@/components/checks/selection";
 import { renderedCheckRowUids, uidRange } from "@/lib/check-selection-range";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -198,6 +202,9 @@ interface ChecksIndexSearch extends ChecksFiltersSearch {
   sample?: true;
   /** Only the check templates (spec 2026-12-17-30): `?template=true`. */
   template?: true;
+  /** Only the checks their discovery source no longer lists (spec
+   * 2026-12-19-04): `?goneFromSource=true`. */
+  goneFromSource?: true;
 }
 
 // Import sources offered by the checks-list import flow: the native SolidPing
@@ -248,6 +255,8 @@ export const Route = createFileRoute("/orgs/$org/checks/")({
       typeof search.preview === "string" && previewParamRegex.test(search.preview) ? search.preview : undefined,
     sample: search.sample === true || search.sample === "true" ? true : undefined,
     template: search.template === true || search.template === "true" ? true : undefined,
+    goneFromSource:
+      search.goneFromSource === true || search.goneFromSource === "true" ? true : undefined,
   }),
 });
 
@@ -668,6 +677,7 @@ function CheckRow({
             (status column, hidden below md) join it there. */}
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-[18px] md:hidden">
           {check.sample && <SampleBadge className="sm:hidden" />}
+          {check.discovery?.goneAt && <GoneFromSourceBadge className="shrink-0 text-xs sm:hidden" />}
           {pausedSample && <CouldNotRunBadge />}
           <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{renderTarget()}</span>
           {interval && (
@@ -690,6 +700,7 @@ function CheckRow({
             </Badge>
           )}
           {check.sample && <SampleBadge />}
+          {check.discovery?.goneAt && <GoneFromSourceBadge className="shrink-0 text-xs" />}
         </div>
       </TableCell>
       <TableCell className="hidden md:table-cell text-muted-foreground font-mono text-xs max-w-0 truncate">
@@ -1325,6 +1336,7 @@ function ChecksIndexPage() {
     preview: previewParam,
     sample: sampleParam,
     template: templateParam,
+    goneFromSource: goneFromSourceParam,
   } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const queryClient = useQueryClient();
@@ -1420,6 +1432,7 @@ function ChecksIndexPage() {
     Boolean(labelsParam) ||
     Boolean(groupParam) ||
     Boolean(sampleParam) ||
+    Boolean(goneFromSourceParam) ||
     internalFilter !== "false";
 
   // "Reset" only tracks the four facet filters (status, type, labels, scope).
@@ -1431,6 +1444,7 @@ function ChecksIndexPage() {
     Boolean(labelsParam) ||
     Boolean(groupParam) ||
     Boolean(sampleParam) ||
+    Boolean(goneFromSourceParam) ||
     internalFilter !== "false";
   const resetFilters = () => {
     setInternalFilter("false");
@@ -1442,6 +1456,7 @@ function ChecksIndexPage() {
         labels: undefined,
         group: undefined,
         sample: undefined,
+        goneFromSource: undefined,
       }),
       replace: true,
     });
@@ -1565,11 +1580,13 @@ function ChecksIndexPage() {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteChecks(org, {
-    with: "last_result",
+    // `discovery` marks the rows gone from their source (spec 2026-12-19-04).
+    with: "last_result,discovery",
     q: debouncedSearch || undefined,
     internal: internalFilter,
     sample: sampleParam ? "true" : undefined,
     template: templateParam ? "true" : undefined,
+    goneFromSource: goneFromSourceParam ? "true" : undefined,
     labels: labelsParam,
     checkGroupUid: groupFilterUid,
     // Pass the raw URL params through untouched, not the leniently-parsed
@@ -2256,15 +2273,26 @@ function ChecksIndexPage() {
         First-boot samples (spec 2026-12-16-22): what they are, and one
         button to remove them or to keep them.
       */}
-      <ChecksTemplatesLink
-        active={!!templateParam}
-        onToggle={() =>
-          void navigate({
-            search: (prev) => ({ ...prev, template: templateParam ? undefined : true }),
-            replace: true,
-          })
-        }
-      />
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+        <ChecksGoneFromSourceFilter
+          active={!!goneFromSourceParam}
+          onToggle={() =>
+            void navigate({
+              search: (prev) => ({ ...prev, goneFromSource: goneFromSourceParam ? undefined : true }),
+              replace: true,
+            })
+          }
+        />
+        <ChecksTemplatesLink
+          active={!!templateParam}
+          onToggle={() =>
+            void navigate({
+              search: (prev) => ({ ...prev, template: templateParam ? undefined : true }),
+              replace: true,
+            })
+          }
+        />
+      </div>
 
       <ChecksSamplesSection
         org={org}

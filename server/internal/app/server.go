@@ -150,6 +150,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobworker"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/mcp"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
@@ -1423,12 +1424,24 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	discoverySvc.SetWorkerTasks(s.services.WorkerTasks)
 	discoverySvc.SetEntitlements(s.services.Entitlements)
 	discoverytask.Register(discoverytask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
+	// A check with discovery on lists what its target holds, as worker tasks
+	// of the check (spec 2026-12-19-02).
+	listingServer := listingtask.Register(listingtask.Deps{
+		DB:          s.dbService,
+		Tasks:       s.services.WorkerTasks,
+		Agents:      regions.NewService(s.dbService),
+		Credentials: s.services.Credentials,
+		// Promoted checks follow their source (spec 2026-12-19-03).
+		Updater: checksService,
+	})
+	discoverySvc.SetListings(listingServer)
 	rewrapServer := rewraptask.Register(rewraptask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
 	checksService.SetRewrapper(rewrapServer)
 
 	discoveryHandler := discovery.NewHandler(discoverySvc, s.config)
 	orgDiscovery := orgGroup("/orgs/:org/discovery")
 	discoveryHandler.RegisterRoutes(orgDiscovery)
+	discoveryHandler.RegisterCheckRoutes(orgGroup("/orgs/:org/checks"))
 
 	// Label autocomplete routes
 	labelsService := labels.NewService(s.dbService)

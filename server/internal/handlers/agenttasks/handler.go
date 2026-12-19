@@ -128,6 +128,8 @@ func (h *Handler) writeServiceError(writer http.ResponseWriter, req *http.Reques
 	case errors.Is(err, errBodyTooLarge), errors.Is(err, workertasks.ErrTooLarge):
 		return h.WriteError(writer, http.StatusRequestEntityTooLarge, base.ErrorCodeValidationError,
 			"Request exceeds the size limit")
+	case errors.Is(err, workertasks.ErrStepRejected):
+		return h.WriteError(writer, http.StatusUnprocessableEntity, base.ErrorCodeValidationError, err.Error())
 	case errors.Is(err, workertasks.ErrInvalidState):
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
 	default:
@@ -196,7 +198,8 @@ func (h *Handler) Heartbeat(writer http.ResponseWriter, req *http.Request) error
 	return h.WriteJSON(writer, http.StatusOK, workertasks.HeartbeatResponse{LeaseUntil: leaseUntil})
 }
 
-// Step handles POST /api/v1/agent/tasks/:uid/step: 200, 410 or 413.
+// Step handles POST /api/v1/agent/tasks/:uid/step: 200, 410, 413, or 422
+// when the kind refused the step's output.
 func (h *Handler) Step(writer http.ResponseWriter, req *http.Request) error {
 	agent, err := h.agentFor(writer, req)
 	if agent == nil {

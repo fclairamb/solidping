@@ -114,5 +114,146 @@
     "DISCOVERY_DISABLED": "Discovery is not enabled on the agent (SP_AGENT_DISCOVERY_ENABLED).",
     "DISCOVERY_EGRESS_REFUSED": "The agent's egress policy refused the scan.",
     "DISCOVERY_INVALID_CHUNK": "The agent rejected the chunk as invalid."
+  },
+  "dismissConfirmTitle": "Dismiss this suggestion?",
+  "dismissGroupConfirmTitle": "Dismiss the suggestions of this group?",
+  "restore": "Restore",
+  "restored": "Suggestion restored",
+  "restoreFailed": "Failed to restore the suggestion",
+  "noDismissed": "Nothing dismissed. A dismissed suggestion stays hidden from later listings until you restore it.",
+  "state": {
+    "gone": "Gone"
+  },
+  "tabs": {
+    "suggested": "Suggested",
+    "new": "New",
+    "promoted": "Promoted",
+    "gone": "Gone",
+    "dismissed": "Dismissed"
+  },
+  "relation": {
+    "label": "Relation to the source",
+    "depends": "Depends on the source",
+    "autonomous": "Autonomous",
+    "through": "Runs through the source"
+  },
+  "form": {
+    "toggle": "Suggest checks for what this check finds",
+    "adminsOnly": "Admins only",
+    "hintDocker": "The check also lists the containers of this Docker endpoint and suggests checks for them in Discovery. Nothing is created by itself: an admin promotes a suggestion, and a promoted check depends on this one.",
+    "hintGeneric": "The check also lists what its target holds and suggests checks for it in Discovery. Nothing is created by itself: an admin promotes a suggestion, and a promoted check depends on this one.",
+    "readOnly": "Only an admin can change this setting. Saving the check keeps it as it is.",
+    "period": "List every",
+    "periods": {
+      "5m": "5 minutes",
+      "15m": "15 minutes",
+      "1h": "1 hour",
+      "6h": "6 hours",
+      "24h": "24 hours"
+    },
+    "goneAfter": "Gone after",
+    "goneAfterSuffix_one": "listing without it",
+    "goneAfterSuffix_other": "listings without it",
+    "goneHint_one": "A thing absent from {{count}} listing, {{duration}} here, is flagged gone. Raise it for things that come and go.",
+    "goneHint_other": "A thing absent from {{count}} listings in a row, {{duration}} here, is flagged gone. Raise it for things that come and go.",
+    "whereServer": "The check lists from the regions it runs in.",
+    "whereRegions": "The check lists from {{regions}}, with the agents of that location.",
+    "noCapableAgent": "No agent of {{regions}} reports check discovery: the check will not list there until an agent is upgraded or allowed (SP_AGENT_CHECK_DISCOVERY_ENABLED)."
+  },
+  "sources": {
+    "title": "From checks",
+    "empty": "No check lists what its target holds yet. Discovery is turned on in the form of a check.",
+    "emptyDocs": "How it works",
+    "notListing": "Not listing: {{reason}}",
+    "errors": {
+      "no_capable_worker": "no agent can list",
+      "list_failed": "the last listing failed",
+      "payload_rejected": "the agent sent a malformed listing",
+      "inventory_full": "the organization holds too many suggestions",
+      "not_supported": "this type cannot list"
+    },
+    "incomplete": "Incomplete",
+    "neverListed": "Not listed yet",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "server": "Server",
+    "columns": {
+      "check": "Check",
+      "runsFrom": "Runs from",
+      "lastListing": "Last listing"
+    }
+  },
+  "suggestions": {
+    "title": "Suggestions of {{name}}",
+    "off": "Discovery is off for this check. Turn it on in the form of the check.",
+    "openCheck": "Open check",
+    "empty": {
+      "new": "No new suggestion",
+      "promoted": "Nothing promoted",
+      "gone": "Nothing gone",
+      "dismissed": "Nothing dismissed"
+    },
+    "emptyDescription": "Use Discover now to list again without waiting for the period.",
+    "goneNote": "A gone check keeps running. The flag goes away if the thing is listed again."
+  },
+  "discoverNow": {
+    "button": "Discover now",
+    "listing": "Listing…",
+    "started": "Listing started",
+    "listingActive": "A listing is already running",
+    "notStarted": "No listing started: {{reason}}",
+    "reasons": {
+      "no_capable_worker": "no agent can list",
+      "not_due": "not due yet",
+      "discovery_off": "discovery is off for this check",
+      "listing_active": "a listing is already running"
+    },
+    "off": "Discovery is off for this check",
+    "failed": "Failed to start a listing"
+  },
+  "sourceCard": {
+    "title": "Discovery",
+    "suggestions": "View suggestions",
+    "counts": {
+      "listed": "Listed",
+      "new": "New",
+      "promoted": "Promoted",
+      "gone": "Gone"
+    },
+    "lastListing": "Last listing from {{region}}:",
+    "dependents": "Checks that depend on this one",
+    "noDependents": "No suggestion promoted yet.",
+    "goneSince": "Gone since"
+  },
+  "promotedCard": {
+    "title": "Discovery",
+    "foundBy": "Found by",
+    "lastSeen": "Last seen",
+    "inStep": "Kept in step",
+    "keptInStep": "Discovery updates this check when its source changes",
+    "notUpdated": "Not updated by discovery: {{fields}} changed by hand",
+    "fields": {
+      "name": "name",
+      "config": {
+        "containerName": "container name",
+        "port": "port",
+        "url": "target URL"
+      }
+    },
+    "managed": "Not updated by discovery: the check is managed as code.",
+    "reconcileError": "Discovery could not update the check: {{message}}"
+  },
+  "gone": {
+    "title": "Gone from source",
+    "descriptionPrefix": "The source",
+    "description_one": "no longer lists this thing: it was missing from {{count}} listing",
+    "description_other": "no longer lists this thing: it was missing from {{count}} listings in a row",
+    "keepsRunning": "The check keeps running. This notice goes away if the thing comes back.",
+    "pause": "Pause",
+    "delete": "Delete check",
+    "badge": "Gone from source",
+    "filter": "Gone from source",
+    "listNotice": "Showing the checks their discovery source no longer lists.",
+    "showAll": "Show all checks"
   }
 }

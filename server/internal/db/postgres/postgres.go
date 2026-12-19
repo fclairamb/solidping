@@ -2478,17 +2478,7 @@ func applyChecksFilter(
 		query = query.Where("enabled = FALSE")
 	}
 
-	if filter.Sample != nil {
-		if *filter.Sample {
-			query = query.Where("sample_state IS NOT NULL")
-		} else {
-			query = query.Where("sample_state IS NULL")
-		}
-	}
-
-	if len(filter.ExcludeUIDs) > 0 {
-		query = query.Where("uid NOT IN (?)", bun.List(filter.ExcludeUIDs))
-	}
+	query = db.ApplyCheckMarkerFilters(query, filter)
 
 	return applyTemplateFilter(query, filter.Template, internalVal)
 }

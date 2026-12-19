@@ -34,7 +34,7 @@ const (
 type DiscoveredCheck struct {
 	UID                string          `bun:"uid,pk,type:varchar(36)"                         json:"uid"`
 	OrganizationUID    string          `bun:"organization_uid,notnull"                        json:"organizationUid"`
-	JobUID             string          `bun:"job_uid,notnull"                                 json:"jobUid"`
+	JobUID             string          `bun:"job_uid,nullzero"                                json:"jobUid,omitempty"`
 	Source             DiscoverySource `bun:"source,notnull"                                  json:"source"`
 	Region             string          `bun:"region,notnull"                                  json:"region,omitempty"`
 	GroupKey           string          `bun:"group_key,notnull"                               json:"groupKey"`
@@ -49,6 +49,62 @@ type DiscoveredCheck struct {
 	CreatedAt          time.Time       `bun:"created_at,notnull,default:current_timestamp"    json:"createdAt"`
 	UpdatedAt          time.Time       `bun:"updated_at,notnull,default:current_timestamp"    json:"updatedAt"`
 	DeletedAt          *time.Time      `bun:"deleted_at,soft_delete"                          json:"deletedAt,omitempty"`
+
+	// SourceCheckUID is the check that listed the thing (spec 2026-12-19-02).
+	// Nil for a row found by a scan.
+	SourceCheckUID *string `bun:"source_check_uid" json:"sourceCheckUid,omitempty"`
+	// ItemKey is the stable key of the suggested check inside its group. With
+	// the group, it is the identity of the row whatever its state.
+	ItemKey string `bun:"item_key,notnull" json:"itemKey"`
+	// Relation is what promotion applies towards the source check: through,
+	// depends or autonomous. Nil for a row found by a scan.
+	Relation *string `bun:"relation" json:"relation,omitempty"`
+	// LastSeenAt is the last listing or scan that held the thing.
+	LastSeenAt *time.Time `bun:"last_seen_at" json:"lastSeenAt,omitempty"`
+	// MissingSince is the first complete listing that did not hold it.
+	MissingSince *time.Time `bun:"missing_since" json:"missingSince,omitempty"`
+	// MissedListings counts the complete listings in a row without it.
+	MissedListings int `bun:"missed_listings,notnull" json:"missedListings"`
+	// GoneAt flags a promoted row whose thing missed goneAfter listings.
+	GoneAt *time.Time `bun:"gone_at" json:"goneAt,omitempty"`
+	// DismissedAt is when an admin dismissed the suggestion.
+	DismissedAt *time.Time `bun:"dismissed_at" json:"dismissedAt,omitempty"`
+	// Applied holds the owned values promotion last wrote on the check.
+	Applied map[string]any `bun:"applied,type:jsonb,nullzero" json:"applied,omitempty"`
+	// ReconcileError is why the last update of the promoted check was refused.
+	ReconcileError *string `bun:"reconcile_error" json:"reconcileError,omitempty"`
+}
+
+// Relations of a check found by a check to its source (spec 2026-12-19-02).
+const (
+	// DiscoveryRelationThrough is a check that runs through its source.
+	DiscoveryRelationThrough = "through"
+	// DiscoveryRelationDepends is a check whose target is hosted by its source.
+	DiscoveryRelationDepends = "depends"
+	// DiscoveryRelationAutonomous is a check its source only listed.
+	DiscoveryRelationAutonomous = "autonomous"
+)
+
+// States of a discovered check, as the API reports them.
+const (
+	DiscoveredStateNew       = "new"
+	DiscoveredStatePromoted  = "promoted"
+	DiscoveredStateDismissed = "dismissed"
+	DiscoveredStateGone      = "gone"
+)
+
+// State is the state of the row: dismissed, gone, promoted or new.
+func (d *DiscoveredCheck) State() string {
+	switch {
+	case d.DismissedAt != nil:
+		return DiscoveredStateDismissed
+	case d.GoneAt != nil:
+		return DiscoveredStateGone
+	case d.PromotedToCheckUID != nil:
+		return DiscoveredStatePromoted
+	default:
+		return DiscoveredStateNew
+	}
 }
 
 // NewDiscoveredCheck builds a DiscoveredCheck row from the fully-formed pieces a
@@ -79,6 +135,8 @@ func NewDiscoveredCheck(
 		Type:            checkType,
 		Config:          config,
 		Metadata:        meta,
+		ItemKey:         slug,
+		LastSeenAt:      &now,
 		DiscoveredAt:    now,
 		CreatedAt:       now,
 		UpdatedAt:       now,
