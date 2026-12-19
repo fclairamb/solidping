@@ -6806,11 +6806,7 @@ func (s *Service) makeCheckJobsDue(ctx context.Context, checkUID string) error {
 			return fmt.Errorf("make check jobs due: %w", err)
 		}
 
-		// Due now, or at the release of the run it holds.
-		job.ScheduledAt, job.RunRequestedAt = nil, &now
 	}
-
-	workertasks.AnnounceJobs(ctx, s.eventNotifier, jobs)
 
 	return nil
 }

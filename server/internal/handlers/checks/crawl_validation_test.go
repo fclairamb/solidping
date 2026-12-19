@@ -2,6 +2,7 @@ package checks_test
 
 import (
 	"context"
+	"encoding/json"
 	"sync"
 	"testing"
 	"time"
@@ -178,4 +179,80 @@ func TestCrawlEditsCancelTheRunInProgress(t *testing.T) {
 
 	r.NoError(svc.DeleteCheck(ctx, org.Slug, created.UID))
 	r.Len(canceler.calls(), 3, "deleting cancels the run")
+}
+
+// Creating or editing a crawl announces its task to the workers, which claim
+// worker tasks only on a signal (spec 2026-12-19-01).
+func TestCrawlCheckAnnouncesItsTask(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
+	r.NoError(err)
+	r.NoError(dbSvc.Initialize(ctx))
+	t.Cleanup(func() { _ = dbSvc.Close() })
+
+	org := models.NewOrganization("crawl-signal-org", "Acme")
+	r.NoError(dbSvc.CreateOrganization(ctx, org))
+
+	events := notifier.NewLocalEventNotifier()
+	t.Cleanup(func() { _ = events.Close() })
+
+	listened := events.Listen(workertasks.EventTaskAvailable)
+
+	svc := checks.NewService(dbSvc, events, disabledCreds(t), nil)
+	svc.SetDeploymentMode(config.DeploymentModeSelfHosted)
+
+	next := func() workertasks.Signal {
+		t.Helper()
+
+		select {
+		case payload := <-listened:
+			var sig workertasks.Signal
+			r.NoError(json.Unmarshal([]byte(payload), &sig))
+
+			return sig
+		case <-time.After(2 * time.Second):
+			t.Fatal("no worker task announced")
+
+			return workertasks.Signal{}
+		}
+	}
+
+	created, err := svc.CreateCheck(ctx, org.Slug, crawlReq("24:00:00", []string{"@dc1"}, nil))
+	r.NoError(err)
+
+	sig := next()
+	r.Equal(org.UID, sig.Org)
+	r.Equal("@dc1", sig.Region)
+	r.Equal("crawl", sig.Kind)
+
+	cfg := map[string]any{"url": "https://www.acme.com/blog/"}
+	_, err = svc.UpdateCheck(ctx, org.Slug, created.UID, &checks.UpdateCheckRequest{Config: &cfg})
+	r.NoError(err)
+	r.Equal("crawl", next().Kind)
+
+	// Any other check announces no worker task.
+	for {
+		select {
+		case <-listened:
+			continue
+		default:
+		}
+
+		break
+	}
+
+	_, err = svc.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
+		Type: "http", Regions: []string{"eu-west"}, Config: map[string]any{"url": "https://www.acme.com/"},
+	})
+	r.NoError(err)
+
+	select {
+	case payload := <-listened:
+		t.Fatalf("unexpected announcement %s", payload)
+	case <-time.After(50 * time.Millisecond):
+	}
 }
