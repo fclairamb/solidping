@@ -11,6 +11,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	"github.com/fclairamb/solidping/server/internal/checkers/checksleep"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/discovery"
@@ -159,9 +160,53 @@ func TestThousands(t *testing.T) {
 	h := newHarness(t, newSQLite(t), "acme-thousands", nil, nil)
 	check := h.sleepCheck("things", 5000)
 
-	r.Equal(25, h.listUp(check, cloudWorker("worker-thousands")))
+	worker := cloudWorker("worker-thousands")
+	r.Equal(25, h.listUp(check, worker))
 	r.Len(h.rows(check, ""), 5000)
 	r.Equal(5000, *h.state(check, "").ItemCount)
+
+	// The target now holds 4,000, and one page in the middle is refused at
+	// every attempt: the listing ends incomplete and flags nothing gone.
+	h.setConfig(check, models.JSONMap{"discoverCount": 4000, "discovery": map[string]any{}})
+
+	refusing := &refusingPageChecker{cursor: "2000"}
+	h.exec.getChecker = func(checkerdef.CheckType) (checkerdef.Checker, bool) { return refusing, true }
+
+	h.listUp(check, worker)
+	r.Equal(workertasks.MaxAttempts, refusing.refused, "the refused page is tried at every attempt")
+	r.Zero(h.taskCount(check))
+	r.Len(h.rows(check, ""), 5000)
+
+	for _, row := range h.rows(check, "") {
+		r.Zero(row.MissedListings, row.GroupKey)
+		r.Nil(row.MissingSince, row.GroupKey)
+		r.Nil(row.GoneAt, row.GroupKey)
+	}
+
+	state := h.state(check, "")
+	r.Equal(models.ListingErrorPayloadRejected, *state.Error)
+	r.False(*state.Complete)
+	r.Equal(5000, *state.ItemCount, "the count of the last complete listing stays")
+}
+
+// refusingPageChecker lists the things of a sleep check, except the page
+// after cursor, which carries a duplicate key and is refused.
+type refusingPageChecker struct {
+	checksleep.SleepChecker
+	cursor  string
+	refused int
+}
+
+func (c *refusingPageChecker) Discover(
+	ctx context.Context, config checkerdef.Config, cursor string,
+) (*checkerdef.Findings, error) {
+	if cursor == c.cursor {
+		c.refused++
+
+		return &checkerdef.Findings{Items: []checkerdef.Finding{{Key: "dup"}, {Key: "dup"}}, Next: "x"}, nil
+	}
+
+	return c.SleepChecker.Discover(ctx, config, cursor)
 }
 
 // Discover now runs whatever the period, refuses a second listing while one
