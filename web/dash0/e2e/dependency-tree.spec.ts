@@ -631,6 +631,37 @@ test.describe("Dependency tree", () => {
     }
   });
 
+  test("a search that matches nothing keeps the filter bar, so it can be changed or cleared", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("nomatch");
+    const uids: string[] = [];
+    try {
+      uids.push(await createCheck(page, token, `${MARKER} nm A`, UP_URL));
+      uids.push(await createCheck(page, token, `${MARKER} nm B`, UP_URL));
+      await addDependency(page, token, uids[1], uids[0]);
+
+      await openDependencyTree(page, `${MARKER} zzz`);
+      await expect(page.getByTestId("dependency-tree-no-matches")).toBeVisible({
+        timeout: 15000,
+      });
+      // The filter bar used to vanish with the empty state.
+      const searchInput = page.getByTestId("dependency-tree-search");
+      await expect(searchInput).toBeVisible();
+      await expect(page.getByTestId("dependency-tree-status-filter")).toBeVisible();
+      await expect(page.getByTestId("dependency-tree-clear-filters")).toBeVisible();
+
+      // Editing the search in place brings the nodes back.
+      await searchInput.fill(MARKER);
+      await expect(page.getByTestId("dt-node")).toHaveCount(2, { timeout: 15000 });
+      await expect(page.getByTestId("dependency-tree-no-matches")).toHaveCount(0);
+    } finally {
+      await deleteChecks(page, token, uids);
+    }
+  });
+
   test.describe("mobile 375×667", () => {
     // The viewport shrinks inside the test, not via test.use: the
     // authenticatedPage fixture waits for the (desktop) sidebar before the
