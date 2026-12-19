@@ -327,6 +327,8 @@
     "warningDaysLabel": "Warning (days)",
     "criticalDaysHelp": "Down (pages) at or below this.",
     "warningDaysHelp": "Amber warning (no page) at or below this. Must be ≥ Critical.",
+    "paidUntilLabel": "Expiry date at the registrar (optional)",
+    "paidUntilHelp": "The date your registrar shows once the next renewal is paid, before the registry publishes it. Until then, the thresholds count down to this date. Once the registry expiry date passes, the check goes down anyway.",
     "searchCheckTypes": "Search check types...",
     "noCheckTypesFound": "No check types found",
     "syntheticBadge": "synthetic",

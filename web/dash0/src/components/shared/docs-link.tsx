@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 type DocsLinkProps = {
-  /** Same-origin relative path into the embedded docs site, e.g. "/docs/features/check-types". */
+  /** Absolute URL of a docs site page, e.g. "https://docs.solidping.io/features/check-types". */
   href: string;
   className?: string;
   /**
@@ -22,8 +22,8 @@ type DocsLinkProps = {
 };
 
 /**
- * A small, discreet link into the embedded docs site (served same-origin at
- * `/docs` on every host). Intended for header-level placement via
+ * A small, discreet link into the docs site (https://docs.solidping.io).
+ * Intended for header-level placement via
  * `PageHeader`'s `docsHref` prop — non-intrusive, icon-only, opt-in per page.
  */
 export function DocsLink({ href, className, testId = "docs-link" }: DocsLinkProps) {

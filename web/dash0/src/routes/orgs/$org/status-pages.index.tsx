@@ -287,7 +287,7 @@ function StatusPagesIndexPage() {
         icon={Globe}
         title={t("statusPages:title")}
         description={t("statusPages:subtitle")}
-        docsHref="/docs/features/status-pages"
+        docsHref="https://docs.solidping.io/features/status-pages"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {/* Hidden for a demo session, like the New button beside it:

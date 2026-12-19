@@ -322,6 +322,8 @@
     "warningDaysLabel": "警告阈值（天）",
     "criticalDaysHelp": "剩余天数小于等于此值时判定为故障并发送告警。",
     "warningDaysHelp": "剩余天数小于等于此值时显示琥珀色警告（不发送告警）。必须不小于严重值。",
+    "paidUntilLabel": "注册商处的到期日（可选）",
+    "paidUntilHelp": "下一次续费付款后注册商显示的日期，早于注册局公布。在此之前，阈值按该日期计算剩余天数。注册局的到期日一旦过去，检查仍会变为宕机。",
     "searchCheckTypes": "搜索监控类型…",
     "noCheckTypesFound": "未找到监控类型",
     "syntheticBadge": "合成",

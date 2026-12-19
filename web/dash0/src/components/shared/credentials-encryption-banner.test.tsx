@@ -41,7 +41,7 @@ describe("CredentialsEncryptionBanner", () => {
       "SP_ENCRYPTION_MASTER_KEY",
     );
     expect(screen.getByTestId("credentials-encryption-banner-docs").getAttribute("href")).toBe(
-      "/docs/configuration/security",
+      "https://docs.solidping.io/configuration/security",
     );
   });
 

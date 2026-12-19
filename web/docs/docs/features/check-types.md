@@ -775,6 +775,7 @@ which says nothing about the domain. A domain the registry does not know stays
 | Warning Days | Days before expiry to warn | `30` |
 | Critical Days | Days before expiry to alert | `7` |
 | Lookup method (Advanced) | `auto` (default, RDAP first with WHOIS fallback), `rdap` (RDAP only, no fallback), or `whois` (WHOIS only) | `auto` |
+| Expiry date at the registrar (`paidUntil`) | Date the next renewal is paid up to, `YYYY-MM-DD` (see below) | `2027-12-27` |
 
 The check result reports which path answered via a `method` field
 (`"rdap"` or `"whois"`) alongside the existing `expiry_date`, `days_remaining`,
@@ -786,6 +787,29 @@ below **Critical Days** the check goes **down** (pages); between Critical and
 Existing checks that only set the legacy single threshold keep working
 unchanged — it's treated as Critical Days, with Warning Days defaulting to
 the same value.
+
+#### Renewal already paid {#domain-paid-until}
+
+*Since v0.73.*
+
+A registrar often takes the payment for the next renewal weeks ahead, and
+shows the new expiry date in its console right away, but only renews at the
+registry a few days before expiry, or on the expiry date itself. Until then,
+RDAP and WHOIS still give the old date, and the check warns, then alerts, for
+a renewal that is already paid.
+
+Set **Expiry date at the registrar** to the date the registrar shows. While
+the registry expiry date is still ahead and earlier than this date, Warning
+Days and Critical Days count down to this date instead. The check ignores the
+field:
+
+- once the registry publishes a date at or after it (the renewal is done:
+  update the field the next year, or clear it);
+- once the registry expiry date has passed: the domain did expire, whatever
+  was paid, so the check goes **down**.
+
+The result then carries `paid_until`, and `paid_days_remaining` when the field
+drives the thresholds.
 
 ### DNSBL (DNS Blocklist) {#dnsbl-dns-blocklist}
 

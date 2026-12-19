@@ -1,4 +1,4 @@
-# "Deploy to DigitalOcean" button: https://solidping.io/docs/installation/digitalocean
+# "Deploy to DigitalOcean" button: https://docs.solidping.io/installation/digitalocean
 #
 # App Platform has no persistent volume, so the database is a DigitalOcean dev
 # PostgreSQL database instead of the image's default SQLite file. Uploaded

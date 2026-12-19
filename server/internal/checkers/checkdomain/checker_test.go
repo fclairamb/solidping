@@ -444,3 +444,60 @@ func TestDomainChecker_Execute_ContextCancellation(t *testing.T) {
 	require.Contains(t, result.Output["error"], "context canceled")
 	require.Equal(t, int32(0), whoisCalls.Load(), "method=rdap must not fall back even on ctx cancellation")
 }
+
+func TestDomainChecker_Execute_PaidUntil(t *testing.T) {
+	t.Parallel()
+
+	day := 24 * time.Hour
+
+	tests := []struct {
+		name         string
+		expiryIn     time.Duration
+		paidUntilIn  time.Duration
+		wantStatus   checkerdef.Status
+		wantPaidDays bool
+	}{
+		{
+			// Inside the warning tier of the registry date, renewal paid a year ahead.
+			name: "registry expiry close, paid ahead → up", expiryIn: 5*day + 12*time.Hour, paidUntilIn: 370 * day,
+			wantStatus: checkerdef.StatusUp, wantPaidDays: true,
+		},
+		{
+			name: "paid date close too → thresholds on the paid date", expiryIn: 2*day + 12*time.Hour, paidUntilIn: 20 * day,
+			wantStatus: checkerdef.StatusWarning, wantPaidDays: true,
+		},
+		{
+			// The registrar renewed: the registry date is later than the paid date.
+			name: "paid date before registry expiry → ignored", expiryIn: 5*day + 12*time.Hour, paidUntilIn: 2 * day,
+			wantStatus: checkerdef.StatusDown, wantPaidDays: false,
+		},
+		{
+			name: "registry expiry passed → down whatever was paid", expiryIn: -day, paidUntilIn: 360 * day,
+			wantStatus: checkerdef.StatusDown, wantPaidDays: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+
+			expiry := time.Now().Add(tt.expiryIn)
+			srv := newFakeRDAPServer(t, []string{"com"}, rdapSuccessHandler(expiry, "Registrar"))
+			whoisFunc, _ := countingWhoisFunc("")
+
+			paidUntil := time.Now().Add(tt.paidUntilIn).UTC().Format("2006-01-02")
+			checker := &DomainChecker{rdapClient: srv.client(), whoisFunc: whoisFunc}
+			cfg := &DomainConfig{Domain: "example.com", WarningDays: 30, CriticalDays: 7, PaidUntil: paidUntil}
+
+			result, err := checker.Execute(context.Background(), cfg)
+			r.NoError(err)
+			r.Equal(tt.wantStatus, result.Status)
+			r.Equal(paidUntil, result.Output["paid_until"])
+
+			_, hasPaidDays := result.Output["paid_days_remaining"]
+			r.Equal(tt.wantPaidDays, hasPaidDays)
+		})
+	}
+}

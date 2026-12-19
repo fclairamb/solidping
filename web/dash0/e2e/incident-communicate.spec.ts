@@ -74,7 +74,7 @@ test.describe("Incident page Communicate block", () => {
     await expect(page.getByTestId("communicate-post-update")).toBeDisabled();
     await expect(page.getByTestId("communicate-docs-link")).toHaveAttribute(
       "href",
-      "/docs/features/incidents#communicate",
+      "https://docs.solidping.io/features/incidents#communicate",
     );
 
     // Publish through the panel inside the block.

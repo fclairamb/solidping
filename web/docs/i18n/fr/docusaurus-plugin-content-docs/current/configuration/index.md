@@ -34,7 +34,7 @@ Tout ce que SolidPing sert se trouve sous un petit nombre de chemins de premier 
 |---|---|
 | `/d` | le tableau de bord des opérateurs |
 | `/s` | les pages de statut publiques |
-| `/docs` | ce site de documentation |
+| `/docs` | une redirection permanente vers le site de documentation, docs.solidping.io |
 | `/openapi`, `/openapi.yaml` | l'explorateur d'API interactif et son schéma |
 | `/api` | l'API REST |
 | `/metrics`, `/health` | l'endpoint de scraping Prometheus et la sonde de santé |

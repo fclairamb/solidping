@@ -70,7 +70,7 @@ function EventsPage() {
         icon={Calendar}
         title={t("title")}
         description={t("subtitle")}
-        docsHref="/docs/features/events"
+        docsHref="https://docs.solidping.io/features/events"
         className="flex-wrap"
       />
 

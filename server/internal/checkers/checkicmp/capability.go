@@ -12,7 +12,7 @@ import (
 )
 
 // DocsURL is where the ICMP permission requirements are explained.
-const DocsURL = "https://solidping.io/docs/features/check-types#icmp"
+const DocsURL = "https://docs.solidping.io/features/check-types#icmp"
 
 const (
 	anyIPv4 = "0.0.0.0"

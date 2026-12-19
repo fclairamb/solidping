@@ -60,7 +60,7 @@ export function DependenciesCard({ org, checkUid }: DependenciesCardProps) {
             suppresses are not self-explanatory (solidping-business#25). */}
         <div className="flex items-center gap-1">
           <CardTitle>{t("dependencies:title")}</CardTitle>
-          <DocsLink href="/docs/features/check-dependencies" />
+          <DocsLink href="https://docs.solidping.io/features/check-dependencies" />
         </div>
         <div className="flex items-center gap-1">
         {/* The tree, focused on this check, shows the whole chain around it,

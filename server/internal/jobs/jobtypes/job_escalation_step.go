@@ -1587,7 +1587,7 @@ func (r *EscalationStepJobRun) buildEscalationEmailViewModel(
 		FailureReason:  incident.FailureReason(),
 		AckExpiresAt:   incident.StartedAt.Add(incidentlinks.AckTokenTTL),
 		DashboardURL:   escalationDashboardRootURL(baseURL),
-		DocsURL:        escalationDocsURL(baseURL),
+		DocsURL:        escalationDocsURL(),
 	}
 
 	check, checkErr := jctx.DBService.GetCheck(ctx, incident.OrganizationUID, incident.CheckUID)
@@ -1736,15 +1736,10 @@ func escalationDashboardRootURL(baseURL string) string {
 	return baseURL + config.DashboardBasePath
 }
 
-// escalationDocsURL returns the documentation root URL for the email footer
-// link, or "" when baseURL is empty.
-func escalationDocsURL(baseURL string) string {
-	baseURL = strings.TrimRight(baseURL, "/")
-	if baseURL == "" {
-		return ""
-	}
-
-	return baseURL + "/docs"
+// escalationDocsURL returns the documentation site root for the email footer
+// link.
+func escalationDocsURL() string {
+	return config.DocsSiteURL
 }
 
 // emitEscalationFailed records a soft failure for the timeline.

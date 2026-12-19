@@ -18615,7 +18615,7 @@ components:
             `evaluation: true` plus `lastSignalAt` /
             `lastSignalResultUid`; see the "Two kinds of result rows"
             section of the Heartbeat documentation
-            (/docs/features/check-types#heartbeat).
+            (https://docs.solidping.io/features/check-types#heartbeat).
         failureReason:
           type: string
           description: >-

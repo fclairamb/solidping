@@ -99,7 +99,7 @@ function ReportSchedulesIndexPage() {
         icon={Mail}
         title={t("reports.title")}
         description={t("reports.subtitle")}
-        docsHref="/docs/features/slos#uptime-reports"
+        docsHref="https://docs.solidping.io/features/slos#uptime-reports"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {showWand && (

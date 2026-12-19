@@ -1,7 +1,7 @@
 # Minimal third-party SolidPing worker (Python)
 
 A reference third-party worker: under 400 lines of Python that speak the
-[agent WebSocket protocol](https://solidping.io/docs/internal/agent-websocket-protocol)
+[agent WebSocket protocol](https://docs.solidping.io/internal/agent-websocket-protocol)
 directly, without the `solidping` binary.
 
 It enrolls with a one-shot enrollment token, reconnects with signed headers,
@@ -10,7 +10,7 @@ results. It does not handle sealed secrets, tunnels, captures or key rotation:
 jobs that need them get an error result.
 
 For most needs, the standard agent plus a
-[check plugin](https://solidping.io/docs/features/plugins) is simpler. Use this
+[check plugin](https://docs.solidping.io/features/plugins) is simpler. Use this
 as a starting point only when the probe has to live in your own stack.
 
 ## Run it

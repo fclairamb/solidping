@@ -118,7 +118,7 @@ function PerformanceSettingsPage() {
             <CardTitle>{t("server:performance.title")}</CardTitle>
             <CardDescription>{t("server:performance.description")}</CardDescription>
           </div>
-          <DocsLink href="/docs/configuration/worker-sizing" className="shrink-0" testId="server-performance-docs-link" />
+          <DocsLink href="https://docs.solidping.io/configuration/worker-sizing" className="shrink-0" testId="server-performance-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-6">

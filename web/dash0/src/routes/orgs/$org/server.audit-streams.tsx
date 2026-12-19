@@ -28,7 +28,7 @@ export const Route = createFileRoute("/orgs/$org/server/audit-streams")({
   component: SystemAuditStreamsPage,
 });
 
-const DOCS_HREF = "/docs/features/audit-log#for-the-whole-server-self-hosted";
+const DOCS_HREF = "https://docs.solidping.io/features/audit-log#for-the-whole-server-self-hosted";
 
 // SystemAuditStreamsPage is the read-only "Audit streams" tab of the server
 // section (spec 2026-12-16-07 §4): the server-wide streams the environment

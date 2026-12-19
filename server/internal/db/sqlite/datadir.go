@@ -9,7 +9,7 @@ import (
 
 // DataDirDocsURL documents how to give the server a writable data directory,
 // bind-mount ownership in Docker being the usual culprit (issue #1306).
-const DataDirDocsURL = "https://solidping.io/docs/installation/docker#data-directory-permissions"
+const DataDirDocsURL = "https://docs.solidping.io/installation/docker#data-directory-permissions"
 
 // ErrDataDirNotWritable is returned when the process cannot write to the
 // SQLite data directory or to an existing database file.

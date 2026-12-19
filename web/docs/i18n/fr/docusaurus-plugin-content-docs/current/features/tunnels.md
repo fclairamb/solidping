@@ -23,7 +23,7 @@ flowchart LR
     Bastion --> Target["internal-api.private:8080"]
 ```
 
-Cette page s'appelait autrefois *SSH tunnels* (`/docs/features/ssh-tunnels`) ; l'option
+Cette page s'appelait autrefois *SSH tunnels* (`https://docs.solidping.io/features/ssh-tunnels`) ; l'option
 « Run through SSH tunnel » du tableau de bord s'appelle désormais **Run through a tunnel**.
 La clé de configuration, `tunnelCheckUid`, n'a pas changé.
 

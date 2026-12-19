@@ -16,6 +16,9 @@
     },
     "method": {
       "type": "string"
+    },
+    "paidUntil": {
+      "type": "string"
     }
   },
   "type": "object",
