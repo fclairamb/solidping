@@ -3183,7 +3183,8 @@ func (s *Service) computeStatusPageView(
 
 	// Enrich resources with live check / group data, and compute the
 	// page-level rollup from that same live data (spec 2026-08-08-05).
-	overallStatus, statusCounts := s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID), true)
+	overallStatus, statusCounts := s.enrichResourceInfo(
+		ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID), true)
 	response.OverallStatus = string(overallStatus)
 	response.StatusCounts = &StatusCountsResponse{
 		Operational: statusCounts.Operational,
