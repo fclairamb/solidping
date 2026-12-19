@@ -12,8 +12,10 @@ import (
 // bytes.
 //
 // SECURITY: values include ACME account keys and certificate PRIVATE KEYS.
-// Nothing outside internal/tlsedge may read this table, and it must never be
-// exposed through an API, export, or debug surface.
+// When a master key is configured they are sealed with the system DEK at rest
+// (sysparamseal.TLSStorageStore, `$sp_tls_sealed:` marker); without one they
+// stay plaintext. Nothing outside internal/tlsedge may read this table, and
+// it must never be exposed through an API, export, or debug surface.
 type TLSStorageEntry struct {
 	bun.BaseModel `bun:"table:tls_storage"`
 
