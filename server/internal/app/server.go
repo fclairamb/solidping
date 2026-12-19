@@ -384,6 +384,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// parameters resolves `${param:…}` itself: keep them in plaintext while
 	// one is live (spec 2026-11-28-01).
 	sysParams.SetOrgSealGate(directWorkerOrgSealGate(dbService, version.Get().Version, time.Now))
+	// The TLS storage assets behind in-server ACME stay in plaintext while a
+	// live direct-DB worker cannot open sealed tls_storage rows.
+	sysParams.SetTLSSealGate(directWorkerTLSSealGate(dbService, version.Get().Version, time.Now))
 	dbService = sysParams
 
 	// Initialize services
@@ -5011,6 +5014,28 @@ func (s *Server) sealPlaintextSystemParameters(ctx context.Context) error {
 			"appSettingsSealed", sealedSettings)
 	}
 
+	// The TLS storage assets certmagic keeps: certificates, their private
+	// keys and the ACME account material (issue #1636). Same values once
+	// opened, so live certificates and renewals keep working. Deferred while
+	// a live direct-DB worker cannot open sealed rows, and retried by
+	// runOrgParamSealRetry.
+	sealedTLS, err := s.sysParams.SealPlaintextTLSStorageRows(ctx)
+
+	var tlsDeferred *sysparamseal.TLSSealDeferredError
+	switch {
+	case errors.As(err, &tlsDeferred):
+		slog.WarnContext(ctx, "sealing TLS storage assets deferred: "+
+			"a live direct-DB worker cannot open them yet; upgrade it to this version, "+
+			"the seal is retried until it is",
+			"workers", tlsDeferred.Blockers, "reason", tlsDeferred.Cause,
+			"minimumWorkerVersion", minSealedTLSStorageVersion,
+			"retryEvery", orgParamSealRetryInterval.String())
+	case err != nil:
+		return fmt.Errorf("auto-migrate TLS storage assets: %w", err)
+	case sealedTLS > 0:
+		slog.InfoContext(ctx, "encrypted plaintext TLS storage assets at startup", "assetsSealed", sealedTLS)
+	}
+
 	// The secret organization parameters behind `${param:…}` (spec
 	// 2026-11-27-02). Same values, so every check that references them keeps
 	// resolving. Deferred while a live direct-DB worker cannot open them (spec
@@ -5045,13 +5070,21 @@ func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 		orgParams = 0
 	}
 
-	if len(keys) == 0 && orgParams == 0 {
+	// TLS private keys stored plaintext (issue #1636): counted like the org
+	// parameters, so the warning fires even when no other secret exists.
+	tlsKeys, tlsErr := s.sysParams.PlaintextTLSKeyCount(ctx)
+	if tlsErr != nil {
+		tlsKeys = 0
+	}
+
+	if len(keys) == 0 && orgParams == 0 && tlsKeys == 0 {
 		return
 	}
 
 	slog.WarnContext(ctx, "secret system parameters stored in plaintext",
 		"keys", keys,
 		"secretOrgParameters", orgParams,
+		"tlsPrivateKeys", tlsKeys,
 		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to encrypt them, "+
 			"and set SP_AUTH_JWT_SECRET to keep the JWT signing key out of the database")
 }
@@ -5192,13 +5225,23 @@ func (s *Server) warnIfEncryptedRowsExist(ctx context.Context) {
 		return
 	}
 
-	if checkCount == 0 && connCount == 0 {
+	// Sealed TLS storage rows (issue #1636) cannot be opened without the
+	// master key either: certmagic would treat them as missing and re-issue
+	// every certificate.
+	tlsCount := 0
+	if s.sysParams != nil {
+		if count, tlsErr := s.sysParams.SealedTLSRowCount(ctx); tlsErr == nil {
+			tlsCount = count
+		}
+	}
+
+	if checkCount == 0 && connCount == 0 && tlsCount == 0 {
 		return
 	}
 
 	//nolint:sloglint // startup-only; no request context
 	slog.Warn("encrypted rows present but credentials encryption is disabled — these rows are unreadable",
-		"checks", checkCount, "connections", connCount,
+		"checks", checkCount, "connections", connCount, "tlsStorageRows", tlsCount,
 		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to the original key")
 }
 
