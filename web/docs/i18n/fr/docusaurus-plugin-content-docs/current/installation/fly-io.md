@@ -160,7 +160,7 @@ Lancez `fly deploy`. Fly ne récupère l'image qu'au déploiement, jamais lors
 d'un redémarrage : `latest` reste donc sur la version de votre dernier
 déploiement jusqu'au suivant. Pour choisir quand arrive une nouvelle version
 mineure, fixez-en une (`ghcr.io/fclairamb/solidping:0.71` suit les versions
-correctives de 0.70) et changez-la lors de la mise à niveau. Les migrations de base de données s'exécutent au
+correctives de cette version mineure) et changez-la lors de la mise à niveau. Les migrations de base de données s'exécutent au
 démarrage.
 
 ## Prochaines étapes {#next-steps}
