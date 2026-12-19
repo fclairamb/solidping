@@ -137,6 +137,7 @@ import {
   DISCOVERY_CONFIG_KEY,
   discoveryConfigValue,
   discoverySettingsFrom,
+  DISCOVERY_ON_BY_DEFAULT,
 } from "@/lib/discovery-from-checks";
 import { TUNNEL_CHECK_TYPES } from "@/components/checks/tunnel";
 import { pinnedToPrivateOnly } from "@/components/checks/form/local-socket";
@@ -870,12 +871,16 @@ const showSlugFromNameOffer =
 
   // Discovery settings — the well-known `discovery` config key (spec
   // 2026-12-19-04), edited by the form's Discovery section.
-  const [discoverySettings, setDiscoverySettings] = useState(() =>
-    discoverySettingsFrom(
+  const [discoverySettings, setDiscoverySettings] = useState(() => {
+    const settings = discoverySettingsFrom(
       initialData?.config,
       apiCheckTypes?.find((ct) => ct.type === initialType)?.defaultGoneAfter,
-    ),
-  );
+    );
+    // A new lan-scan check exists for its listing (spec 2026-12-19-05).
+    return mode === "create" && DISCOVERY_ON_BY_DEFAULT.has(initialType)
+      ? { ...settings, enabled: true }
+      : settings;
+  });
 
   // Optional address family — the well-known `ipVersion` config key. Shared and
   // protocol-agnostic like `timeout` and `tunnelCheckUid`; empty/"auto" = no
@@ -2106,6 +2111,9 @@ const showSlugFromNameOffer =
                                   // (rdp with credentials = 15m): reseed first,
                                   // then ask the module for its hint.
                                   setPeriod(getDefaultPeriodHMS(newType, nextConfigState));
+                                  if (mode === "create" && DISCOVERY_ON_BY_DEFAULT.has(newType)) {
+                                    setDiscoverySettings((prev) => ({ ...prev, enabled: true }));
+                                  }
                                   onTypeChange?.(newType);
                                   setTypeSearchOpen(false);
                                   setTypeSearch("");

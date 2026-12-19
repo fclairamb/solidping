@@ -33,7 +33,12 @@ describe("goDurationMinutes", () => {
 
 describe("discoverySettingsFrom", () => {
   it("is off without the key, with the type's default gone-after", () => {
-    expect(discoverySettingsFrom({ host: "x" }, 3)).toEqual({ enabled: false, period: "15m", goneAfter: 3 });
+    expect(discoverySettingsFrom({ host: "x" }, 3)).toEqual({
+      enabled: false,
+      schedule: "periodic",
+      period: "15m",
+      goneAfter: 3,
+    });
   });
 
   it("falls back to 2 listings when the type declares none", () => {
@@ -43,9 +48,15 @@ describe("discoverySettingsFrom", () => {
   it("is on when the key is present, and maps a stored duration to its option", () => {
     expect(discoverySettingsFrom({ discovery: { period: "1h0m0s", goneAfter: 5 } })).toEqual({
       enabled: true,
+      schedule: "periodic",
       period: "1h",
       goneAfter: 5,
     });
+  });
+
+  it("reads the manual schedule, anything else as periodic", () => {
+    expect(discoverySettingsFrom({ discovery: { schedule: "manual" } }).schedule).toBe("manual");
+    expect(discoverySettingsFrom({ discovery: { schedule: "weekly" } }).schedule).toBe("periodic");
   });
 
   it("keeps a period the form does not offer", () => {
@@ -64,14 +75,22 @@ describe("discoverySettingsFrom", () => {
 
 describe("discoveryConfigValue", () => {
   it("writes the period and gone-after when on", () => {
-    expect(discoveryConfigValue({ enabled: true, period: "6h", goneAfter: 4 })).toEqual({
+    expect(discoveryConfigValue({ enabled: true, schedule: "periodic", period: "6h", goneAfter: 4 })).toEqual({
       period: "6h",
       goneAfter: 4,
     });
   });
 
+  it("writes only the schedule when manual: the server refuses a period with it", () => {
+    expect(
+      discoveryConfigValue({ enabled: true, schedule: "manual", period: "6h", goneAfter: 4 }),
+    ).toEqual({ schedule: "manual" });
+  });
+
   it("writes nothing when off", () => {
-    expect(discoveryConfigValue({ enabled: false, period: "6h", goneAfter: 4 })).toBeUndefined();
+    expect(
+      discoveryConfigValue({ enabled: false, schedule: "manual", period: "6h", goneAfter: 4 }),
+    ).toBeUndefined();
   });
 });
 

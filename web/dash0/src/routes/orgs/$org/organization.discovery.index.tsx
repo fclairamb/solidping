@@ -1,154 +1,91 @@
-import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Network, Plus, RefreshCw, Scan } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronDown, History, Network, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  CheckTypeIcon,
+  translatedCheckTypeLabel,
+} from "@/components/shared/check-type-identity";
 import { FromChecksCard } from "@/components/discovery/from-checks-card";
-import {
-  useDiscoveryTypes,
-  useListDiscoveryScans,
-  type DiscoveryScan,
-} from "@/api/hooks";
+import { DiscoveredChecksPanel } from "@/components/discovery/discovered-checks-panel";
+import { useListDiscoveredChecks } from "@/api/hooks";
+import { LISTING_CHECK_TYPES } from "@/lib/discovery-from-checks";
+import { NEW_CHECK_SEARCH_DEFAULTS } from "@/lib/new-check-search";
 
+// The Discovery page (spec 2026-12-19-05): the checks that list ("From
+// checks") and the rows of the scans of earlier versions, which stay
+// promotable and dismissable. A new listing is a check: "New listing check"
+// opens the check form on a type that lists.
 export const Route = createFileRoute("/orgs/$org/organization/discovery/")({
   component: DiscoveryIndexPage,
 });
 
-function statusBadgeVariant(status: string): "default" | "secondary" | "destructive" | "outline" {
-  switch (status) {
-    case "success": return "default";
-    case "running": return "secondary";
-    case "failed": return "destructive";
-    default: return "outline";
-  }
-}
-
-// scanSource derives the discovery source from the underlying job type.
-function scanSource(type: string): string {
-  switch (type) {
-    case "freebox_lan_discovery":
-      return "freebox";
-    case "container_discovery":
-      return "container";
-    case "kubernetes_discovery":
-      return "kubernetes";
-    default:
-      return "lan";
-  }
-}
-
-// scanDetails returns a generic, source-aware one-line summary of a scan's
-// config, replacing the old LAN-only "CIDRs" cell: CIDRs for LAN, hosts for
-// container, namespaces for kubernetes (empty ⇒ "All namespaces"), "—" otherwise.
-function scanDetails(
-  source: string,
-  config: Record<string, unknown> | undefined,
-  allNamespacesLabel: string,
-): string {
-  const cfg = config ?? {};
-  const joinList = (key: string) =>
-    Array.isArray(cfg[key]) ? (cfg[key] as unknown[]).map(String).join(", ") : "";
-  switch (source) {
-    case "lan":
-      return joinList("cidrs") || "—";
-    case "container":
-      return joinList("hosts") || "—";
-    case "kubernetes":
-      return joinList("namespaces") || allNamespacesLabel;
-    default:
-      return "—";
-  }
-}
-
-function ScanRow({ scan, org }: { scan: DiscoveryScan; org: string }) {
+function NewListingCheckMenu({ org }: { org: string }) {
   const { t } = useTranslation("discovery");
-  const navigate = useNavigate();
-  const statusLabel = t(`scanStatus.${scan.status}`, scan.status);
-  const source = scanSource(scan.type);
-  const details = scanDetails(
-    source,
-    scan.config as Record<string, unknown> | undefined,
-    t("allNamespaces"),
-  );
-
-  const open = () =>
-    void navigate({
-      to: "/orgs/$org/organization/discovery/$jobUid",
-      params: { org, jobUid: scan.uid },
-    });
-
+  const { t: checksT } = useTranslation("checks");
   return (
-    <TableRow
-      className="cursor-pointer hover:bg-muted/50"
-      role="link"
-      tabIndex={0}
-      onClick={open}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
-      }}
-    >
-      <TableCell>
-        <Badge variant="outline">{t(`sourceLabel.${source}`, source)}</Badge>
-      </TableCell>
-      <TableCell>
-        <Badge variant={statusBadgeVariant(scan.status)}>{statusLabel}</Badge>
-      </TableCell>
-      <TableCell className="text-xs text-muted-foreground">{details}</TableCell>
-      <TableCell className="text-xs text-muted-foreground">
-        {new Date(scan.createdAt).toLocaleString()}
-      </TableCell>
-    </TableRow>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button data-testid="discovery-new-listing-check" aria-label={t("newListingCheck")}>
+          <Plus className="h-4 w-4 sm:mr-2" />
+          <span className="hidden sm:inline">{t("newListingCheck")}</span>
+          <ChevronDown className="ml-1 h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {LISTING_CHECK_TYPES.map((type) => (
+          <DropdownMenuItem key={type} asChild>
+            <Link
+              to="/orgs/$org/checks/new"
+              params={{ org }}
+              search={{ ...NEW_CHECK_SEARCH_DEFAULTS, checkType: type }}
+              data-testid={`discovery-new-listing-check-${type}`}
+            >
+              <CheckTypeIcon type={type} className="mr-2 h-4 w-4" />
+              {translatedCheckTypeLabel(checksT, type)}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function PastScans({ org }: { org: string }) {
+  const { t } = useTranslation("discovery");
+  const { data: rows, isLoading, refetch } = useListDiscoveredChecks(org, { fromScans: true });
+  // Nothing to show once every row of the old scans is promoted or dismissed.
+  if (isLoading || !rows || rows.length === 0) return null;
+  return (
+    <section className="space-y-2" data-testid="discovery-past-scans">
+      <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <History className="h-5 w-5" />
+        {t("pastScans.title")}
+      </h2>
+      <p className="text-sm text-muted-foreground">{t("pastScans.description")}</p>
+      <DiscoveredChecksPanel
+        org={org}
+        rows={rows}
+        isLoading={isLoading}
+        onChanged={() => void refetch()}
+        emptyTitle={t("noChecks")}
+        emptyDescription={t("noChecksDescription")}
+      />
+    </section>
   );
 }
 
 function DiscoveryIndexPage() {
   const { t } = useTranslation("discovery");
   const { org } = Route.useParams();
-  const { data: scans, isLoading, isRefetching, refetch } = useListDiscoveryScans(org);
-  const { data: types } = useDiscoveryTypes(org);
-  const [sourceFilter, setSourceFilter] = useState<string>("all");
-
-  // Source filter options are driven by the registry (sources of registered
-  // types), falling back to the known sources so the filter is never empty.
-  const sourceOptions = useMemo(() => {
-    const fromRegistry = Array.from(new Set((types ?? []).map((d) => d.source)));
-    return fromRegistry.length > 0 ? fromRegistry : ["lan", "freebox"];
-  }, [types]);
-
-  const filteredScans = useMemo(() => {
-    if (!scans) return scans;
-    if (sourceFilter === "all") return scans;
-    return scans.filter((s) => scanSource(s.type) === sourceFilter);
-  }, [scans, sourceFilter]);
 
   return (
     <div className="space-y-4">
@@ -158,92 +95,12 @@ function DiscoveryIndexPage() {
         description={t("subtitle")}
         docsHref="/docs/features/discovery"
         className="flex-wrap"
-        actions={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => void refetch()}
-              disabled={isRefetching}
-              aria-label={t("refresh")}
-            >
-              <RefreshCw className={`h-4 w-4 sm:mr-2 ${isRefetching ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline">{t("refresh")}</span>
-            </Button>
-            <Button asChild>
-              <Link
-                to="/orgs/$org/organization/discovery/new"
-                params={{ org }}
-                search={{ method: "lan" }}
-                aria-label={t("newScan")}
-              >
-                <Plus className="sm:mr-2 h-4 w-4" />
-                <span
-                  className="hidden sm:inline"
-                  data-testid="discovery-new-scan-label"
-                >
-                  {t("newScan")}
-                </span>
-              </Link>
-            </Button>
-          </>
-        }
+        actions={<NewListingCheckMenu org={org} />}
       />
 
       <FromChecksCard org={org} />
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Scan className="h-5 w-5" />
-              {t("scans")}
-            </CardTitle>
-            <Select value={sourceFilter} onValueChange={setSourceFilter}>
-              <SelectTrigger className="w-40" aria-label={t("filterBySource")}>
-                <SelectValue placeholder={t("filterBySource")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("allSources")}</SelectItem>
-                {sourceOptions.map((src) => (
-                  <SelectItem key={src} value={src}>
-                    {t(`sourceLabel.${src}`, src)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {!isLoading && (!filteredScans || filteredScans.length === 0) && (
-            <CardDescription>{t("noScansDescription")}</CardDescription>
-          )}
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-2">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : filteredScans && filteredScans.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("source")}</TableHead>
-                  <TableHead>{t("status")}</TableHead>
-                  <TableHead>{t("details")}</TableHead>
-                  <TableHead>{t("startedAt")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredScans.map((scan) => (
-                  <ScanRow key={scan.uid} scan={scan} org={org} />
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("noScans")}</p>
-          )}
-        </CardContent>
-      </Card>
+      <PastScans org={org} />
     </div>
   );
 }

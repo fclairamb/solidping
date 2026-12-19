@@ -548,34 +548,9 @@
     "vendor-status": "Anbieter-Statusseite",
     "vendor-statusDescription": "Alarm, wenn die Statusseite eines Anbieters (GitHub, Cloudflare, OpenAI...) einen Ausfall meldet",
     "socks5": "SOCKS5",
-    "socks5Description": "Verfügbarkeit eines SOCKS5-Proxys prüfen (und ihn als Tunnel nutzen)"
-  },
-  "freebox": {
-    "discover": "Von der Freebox erkennen",
-    "discoverTitle": "Hosts von der Freebox erkennen",
-    "discoverDescription": "Wählen Sie einen für Ihre Freebox sichtbaren Host, um einen ICMP-Check vorauszufüllen.",
-    "searchPlaceholder": "Nach Name oder IP suchen…",
-    "loading": "Hosts werden geladen…",
-    "error": "Hosts konnten nicht von der Freebox geladen werden.",
-    "retry": "Erneut versuchen",
-    "noHosts": "Keine Hosts auf dieser Freebox sichtbar.",
-    "noMatches": "Keine Hosts entsprechen Ihrer Suche.",
-    "reachable": "Erreichbar",
-    "unreachable": "Nicht erreichbar",
-    "cancel": "Abbrechen",
-    "useSelected": "Ausgewählten Host verwenden",
-    "hostType": {
-      "workstation": "Desktop-PC",
-      "laptop": "Laptop",
-      "smartphone": "Telefon",
-      "tablet": "Tablet",
-      "nas": "NAS",
-      "printer": "Drucker",
-      "player": "Media-Player",
-      "ip_camera": "Kamera",
-      "router": "Router",
-      "other": "Gerät"
-    }
+    "socks5Description": "Verfügbarkeit eines SOCKS5-Proxys prüfen (und ihn als Tunnel nutzen)",
+    "lan-scan": "LAN-Scan",
+    "lan-scanDescription": "Hosts und offene Ports eines Netzwerkbereichs inventarisieren und Prüfungen vorschlagen"
   },
   "freeboxLine": {
     "connectionUid": "Freebox-Verbindung",
@@ -1676,7 +1651,10 @@
       "noEligibleRegion": "Keine Cloud-Region kann diesen Check automatisch ausführen (prüfen Sie den Region-Pool und die Fähigkeiten der Regionen), daher kann er nicht platziert werden.",
       "regionNoICMP": "Keine Region kann diesen ICMP-Check ausführen: Die Worker aller Kandidatenregionen melden keine ICMP-Fähigkeit (sie können keinen ICMP-Socket öffnen). Setzen Sie net.ipv4.ping_group_range=\"0 2147483647\" im Container. NET_RAW allein hilft nicht, da das Image als Nicht-Root-Benutzer läuft.",
       "privateRegionAuto": "Ein Check mit einer privaten (@) Region kann keine automatische Platzierung nutzen — entfernen Sie zuerst die private Region oder behalten Sie placement „pinned“ bei."
-    }
+    },
+    "lanScanCidrsRequired": "Mindestens ein Netzwerkbereich ist erforderlich",
+    "lanScanCidrInvalid": "Jeder Bereich muss ein IPv4-CIDR sein, z. B. 192.168.1.0/24",
+    "lanScanPortsInvalid": "Ports sind Zahlen von 1 bis 65535, höchstens 32"
   },
   "health": {
     "format": "Health-Format",
@@ -2288,5 +2266,11 @@
     "allowedHostsNotice": "Dieses Skript erwartet Geheimnisse und gibt keine erlaubten Hosts an. Legen Sie sie vor dem Teilen fest: Wer die Vorlage hinzufügt, sieht, wohin seine Zugangsdaten gehen können, und eine gelistete Vorlage braucht sie.",
     "allowedHostsNoneFound": "Kein Host im Skript gefunden.",
     "allowedHostsSet": "Erlaubte Hosts gesetzt: {{hosts}}"
+  },
+  "lanScan": {
+    "cidrs": "Netzwerkbereiche",
+    "cidrsHelp": "IPv4-Bereiche in CIDR-Notation, einer pro Zeile. Die Prüfung inventarisiert sie von einem Agenten ihres privaten Standorts aus.",
+    "ports": "Ports (nicht erforderlich)",
+    "portsHelp": "Durch Kommas getrennt. Leer: die üblichen Ports (SSH, HTTP, HTTPS, Datenbanken…)."
   }
 }

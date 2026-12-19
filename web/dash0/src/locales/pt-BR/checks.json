@@ -548,34 +548,9 @@
     "vendor-status": "Página de status do fornecedor",
     "vendor-statusDescription": "Alerta quando a página de status de um fornecedor (GitHub, Cloudflare, OpenAI...) reporta uma indisponibilidade",
     "socks5": "SOCKS5",
-    "socks5Description": "Verifica a disponibilidade de um proxy SOCKS5 (e usa-o como túnel)"
-  },
-  "freebox": {
-    "discover": "Descobrir pela Freebox",
-    "discoverTitle": "Descobrir hosts pela Freebox",
-    "discoverDescription": "Escolha um host visível para a sua Freebox para preencher um monitor ICMP.",
-    "searchPlaceholder": "Buscar por nome ou IP…",
-    "loading": "Carregando hosts…",
-    "error": "Não foi possível carregar os hosts da Freebox.",
-    "retry": "Tentar novamente",
-    "noHosts": "Nenhum host visível nesta Freebox.",
-    "noMatches": "Nenhum host corresponde à sua busca.",
-    "reachable": "Acessível",
-    "unreachable": "Inacessível",
-    "cancel": "Cancelar",
-    "useSelected": "Usar o host selecionado",
-    "hostType": {
-      "workstation": "Computador de mesa",
-      "laptop": "Notebook",
-      "smartphone": "Celular",
-      "tablet": "Tablet",
-      "nas": "NAS",
-      "printer": "Impressora",
-      "player": "Reprodutor de mídia",
-      "ip_camera": "Câmera",
-      "router": "Roteador",
-      "other": "Dispositivo"
-    }
+    "socks5Description": "Verifica a disponibilidade de um proxy SOCKS5 (e usa-o como túnel)",
+    "lan-scan": "Varredura de LAN",
+    "lan-scanDescription": "Inventariar os hosts e portas abertas de uma faixa de rede e sugerir verificações"
   },
   "freeboxLine": {
     "connectionUid": "Conexão Freebox",
@@ -1676,7 +1651,10 @@
       "noEligibleRegion": "Nenhuma região de nuvem pode executar este monitor automaticamente (verifique o pool de regiões e as capacidades das regiões), por isso ele não pode ser posicionado.",
       "regionNoICMP": "Nenhuma região consegue executar este monitor ICMP: os workers de todas as regiões candidatas informam não ter a capacidade ICMP (não conseguem abrir um socket ICMP). Defina net.ipv4.ping_group_range=\"0 2147483647\" no contêiner. NET_RAW sozinho não resolve, pois a imagem roda com um usuário não root.",
       "privateRegionAuto": "Um monitor cujas regiões incluem uma região privada (@) não pode usar posicionamento automático — remova a região privada primeiro ou mantenha o placement \"pinned\"."
-    }
+    },
+    "lanScanCidrsRequired": "É necessária pelo menos uma faixa de rede",
+    "lanScanCidrInvalid": "Cada faixa deve ser um CIDR IPv4, como 192.168.1.0/24",
+    "lanScanPortsInvalid": "Portas são números de 1 a 65535, no máximo 32"
   },
   "health": {
     "format": "Formato de integridade",
@@ -2288,5 +2266,11 @@
     "allowedHostsNotice": "Este script espera segredos e não declara hosts permitidos. Defina-os antes de compartilhá-lo: quem adiciona o modelo vê para onde suas credenciais podem ir, e um modelo listado precisa deles.",
     "allowedHostsNoneFound": "Nenhum host encontrado no script.",
     "allowedHostsSet": "Hosts permitidos definidos: {{hosts}}"
+  },
+  "lanScan": {
+    "cidrs": "Faixas de rede",
+    "cidrsHelp": "Faixas IPv4 em notação CIDR, uma por linha. A verificação as inventaria a partir de um agente de seu local privado.",
+    "ports": "Portas (opcional)",
+    "portsHelp": "Separadas por vírgulas. Vazio: as portas comuns (SSH, HTTP, HTTPS, bancos de dados…)."
   }
 }

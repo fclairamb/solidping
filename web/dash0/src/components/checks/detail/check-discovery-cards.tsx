@@ -31,6 +31,7 @@ import {
 } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
 import { discoverySettingsFrom, sumCounts } from "@/lib/discovery-from-checks";
+import { ListingSchedule } from "@/components/discovery/listing-schedule";
 
 /** The fields of a promoted check discovery owns, as words. */
 function useFieldLabel() {
@@ -115,6 +116,11 @@ export function SourceDiscoveryCard({ org, check }: { org: string; check: Check 
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        <ListingSchedule
+          config={check.config}
+          className="block text-sm text-muted-foreground"
+          data-testid="check-discovery-schedule-label"
+        />
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {(
             [
