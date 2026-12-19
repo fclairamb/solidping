@@ -119,6 +119,9 @@ func (r *WebhookJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error 
 
 	resp, err := client.Do(req)
 	if err != nil {
+		// The URL can carry a token in its path or query: keep only its host.
+		err = httpclientpool.RedactURLError(err)
+
 		if errors.Is(err, egress.ErrDenied) {
 			// A redirect hop or a rebound name refused by the policy is as
 			// terminal as a refused URL.

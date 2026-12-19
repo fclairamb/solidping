@@ -136,7 +136,7 @@ func postResponseURLWith(ctx context.Context, client *http.Client, responseURL s
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("failed to call response_url: %w", err)
+		return fmt.Errorf("failed to call response_url: %w", httpclientpool.RedactURLError(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 
