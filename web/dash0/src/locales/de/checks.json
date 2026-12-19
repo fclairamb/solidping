@@ -327,6 +327,8 @@
     "warningDaysLabel": "Warnung (Tage)",
     "criticalDaysHelp": "Ausfall (Alarm) bei oder unter diesem Wert.",
     "warningDaysHelp": "Gelbe Warnung (kein Alarm) bei oder unter diesem Wert. Muss ≥ Kritisch sein.",
+    "paidUntilLabel": "Ablaufdatum beim Registrar (optional)",
+    "paidUntilHelp": "Das Datum, das der Registrar nach Bezahlung der nächsten Verlängerung anzeigt, bevor die Registry es veröffentlicht. Bis dahin zählen die Schwellenwerte bis zu diesem Datum. Ist das Ablaufdatum der Registry überschritten, meldet der Check trotzdem einen Ausfall.",
     "searchCheckTypes": "Check-Typen suchen...",
     "noCheckTypesFound": "Keine Check-Typen gefunden",
     "syntheticBadge": "synthetisch",

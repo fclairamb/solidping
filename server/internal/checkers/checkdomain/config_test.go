@@ -135,3 +135,26 @@ func TestDomainChecker_Execute_OldConfigRoundTripsToSameBehavior(t *testing.T) {
 	require.Equal(t, checkerdef.StatusDown, result.Status)
 	require.Equal(t, checkerdef.SeverityCritical, result.Output["severity"])
 }
+
+func TestDomainConfig_PaidUntil_RoundTripAndValidate(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	cfg := &DomainConfig{Domain: "example.com", PaidUntil: "2027-12-27"}
+	r.NoError(cfg.Validate())
+	r.Equal("2027-12-27", cfg.GetConfig()["paidUntil"])
+
+	roundTripped := &DomainConfig{}
+	r.NoError(roundTripped.FromMap(map[string]any{"domain": "example.com", "paidUntil": "2027-12-27"}))
+	paidUntil, ok := roundTripped.PaidUntilTime()
+	r.True(ok)
+	r.Equal(time.Date(2027, 12, 27, 0, 0, 0, 0, time.UTC), paidUntil)
+
+	// Unset: the key is not emitted.
+	_, present := (&DomainConfig{Domain: "example.com"}).GetConfig()["paidUntil"]
+	r.False(present)
+
+	r.Error((&DomainConfig{Domain: "example.com", PaidUntil: "27/12/2027"}).Validate())
+	r.Error((&DomainConfig{Domain: "example.com", PaidUntil: "2027-13-01"}).Validate())
+}
