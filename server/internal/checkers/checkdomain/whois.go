@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/likexian/whois"
+
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
 
 // defaultWHOISTimeout bounds a WHOIS query when the context carries no
@@ -214,9 +216,14 @@ type contextDialer struct {
 	ctx context.Context //nolint:containedctx // the whois library's Dial has no ctx argument
 }
 
-// Dial opens a connection that ctx can cut.
+// Dial opens a connection that ctx can cut, through the egress guard when
+// the execution's policy is enforcing (issue 1640): WHOIS referral servers
+// come from IANA's answer for the TLD, so an uncovered dial could reach a
+// private address if that answer were ever malicious or DNS-controlled.
 func (d *contextDialer) Dial(network, addr string) (net.Conn, error) {
-	conn, err := (&net.Dialer{}).DialContext(d.ctx, network, addr)
+	dialer := checkerdef.GuardDialerOr(d.ctx, &net.Dialer{})
+
+	conn, err := dialer.DialContext(d.ctx, network, addr)
 	if err != nil {
 		return nil, err
 	}
