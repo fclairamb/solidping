@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/agents/capturecache"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
+	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/egress"
@@ -152,7 +153,11 @@ type WSBackend struct {
 	workerUID      string
 	// noWorkerTasks is the identity hello's flag: the server refuses this
 	// agent worker tasks (a system agent).
-	noWorkerTasks     bool
+	noWorkerTasks bool
+	// signalsTasks is the identity hello's flag: the server sends
+	// tasks-available frames, delivered to taskSignals.
+	signalsTasks      bool
+	taskSignals       *tasks.SignalQueue
 	pending           map[string]chan agents.ServerFrame
 	hints             []chan string
 	lastDial          time.Time
@@ -340,6 +345,7 @@ func NewWSBackend(
 		name:             name,
 		identity:         identity,
 		pending:          map[string]chan agents.ServerFrame{},
+		taskSignals:      tasks.NewSignalQueue(),
 		reconnectSignal:  make(chan struct{}, 1),
 		idleChanged:      make(chan struct{}, 1),
 		upgradeRequested: make(chan struct{}),
@@ -1071,6 +1077,7 @@ func (b *WSBackend) activateConn(
 	b.mu.Lock()
 	b.workerUID = workerUID
 	b.noWorkerTasks = hello.NoWorkerTasks
+	b.signalsTasks = hello.SignalsTasks
 	b.reportsOnce = hello.ReportsOnce
 	b.idleWindow = storedIdleWindow(hello)
 	b.conn = conn
@@ -1210,7 +1217,7 @@ const maxFrameBytes = 256 * 1024
 const CloseProtocolError websocket.StatusCode = 4400
 
 // readPump dispatches inbound frames: correlated responses to their waiters,
-// jobs-available to every hint subscriber. Ends (and retires the connection) on
+// jobs-available to every hint subscriber, tasks-available to the task loop. Ends (and retires the connection) on
 // the first read error.
 func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 	for {
@@ -1233,6 +1240,10 @@ func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 				}
 			}
 			b.mu.Unlock()
+		case frame.Type == agents.MsgTypeTasksAvailable:
+			// Worker tasks became claimable: wake the task loop, never the
+			// check fetcher.
+			b.taskSignals.Push(frame.Kinds)
 		case b.dispatchUnsolicited(ctx, &frame):
 		case frame.ID != "":
 			b.mu.Lock()

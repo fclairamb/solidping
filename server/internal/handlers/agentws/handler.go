@@ -56,6 +56,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/sealing"
 	"github.com/fclairamb/solidping/server/internal/version"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 // Close codes (mirroring the realtimews conventions).
@@ -154,6 +155,9 @@ type Handler struct {
 	// monitors re-ensures a private location's liveness monitor after an
 	// enrollment (spec 2026-09-25-05). Optional; nil skips it.
 	monitors LivenessMonitorEnsurer
+	// workerTasks signals claimable worker tasks to the agents (task_signal.go).
+	// Nil keeps them polling.
+	workerTasks *workertasks.Service
 	// pingInterval is the keepalive probe cadence (defaultPingInterval). A
 	// field rather than a constant only so tests can run probe cycles in
 	// milliseconds; see SetPingInterval.
@@ -1015,7 +1019,7 @@ func isDevBuild(v string) bool {
 }
 
 // identityHello is the hello greeting an identified agent.
-func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFrame {
+func (h *Handler) identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFrame {
 	return agentcrypto.ServerFrame{
 		Type:       agentcrypto.MsgTypeHello,
 		Protocol:   agentcrypto.ProtocolVersion,
@@ -1024,7 +1028,9 @@ func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFram
 		WorkerUID:  workerUID,
 		Region:     agent.Region,
 		// Same rule as the agenttasks routes, which answer a system agent 403.
-		NoWorkerTasks:       agent.IsSystem(),
+		NoWorkerTasks: agent.IsSystem(),
+		// The agent claims worker tasks only on tasks-available (task_signal.go).
+		SignalsTasks:        h.signalsTasks(agent),
 		ServerVersion:       version.Get().Version,
 		MinAgentVersion:     agentcrypto.MinAgentVersion,
 		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
@@ -1106,12 +1112,18 @@ func (h *Handler) runAgentConnection(
 	hints := h.events.Listen("check.created")
 	defer h.events.Unlisten("check.created", hints)
 
+	// Same reason for the worker-task signals (task_signal.go).
+	taskSignals, unsubscribeTasks := h.subscribeTaskSignals(agent)
+	defer unsubscribeTasks()
+
 	// Reconnects have not seen a hello-with-identity yet; enrollment
 	// connections got theirs in the enrolled frame — a second hello echoing
 	// the identity is harmless and keeps the protocol uniform.
-	if err := wsjson.Write(ctx, conn, identityHello(agent, workerUID)); err != nil {
+	if err := wsjson.Write(ctx, conn, h.identityHello(agent, workerUID)); err != nil {
 		return
 	}
+
+	h.signalClaimableAfterHello(ctx, agent, taskSignals)
 
 	_ = h.dbService.UpdateAgentLastSeen(ctx, agent.UID, time.Now())
 
@@ -1153,6 +1165,7 @@ func (h *Handler) runAgentConnection(
 		outbound: outbound,
 		hints:    hints,
 		upgrade:  upgradeTick,
+		tasks:    signalChan(taskSignals),
 	})
 
 	h.finishConnection(ctx, agent, connID, reason)
@@ -1298,6 +1311,9 @@ type connChannels struct {
 	outbound <-chan agentcrypto.ServerFrame
 	// hints fans out the "a check was created" express hint.
 	hints <-chan string
+	// tasks carries the worker-task signals of the agent's org and region
+	// (nil: none, a system agent).
+	tasks <-chan []string
 	// upgrade ticks the rolling agent upgrade (nil when it is off).
 	upgrade <-chan time.Time
 }
@@ -1338,6 +1354,8 @@ func (h *Handler) serveConnEvents(
 			// hard-scoped, so forwarding unconditionally is safe — a claim for a
 			// foreign check simply returns no jobs.
 			_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeJobsAvailable})
+		case kinds := <-chans.tasks:
+			_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeTasksAvailable, Kinds: kinds})
 		case frame := <-chans.frames:
 			// select picks among ready cases at random: a frame drained after
 			// shutdown began must not be handled on a dead context (its

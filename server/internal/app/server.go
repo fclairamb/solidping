@@ -449,6 +449,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	)
 	svcList.CheckJobs = checkJobService
 	svcList.WorkerTasks = workertasks.NewService(dbService.DB())
+	// Claimable worker tasks are announced on the event bus (spec
+	// 2026-12-19-01); every replica's watcher relays them to its workers.
+	svcList.WorkerTasks.SetNotifier(eventNotifier)
 
 	// Create email services
 	// The sender resolves the effective email config (env over DB) on every
@@ -1631,6 +1634,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		agentsAdminSvc.ResealRegion,
 	)
 	agentWSHandler.SetLivenessMonitors(checksService)
+	// Agents claim worker tasks only on the server's signal (spec 2026-12-19-01).
+	agentWSHandler.SetWorkerTasks(s.services.WorkerTasks)
 	// Sealing key rotation (issue #1177 part B): the re-wrap of the blobs left
 	// on the old key, and the admin's rotation request down the socket.
 	agentWSHandler.SetRotationRewrapper(rewrapServer)
@@ -4262,6 +4267,8 @@ func (s *Server) Start(ctx context.Context) error {
 		}
 	}
 
+	s.startWorkerTaskWatcher(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
+
 	// Start job worker (only if role allows)
 	if s.config.ShouldRunJobs() {
 		s.startJobWorker(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
@@ -4559,6 +4566,19 @@ func (s *Server) startPassiveEvaluator(ctx context.Context) {
 			slog.ErrorContext(ctx, "Passive evaluator error", "error", err)
 		}
 	}()
+}
+
+// startWorkerTaskWatcher starts this replica's worker-task watcher (spec
+// 2026-12-19-01): it signals claimable tasks to the agents connected here and
+// to the in-process worker, which claim tasks only on its signals.
+func (s *Server) startWorkerTaskWatcher(ctx context.Context) {
+	if s.services.WorkerTasks == nil {
+		return
+	}
+
+	watcher := workertasks.NewWatcher(s.services.WorkerTasks, s.services.EventNotifier)
+
+	s.workersWg.Go(func() { watcher.Run(ctx) })
 }
 
 // startCheckWorker starts the configured number of check runner goroutines.
