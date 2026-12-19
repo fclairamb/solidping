@@ -590,11 +590,17 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// 2026-12-19-02), unless an agent's operator refused them with
 	// SP_AGENT_CHECK_DISCOVERY_ENABLED=false: no executor, no capability, no
 	// claim.
-	if !cfg.IsAgentMode() || !cfg.Agent.CheckDiscoveryDisabled {
+	if listsChecks(cfg) {
 		tasks.Register(listingtask.NewExecutor(worker.listingConfig))
 	}
 
 	return worker
+}
+
+// listsChecks reports whether this worker runs the listings of checks: every
+// worker but an agent with SP_AGENT_CHECK_DISCOVERY_ENABLED=false.
+func listsChecks(cfg *config.Config) bool {
+	return !cfg.IsAgentMode() || !cfg.Agent.CheckDiscoveryDisabled
 }
 
 // SealedJobOpener is a backend that opens a job's sealed envelope with its
