@@ -674,7 +674,7 @@ sequenceDiagram
 2. Send one `result` per job, then claim again.
 3. When a claim returns nothing, sleep `retryInMs` (at most a minute), and wake
    up early on `jobs-available`.
-4. Worker tasks (crawls, discovery scans) are claimed over signed HTTP, and
+4. Worker tasks (crawls, check listings) are claimed over signed HTTP, and
    only after a `tasks-available` frame (see above).
 
 ### Leases
