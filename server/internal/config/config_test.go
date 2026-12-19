@@ -2442,3 +2442,17 @@ func TestApplyAuthEnv_RequireTwoFactor(t *testing.T) {
 	applyAuthEnv(&cfg)
 	r.False(cfg.RequireTwoFactor)
 }
+
+func TestLoad_DatabaseReadTimeout(t *testing.T) {
+	r := require.New(t)
+
+	cfg, err := Load()
+	r.NoError(err)
+	r.Equal(dbReadTimeoutDefault, cfg.Database.ReadTimeout)
+
+	t.Setenv("SP_DB_READ_TIMEOUT", "45s")
+
+	cfg, err = Load()
+	r.NoError(err)
+	r.Equal(45*time.Second, cfg.Database.ReadTimeout)
+}

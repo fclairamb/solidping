@@ -331,6 +331,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 			MaxIdleConns:       cfg.Database.MaxIdleConns,
 			ConnMaxLifetime:    cfg.Database.ConnMaxLifetime,
 			ConnMaxIdleTime:    cfg.Database.ConnMaxIdleTime,
+			ReadTimeout:        cfg.Database.ReadTimeout,
 			SlowQueryThreshold: cfg.Database.SlowQueryThreshold,
 		})
 		if err != nil {

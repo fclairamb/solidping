@@ -91,6 +91,14 @@ SolidPing at PostgreSQL directly. With transaction pooling, live updates and
 instant job pickup degrade to polling.
 :::
 
+### Read timeout
+
+A query that waits longer than `SP_DB_READ_TIMEOUT` (default `10s`) for Postgres to answer is killed at the socket. The API then answers **503 `SERVICE_BUSY`** with a `Retry-After` header instead of a 500, and the request is not reported as an exception. Raise it if your database legitimately needs longer on large tables:
+
+```bash
+SP_DB_READ_TIMEOUT=30s
+```
+
 ### PostgreSQL Setup
 
 Create the database and user:

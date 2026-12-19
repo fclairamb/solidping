@@ -1,6 +1,7 @@
 package models
 
 import (
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,6 +27,12 @@ const (
 	// admin-initiated mute doesn't need a schema change).
 	EmailSuppressionSourceDashboard = "dashboard"
 )
+
+// ErrEmailSuppressionExists is returned by CreateEmailSuppression when a row
+// already covers the same (org, email, check_uid) scope. The insert is a
+// no-op rather than a unique-violation, so an expected replay (a mail client
+// re-sending the RFC 8058 one-click POST) logs no failed query.
+var ErrEmailSuppressionExists = errors.New("email suppression already exists")
 
 // EmailSuppression records that a recipient address has opted out of
 // incident/alert emails, either for one specific check (CheckUID set) or for

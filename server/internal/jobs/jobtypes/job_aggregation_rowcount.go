@@ -17,7 +17,7 @@ import (
 // than per-request or a brand new dedicated ticker) keeps "the count is not
 // free" honest: it only ever runs on the existing background cadence
 // (spec 2026-08-17-04 §3).
-const resultsRowCountSampleInterval = 5 * time.Minute
+const resultsRowCountSampleInterval = 15 * time.Minute
 
 // resultsRowCountThrottle process-wide throttles the table-wide sample below.
 //
