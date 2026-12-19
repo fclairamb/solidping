@@ -137,6 +137,13 @@ func (c *LANScanConfig) GetConfig() map[string]any {
 	return out
 }
 
+// SchemaBaselines implements checkerdef.SchemaBaseliner: a range the
+// validator accepts, which the schema generator cannot guess (it has no CIDR
+// to offer for a list of strings), so it can check the required keys.
+func (c *LANScanConfig) SchemaBaselines() []map[string]any {
+	return []map[string]any{{KeyCIDRs: []any{"192.168.1.0/24"}}}
+}
+
 // Prefixes parses the range: masked IPv4 prefixes, duplicates removed.
 func (c *LANScanConfig) Prefixes() ([]netip.Prefix, error) {
 	if len(c.CIDRs) == 0 {
