@@ -60,6 +60,9 @@ type LocalWorkerFunc func(workerUID string) bool
 // IsLocalWorker implements LocalWorkerResolver.
 func (f LocalWorkerFunc) IsLocalWorker(workerUID string) bool { return f(workerUID) }
 
+// storeTimeout bounds the write of a capture, separately from the trace budget.
+const storeTimeout = 10 * time.Second
+
 // Dispatcher implements incidents.TraceRequester.
 type Dispatcher struct {
 	cfg     config.TracerouteConfig
@@ -242,7 +245,13 @@ func (d *Dispatcher) runAndStore(ctx context.Context, req *incidents.TraceReques
 		details[attachments.DetailKeyRegion] = req.Region
 	}
 
-	if _, err := d.store.PutIncidentTraceroute(ctx, req.OrgUID, req.IncidentUID, body, details); err != nil {
+	// The store gets a context of its own: a trace towards an unreachable host
+	// (the typical incident) uses its whole budget, so ctx is often already
+	// expired here, and reusing it would lose exactly the traces that matter.
+	storeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
+	defer cancel()
+
+	if _, err := d.store.PutIncidentTraceroute(storeCtx, req.OrgUID, req.IncidentUID, body, details); err != nil {
 		d.logger.WarnContext(ctx, "failed to store path trace",
 			"incident_uid", req.IncidentUID, "error", err)
 	}
