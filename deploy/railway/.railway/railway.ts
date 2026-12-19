@@ -1,5 +1,5 @@
 // SolidPing on Railway: one service from the published image, SQLite on a volume.
-// Docs: https://solidping.io/docs/installation/railway
+// Docs: https://docs.solidping.io/installation/railway
 //
 // Apply from deploy/railway/:
 //   npm install railway && railway config plan && railway config apply

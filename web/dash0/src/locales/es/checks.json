@@ -327,6 +327,8 @@
     "warningDaysLabel": "Advertencia (días)",
     "criticalDaysHelp": "Caído (avisa) en este valor o por debajo.",
     "warningDaysHelp": "Advertencia (sin aviso) en este valor o por debajo. Debe ser ≥ Crítico.",
+    "paidUntilLabel": "Fecha de vencimiento en el registrador (opcional)",
+    "paidUntilHelp": "La fecha que muestra el registrador una vez pagada la próxima renovación, antes de que el registro la publique. Hasta entonces, los umbrales cuentan los días hasta esta fecha. Si pasa la fecha de vencimiento del registro, el check pasa a caído de todos modos.",
     "searchCheckTypes": "Buscar tipos de comprobación...",
     "noCheckTypesFound": "No se encontraron tipos de comprobación",
     "syntheticBadge": "sintético",

@@ -157,7 +157,7 @@ function DiscordSettingsPage() {
               )}
             </CardDescription>
           </div>
-          <DocsLink href="/docs/configuration/notifications#discord" className="shrink-0" testId="server-discord-docs-link" />
+          <DocsLink href="https://docs.solidping.io/configuration/notifications#discord" className="shrink-0" testId="server-discord-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-4">

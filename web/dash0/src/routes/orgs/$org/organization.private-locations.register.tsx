@@ -653,7 +653,7 @@ spec:
             )}
           </CardDescription>
         </div>
-        <DocsLink href="/docs/features/private-locations" />
+        <DocsLink href="https://docs.solidping.io/features/private-locations" />
       </CardHeader>
       <CardContent className="space-y-4">
         <Alert variant="warning">

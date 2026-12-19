@@ -274,7 +274,7 @@ function MaintenanceWindowsIndexPage() {
         icon={Wrench}
         title={t("maintenanceWindows:title")}
         description={t("maintenanceWindows:subtitle")}
-        docsHref="/docs/features/maintenance-windows"
+        docsHref="https://docs.solidping.io/features/maintenance-windows"
         actions={
           <Link to="/orgs/$org/maintenance-windows/new" params={{ org }}>
             <Button

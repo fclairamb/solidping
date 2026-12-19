@@ -93,7 +93,7 @@ function DiscoveryIndexPage() {
         icon={Network}
         title={t("title")}
         description={t("subtitle")}
-        docsHref="/docs/features/discovery"
+        docsHref="https://docs.solidping.io/features/discovery"
         className="flex-wrap"
         actions={<NewListingCheckMenu org={org} />}
       />

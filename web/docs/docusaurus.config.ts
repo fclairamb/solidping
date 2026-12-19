@@ -102,9 +102,8 @@ const config: Config = {
   i18n: {
     defaultLocale: "en",
     locales: docsLocales,
-    // Keep Docusaurus's default prefix behaviour: English stays at /docs/<page>
-    // (no prefix, so existing URLs and backlinks are untouched) and every
-    // other locale is served under /docs/<locale>/<page>.
+    // Keep Docusaurus's default prefix behaviour: English stays at /<page>
+    // (no prefix) and every other locale is served under /<locale>/<page>.
     localeConfigs: {
       en: { label: "English", direction: "ltr", htmlLang: "en" },
       fr: { label: "Français", direction: "ltr", htmlLang: "fr" },

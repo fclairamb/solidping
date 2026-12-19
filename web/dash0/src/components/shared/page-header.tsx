@@ -17,7 +17,7 @@ type PageHeaderProps = {
    * logos (an integration's provider mark) that must keep their own colors.
    */
   tone?: "brand" | "neutral";
-  /** Same-origin relative docs path (e.g. "/docs/features/check-types"). Renders a small DocsLink next to actions. Only pass this when a genuinely relevant docs page exists. */
+  /** Absolute docs site URL (e.g. "https://docs.solidping.io/features/check-types"). Renders a small DocsLink next to actions. Only pass this when a genuinely relevant docs page exists. */
   docsHref?: string;
 };
 

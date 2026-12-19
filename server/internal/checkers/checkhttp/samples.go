@@ -120,6 +120,10 @@ func (c *HTTPChecker) GetSampleConfigs(opts *checkerdef.ListSampleOptions) []che
 				Slug:   "demo-docs",
 				Period: time.Minute,
 				Config: (&HTTPConfig{
+					// The instance's own /docs/ answers a redirect to the docs site
+					// (server.docs_host), which the check follows. A literal docs URL
+					// here is flagged by CodeQL: sample configs reach the body-pattern
+					// regexp compile.
 					URL:                 base + "/docs/",
 					Method:              methodGET,
 					ExpectedStatusCodes: []string{statusCodePattern2XX},

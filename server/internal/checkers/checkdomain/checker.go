@@ -129,17 +129,30 @@ func (c *DomainChecker) Execute(ctx context.Context, config checkerdef.Config) (
 
 	daysRemaining := int(time.Until(expiryDate).Hours() / hoursPerDay)
 
-	warningDays, criticalDays := cfg.EffectiveThresholds()
-	status, severity := checkerdef.GradedExpiryStatus(daysRemaining, warningDays, criticalDays)
-
 	output := map[string]any{
 		checkerdef.OutputKeyDomain: cfg.Domain,
 		"expiry_date":              expiryDate.Format(time.RFC3339),
 		"days_remaining":           daysRemaining,
 		"registrar":                registrar,
 		outputKeyMethod:            method,
-		"severity":                 severity,
 	}
+
+	// The days the thresholds look at: until the registry expiry, or until the
+	// date the renewal is already paid for at the registrar.
+	gradedDays := daysRemaining
+
+	if paidUntil, ok := cfg.PaidUntilTime(); ok {
+		output["paid_until"] = cfg.PaidUntil
+
+		if paidDays, applies := paidDaysRemaining(time.Now(), expiryDate, paidUntil); applies {
+			gradedDays = paidDays
+			output["paid_days_remaining"] = paidDays
+		}
+	}
+
+	warningDays, criticalDays := cfg.EffectiveThresholds()
+	status, severity := checkerdef.GradedExpiryStatus(gradedDays, warningDays, criticalDays)
+	output["severity"] = severity
 
 	return &checkerdef.Result{
 		Status:   status,
@@ -213,4 +226,17 @@ func parseWHOISExpiry(expiryDateStr string) (time.Time, error) {
 	}
 
 	return expiryDate, nil
+}
+
+// paidDaysRemaining returns the whole days left until paidUntil, and whether
+// they replace the days left until the registry expiry: only while that
+// expiry is still ahead (past it, the domain did expire, whatever was paid)
+// and when paidUntil is later (once the registrar renewed, the registry date
+// is the one to trust).
+func paidDaysRemaining(now, expiryDate, paidUntil time.Time) (int, bool) {
+	if !now.Before(expiryDate) || !paidUntil.After(expiryDate) {
+		return 0, false
+	}
+
+	return int(paidUntil.Sub(now).Hours() / hoursPerDay), true
 }

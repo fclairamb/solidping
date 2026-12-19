@@ -2355,7 +2355,7 @@ const showSlugFromNameOffer =
                   </span>
                   <span className="block text-xs">{browserWarning.message}</span>
                   <a
-                    href="/docs/features/check-types#browser"
+                    href="https://docs.solidping.io/features/check-types#browser"
                     target="_blank"
                     rel="noreferrer"
                     className="underline"
@@ -2384,7 +2384,7 @@ const showSlugFromNameOffer =
                   </span>
                   <span className="block text-xs">{icmpWarning.message}</span>
                   <a
-                    href="/docs/features/check-types#icmp"
+                    href="https://docs.solidping.io/features/check-types#icmp"
                     target="_blank"
                     rel="noreferrer"
                     className="underline"
@@ -2932,7 +2932,7 @@ const showSlugFromNameOffer =
           >
             <div className="flex justify-end -mb-2">
               <DocsLink
-                href="/docs/features/incidents#thresholds"
+                href="https://docs.solidping.io/features/incidents#thresholds"
                 testId="incident-tracking-docs-link"
               />
             </div>
@@ -3078,7 +3078,7 @@ const showSlugFromNameOffer =
                 {t("form.degraded.help")}
               </p>
               <DocsLink
-                href="/docs/features/incidents#degraded"
+                href="https://docs.solidping.io/features/incidents#degraded"
                 className="shrink-0"
                 testId="degraded-docs-link"
               />

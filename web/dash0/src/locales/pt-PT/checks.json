@@ -327,6 +327,8 @@
     "warningDaysLabel": "Aviso (dias)",
     "criticalDaysHelp": "Em baixo (chama) neste valor ou abaixo.",
     "warningDaysHelp": "Aviso âmbar (sem chamada) neste valor ou abaixo. Tem de ser ≥ Crítico.",
+    "paidUntilLabel": "Data de expiração no registador (opcional)",
+    "paidUntilHelp": "A data que o registador mostra depois de paga a próxima renovação, antes de o registo a publicar. Até lá, os limites contam os dias até esta data. Se a data de expiração do registo passar, o check fica em baixo na mesma.",
     "searchCheckTypes": "Pesquisar tipos de monitor...",
     "noCheckTypesFound": "Nenhum tipo de monitor encontrado",
     "syntheticBadge": "sintético",

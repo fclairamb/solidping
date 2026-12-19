@@ -127,6 +127,7 @@ function baseDomainState(overrides: Partial<DomainState> = {}): DomainState {
     method: "",
     warningDays: "",
     criticalDays: "",
+    paidUntil: "",
     ...overrides,
   };
 }
@@ -165,6 +166,18 @@ describe("domainModule.toConfig — threshold serialization", () => {
     );
     expect(config.warningDays).toBe(30);
     expect(config.criticalDays).toBe(7);
+  });
+});
+
+describe("domainModule — paid until", () => {
+  it("round-trips paidUntil", () => {
+    const state = domainModule.fromConfig({ domain: "example.com", paidUntil: "2027-12-27" });
+    expect(state.paidUntil).toBe("2027-12-27");
+    expect(domainModule.toConfig(state).config.paidUntil).toBe("2027-12-27");
+  });
+
+  it("omits paidUntil when blank", () => {
+    expect(domainModule.toConfig(baseDomainState()).config.paidUntil).toBeUndefined();
   });
 });
 

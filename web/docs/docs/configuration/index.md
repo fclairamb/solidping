@@ -34,7 +34,7 @@ Everything SolidPing serves lives under a handful of fixed top-level paths:
 |---|---|
 | `/d` | the operator dashboard |
 | `/s` | public status pages |
-| `/docs` | this documentation site |
+| `/docs` | a permanent redirect to the documentation site, docs.solidping.io |
 | `/openapi`, `/openapi.yaml` | the interactive API explorer and its schema |
 | `/api` | the REST API |
 | `/metrics`, `/health` | Prometheus scrape endpoint and health probe |

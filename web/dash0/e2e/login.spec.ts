@@ -568,7 +568,7 @@ test.describe("Login: passkey error handling", () => {
     await expect(versionLink).toHaveAttribute("target", "_blank");
     await expect(versionLink).toHaveAttribute(
       "href",
-      "https://solidping.io/docs/changelog",
+      "https://docs.solidping.io/changelog",
     );
 
     // The run-mode badge is untouched by this change.

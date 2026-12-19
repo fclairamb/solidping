@@ -6,7 +6,7 @@
 # write a second unit in /etc/systemd/system that shadows this one.
 [Unit]
 Description=SolidPing monitoring
-Documentation=https://solidping.io/docs/installation/linux
+Documentation=https://docs.solidping.io/installation/linux
 Wants=network-online.target
 After=network-online.target postgresql.service
 

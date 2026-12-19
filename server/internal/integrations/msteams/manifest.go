@@ -11,6 +11,8 @@ import (
 	"image/png"
 	"net/url"
 	"strings"
+
+	"github.com/fclairamb/solidping/server/internal/config"
 )
 
 // colorIconPNG is the 192×192 color icon shipped in the app package. It is
@@ -118,8 +120,8 @@ func BuildManifest(appID, baseURL string) *Manifest {
 		Developer: ManifestDeveloper{
 			Name:          appShortName,
 			WebsiteURL:    site,
-			PrivacyURL:    site + "/docs/legal/privacy",
-			TermsOfUseURL: site + "/docs/legal/terms",
+			PrivacyURL:    config.DocsSiteURL + "legal/privacy",
+			TermsOfUseURL: config.DocsSiteURL + "legal/terms",
 		},
 		Icons: ManifestIcons{Color: "color.png", Outline: "outline.png"},
 		Name:  ManifestText{Short: appShortName, Full: appFullName},

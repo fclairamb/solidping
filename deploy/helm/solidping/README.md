@@ -36,7 +36,7 @@ create a Secret holding a base64 32-byte master key and set
 sets `SP_ENCRYPTION_MASTER_KEY` from it and the explicit key wins over the
 generated file. `persistence.enabled=false` therefore requires
 `encryption.existingSecret` (the chart fails to render otherwise). Details:
-[security docs](https://docs.solidping.io/docs/configuration/security).
+[security docs](https://docs.solidping.io/configuration/security).
 
 Logs are JSON, one object per line (`SP_LOG_FORMAT=json`). Set
 `extraEnv.SP_LOG_FORMAT` to change it.

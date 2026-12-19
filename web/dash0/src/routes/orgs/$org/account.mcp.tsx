@@ -114,7 +114,7 @@ function McpPage() {
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{t("ai.title")}</h1>
           <p className="text-muted-foreground">{t("ai.description")}</p>
         </div>
-        <DocsLink href="/docs/features/mcp" />
+        <DocsLink href="https://docs.solidping.io/features/mcp" />
       </div>
 
       {from === "get" && (

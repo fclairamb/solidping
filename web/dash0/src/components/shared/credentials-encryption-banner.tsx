@@ -4,7 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCredentialsEncryptionDisabled } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
 
-const SECURITY_DOCS = "/docs/configuration/security";
+const SECURITY_DOCS = "https://docs.solidping.io/configuration/security";
 
 /**
  * CredentialsEncryptionBanner tells a super admin that the instance runs with

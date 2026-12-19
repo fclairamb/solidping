@@ -272,7 +272,7 @@ function HeartbeatPushEndpoint({
           <p className="flex-1 text-xs text-muted-foreground">
             {t("endpoints.heartbeat.push.sketchDocsHint")}
           </p>
-          <DocsLink href="/docs/features/embedded-push#a-minimal-arduino--esp-sketch" />
+          <DocsLink href="https://docs.solidping.io/features/embedded-push#a-minimal-arduino--esp-sketch" />
         </div>
 
         <div className="flex items-start gap-2">

@@ -19,6 +19,6 @@ test.describe("browser check on a server without Chrome", () => {
     await expect(warning).toContainText("headless Chrome");
 
     const link = page.getByTestId("check-browser-warning-link");
-    await expect(link).toHaveAttribute("href", /\/docs\/features\/check-types#browser$/);
+    await expect(link).toHaveAttribute("href", /^https:\/\/docs\.solidping\.io\/features\/check-types#browser$/);
   });
 });

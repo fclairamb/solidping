@@ -327,6 +327,8 @@
     "warningDaysLabel": "Avertissement (jours)",
     "criticalDaysHelp": "En panne (alerte) à ce seuil ou en dessous.",
     "warningDaysHelp": "Avertissement (sans alerte) à ce seuil ou en dessous. Doit être ≥ Critique.",
+    "paidUntilLabel": "Date d'expiration chez le registrar (facultatif)",
+    "paidUntilHelp": "La date qu'affiche le registrar une fois le prochain renouvellement payé, avant que le registre ne la publie. D'ici là, les seuils comptent les jours jusqu'à cette date. Si la date d'expiration du registre passe, le check passe en panne quand même.",
     "searchCheckTypes": "Rechercher un type de contrôle...",
     "noCheckTypesFound": "Aucun type de contrôle trouvé",
     "syntheticBadge": "synthétique",

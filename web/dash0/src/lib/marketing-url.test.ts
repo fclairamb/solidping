@@ -33,6 +33,6 @@ describe("marketingSiteUrl", () => {
 
 describe("CHANGELOG_URL", () => {
   it("is the unadorned docs changelog page", () => {
-    expect(CHANGELOG_URL).toBe("https://solidping.io/docs/changelog");
+    expect(CHANGELOG_URL).toBe("https://docs.solidping.io/changelog");
   });
 });

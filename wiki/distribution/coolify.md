@@ -62,7 +62,7 @@ Coolify's catalog PR against `next` needs three things to land together:
 
 > Adds the installation page for the SolidPing template
 > (`coollabsio/coolify#<fill in>`), mirroring
-> `https://solidping.io/docs/installation/coolify`.
+> `https://docs.solidping.io/installation/coolify`.
 
 ## Trigger
 

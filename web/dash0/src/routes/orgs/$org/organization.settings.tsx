@@ -354,7 +354,7 @@ function SettingsPage() {
               {t("settings.autoJoinFullDescription")}
             </CardDescription>
           </div>
-          <DocsLink href="/docs/configuration/authentication" />
+          <DocsLink href="https://docs.solidping.io/configuration/authentication" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-4">
@@ -614,7 +614,7 @@ function SettingsPage() {
               {t("settings.traceroute.description")}
             </CardDescription>
           </div>
-          <DocsLink href="/docs/features/traceroute-diagnostics" className="shrink-0" testId="org-traceroute-docs-link" />
+          <DocsLink href="https://docs.solidping.io/features/traceroute-diagnostics" className="shrink-0" testId="org-traceroute-docs-link" />
         </CardHeader>
         <CardContent className="space-y-4">
           {diagnosticsError && (
@@ -659,7 +659,7 @@ function SettingsPage() {
               {t("settings.availabilityMaintenance.description")}
             </CardDescription>
           </div>
-          <DocsLink href="/docs/features/maintenance-windows#dashboard-availability" className="shrink-0" testId="org-availability-maintenance-docs-link" />
+          <DocsLink href="https://docs.solidping.io/features/maintenance-windows#dashboard-availability" className="shrink-0" testId="org-availability-maintenance-docs-link" />
         </CardHeader>
         <CardContent className="space-y-4">
           {availabilityError && (
@@ -704,7 +704,7 @@ function SettingsPage() {
               {t("settings.reminders.description")}
             </CardDescription>
           </div>
-          <DocsLink href="/docs/features/incidents#reminders" className="shrink-0" testId="org-reminders-docs-link" />
+          <DocsLink href="https://docs.solidping.io/features/incidents#reminders" className="shrink-0" testId="org-reminders-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSaveReminderDefault} className="space-y-4">

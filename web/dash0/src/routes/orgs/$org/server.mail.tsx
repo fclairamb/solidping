@@ -156,7 +156,7 @@ function MailSettingsPage() {
           <CardTitle>{t("server:mail.title")}</CardTitle>
           <CardDescription>{t("server:mail.description")}</CardDescription>
         </div>
-        <DocsLink href="/docs/configuration/notifications#email-smtp" className="shrink-0" testId="server-mail-docs-link" />
+        <DocsLink href="https://docs.solidping.io/configuration/notifications#email-smtp" className="shrink-0" testId="server-mail-docs-link" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-4">

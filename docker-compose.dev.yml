@@ -2,7 +2,7 @@
 # Never use this file as a production deployment: it ships publicly-known
 # credentials (the database passwords and the dev JWT secret below).
 # Production installs: docker-compose.yml next to this file, and
-# https://solidping.io/docs/installation/docker-compose
+# https://docs.solidping.io/installation/docker-compose
 #
 # Every command names this file: docker compose -f docker-compose.dev.yml up -d
 services:

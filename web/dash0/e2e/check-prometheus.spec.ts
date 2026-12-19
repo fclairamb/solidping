@@ -39,7 +39,7 @@ test.describe("Prometheus check", () => {
 
     await expect(page.getByTestId("docs-link")).toHaveAttribute(
       "href",
-      "/docs/features/check-types#prometheus-metric",
+      "https://docs.solidping.io/features/check-types#prometheus-metric",
     );
   });
 

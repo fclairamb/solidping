@@ -259,7 +259,7 @@ function TokensPage() {
           <Plus className="mr-2 h-4 w-4" />
           {t("tokens.newToken")}
         </Button>
-        <DocsLink href="/docs/api" />
+        <DocsLink href="https://docs.solidping.io/api" />
       </div>
 
       {error ? (

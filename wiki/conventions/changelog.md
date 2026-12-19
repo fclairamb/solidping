@@ -1,7 +1,7 @@
 # Changelog Conventions
 
 The root [`CHANGELOG.md`](../../CHANGELOG.md) is maintained by release-please and is
-also the source for the public docs page at `/docs/changelog`
+also the source for the public docs page at `https://docs.solidping.io/changelog`
 ([web/docs/scripts/gen-changelog.ts](../../web/docs/scripts/gen-changelog.ts) generates
 `web/docs/docs/changelog.md` from it at every docs build — see
 [web/docs/src/lib/changelog.ts](../../web/docs/src/lib/changelog.ts) for the transform
@@ -61,7 +61,7 @@ name, so:
 The `chore(release)` PR pass — the point where the changelog entries are expanded from
 commit messages into prose — is the right moment to also check how the page will actually
 render. Run `bun run start` in `web/docs` (it regenerates the changelog page on every
-start, same as the production build) and open `/docs/changelog` locally. Look for:
+start, same as the production build) and open `/changelog` on the local docs site (`http://localhost:3000/changelog`). Look for:
 
 - A scope slug that rendered raw instead of as a proper name (add it to `SCOPE_LABELS`).
 - A bullet that reads like an internal note rather than user-facing prose (rewrite it, or

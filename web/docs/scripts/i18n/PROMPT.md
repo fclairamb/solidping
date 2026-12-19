@@ -22,7 +22,7 @@ a reader should read, and leave everything a machine reads untouched.
 3. **Link targets**: markdown `](target)`, `href="..."`, reference definitions
    and images (`![alt](target)`). Translate the visible link text and image
    alt text only. Keep every target exactly as written in the English source —
-   site-root docs links are deliberately written without the `/docs` prefix
+   site-root docs links are deliberately written without any prefix
    (for example `/features/incidents`), because Docusaurus prepends the site
    baseUrl and the locale prefix at render time. Relative links (`.md`,
    `../...`) stay as they are too.

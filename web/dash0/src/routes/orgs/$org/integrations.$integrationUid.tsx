@@ -371,7 +371,7 @@ function IntegrationDetailPage() {
         // A provider logo keeps its own colors on the neutral tile, never
         // on the brand gradient.
         tone="neutral"
-        docsHref="/docs/configuration/notifications"
+        docsHref="https://docs.solidping.io/configuration/notifications"
         actions={
           <>
             <Button asChild variant="ghost" size="icon" aria-label={backLabel}>
