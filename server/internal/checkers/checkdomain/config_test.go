@@ -136,29 +136,25 @@ func TestDomainChecker_Execute_OldConfigRoundTripsToSameBehavior(t *testing.T) {
 	require.Equal(t, checkerdef.SeverityCritical, result.Output["severity"])
 }
 
-func TestDomainConfig_AutoRenew_RoundTripAndValidate(t *testing.T) {
+func TestDomainConfig_PaidUntil_RoundTripAndValidate(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
 
-	cfg := &DomainConfig{Domain: "example.com", AutoRenew: true, AutoRenewGraceDays: 2}
+	cfg := &DomainConfig{Domain: "example.com", PaidUntil: "2027-12-27"}
 	r.NoError(cfg.Validate())
-
-	exported := cfg.GetConfig()
-	r.Equal(true, exported["autoRenew"])
-	r.Equal(2, exported["autoRenewGraceDays"])
+	r.Equal("2027-12-27", cfg.GetConfig()["paidUntil"])
 
 	roundTripped := &DomainConfig{}
-	r.NoError(roundTripped.FromMap(map[string]any{
-		"domain": "example.com", "autoRenew": true, "autoRenewGraceDays": float64(2),
-	}))
-	r.True(roundTripped.AutoRenew)
-	r.Equal(2, roundTripped.AutoRenewGraceDays)
+	r.NoError(roundTripped.FromMap(map[string]any{"domain": "example.com", "paidUntil": "2027-12-27"}))
+	paidUntil, ok := roundTripped.PaidUntilTime()
+	r.True(ok)
+	r.Equal(time.Date(2027, 12, 27, 0, 0, 0, 0, time.UTC), paidUntil)
 
-	// Off by default: the key is not emitted.
-	_, present := (&DomainConfig{Domain: "example.com"}).GetConfig()["autoRenew"]
+	// Unset: the key is not emitted.
+	_, present := (&DomainConfig{Domain: "example.com"}).GetConfig()["paidUntil"]
 	r.False(present)
 
-	r.Error((&DomainConfig{Domain: "example.com", AutoRenewGraceDays: -1}).Validate())
-	r.Error((&DomainConfig{Domain: "example.com", AutoRenewGraceDays: 31}).Validate())
+	r.Error((&DomainConfig{Domain: "example.com", PaidUntil: "27/12/2027"}).Validate())
+	r.Error((&DomainConfig{Domain: "example.com", PaidUntil: "2027-13-01"}).Validate())
 }

@@ -127,8 +127,7 @@ function baseDomainState(overrides: Partial<DomainState> = {}): DomainState {
     method: "",
     warningDays: "",
     criticalDays: "",
-    autoRenew: false,
-    autoRenewGraceDays: "",
+    paidUntil: "",
     ...overrides,
   };
 }
@@ -170,26 +169,15 @@ describe("domainModule.toConfig — threshold serialization", () => {
   });
 });
 
-describe("domainModule — auto-renew", () => {
-  it("round-trips autoRenew and its grace days", () => {
-    const state = domainModule.fromConfig({
-      domain: "example.com",
-      autoRenew: true,
-      autoRenewGraceDays: 2,
-    });
-    expect(state.autoRenew).toBe(true);
-    expect(state.autoRenewGraceDays).toBe("2");
-    const { config } = domainModule.toConfig(state);
-    expect(config.autoRenew).toBe(true);
-    expect(config.autoRenewGraceDays).toBe(2);
+describe("domainModule — paid until", () => {
+  it("round-trips paidUntil", () => {
+    const state = domainModule.fromConfig({ domain: "example.com", paidUntil: "2027-12-27" });
+    expect(state.paidUntil).toBe("2027-12-27");
+    expect(domainModule.toConfig(state).config.paidUntil).toBe("2027-12-27");
   });
 
-  it("omits both keys when off, even with grace days typed", () => {
-    const { config } = domainModule.toConfig(
-      baseDomainState({ autoRenew: false, autoRenewGraceDays: "3" }),
-    );
-    expect(config.autoRenew).toBeUndefined();
-    expect(config.autoRenewGraceDays).toBeUndefined();
+  it("omits paidUntil when blank", () => {
+    expect(domainModule.toConfig(baseDomainState()).config.paidUntil).toBeUndefined();
   });
 });
 

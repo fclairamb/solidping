@@ -17,11 +17,8 @@
     "method": {
       "type": "string"
     },
-    "autoRenew": {
-      "type": "boolean"
-    },
-    "autoRenewGraceDays": {
-      "type": "integer"
+    "paidUntil": {
+      "type": "string"
     }
   },
   "type": "object",

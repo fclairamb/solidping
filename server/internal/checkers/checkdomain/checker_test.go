@@ -445,32 +445,35 @@ func TestDomainChecker_Execute_ContextCancellation(t *testing.T) {
 	require.Equal(t, int32(0), whoisCalls.Load(), "method=rdap must not fall back even on ctx cancellation")
 }
 
-func TestDomainChecker_Execute_AutoRenew(t *testing.T) {
+func TestDomainChecker_Execute_PaidUntil(t *testing.T) {
 	t.Parallel()
+
+	day := 24 * time.Hour
 
 	tests := []struct {
 		name         string
 		expiryIn     time.Duration
-		graceDays    int
+		paidUntilIn  time.Duration
 		wantStatus   checkerdef.Status
-		wantSeverity string
+		wantPaidDays bool
 	}{
 		{
-			// Inside the critical tier, but the registrar renews on its own.
-			name: "before expiry → up", expiryIn: 2 * 24 * time.Hour, graceDays: 0,
-			wantStatus: checkerdef.StatusUp, wantSeverity: checkerdef.SeverityNone,
+			// Inside the warning tier of the registry date, renewal paid a year ahead.
+			name: "registry expiry close, paid ahead → up", expiryIn: 5*day + 12*time.Hour, paidUntilIn: 370 * day,
+			wantStatus: checkerdef.StatusUp, wantPaidDays: true,
 		},
 		{
-			name: "expired, inside grace → warning", expiryIn: -12 * time.Hour, graceDays: 2,
-			wantStatus: checkerdef.StatusWarning, wantSeverity: checkerdef.SeverityWarning,
+			name: "paid date close too → thresholds on the paid date", expiryIn: 2*day + 12*time.Hour, paidUntilIn: 20 * day,
+			wantStatus: checkerdef.StatusWarning, wantPaidDays: true,
 		},
 		{
-			name: "expired, grace over → down", expiryIn: -3 * 24 * time.Hour, graceDays: 2,
-			wantStatus: checkerdef.StatusDown, wantSeverity: checkerdef.SeverityCritical,
+			// The registrar renewed: the registry date is later than the paid date.
+			name: "paid date before registry expiry → ignored", expiryIn: 5*day + 12*time.Hour, paidUntilIn: 2 * day,
+			wantStatus: checkerdef.StatusDown, wantPaidDays: false,
 		},
 		{
-			name: "expired, no grace → down", expiryIn: -time.Hour, graceDays: 0,
-			wantStatus: checkerdef.StatusDown, wantSeverity: checkerdef.SeverityCritical,
+			name: "registry expiry passed → down whatever was paid", expiryIn: -day, paidUntilIn: 360 * day,
+			wantStatus: checkerdef.StatusDown, wantPaidDays: false,
 		},
 	}
 
@@ -480,27 +483,21 @@ func TestDomainChecker_Execute_AutoRenew(t *testing.T) {
 
 			r := require.New(t)
 
-			expiry := time.Now().Add(tt.expiryIn).Truncate(time.Second)
+			expiry := time.Now().Add(tt.expiryIn)
 			srv := newFakeRDAPServer(t, []string{"com"}, rdapSuccessHandler(expiry, "Registrar"))
 			whoisFunc, _ := countingWhoisFunc("")
 
+			paidUntil := time.Now().Add(tt.paidUntilIn).UTC().Format("2006-01-02")
 			checker := &DomainChecker{rdapClient: srv.client(), whoisFunc: whoisFunc}
-			cfg := &DomainConfig{
-				Domain:             "example.com",
-				WarningDays:        30,
-				CriticalDays:       7,
-				AutoRenew:          true,
-				AutoRenewGraceDays: tt.graceDays,
-			}
+			cfg := &DomainConfig{Domain: "example.com", WarningDays: 30, CriticalDays: 7, PaidUntil: paidUntil}
 
 			result, err := checker.Execute(context.Background(), cfg)
 			r.NoError(err)
 			r.Equal(tt.wantStatus, result.Status)
-			r.Equal(tt.wantSeverity, result.Output["severity"])
-			r.Equal(true, result.Output["auto_renew"])
+			r.Equal(paidUntil, result.Output["paid_until"])
 
-			deadline := expiry.Add(time.Duration(tt.graceDays) * 24 * time.Hour)
-			r.Equal(deadline.UTC().Format(time.RFC3339), result.Output["alerts_deferred_until"])
+			_, hasPaidDays := result.Output["paid_days_remaining"]
+			r.Equal(tt.wantPaidDays, hasPaidDays)
 		})
 	}
 }

@@ -390,10 +390,9 @@ export interface DomainState {
   // (30/30) — see checkdomain/config.go effectiveThresholds.
   warningDays: string;
   criticalDays: string;
-  // The registrar renews on its own: alerts wait for the expiry date (plus
-  // autoRenewGraceDays) instead of the day thresholds.
-  autoRenew: boolean;
-  autoRenewGraceDays: string;
+  // Date ("YYYY-MM-DD") the renewal is already paid for at the registrar:
+  // the thresholds count down to it while the registry expiry is still ahead.
+  paidUntil: string;
 }
 
 export const domainModule: CheckTypeModule<DomainState> = {
@@ -404,16 +403,14 @@ export const domainModule: CheckTypeModule<DomainState> = {
     "warningDays",
     "criticalDays",
     "threshold_days",
-    "autoRenew",
-    "autoRenewGraceDays",
+    "paidUntil",
   ],
   fromConfig: (config) => ({
     domain: getConfigField(config, "domain"),
     method: getConfigField(config, "method"),
     warningDays: getConfigField(config, "warningDays"),
     criticalDays: getConfigField(config, "criticalDays") || getConfigField(config, "threshold_days"),
-    autoRenew: config.autoRenew === true,
-    autoRenewGraceDays: getConfigField(config, "autoRenewGraceDays"),
+    paidUntil: getConfigField(config, "paidUntil"),
   }),
   toConfig: (state) => {
     const cfg: CheckConfig = {};
@@ -421,12 +418,7 @@ export const domainModule: CheckTypeModule<DomainState> = {
     if (state.method && state.method !== "auto") cfg.method = state.method;
     if (state.warningDays) cfg.warningDays = parseInt(state.warningDays, 10);
     if (state.criticalDays) cfg.criticalDays = parseInt(state.criticalDays, 10);
-    if (state.autoRenew) {
-      cfg.autoRenew = true;
-      if (state.autoRenewGraceDays) {
-        cfg.autoRenewGraceDays = parseInt(state.autoRenewGraceDays, 10);
-      }
-    }
+    if (state.paidUntil) cfg.paidUntil = state.paidUntil;
     const errors: FieldErrors = state.domain
       ? []
       : [{ name: "domain", message: validationMessage("domainRequired") }];
@@ -490,32 +482,17 @@ function DomainFields({
           </p>
         </div>
       </div>
-      <div className="space-y-3" data-testid="check-domain-auto-renew">
-        <label className="flex items-center gap-3 cursor-pointer min-h-11">
-          <Switch
-            checked={state.autoRenew}
-            onCheckedChange={(on) => onChange({ ...state, autoRenew: on })}
-            data-testid="check-domain-auto-renew-switch"
-          />
-          <span className="text-sm font-medium">{t("form.autoRenewLabel")}</span>
-        </label>
-        <p className="text-xs text-muted-foreground">{t("form.autoRenewHelp")}</p>
-        {state.autoRenew && (
-          <div className="space-y-2 w-40">
-            <Label htmlFor="domainAutoRenewGraceDays">{t("form.autoRenewGraceDaysLabel")}</Label>
-            <Input
-              id="domainAutoRenewGraceDays"
-              type="number"
-              min={0}
-              max={30}
-              placeholder="0"
-              value={state.autoRenewGraceDays}
-              onChange={(e) => onChange({ ...state, autoRenewGraceDays: e.target.value })}
-              data-testid="check-domain-auto-renew-grace-days-input"
-            />
-            <p className="text-xs text-muted-foreground">{t("form.autoRenewGraceDaysHelp")}</p>
-          </div>
-        )}
+      <div className="space-y-2">
+        <Label htmlFor="domainPaidUntil">{t("form.paidUntilLabel")}</Label>
+        <Input
+          id="domainPaidUntil"
+          type="date"
+          className="w-full sm:w-48"
+          value={state.paidUntil}
+          onChange={(e) => onChange({ ...state, paidUntil: e.target.value })}
+          data-testid="check-domain-paid-until-input"
+        />
+        <p className="text-xs text-muted-foreground">{t("form.paidUntilHelp")}</p>
       </div>
     </>
   );

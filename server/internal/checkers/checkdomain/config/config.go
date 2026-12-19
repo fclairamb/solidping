@@ -11,6 +11,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
@@ -35,9 +36,9 @@ const (
 	defaultWarningDays   = DefaultThresholdDays
 	maxThresholdDays     = 3650 // 10 years — generous sanity cap, mirrors checkssl
 
-	// MaxAutoRenewGraceDays caps AutoRenewGraceDays: a registrar that has not
-	// renewed a month after expiry will not do it on its own.
-	MaxAutoRenewGraceDays = 30
+	// PaidUntilLayout is the format of DomainConfig.PaidUntil (a calendar
+	// date, read as midnight UTC).
+	PaidUntilLayout = "2006-01-02"
 )
 
 // DomainConfig defines the configuration for domain expiration checks.
@@ -71,15 +72,13 @@ type DomainConfig struct {
 	// only (no fallback), "whois" forces the legacy WHOIS-only path.
 	Method string `json:"method,omitempty"`
 
-	// AutoRenew tells the check the registrar renews the domain on its own.
-	// The expiry thresholds are then ignored: the check stays up until the
-	// expiry date, reports warning during AutoRenewGraceDays after it, then
-	// goes down if no new expiry date has shown up.
-	AutoRenew bool `json:"autoRenew,omitempty"`
-
-	// AutoRenewGraceDays is how many days after the expiry date the renewal
-	// may take before the check goes down (AutoRenew only). Default 0.
-	AutoRenewGraceDays int `json:"autoRenewGraceDays,omitempty"`
+	// PaidUntil is the date ("YYYY-MM-DD") up to which the renewal is already
+	// paid at the registrar, which the registry only publishes once the
+	// registrar renews. While the registry expiry is still ahead and before
+	// this date, the thresholds count the days left until PaidUntil instead.
+	// Once the registry expiry has passed, it no longer counts: the domain
+	// did expire.
+	PaidUntil string `json:"paidUntil,omitempty"`
 }
 
 // FromMap populates the configuration from a map. Accepts both camelCase
@@ -113,12 +112,8 @@ func (c *DomainConfig) FromMap(configMap map[string]any) error {
 		c.Method = method
 	}
 
-	if autoRenew, ok := configMap["autoRenew"].(bool); ok {
-		c.AutoRenew = autoRenew
-	}
-
-	if grace, ok := readIntKey(configMap, "autoRenewGraceDays"); ok {
-		c.AutoRenewGraceDays = grace
+	if paidUntil, ok := configMap["paidUntil"].(string); ok {
+		c.PaidUntil = paidUntil
 	}
 
 	return nil
@@ -167,12 +162,8 @@ func (c *DomainConfig) GetConfig() map[string]any {
 		cfg["method"] = c.Method
 	}
 
-	if c.AutoRenew {
-		cfg["autoRenew"] = true
-	}
-
-	if c.AutoRenewGraceDays != 0 {
-		cfg["autoRenewGraceDays"] = c.AutoRenewGraceDays
+	if c.PaidUntil != "" {
+		cfg["paidUntil"] = c.PaidUntil
 	}
 
 	return cfg
@@ -196,8 +187,10 @@ func (c *DomainConfig) Validate() error {
 		return err
 	}
 
-	if c.AutoRenewGraceDays < 0 || c.AutoRenewGraceDays > MaxAutoRenewGraceDays {
-		return checkerdef.NewConfigErrorf("autoRenewGraceDays", "must be between 0 and %d", MaxAutoRenewGraceDays)
+	if c.PaidUntil != "" {
+		if _, err := time.Parse(PaidUntilLayout, c.PaidUntil); err != nil {
+			return checkerdef.NewConfigError("paidUntil", "must be a date formatted as YYYY-MM-DD")
+		}
 	}
 
 	return nil
@@ -277,4 +270,19 @@ func (c *DomainConfig) EffectiveMethod() string {
 	}
 
 	return c.Method
+}
+
+// PaidUntilTime returns PaidUntil as midnight UTC, and false when it is unset
+// or not a valid date.
+func (c *DomainConfig) PaidUntilTime() (time.Time, bool) {
+	if c.PaidUntil == "" {
+		return time.Time{}, false
+	}
+
+	paidUntil, err := time.Parse(PaidUntilLayout, c.PaidUntil)
+	if err != nil {
+		return time.Time{}, false
+	}
+
+	return paidUntil, true
 }
