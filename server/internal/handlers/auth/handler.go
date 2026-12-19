@@ -1622,6 +1622,12 @@ func (h *Handler) Disable2FA(writer http.ResponseWriter, req *http.Request) erro
 // handle2FAError handles errors from 2FA endpoints.
 func (h *Handler) handle2FAError(writer http.ResponseWriter, request *http.Request, err error) error {
 	switch {
+	case errors.Is(err, ErrTOTPSecretUnreadable):
+		// A sealed seed the server cannot open: a server-side fault (missing
+		// or wrong master key, corrupt envelope), not a wrong code — never
+		// answer 401 for it.
+		return h.WriteErrorErr(writer, request, http.StatusInternalServerError, base.ErrorCodeInternalError,
+			"Stored 2FA secret cannot be decrypted; check the server's master key configuration", err)
 	case errors.Is(err, ErrRateLimited):
 		return h.WriteErrorErr(writer, request, http.StatusTooManyRequests, base.ErrorCodeRateLimited,
 			"Too many verification attempts, please try again later", err)
