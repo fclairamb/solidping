@@ -543,6 +543,13 @@ const isBlue = ([r, g, b]: RGB) => b > 200 && r < 60 && g < 60;
 const isYellow = ([r, g, b]: RGB) => r > 200 && g > 200 && b < 60;
 
 test.describe("Bug report viewport capture", () => {
+  // A test here opens the dialog twice (control capture, then the scrolled
+  // one), and each capture may take up to CAPTURE_TIMEOUT on a loaded CI
+  // runner (8 to 19 s measured, html-to-image clones and serializes the whole
+  // page). The default 30 s test timeout then fires first and reports a
+  // missing dialog, so the test budget covers two captures plus the setup.
+  test.describe.configure({ timeout: 2 * CAPTURE_TIMEOUT + 30_000 });
+
   async function setup(page: Page) {
     await stubBugReport(page, true);
     await page.reload();
