@@ -16442,6 +16442,11 @@ components:
           format: date-time
           readOnly: true
           description: When the check entered its current status. Omitted until the first transition.
+        disabledAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the check was last disabled. Omitted while it is enabled.
         lastResultAt:
           type: string
           format: date-time

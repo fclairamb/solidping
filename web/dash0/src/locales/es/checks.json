@@ -40,6 +40,7 @@
   },
   "noHostBucket": "Sin host",
   "hostBucketDescription": "Derivado de la configuración de cada comprobación: renombrar un host lo mueve a otra sección.",
+  "disabledLastStatus": "Último estado antes de desactivarlo: {{status}}",
   "status": {
     "validating": "Validando",
     "up": "Activo",
@@ -704,6 +705,7 @@
     "summary": {
       "currentlyUp": "En línea desde hace",
       "currentlyDown": "Fuera de línea desde hace",
+      "disabledFor": "Desactivado desde hace",
       "noDataFor": "Sin datos desde hace",
       "validatingFor": "Validando desde hace",
       "statusFallback": "Estado",

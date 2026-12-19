@@ -142,9 +142,6 @@ export function CheckConfigurationCard({
                 headerStatus || t("checks:detail.unknown").toLowerCase()
               }
             />
-            {check.enabled === false && (
-              <Badge variant="outline">{t("checks:detail.disabled")}</Badge>
-            )}
             <StaleSince check={check} />
           </div>
         </div>

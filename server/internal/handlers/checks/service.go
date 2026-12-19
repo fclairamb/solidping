@@ -1125,6 +1125,9 @@ type CheckResponse struct {
 	// status_changed_at). Always emitted when set, so a "down for 12 min" /
 	// "no data since 13:41" timer never depends on with=last_status_change.
 	StatusChangedAt *time.Time `json:"statusChangedAt,omitempty"`
+	// DisabledAt is when the check was last disabled. Omitted while it is
+	// enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
 	// LastResultAt is the newest REAL result across every region (never an
 	// abandoned or lifecycle row) — the fact the freshness rule measures
 	// (spec 2026-09-25-02). Omitted for a check that never produced one.
@@ -4107,6 +4110,7 @@ func (s *Service) convertCheckToResponse(check *models.Check) CheckResponse {
 		RegionSpread:              regionSpreadStr,
 		Status:                    check.Status.String(),
 		StatusChangedAt:           check.StatusChangedAt,
+		DisabledAt:                check.DisabledAt,
 		LastResultAt:              check.LastResultAt,
 		StaleThresholdSeconds:     int(check.StaleThreshold().Seconds()),
 		CreatedAt:                 &check.CreatedAt,

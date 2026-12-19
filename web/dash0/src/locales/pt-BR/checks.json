@@ -40,6 +40,7 @@
   },
   "noHostBucket": "Sem host",
   "hostBucketDescription": "Derivado da configuração de cada monitor — renomear um host o move para uma seção diferente.",
+  "disabledLastStatus": "Último status antes de ser desativado: {{status}}",
   "status": {
     "validating": "Validando",
     "up": "Operacional",
@@ -704,6 +705,7 @@
     "summary": {
       "currentlyUp": "Operacional há",
       "currentlyDown": "Em baixo há",
+      "disabledFor": "Desativado há",
       "noDataFor": "Sem dados por",
       "validatingFor": "Validando por",
       "statusFallback": "Status",

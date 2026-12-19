@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowUp, ArrowDown, Clock } from "lucide-react";
+import { AlertTriangle, ArrowUp, ArrowDown, Clock, Pause } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Check } from "@/api/hooks";
 import { statusStyle } from "@/lib/status-style";
@@ -33,19 +33,25 @@ export function CheckSummaryCards({
   // row, which used to let one live region hide a dead one (spec 2026-09-25-02).
   const lastChecked = lastRealResultAt(check);
   const showRegionAges = regionsDisagree(check.regionFreshness);
+  // A disabled check keeps the status of its last run: "Currently down for"
+  // would count an outage that is not happening. It says how long the check
+  // has been off instead.
+  const isDisabled = check.enabled === false;
 
   return (
     // Three columns at every width: stacked full-width, the three short
     // facts cost a phone a whole screen before the chart.
     <div className="grid grid-cols-3 gap-3 sm:gap-4">
       {/* Uptime / Downtime card */}
-      <Card className="h-full">
+      <Card className="h-full" data-testid="summary-status-card">
         <CardContent className="p-3 sm:p-5">
           <div
             className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
             data-testid="summary-status-label"
           >
-            {isUp ? (
+            {isDisabled ? (
+              <Pause className="h-4 w-4 shrink-0" />
+            ) : isUp ? (
               <ArrowUp className="h-4 w-4 shrink-0 text-status-ok" />
             ) : isDown ? (
               <ArrowDown className="h-4 w-4 shrink-0 text-status-error" />
@@ -54,18 +60,26 @@ export function CheckSummaryCards({
             ) : (
               <ArrowUp className="h-4 w-4" />
             )}
-            {isUp
-              ? t("detail.summary.currentlyUp")
-              : isDown
-                ? t("detail.summary.currentlyDown")
-                : isStale
-                  ? t("detail.summary.noDataFor")
-                  : isValidating
-                    ? t("detail.summary.validatingFor")
-                    : t("detail.summary.statusFallback")}
+            {isDisabled
+              ? t("detail.summary.disabledFor")
+              : isUp
+                ? t("detail.summary.currentlyUp")
+                : isDown
+                  ? t("detail.summary.currentlyDown")
+                  : isStale
+                    ? t("detail.summary.noDataFor")
+                    : isValidating
+                      ? t("detail.summary.validatingFor")
+                      : t("detail.summary.statusFallback")}
           </div>
           <div className="text-base font-semibold tabular-nums tracking-tight sm:text-2xl" data-testid="summary-status-duration">
-            {statusSince ? (
+            {isDisabled ? (
+              check.disabledAt ? (
+                <LiveDuration since={check.disabledAt} />
+              ) : (
+                t("status.disabled")
+              )
+            ) : statusSince ? (
               <LiveDuration since={statusSince} />
             ) : (
               t("detail.summary.unknown")
