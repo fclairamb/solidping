@@ -111,5 +111,5 @@ func TestMaskCredentialURLsInText(t *testing.T) {
 	r.Equal(plain, notifications.MaskCredentialURLsInText(plain))
 
 	// Empty text stays empty.
-	r.Equal("", notifications.MaskCredentialURLsInText(""))
+	r.Empty(notifications.MaskCredentialURLsInText(""))
 }
