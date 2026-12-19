@@ -1125,8 +1125,9 @@ func (s *Service) dependOnSource(
 	return nil
 }
 
-// appliedValues are the owned values promotion put on the check: the base of
-// the reconciliation of spec 2026-12-19-03.
+// appliedValues are the owned values discovery suggested for the check: the
+// base of the reconciliation of spec 2026-12-19-03. name is the suggested
+// name, not an override.
 func appliedValues(row *models.DiscoveredCheck, name string, config map[string]any) map[string]any {
 	owned := disc.OwnedFields(row.Metadata)
 	if len(owned) == 0 {
@@ -1167,13 +1168,16 @@ func (s *Service) promoteOne(
 		}
 	}
 
-	name := row.Name
-	if overrides.Name != "" {
-		name = overrides.Name
+	// The suggested name is what discovery applied: a name overridden here is
+	// a hand edit from the first day, never overwritten (spec 2026-12-19-03).
+	suggestedName := row.Name
+	if suggestedName == "" {
+		suggestedName = row.GroupLabel
 	}
 
-	if name == "" {
-		name = row.GroupLabel
+	name := suggestedName
+	if overrides.Name != "" {
+		name = overrides.Name
 	}
 
 	createReq := checks.CreateCheckRequest{
@@ -1205,7 +1209,7 @@ func (s *Service) promoteOne(
 		return checks.CheckResponse{}, nil, fmt.Errorf("create check: %w", err)
 	}
 
-	return checkResp, appliedValues(row, name, config), nil
+	return checkResp, appliedValues(row, suggestedName, config), nil
 }
 
 // markPromoted points a discovered check's promoted_to_check_uid at the created

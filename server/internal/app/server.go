@@ -1430,6 +1430,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Tasks:       s.services.WorkerTasks,
 		Agents:      regions.NewService(s.dbService),
 		Credentials: s.services.Credentials,
+		// Promoted checks follow their source (spec 2026-12-19-03).
+		Updater: checksService,
 	})
 	discoverySvc.SetListings(listingServer)
 	rewrapServer := rewraptask.Register(rewraptask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})

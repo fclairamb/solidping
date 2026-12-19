@@ -57,6 +57,9 @@ type Deps struct {
 	Credentials credentials.Service
 	// Sink records the findings. Nil: discovery.NewSink().
 	Sink *discovery.Sink
+	// Updater reconciles the promoted checks when the sink has none (spec
+	// 2026-12-19-03): the checks service.
+	Updater discovery.CheckUpdater
 }
 
 // Server is the server side of the check_discovery kind.
@@ -73,6 +76,10 @@ var current atomic.Pointer[Server]
 func Register(deps Deps) *Server {
 	if deps.Sink == nil {
 		deps.Sink = discovery.NewSink()
+	}
+
+	if deps.Sink.Updater == nil {
+		deps.Sink.Updater = deps.Updater
 	}
 
 	srv := &Server{deps: deps, logger: slog.Default().With("component", "listing_task")}

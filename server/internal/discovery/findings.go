@@ -111,6 +111,9 @@ type RecordOutcome struct {
 type Sink struct {
 	// InventoryCap is the most active rows an organization may hold.
 	InventoryCap int
+	// Updater reconciles the checks promoted from the rows (spec
+	// 2026-12-19-03). Nil: promoted checks are not reconciled.
+	Updater CheckUpdater
 }
 
 // NewSink returns a sink with the default inventory cap.
@@ -121,8 +124,9 @@ func NewSink() *Sink {
 // RecordFindings validates a page, runs the suggester of the source type on
 // each finding and upserts each suggested check on the identity of the source
 // (source check, region, group, item). An invalid page is refused whole with
-// ErrPageRejected and stores nothing. It never touches dismissed_at,
-// promoted_to_check_uid or applied.
+// ErrPageRejected and stores nothing. It never touches dismissed_at or
+// promoted_to_check_uid. A promoted row whose suggestion differs from what
+// promotion applied reconciles its check (spec 2026-12-19-03).
 func (s *Sink) RecordFindings(
 	ctx context.Context, idb bun.IDB, source *models.Check, region string, items []checkerdef.Finding,
 ) (RecordOutcome, error) {
@@ -153,15 +157,18 @@ func (s *Sink) RecordFindings(
 		}
 	}
 
-	allowed, err := s.allowNew(ctx, idb, source, region, rows)
+	allowed, stored, err := s.allowNew(ctx, idb, source, region, rows)
 	if err != nil {
 		return outcome, err
 	}
 
 	_, isPG := idb.Dialect().(*pgdialect.Dialect)
 
+	var candidates []*reconcileCandidate
+
 	for _, row := range rows {
-		if !allowed[row.GroupKey+"\x00"+row.ItemKey] {
+		key := row.GroupKey + "\x00" + row.ItemKey
+		if !allowed[key] {
 			outcome.InventoryFull = true
 
 			continue
@@ -172,7 +179,13 @@ func (s *Sink) RecordFindings(
 		}
 
 		outcome.Suggested++
+
+		if candidate := candidateFor(row, stored[key]); candidate != nil {
+			candidates = append(candidates, candidate)
+		}
 	}
+
+	s.reconcile(ctx, idb, source, candidates)
 
 	return outcome, nil
 }
@@ -247,13 +260,14 @@ func OwnedFields(meta json.RawMessage) []string {
 }
 
 // allowNew decides which rows may be written: every row that exists already,
-// and new rows while the organization stays under the inventory cap.
+// and new rows while the organization stays under the inventory cap. It also
+// returns the stored rows, by group and item, for the reconciliation.
 func (s *Sink) allowNew(
 	ctx context.Context, idb bun.IDB, source *models.Check, region string, rows []*models.DiscoveredCheck,
-) (map[string]bool, error) {
+) (map[string]bool, map[string]*listedRow, error) {
 	allowed := make(map[string]bool, len(rows))
 	if len(rows) == 0 {
-		return allowed, nil
+		return allowed, nil, nil
 	}
 
 	groups := make([]string, 0, len(rows))
@@ -261,24 +275,26 @@ func (s *Sink) allowNew(
 		groups = append(groups, row.GroupKey)
 	}
 
-	var existing []struct {
-		GroupKey string `bun:"group_key"`
-		ItemKey  string `bun:"item_key"`
-	}
+	var existing []listedRow
 
 	if err := idb.NewSelect().TableExpr("discovered_checks").
-		Column("group_key", "item_key").
+		Column("uid", "group_key", "item_key", "name", "config", "promoted_to_check_uid", "dismissed_at",
+			"applied", "reconcile_error").
 		Where("source_check_uid = ?", source.UID).
 		Where("region = ?", region).
 		Where("group_key IN (?)", bun.List(groups)).
 		Where("deleted_at IS NULL").
 		Scan(ctx, &existing); err != nil {
-		return nil, fmt.Errorf("load listed rows: %w", err)
+		return nil, nil, fmt.Errorf("load listed rows: %w", err)
 	}
+
+	stored := make(map[string]*listedRow, len(existing))
 
 	for i := range existing {
 		row := &existing[i]
-		allowed[row.GroupKey+"\x00"+row.ItemKey] = true
+		key := row.GroupKey + "\x00" + row.ItemKey
+		allowed[key] = true
+		stored[key] = row
 	}
 
 	active, err := idb.NewSelect().TableExpr("discovered_checks").
@@ -287,7 +303,7 @@ func (s *Sink) allowNew(
 		Where("promoted_to_check_uid IS NULL").
 		Count(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("count discovered checks: %w", err)
+		return nil, nil, fmt.Errorf("count discovered checks: %w", err)
 	}
 
 	room := s.InventoryCap - active
@@ -304,7 +320,7 @@ func (s *Sink) allowNew(
 		}
 	}
 
-	return allowed, nil
+	return allowed, stored, nil
 }
 
 // upsertListed upserts one row on the check identity index.
@@ -436,8 +452,8 @@ func PageHash(items []checkerdef.Finding) string {
 
 // ReleaseSource is the lifecycle of a source whose discovery was turned off
 // (spec 2026-12-19-02, section 12): its unpromoted and undismissed rows are
-// soft-deleted, and the gone flag and the miss count of its promoted rows are
-// cleared. Promoted checks keep their dependency, dismissed rows stay.
+// soft-deleted, and the gone flag, the miss count and the reconcile error of
+// its promoted rows are cleared. Promoted checks keep their dependency, dismissed rows stay.
 func ReleaseSource(ctx context.Context, idb bun.IDB, sourceUID string) error {
 	now := time.Now().UTC()
 
@@ -456,6 +472,7 @@ func ReleaseSource(ctx context.Context, idb bun.IDB, sourceUID string) error {
 		Set("gone_at = NULL").
 		Set("missing_since = NULL").
 		Set("missed_listings = 0").
+		Set("reconcile_error = NULL").
 		Set("updated_at = ?", now).
 		Where("source_check_uid = ?", sourceUID).
 		Where("deleted_at IS NULL").
