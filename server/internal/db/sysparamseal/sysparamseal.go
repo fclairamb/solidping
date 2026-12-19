@@ -11,7 +11,10 @@
 // it (`{"value": …}`), so opening restores the row exactly.
 //
 // The secret organization parameters (the `usr.` rows behind `${param:…}`)
-// are sealed the same way, under the same system DEK (orgparams.go).
+// are sealed the same way, under the same system DEK (orgparams.go). The TLS
+// storage assets behind in-server ACME (certmagic certificates, their private
+// keys and the ACME account material) are sealed the same way too, with a
+// prefix marker instead of a JSON envelope (tlsstorage.go).
 //
 // Like the rest of the credential envelope, this only protects against a read
 // of the database (a dump, a backup, a replica credential).
@@ -77,6 +80,13 @@ type Service struct {
 	// orgSealPending is set when the gate kept a secret org parameter in
 	// plaintext, cleared by a sweep that went through.
 	orgSealPending atomic.Bool
+
+	// tlsSealGate defers sealing the TLS storage assets while a live reader
+	// cannot open them (tlsstorage.go); nil is always open.
+	tlsSealGate TLSSealGate
+	// tlsSealPending is set when the gate kept a TLS storage asset in
+	// plaintext, cleared by a sweep that went through.
+	tlsSealPending atomic.Bool
 }
 
 // Wrap installs the decorator. sealer may be disabled (no master key): writes
