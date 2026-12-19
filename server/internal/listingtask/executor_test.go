@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checksleep"
+	"github.com/fclairamb/solidping/server/internal/checkers/registry"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
@@ -22,7 +23,9 @@ var errListing = errors.New("listing failed")
 // key.
 type duplicatingChecker struct{ checksleep.SleepChecker }
 
-func (*duplicatingChecker) Discover(_ context.Context, _ checkerdef.Config, cursor string) (*checkerdef.Findings, error) {
+func (*duplicatingChecker) Discover(
+	_ context.Context, _ checkerdef.Config, cursor string,
+) (*checkerdef.Findings, error) {
 	if cursor == "" {
 		return &checkerdef.Findings{Items: []checkerdef.Finding{{Key: "thing-0001"}}, Next: "1"}, nil
 	}
@@ -46,7 +49,7 @@ type stuckChecker struct {
 func (c *stuckChecker) Discover(context.Context, checkerdef.Config, string) (*checkerdef.Findings, error) {
 	<-c.release
 
-	return nil, nil
+	return nil, nil //nolint:nilnil // a checker that misbehaves
 }
 
 // panickingChecker panics.
@@ -60,7 +63,7 @@ func (*panickingChecker) Discover(context.Context, checkerdef.Config, string) (*
 type nilChecker struct{ checksleep.SleepChecker }
 
 func (*nilChecker) Discover(context.Context, checkerdef.Config, string) (*checkerdef.Findings, error) {
-	return nil, nil
+	return nil, nil //nolint:nilnil // a checker that misbehaves
 }
 
 // echoChecker lists one finding that echoes a secret.
@@ -129,7 +132,7 @@ func TestExecutorPages(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
-	exec := NewExecutor(parseJobConfig)
+	exec := NewExecutor(registry.GetChecker, parseJobConfig)
 	r.Equal(Kind, exec.Kind())
 	r.Equal(Capability, exec.Capability())
 
@@ -145,7 +148,8 @@ func TestExecutorPages(t *testing.T) {
 	// The next slice resumes at the cursor and finishes, partial when a
 	// previous page was.
 	rec = &recorder{}
-	r.NoError(exec.Run(t.Context(), sleepClaim(t, map[string]any{"discoverCount": 250}, `{"cursor":"200","partial":true}`), rec))
+	claim := sleepClaim(t, map[string]any{"discoverCount": 250}, `{"cursor":"200","partial":true}`)
+	r.NoError(exec.Run(t.Context(), claim, rec))
 	r.True(rec.finished)
 	r.NoError(json.Unmarshal(rec.finish, &page))
 	r.Len(page.Items, 50)
@@ -174,18 +178,18 @@ func TestExecutorFailures(t *testing.T) {
 
 	good := sleepClaim(t, map[string]any{"discoverCount": 2}, "")
 
-	r.Equal(codeInvalidInput, run(NewExecutor(parseJobConfig), &workertasks.Claim{Input: json.RawMessage(`"x"`)}))
-	r.Equal(codeInvalidInput, run(NewExecutor(parseJobConfig), sleepClaim(t, map[string]any{}, `"x"`)))
-	r.Equal(codeInvalidConfig, run(NewExecutor(parseJobConfig), sleepClaim(t, map[string]any{"discoverCount": "x"}, "")))
-	r.Equal(codeListFailed, run(NewExecutor(parseJobConfig), sleepClaim(t, map[string]any{}, `{"cursor":"x"}`)))
-	r.Equal(codeListFailed, run(withChecker(NewExecutor(parseJobConfig), &failingChecker{}), good))
+	r.Equal(codeInvalidInput, run(NewExecutor(registry.GetChecker, parseJobConfig), &workertasks.Claim{Input: json.RawMessage(`"x"`)}))
+	r.Equal(codeInvalidInput, run(NewExecutor(registry.GetChecker, parseJobConfig), sleepClaim(t, map[string]any{}, `"x"`)))
+	r.Equal(codeInvalidConfig, run(NewExecutor(registry.GetChecker, parseJobConfig), sleepClaim(t, map[string]any{"discoverCount": "x"}, "")))
+	r.Equal(codeListFailed, run(NewExecutor(registry.GetChecker, parseJobConfig), sleepClaim(t, map[string]any{}, `{"cursor":"x"}`)))
+	r.Equal(codeListFailed, run(withChecker(NewExecutor(registry.GetChecker, parseJobConfig), &failingChecker{}), good))
 
-	notDiscoverer := NewExecutor(parseJobConfig)
+	notDiscoverer := NewExecutor(registry.GetChecker, parseJobConfig)
 	notDiscoverer.getChecker = func(checkerdef.CheckType) (checkerdef.Checker, bool) { return nil, false }
 	r.Equal(codeNotSupported, run(notDiscoverer, good))
 
 	rec := &recorder{}
-	r.NoError(withChecker(NewExecutor(parseJobConfig), &nilChecker{}).Run(ctx, good, rec))
+	r.NoError(withChecker(NewExecutor(registry.GetChecker, parseJobConfig), &nilChecker{}).Run(ctx, good, rec))
 	r.True(rec.finished)
 	r.JSONEq(`{"items":null}`, string(rec.finish))
 }
@@ -196,7 +200,7 @@ func TestExecutorAbandonsAStuckChecker(t *testing.T) {
 	stuck := &stuckChecker{release: make(chan struct{})}
 	defer close(stuck.release)
 
-	exec := withChecker(NewExecutor(parseJobConfig), stuck)
+	exec := withChecker(NewExecutor(registry.GetChecker, parseJobConfig), stuck)
 	exec.grace = time.Millisecond
 
 	claim := sleepClaim(t, map[string]any{}, "")
@@ -210,7 +214,7 @@ func TestExecutorAbandonsAStuckChecker(t *testing.T) {
 func TestExecutorRepanics(t *testing.T) {
 	t.Parallel()
 
-	exec := withChecker(NewExecutor(parseJobConfig), &panickingChecker{})
+	exec := withChecker(NewExecutor(registry.GetChecker, parseJobConfig), &panickingChecker{})
 
 	require.Panics(t, func() {
 		_ = exec.Run(t.Context(), sleepClaim(t, map[string]any{}, ""), &recorder{})
@@ -221,7 +225,7 @@ func TestExecutorMasksSecrets(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
-	exec := withChecker(NewExecutor(func(ctx context.Context, job *models.CheckJob) (checkerdef.Config, []string, error) {
+	exec := withChecker(NewExecutor(registry.GetChecker, func(ctx context.Context, job *models.CheckJob) (checkerdef.Config, []string, error) {
 		config, _, err := parseJobConfig(ctx, job)
 
 		return config, []string{"s3cr3t-value"}, err

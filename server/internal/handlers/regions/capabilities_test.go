@@ -279,12 +279,13 @@ func TestRegionListResponseCapabilityShape(t *testing.T) {
 	// added keys. Neither worker reports `browser`, and a reported-without is a
 	// real "no" — the same closed-set rule `ipv6` obeys.
 	// The worker-task capabilities (`crawl`, spec 2026-10-22-03; `discovery`,
-	// spec 2026-10-22-04) are published too, and neither worker runs them.
+	// spec 2026-10-22-04; `check-discovery`, spec 2026-12-19-02) are published
+	// too, and neither worker runs them.
 	r.Equal(map[string]string{
-		"ipv6": "yes", "ipv4": "yes", "browser": "no", "crawl": "no", "discovery": "no", "icmp": "no",
+		"ipv6": "yes", "ipv4": "yes", "browser": "no", "crawl": "no", "discovery": "no", "check-discovery": "no", "icmp": "no",
 	}, byslug["eu"])
 	r.Equal(map[string]string{
-		"ipv6": "no", "ipv4": "yes", "browser": "no", "crawl": "no", "discovery": "no", "icmp": "no",
+		"ipv6": "no", "ipv4": "yes", "browser": "no", "crawl": "no", "discovery": "no", "check-discovery": "no", "icmp": "no",
 	}, byslug["us"])
 }
 

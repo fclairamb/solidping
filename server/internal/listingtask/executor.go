@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
-	"github.com/fclairamb/solidping/server/internal/checkers/registry"
 	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/secretref/mask"
@@ -46,10 +45,14 @@ type Executor struct {
 
 var _ tasks.Executor = (*Executor)(nil)
 
-// NewExecutor builds the executor over the checker registry.
-func NewExecutor(build ConfigBuilder) *Executor {
+// NewExecutor builds the executor over a checker lookup, the checker registry
+// in a worker. It is passed in so that the packages which only manage
+// listings (the checks handler, so the CLI) never link every checker.
+func NewExecutor(
+	getChecker func(checkerdef.CheckType) (checkerdef.Checker, bool), build ConfigBuilder,
+) *Executor {
 	return &Executor{
-		getChecker: registry.GetChecker,
+		getChecker: getChecker,
 		build:      build,
 		logger:     slog.Default().With("component", "listing_task"),
 		grace:      abandonGrace,
@@ -62,27 +65,41 @@ func (*Executor) Kind() string { return Kind }
 // Capability implements tasks.Executor.
 func (*Executor) Capability() string { return Capability }
 
+// decodeClaim reads the input and the state of a listing task, false when
+// either is not valid JSON.
+func decodeClaim(claim *workertasks.Claim) (Input, State, bool) {
+	var (
+		input Input
+		state State
+	)
+
+	if err := json.Unmarshal(claim.Input, &input); err != nil {
+		return input, state, false
+	}
+
+	if len(claim.State) > 0 {
+		if err := json.Unmarshal(claim.State, &state); err != nil {
+			return input, state, false
+		}
+	}
+
+	return input, state, true
+}
+
 // Run implements tasks.Executor: build the checker config as a run does, list
 // the page after the cursor, then report the next state with the page, or the
 // last page.
 func (e *Executor) Run(ctx context.Context, claim *workertasks.Claim, rep tasks.Reporter) error {
-	var input Input
-	if err := json.Unmarshal(claim.Input, &input); err != nil {
+	input, state, ok := decodeClaim(claim)
+	if !ok {
 		return rep.Fail(ctx, codeInvalidInput)
 	}
 
-	checker, ok := e.getChecker(checkerdef.CheckType(input.Job.Type))
+	checker, known := e.getChecker(checkerdef.CheckType(input.Job.Type))
 	discoverer, isDiscoverer := checker.(checkerdef.Discoverer)
 
-	if !ok || !isDiscoverer {
+	if !known || !isDiscoverer {
 		return rep.Fail(ctx, codeNotSupported)
-	}
-
-	var state State
-	if len(claim.State) > 0 {
-		if err := json.Unmarshal(claim.State, &state); err != nil {
-			return rep.Fail(ctx, codeInvalidInput)
-		}
 	}
 
 	job := input.Job.ToCheckJob()
@@ -152,7 +169,8 @@ func maskFindings(items []checkerdef.Finding, secrets []string, checkUID string)
 
 	out := make([]checkerdef.Finding, 0, len(items))
 
-	for _, item := range items {
+	for i := range items {
+		item := items[i]
 		item.Label = mask.ErrorText(secrets, item.Label)
 		item.Facts = mask.Output(secrets, item.Facts, checkUID)
 		out = append(out, item)

@@ -591,7 +591,7 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// SP_AGENT_CHECK_DISCOVERY_ENABLED=false: no executor, no capability, no
 	// claim.
 	if listsChecks(cfg) {
-		tasks.Register(listingtask.NewExecutor(worker.listingConfig))
+		tasks.Register(listingtask.NewExecutor(registry.GetChecker, worker.listingConfig))
 	}
 
 	return worker
@@ -625,7 +625,7 @@ func (r *CheckWorker) listingConfig(ctx context.Context, job *models.CheckJob) (
 		}
 	}
 
-	if err := r.materializeConfig(job); err != nil {
+	if err := r.materializeConfig(job); err != nil { //nolint:contextcheck // resolves references in memory, no I/O
 		return nil, job.ResolvedRefValues, err
 	}
 

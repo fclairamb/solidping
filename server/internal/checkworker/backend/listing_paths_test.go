@@ -113,7 +113,7 @@ func TestListingThroughBothTaskClients(t *testing.T) {
 		return workertasks.WorkerIdentity{UID: cloudWorker, Kinds: []string{listingtask.Kind}}
 	})
 
-	exec := listingtask.NewExecutor(parseListingConfig)
+	exec := listingtask.NewExecutor(registry.GetChecker, parseListingConfig)
 
 	listThings := func(slug string, client tasks.Client, regions ...string) *models.Check {
 		check := models.NewCheck(org.UID, slug, string(checkerdef.CheckTypeSleep))

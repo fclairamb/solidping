@@ -66,7 +66,7 @@ func newHarness(t *testing.T, dbSvc db.Service, slug string, agents LiveAgents, 
 	return &harness{
 		t: t, db: dbSvc, tasks: tasks, org: org,
 		srv:  Register(Deps{DB: dbSvc, Tasks: tasks, Agents: agents, Sink: sink}),
-		exec: NewExecutor(parseJobConfig),
+		exec: NewExecutor(registry.GetChecker, parseJobConfig),
 	}
 }
 
