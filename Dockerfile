@@ -135,9 +135,19 @@ COPY --from=backend-builder --chown=65532:65532 /data /data
 # version (its supervisor starts the image again), so it may follow the
 # server's upgrade requests. A binary agent has no such marker and ignores
 # them: restarting it runs the same binary (issue #1110).
+# Secret encryption is on by default: the server generates a random master
+# key in /data on first start (SP_ENCRYPTION_GENERATE_KEY). It sits in the
+# same volume as the SQLite DB, so a DB dump or backup reveals no secrets,
+# but theft of the whole volume contains both. Where volume theft is in
+# scope, supply SP_ENCRYPTION_MASTER_KEY (or an external key file via
+# SP_ENCRYPTION_MASTER_KEY_FILE) instead. To opt out, set BOTH
+# SP_ENCRYPTION_GENERATE_KEY=false and SP_ENCRYPTION_MASTER_KEY_FILE=
+# (empty).
 ENV SP_DB_TYPE=sqlite \
     SP_DB_DIR=/data \
     SP_FILESTORAGE_LOCAL_ROOT=/data/files \
+    SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key \
+    SP_ENCRYPTION_GENERATE_KEY=true \
     SP_RUNS_IN_IMAGE=true
 VOLUME /data
 

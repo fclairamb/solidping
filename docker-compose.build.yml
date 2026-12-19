@@ -30,6 +30,10 @@ services:
     container_name: solidping-server
     ports:
       - "4000:4000"
+    volumes:
+      # The image generates its encryption master key in /data on first
+      # start: without a persistent /data it would be lost on recreate.
+      - solidping-data:/data
     environment:
       - SP_DB_TYPE=postgres
       - SP_DB_URL=postgres://solidping:solidping@postgres:5432/solidping?sslmode=disable
@@ -43,3 +47,4 @@ services:
 
 volumes:
   postgres_data:
+  solidping-data:
