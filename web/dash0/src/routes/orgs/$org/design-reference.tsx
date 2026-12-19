@@ -162,6 +162,12 @@ import {
   DependencyRowList,
   DependencyRowText,
 } from "@/components/checks/dependency-row";
+import {
+  DiscoveryStateTabs,
+  GroupCard,
+  groupChecks,
+} from "@/components/discovery/discovered-groups";
+import type { DiscoveredCheck, DiscoveredCheckState, DiscoveryRelation } from "@/api/hooks";
 import { CheckRateMeter } from "@/components/shared/check-rate-meter";
 import { StatTile } from "@/components/shared/stat-tile";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -342,6 +348,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "responsive-table", label: "Responsive table" },
   { id: "list-surface", label: "List surface" },
   { id: "dependency-row", label: "Dependency row" },
+  { id: "discovery-suggestions", label: "Discovery suggestions" },
   { id: "comment-bubble", label: "Comment bubble" },
   { id: "copyable-code", label: "Copyable code" },
   { id: "copyable-inline", label: "Copyable inline" },
@@ -415,6 +422,7 @@ function DesignReferencePage() {
       <ResponsiveTableSection />
       <ListSurfaceSection />
       <DependencyRowSection />
+      <DiscoverySuggestionsSection />
       <CommentBubbleSection />
       <CopyableCodeSection />
       <CopyableInlineSection />
@@ -6245,6 +6253,87 @@ function ListSurfaceSection() {
           importLine={`// Icon tile — a squircle behind a row-leading glyph\n<span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted/60" />\n\n// Ordinal pip — position in an ordered list (escalation steps, rotation order)\n<span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary" />\n\n// Mono ref chip — incident numbers, short ids\n<span className="font-mono text-xs font-semibold text-muted-foreground px-1.5 py-0.5 rounded bg-muted" />`}
         />
       </div>
+    </Section>
+  );
+}
+
+// A sample of what a check with discovery on suggests: one thing, one
+// suggestion that depends on its source, and one already promoted.
+const DESIGN_REF_SUGGESTIONS: DiscoveredCheck[] = [
+  {
+    uid: "dr-1",
+    organizationUid: "org",
+    jobUid: "",
+    source: "container",
+    groupKey: "web",
+    groupLabel: "web",
+    name: "web",
+    slug: "web",
+    type: "docker",
+    config: { containerName: "web" },
+    discoveredAt: "2026-12-19T00:00:00Z",
+    state: "new",
+    relation: "depends",
+    sourceCheckUid: "src",
+  },
+  {
+    uid: "dr-2",
+    organizationUid: "org",
+    jobUid: "",
+    source: "container",
+    groupKey: "web",
+    groupLabel: "web",
+    name: "web:8080",
+    slug: "web-8080",
+    type: "tcp",
+    config: { host: "10.0.0.5", port: 8080 },
+    discoveredAt: "2026-12-19T00:00:00Z",
+    state: "promoted",
+    promotedToCheckUid: "chk",
+    relation: "autonomous",
+    sourceCheckUid: "src",
+  },
+];
+
+const DISCOVERY_TAB_STATES = ["new", "promoted", "gone", "dismissed"] as const;
+
+function DiscoverySuggestionsSection() {
+  const [tab, setTab] = useState<DiscoveredCheckState>("new");
+  const [relations, setRelations] = useState<Record<string, DiscoveryRelation>>({});
+  return (
+    <Section
+      id="discovery-suggestions"
+      title="Discovery suggestions"
+      description="The grouped table of suggested checks, shared by the page of a scan and the suggestions of a check (spec 2026-12-19-04). State tabs carry their count and wrap on a phone instead of scrolling. One card per thing, one row per suggested check; a row a check found carries its relation to the source: a small select while it is new (Depends on the source by default, Autonomous to skip the dependency), a badge once promoted. A row stacks under sm so the select and the actions stay reachable at 375px."
+    >
+      <ExampleRow
+        preview={
+          <DiscoveryStateTabs
+            states={DISCOVERY_TAB_STATES}
+            counts={{ new: 1, promoted: 1, gone: 0, dismissed: 2 }}
+            value={tab}
+            onValueChange={setTab}
+          />
+        }
+        importLine={`import { DiscoveryStateTabs } from "@/components/discovery/discovered-groups";\n\n<DiscoveryStateTabs states={DISCOVERED_STATES} counts={counts} value={tab} onValueChange={setTab} />`}
+      />
+      <ExampleRow
+        preview={
+          <div className="w-full">
+            <GroupCard
+              group={groupChecks(DESIGN_REF_SUGGESTIONS)[0]}
+              selected={{}}
+              onToggleCheck={() => {}}
+              onToggleGroup={() => {}}
+              onDismissGroup={() => {}}
+              onDismissCheck={() => {}}
+              relations={relations}
+              onRelationChange={(uid, relation) => setRelations((prev) => ({ ...prev, [uid]: relation }))}
+            />
+          </div>
+        }
+        importLine={`import { DiscoveredChecksPanel } from "@/components/discovery/discovered-checks-panel";\n\n// Selection, Promote selected (with the relations), Dismiss and Restore.\n<DiscoveredChecksPanel org={org} rows={rows} isLoading={isLoading} onChanged={refetch} emptyTitle={title} emptyDescription={description} />`}
+      />
     </Section>
   );
 }

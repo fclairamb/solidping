@@ -34,6 +34,9 @@ const (
 	// CapabilityDiscovery reports whether an agent of this private region runs
 	// LAN discovery chunks (spec 2026-10-22-04).
 	CapabilityDiscovery = models.CapabilityDiscovery
+	// CapabilityCheckDiscovery reports whether an agent of this private region
+	// runs the listings of checks with discovery on (spec 2026-12-19-02).
+	CapabilityCheckDiscovery = models.CapabilityCheckDiscovery
 	// CapabilityICMP reports whether `icmp` checks can actually run in this
 	// region, i.e. whether its live workers can open an ICMP socket (spec
 	// 2026-10-28-06).
@@ -115,7 +118,7 @@ const CapabilityCrawl = "crawl"
 // before storing it (StripTaskCapabilities).
 //
 //nolint:gochecknoglobals // the published task capability registry
-var taskCapabilities = []string{CapabilityCrawl, CapabilityDiscovery}
+var taskCapabilities = []string{CapabilityCrawl, CapabilityDiscovery, CapabilityCheckDiscovery}
 
 // StripTaskCapabilities removes the worker-task capabilities from a reported
 // set. A nil ("unknown") set stays nil.

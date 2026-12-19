@@ -114,5 +114,146 @@
     "DISCOVERY_DISABLED": "A descoberta não está ativada no agente (SP_AGENT_DISCOVERY_ENABLED).",
     "DISCOVERY_EGRESS_REFUSED": "A política de egress do agente recusou a análise.",
     "DISCOVERY_INVALID_CHUNK": "O agente rejeitou o bloco por ser inválido."
+  },
+  "dismissConfirmTitle": "Descartar esta sugestão?",
+  "dismissGroupConfirmTitle": "Descartar as sugestões deste grupo?",
+  "restore": "Repor",
+  "restored": "Sugestão reposta",
+  "restoreFailed": "Falha ao repor a sugestão",
+  "noDismissed": "Nada descartado. Uma sugestão descartada fica oculta nos inventários seguintes até ser reposta.",
+  "state": {
+    "gone": "Desaparecido"
+  },
+  "tabs": {
+    "suggested": "Sugeridos",
+    "new": "Novos",
+    "promoted": "Promovidos",
+    "gone": "Desaparecidos",
+    "dismissed": "Descartados"
+  },
+  "relation": {
+    "label": "Relação com a origem",
+    "depends": "Depende da origem",
+    "autonomous": "Autónomo",
+    "through": "Passa pela origem"
+  },
+  "form": {
+    "toggle": "Sugerir monitores para o que este monitor encontrar",
+    "adminsOnly": "Apenas administradores",
+    "hintDocker": "O monitor lista também os contentores deste endpoint do Docker e sugere monitores para eles em Descoberta. Nada é criado sozinho: um administrador promove uma sugestão, e um monitor promovido depende deste.",
+    "hintGeneric": "O monitor lista também o que o seu destino contém e sugere monitores em Descoberta. Nada é criado sozinho: um administrador promove uma sugestão, e um monitor promovido depende deste.",
+    "readOnly": "Apenas um administrador pode alterar esta definição. Guardar o monitor mantém-na como está.",
+    "period": "Inventariar a cada",
+    "periods": {
+      "5m": "5 minutos",
+      "15m": "15 minutos",
+      "1h": "1 hora",
+      "6h": "6 horas",
+      "24h": "24 horas"
+    },
+    "goneAfter": "Desaparecido após",
+    "goneAfterSuffix_one": "inventário sem ele",
+    "goneAfterSuffix_other": "inventários sem ele",
+    "goneHint_one": "O que faltar em {{count}} inventário, {{duration}} aqui, é assinalado como desaparecido. Aumentar para o que vai e volta.",
+    "goneHint_other": "O que faltar em {{count}} inventários seguidos, {{duration}} aqui, é assinalado como desaparecido. Aumentar para o que vai e volta.",
+    "whereServer": "O monitor faz o inventário a partir das regiões onde é executado.",
+    "whereRegions": "O monitor faz o inventário a partir de {{regions}}, com os agentes desse local.",
+    "noCapableAgent": "Nenhum agente de {{regions}} declara a descoberta a partir de monitores: o monitor não fará inventário aí até um agente ser atualizado ou autorizado (SP_AGENT_CHECK_DISCOVERY_ENABLED)."
+  },
+  "sources": {
+    "title": "A partir de monitores",
+    "empty": "Nenhum monitor lista ainda o que o seu destino contém. A descoberta ativa-se no formulário de um monitor.",
+    "emptyDocs": "Como funciona",
+    "notListing": "Sem inventário: {{reason}}",
+    "errors": {
+      "no_capable_worker": "nenhum agente pode fazer o inventário",
+      "list_failed": "o último inventário falhou",
+      "payload_rejected": "o agente enviou um inventário inválido",
+      "inventory_full": "a organização tem demasiadas sugestões",
+      "not_supported": "este tipo não faz inventário"
+    },
+    "incomplete": "Incompleto",
+    "neverListed": "Ainda sem inventário",
+    "itemCount_one": "{{count}} elemento",
+    "itemCount_other": "{{count}} elementos",
+    "server": "Servidor",
+    "columns": {
+      "check": "Monitor",
+      "runsFrom": "Executado a partir de",
+      "lastListing": "Último inventário"
+    }
+  },
+  "suggestions": {
+    "title": "Sugestões de {{name}}",
+    "off": "A descoberta está desativada para este monitor. Ativá-la no formulário do monitor.",
+    "openCheck": "Abrir monitor",
+    "empty": {
+      "new": "Nenhuma sugestão nova",
+      "promoted": "Nada promovido",
+      "gone": "Nada desaparecido",
+      "dismissed": "Nada descartado"
+    },
+    "emptyDescription": "Usar «Descobrir agora» para refazer o inventário sem esperar pelo período.",
+    "goneNote": "Um monitor desaparecido continua a ser executado. A marca é retirada se o elemento voltar ao inventário."
+  },
+  "discoverNow": {
+    "button": "Descobrir agora",
+    "listing": "A inventariar…",
+    "started": "Inventário iniciado",
+    "listingActive": "Já há um inventário em curso",
+    "notStarted": "Nenhum inventário iniciado: {{reason}}",
+    "reasons": {
+      "no_capable_worker": "nenhum agente pode fazer o inventário",
+      "not_due": "ainda não é altura",
+      "discovery_off": "a descoberta está desativada para este monitor",
+      "listing_active": "já há um inventário em curso"
+    },
+    "off": "A descoberta está desativada para este monitor",
+    "failed": "Falha ao iniciar o inventário"
+  },
+  "sourceCard": {
+    "title": "Descoberta",
+    "suggestions": "Ver sugestões",
+    "counts": {
+      "listed": "No inventário",
+      "new": "Novos",
+      "promoted": "Promovidos",
+      "gone": "Desaparecidos"
+    },
+    "lastListing": "Último inventário a partir de {{region}}:",
+    "dependents": "Monitores que dependem deste",
+    "noDependents": "Ainda nenhuma sugestão promovida.",
+    "goneSince": "Desaparecido há"
+  },
+  "promotedCard": {
+    "title": "Descoberta",
+    "foundBy": "Encontrado por",
+    "lastSeen": "Visto pela última vez",
+    "inStep": "Sincronizado",
+    "keptInStep": "A descoberta atualiza este monitor quando a sua origem muda",
+    "notUpdated": "Não atualizado pela descoberta: {{fields}} alterado manualmente",
+    "fields": {
+      "name": "nome",
+      "config": {
+        "containerName": "nome do contentor",
+        "port": "porta",
+        "url": "URL de destino"
+      }
+    },
+    "managed": "Não atualizado pela descoberta: o monitor é gerido como código.",
+    "reconcileError": "A descoberta não conseguiu atualizar o monitor: {{message}}"
+  },
+  "gone": {
+    "title": "Desaparecido da origem",
+    "descriptionPrefix": "A origem",
+    "description_one": "já não lista este elemento: faltou em {{count}} inventário",
+    "description_other": "já não lista este elemento: faltou em {{count}} inventários seguidos",
+    "keepsRunning": "O monitor continua a ser executado. Este aviso desaparece se o elemento voltar.",
+    "pause": "Pausar",
+    "delete": "Eliminar monitor",
+    "badge": "Desaparecido da origem",
+    "filter": "Desaparecidos da origem",
+    "listNotice": "A mostrar os monitores que a sua origem de descoberta já não lista.",
+    "showAll": "Mostrar todos os monitores"
   }
 }

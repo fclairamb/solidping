@@ -132,6 +132,12 @@ import { portForTypeSwitch } from "@/components/checks/form/types/ports";
 import { withCreateDefaults } from "@/components/checks/form/types/create-defaults";
 import { CheckFormFieldsProvider } from "@/components/checks/form/types/context";
 import { TunnelSelect } from "@/components/checks/form/tunnel-select";
+import { DiscoverySection } from "@/components/checks/form/discovery-section";
+import {
+  DISCOVERY_CONFIG_KEY,
+  discoveryConfigValue,
+  discoverySettingsFrom,
+} from "@/lib/discovery-from-checks";
 import { TUNNEL_CHECK_TYPES } from "@/components/checks/tunnel";
 import { pinnedToPrivateOnly } from "@/components/checks/form/local-socket";
 import {
@@ -686,6 +692,11 @@ export function CheckForm({
   const supportsIpVersion =
     checkTypeInfoMap.get(type)?.supportsIpVersion === true;
 
+  // Discovery from a check (spec 2026-12-19-04): server-declared too. Only
+  // an admin changes the setting; anyone else saves the stored value as is.
+  const supportsDiscovery = checkTypeInfoMap.get(type)?.supportsDiscovery === true;
+  const canEditDiscovery = Boolean(user?.isAdmin);
+
   // The org's ssh and socks5 checks are the tunnel candidates, filtered
   // server-side. A check cannot tunnel through itself.
   const { data: tunnelChecks } = useChecks(org, {
@@ -855,6 +866,15 @@ const showSlugFromNameOffer =
   // type module; empty = direct connection.
   const [tunnelCheckUid, setTunnelCheckUid] = useState(
     getConfigField(initialData?.config, "tunnelCheckUid"),
+  );
+
+  // Discovery settings — the well-known `discovery` config key (spec
+  // 2026-12-19-04), edited by the form's Discovery section.
+  const [discoverySettings, setDiscoverySettings] = useState(() =>
+    discoverySettingsFrom(
+      initialData?.config,
+      apiCheckTypes?.find((ct) => ct.type === initialType)?.defaultGoneAfter,
+    ),
   );
 
   // Optional address family — the well-known `ipVersion` config key. Shared and
@@ -1245,6 +1265,13 @@ const showSlugFromNameOffer =
     ) {
       shared.ipVersion = ipVersion;
     }
+    // An admin writes the Discovery section; anyone else sends the stored
+    // value back unchanged, so the save passes the server's admin gate.
+    if (supportsDiscovery) {
+      const stored = initialData?.config?.[DISCOVERY_CONFIG_KEY];
+      const next = canEditDiscovery ? discoveryConfigValue(discoverySettings) : stored;
+      if (next !== undefined && next !== null) shared[DISCOVERY_CONFIG_KEY] = next;
+    }
     return assembleSubmittedConfig({
       initialConfig: passthroughConfigFor(passthroughSource, type),
       ownedKeys: activeModule.ownedKeys,
@@ -1260,6 +1287,10 @@ const showSlugFromNameOffer =
     tunnelCheckUid,
     supportsIpVersion,
     ipVersion,
+    supportsDiscovery,
+    canEditDiscovery,
+    discoverySettings,
+    initialData?.config,
     activeModule,
     activeSecretFields,
     passthroughSource,
@@ -2155,6 +2186,20 @@ const showSlugFromNameOffer =
                 onChange={handleConfigChange}
                 errors={fieldErrors}
               />
+
+              {/* Discovery from a check (spec 2026-12-19-04), after the
+                  target fields it lists from. */}
+              {supportsDiscovery && (
+                <DiscoverySection
+                  checkType={type}
+                  value={discoverySettings}
+                  onChange={setDiscoverySettings}
+                  canEdit={canEditDiscovery}
+                  selectedRegions={selectedRegions}
+                  autoPlacement={isAutoPlacement}
+                  availableRegions={availableRegions}
+                />
+              )}
 
               {/* A linked check's config and interval come from its template
                   (spec 2026-12-17-31): an edit is kept on the next update

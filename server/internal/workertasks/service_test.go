@@ -190,6 +190,8 @@ func runServiceSuite(t *testing.T, dbSvc db.Service) {
 		"FinishAndCancel":      testFinishAndCancel,
 		"LazyExpiry":           testLazyExpiry,
 		"KindHooks":            testKindHooks,
+		"AcceptStep":           testAcceptStep,
+		"ListingIndex":         testListingIndex,
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
