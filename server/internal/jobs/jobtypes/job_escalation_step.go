@@ -2,6 +2,7 @@ package jobtypes
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,9 +38,6 @@ var (
 	// ErrMissingStepUID is returned when the step UID is missing from the
 	// job config.
 	ErrMissingStepUID = errors.New("stepUid is required")
-	// ErrEscalationStepNotFound is returned when the step row no longer
-	// exists (policy was hard-deleted, edited, etc.).
-	ErrEscalationStepNotFound = errors.New("escalation step not found")
 	// ErrOnCallResolverNotWired is returned when an escalation step with
 	// a schedule target fires before the on-call resolver has been wired.
 	// In practice this only happens if the server boot order is broken.
@@ -118,8 +116,16 @@ func (r *EscalationStepJobRun) Run(ctx context.Context, jctx *jobdef.JobContext)
 	)
 
 	step, err := jctx.DBService.GetEscalationPolicyStep(ctx, r.config.StepUID)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Expected: the policy was edited or deleted while steps of an open
+		// incident were still queued. Nothing left to page.
+		log.InfoContext(ctx, "escalation step skipped: step no longer exists")
+
+		return nil
+	}
+
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrEscalationStepNotFound, err)
+		return fmt.Errorf("load escalation step: %w", err)
 	}
 
 	policy, err := jctx.DBService.GetEscalationPolicy(ctx, "", step.PolicyUID)
