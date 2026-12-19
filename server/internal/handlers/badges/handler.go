@@ -70,6 +70,10 @@ func (h *Handler) GetBadge(writer http.ResponseWriter, req *http.Request) error 
 
 	svg, err := h.svc.GenerateBadge(req.Context(), orgSlug, checkIdentifier, components, opts)
 	if err != nil {
+		// Keep a 404 (unlisted/private check) from being cached as readily as
+		// a positive badge: the check can be listed later.
+		writer.Header().Set("Cache-Control", "no-store")
+
 		return h.handleError(writer, req, err)
 	}
 
