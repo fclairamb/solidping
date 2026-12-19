@@ -169,6 +169,65 @@ promoted from it and their dependencies, and clears their gone flags. Deleting
 the check removes its suggestions, and deleting a promoted check dismisses its
 row, so the thing is not suggested again by itself.
 
+### A promoted check follows its source
+
+*Since v0.73.*
+
+A promoted check stays in step with the thing it watches. When a listing finds
+the thing changed at its source, a container renamed for instance, discovery
+updates the fields it owns on the check:
+
+- the name of the check;
+- the config fields that name the thing: `containerName` for a `docker` check,
+  `port` for a `tcp` check, `url` for an `http` check.
+
+It never touches anything else: not the slug (it is in URLs, badges and
+manifests), the type, the period, the regions, the labels, nor the
+dependencies. Removing the dependency on the source is yours to keep:
+discovery never adds it back.
+
+**A field you changed is yours.** Discovery remembers the value it put on each
+field. If the check no longer holds that value, someone changed it, and
+discovery leaves that field alone for good while it keeps updating the others.
+A name given at promotion counts as a change from the first day. Every update
+is a version of the check, with the origin `system` and a reason that starts
+with `discovery:`. Restoring the version before it is a change of yours, so
+discovery keeps the restored value.
+
+**Checks under config-as-code** (the `solidping-managed` label) are never
+updated: their manifest owns them, and the next apply would undo the change.
+
+An update the check refuses (its validation fails) leaves the check as it was;
+it is tried again when the source changes again.
+
+**Gone from source.** A promoted thing missed by `goneAfter` complete listings
+in a row is flagged gone. The check keeps running and keeps its incidents: you
+decide whether to pause or delete it. The flag clears by itself when the thing
+is listed again.
+
+The single-check route, and the list with `with=discovery`, show it in the
+`discovery` object of the check:
+
+```json
+"discovery": {
+  "sourceCheckUid": "b81d2f47-...",
+  "sourceRegion": "@home",
+  "relation": "depends",
+  "lastSeenAt": "2026-12-19T00:10:00Z",
+  "missingSince": null,
+  "goneAt": null,
+  "reconcileError": null,
+  "handEdited": ["name"]
+}
+```
+
+`goneAt` is set once the check is gone from its source, `reconcileError` says
+why the last update was refused (`managed` for a check under config-as-code),
+and `handEdited` lists the fields discovery leaves alone. List the checks gone
+from their source with `GET /api/v1/orgs/:org/checks?goneFromSource=true`.
+
+### Listings in the API
+
 The dashboard does not show listings yet. Through the API:
 
 - `GET /api/v1/orgs/:org/discovery/sources`: the checks with discovery on,

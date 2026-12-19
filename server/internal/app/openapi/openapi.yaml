@@ -2321,10 +2321,11 @@ paths:
           in: query
           description: >-
             Comma-separated list of additional data to include: "last_result"
-            (the check's newest raw result) and "last_status_change" (when the
+            (the check's newest raw result), "last_status_change" (when the
             derived check status last changed — served from the check row
             itself, so it costs no extra query and is omitted for checks that
-            have never transitioned).
+            have never transitioned) and "discovery" (where a check promoted
+            from a listing comes from, and how it stands with its source).
           schema:
             type: string
         - name: status
@@ -2353,6 +2354,16 @@ paths:
             Filter on the first-boot sample marker: "true" lists only the checks
             the server seeded as samples, "false" only the others. Absent lists
             both; any other value is a `VALIDATION_ERROR`.
+          schema:
+            type: string
+            enum: ["true", "false"]
+        - name: goneFromSource
+          in: query
+          description: >-
+            "true" keeps the checks promoted from a thing that is gone from the
+            source check that listed it (it missed `discovery.goneAfter`
+            listings in a row). Such a check keeps running. Absent or "false"
+            does not filter; any other value is a `VALIDATION_ERROR`.
           schema:
             type: string
             enum: ["true", "false"]
@@ -2750,6 +2761,10 @@ paths:
     get:
       tags: [Checks]
       summary: Get check details
+      description: >-
+        A check promoted from a listing always carries its `discovery` object
+        here: where it comes from, whether it is gone from its source, and the
+        fields a person changed.
       operationId: getCheck
       security:
         - bearerAuth: []
@@ -16685,6 +16700,8 @@ components:
             the check is down. Omitted for passive checks (no regions).
         regionalIssue:
           $ref: "#/components/schemas/RegionalIssue"
+        discovery:
+          $ref: "#/components/schemas/CheckDiscovery"
         flappingWindowSeconds:
           type: integer
           description: >-
@@ -16966,6 +16983,57 @@ components:
           maximum: 100
       example: majority
 
+    CheckDiscovery:
+      type: object
+      description: >-
+        Where a check promoted from a listing comes from, and how it stands
+        with its source. On the single-check route, and on the list with
+        `with=discovery`. Absent on a check no live discovered row points to.
+      required: [sourceCheckUid, sourceRegion, relation, lastSeenAt, missingSince, goneAt, reconcileError, handEdited]
+      properties:
+        sourceCheckUid:
+          type: string
+          format: uuid
+          description: The check whose listing found the thing.
+        sourceRegion:
+          type: string
+          description: The region of the listing, empty for the server.
+        relation:
+          type: string
+          enum: [through, depends, autonomous]
+          description: What promotion applied towards the source check.
+        lastSeenAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: The last listing that held the thing.
+        missingSince:
+          type: string
+          format: date-time
+          nullable: true
+          description: The first complete listing that did not hold it.
+        goneAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            Set once the thing missed `discovery.goneAfter` listings in a row:
+            the check is gone from its source. It keeps running. Cleared when
+            the thing is listed again.
+        reconcileError:
+          type: string
+          nullable: true
+          description: >-
+            Why discovery could not update the check: the validation message
+            of the refused update, or "managed" for a check under
+            config-as-code.
+        handEdited:
+          type: array
+          items:
+            type: string
+          description: >-
+            The owned fields (`name`, `config.<key>`) a person changed on the
+            check: discovery leaves them alone.
     RegionalIssue:
       type: object
       description: >-
