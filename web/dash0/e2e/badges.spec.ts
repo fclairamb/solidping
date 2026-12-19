@@ -9,6 +9,56 @@ async function getAuthToken(page: Page): Promise<string> {
   return body.accessToken;
 }
 
+// Public badges are only served for checks directly listed on an enabled
+// public status page (issue 1639); the badge builder tests therefore publish
+// every check they create onto one shared public page.
+let badgePublicPage: Promise<{ uid: string; sectionUid: string }> | null = null;
+
+async function ensureBadgePublicPage(
+  page: Page,
+  token: string
+): Promise<{ uid: string; sectionUid: string }> {
+  if (!badgePublicPage) {
+    badgePublicPage = (async () => {
+      const suffix = uniqueStamp();
+      const pageResp = await page.request.post(
+        `${API_BASE}/api/v1/orgs/test/status-pages`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          data: {
+            name: `Badge E2E ${suffix}`,
+            slug: `badge-e2e-${suffix}`.slice(0, 40),
+            visibility: "public",
+          },
+        }
+      );
+      if (!pageResp.ok()) {
+        throw new Error(`create badge status page failed: ${await pageResp.text()}`);
+      }
+      const pageBody = await pageResp.json();
+
+      const sectionResp = await page.request.post(
+        `${API_BASE}/api/v1/orgs/test/status-pages/${pageBody.uid}/sections`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          data: { name: "Badge components", slug: "badge-components" },
+        }
+      );
+      if (!sectionResp.ok()) {
+        throw new Error(`create badge section failed: ${await sectionResp.text()}`);
+      }
+      const sectionBody = await sectionResp.json();
+
+      return { uid: pageBody.uid as string, sectionUid: sectionBody.uid as string };
+    })().catch((err) => {
+      badgePublicPage = null;
+      throw err;
+    });
+  }
+
+  return badgePublicPage;
+}
+
 async function createCheck(
   page: Page,
   token: string,
@@ -28,7 +78,21 @@ async function createCheck(
       },
     }
   );
-  return resp.json();
+  const check = await resp.json();
+
+  const publicPage = await ensureBadgePublicPage(page, token);
+  const resourceResp = await page.request.post(
+    `${API_BASE}/api/v1/orgs/test/status-pages/${publicPage.uid}/sections/${publicPage.sectionUid}/resources`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { checkUid: check.uid },
+    }
+  );
+  if (!resourceResp.ok()) {
+    throw new Error(`publish badge check failed: ${await resourceResp.text()}`);
+  }
+
+  return check;
 }
 
 // Create `count` extra checks so they sort AHEAD of an already-created target

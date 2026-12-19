@@ -34,6 +34,32 @@ const (
 	badgeFreshRawUID3   = "32000000-0000-0000-0000-000000000005"
 )
 
+// seedBadgePublicPage attaches the given checks directly to an enabled public
+// status page so their public badges qualify (issue 1639).
+func seedBadgePublicPage(ctx context.Context, t *testing.T, ts *TestServer, checkUIDs ...string) {
+	t.Helper()
+
+	dbSvc := ts.Server.DBService()
+	orgUID := "10000000-0000-0000-0000-000000000001"
+
+	page := models.NewStatusPage(orgUID, "Badges", "badges-public")
+	if err := dbSvc.CreateStatusPage(ctx, page); err != nil {
+		t.Fatalf("failed to create badge status page: %v", err)
+	}
+
+	section := models.NewStatusPageSection(page.UID, "Services", "services", 0)
+	if err := dbSvc.CreateStatusPageSection(ctx, section); err != nil {
+		t.Fatalf("failed to create badge status page section: %v", err)
+	}
+
+	for i, checkUID := range checkUIDs {
+		resource := models.NewStatusPageResource(section.UID, checkUID, i+1)
+		if err := dbSvc.CreateStatusPageResource(ctx, resource); err != nil {
+			t.Fatalf("failed to create badge status page resource: %v", err)
+		}
+	}
+}
+
 // setupBadgesTestData creates test data for badge tests.
 func setupBadgesTestData(ctx context.Context, t *testing.T, ts *TestServer) {
 	t.Helper()
@@ -71,6 +97,8 @@ func setupBadgesTestData(ctx context.Context, t *testing.T, ts *TestServer) {
 	if err := dbService.CreateCheck(ctx, check); err != nil {
 		t.Fatalf("failed to create test check: %v", err)
 	}
+
+	seedBadgePublicPage(ctx, t, ts, badgeTestCheckUID)
 
 	// Create test results with various statuses.
 	// Timestamps must be AFTER the check creation result (which is created at "now")
@@ -636,6 +664,8 @@ func setupBadgesMultiTierData(ctx context.Context, t *testing.T, ts *TestServer)
 		t.Fatalf("failed to create mt check: %v", err)
 	}
 
+	seedBadgePublicPage(ctx, t, ts, badgeMTCheckUID)
+
 	now := time.Now().UTC()
 	workerUID := badgeMTWorkerUID
 
@@ -790,6 +820,8 @@ func setupBadgesFreshRawData(ctx context.Context, t *testing.T, ts *TestServer) 
 	if err := dbSvc.CreateCheck(ctx, check); err != nil {
 		t.Fatalf("failed to create fresh check: %v", err)
 	}
+
+	seedBadgePublicPage(ctx, t, ts, badgeFreshCheckUID)
 
 	// Raw rows within the last few minutes — i.e. the current bucket for any
 	// supported period. No aggregated rows: this is a check that has only ever
