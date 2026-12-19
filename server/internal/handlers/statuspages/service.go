@@ -1738,7 +1738,7 @@ func (s *Service) GetStatusPage(
 		// Enrich resources with live check / group data. This admin path does
 		// not surface OverallStatus/StatusCounts — those are populated only on
 		// the public view paths (ViewStatusPage / ViewDefaultStatusPage).
-		s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID))
+		s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID), false)
 		clearSectionRollups(sections)
 
 		// The same admin-only selector diagnostics the section list carries
@@ -3183,7 +3183,8 @@ func (s *Service) computeStatusPageView(
 
 	// Enrich resources with live check / group data, and compute the
 	// page-level rollup from that same live data (spec 2026-08-08-05).
-	overallStatus, statusCounts := s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID))
+	overallStatus, statusCounts := s.enrichResourceInfo(
+		ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID), true)
 	response.OverallStatus = string(overallStatus)
 	response.StatusCounts = &StatusCountsResponse{
 		Operational: statusCounts.Operational,
@@ -3379,7 +3380,7 @@ func (s *Service) computeStatusPageSummary(
 		return StatusPageSummary{}, err
 	}
 
-	status, counts := s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID))
+	status, counts := s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID), true)
 
 	customDomain := ""
 	if page.CustomDomain != nil && page.CustomDomainVerifiedAt != nil {
@@ -5078,7 +5079,7 @@ func (s *Service) loadSectionsWithResources(
 // rolled up by it instead of its live status.
 func (s *Service) enrichResourceInfo(
 	ctx context.Context, orgUID string, sections []StatusPageSectionResponse,
-	impacts map[string]models.ComponentImpact,
+	impacts map[string]models.ComponentImpact, public bool,
 ) (models.PageStatus, models.PageStatusCounts) {
 	var groupCounts map[string]map[models.CheckStatus]int
 
@@ -5117,7 +5118,13 @@ func (s *Service) enrichResourceInfo(
 				resource.Impact = declared
 			}
 
-			if input, ok := s.resourceRollupInput(ctx, orgUID, resource, rollups, declared); ok {
+			input, ok := s.resourceRollupInput(ctx, orgUID, resource, rollups, declared)
+			if public && resource.Check != nil && resource.PublicName != nil && *resource.PublicName != "" {
+				name := *resource.PublicName
+				resource.Check.Name = &name
+			}
+
+			if ok {
 				rollupInputs = append(rollupInputs, input)
 			}
 		}
