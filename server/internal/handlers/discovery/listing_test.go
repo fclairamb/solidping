@@ -294,7 +294,7 @@ func TestPromotedDependsRollsUpUnderADownSource(t *testing.T) {
 	_, err = f.dbSvc.DB().NewUpdate().Model((*models.Check)(nil)).
 		Set("confirmation_period_seconds = 0").Set("recovery_period_seconds = 0").
 		Set("status = ?", models.CheckStatusUp).
-		Where("uid IN (?)", bun.In([]string{f.source.UID, *row.PromotedToCheckUID})).Exec(ctx)
+		Where("uid IN (?)", bun.List([]string{f.source.UID, *row.PromotedToCheckUID})).Exec(ctx)
 	r.NoError(err)
 
 	clk := clock.NewFake(time.Now())
