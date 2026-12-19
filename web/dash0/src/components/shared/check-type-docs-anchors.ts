@@ -63,6 +63,7 @@ export const checkTypeDocsAnchors: Partial<Record<string, string>> = {
   snmp: "snmp",
   prometheus: "prometheus-metric",
   docker: "docker",
+  "lan-scan": "lan-scan",
   systemd: "systemd",
   host: "host",
   a2s: "a2s-game-server-source--steam",

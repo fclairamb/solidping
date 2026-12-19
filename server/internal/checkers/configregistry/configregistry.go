@@ -36,6 +36,7 @@ import (
 	jsconfig "github.com/fclairamb/solidping/server/internal/checkers/checkjs/config"
 	kafkaconfig "github.com/fclairamb/solidping/server/internal/checkers/checkkafka/config"
 	kubernetesconfig "github.com/fclairamb/solidping/server/internal/checkers/checkkubernetes/config"
+	lanscanconfig "github.com/fclairamb/solidping/server/internal/checkers/checklanscan/config"
 	minecraftconfig "github.com/fclairamb/solidping/server/internal/checkers/checkminecraft/config"
 	mongodbconfig "github.com/fclairamb/solidping/server/internal/checkers/checkmongodb/config"
 	mqttconfig "github.com/fclairamb/solidping/server/internal/checkers/checkmqtt/config"
@@ -173,6 +174,8 @@ func ParseConfig(checkType checkerdef.CheckType) (checkerdef.Config, bool) {
 		return &vendorstatusconfig.VendorStatusConfig{}, true
 	case checkerdef.CheckTypeSleep:
 		return &sleepconfig.SleepConfig{}, true
+	case checkerdef.CheckTypeLANScan:
+		return &lanscanconfig.LANScanConfig{}, true
 	default:
 		if ext, ok := lookupExternal(checkType); ok {
 			return ext.newConfig(), true
@@ -303,6 +306,8 @@ func ValidateSpec(checkType checkerdef.CheckType, spec *checkerdef.CheckSpec) er
 		return vendorstatusconfig.ValidateSpec(spec)
 	case checkerdef.CheckTypeSleep:
 		return sleepconfig.ValidateSpec(spec)
+	case checkerdef.CheckTypeLANScan:
+		return lanscanconfig.ValidateSpec(spec)
 	default:
 		if ext, ok := lookupExternal(checkType); ok {
 			return ext.validate(spec)

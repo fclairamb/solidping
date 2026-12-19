@@ -27,6 +27,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkjs"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkkafka"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkkubernetes"
+	"github.com/fclairamb/solidping/server/internal/checkers/checklanscan"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkminecraft"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkmongodb"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkmqtt"
@@ -119,6 +120,7 @@ var builtinCheckers = []struct {
 	{checkerdef.CheckTypeHealth, func() checkerdef.Checker { return &checkhealth.HealthChecker{} }},
 	{checkerdef.CheckTypeVendorStatus, func() checkerdef.Checker { return &checkvendorstatus.VendorStatusChecker{} }},
 	{checkerdef.CheckTypeSleep, func() checkerdef.Checker { return &checksleep.SleepChecker{} }},
+	{checkerdef.CheckTypeLANScan, func() checkerdef.Checker { return &checklanscan.LANScanChecker{} }},
 }
 
 //nolint:gochecknoinits // Registers the built-ins and breaks the import cycle between checkjs and registry

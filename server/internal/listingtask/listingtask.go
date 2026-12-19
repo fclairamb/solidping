@@ -28,8 +28,19 @@ const (
 	Capability = "check-discovery"
 )
 
-// SliceBudget is how long one page may take.
+// SliceBudget is how long one page may take, unless the check type sets its
+// own (CheckTypeMeta.DiscoverySliceBudget).
 const SliceBudget = 30 * time.Second
+
+// sliceBudgetOf is the slice budget of a check type.
+func sliceBudgetOf(checkType string) time.Duration {
+	if meta := checkerdef.GetCheckTypeMeta(checkerdef.CheckType(checkType)); meta != nil &&
+		meta.DiscoverySliceBudget > 0 {
+		return meta.DiscoverySliceBudget
+	}
+
+	return SliceBudget
+}
 
 // Payload keys of a listing task.
 const (
@@ -55,6 +66,9 @@ const (
 type Input struct {
 	Job          agents.AgentJob `json:"job"`
 	ParamOverlay map[string]any  `json:"paramOverlay,omitempty"` // in-process worker only, as crawltask does
+	// Stop asks the worker to end the listing now, as partial, without
+	// listing: the daily address quota is spent (spec 2026-12-19-05).
+	Stop bool `json:"stop,omitempty"`
 }
 
 // State is what a slice hands to the next one.

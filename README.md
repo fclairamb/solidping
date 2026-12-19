@@ -5,7 +5,7 @@
 # SolidPing
 
 **Distributed, self-hostable uptime monitoring.**
-48 check types, multi-region workers, private agents, status pages,
+49 check types, multi-region workers, private agents, status pages,
 incidents and on-call escalation, in a single Go binary.
 
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/sdEQSynua8)
@@ -213,7 +213,7 @@ choco install solidping
 
 ## ✨ Highlights
 
-- **48 check types** — from a plain ping to PostgreSQL, Kafka, Kubernetes workloads and headless-browser flows ([full list below](#-check-types)).
+- **49 check types** — from a plain ping to PostgreSQL, Kafka, Kubernetes workloads and headless-browser flows ([full list below](#-check-types)).
 - **Monitor from where your users are** — run workers in multiple regions, and private agents behind NAT for hosts the internet cannot reach.
 - **More than pings** — incidents with timelines, on-call escalation, maintenance windows, and status pages with custom domains.
 - **Config as code** — a [Terraform provider](https://solidping.io/docs/terraform), an [Ansible collection](https://solidping.io/docs/ansible), a CLI, and [SDKs](https://solidping.io/docs/sdks) in four languages.
@@ -226,7 +226,7 @@ choco install solidping
 - **[The Tour](https://solidping.io/docs/tour)** — what SolidPing looks like, in 5 minutes
 - **[Installation](https://solidping.io/docs/category/installation)** — Linux, macOS, Windows, FreeBSD, Docker, Compose, Kubernetes, app stores
 - **[Configuration](https://solidping.io/docs/configuration)** — every `SP_` environment variable, PostgreSQL, reverse proxies
-- **[Check types](https://solidping.io/docs/features/check-types)** — the 48 checks and their options
+- **[Check types](https://solidping.io/docs/features/check-types)** — the 49 checks and their options
 - **[Status pages](https://solidping.io/docs/features/status-pages), [incidents](https://solidping.io/docs/features/incidents), [on-call](https://solidping.io/docs/features/on-call)**
 - **[Private locations & multi-region workers](https://solidping.io/docs/features/private-locations)**
 - **[REST API](https://solidping.io/docs/api) & [OpenAPI explorer](https://solidping.io/openapi)**
@@ -287,6 +287,7 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 | [NTP](https://solidping.io/docs/features/check-types#ntp-time-server) | `ntp` | Reachability and clock drift |
 | [SNMP](https://solidping.io/docs/features/check-types#snmp) | `snmp` | Device monitoring |
 | [Docker](https://solidping.io/docs/features/check-types#docker) | `docker` | Container health |
+| [LAN scan](https://solidping.io/docs/features/check-types#lan-scan) | `lan-scan` | Lists the hosts and open ports of a network range |
 | [systemd](https://solidping.io/docs/features/check-types#systemd) | `systemd` | State of a systemd unit (active/running) |
 | [Host resources](https://solidping.io/docs/features/check-types#host) | `host` | Disk, memory and CPU usage of the host |
 | [Kubernetes](https://solidping.io/docs/features/check-types#kubernetes-workload-replica-health) | `kubernetes` | Workload replica health |

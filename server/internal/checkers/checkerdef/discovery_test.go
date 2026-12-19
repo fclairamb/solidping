@@ -1,6 +1,8 @@
 package checkerdef_test
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -183,4 +185,16 @@ func TestValidateFindings(t *testing.T) {
 // disc wraps settings in the discovery key of a config.
 func disc(settings map[string]any) map[string]any {
 	return map[string]any{"discovery": settings}
+}
+
+func TestListingError(t *testing.T) {
+	t.Parallel()
+
+	cause := errors.New("not allowed")
+	err := fmt.Errorf("wrapped: %w", checkerdef.NewListingError("discovery_not_allowed", cause))
+
+	require.Equal(t, "discovery_not_allowed", checkerdef.ListingErrorCode(err))
+	require.ErrorIs(t, err, cause)
+	require.Contains(t, err.Error(), "discovery_not_allowed: not allowed")
+	require.Empty(t, checkerdef.ListingErrorCode(cause))
 }
