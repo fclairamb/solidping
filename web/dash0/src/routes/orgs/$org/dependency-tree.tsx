@@ -359,6 +359,92 @@ function DependencyTreePage() {
     (search.kind ? 1 : 0) +
     (search.q ? 1 : 0);
 
+  // Filter bar: all state stays in the URL. Status is multi-select
+  // (FacetedFilter, same primitive as the checks list); type, group and
+  // edge kind are single-value Select/SegmentedControl. It stays up when
+  // the filters match nothing: it is how the user widens or clears them.
+  const filterBar = (
+    <div className="flex flex-wrap items-center gap-2">
+      <FacetedFilter
+        options={(STATUSES as readonly string[]).map((s) => ({
+          value: s,
+          label: t(`status.${s}`),
+        }))}
+        selected={statusSelected}
+        onChange={(next) =>
+          setParam({
+            status: serializeFacetedFilterParam(next) || undefined,
+          })
+        }
+        title={t("filters.status")}
+        testId="dependency-tree-status-filter"
+      />
+      <Input
+        type="search"
+        value={qInput}
+        onChange={(e) => setQInput(e.target.value)}
+        placeholder={t("filters.searchPlaceholder")}
+        aria-label={t("filters.search")}
+        data-testid="dependency-tree-search"
+        className="w-full sm:max-w-xs"
+      />
+      <FacetedFilter
+        options={typeOptions}
+        selected={typeSelected}
+        onChange={(next) =>
+          setParam({ type: serializeFacetedFilterParam(next) || undefined })
+        }
+        title={t("filters.type")}
+        testId="dependency-tree-type-filter"
+        searchPlaceholder={tChecks("filters.typeSearchPlaceholder")}
+      />
+      {groupOptions.length > 1 && (
+        <FacetedFilter
+          options={groupOptions}
+          selected={groupSelected}
+          onChange={(next) => {
+            // Single-select, as on the checks page: keep only the option
+            // just ticked (unticking the current one clears the filter).
+            const added = next.find((v) => !groupSelected.includes(v));
+            setParam({ group: added });
+          }}
+          title={t("filters.group")}
+          testId="dependency-tree-group-filter"
+          searchPlaceholder={tChecks("filters.groupSearchPlaceholder")}
+        />
+      )}
+      <SegmentedControl<EdgeKindFilter>
+        value={search.kind ?? "all"}
+        onValueChange={(v) => setParam({ kind: v === "all" ? undefined : v })}
+        options={[
+          { value: "all", label: t("filters.kindAll") },
+          { value: "hard", label: t("filters.kindHard") },
+          { value: "soft", label: t("filters.kindSoft") },
+        ]}
+        aria-label={t("filters.kind")}
+      />
+      {filtersActive && (
+        <>
+          <Badge
+            variant="secondary"
+            data-testid="dependency-tree-active-filter-count"
+          >
+            {t("filters.activeCount", { count: activeFilterCount })}
+          </Badge>
+          <Button
+            variant="ghost"
+            onClick={clearFilters}
+            className="text-muted-foreground"
+            data-testid="dependency-tree-clear-filters"
+          >
+            <X className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">{t("filters.clear")}</span>
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
   if (error) {
     return (
       <div className="space-y-6">
@@ -535,21 +621,28 @@ function DependencyTreePage() {
           </Button>
         </div>
       ) : visible.nodes.length === 0 ? (
-        // Empty state (b): filters match nothing.
-        <div className="space-y-3 rounded-xl border bg-card p-12 text-center shadow-card">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-            <Search className="h-6 w-6 text-muted-foreground" />
+        // Empty state (b): filters match nothing. The filter bar stays above
+        // it, so the search can be changed or cleared in place.
+        <>
+          {filterBar}
+          <div
+            className="space-y-3 rounded-xl border bg-card p-12 text-center shadow-card"
+            data-testid="dependency-tree-no-matches"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+              <Search className="h-6 w-6 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium text-foreground">{t("empty.noMatchesTitle")}</p>
+            <p className="mx-auto max-w-sm text-xs text-muted-foreground">
+              {t("empty.noMatchesBody")}
+            </p>
+            {filtersActive && (
+              <Button variant="outline" onClick={clearFilters} data-testid="dependency-tree-empty-clear-filters">
+                {t("empty.noMatchesAction")}
+              </Button>
+            )}
           </div>
-          <p className="text-sm font-medium text-foreground">{t("empty.noMatchesTitle")}</p>
-          <p className="mx-auto max-w-sm text-xs text-muted-foreground">
-            {t("empty.noMatchesBody")}
-          </p>
-          {filtersActive && (
-            <Button variant="outline" onClick={clearFilters} data-testid="dependency-tree-empty-clear-filters">
-              {t("empty.noMatchesAction")}
-            </Button>
-          )}
-        </div>
+        </>
       ) : (
         <>
           {/* The focus is a view state the user must be able to see and undo
@@ -581,88 +674,7 @@ function DependencyTreePage() {
             </div>
           )}
 
-          {/* Filter bar: all state stays in the URL. Status is multi-select
-              (FacetedFilter, same primitive as the checks list); type, group
-              and edge kind are single-value Select/SegmentedControl. */}
-          <div className="flex flex-wrap items-center gap-2">
-            <FacetedFilter
-              options={(STATUSES as readonly string[]).map((s) => ({
-                value: s,
-                label: t(`status.${s}`),
-              }))}
-              selected={statusSelected}
-              onChange={(next) =>
-                setParam({
-                  status: serializeFacetedFilterParam(next) || undefined,
-                })
-              }
-              title={t("filters.status")}
-              testId="dependency-tree-status-filter"
-            />
-            <Input
-              type="search"
-              value={qInput}
-              onChange={(e) => setQInput(e.target.value)}
-              placeholder={t("filters.searchPlaceholder")}
-              aria-label={t("filters.search")}
-              data-testid="dependency-tree-search"
-              className="w-full sm:max-w-xs"
-            />
-            <FacetedFilter
-              options={typeOptions}
-              selected={typeSelected}
-              onChange={(next) =>
-                setParam({ type: serializeFacetedFilterParam(next) || undefined })
-              }
-              title={t("filters.type")}
-              testId="dependency-tree-type-filter"
-              searchPlaceholder={tChecks("filters.typeSearchPlaceholder")}
-            />
-            {groupOptions.length > 1 && (
-              <FacetedFilter
-                options={groupOptions}
-                selected={groupSelected}
-                onChange={(next) => {
-                  // Single-select, as on the checks page: keep only the option
-                  // just ticked (unticking the current one clears the filter).
-                  const added = next.find((v) => !groupSelected.includes(v));
-                  setParam({ group: added });
-                }}
-                title={t("filters.group")}
-                testId="dependency-tree-group-filter"
-                searchPlaceholder={tChecks("filters.groupSearchPlaceholder")}
-              />
-            )}
-            <SegmentedControl<EdgeKindFilter>
-              value={search.kind ?? "all"}
-              onValueChange={(v) => setParam({ kind: v === "all" ? undefined : v })}
-              options={[
-                { value: "all", label: t("filters.kindAll") },
-                { value: "hard", label: t("filters.kindHard") },
-                { value: "soft", label: t("filters.kindSoft") },
-              ]}
-              aria-label={t("filters.kind")}
-            />
-            {filtersActive && (
-              <>
-                <Badge
-                  variant="secondary"
-                  data-testid="dependency-tree-active-filter-count"
-                >
-                  {t("filters.activeCount", { count: activeFilterCount })}
-                </Badge>
-                <Button
-                  variant="ghost"
-                  onClick={clearFilters}
-                  className="text-muted-foreground"
-                  data-testid="dependency-tree-clear-filters"
-                >
-                  <X className="h-4 w-4 sm:mr-2" />
-                  <span className="hidden sm:inline">{t("filters.clear")}</span>
-                </Button>
-              </>
-            )}
-          </div>
+          {filterBar}
 
           {/* Mobile: the table replaces the SVG below `md` (spec §"Mobile" —
               no pan/zoom on phones; 375×667 must not scroll horizontally). */}
