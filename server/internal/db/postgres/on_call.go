@@ -13,10 +13,17 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
-// CreateOnCallSchedule inserts a new schedule.
+// CreateOnCallSchedule inserts a new schedule. When the caller supplies an
+// iCal secret it is stored HASHED (models.HashOnCallICalSecret); the caller's
+// struct keeps the plaintext so it can build the feed URL it hands back.
 func (s *Service) CreateOnCallSchedule(ctx context.Context, schedule *models.OnCallSchedule) error {
-	_, err := s.db.NewInsert().Model(schedule).Exec(ctx)
-	if err != nil {
+	stored := *schedule
+	if stored.ICalSecret != nil {
+		h := models.HashOnCallICalSecret(*stored.ICalSecret)
+		stored.ICalSecret = &h
+	}
+
+	if _, err := s.db.NewInsert().Model(&stored).Exec(ctx); err != nil {
 		return fmt.Errorf("create on-call schedule: %w", err)
 	}
 
@@ -55,8 +62,9 @@ func (s *Service) GetOnCallSchedule(
 }
 
 // GetOnCallScheduleByICalSecret resolves the unauthenticated iCal feed URL
-// to a schedule. Returns sql.ErrNoRows if the secret has been disabled or
-// rotated.
+// to a schedule. The presented secret is hashed and matched, with a plaintext
+// fallback so secrets stored before the hash migration keep working. Returns
+// sql.ErrNoRows if the secret has been disabled or rotated.
 func (s *Service) GetOnCallScheduleByICalSecret(
 	ctx context.Context, secret string,
 ) (*models.OnCallSchedule, error) {
@@ -68,7 +76,7 @@ func (s *Service) GetOnCallScheduleByICalSecret(
 
 	err := s.db.NewSelect().
 		Model(&schedule).
-		Where("ical_secret = ?", secret).
+		Where("ical_secret = ? OR ical_secret = ?", models.HashOnCallICalSecret(secret), secret).
 		Where("deleted_at IS NULL").
 		Scan(ctx)
 	if err != nil {
@@ -153,7 +161,9 @@ func applyOnCallScheduleSets(query *bun.UpdateQuery, update *models.OnCallSchedu
 		query = query.Set("start_at = ?", *update.StartAt)
 	}
 	if update.ICalSecret != nil {
-		query = query.Set("ical_secret = ?", *update.ICalSecret)
+		// The plaintext secret is never stored: hash it on the way in.
+		h := models.HashOnCallICalSecret(*update.ICalSecret)
+		query = query.Set("ical_secret = ?", h)
 	}
 
 	return query

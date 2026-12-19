@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspageassets"
+	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
 )
 
@@ -70,6 +71,12 @@ type Service struct {
 	// budget caps the double opt-in mails of the public subscribe endpoint
 	// (spec 2026-10-28-02). Defaults to config.DefaultStatusSubscribersConfig.
 	budget config.StatusSubscribersConfig
+	// tokenSecret signs the deterministic unsubscribe link tokens
+	// (incidentlinks, purpose "spsub"). Required: without it no unsubscribe
+	// link could be minted or verified. It is the JWT secret's bytes — rotating
+	// it invalidates every already-sent unsubscribe link, exactly like the
+	// incident ack links.
+	tokenSecret []byte
 }
 
 // Option configures the subscribers service.
@@ -98,14 +105,28 @@ const confirmBudgetWindow = time.Hour
 // address itself (PII).
 const confirmCounterPrefix = "status_subscriber_confirm:"
 
-// NewService creates a new status subscribers service.
-func NewService(dbService db.Service, creds credentials.Service, opts ...Option) *Service {
-	svc := &Service{db: dbService, creds: creds, budget: config.DefaultStatusSubscribersConfig()}
+// NewService creates a new status subscribers service. tokenSecret is the
+// HMAC key of the signed unsubscribe link tokens (the bytes of the JWT
+// secret); it is required, not an option, so no construction site can forget
+// it and silently mint unverifiable links.
+func NewService(dbService db.Service, creds credentials.Service, tokenSecret []byte, opts ...Option) *Service {
+	svc := &Service{
+		db: dbService, creds: creds, budget: config.DefaultStatusSubscribersConfig(),
+		tokenSecret: tokenSecret,
+	}
 	for _, opt := range opts {
 		opt(svc)
 	}
 
 	return svc
+}
+
+// unsubscribeTokenFor builds the signed, deterministic unsubscribe token of
+// one subscriber: the same plaintext for as long as the row lives, so every
+// mail of a subscription carries the same working link. The DB layer stores
+// only its hash.
+func (s *Service) unsubscribeTokenFor(pageUID, subUID string) string {
+	return incidentlinks.SignStatusSubscriberUnsubscribe(s.tokenSecret, pageUID, subUID)
 }
 
 // SubscriberResponse is the public/admin representation of a subscriber.
@@ -365,13 +386,12 @@ func (s *Service) Subscribe(
 		return nil, err
 	}
 
-	unsubToken, err := generateToken()
-	if err != nil {
-		return nil, err
-	}
-
+	// The unsubscribe token is no longer random: it is a deterministic signed
+	// link token (page + subscriber), so every mail of one subscription
+	// carries the same working link and a re-subscribe does not rotate it.
+	// The DB layer stores only its hash.
 	sub, err := s.upsertSubscriber(
-		ctx, existing, org.UID, page.UID, email, scope, incidentUID, confirmToken, unsubToken)
+		ctx, existing, org.UID, page.UID, email, scope, incidentUID, confirmToken)
 	if err != nil {
 		return nil, err
 	}
@@ -424,10 +444,13 @@ func (s *Service) upsertSubscriber(
 	orgUID, pageUID, email string,
 	scope models.SubscriberScope,
 	incidentUID *string,
-	confirmToken, unsubToken string,
+	confirmToken string,
 ) (*models.StatusPageSubscriber, error) {
 	if existing != nil {
 		// Reuse the row: soft-undelete, refresh tokens, require re-confirmation.
+		// The unsubscribe token is deterministic (page + subscriber), so it is
+		// accepted non-rotating — the links already mailed keep working.
+		unsubToken := s.unsubscribeTokenFor(pageUID, existing.UID)
 		if reErr := s.db.ResubscribeSubscriber(ctx, existing.UID, confirmToken, unsubToken); reErr != nil {
 			return nil, reErr
 		}
@@ -445,7 +468,7 @@ func (s *Service) upsertSubscriber(
 	sub := models.NewStatusPageSubscriber(orgUID, pageUID, email, scope)
 	sub.IncidentUID = incidentUID
 	sub.ConfirmToken = confirmToken
-	sub.UnsubscribeToken = unsubToken
+	sub.UnsubscribeToken = s.unsubscribeTokenFor(pageUID, sub.UID)
 
 	if createErr := s.db.CreateSubscriber(ctx, sub); createErr != nil {
 		return nil, createErr
@@ -490,10 +513,47 @@ func (s *Service) Confirm(ctx context.Context, token string) (*ConfirmResult, er
 	return s.pageContext(ctx, sub)
 }
 
-// Unsubscribe soft-deletes a subscription via its unsubscribe token.
+// Unsubscribe soft-deletes a subscription via its unsubscribe token. The
+// token is the signed, deterministic link token; legacy random tokens (hashed
+// at migration, or still plaintext in a not-yet-migrated database) resolve
+// through the DB layer's fallback.
 func (s *Service) Unsubscribe(ctx context.Context, token string) (*ConfirmResult, error) {
 	if token == "" {
 		return nil, ErrInvalidToken
+	}
+
+	sub, err := s.ResolveUnsubscribeToken(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.db.SoftDeleteSubscriber(ctx, sub.UID); err != nil {
+		return nil, err
+	}
+
+	return s.pageContext(ctx, sub)
+}
+
+// ResolveUnsubscribeToken resolves an unsubscribe token to its live
+// subscriber. First the signed token is verified with the service's secret
+// and the row loaded directly (page + subscriber UIDs); when verification
+// fails or the row is missing — a token signed by a rotated-away secret, or a
+// legacy random token from before the signed-token scheme — the DB layer's
+// hash + legacy-plaintext lookup takes over, so old links keep working across
+// migration and secret rotation (for as long as their stored hash matches).
+// Returns ErrInvalidToken when nothing resolves.
+func (s *Service) ResolveUnsubscribeToken(
+	ctx context.Context, token string,
+) (*models.StatusPageSubscriber, error) {
+	if token == "" {
+		return nil, ErrInvalidToken
+	}
+
+	if pageUID, subUID, err := incidentlinks.VerifyStatusSubscriberUnsubscribe(s.tokenSecret, token); err == nil {
+		sub, getErr := s.db.GetSubscriber(ctx, pageUID, subUID)
+		if getErr == nil && sub != nil {
+			return sub, nil
+		}
 	}
 
 	sub, err := s.db.GetSubscriberByUnsubToken(ctx, token)
@@ -505,11 +565,7 @@ func (s *Service) Unsubscribe(ctx context.Context, token string) (*ConfirmResult
 		return nil, err
 	}
 
-	if err := s.db.SoftDeleteSubscriber(ctx, sub.UID); err != nil {
-		return nil, err
-	}
-
-	return s.pageContext(ctx, sub)
+	return sub, nil
 }
 
 // pageContext resolves the org slug + page slug/name for redirect/landing pages.
