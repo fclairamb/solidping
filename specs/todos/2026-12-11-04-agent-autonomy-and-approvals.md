@@ -82,8 +82,24 @@ what the agent did is only known from its own comments.
   Slack, Telegram, Discord. Approvers: a human session with edit rights on the check (or member
   of `approver_team_uid`), with the same linked-identity role floor as the chat ack buttons
   (specs `2026-11-30-03`, `2026-12-01-09`). Never the requesting token, never an agent token.
-- The agent polls `GET .../action-requests/:id` (MCP `get_action_request`), and SolidPing also
-  sends the decision as an A2A message in the incident's context.
+- How the agent learns the decision (Florent, 2026-12-19: wait, do not make it poll):
+  - The call waits. `request_action` (MCP) and `POST .../action-requests` take `waitSeconds`
+    (default 50, max 110, 0 = return at once). A `pending` request holds the call until a
+    human decides, the request expires, or the wait runs out, then returns the request as it
+    stands. `GET .../action-requests/:id?waitSeconds=N` (MCP `get_action_request`) waits the
+    same way, so an agent still `pending` calls it again in a loop: one call per decision, not one
+    per poll. The cap stays under the usual 60 s and 120 s timeouts of MCP clients and proxies,
+    since the MCP endpoint answers plain JSON (no SSE stream).
+  - The wake is the event notifier the job runners already use (`jobsvc.GetJobWait`,
+    `internal/notifier`, LISTEN/NOTIFY on Postgres, in-process on SQLite): approve, deny and
+    expiry publish `action_request.decided` with the request uid, so a call held on another
+    node returns at once. A missed signal costs at most a 5 s re-read of the row.
+  - A held call counts against the token's concurrent-request limit (4 per agent token); over
+    it, the call answers at once with the current status.
+  - Push stays as well, for an agent that ended its turn: SolidPing sends the decision as an A2A
+    message in the incident's context (`contextId` = incident uid), so the agent resumes there.
+  - No WebSocket for agents: MCP and A2A clients speak HTTP, and a held HTTP call gives the same
+    latency without a new protocol. The dashboard keeps its realtime WS.
 - `POST .../action-requests/:id/result` `{status: succeeded|failed, output}` (MCP
   `report_action_result`), only by the requesting token, only once, only after `allowed` or
   `approved`.
@@ -114,6 +130,9 @@ what the agent did is only known from its own comments.
   approval by the requesting token or an agent token refused; chat approval by an unlinked user
   refused (positive control: linked editor approves); result accepted once, only after a yes;
   verification run recorded.
+- Waiting: a held `request_action` returns within a second of an approval made on another
+  notifier subscriber, returns `pending` when `waitSeconds` runs out, returns `expired` at
+  expiry; `waitSeconds=0` returns at once; a fifth concurrent held call answers at once.
 - Level off: no A2A send for the check (positive control: sibling check at investigate sends).
 - Agent-first: human step delayed within the window, paged at once on a pending request,
   untouched when the window is off.
