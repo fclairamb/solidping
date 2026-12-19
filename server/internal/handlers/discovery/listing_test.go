@@ -7,12 +7,17 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/discovery"
+	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
 	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/listingtask"
+	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/utils/clock"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
@@ -264,4 +269,80 @@ func TestPromoteRelation(t *testing.T) {
 	other := new(models.DiscoveredCheck)
 	r.NoError(f.dbSvc.DB().NewSelect().Model(other).Where("uid = ?", extra.UID).Scan(ctx))
 	r.NotNil(other.PromotedToCheckUID, "promoted, without a dependency")
+}
+
+// A promoted depends check whose source is down (spec 2026-12-19-02, Tests):
+// its incident rolls up under the incident of the source, and the down source
+// starts no listing, so the row counts no miss and is not flagged gone.
+func TestPromotedDependsRollsUpUnderADownSource(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	f := newListingFixture(t)
+
+	_, err := f.svc.PromoteChecks(ctx, f.org.UID, f.org.Slug, discovery.PromoteRequest{
+		UIDs: []string{f.rows["new"].UID},
+	})
+	r.NoError(err)
+
+	row := new(models.DiscoveredCheck)
+	r.NoError(f.dbSvc.DB().NewSelect().Model(row).Where("uid = ?", f.rows["new"].UID).Scan(ctx))
+	r.NotNil(row.PromotedToCheckUID)
+
+	// Incidents open on the first failure and the checks start up.
+	_, err = f.dbSvc.DB().NewUpdate().Model((*models.Check)(nil)).
+		Set("confirmation_period_seconds = 0").Set("recovery_period_seconds = 0").
+		Set("status = ?", models.CheckStatusUp).
+		Where("uid IN (?)", bun.In([]string{f.source.UID, *row.PromotedToCheckUID})).Exec(ctx)
+	r.NoError(err)
+
+	clk := clock.NewFake(time.Now())
+	jobs := jobsvc.NewService(f.dbSvc.DB(), f.dbSvc, notifier.NewLocalEventNotifier(), nil)
+	incidentsSvc := incidents.NewService(f.dbSvc, jobs, clk, nil)
+
+	fail := func(checkUID string) *models.Incident {
+		check, getErr := f.dbSvc.GetCheck(ctx, f.org.UID, checkUID)
+		r.NoError(getErr)
+
+		res := models.NewResult(f.org.UID, checkUID, models.ResultStatusDown, 12)
+		res.PeriodStart = clk.Now()
+		res.Output["error"] = "connection refused"
+		r.NoError(f.dbSvc.CreateResult(ctx, res))
+		r.NoError(incidentsSvc.ProcessCheckResult(ctx, check, res))
+
+		// The listing hook of the worker sees the down result.
+		job := new(models.CheckJob)
+		r.NoError(f.dbSvc.DB().NewSelect().Model(job).Where("check_uid = ?", checkUID).Limit(1).Scan(ctx))
+		listingtask.AfterResult(ctx, job, "worker-down", int(models.ResultStatusDown))
+
+		incident, findErr := f.dbSvc.FindActiveIncidentByCheckUID(ctx, checkUID)
+		r.NoError(findErr)
+		r.NotNil(incident)
+
+		return incident
+	}
+
+	sourceIncident := fail(f.source.UID)
+
+	clk.Advance(time.Minute)
+
+	childIncident := fail(*row.PromotedToCheckUID)
+	r.NotNil(childIncident.CausedByIncidentUID, "the incident of the dependent rolls up")
+	r.Equal(sourceIncident.UID, *childIncident.CausedByIncidentUID)
+	r.True(childIncident.PagingSuppressed)
+
+	// The source fails again: still no listing, no miss, nothing gone.
+	clk.Advance(time.Minute)
+	fail(f.source.UID)
+
+	tasks, err := f.dbSvc.DB().NewSelect().Model((*models.WorkerTask)(nil)).
+		Where("check_uid = ?", f.source.UID).Where("kind = ?", listingtask.Kind).Count(ctx)
+	r.NoError(err)
+	r.Zero(tasks, "a down source starts no listing")
+
+	r.NoError(f.dbSvc.DB().NewSelect().Model(row).Where("uid = ?", f.rows["new"].UID).Scan(ctx))
+	r.Zero(row.MissedListings)
+	r.Nil(row.MissingSince)
+	r.Nil(row.GoneAt)
 }
