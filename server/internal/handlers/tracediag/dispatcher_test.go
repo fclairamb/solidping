@@ -574,3 +574,40 @@ func TestDispatcherSurvivesAPanickingProber(t *testing.T) {
 		t.Fatalf("the dispatcher stopped working after a panic: %d stored", len(got))
 	}
 }
+
+// ctxCheckingStore fails like the database does when handed an expired context.
+type ctxCheckingStore struct {
+	recordingStore
+}
+
+func (s *ctxCheckingStore) PutIncidentTraceroute(
+	ctx context.Context, orgUID, incidentUID string, capture []byte, details models.JSONMap,
+) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+
+	return s.recordingStore.PutIncidentTraceroute(ctx, orgUID, incidentUID, capture, details)
+}
+
+// A trace towards an unreachable host uses its whole budget; the capture must
+// still be stored, with a context of its own rather than the expired one.
+func TestDispatcherStoresACaptureThatUsedItsWholeBudget(t *testing.T) {
+	t.Parallel()
+
+	store := &ctxCheckingStore{}
+	dispatcher, done := newLocalDispatcher(t, store,
+		func(ctx context.Context, opts *nettrace.Options) (*nettrace.Capture, error) {
+			<-ctx.Done()
+
+			return stubCapture(ctx, opts)
+		})
+	dispatcher.cfg.Budget = 50 * time.Millisecond
+
+	dispatcher.RequestTrace(t.Context(), testRequest())
+	waitFor(t, done)
+
+	if puts := store.snapshot(); len(puts) != 1 {
+		t.Fatalf("stored %d captures, want 1", len(puts))
+	}
+}
