@@ -186,18 +186,17 @@ func TestValidateFindings(t *testing.T) {
 		checkerdef.ErrDuplicateFinding)
 }
 
-// errNotAllowedFixture is the cause of a listing error in the tests.
-var errNotAllowedFixture = errors.New("not allowed")
-
 // disc wraps settings in the discovery key of a config.
 func disc(settings map[string]any) map[string]any {
 	return map[string]any{"discovery": settings}
 }
 
+var errNotAllowed = errors.New("not allowed")
+
 func TestListingError(t *testing.T) {
 	t.Parallel()
 
-	cause := errNotAllowedFixture
+	cause := errNotAllowed
 	err := fmt.Errorf("wrapped: %w", checkerdef.NewListingError("discovery_not_allowed", cause))
 
 	require.Equal(t, "discovery_not_allowed", checkerdef.ListingErrorCode(err))

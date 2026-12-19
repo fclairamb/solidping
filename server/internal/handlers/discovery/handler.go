@@ -21,6 +21,8 @@ const (
 	ErrorCodeDiscoveryRegionUnavailable base.ErrorCode = "DISCOVERY_REGION_UNAVAILABLE"
 	// keyData is the standard JSON response wrapper key.
 	keyData = "data"
+	// queryTrue is the value that turns a boolean query parameter on.
+	queryTrue = "true"
 )
 
 // isAdmin returns true if the request context has an admin or super admin role.
@@ -32,10 +34,6 @@ func isAdmin(req *http.Request) bool {
 
 	return claims.HasOrgRole(models.MemberRoleAdmin)
 }
-
-// queryTrue is the value of a boolean query parameter, and of the
-// auto-discovery label, that means yes.
-const queryTrue = "true"
 
 // Handler provides HTTP handlers for network discovery endpoints.
 type Handler struct {

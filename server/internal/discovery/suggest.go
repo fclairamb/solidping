@@ -263,6 +263,7 @@ const (
 const (
 	schemeHTTPLower  = "http"
 	schemeHTTPSLower = "https"
+	schemeTCPLower   = "tcp"
 )
 
 // SuggestContainerChecks returns the grouped suggested checks for one discovered

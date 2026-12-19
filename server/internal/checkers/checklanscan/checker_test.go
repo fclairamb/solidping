@@ -147,7 +147,20 @@ func TestLANScanPages(t *testing.T) {
 	findings, err := checker.Discover(t.Context(), cfg, "")
 	r.NoError(err)
 	r.Equal("1", findings.Next)
-	r.Equal("127.0.0.1", findings.Items[0].Key)
+
+	// Where ICMP is available every loopback address answers the echo, and the
+	// items come in the order the probes end: the listener's address is looked
+	// up by its key, not expected first.
+	var found *checkerdef.Finding
+
+	for i := range findings.Items {
+		if findings.Items[i].Key == "127.0.0.1" {
+			found = &findings.Items[i]
+		}
+	}
+
+	r.NotNil(found)
+	r.Equal([]any{port}, found.Facts["openPorts"])
 
 	findings, err = checker.Discover(t.Context(), cfg, strconv.Itoa(1))
 	r.NoError(err)

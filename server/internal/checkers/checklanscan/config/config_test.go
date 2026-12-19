@@ -140,6 +140,42 @@ func TestChunks(t *testing.T) {
 	r.ErrorIs(err, checkerdef.ErrInvalidDiscovery)
 }
 
+// TestChunkIndexBounds: a cursor comes back from the worker, so an index far
+// past the range must be refused and never wrap into a chunk of the range.
+func TestChunkIndexBounds(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	// The widest range: its last chunk is the last /25 of the IPv4 space, and
+	// the index after it is refused.
+	everything := []netip.Prefix{netip.MustParsePrefix("0.0.0.0/0")}
+	lastIndex := config.ChunkCount(everything) - 1
+
+	chunk, ok := config.Chunk(everything, lastIndex)
+	r.True(ok)
+	r.Equal("255.255.255.128/25", chunk.String())
+
+	_, ok = config.Chunk(everything, lastIndex+1)
+	r.False(ok)
+
+	// Positive control: index 1 of this range is a real chunk.
+	cfg := &config.LANScanConfig{CIDRs: []string{"10.0.0.0/23"}}
+
+	chunk, ok = cfg.ChunkAt("1")
+	r.True(ok)
+	r.Equal("10.0.0.128/25", chunk.String())
+
+	// 2^32+1 is 1 once truncated to 32 bits: it must not give that chunk. It
+	// goes through the cursor, as a worker's answer does, so the test builds
+	// where int is 32 bits too.
+	_, ok = cfg.ChunkAt("4294967297")
+	r.False(ok)
+
+	_, ok = (&config.LANScanConfig{CIDRs: []string{"0.0.0.0/0"}}).ChunkAt("4294967297")
+	r.False(ok)
+}
+
 func TestValidateSpec(t *testing.T) {
 	t.Parallel()
 

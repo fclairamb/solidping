@@ -77,29 +77,23 @@ func fixtureHosts() map[int][]discovery.DiscoveredHost {
 	}
 }
 
-// scanRows returns the rows the LAN scan gave for the fixture hosts, captured
+// scanRows are the rows the LAN scan gave for the fixture hosts, captured
 // from its code (SuggestChecks over each host) before it was removed: group,
 // label, name, slug, type and config.
 func scanRows() [][6]string {
 	return [][6]string{
 		{"192.168.1.10", "nas.lan", "nas.lan · ICMP", "icmp-nas-lan", "ping", `{"host":"192.168.1.10"}`},
-		{
-			"192.168.1.10", "nas.lan", "nas.lan · TCP/22", "tcp-nas-lan-22",
-			"tcp", `{"host":"192.168.1.10","port":22}`,
-		},
+		{"192.168.1.10", "nas.lan", "nas.lan · TCP/22", "tcp-nas-lan-22", "tcp", `{"host":"192.168.1.10","port":22}`},
 		{"192.168.1.10", "nas.lan", "nas.lan · HTTP", "http-nas-lan-80", "http", `{"url":"http://192.168.1.10"}`},
-		{
-			"192.168.1.10", "nas.lan", "nas.lan · HTTPS", "https-nas-lan-443",
-			"http", `{"url":"https://192.168.1.10"}`,
-		},
+		{"192.168.1.10", "nas.lan", "nas.lan · HTTPS", "https-nas-lan-443", "http", `{"url":"https://192.168.1.10"}`},
 		{"192.168.1.130", "printer", "printer · ICMP", "icmp-printer", "ping", `{"host":"192.168.1.130"}`},
 		{
-			"192.168.1.20", "192.168.1.20", "192.168.1.20 · TCP/5432", "tcp-192-168-1-20-5432",
-			"tcp", `{"host":"192.168.1.20","port":5432}`,
+			"192.168.1.20", "192.168.1.20", "192.168.1.20 · TCP/5432", "tcp-192-168-1-20-5432", "tcp",
+			`{"host":"192.168.1.20","port":5432}`,
 		},
 		{
-			"192.168.1.20", "192.168.1.20", "192.168.1.20 · TCP/8080", "tcp-192-168-1-20-8080",
-			"tcp", `{"host":"192.168.1.20","port":8080}`,
+			"192.168.1.20", "192.168.1.20", "192.168.1.20 · TCP/8080", "tcp-192-168-1-20-8080", "tcp",
+			`{"host":"192.168.1.20","port":8080}`,
 		},
 	}
 }
@@ -232,7 +226,9 @@ func TestLANListingQuota(t *testing.T) {
 	_, _, err = h.srv.prepareLAN(ctx, task, worker, h.job(check, ""), nil)
 	r.ErrorIs(err, errFixture)
 
-	h.srv.deps.Quota = func(context.Context, string) (*int, error) { return nil, nil } //nolint:nilnil // nil: no limit
+	h.srv.deps.Quota = func(context.Context, string) (*int, error) {
+		return nil, nil //nolint:nilnil // no limit: the contract of QuotaFunc
+	}
 	prepared, stop, err := h.srv.prepareLAN(ctx, task, worker, h.job(check, ""), nil)
 	r.NoError(err)
 	r.Nil(prepared)

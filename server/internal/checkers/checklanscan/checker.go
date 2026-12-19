@@ -91,15 +91,15 @@ func (c *LANScanChecker) Validate(spec *checkerdef.CheckSpec) error {
 // availability returns the coded refusal of a range where the check runs,
 // nil when it may be scanned.
 func availability(ctx context.Context, prefixes []netip.Prefix) error {
-	conf := current()
+	settings := current()
 
-	if conf.Agent {
-		if !conf.Enabled {
+	if settings.Agent {
+		if !settings.Enabled {
 			return checkerdef.NewListingError(checkerdef.ListingCodeDiscoveryDisabled, ErrDiscoveryDisabled)
 		}
 
 		for i := range prefixes {
-			if !allowed(conf.Allowed, prefixes[i]) {
+			if !allowed(settings.Allowed, prefixes[i]) {
 				return checkerdef.NewListingError(checkerdef.ListingCodeNotAllowed,
 					fmt.Errorf("%w: %s", ErrNotAllowed, prefixes[i]))
 			}
