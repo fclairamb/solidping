@@ -68,7 +68,7 @@ comma-separated token list above. Query parameters:
 |---|---|---|
 | `period` | `24h`, `7d`, `30d`, `90d` | `30d` |
 | `style` | `flat`, `flat-square` | `flat` |
-| `label` | Custom text | The check's name |
+| `label` | Custom text | The resource's `publicName` on its public status page, or the check's name when none |
 | `minWidth` | `0`–`800` (text-row badges only) | `0` (auto) |
 | `width` | `60`–`800` (bar/graph badges only) | `300` |
 
@@ -88,11 +88,18 @@ The builder generates ready-to-paste snippets:
 
 ## Visibility
 
-A per-check badge URL is **public and unauthenticated** — anyone who has the
-URL can view it, regardless of whether the check appears on any status page
-or whether that status page is public. Treat the URL itself as the only
-access control: once you publish it (in a README, a public wiki), the check's
-name and status history become visible to anyone who finds it.
+A per-check badge URL is **public and unauthenticated**, but only for a check
+that is **directly listed on an enabled status page with `public` visibility**.
+Being on a public status page is the opt-in — the check's slug is
+operator-chosen and is not a secret. Every other check answers `404` exactly like an
+unknown check: checks not on any status page, checks only inside a group or
+aggregate component, and checks on a private, password-protected or disabled
+page.
+
+When the public resource has a `publicName`, that alias is the default badge
+label; the check's internal name is not exposed unless you pass it yourself with
+`?label=`. The badge carries `Cache-Control: public, max-age=60`; the `404`
+answer is `no-store`, so listing the check later takes effect immediately.
 
 This is different from [the status page badge](status-pages.md#badge), which
 reflects a whole status page and follows that page's own visibility setting.

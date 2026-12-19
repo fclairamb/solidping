@@ -788,6 +788,7 @@ func setupBadgeResultsTest(t *testing.T) (context.Context, *Service, *models.Org
 
 	check := models.NewCheck(org.UID, "API", "http")
 	require.NoError(t, dbService.CreateCheck(ctx, check))
+	seedBadgePublicPage(ctx, t, dbService, org.UID, "badge-public", check.UID)
 
 	return ctx, NewService(dbService, &config.Config{}), org, check
 }
@@ -1381,6 +1382,7 @@ func TestGenerateBadge_StaleRendersNoData(t *testing.T) {
 	// The check goes quiet: its newest real result is now an hour old.
 	stale := models.NewCheck(org.UID, "quiet", "http")
 	r.NoError(svc.dbSvc.CreateCheck(ctx, stale))
+	seedBadgePublicPage(ctx, t, svc.dbSvc, org.UID, "badge-public-stale", stale.UID)
 
 	old := models.NewResult(org.UID, stale.UID, models.ResultStatusUp, 40)
 	old.PeriodStart = time.Now().Add(-time.Hour)
