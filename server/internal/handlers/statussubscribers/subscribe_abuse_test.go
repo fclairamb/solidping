@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -23,6 +24,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/handlers/statussubscribers"
 	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
@@ -70,7 +72,7 @@ func (e *abuseEngine) fixture(t *testing.T, budget config.StatusSubscribersConfi
 	page := models.NewStatusPage(org.UID, "Acme Status", "acme-status-"+suffix)
 	r.NoError(e.dbSvc.CreateStatusPage(ctx, page))
 
-	svc := statussubscribers.NewService(e.dbSvc, nil, statussubscribers.WithConfirmBudget(budget))
+	svc := statussubscribers.NewService(e.dbSvc, nil, testTokenSecret, statussubscribers.WithConfirmBudget(budget))
 
 	formatter, err := email.NewFormatter()
 	r.NoError(err)
@@ -115,11 +117,59 @@ func (f *abuseFixture) subscribeHTTP(t *testing.T, address string) {
 
 func (f *abuseFixture) row(t *testing.T, address string) *models.StatusPageSubscriber {
 	t.Helper()
-
 	sub, err := f.dbSvc.FindAnySubscriber(t.Context(), f.page.UID, address, models.SubscriberScopePage, nil)
 	require.NoError(t, err)
 
 	return sub
+}
+
+// confirmTokenFromMail extracts the plaintext confirm token from the most
+// recent confirm mail sent to address. The stored row only holds a HASH since
+// the tokens-at-rest migration — the mailed link (what the recipient would
+// click) is the plaintext source of truth, exactly what a real client has.
+func (f *abuseFixture) confirmTokenFromMail(t *testing.T, address string) string {
+	t.Helper()
+
+	sent := f.sender.sent()
+	for i := len(sent) - 1; i >= 0; i-- {
+		msg := sent[i]
+		if len(msg.Recipients.To) == 1 && msg.Recipients.To[0] == address {
+			if tok, ok := extractConfirmToken(msg.HTML); ok {
+				return tok
+			}
+		}
+	}
+
+	t.Fatalf("no confirm mail with a token found for %s", address)
+
+	return ""
+}
+
+// unsubTokenFor rebuilds the signed, deterministic unsubscribe token of a
+// subscriber — the same plaintext the fan-out mails carry, which is what a
+// client would present (the stored row only holds its hash).
+func (f *abuseFixture) unsubTokenFor(row *models.StatusPageSubscriber) string {
+	return incidentlinks.SignStatusSubscriberUnsubscribe(testTokenSecret, f.page.UID, row.UID)
+}
+
+// extractConfirmToken pulls the confirm token value out of a mailed link.
+func extractConfirmToken(htmlBody string) (string, bool) {
+	const marker = "confirm?token="
+	idx := strings.Index(htmlBody, marker)
+	if idx < 0 {
+		return "", false
+	}
+
+	rest := htmlBody[idx+len(marker):]
+	if end := strings.IndexAny(rest, "\"'<& "); end >= 0 {
+		rest = rest[:end]
+	}
+
+	if rest == "" {
+		return "", false
+	}
+
+	return rest, true
 }
 
 func (f *abuseFixture) mailsTo(address string) int {
@@ -162,7 +212,7 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 		address := f.addr("ops")
 
 		f.subscribeHTTP(t, address)
-		_, err := f.svc.Confirm(t.Context(), f.row(t, address).ConfirmToken)
+		_, err := f.svc.Confirm(t.Context(), f.confirmTokenFromMail(t, address))
 		r.NoError(err)
 
 		before := f.row(t, address)
@@ -196,7 +246,7 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 		// A throttled call leaves the row alone, so the last link mailed
 		// still confirms.
 		lastMail := f.sender.sent()[len(f.sender.sent())-1]
-		token := f.row(t, address).ConfirmToken
+		token := f.confirmTokenFromMail(t, address)
 		r.Contains(lastMail.HTML, token)
 		_, err := f.svc.Confirm(t.Context(), token)
 		r.NoError(err)
@@ -258,7 +308,9 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 
 		r.Len(f.sender.sent(), 1)
 		r.Equal(1, f.mailsTo(address))
-		r.Contains(f.sender.sent()[0].HTML, f.row(t, address).ConfirmToken)
+		firstMailToken, ok := extractConfirmToken(f.sender.sent()[0].HTML)
+		r.True(ok)
+		r.Equal(f.confirmTokenFromMail(t, address), firstMailToken)
 	})
 
 	t.Run("an unsubscribed address can subscribe again and gets a new confirm mail", func(t *testing.T) {
@@ -268,9 +320,9 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 		address := f.addr("returning")
 
 		f.subscribeHTTP(t, address)
-		_, err := f.svc.Confirm(t.Context(), f.row(t, address).ConfirmToken)
+		_, err := f.svc.Confirm(t.Context(), f.confirmTokenFromMail(t, address))
 		r.NoError(err)
-		_, err = f.svc.Unsubscribe(t.Context(), f.row(t, address).UnsubscribeToken)
+		_, err = f.svc.Unsubscribe(t.Context(), f.unsubTokenFor(f.row(t, address)))
 		r.NoError(err)
 
 		f.subscribeHTTP(t, address)
@@ -279,7 +331,13 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 		revived := f.row(t, address)
 		r.Nil(revived.DeletedAt)
 		r.Nil(revived.ConfirmedAt)
-		r.Contains(f.sender.sent()[1].HTML, revived.ConfirmToken)
+		secondMailToken, ok := extractConfirmToken(f.sender.sent()[1].HTML)
+		r.True(ok)
+		firstMailToken, ok := extractConfirmToken(f.sender.sent()[0].HTML)
+		r.True(ok)
+		r.NotEqual(firstMailToken, secondMailToken,
+			"the revived subscription mails a NEW confirm token")
+		r.Contains(f.sender.sent()[1].HTML, secondMailToken)
 	})
 
 	t.Run("an expired unconfirmed row is refused then reaped; a confirmed one is kept", func(t *testing.T) {
@@ -292,7 +350,7 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 		f.subscribeHTTP(t, stale)
 		f.subscribeHTTP(t, kept)
 		f.subscribeHTTP(t, fresh)
-		_, err := f.svc.Confirm(ctx, f.row(t, kept).ConfirmToken)
+		_, err := f.svc.Confirm(ctx, f.confirmTokenFromMail(t, kept))
 		r.NoError(err)
 
 		age := models.SubscriberConfirmTTL + 24*time.Hour
@@ -300,8 +358,12 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 		f.age(t, staleRow.UID, age)
 		f.age(t, f.row(t, kept).UID, age)
 
+		// The stale row's confirm token is only readable from the mail that
+		// carried it (the row stores a hash).
+		staleToken := f.confirmTokenFromMail(t, stale)
+
 		// Expired but not yet reaped: the link is already refused.
-		_, err = f.svc.Confirm(ctx, staleRow.ConfirmToken)
+		_, err = f.svc.Confirm(ctx, staleToken)
 		r.ErrorIs(err, statussubscribers.ErrInvalidToken)
 
 		runner, err := (&jobtypes.StateCleanupJobDefinition{}).CreateJobRun(nil)
@@ -311,13 +373,13 @@ func runSubscribeAbuseContract(t *testing.T, engine *abuseEngine) {
 		_, err = f.dbSvc.FindAnySubscriber(ctx, f.page.UID, stale, models.SubscriberScopePage, nil)
 		r.Error(err, "the expired unconfirmed row is hard-deleted")
 
-		_, err = f.svc.Confirm(ctx, staleRow.ConfirmToken)
+		_, err = f.svc.Confirm(ctx, staleToken)
 		r.ErrorIs(err, statussubscribers.ErrInvalidToken)
 
 		r.NotNil(f.row(t, kept).ConfirmedAt, "a confirmed row of the same age is kept")
 		r.Nil(f.row(t, fresh).ConfirmedAt, "a fresh unconfirmed row is kept")
 
-		_, err = f.svc.Confirm(ctx, f.row(t, fresh).ConfirmToken)
+		_, err = f.svc.Confirm(ctx, f.confirmTokenFromMail(t, fresh))
 		r.NoError(err)
 	})
 }
