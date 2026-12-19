@@ -227,6 +227,13 @@ docker rm -f solidping
 The data lives on the `solidping-data` volume, so it survives the new
 container. Migrations run on the first start of the new version.
 
+The container images also enable encryption at rest by default: on the first
+start of the new image the server generates a master key at
+`/data/encryption.key` (unless one already exists) and encrypts every
+credential still stored in plaintext, in place. Back that key file up apart
+from the database — losing it loses the encrypted secrets. See
+[Security & Encryption](/configuration/security#the-official-container-images-generate-the-key-by-default).
+
 Or with Docker Compose:
 
 ```bash

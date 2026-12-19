@@ -6,6 +6,12 @@ metadata:
     {{- include "solidping.labels" . | nindent 4 }}
 spec:
   replicas: 1
+  {{- /* Encryption: with the image default the server generates its master
+  key in /data, so an emptyDir /data would silently lose it on every pod
+  restart (and with it every encrypted secret). */}}
+  {{- if and (not .Values.encryption.existingSecret) (not .Values.persistence.enabled) }}
+  {{- fail "encryption: the image generates the master key in /data/encryption.key, which a non-persistent volume would lose on restart. Set persistence.enabled=true or point encryption.existingSecret at a Secret holding a base64 32-byte master key." }}
+  {{- end }}
   # The /data volume is ReadWriteOnce (and SQLite takes one writer): never run
   # two pods at once on it.
   strategy:
@@ -65,6 +71,13 @@ spec:
                 secretKeyRef:
                   name: {{ required "database.existingSecret is required with database.type=postgres" .Values.database.existingSecret }}
                   key: url
+            {{- end }}
+            {{- if .Values.encryption.existingSecret }}
+            - name: SP_ENCRYPTION_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.encryption.existingSecret }}
+                  key: {{ .Values.encryption.existingSecretKey }}
             {{- end }}
             {{- /* One JSON object per line for the cluster's log collector. extraEnv.SP_LOG_FORMAT replaces it. */}}
             {{- if not (hasKey .Values.extraEnv "SP_LOG_FORMAT") }}
