@@ -64,7 +64,7 @@ type DiscoveredCheck struct {
 	// MissingSince is the first complete listing that did not hold it.
 	MissingSince *time.Time `bun:"missing_since"                  json:"missingSince,omitempty"`
 	// MissedListings counts the complete listings in a row without it.
-	MissedListings int `bun:"missed_listings,notnull,default:0"   json:"missedListings"`
+	MissedListings int `bun:"missed_listings,notnull" json:"missedListings"`
 	// GoneAt flags a promoted row whose thing missed goneAfter listings.
 	GoneAt *time.Time `bun:"gone_at"                              json:"goneAt,omitempty"`
 	// DismissedAt is when an admin dismissed the suggestion.

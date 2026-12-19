@@ -11,6 +11,12 @@
     "status": {
       "type": "string"
     },
+    "discoverCount": {
+      "type": "integer"
+    },
+    "discoverLabelSuffix": {
+      "type": "string"
+    },
     "discovery": {
       "properties": {
         "enabled": {
