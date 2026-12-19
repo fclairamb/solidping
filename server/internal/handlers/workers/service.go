@@ -29,6 +29,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
 )
 
 // Service errors.
@@ -239,6 +240,9 @@ func (s *Service) RecordResult(ctx context.Context, job *models.CheckJob, req *S
 	// 4. Baseline capture and incidents (best-effort).
 	s.afterSave(ctx, job, result, req)
 	configpatch.Apply(ctx, s.db, job, req.ConfigPatch)
+	// A listing of what the target holds, when one is due (spec
+	// 2026-12-19-02). Best-effort, never fails the result.
+	listingtask.AfterResult(ctx, job, req.WorkerUID, req.Status)
 
 	return nil
 }

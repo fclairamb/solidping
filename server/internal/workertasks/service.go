@@ -857,6 +857,10 @@ func (s *Service) Cancel(ctx context.Context, filter CancelFilter) (int, error) 
 		query = query.Where("job_uid = ?", filter.JobUID)
 	}
 
+	if filter.Kind != "" {
+		query = query.Where("kind = ?", filter.Kind)
+	}
+
 	if err := query.Scan(ctx); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return 0, fmt.Errorf("cancel worker tasks: %w", err)
 	}

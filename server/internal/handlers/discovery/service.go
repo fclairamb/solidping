@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -24,9 +25,11 @@ import (
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/handlers/checkdependencies"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
@@ -64,17 +67,37 @@ var (
 	ErrAlreadyPromoted = errors.New("discovered check already promoted")
 	// ErrRegionUnavailable means the private region a row was found from no longer exists.
 	ErrRegionUnavailable = errors.New("discovery region no longer available")
+	// ErrInvalidRelation is a relation override promotion refuses.
+	ErrInvalidRelation = errors.New("invalid relation override")
+	// ErrNotDismissed is a restore of a row that is not dismissed.
+	ErrNotDismissed = errors.New("discovered check is not dismissed")
+	// ErrSourceNotFound is a check that does not exist.
+	ErrSourceNotFound = errors.New("check not found")
+	// ErrListingsUnavailable means this server does not run listings.
+	ErrListingsUnavailable = errors.New("listings are not served")
+	// ErrInvalidState is an unknown state filter.
+	ErrInvalidState = errors.New("invalid state filter")
 )
 
 // ListChecksOptions configures which discovered checks to return.
 type ListChecksOptions struct {
-	JobUID   string
-	Group    string
-	Promoted *bool
-	Sources  []models.DiscoverySource
-	Limit    int
-	Offset   int
+	JobUID string
+	// SourceCheckUID selects the rows a check found (spec 2026-12-19-02).
+	SourceCheckUID string
+	Group          string
+	Promoted       *bool
+	Sources        []models.DiscoverySource
+	// States keeps the rows in these states (new, promoted, dismissed, gone).
+	// Empty: DefaultStates, so a dismissed row stays hidden.
+	States []string
+	Limit  int
+	Offset int
 }
+
+// DefaultStates are the states a list returns when none is asked.
+//
+//nolint:gochecknoglobals // a constant list
+var DefaultStates = []string{models.DiscoveredStateNew, models.DiscoveredStatePromoted, models.DiscoveredStateGone}
 
 // PromoteOverrides carries optional adjustments applied to every check created
 // in a promote call (the row already carries name/slug/config).
@@ -88,6 +111,9 @@ type PromoteOverrides struct {
 type PromoteRequest struct {
 	UIDs      []string         `json:"uids"`
 	Overrides PromoteOverrides `json:"overrides,omitempty"`
+	// Relations overrides, per row uid, the relation promotion applies:
+	// only "autonomous", over a "depends" row (spec 2026-12-19-02).
+	Relations map[string]string `json:"relations,omitempty"`
 }
 
 // Service provides business logic for network discovery operations.
@@ -108,6 +134,9 @@ type Service struct {
 	// entitlements their daily address quota. Nil entitlements is unlimited.
 	tasks        *workertasks.Service
 	entitlements *entitlements.Service
+	// listings starts the listings of checks with discovery on ("Discover
+	// now", spec 2026-12-19-02). Nil: not served.
+	listings *listingtask.Server
 }
 
 // NewService creates a new discovery service.
@@ -139,6 +168,11 @@ func NewService(
 // chunks through. Set once at startup.
 func (s *Service) SetWorkerTasks(tasks *workertasks.Service) {
 	s.tasks = tasks
+}
+
+// SetListings installs the server side of the listings. Set once at startup.
+func (s *Service) SetListings(listings *listingtask.Server) {
+	s.listings = listings
 }
 
 // SetEntitlements installs the entitlements service behind the daily
@@ -854,6 +888,22 @@ func (s *Service) ListDiscoveredChecks(
 		query = query.Where("job_uid = ?", opts.JobUID)
 	}
 
+	if opts.SourceCheckUID != "" {
+		query = query.Where("source_check_uid = ?", opts.SourceCheckUID)
+	}
+
+	states := opts.States
+	if len(states) == 0 {
+		states = DefaultStates
+	}
+
+	stateQuery, err := whereStates(states)
+	if err != nil {
+		return nil, err
+	}
+
+	query = query.WhereGroup(" AND ", stateQuery)
+
 	if opts.Group != "" {
 		query = query.Where("group_key = ?", opts.Group)
 	}
@@ -890,6 +940,40 @@ func (s *Service) ListDiscoveredChecks(
 	return rows, nil
 }
 
+// stateConditions are the SQL conditions of each state, mirroring
+// models.DiscoveredCheck.State.
+//
+//nolint:gochecknoglobals // a constant table
+var stateConditions = map[string]string{
+	models.DiscoveredStateNew: "(dismissed_at IS NULL AND gone_at IS NULL AND promoted_to_check_uid IS NULL)",
+	models.DiscoveredStatePromoted: "(dismissed_at IS NULL AND gone_at IS NULL " +
+		"AND promoted_to_check_uid IS NOT NULL)",
+	models.DiscoveredStateDismissed: "(dismissed_at IS NOT NULL)",
+	models.DiscoveredStateGone:      "(dismissed_at IS NULL AND gone_at IS NOT NULL)",
+}
+
+// whereStates is the condition keeping the rows in one of states.
+func whereStates(states []string) (func(*bun.SelectQuery) *bun.SelectQuery, error) {
+	conditions := make([]string, 0, len(states))
+
+	for _, state := range states {
+		condition, ok := stateConditions[state]
+		if !ok {
+			return nil, fmt.Errorf("%w: %q", ErrInvalidState, state)
+		}
+
+		conditions = append(conditions, condition)
+	}
+
+	return func(q *bun.SelectQuery) *bun.SelectQuery {
+		for _, condition := range conditions {
+			q = q.WhereOr(condition)
+		}
+
+		return q
+	}, nil
+}
+
 // getChecks loads the active, unpromoted discovered checks for the given UIDs,
 // scoped to the org. It errors with ErrCheckNotFound when any UID is missing and
 // ErrAlreadyPromoted when any is already promoted.
@@ -901,6 +985,7 @@ func (s *Service) getChecks(ctx context.Context, orgUID string, uids []string) (
 		Where("organization_uid = ?", orgUID).
 		Where("uid IN (?)", bun.List(uids)).
 		Where("deleted_at IS NULL").
+		Where("dismissed_at IS NULL").
 		Scan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load discovered checks: %w", err)
@@ -932,22 +1017,31 @@ func (s *Service) PromoteChecks(
 		return nil, err
 	}
 
-	// Validate every region first so a refusal creates nothing.
+	// Validate every region and relation first so a refusal creates nothing.
 	if err = s.checkRegionsOwned(ctx, orgUID, rows); err != nil {
+		return nil, err
+	}
+
+	relations, err := promoteRelations(rows, req.Relations)
+	if err != nil {
 		return nil, err
 	}
 
 	created := make([]checks.CheckResponse, 0, len(rows))
 
 	for _, row := range rows {
-		checkResp, createErr := s.promoteOne(ctx, orgSlug, row, req.Overrides)
+		checkResp, applied, createErr := s.promoteOne(ctx, orgSlug, row, req.Overrides)
 		if createErr != nil {
 			return nil, createErr
 		}
 
 		created = append(created, checkResp)
 
-		s.markPromoted(ctx, orgUID, row.UID, checkResp.UID)
+		s.markPromoted(ctx, orgUID, row.UID, checkResp.UID, applied)
+
+		if depErr := s.dependOnSource(ctx, orgSlug, row, relations[row.UID], checkResp.UID); depErr != nil {
+			return nil, depErr
+		}
 	}
 
 	return created, nil
@@ -973,14 +1067,103 @@ func (s *Service) checkRegionsOwned(ctx context.Context, orgUID string, rows []*
 	return nil
 }
 
-// promoteOne creates a single real check from a discovered-check row.
+// promoteRelations resolves the relation each row is promoted with: its own,
+// or "autonomous" over a "depends" row when asked. Any other override is
+// refused.
+func promoteRelations(rows []*models.DiscoveredCheck, overrides map[string]string) (map[string]string, error) {
+	out := make(map[string]string, len(rows))
+	known := make(map[string]bool, len(rows))
+
+	for _, row := range rows {
+		known[row.UID] = true
+
+		relation := ""
+		if row.Relation != nil {
+			relation = *row.Relation
+		}
+
+		if override, ok := overrides[row.UID]; ok {
+			if override != models.DiscoveryRelationAutonomous || relation != models.DiscoveryRelationDepends {
+				return nil, fmt.Errorf("%w: %q over %q", ErrInvalidRelation, override, relation)
+			}
+
+			relation = override
+		}
+
+		out[row.UID] = relation
+	}
+
+	for uid := range overrides {
+		if !known[uid] {
+			return nil, fmt.Errorf("%w: %s is not promoted in this call", ErrInvalidRelation, uid)
+		}
+	}
+
+	return out, nil
+}
+
+// dependOnSource adds the hard dependency of a promoted check on the check
+// that found it, for the relations through and depends. After promotion the
+// edge is an ordinary dependency.
+func (s *Service) dependOnSource(
+	ctx context.Context, orgSlug string, row *models.DiscoveredCheck, relation, createdUID string,
+) error {
+	if row.SourceCheckUID == nil ||
+		(relation != models.DiscoveryRelationDepends && relation != models.DiscoveryRelationThrough) {
+		return nil
+	}
+
+	_, err := checkdependencies.NewService(s.dbSvc, 0).Create(ctx, orgSlug, createdUID,
+		checkdependencies.CreateDependencyRequest{
+			ParentCheckUID: *row.SourceCheckUID,
+			Kind:           string(models.CheckDependencyKindHard),
+		})
+	if err != nil {
+		return fmt.Errorf("add the dependency on the source check: %w", err)
+	}
+
+	return nil
+}
+
+// appliedValues are the owned values promotion put on the check: the base of
+// the reconciliation of spec 2026-12-19-03.
+func appliedValues(row *models.DiscoveredCheck, name string, config map[string]any) map[string]any {
+	owned := disc.OwnedFields(row.Metadata)
+	if len(owned) == 0 {
+		return nil
+	}
+
+	applied := map[string]any{}
+	appliedConfig := map[string]any{}
+
+	for _, field := range owned {
+		if field == "name" {
+			applied["name"] = name
+
+			continue
+		}
+
+		if key, ok := strings.CutPrefix(field, "config."); ok {
+			if value, present := config[key]; present {
+				appliedConfig[key] = value
+			}
+		}
+	}
+
+	applied["config"] = appliedConfig
+
+	return applied
+}
+
+// promoteOne creates a single real check from a discovered-check row, and
+// returns the owned values it applied.
 func (s *Service) promoteOne(
 	ctx context.Context, orgSlug string, row *models.DiscoveredCheck, overrides PromoteOverrides,
-) (checks.CheckResponse, error) {
+) (checks.CheckResponse, map[string]any, error) {
 	config := map[string]any{}
 	if len(row.Config) > 0 {
 		if err := json.Unmarshal(row.Config, &config); err != nil {
-			return checks.CheckResponse{}, fmt.Errorf("parse discovered check config: %w", err)
+			return checks.CheckResponse{}, nil, fmt.Errorf("parse discovered check config: %w", err)
 		}
 	}
 
@@ -1001,8 +1184,15 @@ func (s *Service) promoteOne(
 		Config: config,
 		Labels: map[string]string{
 			"auto-discovery": "true",
-			"discovery-job":  row.JobUID,
 		},
+	}
+
+	if row.JobUID != "" {
+		createReq.Labels["discovery-job"] = row.JobUID
+	}
+
+	if row.SourceCheckUID != nil {
+		createReq.Labels["discovery-source"] = *row.SourceCheckUID
 	}
 
 	// A check found from a private region always runs from that region.
@@ -1012,18 +1202,25 @@ func (s *Service) promoteOne(
 
 	checkResp, err := s.checksSvc.CreateCheck(ctx, orgSlug, createReq)
 	if err != nil {
-		return checks.CheckResponse{}, fmt.Errorf("create check: %w", err)
+		return checks.CheckResponse{}, nil, fmt.Errorf("create check: %w", err)
 	}
 
-	return checkResp, nil
+	return checkResp, appliedValues(row, name, config), nil
 }
 
 // markPromoted points a discovered check's promoted_to_check_uid at the created
 // check. A failure here is non-fatal (the check exists) — it is logged.
-func (s *Service) markPromoted(ctx context.Context, orgUID, checkUID, createdUID string) {
+func (s *Service) markPromoted(ctx context.Context, orgUID, checkUID, createdUID string, applied map[string]any) {
+	var appliedJSON any
+	if applied != nil {
+		raw, _ := json.Marshal(applied)
+		appliedJSON = string(raw)
+	}
+
 	_, err := s.db.NewUpdate().
 		TableExpr("discovered_checks").
 		Set("promoted_to_check_uid = ?", createdUID).
+		Set("applied = ?", appliedJSON).
 		Set("updated_at = ?", time.Now()).
 		Where("uid = ?", checkUID).
 		Where("organization_uid = ?", orgUID).
@@ -1035,17 +1232,20 @@ func (s *Service) markPromoted(ctx context.Context, orgUID, checkUID, createdUID
 	}
 }
 
-// SoftDeleteCheck soft-deletes a single discovered check (dismiss).
+// SoftDeleteCheck dismisses a single discovered check: the row stays, with
+// dismissed_at, so the next scan or listing does not suggest it again (spec
+// 2026-12-19-02). Restore brings it back.
 func (s *Service) SoftDeleteCheck(ctx context.Context, orgUID, uid string) error {
-	now := time.Now()
+	now := time.Now().UTC()
 
 	result, err := s.db.NewUpdate().
 		TableExpr("discovered_checks").
-		Set("deleted_at = ?", now).
+		Set("dismissed_at = ?", now).
 		Set("updated_at = ?", now).
 		Where("uid = ?", uid).
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
+		Where("dismissed_at IS NULL").
 		Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("soft delete discovered check: %w", err)
@@ -1063,20 +1263,21 @@ func (s *Service) SoftDeleteCheck(ctx context.Context, orgUID, uid string) error
 	return nil
 }
 
-// SoftDeleteGroup soft-deletes every active discovered check in a group for a
+// SoftDeleteGroup dismisses every active discovered check in a group for a
 // scan (dismiss a whole group) found from region ("" = the server itself). It
 // returns the number of rows dismissed.
 func (s *Service) SoftDeleteGroup(ctx context.Context, orgUID, jobUID, group, region string) (int, error) {
-	now := time.Now()
+	now := time.Now().UTC()
 
 	query := s.db.NewUpdate().
 		TableExpr("discovered_checks").
-		Set("deleted_at = ?", now).
+		Set("dismissed_at = ?", now).
 		Set("updated_at = ?", now).
 		Where("organization_uid = ?", orgUID).
 		Where("group_key = ?", group).
 		Where("region = ?", region).
-		Where("deleted_at IS NULL")
+		Where("deleted_at IS NULL").
+		Where("dismissed_at IS NULL")
 
 	if jobUID != "" {
 		query = query.Where("job_uid = ?", jobUID)
@@ -1097,6 +1298,35 @@ func (s *Service) SoftDeleteGroup(ctx context.Context, orgUID, jobUID, group, re
 	}
 
 	return int(rows), nil
+}
+
+// RestoreCheck clears the dismissal of a discovered check.
+func (s *Service) RestoreCheck(ctx context.Context, orgUID, uid string) (*models.DiscoveredCheck, error) {
+	row, err := s.GetCheck(ctx, orgUID, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	if row.DismissedAt == nil {
+		return nil, ErrNotDismissed
+	}
+
+	now := time.Now().UTC()
+
+	if _, err := s.db.NewUpdate().
+		TableExpr("discovered_checks").
+		Set("dismissed_at = NULL").
+		Set("updated_at = ?", now).
+		Where("uid = ?", uid).
+		Where("organization_uid = ?", orgUID).
+		Exec(ctx); err != nil {
+		return nil, fmt.Errorf("restore discovered check: %w", err)
+	}
+
+	row.DismissedAt = nil
+	row.UpdatedAt = now
+
+	return row, nil
 }
 
 // GetCheck returns a single discovered check by UID (scoped to org).
@@ -1128,4 +1358,165 @@ func normalizeCheckType(checkType string) string {
 	}
 
 	return checkType
+}
+
+// SourceCheck names a check with discovery on.
+type SourceCheck struct {
+	UID  string `json:"uid"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
+
+// SourceRegion is the listing state of a source in one region, and the count
+// of its rows by state.
+type SourceRegion struct {
+	Region          string         `json:"region"`
+	LastStartedAt   *time.Time     `json:"lastStartedAt,omitempty"`
+	LastSucceededAt *time.Time     `json:"lastSucceededAt,omitempty"`
+	Error           *string        `json:"error,omitempty"`
+	ItemCount       *int           `json:"itemCount,omitempty"`
+	Complete        *bool          `json:"complete,omitempty"`
+	Counts          map[string]int `json:"counts"`
+}
+
+// Source is a check with discovery on and its listing state per region.
+type Source struct {
+	Check   SourceCheck    `json:"check"`
+	Regions []SourceRegion `json:"regions"`
+}
+
+// stateCaseExpr computes the state of a row, as models.DiscoveredCheck.State.
+const stateCaseExpr = "CASE WHEN dismissed_at IS NOT NULL THEN 'dismissed' " +
+	"WHEN gone_at IS NOT NULL THEN 'gone' " +
+	"WHEN promoted_to_check_uid IS NOT NULL THEN 'promoted' ELSE 'new' END"
+
+// ListSources returns the checks of the org with discovery on (one check when
+// checkUID is set), with their listing state per region and the counts of
+// their rows by state.
+func (s *Service) ListSources(ctx context.Context, orgUID, checkUID string) ([]Source, error) {
+	var states []*models.CheckDiscoveryState
+
+	query := s.db.NewSelect().Model(&states).
+		Where("organization_uid = ?", orgUID).
+		Order("check_uid ASC", "region ASC")
+
+	if checkUID != "" {
+		query = query.Where("check_uid = ?", checkUID)
+	}
+
+	if err := query.Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list listing states: %w", err)
+	}
+
+	if len(states) == 0 {
+		return []Source{}, nil
+	}
+
+	counts, err := s.sourceCounts(ctx, states)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]Source, 0)
+	index := map[string]int{}
+
+	for _, state := range states {
+		pos, seen := index[state.CheckUID]
+		if !seen {
+			check, getErr := s.dbSvc.GetCheck(ctx, orgUID, state.CheckUID)
+			if getErr != nil || check == nil {
+				continue
+			}
+
+			pos = len(out)
+			index[state.CheckUID] = pos
+			out = append(out, Source{Check: SourceCheck{
+				UID: check.UID, Slug: derefString(check.Slug), Name: derefString(check.Name), Type: check.Type,
+			}})
+		}
+
+		regionCounts := counts[state.CheckUID+"\x00"+state.Region]
+		if regionCounts == nil {
+			regionCounts = map[string]int{}
+		}
+
+		out[pos].Regions = append(out[pos].Regions, SourceRegion{
+			Region:          state.Region,
+			LastStartedAt:   state.LastStartedAt,
+			LastSucceededAt: state.LastSucceededAt,
+			Error:           state.Error,
+			ItemCount:       state.ItemCount,
+			Complete:        state.Complete,
+			Counts:          regionCounts,
+		})
+	}
+
+	return out, nil
+}
+
+// sourceCounts counts the live rows of the sources by region and state.
+func (s *Service) sourceCounts(
+	ctx context.Context, states []*models.CheckDiscoveryState,
+) (map[string]map[string]int, error) {
+	uids := make([]string, 0, len(states))
+	for _, state := range states {
+		uids = append(uids, state.CheckUID)
+	}
+
+	var rows []struct {
+		SourceCheckUID string `bun:"source_check_uid"`
+		Region         string `bun:"region"`
+		State          string `bun:"state"`
+		Count          int    `bun:"count"`
+	}
+
+	if err := s.db.NewSelect().TableExpr("discovered_checks").
+		ColumnExpr("source_check_uid, region").
+		ColumnExpr(stateCaseExpr + " AS state").
+		ColumnExpr("count(*) AS count").
+		Where("source_check_uid IN (?)", bun.List(uids)).
+		Where("deleted_at IS NULL").
+		GroupExpr("source_check_uid, region, " + stateCaseExpr).
+		Scan(ctx, &rows); err != nil {
+		return nil, fmt.Errorf("count discovered checks by source: %w", err)
+	}
+
+	out := map[string]map[string]int{}
+
+	for _, row := range rows {
+		key := row.SourceCheckUID + "\x00" + row.Region
+		if out[key] == nil {
+			out[key] = map[string]int{}
+		}
+
+		out[key][row.State] = row.Count
+	}
+
+	return out, nil
+}
+
+func derefString(value *string) string {
+	if value == nil {
+		return ""
+	}
+
+	return *value
+}
+
+// RunListing starts a listing of a check now ("Discover now"), in every
+// region of the check or the one named.
+func (s *Service) RunListing(
+	ctx context.Context, orgUID, checkIdent, region string,
+) ([]listingtask.RunOutcome, error) {
+	if s.listings == nil {
+		return nil, ErrListingsUnavailable
+	}
+
+	check, err := s.dbSvc.GetCheckByUidOrSlug(ctx, orgUID, checkIdent)
+	if err != nil || check == nil {
+		return nil, ErrSourceNotFound
+	}
+
+	return s.listings.RunNow(ctx, check, region)
 }

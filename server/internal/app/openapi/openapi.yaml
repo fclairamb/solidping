@@ -8916,6 +8916,16 @@ paths:
           description: Filter by promotion state
           schema:
             type: boolean
+        - name: sourceCheckUid
+          in: query
+          description: The rows a check with discovery on found. Admin only.
+          schema:
+            type: string
+        - name: state
+          in: query
+          description: Comma-separated states to return (new, promoted, dismissed, gone). Default new,promoted,gone, so a dismissed row stays hidden.
+          schema:
+            type: string
       responses:
         "200":
           description: Discovered checks
@@ -8968,7 +8978,10 @@ paths:
       description: |
         Admin only. Creates one real check per referenced discovered-check row
         (config/name/slug already on the row; `overrides` may adjust name/period).
-        Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+        Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+        (`discovery-source: <checkUid>` for a row a check found). A row a check
+        found gets a hard dependency on that check when its relation is
+        `depends` or `through`; `relations` turns a `depends` row autonomous.
       operationId: promoteDiscoveredChecks
       security:
         - bearerAuth: []
@@ -9002,11 +9015,151 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "422":
+          description: A relation override other than autonomous over a depends row, or a row of a region the org no longer has
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/orgs/{org}/discovery/checks/{uid}/restore:
+    post:
+      tags: [Discovery]
+      summary: Restore a dismissed discovered check
+      description: Admin only. Clears the dismissal, so the row is suggested again.
+      operationId: restoreDiscoveredCheck
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: uid
+          in: path
+          required: true
+          description: Discovered check UID
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The restored row
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DiscoveredCheck"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The row is not dismissed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/orgs/{org}/discovery/sources:
+    get:
+      tags: [Discovery]
+      summary: List the checks with discovery on
+      description: Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
+      operationId: listDiscoverySources
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: checkUid
+          in: query
+          description: Only this check
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Discovery sources
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DiscoverySource"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/discovery/run:
+    post:
+      tags: [Discovery]
+      summary: List what a check's target holds now
+      description: |
+        Admin only. "Discover now": starts a listing in every region of the
+        check, or in the one named, whatever the discovery period. Such a
+        listing refreshes what is seen and counts no miss.
+      operationId: runCheckDiscovery
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: checkUid
+          in: path
+          required: true
+          description: Check UID or slug
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                region:
+                  type: string
+                  description: Only this region of the check ("" for a check without a region)
+      responses:
+        "202":
+          description: The outcome per region
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        region:
+                          type: string
+                        started:
+                          type: boolean
+                        reason:
+                          type: string
+                          description: Why no listing started (listing_active, no_capable_worker)
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Discovery is off for the check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: The check does not run in this region
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v1/orgs/{org}/discovery/checks/{uid}:
     delete:
       tags: [Discovery]
       summary: Dismiss a single discovered check
+      description: Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
       operationId: dismissDiscoveredCheck
       security:
         - bearerAuth: []
@@ -22797,6 +22950,76 @@ components:
         discoveredAt:
           type: string
           format: date-time
+        sourceCheckUid:
+          type: string
+          description: The check that listed the thing. Absent for a row found by a scan.
+        itemKey:
+          type: string
+          description: Stable key of the suggested check inside its group (docker, port:8080/tcp). With the group, the identity of the row whatever its state.
+        relation:
+          type: string
+          enum: [through, depends, autonomous]
+          description: What promotion applies towards the source check. Absent for a row found by a scan.
+        state:
+          type: string
+          enum: [new, promoted, dismissed, gone]
+        lastSeenAt:
+          type: string
+          format: date-time
+        missingSince:
+          type: string
+          format: date-time
+          description: First complete listing that did not hold the thing.
+        missedListings:
+          type: integer
+          description: Complete listings in a row that did not hold the thing.
+        goneAt:
+          type: string
+          format: date-time
+          description: Set on a promoted row whose thing missed `discovery.goneAfter` listings.
+        dismissedAt:
+          type: string
+          format: date-time
+
+    DiscoverySource:
+      type: object
+      properties:
+        check:
+          type: object
+          properties:
+            uid:
+              type: string
+            slug:
+              type: string
+            name:
+              type: string
+            type:
+              type: string
+        regions:
+          type: array
+          items:
+            type: object
+            properties:
+              region:
+                type: string
+              lastStartedAt:
+                type: string
+                format: date-time
+              lastSucceededAt:
+                type: string
+                format: date-time
+              error:
+                type: string
+                description: Why the last attempt recorded nothing or only a part (no_capable_worker, list_failed, payload_rejected, inventory_full)
+              itemCount:
+                type: integer
+              complete:
+                type: boolean
+              counts:
+                type: object
+                description: Rows by state (new, promoted, dismissed, gone)
+                additionalProperties:
+                  type: integer
 
     PromoteChecksRequest:
       type: object
@@ -22816,6 +23039,12 @@ components:
             period:
               type: string
               description: ISO 8601 duration (e.g. PT1M)
+        relations:
+          type: object
+          description: Per row uid, the relation to apply instead of the row's own. Only "autonomous" over a "depends" row.
+          additionalProperties:
+            type: string
+            enum: [autonomous]
 
     # Maintenance window schemas
     MaintenanceWindowOccurrence:
@@ -24124,6 +24353,12 @@ components:
         supportsTunnel:
           type: boolean
           description: The type can run through a tunnel — an ssh or socks5 check, possibly chained (`tunnelCheckUid`).
+        supportsDiscovery:
+          type: boolean
+          description: The type lists what its target holds (a docker check lists its containers) and accepts the `discovery` config key.
+        defaultGoneAfter:
+          type: integer
+          description: Default of `discovery.goneAfter` for the type. Absent on a type without discovery.
         supportsIpVersion:
           type: boolean
           description: The type honours the shared `ipVersion` key (auto/ipv4/ipv6).

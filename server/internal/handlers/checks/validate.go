@@ -466,6 +466,12 @@ func (s *Service) configValidationErrors(
 		errs = append(errs, err)
 	}
 
+	// The generic `discovery` key (spec 2026-12-19-02): a type that lists,
+	// values in range, never with a tunnel.
+	if err := checkerdef.ValidateDiscoveryConfig(checkType, effective); err != nil {
+		errs = append(errs, err)
+	}
+
 	if orgUID == "" {
 		return errs
 	}
@@ -679,7 +685,8 @@ func (s *Service) firstConfigValidationError(
 		return errs[0]
 	}
 
-	return nil
+	// Only an admin adds, changes or removes the discovery settings.
+	return s.validateDiscoveryGate(ctx, orgUID, effective)
 }
 
 // ValidateCheck validates a check configuration without persisting it.

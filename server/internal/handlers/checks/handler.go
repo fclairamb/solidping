@@ -517,6 +517,12 @@ const teamForbiddenMessage = "Your teams do not give you the edit right on this 
 	"A team edits the checks of the groups it is linked to and of their sub-groups; " +
 	"a check outside them needs the user role."
 
+// discoveryCtx marks the request context with whether the caller may change
+// the discovery settings of a check: the admin role (spec 2026-12-19-02).
+func (h *Handler) discoveryCtx(req *http.Request) context.Context {
+	return WithDiscoveryEditor(req.Context(), h.orgRoleAtLeast(req, models.MemberRoleAdmin))
+}
+
 // setCanEdit fills canEdit on a check answered to the caller (spec
 // 2026-12-08-03).
 func setCanEdit(ctx context.Context, check *CheckResponse) {
@@ -570,7 +576,7 @@ func (h *Handler) CreateCheck(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	check, err := h.svc.CreateCheck(req.Context(), orgSlug, createReq)
+	check, err := h.svc.CreateCheck(h.discoveryCtx(req), orgSlug, createReq)
 	if err != nil {
 		return h.handleCreateError(writer, req, err)
 	}
@@ -649,7 +655,7 @@ func (h *Handler) UpdateCheck(writer http.ResponseWriter, req *http.Request) err
 		})
 	}
 
-	check, err := h.svc.UpdateCheck(req.Context(), orgSlug, identifier, &updateReq)
+	check, err := h.svc.UpdateCheck(h.discoveryCtx(req), orgSlug, identifier, &updateReq)
 	if err != nil {
 		return h.handleUpdateError(writer, req, err)
 	}
@@ -737,7 +743,7 @@ func (h *Handler) UpsertCheck(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	check, created, err := h.svc.UpsertCheck(req.Context(), orgSlug, slug, &upsertReq)
+	check, created, err := h.svc.UpsertCheck(h.discoveryCtx(req), orgSlug, slug, &upsertReq)
 	if err != nil {
 		return h.handleUpsertError(writer, req, err)
 	}
@@ -842,7 +848,7 @@ func (h *Handler) BulkUpdateChecks(writer http.ResponseWriter, req *http.Request
 		})
 	}
 
-	resp, err := h.svc.BulkUpdateChecks(req.Context(), orgSlug, &body)
+	resp, err := h.svc.BulkUpdateChecks(h.discoveryCtx(req), orgSlug, &body)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):
@@ -961,7 +967,7 @@ func (h *Handler) ImportChecks(writer http.ResponseWriter, req *http.Request) er
 		})
 	}
 
-	result, err := h.svc.ImportChecks(req.Context(), orgSlug, doc, dryRun)
+	result, err := h.svc.ImportChecks(h.discoveryCtx(req), orgSlug, doc, dryRun)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):
@@ -1015,7 +1021,7 @@ func (h *Handler) ApplyChecks(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	result, err := h.svc.ApplyChecks(req.Context(), orgSlug, doc, opts)
+	result, err := h.svc.ApplyChecks(h.discoveryCtx(req), orgSlug, doc, opts)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):
@@ -1074,6 +1080,9 @@ func (h *Handler) writeAccessError(writer http.ResponseWriter, request *http.Req
 			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
 	case errors.Is(err, ErrDemoReadOnly):
 		return true, h.writeDemoReadOnlyError(writer, request, err)
+	case errors.Is(err, ErrDiscoveryAdminOnly):
+		return true, h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, ErrDiscoveryAdminOnly.Error(), err)
 	default:
 		return false, nil
 	}
@@ -1310,6 +1319,11 @@ func (h *Handler) handleUpsertError(writer http.ResponseWriter, request *http.Re
 		return templateErr
 	}
 
+	if errors.Is(err, ErrDiscoveryAdminOnly) {
+		return h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, ErrDiscoveryAdminOnly.Error(), err)
+	}
+
 	if handled, sealErr := h.writeSealingError(writer, request, err); handled {
 		return sealErr
 	}
@@ -1362,7 +1376,8 @@ func (h *Handler) handleDeleteError(writer http.ResponseWriter, request *http.Re
 		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
 			{Name: demoFieldName(err), Message: err.Error()},
 		})
-	case errors.Is(err, ErrTunnelInUse), errors.Is(err, ErrBrokerCheckInUse):
+	case errors.Is(err, ErrTunnelInUse), errors.Is(err, ErrBrokerCheckInUse),
+		errors.Is(err, ErrDiscoverySourceInUse):
 		return h.WriteErrorErr(
 			writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrOrganizationNotFound):

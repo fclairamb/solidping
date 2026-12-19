@@ -231,6 +231,7 @@ type ContainerPort struct {
 	PrivatePort uint16 // container-side port (decides the scheme)
 	PublicPort  uint16 // host-published port (what a worker connects to); 0 = not published
 	Type        string // "tcp" | "udp"
+	IP          string // host address the port is published on; "" when none
 }
 
 // ContainerSuggestInput carries the fields a container contributes to its

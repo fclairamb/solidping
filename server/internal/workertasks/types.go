@@ -187,8 +187,10 @@ type HeartbeatResponse struct {
 	LeaseUntil time.Time `json:"leaseUntil"`
 }
 
-// CancelFilter selects the tasks to cancel: those of one check or one job.
+// CancelFilter selects the tasks to cancel: those of one check or one job,
+// of one kind when Kind is set.
 type CancelFilter struct {
 	CheckUID string
 	JobUID   string
+	Kind     string
 }

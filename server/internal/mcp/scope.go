@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 )
 
@@ -69,35 +70,41 @@ func isMCPReadOnly(claims *auth.Claims) bool {
 // the gate fails closed.
 func (h *Handler) mutationRoleDenial(ctx context.Context, orgSlug, tool string, claims *auth.Claims) string {
 	required := toolRequiredWriteRole(tool)
-	denial := "Tool " + tool + " requires the " + string(required) + " role in this organization"
 
+	if h.hasOrgRole(ctx, orgSlug, required, claims) {
+		return ""
+	}
+
+	return "Tool " + tool + " requires the " + string(required) + " role in this organization"
+}
+
+// hasOrgRole reports whether the human behind claims holds at least required
+// in the organization, read from the membership row. A super admin always
+// does; every unresolvable step is a no.
+func (h *Handler) hasOrgRole(ctx context.Context, orgSlug string, required models.MemberRole, claims *auth.Claims) bool {
 	if claims == nil || h.dbService == nil {
-		return denial
+		return false
 	}
 
 	user, err := h.dbService.GetUser(ctx, claims.UserUID)
 	if err != nil || user == nil {
-		return denial
+		return false
 	}
 
 	// Super admins are always allowed, matching requireOrgRole.
 	if user.SuperAdmin {
-		return ""
+		return true
 	}
 
 	org, err := h.dbService.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil || org == nil {
-		return denial
+		return false
 	}
 
 	member, err := h.dbService.GetMemberByUserAndOrg(ctx, user.UID, org.UID)
 	if err != nil || member == nil {
-		return denial
+		return false
 	}
 
-	if !member.Role.AtLeast(required) {
-		return denial
-	}
-
-	return ""
+	return member.Role.AtLeast(required)
 }

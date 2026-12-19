@@ -2793,6 +2793,11 @@ func (s *Service) writeCheckUpdate(
 		}
 	}
 
+	// Discovery turned off by this save (spec 2026-12-19-02, section 12).
+	if req.Config != nil {
+		s.discoveryTurnedOff(ctx, check.UID, configBefore, check.Config)
+	}
+
 	// check.Config holds the stored public config once applyConfigUpdate ran.
 	if req.Config != nil && dnsBaselineReset(check.Type, configBefore, check.Config) {
 		if dueErr := s.makeCheckJobsDue(ctx, check.UID); dueErr != nil {
@@ -3228,6 +3233,12 @@ func (s *Service) assertCheckDeletable(ctx context.Context, check *models.Check)
 		return brokerErr
 	}
 
+	// Refuse to delete a check another one was promoted from with the
+	// relation "through" (spec 2026-12-19-02): it runs through it.
+	if sourceErr := s.assertNotDiscoverySource(ctx, check); sourceErr != nil {
+		return sourceErr
+	}
+
 	// Refuse to delete a bastion other checks tunnel through — they would all
 	// start failing on their next execution with no explanation.
 	return s.assertNotUsedAsTunnel(ctx, check)
@@ -3275,6 +3286,10 @@ func (s *Service) deleteCheckRow(ctx context.Context, org *models.Organization, 
 	}
 
 	s.notifyCheckDeletedIncidents(ctx, org.UID, check, activeIncidents)
+
+	// Discovery: its rows as a source go, its row as a promoted check becomes
+	// dismissed (spec 2026-12-19-02, section 12).
+	s.releaseDiscovery(ctx, check.UID)
 
 	s.reapCheckAttachments(ctx, org.UID, check.UID)
 
@@ -3551,6 +3566,10 @@ func (s *Service) insertCheckResolvingSlugRace(
 		// through — busting here covers create, upsert-create, import,
 		// apply, and clone in one place (spec 2026-09-01-01).
 		s.invalidateCheckStats(orgUID)
+
+		// Its listing state, when it lists what its target holds (spec
+		// 2026-12-19-02).
+		s.syncDiscoveryStates(ctx, check)
 	}
 
 	return err
@@ -3686,8 +3705,21 @@ func mergeChecksByUID(first, second []*models.Check) []*models.Check {
 // the schedule are two separate decisions — see the scheduleChanged /
 // contentChanged split below (spec 2026-08-29-09).
 //
-//nolint:cyclop,gocognit,funlen // Reconciliation handles multiple update paths
 func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, relevel bool) error {
+	if err := s.reconcileJobRows(ctx, check, relevel); err != nil {
+		return err
+	}
+
+	// The listing state follows the job rows (spec 2026-12-19-02).
+	s.syncDiscoveryStates(ctx, check)
+
+	return nil
+}
+
+// reconcileJobRows is the check_jobs half of reconcileCheckJobs.
+//
+//nolint:cyclop,gocognit,funlen // Reconciliation handles multiple update paths
+func (s *Service) reconcileJobRows(ctx context.Context, check *models.Check, relevel bool) error {
 	existingJobs, err := s.db.ListCheckJobsByCheckUID(ctx, check.UID)
 	if err != nil {
 		return fmt.Errorf("failed to list check jobs: %w", err)
