@@ -546,35 +546,45 @@ func (s *Service) PollDeviceToken(ctx context.Context, deviceCode string) (strin
 
 		return "", ErrDeviceAccessDenied
 	default:
-		if req.TokenValue == nil {
-			// Consume so a token-less request stops answering; either way the
-			// caller is told expired_token.
-			if _, delErr := s.db.ConsumeDeviceAuthRequest(ctx, req.UID); delErr != nil {
-				slog.WarnContext(ctx, "failed to consume tokenless device auth request", "error", delErr)
-			}
-
-			return "", ErrDeviceExpiredToken
-		}
-
-		// Open before consuming: an unopenable sealed token must leave the
-		// row unconsumed so a later poll can retry.
-		token, openErr := s.openDeviceToken(ctx, *req.TokenValue)
-		if openErr != nil {
-			return "", openErr
-		}
-
-		consumed, delErr := s.db.ConsumeDeviceAuthRequest(ctx, req.UID)
-		if delErr != nil {
-			return "", delErr
-		}
-
-		if !consumed {
-			// Another poll already took it: never hand out the same token twice.
-			return "", ErrDeviceExpiredToken
-		}
-
-		return token, nil
+		return s.deliverApprovedDeviceToken(ctx, req)
 	}
+}
+
+// deliverApprovedDeviceToken answers a poll of an approved request. The stored
+// token is opened BEFORE the row is consumed, so an unopenable sealed token
+// leaves the row intact for a later retry and never delivers ciphertext; the
+// delete is the exactly-once gate.
+func (s *Service) deliverApprovedDeviceToken(
+	ctx context.Context, req *models.DeviceAuthRequest,
+) (string, error) {
+	if req.TokenValue == nil {
+		// Consume so a token-less request stops answering; either way the
+		// caller is told expired_token.
+		if _, delErr := s.db.ConsumeDeviceAuthRequest(ctx, req.UID); delErr != nil {
+			slog.WarnContext(ctx, "failed to consume tokenless device auth request", "error", delErr)
+		}
+
+		return "", ErrDeviceExpiredToken
+	}
+
+	// Open before consuming: an unopenable sealed token must leave the
+	// row unconsumed so a later poll can retry.
+	token, openErr := s.openDeviceToken(ctx, *req.TokenValue)
+	if openErr != nil {
+		return "", openErr
+	}
+
+	consumed, delErr := s.db.ConsumeDeviceAuthRequest(ctx, req.UID)
+	if delErr != nil {
+		return "", delErr
+	}
+
+	if !consumed {
+		// Another poll already took it: never hand out the same token twice.
+		return "", ErrDeviceExpiredToken
+	}
+
+	return token, nil
 }
 
 // optionalString maps "" to nil for a nullable column.

@@ -294,12 +294,7 @@ func (s *Service) ExchangeDeviceCode(ctx context.Context, deviceCode, code, veri
 		return "", ErrDeviceAccessDenied
 	}
 
-	valid := req.AuthCodeHash != nil && req.TokenValue != nil &&
-		subtle.ConstantTimeCompare([]byte(hashDeviceAuthCode(code)), []byte(*req.AuthCodeHash)) == 1 &&
-		verifyDevicePKCE(verifier, *req.CodeChallenge) &&
-		time.Since(req.UpdatedAt) <= deviceAuthCodeTTL
-
-	if !valid {
+	if !validDeviceCodeExchange(req, code, verifier) {
 		s.burnDeviceRequest(ctx, req)
 
 		return "", ErrDeviceInvalidGrant
@@ -322,6 +317,15 @@ func (s *Service) ExchangeDeviceCode(ctx context.Context, deviceCode, code, veri
 	}
 
 	return token, nil
+}
+
+// validDeviceCodeExchange checks the one-time code, PKCE verifier and TTL of
+// an approved redirect-mode request before its sealed PAT is opened.
+func validDeviceCodeExchange(req *models.DeviceAuthRequest, code, verifier string) bool {
+	return req.AuthCodeHash != nil && req.TokenValue != nil &&
+		subtle.ConstantTimeCompare([]byte(hashDeviceAuthCode(code)), []byte(*req.AuthCodeHash)) == 1 &&
+		verifyDevicePKCE(verifier, *req.CodeChallenge) &&
+		time.Since(req.UpdatedAt) <= deviceAuthCodeTTL
 }
 
 // burnDeviceRequest deletes a request whose exchange failed and revokes the

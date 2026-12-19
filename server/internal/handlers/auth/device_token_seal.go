@@ -18,8 +18,13 @@ import (
 // hold the raw PAT; those open through the legacy path until their TTL
 // expires.
 
-// errDeviceTokenEmpty is returned when a stored token is missing.
-var errDeviceTokenEmpty = errors.New("device auth request holds no token value")
+// Errors returned by the device token sealing helpers.
+var (
+	// errDeviceTokenEmpty is returned when a stored token is missing.
+	errDeviceTokenEmpty = errors.New("device auth request holds no token value")
+	// errDeviceTokenValueMissing is returned when a sealed envelope has no token field.
+	errDeviceTokenValueMissing = errors.New("open sealed device token: envelope holds no token value")
+)
 
 // sealDeviceToken seals the pending PAT for device_auth_requests.token_value.
 // A nil or disabled job secrets service yields a plaintext envelope rather
@@ -55,7 +60,7 @@ func (s *Service) openDeviceToken(ctx context.Context, stored string) (string, e
 
 	token, ok := values["token"].(string)
 	if !ok || strings.TrimSpace(token) == "" {
-		return "", errors.New("open sealed device token: envelope holds no token value")
+		return "", errDeviceTokenValueMissing
 	}
 
 	return token, nil
