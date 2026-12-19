@@ -399,6 +399,13 @@ func (s *Service) Initialize(ctx context.Context) error {
 		return hashErr
 	}
 
+	// Data half of the hash-tokens-at-rest work (issue #1641): subscriber
+	// confirm/unsubscribe tokens and iCal feed secrets. Idempotent, same
+	// contract as above.
+	if _, hashErr := db.HashPlaintextPresentedTokens(ctx, s.db); hashErr != nil {
+		return hashErr
+	}
+
 	// Record what this boot just applied.
 	mismatches, err = guard.Reconcile(ctx, s.guardMode)
 	if err != nil {
