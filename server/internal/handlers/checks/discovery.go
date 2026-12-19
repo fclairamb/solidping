@@ -33,8 +33,9 @@ func WithDiscoveryEditor(ctx context.Context, admin bool) context.Context {
 	return context.WithValue(ctx, discoveryEditorKey{}, admin)
 }
 
-// discoveryEditorFrom reads the mark: allowed unless a caller below admin.
-func discoveryEditorFrom(ctx context.Context) bool {
+// CanEditDiscovery reports whether ctx may change the discovery settings of a
+// check: allowed unless marked as a caller below admin.
+func CanEditDiscovery(ctx context.Context) bool {
 	admin, known := ctx.Value(discoveryEditorKey{}).(bool)
 
 	return !known || admin
@@ -45,7 +46,7 @@ func discoveryEditorFrom(ctx context.Context) bool {
 // normalized settings, so a save that leaves them as they are passes. The
 // stored check is the one being updated (withTunnelSelf), none on a create.
 func (s *Service) validateDiscoveryGate(ctx context.Context, orgUID string, effective map[string]any) error {
-	if discoveryEditorFrom(ctx) {
+	if CanEditDiscovery(ctx) {
 		return nil
 	}
 
