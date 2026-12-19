@@ -7,11 +7,17 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
-// CreateEmailSuppression inserts a new suppression row.
+// CreateEmailSuppression inserts a new suppression row. A row already
+// covering the same scope (either partial unique index) makes it a no-op
+// returning models.ErrEmailSuppressionExists, not a failed query.
 func (s *Service) CreateEmailSuppression(ctx context.Context, sup *models.EmailSuppression) error {
-	_, err := s.db.NewInsert().Model(sup).Exec(ctx)
+	res, err := s.db.NewInsert().Model(sup).On("CONFLICT DO NOTHING").Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("create email suppression: %w", err)
+	}
+
+	if n, rowsErr := res.RowsAffected(); rowsErr == nil && n == 0 {
+		return models.ErrEmailSuppressionExists
 	}
 
 	return nil

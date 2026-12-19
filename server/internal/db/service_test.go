@@ -2851,7 +2851,7 @@ func testEmailSuppressions(ctx context.Context, t *testing.T, svc db.Service) {
 
 		// Same (org, email, check) again must violate the partial unique index.
 		dup := models.NewEmailSuppression(org.UID, email, &check.UID, models.EmailSuppressionSourceLink)
-		r.Error(svc.CreateEmailSuppression(ctx, dup),
+		r.ErrorIs(svc.CreateEmailSuppression(ctx, dup), models.ErrEmailSuppressionExists,
 			"a second suppression for the same (org, email, check_uid) must be rejected")
 
 		// The SAME email suppressed for a DIFFERENT check must be allowed —
@@ -2873,7 +2873,7 @@ func testEmailSuppressions(ctx context.Context, t *testing.T, svc db.Service) {
 		// motivated splitting into two partial indexes rather than one plain
 		// unique index (a plain index treats every NULL as distinct).
 		dup := models.NewEmailSuppression(org.UID, email, nil, models.EmailSuppressionSourceLink)
-		r.Error(svc.CreateEmailSuppression(ctx, dup),
+		r.ErrorIs(svc.CreateEmailSuppression(ctx, dup), models.ErrEmailSuppressionExists,
 			"a second org-wide suppression for the same (org, email) must be rejected")
 	})
 
