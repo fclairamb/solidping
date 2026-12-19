@@ -131,8 +131,8 @@ func (s *Service) Unsubscribe(ctx context.Context, token string, scope Scope, so
 	sup := models.NewEmailSuppression(org.UID, email, checkUIDPtr, source)
 
 	if createErr := s.dbService.CreateEmailSuppression(ctx, sup); createErr != nil {
-		// The unique index (one row per (org, email, check_uid) scope)
-		// rejects a duplicate — that is the expected, harmless outcome of a
+		// A row already covering this scope (models.ErrEmailSuppressionExists,
+		// the insert being a no-op) is the expected, harmless outcome of a
 		// retried one-click POST or a double-submitted form, not a real
 		// error. Re-check whether the exact suppression now exists (either
 		// this call's own row, raced by a concurrent duplicate, or a
