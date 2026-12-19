@@ -429,6 +429,8 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 				opts.IncludeLastResult = true
 			case "last_status_change":
 				opts.IncludeLastStatusChange = true
+			case "discovery":
+				opts.IncludeDiscovery = true
 			}
 		}
 	}
@@ -478,13 +480,16 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	// filter (spec 2026-12-17-30).
 	sample, sampleErr := parseOptionalBoolFilter(query.Get("sample"))
 	template, templateErr := parseOptionalBoolFilter(query.Get("template"))
+	// The checks gone from the source that listed them (spec 2026-12-19-03).
+	gone, goneErr := parseGoneFromSource(query.Get("goneFromSource"))
 
-	if filterErr := errors.Join(sampleErr, templateErr); filterErr != nil {
+	if filterErr := errors.Join(sampleErr, templateErr, goneErr); filterErr != nil {
 		return h.WriteErrorErr(
 			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, filterErr.Error(), filterErr)
 	}
 
 	opts.Sample, opts.Template = sample, template
+	opts.GoneFromSource = gone
 
 	// Parse sort ordering (opt-in). "group", "targetHost" and "attention" are
 	// recognized; any other non-empty value is a validation error rather than
@@ -615,8 +620,9 @@ func (h *Handler) GetCheck(writer http.ResponseWriter, req *http.Request) error 
 	orgSlug := httpx.Param(req, "org")
 	identifier := httpx.Param(req, "checkUid")
 
-	// Parse the "with" query parameter
-	opts := GetCheckOptions{}
+	// Parse the "with" query parameter. The discovery object of a promoted
+	// check is always on this route (spec 2026-12-19-03).
+	opts := GetCheckOptions{IncludeDiscovery: true}
 	withParam := req.URL.Query().Get("with")
 	if withParam != "" {
 		parts := strings.Split(withParam, ",")

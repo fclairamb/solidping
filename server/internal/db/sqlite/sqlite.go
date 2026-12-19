@@ -2456,6 +2456,10 @@ func applyChecksFilter(
 		query = query.Where("uid NOT IN (?)", bun.List(filter.ExcludeUIDs))
 	}
 
+	if filter.GoneFromSource {
+		query = query.Where("uid IN (" + db.GoneFromSourceCheckUIDsSQL + ")")
+	}
+
 	return applyTemplateFilter(query, filter.Template, internalVal)
 }
 

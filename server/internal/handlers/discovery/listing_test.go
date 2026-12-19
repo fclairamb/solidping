@@ -346,3 +346,28 @@ func TestPromotedDependsRollsUpUnderADownSource(t *testing.T) {
 	r.Nil(row.MissingSince)
 	r.Nil(row.GoneAt)
 }
+
+// A name overridden at promotion is not what discovery applied: applied keeps
+// the suggested name, so the override counts as a hand edit (spec
+// 2026-12-19-03).
+func TestPromoteWithANameOverrideAppliesTheSuggestedName(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	f := newListingFixture(t)
+
+	created, err := f.svc.PromoteChecks(ctx, f.org.UID, f.org.Slug, discovery.PromoteRequest{
+		UIDs: []string{f.rows["new"].UID}, Overrides: discovery.PromoteOverrides{Name: "acme custom"},
+	})
+	r.NoError(err)
+	r.NotEmpty(created)
+
+	row := new(models.DiscoveredCheck)
+	r.NoError(f.dbSvc.DB().NewSelect().Model(row).Where("uid = ?", f.rows["new"].UID).Scan(ctx))
+	r.Equal("acme-new", row.Applied["name"])
+
+	check, err := f.dbSvc.GetCheck(ctx, f.org.UID, *row.PromotedToCheckUID)
+	r.NoError(err)
+	r.Equal("acme custom", *check.Name)
+}

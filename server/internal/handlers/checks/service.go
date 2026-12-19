@@ -1149,8 +1149,12 @@ type CheckResponse struct {
 	// RegionalIssue is set (detail, with=region_freshness) while some, but
 	// fewer than the quorum, of the check's regions are failing: the check is
 	// `warning` and no incident opens.
-	RegionalIssue    *RegionalIssueResponse    `json:"regionalIssue,omitempty"`
-	LastResult       *LastResultResponse       `json:"lastResult,omitempty"`
+	RegionalIssue *RegionalIssueResponse `json:"regionalIssue,omitempty"`
+	LastResult    *LastResultResponse    `json:"lastResult,omitempty"`
+	// Discovery is where a check promoted from a listing comes from, and how
+	// it stands with its source (spec 2026-12-19-03): on the single-check
+	// route, and on the list with with=discovery.
+	Discovery        *CheckDiscovery           `json:"discovery,omitempty"`
 	LastStatusChange *LastStatusChangeResponse `json:"lastStatusChange,omitempty"`
 	CreatedAt        *time.Time                `json:"createdAt,omitempty"`
 	// CreatedBy is the users.uid of whoever created the check, omitted when
@@ -1357,9 +1361,15 @@ func StatusChangeLabel(status string) string {
 type ListChecksOptions struct {
 	IncludeLastResult       bool
 	IncludeLastStatusChange bool
-	Labels                  map[string]string
-	CheckGroupUID           *string
-	Query                   string
+	// IncludeDiscovery attaches the discovery object (with=discovery, spec
+	// 2026-12-19-03). One query.
+	IncludeDiscovery bool
+	// GoneFromSource keeps the checks whose thing is gone from the source
+	// that listed it (`?goneFromSource=true`).
+	GoneFromSource bool
+	Labels         map[string]string
+	CheckGroupUID  *string
+	Query          string
 	// Types optionally restricts the listing to given check types (`?type=ssh`).
 	// The dashboard's tunnel selector needs "the org's ssh checks" and there is
 	// no other primitive for it; comma-separated multi-value, per the API's
@@ -1407,6 +1417,9 @@ type GetCheckOptions struct {
 	// IncludeRegionFreshness attaches the per-region newest real result
 	// (with=region_freshness, spec 2026-09-25-02). One grouped query.
 	IncludeRegionFreshness bool
+	// IncludeDiscovery attaches the discovery object of a promoted check
+	// (spec 2026-12-19-03). One query.
+	IncludeDiscovery bool
 }
 
 // ListChecks retrieves checks for an organization with pagination and filtering.
@@ -1434,6 +1447,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		StatusDisabled:   opts.StatusDisabled,
 		Sample:           opts.Sample,
 		Template:         opts.Template,
+		GoneFromSource:   opts.GoneFromSource,
 		Limit:            opts.Limit,
 		SortByGroup:      sortByGroup,
 		SortByTargetHost: sortByTargetHost,
@@ -1522,6 +1536,17 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 	if opts.IncludeLastStatusChange {
 		for i := range responses {
 			responses[i].LastStatusChange = lastStatusChangeOf(checks[i])
+		}
+	}
+
+	if opts.IncludeDiscovery {
+		found, discErr := s.discoveryOf(ctx, checks)
+		if discErr != nil {
+			return nil, discErr
+		}
+
+		for i := range responses {
+			responses[i].Discovery = found[checks[i].UID]
 		}
 	}
 
@@ -2181,6 +2206,15 @@ func (s *Service) GetCheck(
 		if statesErr := s.attachRegionStates(ctx, check, &response); statesErr != nil {
 			return CheckResponse{}, statesErr
 		}
+	}
+
+	if opts.IncludeDiscovery {
+		found, discErr := s.discoveryOf(ctx, []*models.Check{check})
+		if discErr != nil {
+			return CheckResponse{}, discErr
+		}
+
+		response.Discovery = found[check.UID]
 	}
 
 	return response, nil
