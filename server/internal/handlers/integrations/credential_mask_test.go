@@ -1,6 +1,7 @@
 package integrations_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -251,4 +253,147 @@ func TestCanReadCredentialsWithoutMembership(t *testing.T) {
 	outsider := models.NewUser("outsider@acme.test")
 	r.NoError(env.db.CreateUser(t.Context(), outsider))
 	r.False(env.svc.CanReadCredentials(t.Context(), outsider, env.org.UID))
+}
+
+// registerTestRoutes wires the two org-member test endpoints that surface
+// credential URLs in their error text, exactly as app/server.go does.
+func (e *handlerTestEnv) registerTestRoutes() {
+	handler := integrations.NewHandler(e.svc, &config.Config{})
+	e.router.NewGroup("/api/v1/orgs/:org/integrations").POST("/:uid/test", handler.TestIntegration)
+	e.router.NewGroup("/api/v1/orgs/:org/integrations/a2a").POST("/resolve-card", handler.ResolveA2ACard)
+}
+
+// postAs issues POST <path> with a JSON body as an authenticated user whose
+// JWT still claims claimedRole. A nil user is a service request: no user and
+// no claims in the context at all.
+func (e *handlerTestEnv) postAs(
+	t *testing.T, user *models.User, claimedRole, path string, body any,
+) map[string]any {
+	t.Helper()
+
+	r := require.New(t)
+
+	var bodyBytes []byte
+	if body != nil {
+		var err error
+		bodyBytes, err = json.Marshal(body)
+		r.NoError(err)
+	}
+
+	ctx := context.WithValue(t.Context(), base.ContextKeyOrganization, e.org)
+	if user != nil {
+		ctx = context.WithValue(ctx, base.ContextKeyUser, user)
+		ctx = context.WithValue(ctx, base.ContextKeyClaims, &auth.Claims{
+			UserUID: user.UID, OrgSlug: e.org.Slug, Role: claimedRole,
+		})
+	}
+
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, path, bytes.NewBuffer(bodyBytes))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	e.router.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	var out map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
+
+	return out
+}
+
+// canaryWebhookURL is a webhook URL no server will answer on: the connection
+// is refused locally, so the test never touches the network, and the path and
+// query canaries must never reach a below-admin reader.
+const canaryWebhookURL = "http://127.0.0.1:1/hooks/SECRET_PATH_CANARY?token=SECRET_QUERY_CANARY"
+
+// POST /integrations/:uid/test reports the URL a failed delivery was attempted
+// on. That URL is a credential: below admin only its scheme and host survive,
+// while admins, owners and super admins read it in full.
+func TestTestIntegrationMasksWebhookURLBelowAdmin(t *testing.T) {
+	t.Parallel()
+
+	env := newHandlerTestEnv(t)
+	env.registerTestRoutes()
+	viewer, _ := env.addMember(t, "viewer@acme.test", models.MemberRoleViewer)
+	user, _ := env.addMember(t, "user@acme.test", models.MemberRoleUser)
+	admin, _ := env.addMember(t, "admin@acme.test", models.MemberRoleAdmin)
+	owner, _ := env.addMember(t, "owner@acme.test", models.MemberRoleOwner)
+	superAdmin := models.NewUser("root@acme.test")
+	superAdmin.SuperAdmin = true
+	require.NoError(t, env.db.CreateUser(t.Context(), superAdmin))
+
+	uid := env.createRaw(t, credentialCase{
+		connType: models.ConnectionTypeWebhook,
+		settings: models.JSONMap{"url": canaryWebhookURL},
+	})
+
+	// Below admin — including a caller whose JWT still claims admin — the
+	// host survives, the path and query do not.
+	for _, caller := range []*models.User{viewer, user} {
+		out := env.postAs(t, caller, "admin", env.basePath()+"/"+uid+"/test", nil)
+		r := require.New(t)
+		r.Equal(false, out["success"], caller.Email)
+
+		errText, ok := out["error"].(string)
+		r.True(ok, caller.Email)
+		r.Contains(errText, "http://127.0.0.1:1/…", caller.Email)
+		r.NotContains(errText, "SECRET_PATH_CANARY", caller.Email)
+		r.NotContains(errText, "SECRET_QUERY_CANARY", caller.Email)
+	}
+
+	// Lying claim: a demoted member whose JWT still says "admin" is masked
+	// like any other below-admin caller (live membership decides).
+	lied := env.postAs(t, user, "admin", env.basePath()+"/"+uid+"/test", nil)
+	r := require.New(t)
+	r.Contains(lied["error"], "http://127.0.0.1:1/…")
+	r.NotContains(lied["error"], "SECRET_PATH_CANARY")
+
+	// A service request (no user in the context) reads nothing in full.
+	none := env.postAs(t, nil, "", env.basePath()+"/"+uid+"/test", nil)
+	r.Contains(none["error"], "http://127.0.0.1:1/…")
+	r.NotContains(none["error"], "SECRET_PATH_CANARY")
+
+	// Positive control: admins, owners and super admins read the full error,
+	// canaries included.
+	for _, caller := range []*models.User{admin, owner, superAdmin} {
+		out := env.postAs(t, caller, "viewer", env.basePath()+"/"+uid+"/test", nil)
+		errText, ok := out["error"].(string)
+		r.True(ok, caller.Email)
+		r.Contains(errText, "SECRET_PATH_CANARY", caller.Email)
+		r.Contains(errText, "SECRET_QUERY_CANARY", caller.Email)
+	}
+}
+
+// POST /integrations/a2a/resolve-card is on the org member group, not the
+// admin one, and a failed card resolution quotes the agent card URL: below
+// admin it is masked too.
+func TestResolveA2ACardMasksCardURLBelowAdmin(t *testing.T) {
+	t.Parallel()
+
+	env := newHandlerTestEnv(t)
+	env.registerTestRoutes()
+	user, _ := env.addMember(t, "user@acme.test", models.MemberRoleUser)
+	admin, _ := env.addMember(t, "admin@acme.test", models.MemberRoleAdmin)
+
+	cardURL := "http://127.0.0.1:1/.well-known/SECRET_PATH_CANARY?token=SECRET_QUERY_CANARY"
+	body := map[string]any{"settings": map[string]any{"agent_card_url": cardURL}}
+
+	out := env.postAs(t, user, "admin", env.basePath()+"/a2a/resolve-card", body)
+	r := require.New(t)
+	r.Equal(false, out["success"])
+
+	errText, ok := out["error"].(string)
+	r.True(ok, out["error"])
+	r.Contains(errText, "http://127.0.0.1:1/…")
+	r.NotContains(errText, "SECRET_PATH_CANARY")
+	r.NotContains(errText, "SECRET_QUERY_CANARY")
+
+	// A service request masks as well.
+	none := env.postAs(t, nil, "", env.basePath()+"/a2a/resolve-card", body)
+	r.Contains(none["error"], "http://127.0.0.1:1/…")
+	r.NotContains(none["error"], "SECRET_PATH_CANARY")
+
+	// Positive control: an admin reads the full error.
+	adminOut := env.postAs(t, admin, "user", env.basePath()+"/a2a/resolve-card", body)
+	r.Contains(adminOut["error"], "SECRET_PATH_CANARY")
+	r.Contains(adminOut["error"], "SECRET_QUERY_CANARY")
 }
