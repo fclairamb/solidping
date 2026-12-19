@@ -182,8 +182,8 @@ func (s *Server) due(
 	}
 
 	groups := make([]workertasks.Group, 0, len(rows))
-	for _, row := range rows {
-		groups = append(groups, workertasks.NewGroup(row.Org, row.Region, Kind, row.Since))
+	for i := range rows {
+		groups = append(groups, workertasks.NewGroup(rows[i].Org, rows[i].Region, Kind, rows[i].Since))
 	}
 
 	next, err := nextDue(ctx, idb, identity, now)

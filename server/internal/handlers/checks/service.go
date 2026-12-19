@@ -6805,7 +6805,6 @@ func (s *Service) makeCheckJobsDue(ctx context.Context, checkUID string) error {
 		if err := db.RequestCheckRunOn(ctx, s.db.DB(), job.UID, now); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("make check jobs due: %w", err)
 		}
-
 	}
 
 	return nil

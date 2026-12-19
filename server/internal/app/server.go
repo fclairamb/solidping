@@ -4225,7 +4225,7 @@ func (s *Server) Start(ctx context.Context) error {
 		go s.runJMAPManager(runnerCtx)
 	}
 
-	s.startOrgParamSealRetry(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
+	s.startReplicaRunners(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
 
 	// Start Slack Socket Mode supervisor when configured. The supervisor
 	// dials Slack's outgoing WebSocket and dispatches events through the
@@ -4266,8 +4266,6 @@ func (s *Server) Start(ctx context.Context) error {
 			slog.ErrorContext(ctx, "Failed to run startup job", "error", err)
 		}
 	}
-
-	s.startWorkerTaskWatcher(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
 
 	// Start job worker (only if role allows)
 	if s.config.ShouldRunJobs() {
@@ -4566,6 +4564,13 @@ func (s *Server) startPassiveEvaluator(ctx context.Context) {
 			slog.ErrorContext(ctx, "Passive evaluator error", "error", err)
 		}
 	}()
+}
+
+// startReplicaRunners starts the background runners every replica runs,
+// whatever its role.
+func (s *Server) startReplicaRunners(ctx context.Context) {
+	s.startOrgParamSealRetry(ctx)
+	s.startWorkerTaskWatcher(ctx)
 }
 
 // startWorkerTaskWatcher starts this replica's worker-task watcher (spec

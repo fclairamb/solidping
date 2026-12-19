@@ -1123,8 +1123,6 @@ func (h *Handler) runAgentConnection(
 		return
 	}
 
-	h.signalClaimableAfterHello(ctx, agent, taskSignals)
-
 	_ = h.dbService.UpdateAgentLastSeen(ctx, agent.UID, time.Now())
 
 	// One ID per connection, carried by both its agent.connected and its
@@ -1140,6 +1138,8 @@ func (h *Handler) runAgentConnection(
 
 	// Close (server shutdown) ends this connection like a canceled request.
 	defer h.cancelOnClose(cancel)()
+
+	go h.forwardTaskSignals(loopCtx, agent, taskSignals, outbound)
 
 	// Buffered: see framesBufferSize — the reader must never park behind a
 	// busy loop, because Read is where liveness is observed.
@@ -1165,7 +1165,6 @@ func (h *Handler) runAgentConnection(
 		outbound: outbound,
 		hints:    hints,
 		upgrade:  upgradeTick,
-		tasks:    signalChan(taskSignals),
 	})
 
 	h.finishConnection(ctx, agent, connID, reason)
@@ -1311,9 +1310,6 @@ type connChannels struct {
 	outbound <-chan agentcrypto.ServerFrame
 	// hints fans out the "a check was created" express hint.
 	hints <-chan string
-	// tasks carries the worker-task signals of the agent's org and region
-	// (nil: none, a system agent).
-	tasks <-chan []string
 	// upgrade ticks the rolling agent upgrade (nil when it is off).
 	upgrade <-chan time.Time
 }
@@ -1354,8 +1350,6 @@ func (h *Handler) serveConnEvents(
 			// hard-scoped, so forwarding unconditionally is safe — a claim for a
 			// foreign check simply returns no jobs.
 			_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeJobsAvailable})
-		case kinds := <-chans.tasks:
-			_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeTasksAvailable, Kinds: kinds})
 		case frame := <-chans.frames:
 			// select picks among ready cases at random: a frame drained after
 			// shutdown began must not be handled on a dead context (its

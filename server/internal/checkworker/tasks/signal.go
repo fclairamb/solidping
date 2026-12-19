@@ -60,14 +60,14 @@ func (q *SignalQueue) Push(kinds []string) {
 }
 
 // mergeKinds is the union of two kind lists, nil (any) when either is.
-func mergeKinds(a, b []string) []string {
-	if len(a) == 0 || len(b) == 0 {
+func mergeKinds(queued, pushed []string) []string {
+	if len(queued) == 0 || len(pushed) == 0 {
 		return nil
 	}
 
-	out := slices.Clone(a)
+	out := slices.Clone(queued)
 
-	for _, kind := range b {
+	for _, kind := range pushed {
 		if !slices.Contains(out, kind) {
 			out = append(out, kind)
 		}

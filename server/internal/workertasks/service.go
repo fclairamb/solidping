@@ -78,13 +78,13 @@ func (s *Service) notifier() notifier.EventNotifier {
 	return s.events
 }
 
-// announce signals that a task of org in region became claimable, at at when
-// it is in the future. Best-effort, after the write.
-func (s *Service) announce(ctx context.Context, task *models.WorkerTask, at time.Time) {
+// announce signals that a task became claimable, or will be at notBefore
+// when that is in the future. Best-effort, after the write.
+func (s *Service) announce(ctx context.Context, task *models.WorkerTask, notBefore time.Time) {
 	sig := signalFor(task.OrganizationUID, task.Region, task.Kind)
-	if at.After(now()) {
-		at = at.UTC()
-		sig.At = &at
+	if notBefore.After(now()) {
+		notBefore = notBefore.UTC()
+		sig.At = &notBefore
 	}
 
 	if events := s.notifier(); events != nil {
@@ -107,7 +107,7 @@ func (s *Service) SetStateStore(store StateStore) {
 }
 
 // RegisterKind registers (or replaces) a kind's server hooks.
-func (s *Service) RegisterKind(kind TaskKind) {
+func (s *Service) RegisterKind(kind TaskKind) { //nolint:gocritic // by value: registered once at startup
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -404,7 +404,7 @@ func (s *Service) prepare(ctx context.Context, task *models.WorkerTask, identity
 		return nil, s.terminate(ctx, task, worker, models.WorkerTaskStatusFailed, ErrorStateMissing, true)
 	}
 
-	prepared, err := s.prepareKind(ctx, kind, task, identity, state)
+	prepared, err := s.prepareKind(ctx, &kind, task, identity, state)
 	if err != nil || prepared == nil {
 		return nil, err
 	}
@@ -430,7 +430,7 @@ func (s *Service) prepare(ctx context.Context, task *models.WorkerTask, identity
 // prepareKind runs the kind's PrepareClaim. It returns (nil, nil) when the
 // task was canceled on the way.
 func (s *Service) prepareKind(
-	ctx context.Context, kind TaskKind, task *models.WorkerTask, identity *WorkerIdentity, state json.RawMessage,
+	ctx context.Context, kind *TaskKind, task *models.WorkerTask, identity *WorkerIdentity, state json.RawMessage,
 ) (*Prepared, error) {
 	worker := *task.WorkerUID
 

@@ -136,13 +136,13 @@ func NewHub() *Hub {
 }
 
 // Subscribe registers fn and returns its unsubscribe.
-func (h *Hub) Subscribe(fn func(Signal)) func() {
+func (h *Hub) Subscribe(deliver func(Signal)) func() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
 	id := h.next
 	h.next++
-	h.subs[id] = fn
+	h.subs[id] = deliver
 
 	return func() {
 		h.mu.Lock()
@@ -157,7 +157,7 @@ func (h *Hub) Publish(sig Signal) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 
-	for _, fn := range h.subs {
-		fn(sig)
+	for _, deliver := range h.subs {
+		deliver(sig)
 	}
 }

@@ -275,6 +275,8 @@ func TestRegistryCapabilities(t *testing.T) {
 	r.Contains(tasks.Capabilities(), "fake-cap")
 }
 
+var errClaimRefused = errors.New("connection refused")
+
 // claimStep is one scripted answer of signalClient.Claim.
 type claimStep struct {
 	claim *workertasks.Claim
@@ -385,12 +387,13 @@ func TestLoopSignalWhileBusyClaimsWhenSlotFrees(t *testing.T) {
 	started := make(chan struct{}, 2)
 	client := newSignalClient(true, claimStep{claim: &workertasks.Claim{UID: "t1"}})
 
-	startLoop(t, newLoop(client, fakeExecutor{run: func(ctx context.Context, _ *workertasks.Claim, rep tasks.Reporter) error {
+	blocking := fakeExecutor{run: func(ctx context.Context, _ *workertasks.Claim, rep tasks.Reporter) error {
 		started <- struct{}{}
 		<-release
 
 		return rep.Finish(ctx, nil)
-	}}))
+	}}
+	startLoop(t, newLoop(client, blocking))
 
 	client.queue.Push(nil)
 	<-started
@@ -431,7 +434,7 @@ func TestLoopSignaledClaimErrorRetries(t *testing.T) {
 
 	r := require.New(t)
 	client := newSignalClient(true,
-		claimStep{err: errors.New("connection refused")},
+		claimStep{err: errClaimRefused},
 		claimStep{claim: &workertasks.Claim{UID: "t1"}},
 	)
 

@@ -3,6 +3,7 @@ package agentws
 import (
 	"context"
 
+	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
@@ -44,15 +45,38 @@ func (h *Handler) subscribeTaskSignals(agent *models.Agent) (*tasks.SignalQueue,
 	return queue, unsubscribe
 }
 
+// forwardTaskSignals runs for the life of the connection: it queues what is
+// already claimable after the hello, then hands each queued signal to the
+// connection loop as a tasks-available frame (outbound, the unsolicited
+// frames it writes in order with its responses).
+func (h *Handler) forwardTaskSignals(
+	ctx context.Context, agent *models.Agent, queue *tasks.SignalQueue, outbound chan<- agentcrypto.ServerFrame,
+) {
+	if queue == nil {
+		return
+	}
+
+	h.signalClaimableAfterHello(ctx, agent, queue)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case kinds := <-queue.C():
+			select {
+			case outbound <- agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeTasksAvailable, Kinds: kinds}:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}
+}
+
 // signalClaimableAfterHello queues one tasks-available for the kinds already
 // claimable by the agent: tasks created while it was away, a lease its
 // previous process left behind, a crawl that became due. Nothing is sent when
 // nothing is claimable.
 func (h *Handler) signalClaimableAfterHello(ctx context.Context, agent *models.Agent, queue *tasks.SignalQueue) {
-	if queue == nil {
-		return
-	}
-
 	groups, _, err := h.workerTasks.Claimable(ctx, &workertasks.WorkerIdentity{
 		IsAgent: true, OrgUID: agent.OrgUID(), Region: agent.Region,
 	})
@@ -71,18 +95,9 @@ func (h *Handler) signalClaimableAfterHello(ctx context.Context, agent *models.A
 	}
 
 	kinds := make([]string, 0, len(groups))
-	for _, group := range groups {
-		kinds = append(kinds, group.Kind)
+	for i := range groups {
+		kinds = append(kinds, groups[i].Kind)
 	}
 
 	queue.Push(kinds)
-}
-
-// signalChan is the queue's channel, nil (never ready) without a queue.
-func signalChan(queue *tasks.SignalQueue) <-chan []string {
-	if queue == nil {
-		return nil
-	}
-
-	return queue.C()
 }

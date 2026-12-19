@@ -50,17 +50,17 @@ func (s *Service) Claimable(ctx context.Context, identity *WorkerIdentity) ([]Gr
 	s.mu.RLock()
 	kinds := make([]TaskKind, 0, len(s.kinds))
 
-	for _, kind := range s.kinds {
-		if kind.Due != nil {
-			kinds = append(kinds, kind)
+	for name := range s.kinds {
+		if s.kinds[name].Due != nil {
+			kinds = append(kinds, s.kinds[name])
 		}
 	}
 	s.mu.RUnlock()
 
-	for _, kind := range kinds {
-		due, kindNext, err := kind.Due(ctx, s.db, identity, current)
+	for i := range kinds {
+		due, kindNext, err := kinds[i].Due(ctx, s.db, identity, current)
 		if err != nil {
-			return nil, time.Time{}, fmt.Errorf("due %s work: %w", kind.Name, err)
+			return nil, time.Time{}, fmt.Errorf("due %s work: %w", kinds[i].Name, err)
 		}
 
 		groups = append(groups, due...)
@@ -113,8 +113,8 @@ func (s *Service) claimableTasks(ctx context.Context, identity *WorkerIdentity, 
 	}
 
 	groups := make([]Group, 0, len(rows))
-	for _, row := range rows {
-		groups = append(groups, NewGroup(row.Org, row.Region, row.Kind, row.Since))
+	for i := range rows {
+		groups = append(groups, NewGroup(rows[i].Org, rows[i].Region, rows[i].Kind, rows[i].Since))
 	}
 
 	return groups, nil
@@ -122,7 +122,9 @@ func (s *Service) claimableTasks(ctx context.Context, identity *WorkerIdentity, 
 
 // nextTaskDeadline is the earliest future not_before of a pending task or
 // lease end of a claimed one.
-func (s *Service) nextTaskDeadline(ctx context.Context, identity *WorkerIdentity, current time.Time) (time.Time, error) {
+func (s *Service) nextTaskDeadline(
+	ctx context.Context, identity *WorkerIdentity, current time.Time,
+) (time.Time, error) {
 	var next []time.Time
 
 	pending := s.db.NewSelect().
@@ -165,32 +167,32 @@ func mergeGroups(groups []Group) []Group {
 	out := make([]Group, 0, len(groups))
 	index := make(map[Signal]int, len(groups))
 
-	for _, group := range groups {
-		key := group.Signal()
-		if i, ok := index[key]; ok {
-			if group.Since.Before(out[i].Since) {
-				out[i].Since = group.Since
+	for i := range groups {
+		key := groups[i].Signal()
+		if at, ok := index[key]; ok {
+			if groups[i].Since.Before(out[at].Since) {
+				out[at].Since = groups[i].Since
 			}
 
 			continue
 		}
 
 		index[key] = len(out)
-		out = append(out, group)
+		out = append(out, groups[i])
 	}
 
 	return out
 }
 
 // earliest is the earlier of two moments, zero meaning none.
-func earliest(a, b time.Time) time.Time {
+func earliest(first, second time.Time) time.Time {
 	switch {
-	case a.IsZero():
-		return b
-	case b.IsZero() || a.Before(b):
-		return a
+	case first.IsZero():
+		return second
+	case second.IsZero() || first.Before(second):
+		return first
 	default:
-		return b
+		return second
 	}
 }
 
@@ -335,15 +337,15 @@ func (w *Watcher) scan(ctx context.Context) time.Time {
 	current := time.Now()
 	seen := make(map[Signal]bool, len(groups))
 
-	for _, group := range groups {
-		key := group.Signal()
+	for i := range groups {
+		key := groups[i].Signal()
 		seen[key] = true
 
-		if prev, ok := w.sent[key]; ok && prev.since.Equal(group.Since) && current.Sub(prev.at) < w.Resignal {
+		if prev, ok := w.sent[key]; ok && prev.since.Equal(groups[i].Since) && current.Sub(prev.at) < w.Resignal {
 			continue
 		}
 
-		w.sent[key] = sentGroup{since: group.Since, at: current}
+		w.sent[key] = sentGroup{since: groups[i].Since, at: current}
 		w.svc.hub.Publish(key)
 	}
 
