@@ -1,5 +1,24 @@
 -- v0.73.0 — Postgres rollback (parity only; downs are never run in production).
 
+-- SECTION: results-maintenance
+alter table results alter column organization_uid set statistics -1;
+
+--bun:split
+
+alter table results alter column period_start set statistics -1;
+
+--bun:split
+
+alter table results reset (
+    autovacuum_analyze_scale_factor,
+    autovacuum_analyze_threshold,
+    autovacuum_vacuum_insert_scale_factor,
+    autovacuum_vacuum_insert_threshold,
+    autovacuum_vacuum_scale_factor
+);
+
+--bun:split
+
 -- SECTION: totp-at-rest
 comment on column users.totp_secret is 'Base32-encoded TOTP secret for 2FA. NULL if 2FA not configured.';
 

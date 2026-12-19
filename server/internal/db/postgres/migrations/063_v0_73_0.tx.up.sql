@@ -4,6 +4,7 @@
 --
 --   SECTION: discovery-from-checks   discovered_checks identity and lifecycle, check_discovery_states, worker_tasks listing index
 --   SECTION: totp-at-rest            users.totp_secret   users.totp_recovery_codes
+--   SECTION: results-maintenance     results autovacuum/autoanalyze thresholds, statistics targets (fclairamb/solidping-business#193)
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -191,3 +192,41 @@ comment on column users.totp_secret is 'TOTP seed for 2FA: sealed envelope (JSON
 --bun:split
 
 comment on column users.totp_recovery_codes is 'JSON array of password hashes (Argon2id by default) of the one-time 2FA recovery codes; the plaintext codes are shown once at confirmation and never stored.';
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: results-maintenance
+-- ==========================================================================
+-- `results` only grows at its recent end, and every hot reader (the results
+-- list, the org availability windows) asks for that end. With the global
+-- defaults a large table is re-analyzed after 10 % of it changed and its
+-- visibility map refreshed after 20 % of it was inserted, i.e. days apart:
+--   - no index leads with period_start, so the planner cannot probe the real
+--     newest value and estimates a recent window from a histogram that stops
+--     at the last ANALYZE (dev: 106k rows estimated, 811k read for 2 days);
+--   - rows inserted since the last vacuum are not all-visible, so the
+--     index-only scans of the availability tiers fetch them from the heap
+--     (87k heap fetches for that window).
+-- Small, bounded scale factors keep both a fraction of a day behind instead.
+-- An insert-driven vacuum only visits the pages not yet all-visible, so it
+-- stays cheap however large the table grows.
+alter table results set (
+    autovacuum_analyze_scale_factor = 0.005,
+    autovacuum_analyze_threshold = 10000,
+    autovacuum_vacuum_insert_scale_factor = 0.005,
+    autovacuum_vacuum_insert_threshold = 10000,
+    autovacuum_vacuum_scale_factor = 0.02
+);
+
+--bun:split
+
+-- The org and time columns drive every estimate above: a finer histogram on
+-- period_start and a longer most-common-values list on organization_uid (the
+-- busiest orgs are the ones that time out). 500 samples 150k rows per
+-- ANALYZE, against 30k by default.
+alter table results alter column period_start set statistics 500;
+
+--bun:split
+
+alter table results alter column organization_uid set statistics 500;
