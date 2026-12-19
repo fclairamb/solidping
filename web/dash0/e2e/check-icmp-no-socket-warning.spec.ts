@@ -48,6 +48,6 @@ test.describe("icmp check on a server without an ICMP socket", () => {
     await expect(warning).toContainText("ping_group_range");
 
     const link = page.getByTestId("check-icmp-warning-link");
-    await expect(link).toHaveAttribute("href", /\/docs\/features\/check-types#icmp$/);
+    await expect(link).toHaveAttribute("href", /^https:\/\/docs\.solidping\.io\/features\/check-types#icmp$/);
   });
 });

@@ -72,7 +72,7 @@ function SupportInbox() {
         icon={Inbox}
         title={t("title")}
         description={t("subtitle")}
-        docsHref="/docs/features/support-inbox"
+        docsHref="https://docs.solidping.io/features/support-inbox"
       />
 
       <div className="flex flex-col gap-2 sm:flex-row">

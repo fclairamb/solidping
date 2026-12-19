@@ -49,7 +49,7 @@ export function EvidenceApiCard({ org }: { org: string }) {
           </Button>
           <Button asChild size="sm" variant="outline" data-testid="evidence-api-docs-button">
             <a
-              href="/docs/features/evidence-api"
+              href="https://docs.solidping.io/features/evidence-api"
               target="_blank"
               rel="noopener noreferrer"
               data-testid="evidence-api-docs-link"

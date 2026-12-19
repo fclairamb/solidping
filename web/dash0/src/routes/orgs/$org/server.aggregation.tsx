@@ -164,7 +164,7 @@ function AggregationSettingsPage() {
               {t("server:aggregation.description")}
             </CardDescription>
           </div>
-          <DocsLink href="/docs/configuration/data-retention" className="shrink-0" testId="server-aggregation-docs-link" />
+          <DocsLink href="https://docs.solidping.io/configuration/data-retention" className="shrink-0" testId="server-aggregation-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-6">

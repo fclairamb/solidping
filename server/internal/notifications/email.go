@@ -836,7 +836,7 @@ func buildIncidentViewModel(
 		"RelapseCount":   payload.Incident.RelapseCount,
 		"HasRelapses":    payload.Incident.RelapseCount > 1, // a bool: the email job decodes numbers as float64
 		"DashboardURL":   dashboardRootURL(payload.AppBaseURL),
-		"DocsURL":        docsURL(payload.AppBaseURL),
+		"DocsURL":        docsURL(),
 		"CheckDeleted":   closedWithoutRecovery(payload.Incident),
 		"ClosedKind":     closedKind(payload.Incident),
 		"ClosedPill":     closedPill(payload.Incident),
@@ -918,13 +918,7 @@ func dashboardRootURL(baseURL string) string {
 	return baseURL + config.DashboardBasePath
 }
 
-// docsURL returns the documentation root URL for the email footer link. Same
-// empty-baseURL behavior as dashboardRootURL.
-func docsURL(baseURL string) string {
-	baseURL = strings.TrimRight(baseURL, "/")
-	if baseURL == "" {
-		return ""
-	}
-
-	return baseURL + "/docs"
+// docsURL returns the documentation site root for the email footer link.
+func docsURL() string {
+	return config.DocsSiteURL
 }

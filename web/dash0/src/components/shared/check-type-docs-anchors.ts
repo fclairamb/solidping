@@ -75,7 +75,7 @@ export const checkTypeDocsAnchors: Partial<Record<string, string>> = {
   browser: "browser",
 };
 
-const checkTypesDocsBaseHref = "/docs/features/check-types";
+const checkTypesDocsBaseHref = "https://docs.solidping.io/features/check-types";
 
 /**
  * docsHrefForType returns the per-type deep link into the check-types docs

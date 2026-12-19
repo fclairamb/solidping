@@ -226,7 +226,7 @@ export function IncidentCommunicateBlock({
               <CardTitle>{t("communicate.title")}</CardTitle>
             </div>
             <a
-              href="/docs/features/incidents#communicate"
+              href="https://docs.solidping.io/features/incidents#communicate"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"

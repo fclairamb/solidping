@@ -71,10 +71,10 @@ describe("PageHeader docs link", () => {
 
   it("renders a docs link opening the given docs page in a new tab", () => {
     const html = renderToStaticMarkup(
-      <PageHeader icon={Globe} title="SLOs" docsHref="/docs/features/slos" />,
+      <PageHeader icon={Globe} title="SLOs" docsHref="https://docs.solidping.io/features/slos" />,
     );
     const link = docsLink(html);
-    expect(link).toContain('href="/docs/features/slos"');
+    expect(link).toContain('href="https://docs.solidping.io/features/slos"');
     expect(link).toContain('target="_blank"');
     expect(link).toContain('rel="noopener"');
   });

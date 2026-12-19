@@ -154,7 +154,7 @@ function OperatorNotificationsPage() {
             {t("server:notifications.description")}
           </CardDescription>
         </div>
-        <DocsLink href="/docs/configuration/operator-notifications" className="shrink-0" testId="server-notifications-docs-link" />
+        <DocsLink href="https://docs.solidping.io/configuration/operator-notifications" className="shrink-0" testId="server-notifications-docs-link" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-6">

@@ -16,7 +16,7 @@ portent aucun d'entre eux.
 |---------|--------|
 | Pages de statut publiques (`/s/…` et domaines personnalisés) | Politique complète, requêtes first-party uniquement (voir ci-dessous) |
 | Tableau de bord (`/d/…`) | Politique complète, ajustée à ce que le tableau de bord charge |
-| Docs (`/docs`), explorateur d'API (`/openapi`), pages acknowledge / unsubscribe / subscription, page not-found | Protection contre le framing uniquement |
+| Explorateur d'API (`/openapi`), pages acknowledge / unsubscribe / subscription, page not-found | Protection contre le framing uniquement |
 
 ### Pages de statut {#status-pages}
 

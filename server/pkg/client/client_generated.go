@@ -9099,7 +9099,7 @@ type GetOrgResultResponse struct {
 	// NextUid Next-newer result in the same series. Omitted when this is the newest result in scope.
 	NextUid *openapi_types.UUID `json:"nextUid,omitempty"`
 
-	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (/docs/features/check-types#heartbeat).
+	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (https://docs.solidping.io/features/check-types#heartbeat).
 	Output      *map[string]any `json:"output,omitempty"`
 	PeriodEnd   *time.Time      `json:"periodEnd,omitempty"`
 	PeriodStart *time.Time      `json:"periodStart,omitempty"`
@@ -10584,7 +10584,7 @@ type OrgResult struct {
 	// Metrics Performance metrics (with=metrics). HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain. Checks with `reuseConnections` also record connection_reused (1 when the probe rode a connection an earlier probe opened, so connect_time_ms and tls_time_ms are absent, 0 otherwise).
 	Metrics *map[string]any `json:"metrics,omitempty"`
 
-	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (/docs/features/check-types#heartbeat).
+	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (https://docs.solidping.io/features/check-types#heartbeat).
 	Output      *map[string]any `json:"output,omitempty"`
 	PeriodEnd   *time.Time      `json:"periodEnd,omitempty"`
 	PeriodStart *time.Time      `json:"periodStart,omitempty"`

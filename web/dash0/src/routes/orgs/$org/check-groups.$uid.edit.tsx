@@ -287,7 +287,7 @@ function CheckGroupEditForm({
               <span className="hidden sm:inline">{t("menu.deleteGroup")}</span>
             </Button>
           )}
-          <DocsLink href="/docs/features/check-groups" />
+          <DocsLink href="https://docs.solidping.io/features/check-groups" />
         </div>
       </div>
 

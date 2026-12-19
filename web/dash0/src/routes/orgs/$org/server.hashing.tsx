@@ -194,7 +194,7 @@ function HashingForm({ initial }: { initial: HashingInitialValues }) {
             <CardTitle>{t("server:hashing.title")}</CardTitle>
             <CardDescription>{t("server:hashing.description")}</CardDescription>
           </div>
-          <DocsLink href="/docs/configuration/authentication#password-hashing" className="shrink-0" testId="server-hashing-docs-link" />
+          <DocsLink href="https://docs.solidping.io/configuration/authentication#password-hashing" className="shrink-0" testId="server-hashing-docs-link" />
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">

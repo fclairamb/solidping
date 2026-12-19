@@ -171,7 +171,7 @@ test.describe("Discovery from checks", () => {
     await expect(page.getByTestId("discovery-from-checks-empty")).toBeVisible();
     await expect(page.getByTestId("discovery-from-checks-docs")).toHaveAttribute(
       "href",
-      "/docs/features/discovery#from-a-check",
+      "https://docs.solidping.io/features/discovery#from-a-check",
     );
     await expect(page.getByTestId("discovery-source-line")).toHaveCount(0);
   });

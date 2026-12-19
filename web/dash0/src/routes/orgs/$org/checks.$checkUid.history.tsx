@@ -140,7 +140,7 @@ function CheckHistoryPage() {
         icon={History}
         title={t("history.title")}
         description={t("history.subtitle")}
-        docsHref="/docs/features/check-history"
+        docsHref="https://docs.solidping.io/features/check-history"
         className="flex-wrap"
       />
 

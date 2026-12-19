@@ -326,7 +326,7 @@ function IncidentsIndexPage() {
         icon={AlertTriangle}
         title={t("title")}
         description={t("subtitle")}
-        docsHref="/docs/features/incidents"
+        docsHref="https://docs.solidping.io/features/incidents"
         className="flex-wrap"
         actions={
           <>

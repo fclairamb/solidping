@@ -140,7 +140,7 @@ export function FromChecksCard({ org }: { org: string }) {
           <CardDescription data-testid="discovery-from-checks-empty">
             {t("sources.empty")}{" "}
             <a
-              href="/docs/features/discovery#from-a-check"
+              href="https://docs.solidping.io/features/discovery#from-a-check"
               target="_blank"
               rel="noopener"
               className="text-primary hover:underline"

@@ -188,7 +188,7 @@ function IntegrationsListPage() {
           "subtitle",
           "Slack, webhooks, email, and more — wire how SolidPing reaches you.",
         )}
-        docsHref="/docs/configuration/notifications"
+        docsHref="https://docs.solidping.io/configuration/notifications"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {showWand && (

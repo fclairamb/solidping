@@ -2195,7 +2195,7 @@ function ChecksIndexPage() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <a href="/docs/features/check-types" target="_blank" rel="noreferrer" data-testid="check-types-docs-link">
+                  <a href="https://docs.solidping.io/features/check-types" target="_blank" rel="noreferrer" data-testid="check-types-docs-link">
                     <BookOpen className="mr-2 h-4 w-4" />
                     {t("checkTypesDocs")}
                   </a>

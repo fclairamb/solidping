@@ -127,7 +127,7 @@ export function StatusPageCustomDomain({
           </CardTitle>
           <CardDescription>{t("customDomain.description")}</CardDescription>
         </div>
-        <DocsLink href="/docs/features/custom-domains" />
+        <DocsLink href="https://docs.solidping.io/features/custom-domains" />
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

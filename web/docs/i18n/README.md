@@ -56,7 +56,7 @@ English stays at `/<page>`; every other locale is at `/<locale>/<page>`
 3. Translate each page following `scripts/i18n/PROMPT.md`. Keep link targets
    and fenced code blocks byte-identical; only `title`/`description`/
    `sidebar_label` front-matter **values** are translated. Site-root docs links
-   are written without the `/docs` prefix (Docusaurus adds the baseUrl and the
+   are written without a prefix (Docusaurus adds the baseUrl and the
    locale prefix), so never translate a target.
 
 4. Pin heading anchors so translated headings keep the English ids (links and

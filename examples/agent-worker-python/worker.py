@@ -9,7 +9,7 @@
 """Minimal third-party SolidPing worker speaking the agent WebSocket protocol.
 
 It speaks the agent WebSocket protocol described in
-https://solidping.io/docs/internal/agent-websocket-protocol: it enrolls with a one-shot
+https://docs.solidping.io/internal/agent-websocket-protocol: it enrolls with a one-shot
 enrollment token, reconnects with signed headers, claims jobs, runs `tcp`
 checks and sends their results back.
 

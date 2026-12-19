@@ -524,8 +524,8 @@ Committed asset paths in this repo (`solidping`):
 - `web/docs/static/showcase/02-check-form-filled.png`
 - `web/docs/static/showcase/03-check-detail.png`
 
-Served (from the embedded docs build) at `/docs/showcase/<file>`, e.g.
-<https://solidping.io/docs/showcase/setup-to-first-result.mp4>.
+Served by the docs site at `https://docs.solidping.io/showcase/<file>`, e.g.
+<https://docs.solidping.io/showcase/setup-to-first-result.mp4>.
 
 **To do in `../solidping-website` when it picks these up:**
 

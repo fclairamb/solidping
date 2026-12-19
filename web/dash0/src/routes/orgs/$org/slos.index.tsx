@@ -186,7 +186,7 @@ function SlosIndexPage() {
         icon={Target}
         title={t("layout.title")}
         description={t("layout.subtitle")}
-        docsHref="/docs/features/slos"
+        docsHref="https://docs.solidping.io/features/slos"
         actions={
           <div className="flex items-center gap-2">
             {/* Uptime reports are the scheduled, emailed companion to these

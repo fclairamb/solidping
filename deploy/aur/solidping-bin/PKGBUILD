@@ -13,7 +13,7 @@ install=solidping-bin.install
 # A static Go binary built with -s -w: nothing to strip, no debug symbols.
 options=('!strip' '!debug')
 source=('solidping.service' 'solidping.sysusers')
-sha256sums=('2a178aad8e7c4101e8f9a1c5868a5b80f07469edd9a7aa60526090ae2d51801d'
+sha256sums=('3f6e651ed43b750bcdfab45e9de4fdfc03b523595a798bf9998dd3ef3c3093ec'
             '6cac7195b439a95a902a562e5ed9c7f630a21695a7dfe415f6a4360145039b73')
 source_x86_64=("solidping-${pkgver}-x86_64.gz::${url}/releases/download/v${pkgver}/solidping-linux-amd64.gz")
 source_aarch64=("solidping-${pkgver}-aarch64.gz::${url}/releases/download/v${pkgver}/solidping-linux-arm64.gz")

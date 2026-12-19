@@ -36,7 +36,7 @@
     },
     "configuration/index.md": {
       "sourceHash": "sha256:a98bc78da66a02525baa37dcb25e4033dc092fda0d80c05746782d4adba0176a",
-      "translatedHash": "sha256:7101206e257acf85c4fdc85ad9b55f8ba637cebd346d02780431418ae284e0dd"
+      "translatedHash": "sha256:0fc091959145b8a1347b7380bcae53d937df9d6d72ad5602d862182c09a4f014"
     },
     "configuration/notifications.md": {
       "sourceHash": "sha256:17196c7a81c4317275dc49ae3f9a95e0b66313d20bef9becf77d3491a7ff1308",
@@ -55,8 +55,8 @@
       "translatedHash": "sha256:85c861d6458b0768fb845d44c8718b2a35df03d73e0c2f2be86491cd5f0a57a1"
     },
     "configuration/security-headers.md": {
-      "sourceHash": "sha256:f15882cb4454e87048f49977910335f200da60f5a614e45d9eda4a461f008223",
-      "translatedHash": "sha256:9689d452efe4b16c3e81d1d607d7c9e31efab30816695317a4988b79c2ace942"
+      "sourceHash": "sha256:1ceef7d9719336ba5fa64fce397bfd9ac4d9855311875bd22ca94bec355910d1",
+      "translatedHash": "sha256:1f1208f192a2f21579449feeb30479f1f782f45b243f9487ef6036fa3906657b"
     },
     "configuration/security.md": {
       "sourceHash": "sha256:eb275773af6ecdd109dc9e8108ca1189ef61c3f13a114f7faeff1f1f162af709",
@@ -287,8 +287,8 @@
       "translatedHash": "sha256:f21d7bc9a469e8215add0387897cbee7022884df2ebfd76271bb187c3e097331"
     },
     "features/tunnels.md": {
-      "sourceHash": "sha256:34d28857c84a820d5cacdef99230de4c9ba365f4528084e1a6ee4a341d7183d8",
-      "translatedHash": "sha256:231594e1ab7fe1c725374941b88169cc315d82c4cbd40fefe9887a5b8d3200c4"
+      "sourceHash": "sha256:a59e8d70f71b9aa8469a8cbc21e66aaa12457a78041a566116c5871684084dc0",
+      "translatedHash": "sha256:c877d03e35ded0c5568b131f7c2529c7b6221e8789a5428a207673821cc49876"
     },
     "guides/3d-printers.md": {
       "sourceHash": "sha256:3611e8f8cc1ee54dc9c7bc3c13a34a6ffbd20cdb8bd9bf6b83367961983e690f",
@@ -316,11 +316,11 @@
     },
     "installation/coolify.md": {
       "sourceHash": "sha256:d0458f287d360fe69f988d0047aaf39ae549f662f302dd294f9d1f43e9440a39",
-      "translatedHash": "sha256:0c3fedfb659a13e8489777f69ab594a8da32f34b0faade492c0093fbbe1bdcb0"
+      "translatedHash": "sha256:0525bb910acc7041d10473e338b20deb4180e3e44fbd09d5189691cfb5118c01"
     },
     "installation/digitalocean.md": {
       "sourceHash": "sha256:55358d2fd03ac0839fe9620da0edadc45d71868ce4edde5adf77108fd241650f",
-      "translatedHash": "sha256:a92457ed92b4b2f0be1c04a25e4ee56133b3602d4267b3d7a90fdddf5d550810"
+      "translatedHash": "sha256:f66617fe12f2f8935aef5095e5e6a2edf279aff92e77b2d8aa415cfcb622688c"
     },
     "installation/docker-compose.md": {
       "sourceHash": "sha256:80868fd4b0b285ab2f9021cff8a57dd138d004d1c68bfb229ee7131478d1420d",
