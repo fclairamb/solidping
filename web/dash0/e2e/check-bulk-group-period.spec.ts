@@ -130,7 +130,10 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
 
       await page.getByTestId("checks-bulk-move-group-button").click();
       await page.getByTestId("move-group-select").click();
-      await page.getByRole("option", { name: `${marker} target` }).click();
+      // A searchable list, like the other group pickers (solidping-business#191).
+      await page.getByTestId("check-group-picker-search").fill(`${marker} target`);
+      await expect(page.getByRole("button", { name: `${marker} source` })).toBeHidden();
+      await page.getByRole("button", { name: `${marker} target` }).click();
       await page.getByTestId("move-group-confirm").click();
       await expect(page.getByTestId("move-group-dialog")).toBeHidden();
 
@@ -173,7 +176,8 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
     const moveTo = async (groupName: string) => {
       await page.getByTestId("checks-bulk-move-group-button").click();
       await page.getByTestId("move-group-select").click();
-      await page.getByRole("option", { name: groupName }).click();
+      await page.getByTestId("check-group-picker-search").fill(groupName);
+      await page.getByRole("button", { name: groupName }).click();
       await page.getByTestId("move-group-confirm").click();
       await expect(page.getByTestId("move-group-dialog")).toBeHidden();
     };

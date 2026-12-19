@@ -2230,7 +2230,6 @@ function ChecksIndexPage() {
       <MoveGroupBulkDialog
         org={org}
         checkUids={selectedList}
-        groups={groups || []}
         open={moveGroupOpen}
         onOpenChange={setMoveGroupOpen}
         onApplied={clearSelection}
