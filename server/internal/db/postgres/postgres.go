@@ -239,6 +239,8 @@ func New(ctx context.Context, cfg *Config) (*Service, error) {
 		slog.InfoContext(ctx, "Postgres DSN has both a host and a host= socket parameter: connecting via the Unix socket")
 	}
 
+	installDriverLogger()
+
 	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(DriverDSN(cfg.DSN))))
 	applyPoolLimits(sqldb, cfg)
 	bunDB := bun.NewDB(sqldb, pgdialect.New())
@@ -300,6 +302,8 @@ func NewEmbedded(
 	// peer. The Postgres test layer runs packages concurrently, and an EXPLAIN
 	// ANALYZE that takes 10 s alone crossed that line under load and failed
 	// with "i/o timeout" (2026-10-11).
+	installDriverLogger()
+
 	sqldb := sql.OpenDB(pgdriver.NewConnector(
 		pgdriver.WithDSN(inst.DSN()),
 		pgdriver.WithReadTimeout(embeddedReadTimeout),
