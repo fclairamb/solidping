@@ -39,6 +39,10 @@ func ValidateSpec(spec *checkerdef.CheckSpec) error {
 		return checkerdef.NewConfigErrorf("status", "must be one of up|down|timeout|error, got %q", cfg.Status)
 	}
 
+	if cfg.DiscoverCount < 0 || cfg.DiscoverCount > MaxDiscoverCount {
+		return checkerdef.NewConfigErrorf("discoverCount", "must be between 0 and %d", MaxDiscoverCount)
+	}
+
 	if spec.Name == "" {
 		spec.Name = fmt.Sprintf("sleep-%dms", cfg.SleepMs)
 	}

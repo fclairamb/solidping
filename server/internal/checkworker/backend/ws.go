@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/agents/capturecache"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
+	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/egress"
@@ -152,7 +153,11 @@ type WSBackend struct {
 	workerUID      string
 	// noWorkerTasks is the identity hello's flag: the server refuses this
 	// agent worker tasks (a system agent).
-	noWorkerTasks     bool
+	noWorkerTasks bool
+	// signalsTasks is the identity hello's flag: the server sends
+	// tasks-available frames, delivered to taskSignals.
+	signalsTasks      bool
+	taskSignals       *tasks.SignalQueue
 	pending           map[string]chan agents.ServerFrame
 	hints             []chan string
 	lastDial          time.Time
@@ -340,6 +345,7 @@ func NewWSBackend(
 		name:             name,
 		identity:         identity,
 		pending:          map[string]chan agents.ServerFrame{},
+		taskSignals:      tasks.NewSignalQueue(),
 		reconnectSignal:  make(chan struct{}, 1),
 		idleChanged:      make(chan struct{}, 1),
 		upgradeRequested: make(chan struct{}),
@@ -481,34 +487,21 @@ func (b *WSBackend) claim(
 		wireJob := resp.Jobs[i]
 		job := wireJob.ToCheckJob()
 
-		if job.ConfigSealed != nil && *job.ConfigSealed != "" {
-			secrets, unsealErr := credentials.UnsealWithIdentities(*job.ConfigSealed, b.unsealIdentities()...)
-			if unsealErr != nil {
-				// The spec's decrypt-failure contract: a clear job error, not a
-				// silent skip — the operator sees WHY the check failed and the
-				// fix (re-save the credentials).
+		if unsealErr := b.OpenSealedJob(ctx, job); unsealErr != nil {
+			// The spec's decrypt-failure contract: a clear job error, not a
+			// silent skip — the operator sees WHY the check failed and the
+			// fix (re-save the credentials).
+			if errors.Is(unsealErr, ErrSealedForOthers) {
 				b.logger.WarnContext(ctx, "sealed credentials not addressed to this agent",
 					"check_uid", job.CheckUID, "error", unsealErr)
 				b.submitSealError(ctx, job, ErrSealedForOthers)
-
-				continue
-			}
-
-			// The binding (spec 2026-11-11-01): secrets sealed for another
-			// target, or carrying a public key, are never used.
-			secrets, unsealErr = openBoundSecrets(
-				ctx, b.logger, job.CheckUID, job.Type, *job.ConfigSealed, job.Config, secrets)
-			if unsealErr != nil {
+			} else {
 				b.logger.WarnContext(ctx, "sealed credentials refused: not bound to this check's target",
 					"check_uid", job.CheckUID, "error", unsealErr)
 				b.submitSealError(ctx, job, unsealErr)
-
-				continue
 			}
 
-			job.StoredConfig = job.Config
-			job.Config = models.JSONMap(credentials.MergeConfig(job.Config, secrets))
-			job.ConfigSealed = nil // plaintext stays in memory only
+			continue
 		}
 
 		// A tunneled job carries its SSH check's sealed endpoint: unseal it with
@@ -605,6 +598,36 @@ func (b *WSBackend) Hints() <-chan string {
 	b.mu.Unlock()
 
 	return hintCh
+}
+
+// OpenSealedJob opens a job's sealed envelope with this agent's identities
+// and merges the secrets over its config, in memory only: the claim of a
+// check run does it, and so does a listing of the check (spec 2026-12-19-02).
+// A job without an envelope is left alone. An envelope not addressed to this
+// agent is ErrSealedForOthers; secrets not bound to the check's target are
+// refused with the binding's error.
+func (b *WSBackend) OpenSealedJob(ctx context.Context, job *models.CheckJob) error {
+	if job.ConfigSealed == nil || *job.ConfigSealed == "" {
+		return nil
+	}
+
+	secrets, err := credentials.UnsealWithIdentities(*job.ConfigSealed, b.unsealIdentities()...)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSealedForOthers, err)
+	}
+
+	// The binding (spec 2026-11-11-01): secrets sealed for another target, or
+	// carrying a public key, are never used.
+	secrets, err = openBoundSecrets(ctx, b.logger, job.CheckUID, job.Type, *job.ConfigSealed, job.Config, secrets)
+	if err != nil {
+		return err
+	}
+
+	job.StoredConfig = job.Config
+	job.Config = models.JSONMap(credentials.MergeConfig(job.Config, secrets))
+	job.ConfigSealed = nil // plaintext stays in memory only
+
+	return nil
 }
 
 // UnsealIdentities returns every age identity this agent opens sealed blobs
@@ -1054,6 +1077,7 @@ func (b *WSBackend) activateConn(
 	b.mu.Lock()
 	b.workerUID = workerUID
 	b.noWorkerTasks = hello.NoWorkerTasks
+	b.signalsTasks = hello.SignalsTasks
 	b.reportsOnce = hello.ReportsOnce
 	b.idleWindow = storedIdleWindow(hello)
 	b.conn = conn
@@ -1193,7 +1217,7 @@ const maxFrameBytes = 256 * 1024
 const CloseProtocolError websocket.StatusCode = 4400
 
 // readPump dispatches inbound frames: correlated responses to their waiters,
-// jobs-available to every hint subscriber. Ends (and retires the connection) on
+// jobs-available to every hint subscriber, tasks-available to the task loop. Ends (and retires the connection) on
 // the first read error.
 func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 	for {
@@ -1216,6 +1240,10 @@ func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 				}
 			}
 			b.mu.Unlock()
+		case frame.Type == agents.MsgTypeTasksAvailable:
+			// Worker tasks became claimable: wake the task loop, never the
+			// check fetcher.
+			b.taskSignals.Push(frame.Kinds)
 		case b.dispatchUnsolicited(ctx, &frame):
 		case frame.ID != "":
 			b.mu.Lock()

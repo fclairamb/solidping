@@ -38,20 +38,25 @@ With a master key set, these values are stored encrypted:
 - integration and notification channel credentials;
 - the secret server settings: the JWT signing key (`auth.jwt_secret`), the SMTP password, the SSO client secrets (Google, GitHub, GitLab, Microsoft, Slack, Discord, OIDC), the Slack signing secret and app token, the Discord bot token, the MS Teams app secret, the LDAP bind password, the PostHog personal API key, the metrics scrape token, and the email inbox configuration (`email.inbox`, which holds its password);
 - secret organization parameters (`${param:…}` values). A parameter saved as not secret stays in plaintext, since the API returns its value anyway;
-- the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext.
+- the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext;
+- the TLS assets in-server ACME keeps in the database: issued certificates, their private keys and the ACME account keys certmagic generates;
 - the TOTP seed of every user's two-factor authentication (the authenticator-app enrollment secret).
 
 Because the master key lives outside the database, a dump of a database encrypted this way does not reveal these secrets.
 
-On startup, `SP_ENCRYPTION_AUTO_MIGRATE` also encrypts the server settings, the two private keys and the secret organization parameters that are still stored in plaintext. The values stay the same, so signed-in users stay signed in, checks that use `${param:…}` keep running, existing Web Push subscriptions keep receiving notifications, and the IdP's copy of the SP certificate stays valid.
+On startup, `SP_ENCRYPTION_AUTO_MIGRATE` also encrypts the server settings, the two private keys, the secret organization parameters and the TLS assets that are still stored in plaintext. The values stay the same, so signed-in users stay signed in, checks that use `${param:…}` keep running, existing Web Push subscriptions keep receiving notifications, the IdP's copy of the SP certificate stays valid, and issued certificates keep renewing without re-issuance.
+
+The TLS asset migration waits for the fleet, too: while a live monitoring worker on a build that predates this encryption is up, the assets are sealed on the next startup or retry tick after it has been upgraded. Workers on older builds read `tls_storage` directly through certmagic and would treat a sealed row as a corrupt asset and re-issue over it, so sealing stays deferred — with a startup warning — until none is live. Assets written in the meantime stay plaintext and are sealed by the same retry.
 
 A server that finds an encrypted setting it cannot open, because the master key is missing or different, refuses to start and names the variable to fix. It never replaces the JWT signing key, the SAML SP key or the VAPID key with a new one: an unreadable SAML SP key fails SAML sign-in and the metadata endpoint, and an unreadable VAPID key leaves Web Push disabled, with an error naming the variable.
+
+Losing the master key also loses the TLS assets: sealed certificates and private keys cannot be opened, and certmagic treats them as missing — certificates are re-issued and ACME account keys regenerated on the next issuance. That costs rate-limit budget at the ACME provider, not data. With encryption disabled after having been enabled (the key removed), the same applies: sealed rows fail to load and the certificates they hold are re-issued in plaintext once the server can write again. A startup warning names the encrypted rows that are present but unreadable.
 
 ### The JWT signing key
 
 When `SP_AUTH_JWT_SECRET` is unset, SolidPing generates the signing key on first start and stores it in the database: encrypted with a master key, in plaintext without one. Anyone who can read that key can sign a valid session token for any user. To keep it out of the database entirely, set `SP_AUTH_JWT_SECRET` from your secret store: the environment value always wins over the stored one.
 
-Without a master key, the server logs a warning at startup that lists the secret settings stored in plaintext and counts the secret organization parameters in the same state.
+Without a master key, the server logs a warning at startup that lists the secret settings stored in plaintext and counts the secret organization parameters and the TLS private keys in the same state.
 
 ## Configuration
 
@@ -60,7 +65,7 @@ Without a master key, the server logs a warning at startup that lists the secret
 | `SP_ENCRYPTION_MASTER_KEY` | - | Base64-encoded 32-byte master key (KEK) |
 | `SP_ENCRYPTION_MASTER_KEY_FILE` | - | Path to a file containing the base64 master key (wins over `SP_ENCRYPTION_MASTER_KEY` when both are set) |
 | `SP_ENCRYPTION_AUTO_MIGRATE` | `true` | Encrypt any existing plaintext credentials on startup |
-| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set |
+| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set. The official container images set this to `true` with `SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` |
 
 Generate a key with:
 
@@ -75,6 +80,33 @@ SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)
 For Kubernetes, mount the key as a secret file and point `SP_ENCRYPTION_MASTER_KEY_FILE` at it.
 
 To let the server create the key itself, set `SP_ENCRYPTION_GENERATE_KEY=true` and point `SP_ENCRYPTION_MASTER_KEY_FILE` at a path on a persistent volume (the [Docker Compose example](/installation/docker-compose) uses `/data/encryption.key`). On the first start with no file, the server writes a random key there (mode `0600`) and logs its path. It refuses to start instead if the database already holds secrets encrypted with a master key: restore the lost file rather than lose those secrets. The key then sits on the same host as the database, but not in it: a dump or a database backup still reveals none of the secrets.
+
+### The official container images generate the key by default
+
+The published Docker images (including the `-chrome` variant) set
+`SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` and
+`SP_ENCRYPTION_GENERATE_KEY=true`, so encryption at rest is on out of the box:
+
+- On the first start the server writes a random master key into `/data`
+  (mode `0600`) and encrypts every credential still stored in plaintext in
+  place. **Back the key file up apart from the database** — losing it loses
+  the encrypted secrets.
+- The key lives in the same volume as the SQLite database, so this protects a
+  dump or backup of the database, not the theft of the whole volume. Where
+  volume theft is in scope, supply the key out of band instead:
+  `SP_ENCRYPTION_MASTER_KEY` or `SP_ENCRYPTION_MASTER_KEY_FILE` pointed at an
+  externally mounted secret file (an explicit `SP_ENCRYPTION_MASTER_KEY`
+  wins over the generated file, and the server then skips generating one).
+- A Postgres install still needs a persistent `/data` for the generated key,
+  or an explicit key.
+- To opt out of the image default, set **both** `SP_ENCRYPTION_GENERATE_KEY=false`
+  and `SP_ENCRYPTION_MASTER_KEY_FILE=` (empty) — clearing one of the two is
+  not enough.
+
+On Kubernetes, the [Helm chart](/installation/kubernetes#with-helm) keeps the
+image default and renders a guard: `persistence.enabled=false` requires
+`encryption.existingSecret` (a Secret holding the base64 32-byte key under
+`master-key`), which it passes to the pod as `SP_ENCRYPTION_MASTER_KEY`.
 
 Without a master key, a super admin also sees a banner at the top of the dashboard saying that secrets are stored in plaintext.
 
@@ -102,10 +134,16 @@ Encryption protects secrets the server must read again. A credential that is onl
 | SSO handoff code | the one-time exchange after an SSO round-trip |
 | Status page kiosk token | TV / wallboard mode |
 | Private-location agent enrollment token | pairing an agent |
+| Status-page subscriber confirm link | double opt-in of an email subscription |
+| Status-page subscriber unsubscribe link | one-click unsubscribe of an email subscription |
+| On-call schedule iCal feed secret | subscribing to the public iCal feed |
+| OAuth authorization code | exchanging for an OAuth access token |
 
 **A database dump alone is useless against this.** There is no plaintext column to read: a backup, a replica or a SQL-injection read yields digests that cannot be replayed as a session, an API token or an invite link. That is the difference from the encryption above — encryption is reversible by anyone holding the master key, a hash is not reversible by anyone.
 
 Lookups work the same way everywhere in the table: the value that was presented is hashed on the spot and matched against what is stored. For a single-use link the digest *is* the row's key, so the plaintext token from the link never lands on disk, and a digest on its own never authenticates anything.
+
+The status-page subscriber unsubscribe token is a deterministic signed link token over the page and subscriber IDs, and only its hash is stored; it therefore no longer rotates when an address re-subscribes, and rotating `SP_AUTH_JWT_SECRET` invalidates links already sent (the same behaviour incident notification links already have). Unsubscribe links sent before the upgrade keep working through the stored hash (or the legacy plaintext fallback until the startup hash sweep runs). The on-call iCal feed secret is a one-time reveal: its URL is returned when the feed is enabled or rotated, and only its hash is kept.
 
 **Why SHA-256 and not argon2id:** every value in that table is CSPRNG output of at least 192 bits — there is no dictionary to attack — and tokens are verified on hot paths where a memory-hard hash would cost a great deal and buy nothing. Passwords and OAuth client secrets are the opposite case (short, low-entropy, human-adjacent) and use argon2id — see [Password Hashing](/configuration/authentication#password-hashing). The 2FA recovery codes in the table use the configured **password hash** too (Argon2id by default): they are shorter, user-handled values, so the memory-hard hash is worth the cost.
 

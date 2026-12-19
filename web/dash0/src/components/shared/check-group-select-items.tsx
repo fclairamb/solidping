@@ -17,7 +17,7 @@ export interface CheckGroupSelectItemsProps<G extends SelectableGroup> {
 const INDENT_REM = 1;
 
 /**
- * The options of a plain group <Select> (check form, bulk "Move to group"),
+ * The options of a plain group <Select> (the check form),
  * laid out as the group tree (spec 2026-12-08-02, issue #1318): each sub-group
  * right under its parent, indented by its depth. The option text stays the
  * group's own name, so the closed trigger reads as before.

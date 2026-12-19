@@ -1754,7 +1754,8 @@
       "mcp": "MCP",
       "system": "系统",
       "ai_generate": "AI 生成",
-      "ai_repair": "AI 修复"
+      "ai_repair": "AI 修复",
+      "discovery": "发现"
     }
   },
   "ai": {

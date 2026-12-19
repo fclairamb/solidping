@@ -91,6 +91,8 @@ export const SHARED_FORM_CONFIG_KEYS: readonly string[] = [
   "timeout",
   "tunnelCheckUid",
   "ipVersion",
+  // Discovery from a check (spec 2026-12-19-04): the form's Discovery section.
+  "discovery",
 ];
 
 // PassthroughSource is the config the check form was seeded from, tagged with

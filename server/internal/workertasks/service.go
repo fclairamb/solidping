@@ -16,6 +16,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
+	"github.com/fclairamb/solidping/server/internal/notifier"
 )
 
 // StateStore keeps the state a task carries between slices. The attachment
@@ -32,9 +33,13 @@ type Service struct {
 	isPG   bool
 	logger *slog.Logger
 
-	mu    sync.RWMutex
-	kinds map[string]TaskKind
-	store StateStore
+	// hub fans the claimable-work signals out to this process's workers.
+	hub *Hub
+
+	mu     sync.RWMutex
+	kinds  map[string]TaskKind
+	store  StateStore
+	events notifier.EventNotifier
 }
 
 // NewService builds the service over the database.
@@ -46,6 +51,50 @@ func NewService(db bun.IDB) *Service {
 		isPG:   isPG,
 		logger: slog.Default().With("component", "worker_tasks"),
 		kinds:  make(map[string]TaskKind),
+		hub:    NewHub(),
+	}
+}
+
+// SetNotifier installs the event bus the service announces claimable tasks
+// on (EventTaskAvailable). Set once at startup. Without one, the signals go
+// straight to this process's hub.
+func (s *Service) SetNotifier(events notifier.EventNotifier) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.events = events
+}
+
+// Signals is the hub this process's workers subscribe to for claimable-work
+// signals.
+func (s *Service) Signals() *Hub {
+	return s.hub
+}
+
+func (s *Service) notifier() notifier.EventNotifier {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	return s.events
+}
+
+// announce signals that a task became claimable, or will be at notBefore
+// when that is in the future. Best-effort, after the write.
+func (s *Service) announce(ctx context.Context, task *models.WorkerTask, notBefore time.Time) {
+	sig := signalFor(task.OrganizationUID, task.Region, task.Kind)
+	if notBefore.After(now()) {
+		notBefore = notBefore.UTC()
+		sig.At = &notBefore
+	}
+
+	if events := s.notifier(); events != nil {
+		Announce(ctx, events, sig)
+
+		return
+	}
+
+	if !sig.deferred(now()) {
+		s.hub.Publish(sig)
 	}
 }
 
@@ -58,7 +107,7 @@ func (s *Service) SetStateStore(store StateStore) {
 }
 
 // RegisterKind registers (or replaces) a kind's server hooks.
-func (s *Service) RegisterKind(kind TaskKind) {
+func (s *Service) RegisterKind(kind TaskKind) { //nolint:gocritic // by value: registered once at startup
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -168,6 +217,9 @@ func (s *Service) create(ctx context.Context, idb bun.IDB, task *models.WorkerTa
 	}
 
 	n, _ := res.RowsAffected()
+	if n > 0 {
+		s.announce(ctx, task, task.NotBefore)
+	}
 
 	return n > 0, nil
 }
@@ -352,7 +404,7 @@ func (s *Service) prepare(ctx context.Context, task *models.WorkerTask, identity
 		return nil, s.terminate(ctx, task, worker, models.WorkerTaskStatusFailed, ErrorStateMissing, true)
 	}
 
-	prepared, err := s.prepareKind(ctx, kind, task, identity, state)
+	prepared, err := s.prepareKind(ctx, &kind, task, identity, state)
 	if err != nil || prepared == nil {
 		return nil, err
 	}
@@ -378,7 +430,7 @@ func (s *Service) prepare(ctx context.Context, task *models.WorkerTask, identity
 // prepareKind runs the kind's PrepareClaim. It returns (nil, nil) when the
 // task was canceled on the way.
 func (s *Service) prepareKind(
-	ctx context.Context, kind TaskKind, task *models.WorkerTask, identity *WorkerIdentity, state json.RawMessage,
+	ctx context.Context, kind *TaskKind, task *models.WorkerTask, identity *WorkerIdentity, state json.RawMessage,
 ) (*Prepared, error) {
 	worker := *task.WorkerUID
 
@@ -543,9 +595,16 @@ func (s *Service) release(
 		}
 	}
 
-	if err := execFenced(ctx, query); err != nil && !errors.Is(err, ErrTaskGone) {
+	err := execFenced(ctx, query)
+	if errors.Is(err, ErrTaskGone) {
+		return nil
+	}
+
+	if err != nil {
 		return err
 	}
+
+	s.announce(ctx, task, notBefore)
 
 	return nil
 }
@@ -647,6 +706,10 @@ func (s *Service) Step(ctx context.Context, uid, worker string, req StepRequest)
 		return err
 	}
 
+	if acceptErr := s.acceptStep(ctx, task, worker, req); acceptErr != nil {
+		return acceptErr
+	}
+
 	fileUID, err := s.putState(ctx, task, req)
 	if err != nil {
 		return err
@@ -673,6 +736,8 @@ func (s *Service) Step(ctx context.Context, uid, worker string, req StepRequest)
 		return err
 	}
 
+	s.announce(ctx, task, current)
+
 	if kind, ok := s.kind(task.Kind); ok && kind.Step != nil {
 		if err := kind.Step(ctx, task, req); err != nil {
 			s.logger.WarnContext(ctx, "Worker task step hook failed", "task", uid, "kind", task.Kind, "error", err)
@@ -680,6 +745,30 @@ func (s *Service) Step(ctx context.Context, uid, worker string, req StepRequest)
 	}
 
 	return nil
+}
+
+// acceptStep runs the kind's AcceptStep. A refused output fails the slice
+// with the kind's code and returns ErrStepRejected.
+func (s *Service) acceptStep(ctx context.Context, task *models.WorkerTask, worker string, req StepRequest) error {
+	kind, ok := s.kind(task.Kind)
+	if !ok || kind.AcceptStep == nil {
+		return nil
+	}
+
+	code, err := kind.AcceptStep(ctx, task, req)
+	if err != nil {
+		return fmt.Errorf("accept worker task step %s: %w", task.Kind, err)
+	}
+
+	if code == "" {
+		return nil
+	}
+
+	if err := s.failHeld(ctx, task, worker, code); err != nil {
+		return err
+	}
+
+	return fmt.Errorf("%w: %s", ErrStepRejected, code)
 }
 
 // putState stores the next state of a held task and returns its file uid.
@@ -767,6 +856,12 @@ func (s *Service) FailSlice(ctx context.Context, uid, worker, errorCode string) 
 		return err
 	}
 
+	return s.failHeld(ctx, task, worker, errorCode)
+}
+
+// failHeld records a failed slice of a held task.
+func (s *Service) failHeld(ctx context.Context, task *models.WorkerTask, worker, errorCode string) error {
+	uid := task.UID
 	code := sanitizeErrorCode(errorCode)
 
 	if task.SliceFailures+1 >= MaxSliceFailures {
@@ -774,14 +869,22 @@ func (s *Service) FailSlice(ctx context.Context, uid, worker, errorCode string) 
 	}
 
 	current := now()
+	retryAt := current.Add(SliceRetryDelay)
 
-	return execFenced(ctx, s.fencedUpdate(uid, worker, current).
+	if err := execFenced(ctx, s.fencedUpdate(uid, worker, current).
 		Set("slice_failures = slice_failures + 1").
 		Set("units_granted = 0").
 		Set("status = ?", models.WorkerTaskStatusPending).
-		Set("not_before = ?", current.Add(SliceRetryDelay)).
+		Set("not_before = ?", retryAt).
 		Set("worker_uid = NULL").
-		Set("lease_until = NULL"))
+		Set("lease_until = NULL")); err != nil {
+		return err
+	}
+
+	// The watchers wake up at retryAt and signal the slice then.
+	s.announce(ctx, task, retryAt)
+
+	return nil
 }
 
 // sanitizeErrorCode keeps a worker-sent code to [a-z0-9_-], 64 chars.
@@ -821,6 +924,10 @@ func (s *Service) Cancel(ctx context.Context, filter CancelFilter) (int, error) 
 		query = query.Where("check_uid = ?", filter.CheckUID)
 	} else {
 		query = query.Where("job_uid = ?", filter.JobUID)
+	}
+
+	if filter.Kind != "" {
+		query = query.Where("kind = ?", filter.Kind)
 	}
 
 	if err := query.Scan(ctx); err != nil && !errors.Is(err, sql.ErrNoRows) {

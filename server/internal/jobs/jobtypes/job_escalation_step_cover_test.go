@@ -153,10 +153,16 @@ func TestEscalationStepJobDefinition(t *testing.T) {
 func TestEscalationStepRunErrorsAndSkips(t *testing.T) {
 	t.Parallel()
 
-	t.Run("unknown step", func(t *testing.T) {
+	// A step deleted while the incident still had queued steps (the policy
+	// was edited) is an expected skip, not a terminal job failure.
+	t.Run("unknown step is skipped", func(t *testing.T) {
 		t.Parallel()
+		r := require.New(t)
 		f := newEscalationFixture(t, 0, nil)
-		require.ErrorIs(t, f.run("missing-step", 0, false), ErrEscalationStepNotFound)
+		r.NoError(f.run("missing-step", 0, true))
+		r.Zero(f.env.emails.sends())
+		r.Empty(f.eventTypes(t))
+		r.Zero(f.jobCount(t, jobdef.JobTypeEscalationStep))
 	})
 
 	t.Run("unknown incident", func(t *testing.T) {

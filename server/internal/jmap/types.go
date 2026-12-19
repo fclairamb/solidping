@@ -16,8 +16,14 @@ const (
 	CapabilityMail = "urn:ietf:params:jmap:mail"
 )
 
-// MailboxRoleTrash is the standardized role for the trash mailbox.
-const MailboxRoleTrash = "trash"
+// Standardized JMAP mailbox roles (RFC 8621 §2, IANA "IMAP Mailbox Name
+// Attributes").
+const (
+	// MailboxRoleTrash is the standardized role for the trash mailbox.
+	MailboxRoleTrash = "trash"
+	// MailboxRoleInbox is the standardized role for the inbox.
+	MailboxRoleInbox = "inbox"
+)
 
 // Config holds the credentials and tunables used by the inbox manager.
 type Config struct {

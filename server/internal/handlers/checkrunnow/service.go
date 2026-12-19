@@ -23,6 +23,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 // "Run now" rate limits. Cheap types get 3 per check per minute; the types
@@ -327,6 +328,14 @@ func (s *Service) RunNow(ctx context.Context, orgSlug, identifier string) (*RunN
 	}
 
 	Hint(ctx, s.notifier, check.UID)
+
+	// A crawl runs as a worker task, claimed only on a signal (spec
+	// 2026-12-19-01): due now, or at the release of the run in flight.
+	for _, job := range jobs {
+		job.ScheduledAt, job.RunRequestedAt = nil, &now
+	}
+
+	workertasks.AnnounceJobs(ctx, s.notifier, jobs)
 
 	return resp, nil
 }

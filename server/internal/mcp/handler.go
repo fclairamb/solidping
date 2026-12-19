@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	entcore "github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -550,6 +551,10 @@ func (h *Handler) handleToolsCall(
 			resp := errorResponse(req.ID, CodeForbidden, denial)
 			return &resp, http.StatusOK
 		}
+
+		// Only an admin changes the discovery settings of a check (spec
+		// 2026-12-19-02), as on the REST surface.
+		ctx = checks.WithDiscoveryEditor(ctx, h.hasOrgRole(ctx, orgSlug, models.MemberRoleAdmin, claims))
 	}
 
 	result := toolFn(ctx, orgSlug, params.Arguments)
