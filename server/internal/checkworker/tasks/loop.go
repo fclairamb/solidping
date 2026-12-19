@@ -50,12 +50,14 @@ type Loop struct {
 	// InfoLogs logs one INFO line per task (agents: the log is their only
 	// record, they have no database). Otherwise those lines are DEBUG.
 	InfoLogs bool
-	// IdleDelay and HeartbeatEvery default to DefaultIdleDelay and
-	// DefaultHeartbeatEvery.
+	// IdleDelay (the poll period of the legacy mode, and the retry delay
+	// after a failed claim in both modes) and HeartbeatEvery default to
+	// DefaultIdleDelay and DefaultHeartbeatEvery.
 	IdleDelay      time.Duration
 	HeartbeatEvery time.Duration
-	// IdleDelayFunc, when set and positive, replaces IdleDelay at each sleep:
-	// an agent's idle window, known only once it is connected.
+	// IdleDelayFunc, when set and positive, replaces IdleDelay at each sleep
+	// of the legacy mode: an agent's idle window, known only once it is
+	// connected.
 	IdleDelayFunc func() time.Duration
 }
 
@@ -67,6 +69,10 @@ type IdleDelayer interface {
 }
 
 // Run starts one claim loop per executor slot and blocks until ctx is done.
+//
+// With a client whose server signals claimable tasks (Signaler), the slots
+// claim only after a signal and never on a timer; otherwise (an older server)
+// each slot polls, sleeping IdleDelay after an empty claim.
 func (l *Loop) Run(ctx context.Context) {
 	if l.Logger == nil {
 		l.Logger = slog.Default().With("component", "worker_tasks")
@@ -81,6 +87,12 @@ func (l *Loop) Run(ctx context.Context) {
 	}
 
 	slots := max(l.Slots, 1)
+
+	if signaler, ok := l.Client.(Signaler); ok && signaler.SignalsTasks() {
+		l.runSignaled(ctx, signaler, slots)
+
+		return
+	}
 
 	var group sync.WaitGroup
 
@@ -112,6 +124,136 @@ func (l *Loop) claimLoop(ctx context.Context, executor Executor) {
 	}
 }
 
+// runSignaled is the signal-driven mode: one dispatcher per executor, fed by
+// the client's signals, and slots that claim only while it has a pending
+// signal.
+func (l *Loop) runSignaled(ctx context.Context, signaler Signaler, slots int) {
+	dispatchers := make([]*dispatcher, 0, len(l.Executors))
+
+	var group sync.WaitGroup
+
+	for _, executor := range l.Executors {
+		disp := newDispatcher(executor.Kind())
+		dispatchers = append(dispatchers, disp)
+
+		for range slots {
+			group.Go(func() { l.signaledSlot(ctx, executor, disp) })
+		}
+	}
+
+	group.Go(func() {
+		signals := signaler.TaskSignals()
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case kinds := <-signals:
+				for _, disp := range dispatchers {
+					if matchesKind(kinds, disp.kind) {
+						disp.signal()
+					}
+				}
+			}
+		}
+	})
+
+	group.Wait()
+}
+
+// signaledSlot is one slot of the signal-driven mode. It sleeps until its
+// executor has a pending signal, then claims until a claim answers nothing:
+// that answer clears the signal unless another one arrived meanwhile.
+func (l *Loop) signaledSlot(ctx context.Context, executor Executor, disp *dispatcher) {
+	kinds := []string{executor.Kind()}
+
+	for ctx.Err() == nil {
+		gen, wake, pending := disp.state()
+		if !pending {
+			select {
+			case <-ctx.Done():
+			case <-wake:
+			}
+
+			continue
+		}
+
+		claim, err := l.Client.Claim(ctx, kinds)
+
+		switch {
+		case err == nil && claim != nil:
+			l.runClaim(ctx, executor, claim)
+		case err != nil && !errors.Is(err, ErrNotSupported):
+			// The signal stays pending: a transient failure must not lose it.
+			if ctx.Err() == nil {
+				l.Logger.WarnContext(ctx, "Worker task claim failed", "kind", executor.Kind(), "error", err)
+			}
+
+			wait(ctx, l.IdleDelay)
+		default:
+			disp.drained(gen)
+		}
+	}
+}
+
+// dispatcher holds one executor's pending signal. gen counts the signals, so
+// an empty claim only clears the signals that arrived before it started.
+type dispatcher struct {
+	kind string
+
+	mu      sync.Mutex
+	pending bool
+	gen     uint64
+	wake    chan struct{}
+}
+
+func newDispatcher(kind string) *dispatcher {
+	return &dispatcher{kind: kind, wake: make(chan struct{})}
+}
+
+// signal sets the pending signal and wakes every idle slot.
+func (d *dispatcher) signal() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	d.pending = true
+	d.gen++
+
+	close(d.wake)
+	d.wake = make(chan struct{})
+}
+
+// state returns the generation, the channel closed by the next signal, and
+// whether a signal is pending.
+func (d *dispatcher) state() (uint64, <-chan struct{}, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.gen, d.wake, d.pending
+}
+
+// drained clears the pending signal after an empty claim started at gen,
+// unless a signal arrived since.
+func (d *dispatcher) drained(gen uint64) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if d.gen == gen {
+		d.pending = false
+	}
+}
+
+// wait sleeps d or until ctx is done.
+func wait(ctx context.Context, d time.Duration) {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+	case <-timer.C:
+	}
+}
+
 // sleep waits IdleDelay plus up to 20% jitter, so agents restarted together
 // do not claim in lockstep.
 func (l *Loop) sleep(ctx context.Context) {
@@ -122,15 +264,7 @@ func (l *Loop) sleep(ctx context.Context) {
 		}
 	}
 
-	delay := idle + time.Duration(rand.Int64N(int64(idle)/5+1))
-
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-
-	select {
-	case <-ctx.Done():
-	case <-timer.C:
-	}
+	wait(ctx, idle+time.Duration(rand.Int64N(int64(idle)/5+1)))
 }
 
 // runClaim runs one slice: heartbeats while Run works, cancels Run when the
