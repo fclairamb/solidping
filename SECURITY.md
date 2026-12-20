@@ -17,7 +17,7 @@ Only the latest minor release is supported with security fixes.
 The preferred way to report a vulnerability is GitHub's private advisory
 form:
 
-**https://github.com/fclairamb/solidping/security/advisories/new**
+**https://github.com/solidping/solidping/security/advisories/new**
 
 This lets us discuss and fix the issue before it's public. If you'd rather
 not use GitHub, you can instead email:
@@ -53,15 +53,15 @@ possible.
 
 Every vulnerability fixed in SolidPing is published as a GitHub Security
 Advisory, listed at
-**https://github.com/fclairamb/solidping/security/advisories**, and named in
+**https://github.com/solidping/solidping/security/advisories**, and named in
 the notes of the release that fixes it.
 
 | Advisory | Severity | Fixed in |
 | --- | --- | --- |
-| [GHSA-f2m3-h32r-f999](https://github.com/fclairamb/solidping/security/advisories/GHSA-f2m3-h32r-f999): Slack connection `team_id` writable by PATCH | medium | 0.61.0 |
-| [GHSA-88fc-w4jm-9fcx](https://github.com/fclairamb/solidping/security/advisories/GHSA-88fc-w4jm-9fcx): PostgreSQL check with an absolute-path host connects over a Unix socket | high | 0.55.0 |
-| [GHSA-38m7-jhhr-79xx](https://github.com/fclairamb/solidping/security/advisories/GHSA-38m7-jhhr-79xx): MongoDB check builds its URI from unescaped values | high | 0.55.0 |
-| [GHSA-c7jr-53g7-65q8](https://github.com/fclairamb/solidping/security/advisories/GHSA-c7jr-53g7-65q8): GitLab sign-in trusts an unverified GitLab email | high | 0.48.0 |
-| [GHSA-c9qq-4m99-c7f6](https://github.com/fclairamb/solidping/security/advisories/GHSA-c9qq-4m99-c7f6): dash0 session replay records a shared region private key | high | 0.48.0 |
-| [GHSA-whpj-cqmv-p38g](https://github.com/fclairamb/solidping/security/advisories/GHSA-whpj-cqmv-p38g): self-service email change without proof of ownership | high | 0.45.0 |
-| [GHSA-rh8v-28gv-2q57](https://github.com/fclairamb/solidping/security/advisories/GHSA-rh8v-28gv-2q57): on-call override deleted by UID alone | medium | 0.42.1 |
+| [GHSA-f2m3-h32r-f999](https://github.com/solidping/solidping/security/advisories/GHSA-f2m3-h32r-f999): Slack connection `team_id` writable by PATCH | medium | 0.61.0 |
+| [GHSA-88fc-w4jm-9fcx](https://github.com/solidping/solidping/security/advisories/GHSA-88fc-w4jm-9fcx): PostgreSQL check with an absolute-path host connects over a Unix socket | high | 0.55.0 |
+| [GHSA-38m7-jhhr-79xx](https://github.com/solidping/solidping/security/advisories/GHSA-38m7-jhhr-79xx): MongoDB check builds its URI from unescaped values | high | 0.55.0 |
+| [GHSA-c7jr-53g7-65q8](https://github.com/solidping/solidping/security/advisories/GHSA-c7jr-53g7-65q8): GitLab sign-in trusts an unverified GitLab email | high | 0.48.0 |
+| [GHSA-c9qq-4m99-c7f6](https://github.com/solidping/solidping/security/advisories/GHSA-c9qq-4m99-c7f6): dash0 session replay records a shared region private key | high | 0.48.0 |
+| [GHSA-whpj-cqmv-p38g](https://github.com/solidping/solidping/security/advisories/GHSA-whpj-cqmv-p38g): self-service email change without proof of ownership | high | 0.45.0 |
+| [GHSA-rh8v-28gv-2q57](https://github.com/solidping/solidping/security/advisories/GHSA-rh8v-28gv-2q57): on-call override deleted by UID alone | medium | 0.42.1 |

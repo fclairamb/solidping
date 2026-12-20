@@ -86,7 +86,7 @@ func TestDownloadRedirects(t *testing.T) {
 	for _, asset := range []string{"solidping-linux-amd64.gz", "solidping-linux-arm64.gz", "solidping-checksums.txt"} {
 		rec := e.get(t, "/api/v1/agent/releases/1.2.3/"+asset, true)
 		require.Equal(t, http.StatusTemporaryRedirect, rec.Code, asset)
-		require.Equal(t, "https://github.com/fclairamb/solidping/releases/download/v1.2.3/"+asset,
+		require.Equal(t, "https://github.com/solidping/solidping/releases/download/v1.2.3/"+asset,
 			rec.Header().Get("Location"))
 	}
 }

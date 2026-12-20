@@ -6,7 +6,7 @@ title: Go
 
 # Go
 
-The Go client, package [`client`](https://github.com/fclairamb/solidping/tree/main/server/pkg/client)
+The Go client, package [`client`](https://github.com/solidping/solidping/tree/main/server/pkg/client)
 of the SolidPing server module, is the one the [CLI](/cli) uses. Its types and
 methods are generated from the [OpenAPI spec](/api), so it covers the REST API, with a few
 hand-written helpers for login, tokens, heartbeats and config-as-code.

@@ -4,7 +4,7 @@ contact_links:
     url: https://docs.solidping.io/
     about: Check the docs before filing an issue — many questions are answered there.
   - name: Report a security vulnerability
-    url: https://github.com/fclairamb/solidping/security/advisories/new
+    url: https://github.com/solidping/solidping/security/advisories/new
     about: Please do not open a public issue for security reports — use the private advisory form (or security@solidping.io).
   - name: Migrating from another tool?
     url: https://docs.solidping.io/features/migrate/

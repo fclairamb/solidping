@@ -181,7 +181,7 @@ Two consequences worth knowing:
 - **The upload must be posted.** An attachment that is uploaded but never
   submitted stays private to the uploader — the URL 404s anonymously, so the
   README player is broken for every visitor but the person who uploaded it.
-  [Issue #396](https://github.com/fclairamb/solidping/issues/396) is the closed
+  [Issue #396](https://github.com/solidping/solidping/issues/396) is the closed
   holding issue that anchors the current one; deleting it breaks the README.
 - **It is the one asset `make showcase` cannot refresh.** The pipeline prints a
   reminder at the end of every run instead. The step is written out in

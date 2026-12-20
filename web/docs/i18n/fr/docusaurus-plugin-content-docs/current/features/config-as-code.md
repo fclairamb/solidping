@@ -11,7 +11,7 @@ fichier est le document d'export — il n'y a pas de second schéma à apprendre
 traduction qui puisse diverger.
 
 Déjà sur Terraform ou OpenTofu ? Le
-[fournisseur `fclairamb/solidping`](/terraform) gère les mêmes objets depuis là, et
+[fournisseur `solidping/solidping`](/terraform) gère les mêmes objets depuis là, et
 [Ansible](/ansible) peut faire le templating de ce fichier et exécuter `sp apply`.
 
 ```bash

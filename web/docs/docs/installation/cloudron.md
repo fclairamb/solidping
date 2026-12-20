@@ -7,7 +7,7 @@ title: Cloudron
 
 [Cloudron](https://www.cloudron.io/) installs and updates apps on a server of yours, with
 backups, certificates, email and user accounts. SolidPing is a Cloudron community app: its
-package lives in [fclairamb/solidping-cloudron](https://github.com/fclairamb/solidping-cloudron)
+package lives in [solidping/cloudron](https://github.com/solidping/cloudron)
 and runs the released SolidPing binary with Cloudron's PostgreSQL.
 
 ## Install
@@ -16,14 +16,14 @@ Community apps need Cloudron 9.1 or later. In the Cloudron dashboard, open **App
 **Community apps** and give this URL:
 
 ```
-https://raw.githubusercontent.com/fclairamb/solidping-cloudron/main/CloudronVersions.json
+https://raw.githubusercontent.com/solidping/cloudron/main/CloudronVersions.json
 ```
 
 Or with the [Cloudron CLI](https://docs.cloudron.io/packaging/cli/):
 
 ```bash
 cloudron install \
-  --versions-url https://raw.githubusercontent.com/fclairamb/solidping-cloudron/main/CloudronVersions.json \
+  --versions-url https://raw.githubusercontent.com/solidping/cloudron/main/CloudronVersions.json \
   --location status
 ```
 

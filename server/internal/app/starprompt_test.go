@@ -28,7 +28,7 @@ func TestLogStarPrompt(t *testing.T) {
 	}
 
 	on := run(true)
-	require.Equal(t, 1, strings.Count(on, "a star helps: https://github.com/fclairamb/solidping"))
+	require.Equal(t, 1, strings.Count(on, "a star helps: https://github.com/solidping/solidping"))
 	require.Contains(t, on, "level=INFO")
 	require.Empty(t, run(false))
 }

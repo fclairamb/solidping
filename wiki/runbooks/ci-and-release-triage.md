@@ -20,7 +20,7 @@ something that was not true. Read this before concluding "flake", "green" or
   cannot build the merge ref, so a new push gets zero workflow runs. `gh pr checks`
   says `no checks reported` and exits non-zero, which a naive wait loop reads as
   "pending". Confirm with
-  `gh api "repos/fclairamb/solidping/actions/runs?head_sha=$SHA" --jq .total_count`
+  `gh api "repos/solidping/solidping/actions/runs?head_sha=$SHA" --jq .total_count`
   (0) and `gh pr view <n> --json mergeStateStatus`. `BLOCKED` only means checks are
   pending. Fix by merging `origin/main`; for `go.sum` conflicts take the merged
   `go.mod` and run `go mod tidy` rather than hand-resolving hashes. `main` moves during
@@ -32,7 +32,7 @@ something that was not true. Read this before concluding "flake", "green" or
   (for example `failed to bind host port ... address already in use`), the
   unconditional banner follows. Look for the setup error before believing it.
 - **`gh run view --log-failed` refuses while any job still runs.** Use
-  `gh api repos/fclairamb/solidping/check-runs/<id>/annotations` for lint findings
+  `gh api repos/solidping/solidping/check-runs/<id>/annotations` for lint findings
   right away.
 - **Playwright browser install used to hang** in the `--with-deps` apt phase until the
   6 h job timeout. Each attempt is now wrapped in `timeout 90` inside a retry loop, and

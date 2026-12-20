@@ -179,7 +179,7 @@ const HELP = [
       id: "docsHome.help.discussions.text",
       message: "Setups, ideas and answers from other users on GitHub Discussions.",
     }),
-    href: "https://github.com/fclairamb/solidping/discussions",
+    href: "https://github.com/solidping/solidping/discussions",
   },
   {
     id: "issues",
@@ -188,7 +188,7 @@ const HELP = [
       id: "docsHome.help.issues.text",
       message: "Something broken, or missing from these pages? Open a GitHub issue.",
     }),
-    href: "https://github.com/fclairamb/solidping/issues",
+    href: "https://github.com/solidping/solidping/issues",
   },
   {
     id: "tour",

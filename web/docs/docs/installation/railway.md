@@ -41,11 +41,11 @@ There is no port to configure. Railway sets `PORT` and SolidPing listens on it.
 ## Deploy from the CLI
 
 The same setup is kept as Railway Infrastructure as Code in
-[`deploy/railway/.railway/railway.ts`](https://github.com/fclairamb/solidping/blob/main/deploy/railway/.railway/railway.ts).
+[`deploy/railway/.railway/railway.ts`](https://github.com/solidping/solidping/blob/main/deploy/railway/.railway/railway.ts).
 It needs the [Railway CLI](https://docs.railway.com/cli) 5.42.1 or newer and Node.js 22.
 
 ```bash
-git clone https://github.com/fclairamb/solidping.git
+git clone https://github.com/solidping/solidping.git
 cd solidping/deploy/railway
 npm install railway
 railway login

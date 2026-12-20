@@ -27,7 +27,7 @@ d'un compte Fly.
 
 Créez un répertoire vide contenant ce `fly.toml` (également présent dans le
 dépôt :
-[`deploy/fly/server/fly.toml`](https://github.com/fclairamb/solidping/blob/main/deploy/fly/server/fly.toml)).
+[`deploy/fly/server/fly.toml`](https://github.com/solidping/solidping/blob/main/deploy/fly/server/fly.toml)).
 Définissez `app` sur un nom unique et `SP_BASE_URL` sur `https://<app>.fly.dev` :
 
 ```toml

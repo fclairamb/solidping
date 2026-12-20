@@ -11,10 +11,10 @@
   },
   "homepage": "https://solidping.io",
   "documentation": "https://docs.solidping.io",
-  "support": "https://github.com/fclairamb/solidping/issues",
+  "support": "https://github.com/solidping/solidping/issues",
   "repository": {
     "type": "git",
-    "url": "https://github.com/fclairamb/solidping"
+    "url": "https://github.com/solidping/solidping"
   },
   "icon": "icon.png",
   "license": "AGPL-3.0-only",

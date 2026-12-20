@@ -7,7 +7,7 @@ title: TypeScript
 # TypeScript
 
 Le SDK TypeScript officiel, [`solidping` sur npm](https://www.npmjs.com/package/solidping)
-([source](https://github.com/fclairamb/solidping-typescript)), gère les contrôles, incidents,
+([source](https://github.com/solidping/typescript)), gère les contrôles, incidents,
 pages de statut, fenêtres de maintenance et canaux de notification depuis Node, Deno et Bun
 sans écrire d'appels HTTP. Tout le reste de l'API REST est à un `sp.request(...)` près.
 

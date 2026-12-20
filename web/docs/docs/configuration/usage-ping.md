@@ -119,9 +119,9 @@ and host facts leave the instance.
 ## JSON Schema
 
 The payload is described by a
-[JSON Schema](https://github.com/fclairamb/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.schema.json),
+[JSON Schema](https://github.com/solidping/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.schema.json),
 with a
-[sample](https://github.com/fclairamb/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.sample.json)
+[sample](https://github.com/solidping/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.sample.json)
 that validates against it. Its objects are closed: a field that is not in the
 schema is not sent. A test builds a real report and validates it against the
 schema, so the two cannot drift apart.
@@ -129,7 +129,7 @@ schema, so the two cannot drift apart.
 ## What the receiver does
 
 The receiver is open source:
-[github.com/fclairamb/install-pings](https://github.com/fclairamb/install-pings).
+[github.com/solidping/install-pings](https://github.com/solidping/install-pings).
 It hashes the sender's IP address with a key that changes every day and never
 stores the address itself.
 

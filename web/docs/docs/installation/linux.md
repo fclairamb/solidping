@@ -57,7 +57,7 @@ Download the latest release from GitHub:
 
 ```bash
 # Download the latest release
-curl -L -o solidping-linux-amd64.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-linux-amd64.gz
+curl -L -o solidping-linux-amd64.gz https://github.com/solidping/solidping/releases/latest/download/solidping-linux-amd64.gz
 
 # Decompress and make it executable
 gunzip -c solidping-linux-amd64.gz > solidping
@@ -70,7 +70,7 @@ sudo install -o root -m 0755 solidping /usr/local/bin/
 For ARM64 systems:
 
 ```bash
-curl -L -o solidping-linux-arm64.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-linux-arm64.gz
+curl -L -o solidping-linux-arm64.gz https://github.com/solidping/solidping/releases/latest/download/solidping-linux-arm64.gz
 gunzip -c solidping-linux-arm64.gz > solidping
 chmod +x solidping
 ```
@@ -85,7 +85,7 @@ itself — `gunzip -c` above leaves that file in place, so this works whether
 you run it before or after decompressing:
 
 ```bash
-curl -L -o solidping-checksums.txt https://github.com/fclairamb/solidping/releases/latest/download/solidping-checksums.txt
+curl -L -o solidping-checksums.txt https://github.com/solidping/solidping/releases/latest/download/solidping-checksums.txt
 sha256sum -c --ignore-missing solidping-checksums.txt
 ```
 
@@ -94,7 +94,7 @@ so this works no matter which platform's file you fetched.
 
 ## Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine
 
-SolidPing publishes signed package repositories at `pkg.solidping.io` ([fclairamb/solidping-packages](https://github.com/fclairamb/solidping-packages)), for amd64, arm64 and riscv64. APT and RPM metadata are signed with the key `9426 5728 EAFC A6B5 DF73  EC44 4C41 56A6 E8CD FEA4`.
+SolidPing publishes signed package repositories at `pkg.solidping.io` ([solidping/packages](https://github.com/solidping/packages)), for amd64, arm64 and riscv64. APT and RPM metadata are signed with the key `9426 5728 EAFC A6B5 DF73  EC44 4C41 56A6 E8CD FEA4`.
 
 ### Debian, Ubuntu
 
@@ -159,7 +159,7 @@ Without `su` (the `fedora` image), `sudo -u solidping sh -c '...'` with the same
 
 On Arch Linux and its derivatives (CachyOS, EndeavourOS, Manjaro, Arch Linux ARM), install the
 `solidping-bin` package from the SolidPing pacman repository at `pkg.solidping.io/arch`
-([fclairamb/solidping-packages](https://github.com/fclairamb/solidping-packages)). It ships the
+([solidping/packages](https://github.com/solidping/packages)). It ships the
 release binary, a systemd unit and a `solidping` system user, for `x86_64`, `aarch64` and
 `riscv64`. Packages and the repository database are signed.
 
@@ -484,7 +484,7 @@ At the default `info` level, startup ends with a `SolidPing is ready` line that 
 sudo solidping service stop
 
 # Download new version
-curl -L -o /tmp/solidping.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-linux-amd64.gz
+curl -L -o /tmp/solidping.gz https://github.com/solidping/solidping/releases/latest/download/solidping-linux-amd64.gz
 gunzip -c /tmp/solidping.gz > /tmp/solidping
 chmod +x /tmp/solidping
 

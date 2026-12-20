@@ -7,7 +7,7 @@ title: App stores and one-click platforms
 
 SolidPing is listed in the app catalogs of several NAS systems, home-server distributions
 and self-hosting panels. Each listing runs the same published image
-(`ghcr.io/fclairamb/solidping`, also mirrored as `fclairamb/solidping` on Docker Hub) with
+(`ghcr.io/fclairamb/solidping`, also mirrored as `solidping/solidping` on Docker Hub) with
 SQLite on a persistent volume, so what the [Docker guide](./docker.md) says about
 configuration, upgrades and browser checks applies to all of them.
 

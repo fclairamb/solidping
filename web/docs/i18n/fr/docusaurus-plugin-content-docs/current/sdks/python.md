@@ -7,7 +7,7 @@ title: Python
 # Python
 
 Le SDK Python officiel, [`solidping` sur PyPI](https://pypi.org/project/solidping/)
-([source](https://github.com/fclairamb/solidping-python)), gère les contrôles,
+([source](https://github.com/solidping/python)), gère les contrôles,
 les incidents, les pages de statut, les fenêtres de maintenance et les canaux
 de notification depuis Python sans écrire d'appels HTTP. Tout le reste de l'API
 REST se trouve à un `sp.request(...)` près.

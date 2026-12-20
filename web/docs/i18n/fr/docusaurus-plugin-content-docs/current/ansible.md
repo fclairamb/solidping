@@ -21,7 +21,7 @@ Vous utilisez déjà Terraform ou OpenTofu ? Consultez plutôt le [provider](/te
 
 ## La collection `fclairamb.solidping` {#the-fclairambsolidping-collection}
 
-Installez-la depuis [Ansible Galaxy](https://galaxy.ansible.com/ui/repo/published/fclairamb/solidping/) (ansible-core 2.17 ou supérieur) :
+Installez-la depuis [Ansible Galaxy](https://galaxy.ansible.com/ui/repo/published/solidping/solidping/) (ansible-core 2.17 ou supérieur) :
 
 ```bash
 ansible-galaxy collection install fclairamb.solidping

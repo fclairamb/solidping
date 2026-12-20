@@ -4257,7 +4257,7 @@ func (s *Server) logNodeStart(ctx context.Context) {
 // start, unless the operator turned it off (SP_APP_STARPROMPT=false).
 func (s *Server) logStarPrompt(ctx context.Context) {
 	if s.config.App.StarPrompt {
-		slog.InfoContext(ctx, "If SolidPing is useful to you, a star helps: https://github.com/fclairamb/solidping")
+		slog.InfoContext(ctx, "If SolidPing is useful to you, a star helps: https://github.com/solidping/solidping")
 	}
 }
 

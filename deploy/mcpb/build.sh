@@ -26,7 +26,7 @@ mkdir -p "$work/server" "$here/dist"
 cp "$here/manifest.json" "$here/icon.png" "$work/"
 cp "$here/server/index.js" "$work/server/"
 
-curl -fsSL "https://github.com/fclairamb/solidping/releases/download/${tag}/sp-checksums.txt" \
+curl -fsSL "https://github.com/solidping/solidping/releases/download/${tag}/sp-checksums.txt" \
   -o "$work/sums.txt"
 
 python3 - "$tag" "$version" "$work" <<'PY'

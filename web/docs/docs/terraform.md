@@ -5,13 +5,13 @@ title: Terraform / OpenTofu
 
 # Terraform and OpenTofu provider
 
-The `fclairamb/solidping` provider manages SolidPing monitoring as code, from Terraform or
+The `solidping/solidping` provider manages SolidPing monitoring as code, from Terraform or
 OpenTofu: checks and check groups, notification channels and routing, status pages, incident
 response (severities, escalation policies, on-call schedules, teams), SLOs and organization
 settings. It talks to the same REST API as the dashboard and the [CLI](/cli).
 
 - Source and issues: [github.com/fclairamb/terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping)
-- Reference documentation: [Terraform Registry](https://registry.terraform.io/providers/fclairamb/solidping/latest/docs)
+- Reference documentation: [Terraform Registry](https://registry.terraform.io/providers/solidping/solidping/latest/docs)
 
 ## Setting up
 
@@ -23,7 +23,7 @@ organization-scoped personal access token, created in the dashboard (**Account â
 terraform {
   required_providers {
     solidping = {
-      source  = "fclairamb/solidping"
+      source  = "solidping/solidping"
       version = "~> 0.1"
     }
   }
@@ -41,9 +41,9 @@ variable "solidping_token" {
 }
 ```
 
-The same block works with `terraform init` and `tofu init`. OpenTofu resolves `fclairamb/solidping`
+The same block works with `terraform init` and `tofu init`. OpenTofu resolves `solidping/solidping`
 from its own registry; if `tofu init` reports it missing there, write the full address
-`registry.terraform.io/fclairamb/solidping` as the `source`, which OpenTofu installs and verifies
+`registry.terraform.io/solidping/solidping` as the `source`, which OpenTofu installs and verifies
 just as well.
 
 ## What it manages

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/orgs/$org/server/usage")({
 });
 
 const DOCS_URL = "https://docs.solidping.io/configuration/usage-ping";
-const SOURCE_URL = "https://github.com/fclairamb/install-pings";
+const SOURCE_URL = "https://github.com/solidping/install-pings";
 const KNOWN_REASONS = ["opt_out", "run_mode", "dev_build"];
 
 function UsagePage() {

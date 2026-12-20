@@ -21,7 +21,7 @@ manage — see [Switch to Postgres](#switch-to-postgres) below if you outgrow it
 
 1. In Coolify, create a new resource and pick **Docker Compose Empty**.
 2. Paste in the compose file below. It's kept in the SolidPing repository at
-   [`deploy/coolify/solidping.yaml`](https://github.com/fclairamb/solidping/blob/main/deploy/coolify/solidping.yaml) —
+   [`deploy/coolify/solidping.yaml`](https://github.com/solidping/solidping/blob/main/deploy/coolify/solidping.yaml) —
    import it from there rather than retyping it, so your deployment can't drift from
    what's tested in CI.
 

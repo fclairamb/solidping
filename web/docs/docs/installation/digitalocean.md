@@ -20,11 +20,11 @@ Two ways to run SolidPing on DigitalOcean (a [Marketplace 1-Click droplet](#mark
 [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform) runs SolidPing
 from the published image, with a generated HTTPS domain and a managed PostgreSQL database.
 
-[![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main)
+[![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/solidping/solidping/tree/main)
 
 ### What you get
 
-The button reads [`.do/deploy.template.yaml`](https://github.com/fclairamb/solidping/blob/main/.do/deploy.template.yaml)
+The button reads [`.do/deploy.template.yaml`](https://github.com/solidping/solidping/blob/main/.do/deploy.template.yaml)
 and creates:
 
 | Component | What it is | Cost (list price) |
@@ -35,7 +35,7 @@ and creates:
 App Platform has no persistent volume, so SolidPing uses PostgreSQL there instead of its
 default SQLite file. `SP_BASE_URL` is set to the app's URL for you.
 
-The service is built from [`deploy/digitalocean/Dockerfile`](https://github.com/fclairamb/solidping/blob/main/deploy/digitalocean/Dockerfile),
+The service is built from [`deploy/digitalocean/Dockerfile`](https://github.com/solidping/solidping/blob/main/deploy/digitalocean/Dockerfile),
 a one-line `FROM ghcr.io/fclairamb/solidping:0.72`: the button only accepts a Git source, so
 the build pulls the released image rather than compiling SolidPing.
 
@@ -48,7 +48,7 @@ the build pulls the released image rather than compiling SolidPing.
 ### Deploy from the dashboard, without the button
 
 1. **Create App**, then choose **Container image** as the source.
-2. Registry **GitHub Container Registry**, repository `fclairamb/solidping`, tag `0.68`.
+2. Registry **GitHub Container Registry**, repository `solidping/solidping`, tag `0.68`.
 3. Set the HTTP port to `4000` and the health check path to `/api/mgmt/health`.
 4. Add a **Dev Database** (PostgreSQL), named `db`.
 5. In the service's environment variables, add:

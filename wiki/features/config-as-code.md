@@ -120,7 +120,7 @@ image:
 - name: Validate the SolidPing manifest
   run: |
     curl -sSL -o sp.gz \
-      https://github.com/fclairamb/solidping/releases/latest/download/sp-linux-amd64.gz
+      https://github.com/solidping/solidping/releases/latest/download/sp-linux-amd64.gz
     gunzip -c sp.gz > sp
     chmod +x sp
     ./sp checks validate solidping/config.yaml

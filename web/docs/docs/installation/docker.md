@@ -250,7 +250,7 @@ docker compose up -d
 | `X.Y.Z` (e.g. `0.68.0`) | One exact release, never moved |
 | `nightly` | Built from `main` every night, for testing what comes next. Not for production |
 
-The same tags are published on Docker Hub (`fclairamb/solidping`).
+The same tags are published on Docker Hub (`solidping/solidping`).
 
 ## Browser checks (headless Chrome) {#browser-checks}
 

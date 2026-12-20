@@ -46,12 +46,12 @@ dessus.
 ## Déployer depuis la CLI {#deploy-from-the-cli}
 
 La même configuration est conservée en Railway Infrastructure as Code dans
-[`deploy/railway/.railway/railway.ts`](https://github.com/fclairamb/solidping/blob/main/deploy/railway/.railway/railway.ts).
+[`deploy/railway/.railway/railway.ts`](https://github.com/solidping/solidping/blob/main/deploy/railway/.railway/railway.ts).
 Elle nécessite la [CLI Railway](https://docs.railway.com/cli) 5.42.1 ou plus récente
 et Node.js 22.
 
 ```bash
-git clone https://github.com/fclairamb/solidping.git
+git clone https://github.com/solidping/solidping.git
 cd solidping/deploy/railway
 npm install railway
 railway login

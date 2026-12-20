@@ -10,7 +10,7 @@ spec:
   services:
     - name: solidping
       git:
-        repo_clone_url: https://github.com/fclairamb/solidping.git
+        repo_clone_url: https://github.com/solidping/solidping.git
         branch: main
       dockerfile_path: deploy/digitalocean/Dockerfile
       http_port: 4000

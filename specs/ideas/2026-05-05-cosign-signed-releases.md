@@ -51,7 +51,7 @@ If we sign, we should document the verification command in the README so operato
 
 ```bash
 cosign verify ghcr.io/fclairamb/solidping:vX.Y \
-  --certificate-identity-regexp "https://github.com/fclairamb/solidping/.*" \
+  --certificate-identity-regexp "https://github.com/solidping/solidping/.*" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
