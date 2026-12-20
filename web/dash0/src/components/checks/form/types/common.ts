@@ -57,6 +57,7 @@ export type BuiltinCheckType =
   | "host"
   | "browser"
   | "freebox_line"
+  | "lan-scan"
   | "dnsbl"
   | "sip"
   | "ntp"

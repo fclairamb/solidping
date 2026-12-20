@@ -46,10 +46,12 @@ l'agent sous le libellé — son nom et sa localisation privée, plus la raison 
 (`ping timeout`, `revoked`, `server shutdown` ou `error`) en cas de déconnexion — et la colonne
 **Related** lie l'agent à **Organization → Private locations**.
 
-Les balayages de découverte enregistrent `discovery.scan_started` et `discovery.scan_canceled`
-(avec le type et, pour un balayage exécuté depuis une localisation privée, la localisation), et
-`discovery.chunk_refused` lorsqu'un agent refuse un morceau d'un balayage parce que la plage n'est
-pas autorisée ou que la découverte est désactivée.
+Avant v0.73, les balayages de découverte enregistraient `discovery.scan_started` et
+`discovery.scan_canceled` (avec le type et, pour un balayage exécuté depuis une localisation
+privée, la localisation), et `discovery.chunk_refused` lorsqu'un agent refusait un morceau d'un
+balayage parce que la plage n'était pas autorisée ou que la découverte était désactivée. Les
+balayages n'existent plus (voir [Découverte](./discovery.md#coming-from-scans)) : ces événements
+ne se produisent plus, et ceux déjà enregistrés restent dans le journal.
 
 La colonne **Actor** nomme l'utilisateur, l'intégration ou le processus système qui a déclenché
 l'événement — y compris un acquittement par Slack, Discord ou téléphone, qui n'a aucun utilisateur

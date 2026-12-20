@@ -12,18 +12,17 @@ import (
 //
 //nolint:gochecknoglobals // static lookup table, treated as a constant.
 var jobDefinitionFactories = map[jobdef.JobType]func() jobdef.JobDefinition{
-	jobdef.JobTypeSleep:            func() jobdef.JobDefinition { return &SleepJobDefinition{} },
-	jobdef.JobTypeAIRepair:         func() jobdef.JobDefinition { return &AIRepairJobDefinition{} },
-	jobdef.JobTypeEmail:            func() jobdef.JobDefinition { return &EmailJobDefinition{} },
-	jobdef.JobTypeWebhook:          func() jobdef.JobDefinition { return &WebhookJobDefinition{} },
-	jobdef.JobTypeStartup:          func() jobdef.JobDefinition { return &StartupJobDefinition{} },
-	jobdef.JobTypeAggregation:      func() jobdef.JobDefinition { return &AggregationJobDefinition{} },
-	jobdef.JobTypeStateCleanup:     func() jobdef.JobDefinition { return &StateCleanupJobDefinition{} },
-	jobdef.JobTypeNotification:     func() jobdef.JobDefinition { return &NotificationJobDefinition{} },
-	jobdef.JobTypeA2ATaskPoll:      func() jobdef.JobDefinition { return &A2ATaskPollJobDefinition{} },
-	jobdef.JobTypeSnoozeSweep:      func() jobdef.JobDefinition { return &SnoozeSweepJobDefinition{} },
-	jobdef.JobTypeEscalationStep:   func() jobdef.JobDefinition { return &EscalationStepJobDefinition{} },
-	jobdef.JobTypeNetworkDiscovery: func() jobdef.JobDefinition { return &NetworkDiscoveryJobDefinition{} },
+	jobdef.JobTypeSleep:          func() jobdef.JobDefinition { return &SleepJobDefinition{} },
+	jobdef.JobTypeAIRepair:       func() jobdef.JobDefinition { return &AIRepairJobDefinition{} },
+	jobdef.JobTypeEmail:          func() jobdef.JobDefinition { return &EmailJobDefinition{} },
+	jobdef.JobTypeWebhook:        func() jobdef.JobDefinition { return &WebhookJobDefinition{} },
+	jobdef.JobTypeStartup:        func() jobdef.JobDefinition { return &StartupJobDefinition{} },
+	jobdef.JobTypeAggregation:    func() jobdef.JobDefinition { return &AggregationJobDefinition{} },
+	jobdef.JobTypeStateCleanup:   func() jobdef.JobDefinition { return &StateCleanupJobDefinition{} },
+	jobdef.JobTypeNotification:   func() jobdef.JobDefinition { return &NotificationJobDefinition{} },
+	jobdef.JobTypeA2ATaskPoll:    func() jobdef.JobDefinition { return &A2ATaskPollJobDefinition{} },
+	jobdef.JobTypeSnoozeSweep:    func() jobdef.JobDefinition { return &SnoozeSweepJobDefinition{} },
+	jobdef.JobTypeEscalationStep: func() jobdef.JobDefinition { return &EscalationStepJobDefinition{} },
 	jobdef.JobTypeIncidentResolutionNotice: func() jobdef.JobDefinition {
 		return &IncidentResolutionNoticeJobDefinition{}
 	},
@@ -39,17 +38,8 @@ var jobDefinitionFactories = map[jobdef.JobType]func() jobdef.JobDefinition{
 	jobdef.JobTypeIncidentReminder: func() jobdef.JobDefinition {
 		return &IncidentReminderJobDefinition{}
 	},
-	jobdef.JobTypeNetworkDiscoveryPlan: func() jobdef.JobDefinition {
-		return &NetworkDiscoveryPlanJobDefinition{}
-	},
-	jobdef.JobTypeNetworkDiscoveryAgentPlan: func() jobdef.JobDefinition {
-		return &NetworkDiscoveryAgentPlanJobDefinition{}
-	},
-	jobdef.JobTypeFreeboxLanDiscovery: func() jobdef.JobDefinition { return &FreeboxLanDiscoveryJobDefinition{} },
-	jobdef.JobTypeContainerDiscovery:  func() jobdef.JobDefinition { return &ContainerDiscoveryJobDefinition{} },
-	jobdef.JobTypeKubernetesDiscovery: func() jobdef.JobDefinition { return &KubernetesDiscoveryJobDefinition{} },
-	jobdef.JobTypeStuckJobReaper:      func() jobdef.JobDefinition { return &StuckJobReaperJobDefinition{} },
-	jobdef.JobTypeJobsCleanup:         func() jobdef.JobDefinition { return &JobsCleanupJobDefinition{} },
+	jobdef.JobTypeStuckJobReaper: func() jobdef.JobDefinition { return &StuckJobReaperJobDefinition{} },
+	jobdef.JobTypeJobsCleanup:    func() jobdef.JobDefinition { return &JobsCleanupJobDefinition{} },
 	jobdef.JobTypeSchedulingReview: func() jobdef.JobDefinition {
 		return &SchedulingReviewJobDefinition{}
 	},

@@ -5,132 +5,148 @@ title: Découverte réseau
 
 # Découverte réseau
 
-La découverte analyse un réseau à la recherche d'hôtes supervisables et
-transforme ce qu'elle trouve en contrôles suggérés — un démarrage plus rapide
-que l'ajout de contrôles un par un. Vous la trouvez sous **Organization →
-Discovery** dans le tableau de bord
-(`/orgs/:org/organization/discovery`).
+La découverte transforme ce que contient la cible d'un contrôle en contrôles
+suggérés : les conteneurs d'un hôte Docker, les hôtes et ports ouverts d'une
+plage réseau, les workloads d'un cluster Kubernetes, les appareils derrière une
+Freebox. C'est un démarrage plus rapide que d'ajouter les contrôles un par un,
+et cet inventaire reste à jour : ce qui apparaît est suggéré, ce qui disparaît
+est signalé parti. Elle se trouve sous **Organisation → Découverte** dans le
+tableau de bord (`/orgs/:org/organization/discovery`).
 
-La découverte est **réservée aux administrateurs** : lancer une analyse,
-promouvoir un contrôle découvert, annuler une analyse et ignorer des résultats
-nécessitent tous un administrateur d'organisation (ou un propriétaire). Les
-autres membres ne peuvent pas accéder du tout à la page — elle se trouve dans
-la section Organization, réservée aux administrateurs de bout en bout.
+La découverte est **réservée aux administrateurs** : l'activer sur un
+contrôle, promouvoir un contrôle découvert, relancer un listage et écarter des
+résultats exigent un administrateur (ou propriétaire) de l'organisation. Les
+autres membres n'accèdent pas du tout à la page : elle se trouve dans la
+section Organisation, réservée aux administrateurs de bout en bout.
 
-**Une seule analyse peut s'exécuter à la fois par organisation** ; le
-démarrage d'une nouvelle analyse alors qu'une autre est encore en cours ou en
-attente est refusé jusqu'à ce que vous arrêtiez la première ou attendiez sa
-fin.
+## Contrôles qui listent {#checks-that-list}
 
-## Sources {#sources}
+*Depuis v0.73.*
 
-| Source | Analyse | Nécessite |
+Chaque source de découverte est un contrôle dont le type sait lister. Le
+contrôle s'exécute comme d'habitude ; son listage s'exécute comme une tâche de
+worker du contrôle, dans chaque région depuis laquelle le contrôle s'exécute.
+
+| Type de contrôle | Liste | Suggère | Parti après (défaut) | Contrôles promus |
+|---|---|---|---|---|
+| `docker` | Les conteneurs en cours d'exécution de son hôte Docker | Un contrôle `docker` par conteneur, un contrôle par port publié | 2 listages | Dépendent du contrôle source |
+| [`lan-scan`](./check-types.md#lan-scan) | Les hôtes d'une plage réseau et leurs ports ouverts | Un ping par hôte qui répond à l'ICMP, un contrôle HTTP ou TCP par port ouvert | 4 listages | Autonomes |
+| `kubernetes` | Les Deployments et ReplicaSets nus de son cluster, dans chaque namespace que la connexion voit | Des contrôles sur les workloads et leurs endpoints accessibles | 2 listages | Dépendent du contrôle source |
+| `freebox_line` | Les appareils que la Freebox appairée connaît derrière elle, sondés comme un hôte LAN | Un ping par appareil joignable, un contrôle par port ouvert | 4 listages | Autonomes |
+
+Un listage `lan-scan` ou Freebox ne fait que lister des hôtes : l'état du
+contrôle source ne dit rien d'eux, donc les contrôles promus depuis eux sont
+autonomes. Une API de cluster en panne dit quelque chose de chaque workload
+derrière elle, donc les contrôles promus depuis un listage Kubernetes en
+dépendent, comme les contrôles d'un hôte Docker.
+
+Le listage `freebox_line` demande la même autorisation d'appairage que le
+contrôle : sans elle, le listage échoue avec `FREEBOX_NOT_GRANTED` et l'état de
+listage du contrôle l'affiche. Le listage `kubernetes` utilise la connexion au
+cluster du contrôle.
+
+Pour en créer un, **Organisation → Découverte → Nouveau contrôle d'inventaire**
+ouvre le formulaire de contrôle sur le type choisi. Tout contrôle existant de
+ces types peut aussi lister : activez la section **Découverte** de son
+formulaire.
+
+### Réglages de la découverte {#discovery-settings}
+
+La découverte s'active avec la clé `discovery` de la configuration du
+contrôle :
+
+```json
+{
+  "cidrs": ["192.168.1.0/24"],
+  "discovery": { "schedule": "periodic", "period": "1h", "goneAfter": 4 }
+}
+```
+
+| Clé | Défaut | Signification |
 |---|---|---|
-| LAN | Une ou plusieurs plages CIDR, p. ex. `192.168.1.0/24` | Rien de plus |
-| Containers | Un ou plusieurs endpoints compatibles Docker (`unix:///var/run/docker.sock` ou `tcp://host:2375`) | Rien de plus |
-| Freebox | Les périphériques connus d'une Freebox appairée | Un canal d'intégration Freebox accordé |
-| Kubernetes | Les workloads et leurs endpoints dans un ou plusieurs namespaces | Une connexion à un cluster Kubernetes |
+| `enabled` | `true` quand la clé est présente | `false` garde les réglages mais arrête de lister. |
+| `schedule` | `periodic` | `periodic` liste une fois par `period`, après un résultat up. `manual` ne liste que sur **Découvrir maintenant**. |
+| `period` | `15m` | Fréquence des listages d'un contrôle périodique, de `5m` à `24h`. Refusé avec `manual`. |
+| `goneAfter` | Selon le type (tableau ci-dessus) | Nombre de listages complets consécutifs qui peuvent manquer une chose avant qu'elle soit partie, de `1` à `30`. Refusé avec `manual`. |
 
-Freebox et Kubernetes n'apparaissent comme méthodes d'analyse sélectionnables
-qu'une fois l'intégration/connexion correspondante créée.
+**Un contrôle manuel est un instantané.** Il ne liste que quand un
+administrateur clique sur **Découvrir maintenant** (ou appelle l'API). Un
+listage demandé ainsi ne compte aucun manque, donc un contrôle manuel ne
+signale jamais rien comme parti : ce qu'il a trouvé reste suggéré jusqu'à sa
+promotion ou son rejet, et un contrôle promu depuis lui n'est jamais signalé
+**Disparu de la source**. C'est ce que demande un coup d'œil ponctuel sur un
+réseau. Pour que les choses vieillissent et disparaissent, utilisez
+`periodic`. `schedule` est proposé pour chaque type qui sait lister. Comme
+`period` et `goneAfter` n'auraient aucun effet sur un contrôle manuel, envoyer
+l'un d'eux avec `"schedule": "manual"` est refusé avec `400`.
 
-Sous une [politique d'egress](../configuration/egress-policy.md#discovery) qui
-refuse les cibles privées (le défaut SaaS, ou `SP_EGRESS_ALLOW_PRIVATE=false`
-sur un serveur auto-hébergé), le serveur n'offre que les sources qu'il peut
-exécuter sans risque :
+### Listages LAN {#lan-listings}
 
-| Source | Auto-hébergé (défaut) | Cibles privées refusées | SaaS |
-|---|---|---|---|
-| LAN | Disponible | Seulement depuis une [localisation privée](./private-locations.md#scan-the-locations-network) | Seulement depuis une [localisation privée](./private-locations.md#scan-the-locations-network) |
-| Containers | Disponible | `tcp://` uniquement, via la politique | Non proposée |
-| Freebox | Disponible | Hôtes listés depuis la box, sans sondage | Hôtes listés depuis la box, sans sondage |
-| Kubernetes | Disponible | Serveurs d'API publics uniquement | Serveurs d'API publics uniquement |
+Un contrôle `lan-scan` est peu coûteux à exécuter : son exécution ne sonde
+rien. Il est up quand la plage peut être analysée là où le contrôle
+s'exécute, et down avec la raison sinon (un agent qui n'analyse pas les
+réseaux, une plage hors de sa liste autorisée, une politique de sortie qui
+refuse les cibles privées). C'est le listage qui sonde le réseau : une tâche
+par contrôle et par région, une page par tranche de 128 adresses, 64 sondes à
+la fois, une seconde par sonde, au plus 10 minutes par page. Une plage couvre
+au plus 16 777 216 adresses.
 
-Une source non proposée est masquée dans le formulaire d'analyse, et son
-démarrage via l'API renvoie `403 DISCOVERY_NOT_AVAILABLE`. Le LAN fait
-exception : il reste dans le formulaire, et l'analyse nécessite alors une
-localisation privée (ci-dessous).
+- **Sur une localisation privée**, un listage LAN ne s'exécute que sur un
+  agent démarré avec `SP_AGENT_DISCOVERY_ENABLED=true`, et seulement pour une
+  plage incluse dans son `SP_AGENT_DISCOVERY_CIDRS` : voir
+  [Analyser le réseau de la localisation](./private-locations.md#scan-the-locations-network).
+  Le listage attend un tel agent ; quand la localisation n'en a aucun, son
+  état indique `no_capable_worker`.
+- **Sur le serveur**, un listage LAN s'exécute là où la politique de sortie
+  autorise les cibles privées (le défaut en auto-hébergé). Sous une
+  [politique de sortie](../configuration/egress-policy.md#discovery) qui les
+  refuse (SaaS, ou `SP_EGRESS_ALLOW_PRIVATE=false`), le contrôle est down : le
+  serveur n'analyse pas les réseaux, et une localisation privée est le seul
+  moyen de lister un LAN.
+- **En SaaS**, les adresses qu'un listage LAN sonde comptent dans une limite
+  quotidienne (`maxDiscoveryAgentAddressesPerDay`, 65 536 par jour UTC),
+  prélevée tranche par tranche. Un listage qui l'épuise s'arrête comme
+  **Incomplet** (`quota_exceeded`) et ne signale rien comme parti. Les
+  serveurs auto-hébergés n'ont pas de limite.
+- Un hôte doit être manqué par `goneAfter` listages complets consécutifs, 4
+  par défaut, avant de compter comme parti : les appareils vont et viennent.
 
-### Options d'analyse LAN {#lan-scan-options}
+### Venir des analyses {#coming-from-scans}
 
-En plus de la liste des CIDR, une section **Advanced options** expose les ports
-(séparés par des virgules, valeurs par défaut si vide), le délai d'expiration
-par sondage (p. ex. `1s`, `500ms`, défaut `1s`) et la concurrence (défaut
-`64` ; le formulaire la limite à `256`, quoiqu'il s'agisse d'une garde-fou de
-l'interface plutôt que d'un plafond appliqué par le serveur). Une plage
-estimée à plus de 4096 adresses affiche un avertissement indiquant que
-l'analyse peut prendre de plusieurs heures à plusieurs jours, car les grandes
-plages sont découpées en tranches bornées analysées progressivement.
+Les analyses de découverte des versions précédentes n'existent plus depuis
+v0.73 : un contrôle de listage remplace chacune d'elles.
 
-### Options d'analyse Kubernetes {#kubernetes-scan-options}
+| Analyse | Remplacée par |
+|---|---|
+| LAN | Un contrôle `lan-scan` sur la plage, sur une localisation privée pour un réseau distant |
+| Conteneurs | Un contrôle `docker` avec la découverte activée |
+| Freebox | La découverte sur le contrôle `freebox_line` de la box |
+| Kubernetes | La découverte sur un contrôle `kubernetes` du cluster |
 
-Choisissez une connexion de cluster et, facultativement, une liste de
-namespaces séparés par des virgules — laissez-la vide pour analyser tous les
-namespaces visibles par la connexion.
-
-Chaque analyse exige de confirmer *« I confirm I own or have permission to
-scan the listed network(s) »* avant de pouvoir démarrer.
-
-### Lancer une analyse LAN depuis une localisation privée {#running-a-lan-scan-from-a-private-location}
-
-Par défaut, une analyse LAN s'exécute sur le worker in-process (l'hôte du
-serveur). Pour analyser un réseau que le serveur ne peut pas atteindre, ou un
-réseau qu'il n'est pas autorisé à analyser, choisissez une [localisation
-privée](./private-locations.md#scan-the-locations-network) dans le champ
-**Run from** du formulaire d'analyse. L'agent de la localisation effectue
-alors le sondage, à l'intérieur de son propre réseau, et uniquement sur les
-plages autorisées par son opérateur.
-
-- Seules les analyses LAN peuvent s'exécuter depuis une localisation.
-  Containers, Freebox et Kubernetes s'exécutent toujours sur le serveur.
-- Le sélecteur ne liste que les localisations privées. Une localisation dont
-  l'agent ne signale pas la découverte est désactivée tant que son opérateur
-  n'a pas défini `SP_AGENT_DISCOVERY_ENABLED=true` sur l'agent.
-- Lorsque le serveur ne peut pas analyser lui-même le LAN (voir le tableau
-  ci-dessus), **Server** n'est pas proposé et une localisation est requise.
-- Lancer une analyse depuis une localisation nécessite une appartenance
-  administrateur à l'organisation, et est refusé pendant l'impersonnalisation
-  d'un utilisateur.
-- Une analyse LAN du serveur et une analyse depuis une localisation ne peuvent
-  pas s'exécuter en même temps dans une même organisation.
-- Sous SaaS, les adresses analysées depuis les localisations comptent dans une
-  limite quotidienne (`maxDiscoveryAgentAddressesPerDay`, 65 536 par jour UTC).
-  Les serveurs auto-hébergés n'ont aucune limite.
-- La page d'analyse indique **Runs from @dc1**, et les contrôles promus depuis
-  celle-ci s'exécutent depuis cette localisation.
-- Si l'agent refuse une tranche (plage non autorisée, découverte désactivée),
-  la carte de progression affiche les tranches en échec avec la raison, et un
-  événement `discovery.chunk_refused` est consigné.
-
-## Cycle de vie {#lifecycle}
-
-Une analyse passe par `pending` → `running` → `success` ou `failed`. Pendant
-l'exécution d'une analyse LAN (du type à tranches), une carte de progression
-affiche les tranches terminées sur le total, ainsi que les compteurs en cours
-des groupes et contrôles trouvés jusqu'ici, et elle peut être arrêtée — les
-tranches en file d'attente sont abandonnées avant de démarrer, et les tranches
-déjà en cours sont activement annulées (le worker s'en aperçoit dans son
-intervalle de polling), et non laissées jusqu'à leur terme. Pour une analyse
-lancée depuis une localisation privée, l'agent s'arrête à son prochain
-heartbeat, 30 secondes au plus.
+Une analyse ponctuelle est un contrôle avec `"schedule": "manual"`. La mise à
+jour termine les analyses encore en attente ou en cours. Les lignes des
+analyses passées restent : la page Découverte les liste sous **Issus
+d'anciens scans**, et elles peuvent toujours être promues ou écartées. Les
+routes d'analyse de l'API (`/discovery/types`, `/discovery/scans` et
+au-dessous) sont supprimées.
 
 ## Résultats et promotion des contrôles {#findings-and-promoting-checks}
 
-Les hôtes découverts sont regroupés (par hôte, conteneur ou workload
+Les choses découvertes sont regroupées (par hôte, conteneur ou workload
 Kubernetes) et chaque groupe porte des indices propres à la source : ports
-ouverts et accessibilité ICMP pour LAN/Freebox, image/état/santé pour les
-conteneurs, et kind, nombres de réplicas ready/désirés et endpoints
-accessibles pour Kubernetes.
+ouverts et accessibilité ICMP pour les hôtes LAN et Freebox, image, état et
+santé pour les conteneurs, et kind, nombres de réplicas ready et désirés et
+endpoints accessibles pour Kubernetes.
 
 Au sein d'un groupe, vous pouvez sélectionner des contrôles suggérés
 individuellement, ou sélectionner le groupe entier, puis **Promote selected**
 pour les créer comme vrais contrôles. Un contrôle déjà promu ne peut plus être
-sélectionné ni ignoré. **Dismiss** masque un seul contrôle suggéré, ou un groupe entier, sans le
-promouvoir. Le rejet tient : les analyses et les listages suivants ne
+sélectionné ni ignoré. **Dismiss** masque un seul contrôle suggéré, ou un
+groupe entier, sans le promouvoir. Le rejet tient : les listages suivants ne
 suggèrent plus la chose tant qu'un administrateur ne l'a pas restaurée
 (`POST /api/v1/orgs/:org/discovery/checks/:uid/restore`). Une chose trouvée
-deux fois est une seule ligne : une analyse relancée met à jour les lignes
-qu'elle avait trouvées.
+deux fois est une seule ligne : un listage met à jour les lignes qu'il avait
+trouvées.
 
 ## Depuis un contrôle {#from-a-check}
 
@@ -145,7 +161,8 @@ d'où le contrôle s'exécute : un contrôle épinglé sur une localisation priv
 liste depuis l'agent de cette localisation, avec les identifiants que le
 contrôle utilise déjà.
 
-Activez-la avec la clé `discovery` de la configuration du contrôle :
+Activez-la avec la clé `discovery` de la configuration du contrôle (voir
+[Réglages de la découverte](#discovery-settings)) :
 
 ```json
 {
@@ -155,25 +172,21 @@ Activez-la avec la clé `discovery` de la configuration du contrôle :
 }
 ```
 
-| Clé | Défaut | Signification |
-|---|---|---|
-| `enabled` | `true` quand la clé est présente | `false` garde les réglages mais arrête de lister. |
-| `period` | `15m` | Fréquence des listages, de `5m` à `24h`. Un listage démarre après un résultat up, une fois par période. |
-| `goneAfter` | `2` pour Docker | Nombre de listages complets consécutifs qui peuvent manquer une chose avant qu'elle soit partie, de `1` à `30`. |
-
 Seul un administrateur de l'organisation peut ajouter, modifier ou retirer la
 clé `discovery` (403 sinon). Un membre qui modifie un autre champ du contrôle
 la conserve telle quelle. Seuls les types capables de lister l'acceptent :
-`docker` aujourd'hui.
+`docker`, `lan-scan`, `kubernetes` et `freebox_line`.
 
 Ce qu'un listage trouve suit la chose dans le temps :
 
 - **Nouveau** : suggéré, pas encore promu. Une chose renommée à sa source
   garde ses lignes : un conteneur est connu par son nom.
-- **Promu** : promu en contrôle. La promotion ajoute une dépendance forte du
-  nouveau contrôle sur son contrôle source, si bien qu'un incident sur l'hôte
-  Docker regroupe les conteneurs qu'il porte. Promouvez avec
-  `"relations": {"<uid>": "autonomous"}` pour ne pas créer la dépendance.
+- **Promu** : promu en contrôle. Pour une source Docker ou Kubernetes, la
+  promotion ajoute une dépendance forte du nouveau contrôle sur son contrôle
+  source, si bien qu'un incident sur l'hôte Docker regroupe les conteneurs
+  qu'il porte. Promouvez avec `"relations": {"<uid>": "autonomous"}` pour ne
+  pas créer la dépendance. Les contrôles promus depuis un hôte LAN ou Freebox
+  sont autonomes.
 - **Parti** : une chose promue manquée par `goneAfter` listages complets
   consécutifs. Une suggestion jamais promue est supprimée à la place. Un
   listage en échec, interrompu ou demandé avec **Découvrir maintenant** ne
@@ -192,11 +205,15 @@ d'elle-même.
 *Depuis v0.73.*
 
 **L'activer.** Dans le formulaire d'un contrôle dont le type sait lister
-(`docker` aujourd'hui), l'interrupteur **Suggérer des contrôles pour ce que ce
+(`docker`, `lan-scan`, `kubernetes`, `freebox_line`), l'interrupteur **Suggérer des contrôles pour ce que ce
 contrôle trouve** suit les champs de la cible. Seul un admin peut le modifier ;
 un membre le voit en lecture seule et enregistre le contrôle sans y toucher.
-Interrupteur activé, deux champs :
+Interrupteur activé :
 
+- **Quand** : **Selon une fréquence** (le défaut) ou **Seulement à ma
+  demande** (la clé `schedule`). Le second masque les deux champs ci-dessous
+  et indique que rien de ce que trouve le contrôle n'est jamais signalé
+  disparu.
 - **Inventorier toutes les** : 5 minutes, 15 minutes, 1 heure, 6 heures ou
   24 heures (la clé `period`).
 - **Disparu après** : de 1 à 30 inventaires sans la chose (la clé
@@ -212,14 +229,18 @@ tant qu'un agent n'est pas mis à jour ou autorisé
 
 ![La section Découverte du formulaire d'un contrôle](/img/features/discovery-check-form.webp)
 
-**La liste Depuis des contrôles.** **Organisation → Découverte** liste,
-au-dessus des analyses, chaque contrôle avec la découverte activée : une ligne
+**La liste Depuis des contrôles.** **Organisation → Découverte** liste
+chaque contrôle avec la découverte activée : une ligne
 par contrôle et par région, avec l'endroit où il s'exécute, le dernier
 inventaire (son heure et le nombre de choses qu'il contenait), et le nombre de
 suggestions nouvelles, promues et disparues. Une ligne qui ne fait plus
 d'inventaire dit pourquoi (aucun agent ne peut inventorier, le dernier
 inventaire a échoué, l'organisation a trop de suggestions), et un inventaire
 partiel affiche **Incomplet**. Une ligne ouvre les suggestions de son contrôle.
+**Nouveau contrôle d'inventaire** ouvre le formulaire de contrôle sur un type
+qui sait lister. Sous la liste, **Issus d'anciens scans** regroupe les lignes
+trouvées par les analyses des versions précédentes, tant qu'il en reste à
+promouvoir ou écarter.
 
 **Les suggestions d'un contrôle.** Une page par contrôle, avec les onglets
 **Nouveaux**, **Promus**, **Disparus** et **Écartés**, chacun avec son
@@ -227,7 +248,7 @@ nombre. Les suggestions sont regroupées par chose (un conteneur), une ligne par
 contrôle suggéré :
 
 - Sélectionnez des lignes puis **Promouvoir la sélection**. Chaque nouvelle
-  ligne porte sa relation à la source : **Dépend de la source** par défaut (une
+  ligne porte sa relation à la source : **Dépend de la source** (une
   dépendance forte au contrôle source), ou **Autonome** pour ne pas créer la
   dépendance.
 - **Écartez** une ligne, ou tout un groupe : elle passe dans **Écartés** et y
@@ -236,9 +257,6 @@ contrôle suggéré :
 - **Découvrir maintenant** refait l'inventaire sans attendre la période, et la
   page se met à jour quand il se termine. Si un inventaire tourne encore, elle
   le dit. **Ouvrir le contrôle** mène au contrôle source.
-
-La page d'une analyse a le même onglet **Écartés** et le même bouton
-**Restaurer**.
 
 ![Les suggestions d'un contrôle, regroupées par chose](/img/features/discovery-check-suggestions.webp)
 
@@ -332,11 +350,12 @@ avec `GET /api/v1/orgs/:org/checks?goneFromSource=true`.
 Le tableau de bord les affiche (voir plus haut). Par l'API :
 
 - `GET /api/v1/orgs/:org/discovery/sources` : les contrôles avec la découverte
-  activée, et leur état de listage par région (dernier démarrage, dernier
-  succès, erreur, nombre d'éléments, lignes par état).
+  activée, avec leur `schedule` et leur état de listage par région (dernier
+  démarrage, dernier succès, erreur, nombre d'éléments, lignes par état).
 - `GET /api/v1/orgs/:org/discovery/checks?sourceCheckUid=<uid>&state=new,promoted,gone,dismissed` :
   les lignes trouvées par un contrôle. Sans `state`, les lignes rejetées
-  restent masquées.
+  restent masquées. Avec `fromScans=true` au lieu de `sourceCheckUid`, les
+  lignes des analyses passées.
 - `POST /api/v1/orgs/:org/checks/:checkUid/discovery/run` : **Découvrir
   maintenant**, quelle que soit la période, dans chaque région du contrôle ou
   dans celle nommée par `{"region": "..."}`. La réponse `202` donne le
@@ -348,11 +367,16 @@ de la localisation ne déclare la capacité `check-discovery` ; nouvel essai une
 période plus tard), `list_failed`, `payload_rejected` (une page était mal
 formée, trop grande ou contenait une clé en double ; rien n'en est enregistré)
 et `inventory_full` (l'organisation détient 20 000 suggestions ; promouvez ou
-rejetez-en).
+rejetez-en). Un listage LAN ajoute `discovery_disabled` (l'agent n'a pas été
+démarré avec `SP_AGENT_DISCOVERY_ENABLED`), `discovery_not_allowed` (la plage
+est hors de `SP_AGENT_DISCOVERY_CIDRS`), `egress_refused` et
+`quota_exceeded`, et un listage Freebox `FREEBOX_NOT_GRANTED`.
 
 ## API {#api}
 
 Référence complète des endpoints, tous sous `/api/v1/orgs/:org/discovery/...` :
-`GET /types`, `GET /scans`, `POST /scans`, `GET /scans/:jobUid` et
-`POST /scans/:jobUid/cancel`. La référence de l'API générée documente chaque
-schéma de requête et de réponse sous le tag **Discovery**.
+`GET /sources`, `GET /checks`, `POST /checks/promote`,
+`DELETE /checks/:uid` (rejet), `POST /checks/:uid/restore`, et
+`POST /api/v1/orgs/:org/checks/:checkUid/discovery/run`. La référence de l'API
+générée documente chaque schéma de requête et de réponse sous le tag
+**Discovery**.

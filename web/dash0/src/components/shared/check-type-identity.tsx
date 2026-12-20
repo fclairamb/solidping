@@ -181,6 +181,8 @@ export const CHECK_TYPE_IDENTITY: Partial<Record<string, CheckTypeIdentity>> = {
   systemd: { label: "systemd unit", tone: TONE_SKY, icon: Cog },
   prometheus: { label: "Prometheus", tone: TONE_SKY, icon: Flame },
   freebox_line: { label: "Freebox Line", tone: TONE_SKY, icon: Wifi },
+  // Lists the hosts of a network range (spec 2026-12-19-05).
+  "lan-scan": { label: "LAN scan", tone: TONE_SKY, icon: Network },
   // Not yet creatable in this form (see check-type-docs-anchors.ts), but has
   // a backend checker and a docs section — the drift guard requires an
   // identity for it regardless.
@@ -251,6 +253,7 @@ const TRANSLATABLE_LABEL_KEYS: Record<string, string> = {
   Domain: "types.domain",
   Email: "types.email",
   "Freebox Line": "types.freebox_line",
+  "LAN scan": "types.lan-scan",
   Health: "types.health",
   Heartbeat: "types.heartbeat",
   "MQTT listening": "types.mqtt-listen",

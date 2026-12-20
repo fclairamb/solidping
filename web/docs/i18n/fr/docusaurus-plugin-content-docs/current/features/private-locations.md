@@ -17,8 +17,9 @@ Propriétés clés :
   génère ses propres paires de clés localement, et n'envoie que les moitiés publiques au
   serveur. Le serveur ne stocke jamais un identifiant d'agent utilisable.
 - **Pas d'accès aux données de l'organisation** — le protocole de l'agent est exactement
-  *réclamer du travail / soumettre des résultats* : tâches de contrôles et, lorsque son
-  opérateur le permet, analyses de découverte et crawls. Il ne peut pas lire la configuration,
+  *réclamer du travail / soumettre des résultats* : tâches de contrôles, listages des
+  contrôles avec la découverte activée (les listages LAN seulement lorsque son
+  opérateur le permet) et crawls. Il ne peut pas lire la configuration,
   lister les contrôles ni toucher à aucune autre donnée de l'organisation, et le serveur le
   garantit — il ne fait pas confiance à l'agent.
 - **Conscient des versions** — un agent ne reçoit que les types de contrôles qu'il déclare savoir
@@ -193,8 +194,8 @@ puis désélectionnez la variable et redémarrez — et considérez l'agent comm
 | `SP_AGENT_NAME` | hostname | Nom d'affichage montré dans le tableau de bord, envoyé à l'enrôlement. Renommez l'agent plus tard avec l'icône crayon sur la page Private locations |
 | `SP_NODE_NAME` | hostname | Épingle l'identité du worker. Sans lui, le slug du worker est dérivé du hostname (tronqué), de sorte qu'un pod qui reçoit un nouveau nom à chaque redémarrage atterrit sur une nouvelle ligne `workers` à chaque fois |
 | `SP_EGRESS_ALLOW_PRIVATE` | `true` sur un agent | Si les contrôles peuvent atteindre des adresses non publiques. Un agent existe pour atteindre votre réseau privé, donc il les autorise sauf si vous définissez `false`. Voir [Politique d'egress](/configuration/egress-policy) |
-| `SP_AGENT_DISCOVERY_ENABLED` | `false` | Permet à cet agent d'exécuter des analyses de [découverte réseau](#scan-the-locations-network). Ne le définissez jamais sur un agent système |
-| `SP_AGENT_DISCOVERY_CIDRS` | — | Préfixes IPv4 séparés par des virgules que la découverte peut sonder, p. ex. `10.0.0.0/8,192.168.0.0/16`. Requis lorsque la découverte est activée |
+| `SP_AGENT_DISCOVERY_ENABLED` | `false` | Permet à cet agent d'exécuter les listages des [contrôles `lan-scan`](#scan-the-locations-network). Ne le définissez jamais sur un agent système |
+| `SP_AGENT_DISCOVERY_CIDRS` | — | Préfixes IPv4 séparés par des virgules qu'un listage LAN peut sonder, p. ex. `10.0.0.0/8,192.168.0.0/16`. Requis lorsque la découverte est activée |
 | `SP_AGENT_CHECK_DISCOVERY_ENABLED` | `true` | Permet à cet agent de lister ce que contiennent les cibles de ses contrôles, pour les contrôles avec la [découverte depuis un contrôle](./discovery.md#from-a-check) activée. Avec `false`, l'agent ne déclare plus la capacité `check-discovery` : les listages de la localisation attendent un autre agent, ou affichent `no_capable_worker` |
 | `SP_AGENT_REWRAP_ENABLED` | `true` | Permet à cet agent de [re-sceller les secrets scellés](./browser-sealed-secrets.md#re-sealing-on-an-agent) pour les destinataires que le serveur envoie. Définissez `false` sur chaque agent d'une localisation pour tenir le serveur entièrement hors de cette boucle |
 | `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` dans l'image conteneur, `true` pour un binaire | Épingle cet agent à la version qu'il exécute : il indique au serveur qu'il ne se met pas à niveau automatiquement et ignore les demandes de mise à niveau. Il signale toujours sa version, de sorte qu'il conserve son badge « Drifted », étiqueté « Pinned ». Voir [Garder les agents sur la version du serveur](#keeping-agents-on-the-servers-version) |
@@ -597,9 +598,11 @@ compte dans votre limite de contrôles par minute, comme depuis une région clou
 
 ### Scanner le réseau de la localisation {#scan-the-locations-network}
 
-L'agent d'une localisation peut exécuter une [découverte réseau](./discovery.md) depuis l'intérieur
-de votre réseau, de sorte que SolidPing y trouve les hôtes et leur suggère des contrôles. C'est
-désactivé par défaut : l'opérateur de l'agent décide de ce qui peut être scanné.
+L'agent d'une localisation peut lister les hôtes de votre réseau avec un
+[contrôle `lan-scan`](./check-types.md#lan-scan), de sorte que SolidPing les
+trouve et leur suggère des contrôles (voir
+[Découverte](./discovery.md#lan-listings)). C'est désactivé par défaut :
+l'opérateur de l'agent décide de ce qui peut être scanné.
 
 1. Sur l'agent, définissez `SP_AGENT_DISCOVERY_ENABLED=true` et
    `SP_AGENT_DISCOVERY_CIDRS` aux préfixes qu'il peut sonder :
@@ -612,21 +615,26 @@ désactivé par défaut : l'opérateur de l'agent décide de ce qui peut être s
    La liste contient des préfixes IPv4 masqués. Loopback, `0.0.0.0`, les plages link-local et
    multicast sont refusées, et une liste invalide arrête l'agent au démarrage. Redémarrez l'agent :
    la ligne de la localisation dans **Private locations** affiche alors un badge **Discovery**.
-2. Ouvrez **Organization → Discovery → New scan**, choisissez **LAN**, et sélectionnez la
-   localisation dans **Run from**. Saisissez les CIDRs (ils doivent être inclus dans la liste de
-   l'agent) et confirmez.
-3. Examinez les résultats comme pour toute analyse. Les contrôles promus depuis celle-ci
+2. Ouvrez **Organisation → Découverte → Nouveau contrôle d'inventaire**,
+   choisissez **LAN scan**, saisissez les CIDRs (ils doivent être inclus dans
+   la liste de l'agent), et exécutez le contrôle depuis la localisation.
+3. Examinez les suggestions du contrôle. Les contrôles promus depuis lui
    s'exécutent depuis la localisation.
 
-L'agent borne chaque tranche qu'il exécute : au plus 64 sondages concurrents, 1 seconde
-par sondage, 32 ports et 10 minutes par tranche. Les plages hors
-`SP_AGENT_DISCOVERY_CIDRS` sont refusées quoi que demande le serveur. Annuler
-une analyse arrête l'agent à son prochain heartbeat, 30 secondes au plus.
+*Depuis v0.73*, le contrôle est down, avec la raison, sur un agent qui n'a pas
+été démarré avec `SP_AGENT_DISCOVERY_ENABLED=true` ou pour une plage hors de
+`SP_AGENT_DISCOVERY_CIDRS`, et son listage ne sonde rien. Le serveur ne confie
+un listage LAN qu'à un agent qui déclare à la fois les capacités de découverte
+et de découverte depuis un contrôle ; un agent antérieur à v0.73 n'est jamais
+choisi. L'agent borne chaque page qu'il liste : une tranche de 128 adresses,
+au plus 64 sondages concurrents, 1 seconde par sondage, 32 ports et 10
+minutes. Les plages hors `SP_AGENT_DISCOVERY_CIDRS` sont refusées quoi que
+demande le serveur.
 
-Lancer une analyse depuis une localisation nécessite une appartenance administrateur à
-l'organisation (un super admin sans une est refusé) et n'est pas disponible pendant
-l'impersonnalisation. Voir [Découverte](./discovery.md#running-a-lan-scan-from-a-private-location)
-pour les limites et le quota quotidien d'adresses SaaS.
+Ajouter la clé `discovery`, ou demander **Découvrir maintenant**, nécessite une
+appartenance administrateur à l'organisation et n'est pas disponible pendant
+l'impersonnalisation. Voir [Découverte](./discovery.md#lan-listings) pour le
+quota quotidien d'adresses SaaS.
 
 ### Mettre à jour la configuration d'un contrôle scellé {#updating-a-sealed-checks-configuration}
 
@@ -781,8 +789,8 @@ son marketing :
 - **La révocation n'est pas rétroactive.** Voir l'avertissement de rotation ci-dessus — révoquer
   un agent l'empêche de recevoir du travail *nouveau* et des identifiants *futurs*, mais tout ce
   qu'il a déjà déchiffré lui est déjà connu.
-- **Les analyses et les crawls utilisent les routes de tâches génériques de l'agent.** Une analyse
-  de découverte (et un crawl) est réclamée via `/api/v1/agent/tasks/*`, avec la même limitation
+- **Les listages et les crawls utilisent les routes de tâches génériques de l'agent.** Un listage
+  (et un crawl) est réclamé via `/api/v1/agent/tasks/*`, avec la même limitation
   organisation-et-région-exacte que les réclamations de contrôles.
 - **Un listage sur un socket local suit l'agent qui l'exécute.** Un contrôle
   avec la [découverte depuis un contrôle](./discovery.md#from-a-check) activée
@@ -796,13 +804,13 @@ son marketing :
   contrôle n'y fera pas d'inventaire tant qu'un agent n'est pas mis à jour ou
   autorisé (*depuis v0.73*).
 - **La liste d'autorisation ne borne que la découverte.** `SP_AGENT_DISCOVERY_CIDRS` limite ce
-  qu'une analyse peut sonder. Les contrôles et les requêtes de trace peuvent déjà atteindre tout
+  qu'un listage LAN peut sonder. Les contrôles et les requêtes de trace peuvent déjà atteindre tout
   hôte vers lequel l'agent route, de sorte que le filtrage réseau de l'hôte de l'agent est la vraie
   frontière.
 - **Le DNS inverse passe par le résolveur de l'agent.** Les noms des hôtes actifs sont résolus par
   l'agent, pas par le serveur.
 - **ICMP nécessite un privilège.** Les sondes de vivacité nécessitent `NET_RAW` ou la sysctl
-  `net.ipv4.ping_group_range`. Sans eux, l'analyse retombe sur une vivacité TCP uniquement, et les
+  `net.ipv4.ping_group_range`. Sans eux, un listage LAN retombe sur une vivacité TCP uniquement, et les
   hôtes qui ne répondent qu'à ICMP sont manqués.
 - **Les réclamations de tâches partagent la fenêtre de rejeu du handshake.** La fenêtre de rejeu
   par réplique décrite ci-dessus s'applique aussi aux réclamations de tâches.

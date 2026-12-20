@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/integrations/freebox"
 	integrationk8s "github.com/fclairamb/solidping/server/internal/integrations/kubernetes"
 	"github.com/fclairamb/solidping/server/internal/notifications"
 )
@@ -273,6 +274,7 @@ func TestFreeboxConnectionResolver(t *testing.T) {
 	require.NoError(t, server.dbService.CreateChannel(ctx, pairing))
 	_, err = resolve(ctx, pairing.UID)
 	require.ErrorIs(t, err, errFreeboxNoAppToken)
+	require.ErrorIs(t, err, freebox.ErrFreeboxNotGranted, "a listing of it fails with FREEBOX_NOT_GRANTED")
 
 	plain := models.NewIntegration(org.UID, models.ConnectionTypeFreebox, "fb-plain")
 	plain.Settings = models.JSONMap{"baseUrl": "https://fb.test", "appId": "app", "appToken": "tok"}

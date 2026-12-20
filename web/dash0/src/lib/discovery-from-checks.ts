@@ -10,6 +10,16 @@ import type {
   RegionDefinition,
 } from "@/api/hooks";
 
+/**
+ * The check types that list what their target holds (spec 2026-12-19-05),
+ * offered by "New listing check". A lan-scan check is pointless without its
+ * listing, so its form starts with discovery on.
+ */
+export const LISTING_CHECK_TYPES = ["lan-scan", "docker", "kubernetes", "freebox_line"] as const;
+
+/** The types whose new check starts with discovery on. */
+export const DISCOVERY_ON_BY_DEFAULT = new Set<string>(["lan-scan"]);
+
 /** The config key holding the discovery settings of a check. */
 export const DISCOVERY_CONFIG_KEY = "discovery";
 
@@ -28,8 +38,15 @@ export const MAX_GONE_AFTER = 30;
 /** The default of a type that does not declare one (server fallbackGoneAfter). */
 export const FALLBACK_GONE_AFTER = 2;
 
+/**
+ * When a check lists (spec 2026-12-19-05): every period, or only when an admin
+ * asks ("Discover now"). A manual check never flags anything gone.
+ */
+export type DiscoverySchedule = "periodic" | "manual";
+
 export interface DiscoveryFormSettings {
   enabled: boolean;
+  schedule: DiscoverySchedule;
   /** One of DISCOVERY_PERIODS, or the stored value when it is another one. */
   period: string;
   goneAfter: number;
@@ -70,23 +87,33 @@ export function discoverySettingsFrom(
   const raw = config?.[DISCOVERY_CONFIG_KEY];
   const fallback = defaultGoneAfter && defaultGoneAfter > 0 ? defaultGoneAfter : FALLBACK_GONE_AFTER;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { enabled: false, period: DEFAULT_DISCOVERY_PERIOD, goneAfter: fallback };
+    return {
+      enabled: false,
+      schedule: "periodic",
+      period: DEFAULT_DISCOVERY_PERIOD,
+      goneAfter: fallback,
+    };
   }
   const obj = raw as Record<string, unknown>;
   const goneAfter =
     typeof obj.goneAfter === "number" && obj.goneAfter > 0 ? obj.goneAfter : fallback;
   return {
     enabled: obj.enabled !== false,
+    schedule: obj.schedule === "manual" ? "manual" : "periodic",
     period: canonicalPeriod(obj.period),
     goneAfter,
   };
 }
 
-/** discoveryConfigValue is what the form writes in the key: undefined when off. */
+/**
+ * discoveryConfigValue is what the form writes in the key: undefined when off.
+ * A manual check carries no period nor "Gone after": the server refuses them.
+ */
 export function discoveryConfigValue(
   settings: DiscoveryFormSettings,
 ): Record<string, unknown> | undefined {
   if (!settings.enabled) return undefined;
+  if (settings.schedule === "manual") return { schedule: "manual" };
   return { period: settings.period, goneAfter: settings.goneAfter };
 }
 

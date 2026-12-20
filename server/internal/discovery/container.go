@@ -117,7 +117,7 @@ func containerClientOpts(ctx context.Context, endpoint string) ([]client.Opt, er
 		return opts, nil
 	}
 
-	if hostURL.Scheme != "tcp" {
+	if hostURL.Scheme != schemeTCPLower {
 		denied := &egress.DeniedError{Host: endpoint}
 		egress.RecordDenial(ctx, denied)
 

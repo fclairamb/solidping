@@ -17,8 +17,8 @@ Key properties:
   generates its own keypairs locally, and sends only the public halves to the
   server. The server never stores a usable agent credential.
 - **No access to org data** — the agent's protocol is exactly *claim work /
-  submit results*: check jobs, and, when its operator opts in, discovery scans
-  and crawls. It cannot read configuration, list checks, or touch any other org
+  submit results*: check jobs, the listings of checks with discovery on (LAN
+  listings only when its operator opts in), and crawls. It cannot read configuration, list checks, or touch any other org
   data, and the server enforces this — it does not trust the agent.
 - **Version-aware** — an agent only receives the check types it reports it can run, so an agent older than a new check type never fails its checks; the check form warns when a location's agents need an upgrade.
 - **Region-sealed credentials** — secrets for checks that target *only* your
@@ -191,8 +191,8 @@ drain.
 | `SP_AGENT_NAME` | hostname | Display name shown in the dashboard, sent at enrollment. Rename the agent later with the pencil icon on the Private locations page |
 | `SP_NODE_NAME` | hostname | Pins the worker identity. Without it the worker slug is derived from the (truncated) hostname, so a pod that gets a new name on every restart lands on a new `workers` row each time |
 | `SP_EGRESS_ALLOW_PRIVATE` | `true` on an agent | Whether checks may reach non-public addresses. An agent exists to reach your private network, so it allows them unless you set `false`. See [Egress policy](/configuration/egress-policy) |
-| `SP_AGENT_DISCOVERY_ENABLED` | `false` | Lets this agent run [network discovery](#scan-the-locations-network) scans. Never set it on a system agent |
-| `SP_AGENT_DISCOVERY_CIDRS` | — | Comma-separated IPv4 prefixes discovery may probe, e.g. `10.0.0.0/8,192.168.0.0/16`. Required when discovery is enabled |
+| `SP_AGENT_DISCOVERY_ENABLED` | `false` | Lets this agent run the listings of [`lan-scan` checks](#scan-the-locations-network). Never set it on a system agent |
+| `SP_AGENT_DISCOVERY_CIDRS` | — | Comma-separated IPv4 prefixes a LAN listing may probe, e.g. `10.0.0.0/8,192.168.0.0/16`. Required when discovery is enabled |
 | `SP_AGENT_CHECK_DISCOVERY_ENABLED` | `true` | Lets this agent list what the targets of its checks hold, for the checks with [discovery from a check](./discovery.md#from-a-check) on. Set `false` and the agent stops reporting the `check-discovery` capability: the listings of the location wait for another agent, or show `no_capable_worker` |
 | `SP_AGENT_REWRAP_ENABLED` | `true` | Lets this agent [re-seal sealed secrets](./browser-sealed-secrets.md#re-sealing-on-an-agent) for the recipients the server sends. Set `false` on every agent of a location to keep the server out of that loop entirely |
 | `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` in the container image, `true` for a binary | Pins this agent to the version it runs: it tells the server it does not auto-upgrade and ignores upgrade requests. It still reports its version, so it keeps its "Drifted" badge, labelled "Pinned". See [Keeping agents on the server's version](#keeping-agents-on-the-servers-version) |
@@ -598,9 +598,10 @@ checks-per-minute limit, as from a cloud region.
 
 ### Scan the location's network
 
-A location's agent can run [network discovery](./discovery.md) from inside your
-network, so SolidPing finds the hosts there and suggests checks for them. It
-is off by default: the operator of the agent decides what may be scanned.
+A location's agent can list the hosts of your network with a
+[`lan-scan` check](./check-types.md#lan-scan), so SolidPing finds them and
+suggests checks for them (see [Discovery](./discovery.md#lan-listings)). It is
+off by default: the operator of the agent decides what may be scanned.
 
 1. On the agent, set `SP_AGENT_DISCOVERY_ENABLED=true` and
    `SP_AGENT_DISCOVERY_CIDRS` to the prefixes it may probe:
@@ -614,21 +615,24 @@ is off by default: the operator of the agent decides what may be scanned.
    multicast ranges are refused, and an invalid list stops the agent at
    startup. Restart the agent: the location's row in **Private locations** then
    shows a **Discovery** badge.
-2. Open **Organization → Discovery → New scan**, pick **LAN**, and choose the
-   location in **Run from**. Enter the CIDRs (they must sit inside the agent's
-   list) and confirm.
-3. Review the findings as for any scan. Checks promoted from it run from the
+2. Open **Organization → Discovery → New listing check**, pick **LAN scan**,
+   enter the CIDRs (they must sit inside the agent's list), and run the check
+   from the location.
+3. Review the suggestions of the check. Checks promoted from it run from the
    location.
 
-The agent bounds every chunk it runs: at most 64 concurrent probes, 1 second
-per probe, 32 ports and 10 minutes per chunk. The ranges outside
-`SP_AGENT_DISCOVERY_CIDRS` are refused whatever the server asks for. Cancelling
-a scan stops the agent at its next heartbeat, 30 seconds at most.
+*Since v0.73*, the check is down, with the reason, on an agent that was not
+started with `SP_AGENT_DISCOVERY_ENABLED=true` or for a range outside
+`SP_AGENT_DISCOVERY_CIDRS`, and its listing probes nothing. The server gives a
+LAN listing only to an agent that reports both the discovery and the
+check-discovery capabilities; an agent older than v0.73 is never chosen for
+it. The agent bounds every page it lists: one chunk of 128 addresses, at most
+64 concurrent probes, 1 second per probe, 32 ports and 10 minutes. The ranges
+outside `SP_AGENT_DISCOVERY_CIDRS` are refused whatever the server asks for.
 
-Starting a scan from a location needs an admin membership of the organization
-(a super admin without one is refused) and is not available while
-impersonating. See [Discovery](./discovery.md#running-a-lan-scan-from-a-private-location)
-for the limits and the SaaS daily address quota.
+Adding the `discovery` key, or asking **Discover now**, needs an admin
+membership of the organization and is not available while impersonating. See
+[Discovery](./discovery.md#lan-listings) for the SaaS daily address quota.
 
 ### Updating a sealed check's configuration
 
@@ -785,7 +789,7 @@ marketing:
   correctness mechanism: the agent's regular check claim picks the work up
   regardless.
 - **Worker tasks are claimed on a signal, never on a timer.** An agent claims a
-  discovery scan or a crawl only after the server sends it a `tasks-available`
+  listing or a crawl only after the server sends it a `tasks-available`
   frame, so an idle agent sends no task claims at all. The server signals when a
   task is created, released or stepped back to pending, when a crawl is created,
   edited or run now, right after the agent connects when work is already
@@ -799,7 +803,7 @@ marketing:
 - **Revocation is not retroactive.** See the rotation caveat above — revoking an
   agent stops it from receiving *new* work and *future* credentials, but
   anything it already decrypted is already known to it.
-- **Scans and crawls use the generic agent task routes.** A discovery scan (and
+- **Listings and crawls use the generic agent task routes.** A listing (and
   a crawl) is claimed through `/api/v1/agent/tasks/*`, with the same
   org-and-exact-region scoping as check claims.
 - **A listing on a local socket follows the agent that runs it.** A check with
@@ -812,13 +816,13 @@ marketing:
   of whose agents reports the capability, it warns that the check will not
   list there until an agent is upgraded or allowed (*since v0.73*).
 - **The allow-list bounds discovery only.** `SP_AGENT_DISCOVERY_CIDRS` limits
-  what a scan may probe. Checks and trace requests can already reach any host
+  what a LAN listing may probe. Checks and trace requests can already reach any host
   the agent routes to, so network filtering of the agent host is the real
   boundary.
 - **Reverse DNS goes to the agent's resolver.** The names of live hosts are
   looked up by the agent, not by the server.
 - **ICMP needs a privilege.** Liveness probes need `NET_RAW` or the
-  `net.ipv4.ping_group_range` sysctl. Without them the scan falls back to
+  `net.ipv4.ping_group_range` sysctl. Without them a LAN listing falls back to
   TCP-only liveness, and hosts that answer only ICMP are missed.
 - **Task claims share the handshake replay window.** The per-replica replay
   window described above applies to task claims as well.

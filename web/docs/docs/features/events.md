@@ -49,10 +49,12 @@ it dropped (`ping timeout`, `revoked`, `server shutdown` or `error`) on a
 disconnect — and the **Related** column links the agent to
 **Organization → Private locations**.
 
-Discovery scans record `discovery.scan_started` and `discovery.scan_canceled`
-(with the type and, for a scan run from a private location, the location), and
-`discovery.chunk_refused` when an agent refuses a chunk of a scan because the
-range is not allowed or discovery is off.
+Before v0.73, discovery scans recorded `discovery.scan_started` and
+`discovery.scan_canceled` (with the type and, for a scan run from a private
+location, the location), and `discovery.chunk_refused` when an agent refused a
+chunk of a scan because the range was not allowed or discovery was off. The
+scans are gone (see [Discovery](./discovery.md#coming-from-scans)): these
+events no longer occur, and the ones already recorded stay in the log.
 
 The **Actor** column names the user, integration, or system process that
 triggered the event — including a Slack, Discord, or phone acknowledgment,

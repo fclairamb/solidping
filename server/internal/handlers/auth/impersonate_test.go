@@ -473,8 +473,8 @@ func TestIsImpersonationAllowed(t *testing.T) {
 		{"DELETE", ImpersonationPatternToken, false},
 		{"DELETE", ImpersonationPathTokenCurrent, false},
 		{"POST", ImpersonationPatternImpersonate, false},
-		{"POST", ImpersonationPatternDiscoveryScans, false},
-		{"GET", ImpersonationPatternDiscoveryScans, true},
+		{"POST", ImpersonationPatternDiscoveryRun, false},
+		{"GET", "/api/v1/orgs/{org}/discovery/sources", true},
 		// Paging contacts (spec 2026-11-19-02): binding refused, reading and
 		// removing allowed.
 		{"POST", ImpersonationPatternNotificationContacts, false},

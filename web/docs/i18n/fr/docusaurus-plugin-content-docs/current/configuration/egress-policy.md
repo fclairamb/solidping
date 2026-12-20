@@ -274,29 +274,31 @@ labels uniques...).
 
 ### Découverte {#discovery}
 
-La [découverte réseau](../features/discovery.md) s'exécute dans le processus
-API/jobs et suit la même politique :
+Sur le serveur, la [découverte réseau](../features/discovery.md) suit la même
+politique :
 
-- **Les scans LAN sont refusés** dès que la politique refuse les cibles privées
-  (SaaS par défaut, ou `SP_EGRESS_ALLOW_PRIVATE=false`). En lancer un répond
-  `403 DISCOVERY_NOT_AVAILABLE`, et la source est masquée dans le formulaire de
-  scan. Un scan LAN public uniquement ne ferait que transformer le serveur en
-  scanner de ports Internet. Un scan LAN peut néanmoins s'exécuter via une
+- **Les listages LAN sont refusés sur le serveur** dès que la politique refuse
+  les cibles privées (SaaS par défaut, ou `SP_EGRESS_ALLOW_PRIVATE=false`). Un
+  [contrôle `lan-scan`](../features/check-types.md#lan-scan) exécuté par le
+  serveur est alors down avec la raison (`egress_refused`), et son listage ne
+  sonde rien. Un listage LAN public uniquement ne ferait que transformer le
+  serveur en scanner de ports Internet. Un contrôle `lan-scan` peut néanmoins
+  s'exécuter depuis une
   [localisation privée](../features/private-locations.md#scan-the-locations-network) :
   son agent scanne son propre réseau, borné par la liste d'autorisation propre
   à l'agent. Sous une politique stricte, une localisation privée est le seul
-  moyen de lancer une découverte LAN.
+  moyen de lister un LAN.
 - **Chaque adresse sondée est vérifiée** avant tout echo ICMP, connexion TCP ou
   recherche DNS inverse, et les connexions TCP passent par la politique. Pour
-  la découverte Freebox, cela signifie que les hôtes que la box rapporte ne
+  un listage Freebox, cela signifie que les hôtes que la box rapporte ne
   sont pas sondés depuis un serveur partagé : ils restent listés à partir des
   données propres de la box, avec une suggestion de ping quand la box les voit
   comme joignables.
-- **Les scans de conteneurs** sont refusés partout où les contrôles docker le
-  sont (SaaS, sauf sur un nœud agent). Ailleurs, quand la politique refuse les
+- **Les listages de conteneurs** suivent le contrôle `docker` : ils sont
+  refusés partout où les contrôles docker le sont (SaaS, sauf sur un nœud agent). Ailleurs, quand la politique refuse les
   cibles privées, un socket `unix://` est refusé et un endpoint `tcp://` est
   contacté via la politique.
-- La découverte **Kubernetes** et le test de connexion contactent le serveur
+- Les listages **Kubernetes** et le test de connexion contactent le serveur
   d'API via la politique, avec le proxy d'environnement (et tout `proxy-url` de
   kubeconfig) désactivés. Un serveur d'API refusé rapporte le message de la
   politique, nommant l'hôte mais pas l'adresse vers laquelle il a résolu. Sur

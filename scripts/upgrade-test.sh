@@ -268,6 +268,24 @@ last_start=$(sed -n 's/^lastPeriodStart=//p' <<<"$before")
 step "stopping the old version (SIGTERM)"
 docker stop "$old_name" >/dev/null
 
+# db_sql <statement> runs SQL on the database the old version left (-At output).
+db_sql() {
+    if [[ "$engine" == "sqlite" ]]; then
+        sqlite3 "$(find "$datadir" -maxdepth 1 -name '*.db' | head -n 1)" "$1"
+    else
+        docker exec "$pg_name" psql -U solidping -d solidping -Atc "$1"
+    fi
+}
+
+# A discovery scan left pending (spec 2026-12-19-05): HEAD no longer knows its
+# job type, so its migration must end it rather than leave it to be claimed and
+# released forever.
+readonly SCAN_JOB_UID="0d15c0ae-5ca0-4e5d-9a00-000000000001"
+step "leaving a discovery scan job pending"
+db_sql "insert into jobs (uid, organization_uid, type, config, retry_count, status)
+        select '$SCAN_JOB_UID', uid, 'network_discovery', '{\"ranges\":[\"192.0.2.0/24\"]}', 0, 'pending'
+          from organizations where slug = 'test'" >/dev/null || fail "could not insert the pending scan job"
+
 # ---- New side -------------------------------------------------------------
 new_port=$(free_port)
 step "starting HEAD on :$new_port"
@@ -307,6 +325,12 @@ fi
 for mig in $head_migs; do
     grep -qx "$mig" <<<"$applied" || fail "migration $mig is not listed in bun_migrations"
 done
+
+step "the pending scan job is ended"
+scan_status=$(db_sql "select status from jobs where uid = '$SCAN_JOB_UID'")
+if [[ -n "$(git -C "$root" ls-tree --name-only "$from_tag" server/internal/jobs/jobtypes/job_network_discovery.go)" ]]; then
+    [[ "$scan_status" == "failed" ]] || fail "the pending scan job is \"$scan_status\", not failed"
+fi
 
 step "counts are unchanged"
 after=$(snapshot "$new_port") || fail "could not snapshot HEAD"
