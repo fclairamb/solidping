@@ -29,6 +29,7 @@ import (
 	"net"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
@@ -270,6 +271,10 @@ func NormalizeSourceIP(raw string) string {
 	return truncate(trimmed, maxSourceIPLen)
 }
 
+// recordTimeout bounds the trail write done by Record once detached from the
+// caller's context.
+const recordTimeout = 5 * time.Second
+
 // Record writes one audit event, best-effort.
 //
 // The actor comes from the context (see WithRequest / WithUser); the payload
@@ -291,7 +296,14 @@ func Record(
 
 	event := NewEvent(ctx, orgUID, eventType, target, payload)
 
-	if err := store.CreateEvent(ctx, event); err != nil {
+	// The change being audited is already committed: a request context that
+	// expired or was canceled meanwhile (a large apply hitting its deadline,
+	// fclairamb/solidping-business#194) must not lose its trail entry. Write
+	// detached from the caller's cancellation, under a short budget of its own.
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
+
+	if err := store.CreateEvent(writeCtx, event); err != nil {
 		// Deliberately swallowed: the business operation already succeeded and
 		// must not be rolled back because the trail could not be appended to.
 		slog.ErrorContext(ctx, "Failed to record audit event",
