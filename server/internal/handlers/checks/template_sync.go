@@ -411,17 +411,8 @@ func (s *Service) PropagateTemplate(
 		}
 	}
 
-	plans := make([]*planned, 0, len(targets))
-
-	for _, target := range targets {
-		if !target.visible {
-			result.HiddenCount++
-
-			continue
-		}
-
-		plans = append(plans, planTarget(tmpl, bases, target))
-	}
+	plans, hidden := planTargets(tmpl, bases, targets)
+	result.HiddenCount = hidden
 
 	// Refused before any write: a propagation that would change the
 	// discovery settings of a check the caller may not (spec 2026-12-20-01).
@@ -447,6 +438,25 @@ func (s *Service) PropagateTemplate(
 	}
 
 	return result, nil
+}
+
+// planTargets plans the update of the linked checks the caller sees, and
+// counts the others.
+func planTargets(tmpl *syncTemplate, bases *templateBases, targets []*linkedTarget) ([]*planned, int) {
+	plans := make([]*planned, 0, len(targets))
+	hidden := 0
+
+	for _, target := range targets {
+		if !target.visible {
+			hidden++
+
+			continue
+		}
+
+		plans = append(plans, planTarget(tmpl, bases, target))
+	}
+
+	return plans, hidden
 }
 
 // plannedWrite reports whether applyPlanned writes the plan.

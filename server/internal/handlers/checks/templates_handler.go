@@ -92,7 +92,8 @@ func (h *Handler) PropagateTemplate(writer http.ResponseWriter, req *http.Reques
 		})
 	}
 
-	result, err := h.svc.PropagateTemplate(h.discoveryCtx(req.Context(), req), httpx.Param(req, "org"), httpx.Param(req, "checkUid"),
+	result, err := h.svc.PropagateTemplate(
+		h.discoveryCtx(req.Context(), req), httpx.Param(req, "org"), httpx.Param(req, "checkUid"),
 		&body, dryRun != nil && *dryRun)
 	if err != nil {
 		return h.handleCloneError(writer, req, err)
