@@ -44,22 +44,21 @@ func NewHandler(dbSvc db.Service, token string) *Handler {
 	return &Handler{db: dbSvc, token: token}
 }
 
-// ResolveToken returns the DLR path token for this deployment: the explicitly
-// configured SP_SMS_OVH_DLR_TOKEN when set, otherwise one derived
-// deterministically from the JWT secret.
-//
-// Deriving rather than requiring one keeps a self-hoster from having to invent
-// a secret to receive delivery receipts, while staying rotatable — rotating
-// either variable rotates the URL. Returns "" when there is nothing to derive
-// from, which disables the endpoint rather than serving a guessable one.
+// ResolveToken returns the DLR path token for this deployment: the configured
+// SP_SMS_OVH_DLR_TOKEN, or the one the server stored on its own (spec
+// 2026-12-20-02: it no longer derives from the JWT secret, so rotating the JWT
+// keys cannot change the URL registered at OVH). Returns "" when there is none,
+// which disables the endpoint rather than serving a guessable one.
 func ResolveToken(cfg *config.Config) string {
-	if explicit := strings.TrimSpace(cfg.SMS.OVH.DLRToken); explicit != "" {
-		return explicit
-	}
+	return strings.TrimSpace(cfg.SMS.OVH.DLRToken)
+}
 
-	secret := strings.TrimSpace(cfg.Auth.JWTSecret)
+// DerivedTokenFromSecret is the token pre-ring versions derived from the JWT
+// secret. The server computes it once, on upgrade, to keep the URL registered at
+// OVH. Public placeholders are computable by anyone: they yield "".
+func DerivedTokenFromSecret(secret string) string {
+	secret = strings.TrimSpace(secret)
 	if config.IsPlaceholderJWTSecret(secret) {
-		// Public placeholders are computable by anyone: never derive from them.
 		return ""
 	}
 

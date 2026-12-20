@@ -1761,9 +1761,7 @@ func (s *Service) ValidateToken(ctx context.Context, tokenString string) (*Claim
 	// passkey session) an older replica signed with it during a rollout.
 	var parsedClaims bearerClaims
 
-	token, err := jwt.ParseWithClaims(tokenString, &parsedClaims, func(_ *jwt.Token) (any, error) {
-		return s.bearerKey(), nil
-	},
+	token, err := jwt.ParseWithClaims(tokenString, &parsedClaims, s.jwtKeyFunc(ctx, ""),
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithIssuer(jwtIssuer),
 		jwt.WithExpirationRequired(),

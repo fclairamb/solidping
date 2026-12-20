@@ -152,6 +152,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobworker"
+	"github.com/fclairamb/solidping/server/internal/jwtring"
 	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/mcp"
@@ -222,6 +223,9 @@ type Server struct {
 	// sysParams is dbService's sealing decorator for the secret system
 	// parameters (spec 2026-11-25-04); kept for the startup sweep and warning.
 	sysParams *sysparamseal.Service
+	// jwtRing is the JWT signing key ring (spec 2026-12-20-02), installed on
+	// cfg.Auth.Keys so every signer and verifier reaches it through KeySource.
+	jwtRing *jwtring.Ring
 	// keyRing is the master key ring (current + previous keys) and masterKeys
 	// the state of its re-wrap (spec 2026-12-20-01).
 	keyRing    *credentials.KeyRing
@@ -410,6 +414,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// live direct-DB worker cannot open sealed tls_storage rows.
 	sysParams.SetTLSSealGate(directWorkerTLSSealGate(dbService, version.Get().Version, time.Now))
 	dbService = sysParams
+
+	jwtRing := NewJWTRing(cfg, dbService)
+	cfg.Auth.Keys = jwtRing
 
 	// Initialize services
 	svcList := services.NewRegistry()
@@ -654,6 +661,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	server := &Server{
 		dbService:              dbService,
 		sysParams:              sysParams,
+		jwtRing:                jwtRing,
 		keyRing:                keyRing,
 		rotatingNewFingerprint: newKeyFileFingerprint(&cfg.Encryption),
 		jobSvc:                 jobService,
@@ -1580,7 +1588,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	statusSubscriberNotifier := statussubscribers.NewNotifier(
 		s.dbService, s.services.EmailSender, s.services.EmailFormatter,
 		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard,
-		[]byte(s.config.Auth.JWTSecret))
+		s.config.Auth.KeySource())
 
 	incidentPublicationsService := incidentpublications.NewService(
 		s.dbService, s.services.Clock, s.services.Realtime)
@@ -1849,7 +1857,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// unsubscribe token authenticates; org is embedded in the token, not the
 	// URL path, since a recipient's unsubscribe link has no other org
 	// context to carry it in.
-	unsubscribeService := unsubscribe.NewService(s.dbService, []byte(s.config.Auth.JWTSecret))
+	unsubscribeService := unsubscribe.NewService(s.dbService, s.config.Auth.KeySource())
 	unsubscribeHandler := unsubscribe.NewHandler(unsubscribeService, s.config)
 	mainGroup.POST("/unsubscribe", unsubscribeHandler.OneClickUnsubscribe)
 	mainGroup.GET("/unsubscribe", unsubscribeHandler.ConfirmationPage)
@@ -2178,6 +2186,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Use(authMiddleware.RequireAuth).
 		Use(authMiddleware.RequireSuperAdmin)
 	systemActions.POST("/test-email", systemHandler.TestEmail)
+	// The JWT signing key ring (spec 2026-12-20-02).
+	systemActions.GET("/jwt-keys", s.listJWTKeys)
+	systemActions.POST("/jwt-keys/rotate", s.rotateJWTKey)
+	systemActions.DELETE("/jwt-keys/:kid", s.revokeJWTKey)
 	// Operator notifications (spec 2026-09-03-01). A dedicated GET/PUT pair
 	// rather than the raw parameter CRUD so the document is validated as a
 	// whole — an unknown event or a non-super-admin recipient is refused while
@@ -2499,8 +2511,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// shared by the authed admin routes (below) and the public routes (further
 	// down, outside RequireAuth).
 	statusSubscribersService := statussubscribers.NewService(s.dbService, s.services.Credentials,
-		[]byte(s.config.Auth.JWTSecret),
+		s.config.Auth.KeySource(),
 		statussubscribers.WithEgressGuard(s.services.EgressGuard),
+		statussubscribers.WithLinkMailer(statusSubscriberNotifier),
 		statussubscribers.WithConfirmBudget(s.config.StatusSubscribers))
 	statusSubscribersHandler := statussubscribers.NewHandler(
 		statusSubscribersService, s.dbService, s.services.EmailSender, s.services.EmailFormatter, s.config)
@@ -2662,6 +2675,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	publicSubscribers := api.NewGroup("/public/status-subscribers")
 	publicSubscribers.GET("/confirm", statusSubscribersHandler.Confirm)
 	publicSubscribers.GET("/unsubscribe", statusSubscribersHandler.Unsubscribe)
+	// The expired-link page posts here to get a fresh unsubscribe link by mail.
+	publicSubscribers.POST("/unsubscribe/fresh-link", statusSubscribersHandler.SendFreshLink)
 
 	// The instance support inbox (spec 2026-08-22-02). Built BEFORE the channel
 	// integrations because each of them captures into it.
@@ -4873,11 +4888,13 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 
 	warnUnknownPolicyIDs(ctx, cfg)
 
-	// Update the server's auth config if JWT secret changed
-	if cfg.Auth.JWTSecret != s.config.Auth.JWTSecret {
-		// The auth service was already created with the old secret.
-		// A restart is required for the new secret to take effect.
-		slog.InfoContext(ctx, "JWT secret updated from system config, auth service will use new secret on restart")
+	// The JWT signing key ring: import the deprecated secret once, make sure a
+	// key is active (spec 2026-12-20-02).
+	cfg.Auth.Keys = s.jwtRing
+
+	legacySecret, err := s.initJWTRing(ctx, cfg)
+	if err != nil {
+		return err
 	}
 
 	// Build the notification-sender egress guard now that cfg carries the
@@ -4891,6 +4908,10 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 
 	// Register the OVH delivery-receipt callback now that the JWT secret and
 	// base URL are final (spec 2026-10-12-06).
+	if err = s.ensureOVHDLRToken(ctx, cfg, legacySecret); err != nil {
+		return err
+	}
+
 	s.configureOVHDeliveryCallback(ctx)
 
 	return nil
@@ -5114,6 +5135,17 @@ func (s *Server) sealPlaintextSystemParameters(ctx context.Context) error {
 			"appSettingsSealed", sealedSettings)
 	}
 
+	// The JWT signing keys (spec 2026-12-20-02). Same secrets, so every session
+	// and link keeps verifying.
+	sealedKeys, err := s.sysParams.SealPlaintextJWTSigningKeys(ctx)
+	if err != nil {
+		return fmt.Errorf("auto-migrate jwt signing keys: %w", err)
+	}
+
+	if sealedKeys > 0 {
+		slog.InfoContext(ctx, "encrypted plaintext JWT signing keys at startup", "keysSealed", sealedKeys)
+	}
+
 	// The TLS storage assets certmagic keeps: certificates, their private
 	// keys and the ACME account material (issue #1636). Same values once
 	// opened, so live certificates and renewals keep working. Deferred while
@@ -5177,7 +5209,14 @@ func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 		tlsKeys = 0
 	}
 
-	if len(keys) == 0 && orgParams == 0 && tlsKeys == 0 {
+	// The JWT signing keys of the ring (spec 2026-12-20-02): anyone who reads
+	// the database could sign any session.
+	jwtKeys, jwtErr := s.sysParams.PlaintextJWTSigningKeyCount(ctx)
+	if jwtErr != nil {
+		jwtKeys = 0
+	}
+
+	if len(keys) == 0 && orgParams == 0 && tlsKeys == 0 && jwtKeys == 0 {
 		return
 	}
 
@@ -5185,8 +5224,8 @@ func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 		"keys", keys,
 		"secretOrgParameters", orgParams,
 		"tlsPrivateKeys", tlsKeys,
-		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to encrypt them, "+
-			"and set SP_AUTH_JWT_SECRET to keep the JWT signing key out of the database")
+		"jwtSigningKeys", jwtKeys,
+		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to encrypt them")
 }
 
 // maybeNormalizePushoverSettings runs the one-shot Pushover key backfill

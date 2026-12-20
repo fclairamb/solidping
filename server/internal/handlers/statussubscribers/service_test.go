@@ -9,6 +9,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/handlers/statussubscribers"
+	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 )
 
 type subSetup struct {
@@ -24,7 +25,11 @@ type subSetup struct {
 // with, so a mailed link resolves through the service like a real one.
 //
 //nolint:gochecknoglobals // shared by every fixture in this package
-var testTokenSecret = []byte("status-subscribers-test-secret")
+var testTokenBytes = []byte("status-subscribers-test-secret")
+
+// testTokenSecret is testTokenBytes as a key source: a static key signs links in
+// the pre-ring shape (no kid), which is also what pre-ring links look like.
+var testTokenSecret = jwtkeys.Static(testTokenBytes)
 
 func newSubSetup(t *testing.T) *subSetup {
 	t.Helper()

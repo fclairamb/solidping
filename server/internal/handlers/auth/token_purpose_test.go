@@ -247,7 +247,7 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 
 	// A passkey session signed with HS512 under the right derived key is
 	// refused: unsealPasskeySession pins HS256.
-	key, err := f.svc.purposeKey(string(passkeySessionPurposeLogin))
+	key, err := purposeKey([]byte(f.svc.fullCfg.Auth.JWTSecret), string(passkeySessionPurposeLogin))
 	r.NoError(err)
 
 	hs512, err := jwt.NewWithClaims(jwt.SigningMethodHS512, &passkeySessionClaims{
@@ -258,7 +258,7 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 	_, _, err = f.svc.unsealPasskeySession(hs512, passkeySessionPurposeLogin)
 	r.ErrorIs(err, errPasskeySessionInvalid)
 
-	_, err = f.svc.purposeKey("")
+	_, err = purposeKey([]byte("x"), "")
 	r.Error(err)
 }
 

@@ -99,8 +99,8 @@ type postUpdate struct {
 // response so the reader sees a useful private message instead of a generic
 // network error.
 func (h *Handler) HandleAction(writer http.ResponseWriter, req *http.Request) error {
-	if h.cfg.Auth.JWTSecret == "" {
-		slog.ErrorContext(req.Context(), "Mattermost action received but JWT secret is not configured")
+	if _, err := h.cfg.Auth.KeySource().Active(req.Context()); err != nil {
+		slog.ErrorContext(req.Context(), "Mattermost action received but no JWT signing key is available", "error", err)
 
 		return h.respond(writer, nil, "Mattermost actions are not configured on this instance.")
 	}
@@ -123,7 +123,7 @@ func (h *Handler) HandleAction(writer http.ResponseWriter, req *http.Request) er
 		return h.respond(writer, nil, "Invalid action request.")
 	}
 
-	payload, err := incidentlinks.VerifyMattermostAction([]byte(h.cfg.Auth.JWTSecret), token)
+	payload, err := incidentlinks.VerifyMattermostActionLink(req.Context(), h.cfg.Auth.KeySource(), token)
 	if err != nil {
 		slog.WarnContext(req.Context(), "Rejected Mattermost action token", "error", err)
 

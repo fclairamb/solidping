@@ -97,7 +97,7 @@ func (r *ReportTestSendJobRun) Run(ctx context.Context, jctx *jobdef.JobContext)
 
 	// Even a test send carries the unsubscribe link: a preview missing the
 	// footer would hide exactly the part an operator most needs to check.
-	unsubscribeURL := uptimereport.UnsubscribeURL(jctx.AppConfig, org.Slug, cfg.Address, cfg.Now)
+	unsubscribeURL := uptimereport.UnsubscribeURL(ctx, jctx.AppConfig, org.Slug, cfg.Address, cfg.Now)
 	hint := recipient.Hint{Locale: cfg.Lang, Timezone: cfg.Timezone}
 
 	return EnqueueUptimeReportEmail(ctx, jctx.Services, org.UID, cfg.Address, hint, data, unsubscribeURL)

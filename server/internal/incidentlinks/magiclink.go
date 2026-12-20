@@ -178,7 +178,9 @@ func verifyExt(secret []byte, token, wantPurpose string, wantFields int, require
 		}
 
 		if time.Now().After(time.Unix(expUnix, 0)) {
-			return nil, ErrExpired
+			// The signature and purpose are valid: the fields are trustworthy
+			// and let the caller offer a fresh link (status-page subscribers).
+			return fields, ErrExpired
 		}
 	}
 

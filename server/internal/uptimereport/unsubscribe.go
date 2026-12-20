@@ -1,6 +1,7 @@
 package uptimereport
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -22,17 +23,20 @@ const UnsubscribeTokenTTL = 365 * 24 * time.Hour
 // the org (handlers/unsubscribe), so the operator cannot re-enable it by
 // re-saving the schedule.
 //
-// Returns "" when the deployment has no signing secret or base URL configured —
+// Returns "" when the deployment has no signing key or base URL configured —
 // the caller then sends no unsubscribe headers at all rather than a link that
 // cannot be verified.
-func UnsubscribeURL(cfg *config.Config, orgSlug, recipient string, now time.Time) string {
-	if cfg == nil || cfg.Auth.JWTSecret == "" || cfg.Server.BaseURL == "" {
+func UnsubscribeURL(ctx context.Context, cfg *config.Config, orgSlug, recipient string, now time.Time) string {
+	if cfg == nil || cfg.Server.BaseURL == "" {
 		return ""
 	}
 
-	token := incidentlinks.SignUnsubscribe(
-		[]byte(cfg.Auth.JWTSecret), orgSlug, recipient, "", now.Add(UnsubscribeTokenTTL),
+	token, err := incidentlinks.SignUnsubscribeLink(
+		ctx, cfg.Auth.KeySource(), orgSlug, recipient, "", now.Add(UnsubscribeTokenTTL),
 	)
+	if err != nil {
+		return ""
+	}
 
 	return fmt.Sprintf("%s/unsubscribe?token=%s", cfg.Server.BaseURL, token)
 }

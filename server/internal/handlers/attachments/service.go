@@ -614,8 +614,11 @@ func (s *Service) toResponse(row *models.File) Response {
 	}
 
 	if fileUID, err := uuid.Parse(row.UID); err == nil {
-		exp, sig := signedurl.Sign([]byte(s.cfg.Auth.JWTSecret), fileUID, DownloadURLTTL)
-		resp.DownloadURL = signedurl.BuildURL("", fileUID, exp, sig)
+		if exp, sig, signErr := signedurl.SignWith(
+			context.Background(), s.cfg.Auth.KeySource(), fileUID, DownloadURLTTL,
+		); signErr == nil {
+			resp.DownloadURL = signedurl.BuildURL("", fileUID, exp, sig)
+		}
 	}
 
 	applyDetails(&resp, row.Details)

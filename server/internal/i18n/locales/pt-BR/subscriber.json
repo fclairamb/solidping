@@ -46,6 +46,19 @@
       "title": "Algo deu errado",
       "body": "Por favor, tente novamente mais tarde."
     },
-    "back": "Voltar para a página de status"
+    "back": "Voltar para a página de status",
+    "linkExpired": {
+      "title": "Este link expirou",
+      "body": "Os links de cancelamento expiram após um ano. Podemos enviar um novo para o endereço da sua assinatura.",
+      "button": "Enviar um novo link"
+    },
+    "linkSent": {
+      "title": "Verifique sua caixa de entrada",
+      "body": "Se esta assinatura ainda estiver ativa, um novo link de cancelamento está a caminho do endereço dela."
+    }
+  },
+  "freshLink": {
+    "title": "Seu novo link de cancelamento",
+    "body": "Você pediu um novo link de cancelamento. Use o link de cancelamento no final deste e-mail."
   }
 }

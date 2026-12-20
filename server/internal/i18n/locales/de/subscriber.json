@@ -46,6 +46,19 @@
       "title": "Etwas ist schiefgelaufen",
       "body": "Bitte versuchen Sie es später erneut."
     },
-    "back": "Zurück zur Statusseite"
+    "back": "Zurück zur Statusseite",
+    "linkExpired": {
+      "title": "Dieser Link ist abgelaufen",
+      "body": "Abmeldelinks laufen nach einem Jahr ab. Wir können einen neuen an die Adresse Ihres Abonnements senden.",
+      "button": "Neuen Link senden"
+    },
+    "linkSent": {
+      "title": "Prüfen Sie Ihren Posteingang",
+      "body": "Wenn dieses Abonnement noch aktiv ist, ist ein neuer Abmeldelink an seine Adresse unterwegs."
+    }
+  },
+  "freshLink": {
+    "title": "Ihr neuer Abmeldelink",
+    "body": "Sie haben einen neuen Abmeldelink angefordert. Verwenden Sie den Abmeldelink am Ende dieser E-Mail."
   }
 }

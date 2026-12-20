@@ -1,0 +1,456 @@
+// Package jwtring is the database-backed JWT signing key ring (spec
+// 2026-12-20-02): one active key signs, retired keys keep verifying until
+// everything they signed has expired, then the maintenance job deletes them.
+// Secrets are sealed by the sysparamseal decorator of the db.Service it is
+// given.
+package jwtring
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/fclairamb/solidping/server/internal/db"
+	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+)
+
+const (
+	kidBytes    = 6
+	secretBytes = 32
+
+	// cacheTTL bounds how long a revocation or rotation done by another
+	// instance goes unnoticed.
+	cacheTTL = time.Minute
+	// missReloadInterval throttles the reloads an unknown kid triggers, so a
+	// client sending random kids cannot turn them into database reads.
+	missReloadInterval = time.Second
+
+	// LegacyRetention is how long the imported pre-ring secret keeps verifying:
+	// the longest lifetime of a token or link issued before the ring.
+	LegacyRetention = 365 * 24 * time.Hour
+)
+
+// Errors returned by the ring.
+var (
+	// ErrKeyNotFound means no key of the ring has that kid.
+	ErrKeyNotFound = errors.New("jwt key: not found")
+	// ErrNoActiveKey means the ring has no active key and could not create one.
+	ErrNoActiveKey = errors.New("jwt key: no active key")
+)
+
+// Store is the part of db.Service the ring uses.
+type Store interface {
+	CreateJWTSigningKey(ctx context.Context, key *models.JWTSigningKey) error
+	ListJWTSigningKeys(ctx context.Context) ([]*models.JWTSigningKey, error)
+	RotateJWTSigningKey(ctx context.Context, next *models.JWTSigningKey, now, verifyUntil time.Time) error
+	DeleteJWTSigningKey(ctx context.Context, kid string) (bool, error)
+	DeleteExpiredJWTSigningKeys(ctx context.Context, now time.Time) (int, error)
+}
+
+// Info describes a key for listings. It never carries the secret.
+type Info struct {
+	KID         string     `json:"kid"`
+	Source      string     `json:"source"`
+	Active      bool       `json:"active"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	RetiredAt   *time.Time `json:"retiredAt,omitempty"`
+	VerifyUntil *time.Time `json:"verifyUntil,omitempty"`
+}
+
+type entry struct {
+	key         jwtkeys.Key
+	verifyUntil *time.Time
+}
+
+// Ring implements jwtkeys.Source and jwtkeys.Maintainer on top of a Store.
+type Ring struct {
+	store     Store
+	retention time.Duration
+	now       func() time.Time
+
+	mu         sync.RWMutex
+	keys       map[string]entry
+	activeKID  string
+	legacyKID  string
+	loadedAt   time.Time
+	missReload time.Time
+}
+
+// New builds a ring. retention is how long a retired key keeps verifying: the
+// longest lifetime of anything a key can have signed.
+func New(store Store, retention time.Duration) *Ring {
+	return &Ring{store: store, retention: retention, now: time.Now, keys: map[string]entry{}}
+}
+
+// SetClock replaces the clock (tests).
+func (r *Ring) SetClock(now func() time.Time) {
+	r.now = now
+}
+
+// Retention returns how long a retired key keeps verifying.
+func (r *Ring) Retention() time.Duration {
+	return r.retention
+}
+
+// Bootstrap makes the ring usable at startup: it imports the pre-ring secret
+// (legacy: SP_AUTH_JWT_SECRET or the stored auth.jwt_secret) once, as a retired
+// key, and creates the active key when there is none. Instances started
+// together on an empty database converge on one key.
+func (r *Ring) Bootstrap(ctx context.Context, legacy string) error {
+	if err := r.reload(ctx); err != nil {
+		return err
+	}
+
+	if legacy != "" {
+		if err := r.importLegacy(ctx, legacy); err != nil {
+			return err
+		}
+	}
+
+	return r.ensureActive(ctx)
+}
+
+func (r *Ring) importLegacy(ctx context.Context, legacy string) error {
+	infos, err := r.store.ListJWTSigningKeys(ctx)
+	if err != nil {
+		return fmt.Errorf("list jwt signing keys: %w", err)
+	}
+
+	for _, key := range infos {
+		if key.Secret == legacy {
+			return nil
+		}
+	}
+
+	now := r.now()
+	verifyUntil := now.Add(LegacyRetention)
+
+	err = r.store.CreateJWTSigningKey(ctx, &models.JWTSigningKey{
+		KID:         newKID(),
+		Secret:      legacy,
+		CreatedAt:   now,
+		RetiredAt:   &now,
+		VerifyUntil: &verifyUntil,
+		Source:      models.JWTKeySourceImportedEnv,
+	})
+	if err != nil {
+		return fmt.Errorf("import legacy jwt secret: %w", err)
+	}
+
+	slog.InfoContext(ctx, "imported the pre-ring JWT secret as a retired signing key",
+		"verifyUntil", verifyUntil)
+
+	return r.reload(ctx)
+}
+
+// Active returns the key to sign with, creating one on a ring that has none.
+func (r *Ring) Active(ctx context.Context) (jwtkeys.Key, error) {
+	if err := r.refreshIfStale(ctx); err != nil {
+		return jwtkeys.Key{}, err
+	}
+
+	if key, ok := r.activeKey(); ok {
+		return key, nil
+	}
+
+	if err := r.ensureActive(ctx); err != nil {
+		return jwtkeys.Key{}, err
+	}
+
+	if key, ok := r.activeKey(); ok {
+		return key, nil
+	}
+
+	return jwtkeys.Key{}, ErrNoActiveKey
+}
+
+// Lookup returns the key a token names ("" is the pre-ring key). Unknown
+// keys and keys past verify_until are jwtkeys.ErrUnknownKey; only the named
+// key is ever tried.
+func (r *Ring) Lookup(ctx context.Context, kid string) (jwtkeys.Key, error) {
+	if err := r.refreshIfStale(ctx); err != nil {
+		return jwtkeys.Key{}, err
+	}
+
+	found, ok := r.find(kid)
+	if !ok && r.reloadOnMiss(ctx) {
+		found, ok = r.find(kid)
+	}
+
+	if !ok {
+		return jwtkeys.Key{}, jwtkeys.ErrUnknownKey
+	}
+
+	if found.verifyUntil != nil && r.now().After(*found.verifyUntil) {
+		return jwtkeys.Key{}, jwtkeys.ErrUnknownKey
+	}
+
+	return found.key, nil
+}
+
+// List returns every key of the ring, read from the database, never the secret.
+func (r *Ring) List(ctx context.Context) ([]Info, error) {
+	keys, err := r.store.ListJWTSigningKeys(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list jwt signing keys: %w", err)
+	}
+
+	infos := make([]Info, 0, len(keys))
+	for _, key := range keys {
+		infos = append(infos, Info{
+			KID: key.KID, Source: key.Source, Active: key.Active(),
+			CreatedAt: key.CreatedAt, RetiredAt: key.RetiredAt, VerifyUntil: key.VerifyUntil,
+		})
+	}
+
+	return infos, nil
+}
+
+// Rotate retires the active key (it keeps verifying for the retention) and
+// makes a new one active. It returns the new kid. When another instance rotated
+// at the same moment, that rotation stands and its kid is returned.
+func (r *Ring) Rotate(ctx context.Context) (string, error) {
+	now := r.now()
+
+	next, err := generate(now)
+	if err != nil {
+		return "", err
+	}
+
+	err = r.store.RotateJWTSigningKey(ctx, next, now, now.Add(r.retention))
+	if err != nil && !db.IsUniqueViolation(err) {
+		return "", fmt.Errorf("rotate jwt signing key: %w", err)
+	}
+
+	if reloadErr := r.reload(ctx); reloadErr != nil {
+		return "", reloadErr
+	}
+
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	return r.activeKID, nil
+}
+
+// Revoke deletes a key at once: everything it signed stops verifying. Revoking
+// the active key creates its successor first.
+func (r *Ring) Revoke(ctx context.Context, kid string) error {
+	keys, err := r.store.ListJWTSigningKeys(ctx)
+	if err != nil {
+		return fmt.Errorf("list jwt signing keys: %w", err)
+	}
+
+	var target *models.JWTSigningKey
+
+	for _, key := range keys {
+		if key.KID == kid {
+			target = key
+		}
+	}
+
+	if target == nil {
+		return ErrKeyNotFound
+	}
+
+	if target.Active() {
+		if _, rotateErr := r.Rotate(ctx); rotateErr != nil {
+			return rotateErr
+		}
+	}
+
+	if _, delErr := r.store.DeleteJWTSigningKey(ctx, kid); delErr != nil {
+		return fmt.Errorf("delete jwt signing key: %w", delErr)
+	}
+
+	return r.reload(ctx)
+}
+
+// Maintain implements jwtkeys.Maintainer.
+func (r *Ring) Maintain(ctx context.Context, interval time.Duration) (bool, int, error) {
+	rotated := false
+
+	if interval > 0 {
+		due, err := r.rotationDue(ctx, interval)
+		if err != nil {
+			return false, 0, err
+		}
+
+		if due {
+			if _, err = r.Rotate(ctx); err != nil {
+				return false, 0, err
+			}
+
+			rotated = true
+		}
+	}
+
+	deleted, err := r.store.DeleteExpiredJWTSigningKeys(ctx, r.now())
+	if err != nil {
+		return rotated, 0, fmt.Errorf("delete expired jwt signing keys: %w", err)
+	}
+
+	if deleted > 0 {
+		if err = r.reload(ctx); err != nil {
+			return rotated, deleted, err
+		}
+	}
+
+	return rotated, deleted, nil
+}
+
+func (r *Ring) rotationDue(ctx context.Context, interval time.Duration) (bool, error) {
+	keys, err := r.store.ListJWTSigningKeys(ctx)
+	if err != nil {
+		return false, fmt.Errorf("list jwt signing keys: %w", err)
+	}
+
+	for _, key := range keys {
+		if key.Active() {
+			return !r.now().Before(key.CreatedAt.Add(interval)), nil
+		}
+	}
+
+	return true, nil
+}
+
+func (r *Ring) ensureActive(ctx context.Context) error {
+	r.mu.RLock()
+	hasActive := r.activeKID != ""
+	r.mu.RUnlock()
+
+	if hasActive {
+		return nil
+	}
+
+	now := r.now()
+
+	next, err := generate(now)
+	if err != nil {
+		return err
+	}
+
+	if err = r.store.CreateJWTSigningKey(ctx, next); err != nil && !db.IsUniqueViolation(err) {
+		return fmt.Errorf("create jwt signing key: %w", err)
+	}
+
+	return r.reload(ctx)
+}
+
+func (r *Ring) refreshIfStale(ctx context.Context) error {
+	r.mu.RLock()
+	loaded := r.loadedAt
+	r.mu.RUnlock()
+
+	if !loaded.IsZero() && r.now().Sub(loaded) < cacheTTL {
+		return nil
+	}
+
+	if err := r.reload(ctx); err != nil {
+		if loaded.IsZero() {
+			return err
+		}
+
+		slog.WarnContext(ctx, "cannot refresh the JWT key ring, using the cached keys", "error", err)
+	}
+
+	return nil
+}
+
+// reloadOnMiss reloads the ring for an unknown kid, at most once per
+// missReloadInterval, and reports whether it did.
+func (r *Ring) reloadOnMiss(ctx context.Context) bool {
+	r.mu.Lock()
+	if r.now().Sub(r.missReload) < missReloadInterval {
+		r.mu.Unlock()
+
+		return false
+	}
+
+	r.missReload = r.now()
+	r.mu.Unlock()
+
+	return r.reload(ctx) == nil
+}
+
+func (r *Ring) reload(ctx context.Context) error {
+	keys, err := r.store.ListJWTSigningKeys(ctx)
+	if err != nil {
+		return fmt.Errorf("load jwt signing keys: %w", err)
+	}
+
+	loaded := make(map[string]entry, len(keys))
+	active, legacy := "", ""
+
+	var legacyCreated time.Time
+
+	for _, key := range keys {
+		loaded[key.KID] = entry{key: jwtkeys.Key{KID: key.KID, Secret: []byte(key.Secret)}, verifyUntil: key.VerifyUntil}
+
+		if key.Active() {
+			active = key.KID
+		}
+
+		if key.Source == models.JWTKeySourceImportedEnv && (legacy == "" || key.CreatedAt.Before(legacyCreated)) {
+			legacy, legacyCreated = key.KID, key.CreatedAt
+		}
+	}
+
+	r.mu.Lock()
+	r.keys, r.activeKID, r.legacyKID, r.loadedAt = loaded, active, legacy, r.now()
+	r.mu.Unlock()
+
+	return nil
+}
+
+func (r *Ring) activeKey() (jwtkeys.Key, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	found, ok := r.keys[r.activeKID]
+
+	return found.key, ok && r.activeKID != ""
+}
+
+func (r *Ring) find(kid string) (entry, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	if kid == "" {
+		kid = r.legacyKID
+		if kid == "" {
+			return entry{}, false
+		}
+	}
+
+	found, ok := r.keys[kid]
+
+	return found, ok
+}
+
+func newKID() string {
+	buf := make([]byte, kidBytes)
+	_, _ = rand.Read(buf) // crypto/rand.Read never fails on supported platforms
+
+	return hex.EncodeToString(buf)
+}
+
+func generate(now time.Time) (*models.JWTSigningKey, error) {
+	buf := make([]byte, secretBytes)
+	if _, err := rand.Read(buf); err != nil {
+		return nil, fmt.Errorf("generate jwt signing key: %w", err)
+	}
+
+	return &models.JWTSigningKey{
+		KID:       newKID(),
+		Secret:    base64.StdEncoding.EncodeToString(buf),
+		CreatedAt: now,
+		Source:    models.JWTKeySourceGenerated,
+	}, nil
+}
