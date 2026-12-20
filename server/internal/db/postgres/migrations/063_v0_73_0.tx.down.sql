@@ -1,5 +1,14 @@
 -- v0.73.0 — Postgres rollback (parity only; downs are never run in production).
 
+-- SECTION: knowledge
+drop table if exists knowledge_entry_versions;
+
+--bun:split
+
+drop table if exists knowledge_entries;
+
+--bun:split
+
 -- SECTION: results-maintenance
 alter table results alter column organization_uid set statistics -1;
 

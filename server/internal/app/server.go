@@ -98,6 +98,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
 	"github.com/fclairamb/solidping/server/internal/handlers/jobs"
 	"github.com/fclairamb/solidping/server/internal/handlers/jobsadmin"
+	knowledgehandlers "github.com/fclairamb/solidping/server/internal/handlers/knowledge"
 	"github.com/fclairamb/solidping/server/internal/handlers/labels"
 	"github.com/fclairamb/solidping/server/internal/handlers/maintenancewindows"
 	"github.com/fclairamb/solidping/server/internal/handlers/manifestapply"
@@ -1503,6 +1504,21 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgDeps := orgGroup("/orgs/:org/dependencies")
 	orgDeps.GET("", depsHandler.Graph)
 
+	// Knowledge routes (spec 2026-12-11-11): the context and notes of the org,
+	// a check group or a check. orgTeamGroup: a team with the edit right on a
+	// group writes the knowledge of that group and its checks; the service
+	// checks the scope, and only an admin writes the org's own knowledge.
+	knowledgeHandler := knowledgehandlers.NewHandler(knowledgehandlers.NewService(s.dbService), s.config)
+	orgKnowledge := orgTeamGroup("/orgs/:org/knowledge")
+	orgKnowledge.GET("", knowledgeHandler.List)
+	orgKnowledge.POST("", knowledgeHandler.Create)
+	orgKnowledge.GET("/:uid", knowledgeHandler.Get)
+	orgKnowledge.PATCH("/:uid", knowledgeHandler.Update)
+	orgKnowledge.DELETE("/:uid", knowledgeHandler.Delete)
+	orgKnowledge.GET("/:uid/versions", knowledgeHandler.Versions)
+	orgKnowledge.POST("/:uid/revert", knowledgeHandler.Revert)
+	orgChecks.GET("/:check/context", knowledgeHandler.CheckContext)
+
 	// Check-channel binding routes (authentication required). Same alias
 	// pattern as the org-level integrations block: `/integrations` is canonical
 	// going forward, `/channels` is the prior name (the notify role). The legacy
@@ -1780,6 +1796,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Registered before "/:uid" so "insights" is not read as an incident uid.
 	orgIncidents.GET("/insights", incidentsHandler.GetInsights)
 	orgIncidents.GET("/:uid", incidentsHandler.GetIncident)
+	orgIncidents.GET("/:uid/context", knowledgeHandler.IncidentContext)
 	orgIncidents.POST("/:uid/ack", incidentsHandler.AcknowledgeIncident)
 	orgIncidents.POST("/:uid/unack", incidentsHandler.UnacknowledgeIncident)
 	orgIncidents.POST("/:uid/snooze", incidentsHandler.SnoozeIncident)

@@ -342,6 +342,17 @@ const (
 	// EventTypeTeamLinksChanged records a team's right on an entity being set or removed.
 	EventTypeTeamLinksChanged EventType = "team.links_changed"
 
+	// EventTypeKnowledgeCreated records a context or note being written (spec 2026-12-11-11).
+	EventTypeKnowledgeCreated EventType = "knowledge.created"
+	// EventTypeKnowledgeUpdated records a context or note being changed.
+	EventTypeKnowledgeUpdated EventType = "knowledge.updated"
+	// EventTypeKnowledgeArchived records a note or context being archived.
+	EventTypeKnowledgeArchived EventType = "knowledge.archived"
+	// EventTypeKnowledgeDeleted records a context or note being deleted.
+	EventTypeKnowledgeDeleted EventType = "knowledge.deleted"
+	// EventTypeKnowledgeReverted records a context or note being put back to an earlier version.
+	EventTypeKnowledgeReverted EventType = "knowledge.reverted"
+
 	// EventTypeConfigApplied records a config-as-code apply. The payload holds
 	// the SUMMARY COUNTS (created / updated / deleted / unmanaged) and the
 	// manifest name — deliberately never the manifest body, which routinely

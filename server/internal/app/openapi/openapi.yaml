@@ -58,6 +58,8 @@ tags:
     description: Check group management
   - name: Teams
     description: Teams and their rights on check groups (admin)
+  - name: Knowledge
+    description: Context and notes written about the organization, check groups and checks, and the effective context agents read
   - name: Severities
     description: Severity primitives (channel-set bundles)
   - name: Labels
@@ -4427,6 +4429,269 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/orgs/{org}/knowledge:
+    get:
+      tags: [Knowledge]
+      summary: List knowledge entries
+      description: |
+        Lists the live context and notes of the organization, newest first. With `scopeType`
+        (and `scopeUid` for a group or a check) only that scope's entries are listed, and the
+        answer says whether the caller may edit that scope (`canEdit`, `readOnlyReason`).
+      operationId: listKnowledge
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: scopeType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [org, group, check]
+        - name: scopeUid
+          in: query
+          required: false
+          description: UID or slug of the group or check. Ignored for `org`.
+          schema:
+            type: string
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [context, note]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, archived]
+      responses:
+        "200":
+          description: Knowledge entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    post:
+      tags: [Knowledge]
+      summary: Write a context or a note
+      description: |
+        Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+        needs the user role or a team with the edit right on the group; writing on the
+        organization needs the admin role. A body holding a secret format (private key, token,
+        AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+      operationId: createKnowledge
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgeCreateRequest"
+      responses:
+        "201":
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/knowledge/{uid}:
+    get:
+      tags: [Knowledge]
+      summary: Get a knowledge entry
+      operationId: getKnowledge
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/KnowledgeUidPath"
+      responses:
+        "200":
+          description: Knowledge entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Knowledge]
+      summary: Change a knowledge entry
+      description: |
+        Changes the title, body, fields or status. A change of the title, body or fields is a new
+        version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+      operationId: updateKnowledge
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/KnowledgeUidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgeUpdateRequest"
+      responses:
+        "200":
+          description: Entry changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [Knowledge]
+      summary: Delete a knowledge entry
+      operationId: deleteKnowledge
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/KnowledgeUidPath"
+      responses:
+        "204":
+          description: Entry deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/knowledge/{uid}/versions:
+    get:
+      tags: [Knowledge]
+      summary: List the versions of a knowledge entry
+      description: The current version first, then the kept previous ones, newest first.
+      operationId: listKnowledgeVersions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/KnowledgeUidPath"
+      responses:
+        "200":
+          description: Versions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KnowledgeVersion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/knowledge/{uid}/revert:
+    post:
+      tags: [Knowledge]
+      summary: Revert a knowledge entry
+      description: Writes an earlier version again, as a new version.
+      operationId: revertKnowledge
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/KnowledgeUidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version:
+                  type: integer
+                  description: Version to write again.
+      responses:
+        "200":
+          description: Entry reverted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/checks/{check}/context:
+    get:
+      tags: [Knowledge]
+      summary: Effective context of a check
+      description: |
+        The text an AI agent (or a human on call) reads about a check: the organization's context,
+        each group from the top, the check's, the active notes, the contexts of its hard
+        dependencies and its last resolved incidents, cut to a 32 KB budget. The same text goes in
+        the A2A handoff and the MCP tool `get_ops_context`.
+      operationId: getCheckContext
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: check
+          in: path
+          required: true
+          description: Check UID or slug
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Effective context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeContext"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/dependencies:
     get:
       tags: [Checks]
@@ -5835,6 +6100,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IncidentDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/incidents/{uid}/context:
+    get:
+      tags: [Knowledge]
+      summary: Effective context of an incident
+      description: The effective context of the incident's check (see getCheckContext), the incident itself left out of the recent incidents.
+      operationId: getIncidentContext
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: uid
+          in: path
+          required: true
+          description: Incident UID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Effective context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeContext"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -13535,6 +13829,14 @@ components:
       bearerFormat: JWT
 
   parameters:
+    KnowledgeUidPath:
+      name: uid
+      in: path
+      required: true
+      description: Knowledge entry UID
+      schema:
+        type: string
+        format: uuid
     PrivateRegionSlugPath:
       name: slug
       in: path
@@ -14054,6 +14356,173 @@ components:
             $ref: "#/components/schemas/Error"
 
   schemas:
+    KnowledgeFields:
+      type: object
+      description: Optional typed fields of a context.
+      properties:
+        owner:
+          type: string
+        access:
+          type: string
+          description: How to reach it (SSH host, bastion, console).
+        logs:
+          type: string
+          description: Where the logs are.
+        criticality:
+          type: string
+          enum: [low, medium, high, critical]
+    KnowledgeEntry:
+      type: object
+      required: [uid, scopeType, kind, body, status, authorType, version, canEdit, createdAt, updatedAt]
+      properties:
+        uid:
+          type: string
+          format: uuid
+        scopeType:
+          type: string
+          enum: [org, group, check]
+        scopeUid:
+          type: string
+          description: UID of the group or check. Absent for the organization.
+        kind:
+          type: string
+          enum: [context, note]
+        title:
+          type: string
+          description: Title of a note. Absent for a context.
+        body:
+          type: string
+          description: Markdown text. 16 KB for a context, 2 KB for a note.
+        fields:
+          $ref: "#/components/schemas/KnowledgeFields"
+        status:
+          type: string
+          enum: [active, archived]
+        authorType:
+          type: string
+          enum: [user]
+        authorUid:
+          type: string
+        authorName:
+          type: string
+        validatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        canEdit:
+          type: boolean
+          description: Whether the caller may change the entry.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    KnowledgeListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeEntry"
+        canEdit:
+          type: boolean
+          description: With a scope filter, whether the caller may write that scope.
+        readOnlyReason:
+          type: string
+          description: With a scope filter the caller may not write, why.
+    KnowledgeCreateRequest:
+      type: object
+      required: [scopeType, kind, body]
+      properties:
+        scopeType:
+          type: string
+          enum: [org, group, check]
+        scopeUid:
+          type: string
+          description: UID or slug of the group or check. Ignored for `org`.
+        kind:
+          type: string
+          enum: [context, note]
+        title:
+          type: string
+          description: Required for a note, refused for a context.
+        body:
+          type: string
+        fields:
+          $ref: "#/components/schemas/KnowledgeFields"
+    KnowledgeUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+        fields:
+          $ref: "#/components/schemas/KnowledgeFields"
+        status:
+          type: string
+          enum: [active, archived]
+    KnowledgeVersion:
+      type: object
+      required: [version, current, body, authorType, createdAt]
+      properties:
+        version:
+          type: integer
+        current:
+          type: boolean
+        title:
+          type: string
+        body:
+          type: string
+        fields:
+          $ref: "#/components/schemas/KnowledgeFields"
+        authorType:
+          type: string
+        authorUid:
+          type: string
+        authorName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    KnowledgeSource:
+      type: object
+      required: [uid, scopeType, kind]
+      properties:
+        uid:
+          type: string
+        scopeType:
+          type: string
+          enum: [org, group, check]
+        scopeUid:
+          type: string
+        kind:
+          type: string
+          enum: [context, note]
+        title:
+          type: string
+    KnowledgeContext:
+      type: object
+      required: [markdown, budgetBytes, truncated, sources]
+      properties:
+        markdown:
+          type: string
+          description: The assembled Markdown, empty when nothing is written. Wrapped in a fence after a one-line preamble.
+        budgetBytes:
+          type: integer
+          description: The size the text is cut to (32768).
+        truncated:
+          type: array
+          description: What was dropped to fit, in order (incidents, dependencies, older-notes, context-trimmed, notes).
+          items:
+            type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeSource"
     OnboardingProgress:
       type: object
       required: [steps, doneCount, totalCount]

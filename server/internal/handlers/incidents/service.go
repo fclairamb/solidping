@@ -2148,6 +2148,8 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeMaintenanceWindowDeleted,
 		models.EventTypeTeamCreated, models.EventTypeTeamUpdated, models.EventTypeTeamDeleted,
 		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
+		models.EventTypeKnowledgeCreated, models.EventTypeKnowledgeUpdated, models.EventTypeKnowledgeArchived,
+		models.EventTypeKnowledgeDeleted, models.EventTypeKnowledgeReverted,
 		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated, models.EventTypeOrgAuditLogExported,
 		models.EventTypeOrgAccessReviewCompleted, models.EventTypeOrgEvidencePackGenerated,
 		models.EventTypeOrgTwoFactorRequirementEnabled, models.EventTypeOrgTwoFactorRequirementDisabled,

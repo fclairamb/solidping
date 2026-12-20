@@ -37,6 +37,11 @@ var viewerTeamRightRoutes = map[string]bool{
 	"POST /api/v1/orgs/{org}/check-groups/slug-suggestion": true,
 	"PATCH /api/v1/orgs/{org}/check-groups/{uid}":          true,
 	"DELETE /api/v1/orgs/{org}/check-groups/{uid}":         true,
+	// The knowledge of a group and of its checks (spec 2026-12-11-11).
+	"POST /api/v1/orgs/{org}/knowledge":              true,
+	"PATCH /api/v1/orgs/{org}/knowledge/{uid}":       true,
+	"DELETE /api/v1/orgs/{org}/knowledge/{uid}":      true,
+	"POST /api/v1/orgs/{org}/knowledge/{uid}/revert": true,
 }
 
 // teamEnv is a viewerEnv where the viewer is in a team with the edit right on
