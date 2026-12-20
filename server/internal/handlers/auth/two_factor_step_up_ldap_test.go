@@ -63,7 +63,8 @@ func TestTwoFactorGateForSlugEdges(t *testing.T) {
 	noFactor := w.member(t, "nofactor-gate@acme.com", models.MemberRoleUser, false)
 	withTOTP := w.member(t, "totp-gate@acme.com", models.MemberRoleUser, true)
 	passkeyOnly := w.member(t, "pk-gate@acme.com", models.MemberRoleUser, false)
-	r.NoError(w.dbSvc.CreateUserPasskey(w.ctx, models.NewUserPasskey(passkeyOnly.UID, "k", []byte("cred-gate"), []byte("p"))))
+	r.NoError(w.dbSvc.CreateUserPasskey(w.ctx,
+		models.NewUserPasskey(passkeyOnly.UID, "k", []byte("cred-gate"), []byte("p"))))
 
 	session := &Claims{}
 	r.Nil(w.svc.TwoFactorGateForSlug(w.ctx, nil, session, w.org.Slug))

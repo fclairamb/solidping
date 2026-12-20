@@ -113,7 +113,8 @@ func (w *stepUpWorld) member(email string, withPasskey bool) (*models.User, *sof
 	password := stepUpPassword
 	begin, err := w.pk.BeginRegistration(ctx, user.UID, &password)
 	r.NoError(err)
-	_, err = w.pk.FinishRegistration(ctx, begin.Session, device.register(w.t, begin.Options.Response.Challenge.String()), "")
+	created := device.register(w.t, begin.Options.Response.Challenge.String())
+	_, err = w.pk.FinishRegistration(ctx, begin.Session, created, "")
 	r.NoError(err)
 
 	return user, device
@@ -220,7 +221,8 @@ func TestStepUpPasswordSessionIsRefused(t *testing.T) {
 	r.Equal(stepUpCode, code)
 
 	// An org switch keeps the session's sign-in too.
-	switched, err := w.svc.SwitchOrg(context.WithValue(t.Context(), base.ContextKeyClaims, claims), user.UID, w.strict.Slug, auth.Context{})
+	callerCtx := context.WithValue(t.Context(), base.ContextKeyClaims, claims)
+	switched, err := w.svc.SwitchOrg(callerCtx, user.UID, w.strict.Slug, auth.Context{})
 	r.NoError(err)
 	status, _ = w.checks(w.strict.Slug, switched.AccessToken)
 	r.Equal(http.StatusForbidden, status, "an org switch never upgrades the session")

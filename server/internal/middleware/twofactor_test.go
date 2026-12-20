@@ -130,6 +130,11 @@ func TestRequireAuthTwoFactorRequirement(t *testing.T) {
 	require.NoError(t, fx.dbSvc.CreateUserPasskey(fx.ctx,
 		models.NewUserPasskey(passkeyUser.UID, "key", []byte("cred-1"), []byte("pub"))))
 
+	const (
+		stepUpBegin  = "/api/v1/auth/passkeys/step-up/begin"
+		stepUpFinish = "/api/v1/auth/passkeys/step-up/finish"
+	)
+
 	cases := []struct {
 		name   string
 		token  string
@@ -152,12 +157,9 @@ func TestRequireAuthTwoFactorRequirement(t *testing.T) {
 		{"a member with TOTP passes", withTOTP, http.MethodGet, "/api/v1/orgs/strict/checks", http.StatusOK},
 		// Spec 2026-12-20-02: a passkey-only member whose session did not
 		// prove the passkey is asked for it, and reaches the step-up.
-		{"a passkey-only session is asked for it", passkeyToken, http.MethodGet,
-			"/api/v1/orgs/strict/checks", http.StatusForbidden},
-		{"the step-up begin stays reachable", passkeyToken, http.MethodPost,
-			"/api/v1/auth/passkeys/step-up/begin", http.StatusOK},
-		{"the step-up finish stays reachable", passkeyToken, http.MethodPost,
-			"/api/v1/auth/passkeys/step-up/finish", http.StatusOK},
+		{"a passkey-only session is asked for it", passkeyToken, http.MethodGet, "/api/v1/orgs/strict/checks", 403},
+		{"the step-up begin stays reachable", passkeyToken, http.MethodPost, stepUpBegin, http.StatusOK},
+		{"the step-up finish stays reachable", passkeyToken, http.MethodPost, stepUpFinish, http.StatusOK},
 	}
 
 	for _, tc := range cases {

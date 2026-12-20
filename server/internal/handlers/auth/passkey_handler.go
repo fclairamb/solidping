@@ -10,6 +10,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpx"
 )
 
+// msgSessionAndCredentialRequired answers a finish call missing either field.
+const msgSessionAndCredentialRequired = "session and credential are required"
+
 // PasskeyHandler exposes the passkey HTTP endpoints. It's a sibling of
 // Handler — both share the same base.HandlerBase machinery and live on
 // the same auth route prefix. We keep them separate so service.go stays
@@ -109,7 +112,7 @@ func (h *PasskeyHandler) RegisterFinish(writer http.ResponseWriter, req *http.Re
 
 	if body.Session == "" || len(body.Credential) == 0 {
 		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
-			{Name: fieldBody, Message: "session and credential are required"},
+			{Name: fieldBody, Message: msgSessionAndCredentialRequired},
 		})
 	}
 
@@ -149,7 +152,7 @@ func (h *PasskeyHandler) LoginFinish(writer http.ResponseWriter, req *http.Reque
 
 	if body.Session == "" || len(body.Credential) == 0 {
 		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
-			{Name: fieldBody, Message: "session and credential are required"},
+			{Name: fieldBody, Message: msgSessionAndCredentialRequired},
 		})
 	}
 
@@ -201,7 +204,7 @@ func (h *PasskeyHandler) StepUpFinish(writer http.ResponseWriter, req *http.Requ
 
 	if body.Session == "" || len(body.Credential) == 0 {
 		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
-			{Name: fieldBody, Message: "session and credential are required"},
+			{Name: fieldBody, Message: msgSessionAndCredentialRequired},
 		})
 	}
 

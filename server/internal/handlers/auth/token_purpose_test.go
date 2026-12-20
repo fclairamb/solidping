@@ -213,7 +213,8 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 	register, err := f.pkSvc.BeginRegistration(signedInCtxFor(ctx, f.user.UID), f.user.UID, nil)
 	r.NoError(err)
 
-	access, err := f.svc.generateAccessToken(f.user.UID, "acme", string(models.MemberRoleAdmin), "", false, sessionSignIn{})
+	access, err := f.svc.generateAccessToken(
+		f.user.UID, "acme", string(models.MemberRoleAdmin), "", false, sessionSignIn{})
 	r.NoError(err)
 
 	// Positive controls: each verifier accepts its own token.
