@@ -7,6 +7,7 @@ effort: high
 
 Design and decision Q7: [`2026-12-11-10-ops-knowledge-and-agent-autonomy`](2026-12-11-10-ops-knowledge-and-agent-autonomy.md).
 Needs phase 3 ([`2026-12-11-13-agent-autonomy-and-approvals`](2026-12-11-13-agent-autonomy-and-approvals.md)).
+Not to start before phase 3, which itself waits for the feedback on phases 1 and 2.
 
 ## Problem
 

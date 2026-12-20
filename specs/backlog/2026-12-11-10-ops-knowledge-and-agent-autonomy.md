@@ -1,5 +1,5 @@
 ---
-status: design agreed (Florent, 2026-12-11), reviewed 2026-12-20; phase 1 is in specs/todos, phases 2-4 wait here in specs/backlog for the decisions of the Review section
+status: design agreed (Florent, 2026-12-11), reviewed 2026-12-20; phases 1 and 2 are in specs/todos, phases 3 and 4 wait here in specs/backlog for user feedback on the first two
 ---
 
 # Ops knowledge shared by humans and AI agents, and how far an agent may act
@@ -261,13 +261,15 @@ This document is the design. Each phase is its own spec and PR, in this order:
 1. [`2026-12-11-11-knowledge-context`](../todos/2026-12-11-11-knowledge-context.md): Context and Notes on
    the org, groups and checks, the effective context, MCP and A2A, the "What the agent sees"
    preview. Valuable without any agent.
-2. [`2026-12-11-12-runbooks-and-agent-notes`](2026-12-11-12-runbooks-and-agent-notes.md):
+2. [`2026-12-11-12-runbooks-and-agent-notes`](../todos/2026-12-11-12-runbooks-and-agent-notes.md):
    runbooks with triggers, the agent token kind, agent notes with the validation queue.
 3. [`2026-12-11-13-agent-autonomy-and-approvals`](2026-12-11-13-agent-autonomy-and-approvals.md):
    autonomy policy, approval broker, chat buttons, verification run, agent-first window.
 4. [`2026-12-11-14-remediation-actions`](2026-12-11-14-remediation-actions.md): predefined SSH
    and HTTP actions SolidPing runs itself through the check pipeline, offered to agents and as
    buttons to humans.
+
+Phases 1 and 2 are built first; phases 3 and 4 start after users have tried them (decision E).
 
 ## Review (2026-12-20)
 
@@ -277,7 +279,7 @@ Corrected in the specs:
 
 - Numbering and placement: `2026-12-11-02` and `-03` were already taken in `specs/done/`, and
   everything in `specs/todos/` is implemented oldest first. The files are now `-10` to `-14`;
-  only phase 1 is in `specs/todos/`.
+  only the phases to build now are in `specs/todos/`.
 - Approval wait: 50 s by default would have been cut at 30 s by `server.max_request_duration`.
   The wait is capped under that budget. The per-token concurrency limit the spec leaned on does
   not exist; phase 3 defines its own.
@@ -294,7 +296,7 @@ Corrected in the specs:
   new sender events; actor type `agent` needs the constraint widened; OpenAPI, locales and
   changelog are named; this document's sections 3, 5, 8 and 9 agree with the phase specs again.
 - Storage of the scope: two nullable foreign keys in place of `scope_type` + `scope_uid`
-  (decision D below, applied in phase 1 as recommended; say so to go back).
+  (decision D below).
 
 Decided after the review:
 
@@ -312,11 +314,11 @@ Decided after the review:
   agent chose, so phase 3 makes that visible: a warning on the `allow` rule, the command
   required and shown on the timeline, and a "ran without approval" notice on the channels.
 
-Decisions still open, each with a recommendation:
-
-- **D. Scope columns.** Two foreign keys (applied) or `scope_type` + `scope_uid`.
-- **E. Order of delivery.** Recommended: ship phases 1 and 2, hear from users, then phase 3 in
-  three PRs (policy, broker and dashboard; chat buttons; agent-first window) before phase 4.
+- **D. Scope columns**: two nullable foreign keys, applied in phase 1 on the review's
+  recommendation; Florent was told and has not objected.
+- **E. Order of delivery** (Florent, 2026-12-20): phases 1 and 2 first, then user feedback, then
+  phase 3 in three PRs (policy, broker and dashboard; chat buttons; agent-first window), then
+  phase 4.
 
 ## Decisions (Florent, 2026-12-11)
 
