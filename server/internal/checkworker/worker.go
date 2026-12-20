@@ -753,7 +753,9 @@ func (r *CheckWorker) registerWorker(ctx context.Context) error {
 
 	agentVersion := version.Get().Version
 
-	r.kekCaps = r.masterKeyCapabilities(ctx)
+	// `dkid` tells the fleet gate of a data key rotation (spec 2026-12-20-04)
+	// that this build understands the data key ids and the previous data key.
+	r.kekCaps = append(r.masterKeyCapabilities(ctx), credentials.DKIDCapability)
 
 	worker := &models.Worker{
 		UID:    uuid.New().String(),

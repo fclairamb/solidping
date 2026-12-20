@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/caps"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/credmigrate"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/migrationguard"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -165,6 +166,7 @@ func buildRootCommand() *cli.Command {
 				},
 				Action: rotateMasterKey,
 			},
+			rotateDataKeysCommand(),
 			jwtKeysCommand(),
 			serviceCommand(),
 			devCommand(),
@@ -752,6 +754,85 @@ func rotateMasterKey(ctx context.Context, cmd *cli.Command) error {
 			_, _ = fmt.Fprintf(out, "data keys still wrapped by %s: %d\n", fingerprint, count)
 		}
 	}
+
+	return nil
+}
+
+// flagSystem selects the system scope of `rotate-data-keys`.
+const flagSystem = "system"
+
+// rotateDataKeysCommand is `solidping rotate-data-keys` (spec 2026-12-20-04).
+func rotateDataKeysCommand() *cli.Command {
+	return &cli.Command{
+		Name: "rotate-data-keys",
+		Usage: "Generate new data keys and re-encrypt every sealed value under them " +
+			"(for a leaked master key plus a leaked database dump)",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "org", Usage: "Rotate the data key of this organization (slug)"},
+			&cli.BoolFlag{Name: flagSystem, Usage: "Rotate the system data key"},
+			&cli.BoolFlag{Name: "all", Usage: "Rotate the system data key and every organization's"},
+			&cli.BoolFlag{
+				Name:  "force",
+				Usage: "Do not wait for live direct-DB workers to understand data key ids",
+			},
+			&cli.DurationFlag{
+				Name: "settle", Value: credentials.DEKCacheTTL + 2*time.Second,
+				Usage: "How long to wait for the other processes to reload the new data key " +
+					"before the previous one is dropped",
+			},
+		},
+		Action: rotateDataKeys,
+	}
+}
+
+// rotateDataKeys is `solidping rotate-data-keys` (spec 2026-12-20-04).
+func rotateDataKeys(ctx context.Context, cmd *cli.Command) error {
+	cfg, err := config.Load()
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to load configuration", "error", err)
+
+		return err
+	}
+
+	setupLogger(cfg.LogLevel, cfg.LogFormat)
+
+	dbSvc, err := openDB(ctx, cfg)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if closeErr := dbSvc.Close(); closeErr != nil {
+			slog.ErrorContext(ctx, "Failed to close database service", "error", closeErr)
+		}
+	}()
+
+	if initErr := dbSvc.Initialize(ctx); initErr != nil {
+		return fmt.Errorf("init db: %w", initErr)
+	}
+
+	scopes := app.DataKeyScopes{Org: cmd.String("org"), System: cmd.Bool(flagSystem), All: cmd.Bool("all")}
+
+	// The other processes reload their data keys within a minute: wait for them
+	// before the previous key is dropped.
+	results, err := app.RotateDataKeys(ctx, cfg, dbSvc, scopes, cmd.Bool("force"), cmd.Duration("settle"))
+
+	out := io.Writer(os.Stdout)
+	if root := cmd.Root(); root != nil && root.Writer != nil {
+		out = root.Writer
+	}
+
+	for _, result := range results {
+		_, _ = fmt.Fprintf(out, "%s: data key %s -> %s, %d value(s) re-encrypted, previous key deleted: %t\n",
+			result.Scope, result.OldID, result.NewID, result.Total(), result.PreviousDeleted)
+	}
+
+	if err != nil {
+		return cli.Exit("rotate-data-keys failed: "+err.Error(), 1)
+	}
+
+	_, _ = fmt.Fprintln(out, "This only stops the old data keys from opening the current database: "+
+		"change the secrets that were in a leaked dump at their source.")
 
 	return nil
 }

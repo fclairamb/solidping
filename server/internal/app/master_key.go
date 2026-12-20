@@ -35,7 +35,19 @@ func LoadEncryptionKeyRing(cfg *config.Config) (*credentials.KeyRing, error) {
 func directWorkerKEKGate(
 	store workerLister, now func() time.Time,
 ) func(ctx context.Context, fingerprint string) ([]string, error) {
+	gate := directWorkerCapabilityGate(store, now)
+
 	return func(ctx context.Context, fingerprint string) ([]string, error) {
+		return gate(ctx, credentials.KEKCapabilityPrefix+fingerprint)
+	}
+}
+
+// directWorkerCapabilityGate returns the gate that lists the live direct-DB
+// workers that do not report a capability (enrolled agents are not part of it).
+func directWorkerCapabilityGate(
+	store workerLister, now func() time.Time,
+) func(ctx context.Context, capability string) ([]string, error) {
+	return func(ctx context.Context, capability string) ([]string, error) {
 		workers, err := store.ListWorkers(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("list workers: %w", err)
@@ -50,7 +62,7 @@ func directWorkerKEKGate(
 				continue
 			}
 
-			if worker.Capability(credentials.KEKCapabilityPrefix+fingerprint) == models.CapabilityStatePresent {
+			if worker.Capability(capability) == models.CapabilityStatePresent {
 				continue
 			}
 

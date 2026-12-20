@@ -161,7 +161,32 @@ Replicas sharing the volume pick the new file up when they restart; only one rot
 
 ### Rotating the data keys
 
-If both the master key and a database dump leaked, rotate the data keys too. This is tracked as a follow-up (`solidping rotate-data-keys`): it re-encrypts every sealed value under a fresh data key. It only stops the old dump's data keys from opening the *current* database; the secrets inside the dump must be changed at their source.
+*Available from v0.73.0.*
+
+If both the master key and a database dump leaked, rotating the master key is not enough: the attacker already holds the data keys of that dump, unwrapped. `solidping rotate-data-keys` generates a **new data key** and re-encrypts every sealed value under it:
+
+```bash
+solidping rotate-data-keys --org acme      # one organization (slug)
+solidping rotate-data-keys --system        # the system data key
+solidping rotate-data-keys --all           # the system key and every organization
+```
+
+It runs against the configured database and needs the master key (and the previous ones, if some data key is still wrapped by one). Each sealed envelope carries `dkid`, the id of the data key that sealed it: reads open it with that key, and an envelope written before `dkid` existed is tried against the current key, then the previous one.
+
+What a run does, per scope:
+
+1. In one transaction it stores the old data key, wrapped by the master key, as the scope's previous key (`encryption.dek.previous`, or `encryption.system_dek.previous`) and the new one as the current key.
+2. It re-encrypts the sealed values of the scope, in batches of one transaction each. Nothing is unreadable at any moment: a value is opened by whichever of the two keys sealed it.
+3. It waits a minute (the time the other processes need to reload their data keys), re-encrypts what they sealed under the old key in the meantime, and verifies that no sealed value still needs the previous key.
+4. Only then does it delete the previous key. If a value still uses it, the key is kept and the command says so: run it again.
+
+A run killed in the middle (a crash, a `Ctrl-C`, a lost connection) is resumed by running the same command again: it finds the previous key and continues with the same new key, skipping what is already re-encrypted. Running it on a finished scope starts a new rotation.
+
+The locations it walks are the ones listed in [What the envelope covers](#what-the-envelope-covers): the organization data key seals `checks.config_private`, `check_jobs.config_private`, `integrations.settings_private`, `status_page_subscriber.endpoint_private`, `organization_providers.metadata_private` and the sealed values of the organization's queued `jobs.config`; the system data key seals `parameters.value` (the secret server settings and the secret organization parameters), `app_settings.value`, `jwt_signing_keys.secret`, `users.totp_secret`, `device_auth_requests.token_value`, `tls_storage.value` and the `jobs.config` of jobs without an organization. A test lists every place of the code that seals a value, so a new one cannot be forgotten.
+
+**Fleet gate.** A direct-DB worker opens sealed values itself. Workers report a `dkid` capability when their build understands data key ids, and the command refuses to start while a live direct-DB worker on an older build is up (`--force` skips the wait). A master key rotation in the middle of a data key rotation also re-wraps the previous data key.
+
+**What this does not do.** It only stops the old dump's data keys from opening the *current* database. The secrets that were in the leaked dump (check passwords, tokens, SSO secrets, the JWT keys...) are still known to whoever holds it: change them at their source. Backups taken before the rotation keep their old data keys, and need the old master key.
 
 ## Secrets Are Never Echoed Back
 
