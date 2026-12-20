@@ -91,10 +91,18 @@ what the agent did is only known from its own comments.
   the first, so an agent in a loop cannot flood the approvers' channels.
 - The verb and the target are **what the agent says** it will do. Nothing ties them to the
   `command` it then runs with its own access, so an `allowed` answer trusts a label. The approval
-  card therefore always shows `command` verbatim, above the verb. Whether a self-run action may
-  ever skip the human is open (decision C in the design document); recommended: `allowed` exists
-  only for the actions SolidPing runs itself (phase 4), and a self-run request is at best
-  `pending`.
+  card therefore always shows `command` verbatim, above the verb.
+- A self-run action may still be `allowed` without a human (Florent, 2026-12-20, decision C of
+  the design document): an admin who sets a scope to `autonomous` and writes an `allow` rule
+  accepts that trust. The product has to say what is being trusted, where the admin decides:
+  - the `allow` editor states, next to each rule, "the agent declares this verb itself;
+    SolidPing cannot check the command it runs", and offers the phase 4 action of the same verb
+    when one exists;
+  - an `allowed` self-run request still requires `command`, shown verbatim on the timeline at
+    once, and is announced on the incident's channels as done without approval ("Ops agent ran
+    `service.restart:nginx` without approval"), so a human sees it while it happens;
+  - the assembled context tells the agent to prefer `run_action` when an action covers what it
+    wants to do.
 - Pending requests notify the incident's channels with Approve / Deny: dashboard incident page,
   Slack, Telegram, Discord. Approvers: a person with edit rights on the check (or member of
   `approver_team_uid`), admin only for the two top risk classes.
@@ -159,6 +167,8 @@ what the agent did is only known from its own comments.
   never), nearest allow, defaults with no rows.
 - Rights: a team editor can lower a level and add never, cannot raise above propose (403);
   admin can.
+- Self-run `allowed`: the request without `command` is refused; the channels get the "without
+  approval" notice (positive control: a `pending` request gets the approval card instead).
 - Broker: one test per evaluation branch, the read verb included; window boundary;
   per-incident cap; a second pending request gets `CONFLICT`; expiry job; result accepted once,
   only after a yes; verification run recorded.

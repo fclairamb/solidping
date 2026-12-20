@@ -207,6 +207,8 @@ credential, since an agent may be holding one. Requests, decisions and results a
 
 The verb and target of a request are the agent's own description of what it will do; the broker
 cannot check them against the command the agent then runs. Only phase 4 actions close that gap.
+An admin may still let a self-run action through without approval (decision C); the rule editor
+says what is being trusted, and every such run is announced on the incident's channels.
 
 Enforcement is honest and documented: SolidPing cannot stop an agent that ignores the broker,
 because it does not hold the host credentials. What it guarantees is that a compliant agent
@@ -305,11 +307,13 @@ Decided after the review:
   viewer role, no login, holding scoped tokens. Claims, membership, team rights and revocation
   are reused as they are. Details in phase 2.
 
+- **C. Autonomous without approval** (Florent, 2026-12-20): kept for actions the agent runs
+  itself too, not only for phase 4 actions. The verb of a self-run request stays a label the
+  agent chose, so phase 3 makes that visible: a warning on the `allow` rule, the command
+  required and shown on the timeline, and a "ran without approval" notice on the channels.
+
 Decisions still open, each with a recommendation:
 
-- **C. Autonomous without approval.** Recommended: only for actions SolidPing runs (phase 4).
-  A request for something the agent runs itself is at best `pending`, because its verb is only a
-  label.
 - **D. Scope columns.** Two foreign keys (applied) or `scope_type` + `scope_uid`.
 - **E. Order of delivery.** Recommended: ship phases 1 and 2, hear from users, then phase 3 in
   three PRs (policy, broker and dashboard; chat buttons; agent-first window) before phase 4.
