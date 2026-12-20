@@ -149,6 +149,7 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_AUTH_IMPERSONATION_ENABLED": boolOf(func(c *config.Config) bool {
 		return c.Auth.ImpersonationEnabled
 	}),
+	"SP_AUTH_JWT_ROTATION_INTERVAL": func(c *config.Config) string { return c.Auth.JWTRotationInterval.String() },
 	"SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP": intOf(func(c *config.Config) int {
 		return c.Auth.RegistrationMaxPendingPerIP
 	}),

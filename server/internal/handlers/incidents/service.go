@@ -1995,6 +1995,8 @@ func (s *Service) emitEvent(
 // EVERY event type in the product (exhaustive lint), so it grows with families
 // that have nothing to do with incidents — the audit trail added twenty-six of
 // them at once.
+//
+//nolint:funlen // one case per event type (exhaustive lint)
 func (s *Service) queueLifecycleNotifications(
 	ctx context.Context, orgUID string, eventType models.EventType,
 	incident *models.Incident, payload models.JSONMap,
@@ -2121,6 +2123,7 @@ func (s *Service) queueLifecycleNotifications(
 		// hang an incident on, and paging on-call for our outage would teach
 		// them to ignore theirs.
 		models.EventTypeRegionOffline, models.EventTypeRegionRecovered,
+		models.EventTypeJWTKeyRotated, models.EventTypeJWTKeyRevoked,
 		models.EventTypeAgentConnected, models.EventTypeAgentDisconnected,
 		models.EventTypeAgentOutdated, models.EventTypeAgentSealingKeyRotated,
 		models.EventTypeAgentOutOfSync, models.EventTypePrivateRegionSealingSwitched,

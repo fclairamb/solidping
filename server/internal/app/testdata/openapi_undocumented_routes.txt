@@ -123,6 +123,7 @@ POST /api/v1/orgs/{org}/users/me/discord/connect
 GET /api/v1/orgs/{org}/webpush/vapid-public-key
 GET /api/v1/public/status-subscribers/confirm
 GET /api/v1/public/status-subscribers/unsubscribe
+POST /api/v1/public/status-subscribers/unsubscribe/fresh-link
 GET /api/v1/regions
 GET /api/v1/status-pages/{org}/{slug}/nojs.gif
 GET /api/v1/system/agents

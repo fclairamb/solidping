@@ -36,6 +36,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crawltask"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/crypto/masterkey"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -245,6 +246,9 @@ type CheckWorker struct {
 	// differs, and never rewrites the version: it is written at registration
 	// and does not change for the life of the process.
 	writtenCaps []string
+	// kekCaps are the `kek-<fingerprint>` capabilities of the master keys this
+	// process holds (spec 2026-12-20-01), read once at registration.
+	kekCaps []string
 
 	// activation is this process's server-level check-type gate. It filters
 	// the plugin types the worker advertises, so a SaaS cloud worker never
@@ -450,7 +454,7 @@ func newInProcessIncidentService(
 	// all, and the notifier skips only the email leg when the sender is nil.
 	publicationSvc.SetSubscriberNotifier(statussubscribers.NewNotifier(
 		dbService, svc.EmailSender, svc.EmailFormatter, cfg.Server.BaseURL,
-		slog.Default(), svc.Credentials, svc.EgressGuard, []byte(cfg.Auth.JWTSecret)))
+		slog.Default(), svc.Credentials, svc.EgressGuard, cfg.Auth.KeySource()))
 
 	incidentSvc.SetPublicationHook(publicationSvc)
 
@@ -749,14 +753,16 @@ func (r *CheckWorker) registerWorker(ctx context.Context) error {
 
 	agentVersion := version.Get().Version
 
+	r.kekCaps = r.masterKeyCapabilities(ctx)
+
 	worker := &models.Worker{
 		UID:    uuid.New().String(),
 		Slug:   identity.Slug,
 		Name:   identity.Name,
 		Region: &region,
-		Capabilities: backend.Capabilities(
+		Capabilities: backend.WithKEKCapabilities(backend.Capabilities(
 			checkjobsvc.WithBuiltinTypes(ctx, r.advertisedBuiltinTypes()), r.advertisedPluginTypes(),
-		),
+		), r.kekCaps),
 		Version: &agentVersion,
 		// Capacity for the daily scheduling review (spec 2026-12-08-01).
 		PoolSize:         &r.poolSize,
@@ -822,6 +828,25 @@ func (r *CheckWorker) heartbeatLoop(ctx context.Context) {
 	}
 }
 
+// masterKeyCapabilities reports the master keys this process holds, as
+// `kek-<fingerprint>` capabilities, so the server re-wraps its data keys only
+// once every live direct-DB worker can open them (spec 2026-12-20-01). An
+// unreadable configuration reports none: such a worker could not open anything.
+func (r *CheckWorker) masterKeyCapabilities(ctx context.Context) []string {
+	if r.config == nil {
+		return nil
+	}
+
+	ring, err := masterkey.LoadRing(&r.config.Encryption)
+	if err != nil {
+		r.logger.WarnContext(ctx, "Could not load the master keys to report them", "error", err)
+
+		return nil
+	}
+
+	return ring.KEKCapabilities()
+}
+
 // updateHeartbeat updates the worker's last_active_at timestamp. The capability
 // set and the build version are written at registration; a beat rewrites the
 // set only when it changed since (the egress probe answering after startup, a
@@ -829,9 +854,9 @@ func (r *CheckWorker) heartbeatLoop(ctx context.Context) {
 // never the version, which is fixed for the life of the process. The set is
 // still computed every beat, so a change is stored within one beat.
 func (r *CheckWorker) updateHeartbeat(ctx context.Context) {
-	caps := backend.Capabilities(
+	caps := backend.WithKEKCapabilities(backend.Capabilities(
 		checkjobsvc.WithBuiltinTypes(ctx, r.advertisedBuiltinTypes()), r.advertisedPluginTypes(),
-	)
+	), r.kekCaps)
 
 	report := caps
 	if models.SameCapabilitySet(caps, r.writtenCaps) {

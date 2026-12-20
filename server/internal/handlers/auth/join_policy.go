@@ -389,6 +389,7 @@ func (s *Service) CompleteOrgLogin(
 	}
 
 	if user.TOTPEnabled {
+		//nolint:contextcheck // signers own their context
 		return s.twoFAChallenge(user, org.Slug, role, resolved.method)
 	}
 
@@ -447,6 +448,7 @@ func (s *Service) completePendingLogin(
 			slug, role = fallback.Organization.Slug, string(fallback.Role)
 		}
 
+		//nolint:contextcheck // signers own their context
 		result, err = s.twoFAChallenge(user, slug, role, method)
 		if err != nil {
 			return nil, err
@@ -562,6 +564,7 @@ func (s *Service) fallbackMemberOrg(ctx context.Context, userUID string) *models
 // and deliberately no refresh token — the same shape completeLogin produces
 // for a password login by a user with no membership.
 func (s *Service) pendingSession(ctx context.Context, user *models.User) (*ProviderLoginResult, error) {
+	//nolint:contextcheck // signers own their context
 	accessToken, err := s.generateAccessToken(user.UID, "", "", "", user.Demo, sessionSignIn{at: time.Now().Unix()})
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate token: %w", err)

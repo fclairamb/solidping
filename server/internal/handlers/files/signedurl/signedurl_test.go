@@ -1,6 +1,7 @@
 package signedurl_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/handlers/files/signedurl"
+	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 )
 
 func TestSignVerifyRoundTrip(t *testing.T) {
@@ -100,4 +102,47 @@ func TestBuildURL(t *testing.T) {
 	r.True(strings.HasPrefix(url, "https://example.com/pub/files/"+fileUID.String()+"?"))
 	r.Contains(url, "exp=12345")
 	r.Contains(url, "sig=abcd")
+}
+
+type ringStub struct{}
+
+func (ringStub) Active(context.Context) (jwtkeys.Key, error) {
+	return jwtkeys.Key{KID: "k2", Secret: []byte("two")}, nil
+}
+
+func (ringStub) Lookup(_ context.Context, kid string) (jwtkeys.Key, error) {
+	switch kid {
+	case "k2":
+		return jwtkeys.Key{KID: "k2", Secret: []byte("two")}, nil
+	case "":
+		return jwtkeys.Key{Secret: []byte("legacy")}, nil
+	}
+
+	return jwtkeys.Key{}, jwtkeys.ErrUnknownKey
+}
+
+func TestSignWithCarriesKid(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	fileUID := uuid.New()
+
+	exp, sig, err := signedurl.SignWith(ctx, ringStub{}, fileUID, time.Hour)
+	r.NoError(err)
+	r.Contains(sig, "k2~")
+	r.NoError(signedurl.VerifyWith(ctx, ringStub{}, fileUID, exp, sig, time.Now()))
+
+	// A URL signed before the ring (no kid) verifies with the legacy key.
+	oldExp, oldSig := signedurl.Sign([]byte("legacy"), fileUID, time.Hour)
+	r.NoError(signedurl.VerifyWith(ctx, ringStub{}, fileUID, oldExp, oldSig, time.Now()))
+
+	// An unknown (revoked) key is a bad signature; an expired URL still reports so.
+	r.ErrorIs(signedurl.VerifyWith(ctx, ringStub{}, fileUID, exp, "k0~"+sig[3:], time.Now()),
+		signedurl.ErrSignedURLBadSignature)
+	r.ErrorIs(signedurl.VerifyWith(ctx, ringStub{}, fileUID, exp, sig, time.Now().Add(2*time.Hour)),
+		signedurl.ErrSignedURLExpired)
+
+	_, _, err = signedurl.SignWith(ctx, jwtkeys.Static(nil), fileUID, time.Hour)
+	r.Error(err)
 }

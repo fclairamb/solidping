@@ -183,6 +183,7 @@ func (s *Service) Impersonate(
 	now := time.Now()
 	expiresAt := now.Add(ImpersonationTTL)
 
+	//nolint:contextcheck // signers own their context
 	accessToken, err := s.generateImpersonationToken(target, org.Slug, role, actor.UID, now, expiresAt)
 	if err != nil {
 		return nil, err

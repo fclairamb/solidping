@@ -46,6 +46,19 @@
       "title": "Algo salió mal",
       "body": "Inténtalo de nuevo más tarde."
     },
-    "back": "Volver a la página de estado"
+    "back": "Volver a la página de estado",
+    "linkExpired": {
+      "title": "Este enlace ha caducado",
+      "body": "Los enlaces de baja caducan al cabo de un año. Podemos enviar uno nuevo a la dirección de su suscripción.",
+      "button": "Enviarme un nuevo enlace"
+    },
+    "linkSent": {
+      "title": "Revise su bandeja de entrada",
+      "body": "Si esta suscripción sigue activa, un nuevo enlace de baja va de camino a su dirección."
+    }
+  },
+  "freshLink": {
+    "title": "Su nuevo enlace de baja",
+    "body": "Ha solicitado un nuevo enlace de baja. Use el enlace de baja al final de este correo."
   }
 }

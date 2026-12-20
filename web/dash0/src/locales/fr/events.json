@@ -114,6 +114,8 @@
     "agent.connected": "Agent connecté",
     "agent.disconnected": "Agent déconnecté",
     "agent.outdated": "Agent obsolète",
+    "auth.jwt_key_rotated": "Clé de signature JWT changée",
+    "auth.jwt_key_revoked": "Clé de signature JWT révoquée",
     "agent.sealing_key_rotated": "Clé de chiffrement de l'agent changée",
     "agent.out_of_sync": "Agent désynchronisé",
     "private_region.sealing_switched": "Lieu privé passé aux clés post-quantiques",

@@ -7,7 +7,10 @@ package incidents
 // unchanged.
 
 import (
+	"context"
+
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
+	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 )
 
 // Re-exported sentinels — the handler matches on these to render the right
@@ -30,7 +33,9 @@ var (
 // AckTokenPayload re-exports the verified payload type.
 type AckTokenPayload = incidentlinks.AckTokenPayload
 
-// VerifyAckToken delegates to incidentlinks.Verify.
-func VerifyAckToken(secret []byte, expectedIncidentUID, token string) (*AckTokenPayload, error) {
-	return incidentlinks.Verify(secret, expectedIncidentUID, token)
+// VerifyAckToken delegates to incidentlinks.VerifyAckLink.
+func VerifyAckToken(
+	ctx context.Context, keys jwtkeys.Source, expectedIncidentUID, token string,
+) (*AckTokenPayload, error) {
+	return incidentlinks.VerifyAckLink(ctx, keys, expectedIncidentUID, token)
 }

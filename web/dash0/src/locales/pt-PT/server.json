@@ -51,9 +51,8 @@
     "baseUrlPlaceholder": "https://solidping.example.com",
     "baseUrlHelp": "O URL público onde o SolidPing é acessível.",
     "jwtSecret": "Segredo JWT",
-    "jwtSecretPlaceholder": "Introduza um novo segredo JWT",
-    "jwtSecretHelp": "Usado para assinar tokens de autenticação. Alterar isto invalidará todas as sessões existentes.",
-    "appName": "Nome da aplicação"
+    "appName": "Nome da aplicação",
+    "jwtKeyRingNote": "Os tokens de sessão são assinados com um chaveiro rodado automaticamente. Gira-o com `solidping jwt-keys` (list, rotate, retire)."
   },
   "mail": {
     "title": "E-mail",

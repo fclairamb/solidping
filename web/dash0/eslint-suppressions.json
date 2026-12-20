@@ -659,11 +659,6 @@
       "count": 3
     }
   },
-  "src/routes/orgs/$org/server.web.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 5
-    }
-  },
   "src/routes/orgs/$org/slos.$uid.alert-policies.$policyUid.tsx": {
     "testid-local/require-testid-on-interactive": {
       "count": 1

@@ -56,7 +56,7 @@ func (s *TwilioSender) Send(ctx context.Context, jctx *jobdef.JobContext, payloa
 		return ErrTwilioNoRecipients
 	}
 
-	body := s.buildBody(jctx, payload, settings)
+	body := s.buildBody(jctx, payload, settings) //nolint:contextcheck // own context
 
 	// Goes through the provider-neutral seam like every other send path. This
 	// one is always bring-your-own by construction — a channel target IS a
@@ -153,7 +153,7 @@ func buildSMSBody(jctx *jobdef.JobContext, payload *Payload, toNumbers []string,
 
 	msg += smsRegionSentence(payload)
 
-	if ackURL := smsAckURL(jctx, payload, toNumbers); ackURL != "" {
+	if ackURL := smsAckURL(context.Background(), jctx, payload, toNumbers); ackURL != "" {
 		msg += " Ack: " + ackURL
 	}
 
@@ -186,7 +186,7 @@ func buildDegradedSMSBody(jctx *jobdef.JobContext, payload *Payload, toNumbers [
 		msg = prefix + checkName + " is DEGRADED: " + cause + "."
 	}
 
-	if ackURL := smsAckURL(jctx, payload, toNumbers); ackURL != "" {
+	if ackURL := smsAckURL(context.Background(), jctx, payload, toNumbers); ackURL != "" {
 		msg += " Ack: " + ackURL
 	}
 
@@ -209,7 +209,7 @@ func smsRegionSentence(payload *Payload) string {
 // to_number is used as the recipient identity embedded in the token (the
 // direct-channel send has no per-user recipient). Returns "" when the event
 // can't be acked or the JWT secret / base URL is unavailable.
-func smsAckURL(jctx *jobdef.JobContext, payload *Payload, toNumbers []string) string {
+func smsAckURL(ctx context.Context, jctx *jobdef.JobContext, payload *Payload, toNumbers []string) string {
 	if !canAckEvent(payload.EventType) {
 		return ""
 	}
@@ -223,8 +223,8 @@ func smsAckURL(jctx *jobdef.JobContext, payload *Payload, toNumbers []string) st
 		recipient = toNumbers[0]
 	}
 
-	secret := []byte(jctx.AppConfig.Auth.JWTSecret)
+	keys := jctx.AppConfig.Auth.KeySource()
 	exp := payload.Incident.StartedAt.Add(smsAckTokenTTL)
 
-	return buildAckURL(payload.AppBaseURL, payload.OrgSlug, payload.Incident.UID, recipient, secret, exp)
+	return buildAckURL(ctx, payload.AppBaseURL, payload.OrgSlug, payload.Incident.UID, recipient, keys, exp)
 }

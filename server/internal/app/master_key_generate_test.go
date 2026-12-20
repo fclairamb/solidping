@@ -67,9 +67,9 @@ func TestEnsureGeneratedMasterKey(t *testing.T) {
 		r.NoError(err)
 		r.Equal(os.FileMode(0o600), info.Mode().Perm())
 
-		kek, err := loadEncryptionMasterKey(&config.Config{Encryption: *cfg})
+		ring, err := LoadEncryptionKeyRing(&config.Config{Encryption: *cfg})
 		r.NoError(err)
-		r.Len(kek, 32)
+		r.True(ring.Enabled())
 
 		// A second start keeps the same key.
 		before, err := os.ReadFile(path)

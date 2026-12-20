@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
@@ -16,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/db/sysparamseal"
 	"github.com/fclairamb/solidping/server/internal/jmap"
+	"github.com/fclairamb/solidping/server/internal/jwtring"
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
 )
 
@@ -57,6 +59,7 @@ func runSuite(t *testing.T, raw db.Service) {
 	t.Run("GeneratedJWTSecretIsSealed", func(t *testing.T) { testGeneratedJWTSecretIsSealed(t, raw, key) })
 	t.Run("RemovedMasterKeyFailsBoot", func(t *testing.T) { testRemovedMasterKeyFailsBoot(t, raw) })
 	t.Run("WrongMasterKeyFailsBoot", func(t *testing.T) { testWrongMasterKeyFailsBoot(t, raw) })
+	t.Run("JWTSigningKeysSealed", func(t *testing.T) { testJWTSigningKeysSealed(t, raw, key) })
 	t.Run("SecretParameterIsSealed", func(t *testing.T) { testSecretParameterIsSealed(t, raw, key) })
 	t.Run("EmailInboxIsSealed", func(t *testing.T) { testEmailInboxIsSealed(t, raw, key) })
 	t.Run("NonSecretParameterStaysPlain", func(t *testing.T) { testNonSecretParameterStaysPlain(t, raw, key) })
@@ -108,45 +111,78 @@ func bootSystemConfig(t *testing.T, svc db.Service) (*config.Config, error) {
 	return cfg, systemconfig.NewService(svc, cfg).Initialize(t.Context())
 }
 
+// bootRing is the ring side of a boot (spec 2026-12-20-02): the system config
+// first, then the key ring over the same sealing decorator.
+func bootRing(t *testing.T, svc db.Service) (*jwtring.Ring, error) {
+	t.Helper()
+
+	if _, err := bootSystemConfig(t, svc); err != nil {
+		return nil, err
+	}
+
+	ring := jwtring.New(svc, time.Hour)
+
+	return ring, ring.Bootstrap(t.Context(), "")
+}
+
+// activeKeyRow reads the stored secret of the active key with a plain SELECT,
+// bypassing the decorator.
+func activeKeyRow(t *testing.T, svc db.Service) string {
+	t.Helper()
+
+	var value string
+	require.NoError(t, svc.DB().NewRaw(
+		"SELECT secret FROM jwt_signing_keys WHERE retired_at IS NULL",
+	).Scan(context.Background(), &value))
+
+	return value
+}
+
 func testGeneratedJWTSecretIsSealed(t *testing.T, raw db.Service, key []byte) {
 	t.Helper()
 
-	cfg, err := bootSystemConfig(t, wrap(t, raw, key))
+	ring, err := bootRing(t, wrap(t, raw, key))
 	require.NoError(t, err)
-	require.NotEmpty(t, cfg.Auth.JWTSecret)
 
-	stored := rawValue(t, raw, string(systemconfig.KeyJWTSecret))
-	require.NotContains(t, stored, cfg.Auth.JWTSecret)
+	active, err := ring.Active(t.Context())
+	require.NoError(t, err)
+	require.NotEmpty(t, active.Secret)
+
+	stored := activeKeyRow(t, raw)
+	require.NotContains(t, stored, string(active.Secret))
 	require.Contains(t, stored, sysparamseal.SealedMarkerKey)
 
 	// A second boot reads the same key back.
-	again, err := bootSystemConfig(t, wrap(t, raw, key))
+	again, err := bootRing(t, wrap(t, raw, key))
 	require.NoError(t, err)
-	require.Equal(t, cfg.Auth.JWTSecret, again.Auth.JWTSecret)
+
+	same, err := again.Active(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, active, same)
 }
 
 func testRemovedMasterKeyFailsBoot(t *testing.T, raw db.Service) {
 	t.Helper()
 
-	before := rawValue(t, raw, string(systemconfig.KeyJWTSecret))
+	before := activeKeyRow(t, raw)
 
-	_, err := bootSystemConfig(t, wrap(t, raw, nil))
+	_, err := bootRing(t, wrap(t, raw, nil))
 	require.ErrorIs(t, err, sysparamseal.ErrSealedUnavailable)
 	require.ErrorContains(t, err, "SP_ENCRYPTION_MASTER_KEY")
 
-	// No new JWT secret was generated over the sealed one.
-	require.Equal(t, before, rawValue(t, raw, string(systemconfig.KeyJWTSecret)))
+	// No new signing key was generated over the sealed one.
+	require.Equal(t, before, activeKeyRow(t, raw))
 }
 
 func testWrongMasterKeyFailsBoot(t *testing.T, raw db.Service) {
 	t.Helper()
 
-	before := rawValue(t, raw, string(systemconfig.KeyJWTSecret))
+	before := activeKeyRow(t, raw)
 
-	_, err := bootSystemConfig(t, wrap(t, raw, newMasterKey(t)))
+	_, err := bootRing(t, wrap(t, raw, newMasterKey(t)))
 	require.ErrorIs(t, err, sysparamseal.ErrSealedUnavailable)
 	require.ErrorContains(t, err, "SP_ENCRYPTION_MASTER_KEY")
-	require.Equal(t, before, rawValue(t, raw, string(systemconfig.KeyJWTSecret)))
+	require.Equal(t, before, activeKeyRow(t, raw))
 }
 
 func testSecretParameterIsSealed(t *testing.T, raw db.Service, key []byte) {

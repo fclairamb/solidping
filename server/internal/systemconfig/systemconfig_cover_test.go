@@ -160,92 +160,10 @@ func TestServiceTypedGetters(t *testing.T) {
 	require.Equal(t, "77", s)
 }
 
-func TestEnsureJWTSecret(t *testing.T) {
-	svc, ctx, _ := newCoverService(t)
-
-	// Generates and persists a secret, then reuses it.
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	first := svc.config.Auth.JWTSecret
-	require.NotEmpty(t, first)
-	require.NotEqual(t, "change-me-in-production", first)
-
-	// Explicit non-default secret is kept as-is.
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	require.Equal(t, first, svc.config.Auth.JWTSecret)
-
-	// Reload from the database when the config holds the placeholder.
-	svc.config.Auth.JWTSecret = "change-me-in-production"
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	require.Equal(t, first, svc.config.Auth.JWTSecret)
-
-	// The env var short-circuits everything.
-	t.Setenv("SP_AUTH_JWT_SECRET", "from-env")
-
-	svc.config.Auth.JWTSecret = ""
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	require.Empty(t, svc.config.Auth.JWTSecret)
-}
-
-// TestEnsureJWTSecretKnownPlaceholders covers the dev-compose trap: the
-// repository's development compose ships a publicly-known JWT secret, and
-// neither the config value nor the env var may keep it in place as the signing
-// secret. A real env secret still short-circuits (TestEnsureJWTSecret).
-func TestEnsureJWTSecretKnownPlaceholders(t *testing.T) {
-	svc, ctx, _ := newCoverService(t)
-
-	// Seed a real secret in the database via a first generation.
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	stored := svc.config.Auth.JWTSecret
-	require.NotEmpty(t, stored)
-
-	// The dev compose constant in config is a placeholder: reload from the DB.
-	svc.config.Auth.JWTSecret = config.DevJWTSecret
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	require.Equal(t, stored, svc.config.Auth.JWTSecret)
-
-	// A placeholder env var does NOT short-circuit: the stored secret wins.
-	t.Setenv("SP_AUTH_JWT_SECRET", config.DevJWTSecret)
-	svc.config.Auth.JWTSecret = ""
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	require.Equal(t, stored, svc.config.Auth.JWTSecret)
-
-	// Same for the historical default placeholder in the env.
-	t.Setenv("SP_AUTH_JWT_SECRET", config.DefaultJWTSecret)
-	svc.config.Auth.JWTSecret = config.DefaultJWTSecret
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	require.Equal(t, stored, svc.config.Auth.JWTSecret)
-
-	// With no stored secret and a placeholder env, a real one is generated.
-	svc2, ctx2, _ := newCoverService(t)
-	t.Setenv("SP_AUTH_JWT_SECRET", config.DevJWTSecret)
-	require.NoError(t, svc2.ensureJWTSecret(ctx2))
-	require.False(t, config.IsPlaceholderJWTSecret(svc2.config.Auth.JWTSecret))
-	require.NotEmpty(t, svc2.config.Auth.JWTSecret)
-}
-
-// TestEnsureJWTSecretDocsPlaceholder covers the docs trap: the configuration
-// docs once published "your-secure-random-secret" as a copy-paste example, so
-// an env var carrying it must not become the signing key.
-func TestEnsureJWTSecretDocsPlaceholder(t *testing.T) {
-	svc, ctx, _ := newCoverService(t)
-
-	t.Setenv("SP_AUTH_JWT_SECRET", "your-secure-random-secret")
-	svc.config.Auth.JWTSecret = "your-secure-random-secret"
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-
-	generated := svc.config.Auth.JWTSecret
-	require.NotEqual(t, "your-secure-random-secret", generated)
-	require.False(t, config.IsPlaceholderJWTSecret(generated))
-
-	param, err := svc.db.GetSystemParameter(ctx, string(KeyJWTSecret))
-	require.NoError(t, err)
-	require.NotNil(t, param)
-	require.Equal(t, generated, param.Value["value"])
-}
-
-// TestEnsureJWTSecretShortWarns checks a short real secret is kept (refusing
-// it would lock the operator out) but logged as a warning.
-func TestEnsureJWTSecretShortWarns(t *testing.T) {
+// TestResolveLegacyJWTSecret covers the pre-ring secret the key ring imports
+// (spec 2026-12-20-02): nothing is generated or stored any more, and the public
+// placeholders are never kept.
+func TestResolveLegacyJWTSecret(t *testing.T) {
 	var buf bytes.Buffer
 
 	prev := slog.Default()
@@ -254,20 +172,35 @@ func TestEnsureJWTSecretShortWarns(t *testing.T) {
 
 	svc, ctx, _ := newCoverService(t)
 
+	// No secret anywhere: nothing is generated and nothing is stored.
+	svc.resolveLegacyJWTSecret(ctx)
+	require.True(t, config.IsPlaceholderJWTSecret(svc.config.Auth.JWTSecret))
+
+	param, err := svc.db.GetSystemParameter(ctx, string(KeyJWTSecret))
+	require.NoError(t, err)
+	require.Nil(t, param)
+
+	// A placeholder env var is refused with a warning.
+	t.Setenv("SP_AUTH_JWT_SECRET", config.DevJWTSecret)
+	svc.resolveLegacyJWTSecret(ctx)
+	require.Contains(t, buf.String(), "known public placeholder")
+
+	// A short real secret is kept (refusing it would lock the operator out) but
+	// logged as a warning.
+	buf.Reset()
 	t.Setenv("SP_AUTH_JWT_SECRET", "short-real-secret")
-	require.NoError(t, svc.ensureJWTSecret(ctx))
+	svc.resolveLegacyJWTSecret(ctx)
 	require.Contains(t, buf.String(), "shorter than the recommended minimum")
 	require.Contains(t, buf.String(), "source=SP_AUTH_JWT_SECRET")
 
 	buf.Reset()
 	t.Setenv("SP_AUTH_JWT_SECRET", "")
 	svc.config.Auth.JWTSecret = "also-short"
-	require.NoError(t, svc.ensureJWTSecret(ctx))
-	require.Equal(t, "also-short", svc.config.Auth.JWTSecret)
+	svc.resolveLegacyJWTSecret(ctx)
 	require.Contains(t, buf.String(), "source=auth.jwt_secret")
 
 	buf.Reset()
 	svc.config.Auth.JWTSecret = strings.Repeat("k", config.MinJWTSecretLength)
-	require.NoError(t, svc.ensureJWTSecret(ctx))
+	svc.resolveLegacyJWTSecret(ctx)
 	require.NotContains(t, buf.String(), "shorter than the recommended minimum")
 }

@@ -49,6 +49,7 @@ func (s *PasskeyService) BeginStepUp(ctx context.Context, userUID string) (*Logi
 		return nil, fmt.Errorf("begin step-up: %w", err)
 	}
 
+	//nolint:contextcheck // signers own their context
 	sealed, err := s.authSvc.sealPasskeySession(passkeySessionPurposeStepUp, user.UID, sessionData)
 	if err != nil {
 		return nil, err
@@ -69,6 +70,7 @@ func (s *PasskeyService) FinishStepUp(
 		return nil, ErrWebAuthnNotConfigured
 	}
 
+	//nolint:contextcheck // signers own their context
 	sealed, sessionData, err := s.authSvc.unsealPasskeySession(sessionToken, passkeySessionPurposeStepUp)
 	if err != nil {
 		if errors.Is(err, errPasskeySessionExpired) {

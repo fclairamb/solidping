@@ -6,8 +6,6 @@ package systemconfig
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -1732,71 +1730,35 @@ func (s *Service) Initialize(ctx context.Context) error {
 	s.config.PublishSSO(&initial)
 	InstallSSOReloader(ctx, s.config, s.db)
 
-	// Auto-generate JWT secret if needed
-	if err := s.ensureJWTSecret(ctx); err != nil {
-		return fmt.Errorf("failed to ensure JWT secret: %w", err)
-	}
+	// Resolve the deprecated JWT secret the key ring imports (spec
+	// 2026-12-20-02). Nothing is generated or stored here any more.
+	s.resolveLegacyJWTSecret(ctx)
 
 	return nil
 }
 
-// ensureJWTSecret checks if JWT secret is set and generates one if missing.
-// Known public placeholders (config.IsPlaceholderJWTSecret) are treated as
-// unset wherever they appear — the environment included — so copying the
-// repository's dev compose (which ships a publicly-known constant) into
-// production cannot leave a world-readable signing key in place.
-func (s *Service) ensureJWTSecret(ctx context.Context) error {
-	// An explicit, non-placeholder environment secret wins over everything.
-	// A placeholder env value does NOT short-circuit: it falls through to the
-	// database / generation path below, with a loud warning.
+// resolveLegacyJWTSecret settles which pre-ring secret the key ring imports:
+// SP_AUTH_JWT_SECRET, else the auth.jwt_secret parameter older versions
+// generated and stored (already overlaid on the config by the parameter table).
+// Known public placeholders (config.IsPlaceholderJWTSecret) are never imported,
+// the environment included, so copying the repository's dev compose (which ships
+// a publicly-known constant) into production cannot leave a world-readable key
+// verifying anything.
+func (s *Service) resolveLegacyJWTSecret(ctx context.Context) {
 	if env := os.Getenv("SP_AUTH_JWT_SECRET"); env != "" {
 		if !config.IsPlaceholderJWTSecret(env) {
 			warnShortJWTSecret(ctx, "SP_AUTH_JWT_SECRET", env)
 
-			return nil
+			return
 		}
 
 		slog.WarnContext(ctx,
-			"SP_AUTH_JWT_SECRET is a known public placeholder and will not be used as the signing secret; "+
-				"using the stored secret or generating a new one")
+			"SP_AUTH_JWT_SECRET is a known public placeholder and will not be imported as a verification key")
 	}
 
-	// Check if set to something other than a known placeholder
 	if !config.IsPlaceholderJWTSecret(s.config.Auth.JWTSecret) {
 		warnShortJWTSecret(ctx, "auth.jwt_secret", s.config.Auth.JWTSecret)
-
-		return nil
 	}
-
-	// Check if set in database
-	param, err := s.db.GetSystemParameter(ctx, string(KeyJWTSecret))
-	if err != nil {
-		return err
-	}
-
-	if param != nil {
-		if val, ok := param.Value["value"].(string); ok && val != "" {
-			s.config.Auth.JWTSecret = val
-
-			return nil
-		}
-	}
-
-	// Auto-generate a secure secret
-	secret, err := generateSecureSecret(32)
-	if err != nil {
-		return fmt.Errorf("failed to generate JWT secret: %w", err)
-	}
-
-	// Save to database
-	if err := s.db.SetSystemParameter(ctx, string(KeyJWTSecret), secret, true); err != nil {
-		return fmt.Errorf("failed to save JWT secret: %w", err)
-	}
-
-	s.config.Auth.JWTSecret = secret
-	slog.InfoContext(ctx, "JWT secret auto-generated and saved to database")
-
-	return nil
 }
 
 // warnShortJWTSecret logs a warning when an operator-provided secret is shorter
@@ -1810,17 +1772,6 @@ func warnShortJWTSecret(ctx context.Context, source, secret string) {
 	slog.WarnContext(ctx, "JWT secret is shorter than the recommended minimum; "+
 		"use a random value such as the output of `openssl rand -base64 48`, or leave it unset to auto-generate one",
 		"source", source, "length", len(secret), "minLength", config.MinJWTSecretLength)
-}
-
-// generateSecureSecret generates a cryptographically secure random string.
-func generateSecureSecret(length int) (string, error) {
-	bytes := make([]byte, length)
-
-	if _, err := rand.Read(bytes); err != nil {
-		return "", err
-	}
-
-	return base64.StdEncoding.EncodeToString(bytes), nil
 }
 
 // GetString retrieves a system parameter as a string.

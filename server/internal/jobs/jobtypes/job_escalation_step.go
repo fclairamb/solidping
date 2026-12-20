@@ -866,7 +866,7 @@ func (r *EscalationStepJobRun) pagePhone(
 
 	baseURL := appBaseURL(jctx)
 	orgSlug := r.orgSlugFor(ctx, jctx, log, incident.OrganizationUID)
-	ackToken := r.buildPhoneAckToken(jctx, incident, contact.Value)
+	ackToken := r.buildPhoneAckToken(ctx, jctx, incident, contact.Value)
 
 	sent := 0
 	// ORDER IS LOAD-BEARING: the instance-spend guards run BEFORE the per-org
@@ -1091,20 +1091,20 @@ func orgSlugForOrg(
 // buildPhoneAckToken signs the shared magic-link ack token (incident + phone
 // number) reused by the SMS ack link and the voice TwiML flow.
 func (r *EscalationStepJobRun) buildPhoneAckToken(
-	jctx *jobdef.JobContext, incident *models.Incident, phone string,
+	ctx context.Context, jctx *jobdef.JobContext, incident *models.Incident, phone string,
 ) string {
 	if jctx.AppConfig == nil {
 		return ""
 	}
 
-	secret := []byte(jctx.AppConfig.Auth.JWTSecret)
-	if len(secret) == 0 {
+	exp := incident.StartedAt.Add(phoneAckTokenTTL)
+
+	token, err := incidentlinks.SignAckLink(ctx, jctx.AppConfig.Auth.KeySource(), incident.UID, phone, exp)
+	if err != nil {
 		return ""
 	}
 
-	exp := incident.StartedAt.Add(phoneAckTokenTTL)
-
-	return incidentlinks.Sign(secret, incident.UID, phone, exp)
+	return token
 }
 
 // phoneCheckName returns the incident's check name, falling back to the
@@ -1603,8 +1603,8 @@ func (r *EscalationStepJobRun) buildEscalationEmailViewModel(
 	// The person this escalation wakes up is the one who most needs to say
 	// "I'm on it" without opening the dashboard first.
 	if jctx.AppConfig != nil {
-		view.AckURL = incidentlinks.AckURL(baseURL, orgSlug, incident.UID, address,
-			[]byte(jctx.AppConfig.Auth.JWTSecret), view.AckExpiresAt)
+		view.AckURL = incidentlinks.AckLinkURL(ctx, jctx.AppConfig.Auth.KeySource(),
+			baseURL, orgSlug, incident.UID, address, view.AckExpiresAt)
 	}
 
 	viewModel := view.Data()

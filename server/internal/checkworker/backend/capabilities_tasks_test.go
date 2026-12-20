@@ -40,3 +40,17 @@ func TestCapabilitiesReportJSAllowedHosts(t *testing.T) {
 	withoutJS := checkjobsvc.WithBuiltinTypes(t.Context(), []string{"http"})
 	r.NotContains(backend.Capabilities(withoutJS, nil), models.CapabilityJSAllowedHosts)
 }
+
+func TestWithKEKCapabilities(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	r.Nil(backend.WithKEKCapabilities(nil, []string{"kek-aa"}))
+	r.Equal([]string{"ipv4", "kek-aa"}, backend.WithKEKCapabilities([]string{"ipv4"}, []string{"kek-aa"}))
+	r.Equal([]string{}, backend.WithKEKCapabilities([]string{}, nil))
+
+	base := []string{"ipv4"}
+	_ = backend.WithKEKCapabilities(base, []string{"kek-aa"})
+	r.Equal([]string{"ipv4"}, base, "the input set is not mutated")
+}

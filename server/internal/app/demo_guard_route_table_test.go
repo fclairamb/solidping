@@ -194,6 +194,10 @@ var demoUnauthenticatedRoutes = map[string]string{
 	"POST /api/v1/agent/tasks/{uid}/finish":    "deported-agent key, not a user session",
 	"POST /api/v1/agent/tasks/{uid}/fail":      "deported-agent key, not a user session",
 
+	// The page of an expired status-page unsubscribe link posts here; it only
+	// mails a fresh link to the subscriber's own address.
+	"POST /api/v1/public/status-subscribers/unsubscribe/fresh-link": "mails the subscriber their own fresh link",
+
 	// The login funnel. Every one of these is how a caller BECOMES
 	// authenticated, so requiring authentication would be circular.
 	"POST /api/v1/auth/login":                  "login itself — the demo's front door",

@@ -168,7 +168,7 @@ func (h *Handler) Confirm(writer http.ResponseWriter, req *http.Request) error {
 
 	result, err := h.svc.Confirm(req.Context(), token)
 	if err != nil {
-		return h.writeLandingError(writer, loc, err)
+		return h.writeLandingError(writer, loc, err, token)
 	}
 
 	return h.writeLanding(writer, loc,
@@ -185,7 +185,7 @@ func (h *Handler) Unsubscribe(writer http.ResponseWriter, req *http.Request) err
 
 	result, err := h.svc.Unsubscribe(req.Context(), token)
 	if err != nil {
-		return h.writeLandingError(writer, loc, err)
+		return h.writeLandingError(writer, loc, err, "")
 	}
 
 	return h.writeLanding(writer, loc,
@@ -199,22 +199,29 @@ func (h *Handler) Unsubscribe(writer http.ResponseWriter, req *http.Request) err
 // layer's hash + legacy-plaintext lookup; unsubscribe resolves through the
 // service (signed token first, hash/legacy fallback after) so both signed
 // link tokens and pre-migration random links work.
+// resolveUnsubscribeSubscriber resolves a signed unsubscribe token; an expired
+// genuine link still returns its subscriber so the landing page can offer a
+// fresh one.
+func (h *Handler) resolveUnsubscribeSubscriber(ctx context.Context, token string) *models.StatusPageSubscriber {
+	sub, err := h.svc.ResolveUnsubscribeToken(ctx, token)
+	if err == nil || errors.Is(err, ErrTokenExpired) {
+		return sub
+	}
+
+	if !errors.Is(err, ErrInvalidToken) {
+		h.logger.DebugContext(ctx, "status subscriber landing: token lookup failed", "error", err)
+	}
+
+	return nil
+}
+
 func (h *Handler) tokenSubscriber(ctx context.Context, token string, unsubscribe bool) *models.StatusPageSubscriber {
 	if token == "" {
 		return nil
 	}
 
 	if unsubscribe && h.svc != nil {
-		sub, err := h.svc.ResolveUnsubscribeToken(ctx, token)
-		if err != nil {
-			if !errors.Is(err, ErrInvalidToken) {
-				h.logger.DebugContext(ctx, "status subscriber landing: token lookup failed", "error", err)
-			}
-
-			return nil
-		}
-
-		return sub
+		return h.resolveUnsubscribeSubscriber(ctx, token)
 	}
 
 	if h.dbService == nil {
@@ -388,7 +395,17 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 }
 
 // writeLandingError renders an HTML landing page for token failures.
-func (h *Handler) writeLandingError(writer http.ResponseWriter, loc i18n.Locale, err error) error {
+func (h *Handler) writeLandingError(
+	writer http.ResponseWriter, loc i18n.Locale, err error, token string,
+) error {
+	if errors.Is(err, ErrTokenExpired) && h.svc.linkMailer != nil {
+		return h.writeFreshLinkOffer(writer, loc, token)
+	}
+
+	if errors.Is(err, ErrTokenExpired) {
+		err = ErrInvalidToken
+	}
+
 	if errors.Is(err, ErrInvalidToken) {
 		return h.writeLandingStatus(writer, loc, http.StatusBadRequest,
 			loc.T("subscriber.landing.expired.title"),
@@ -552,4 +569,55 @@ func (h *Handler) writeFeedNotFound(writer http.ResponseWriter) error {
 	statuspagecache.ApplyGated(writer.Header())
 
 	return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeStatusPageNotFound, "Status page not found")
+}
+
+// freshLinkPath is the public endpoint the expired-link page posts to.
+const freshLinkPath = "/api/v1/public/status-subscribers/unsubscribe/fresh-link"
+
+// writeFreshLinkOffer renders the page of an expired unsubscribe link: it
+// offers to send a fresh link to the subscriber's own address.
+func (h *Handler) writeFreshLinkOffer(writer http.ResponseWriter, loc i18n.Locale, token string) error {
+	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+	writer.Header().Add("Vary", "Accept-Language")
+	securityheaders.ApplyBaseline(writer.Header())
+	writer.WriteHeader(http.StatusGone)
+
+	title := loc.T("subscriber.landing.linkExpired.title")
+
+	page := fmt.Sprintf(`<!DOCTYPE html><html lang="%s"><head><meta charset="utf-8">`+
+		`<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>%s</title></head>`+
+		`<body style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f5f6f8;`+
+		`margin:0;padding:48px 16px;color:#2d3748;text-align:center;">`+
+		`<div style="max-width:480px;margin:0 auto;background:#fff;border-radius:8px;padding:32px;">`+
+		`<h1 style="font-size:22px;color:#1a1a2e;">%s</h1><p>%s</p>`+
+		`<form method="post" action="%s" data-testid="fresh-link-form">`+
+		`<input type="hidden" name="token" value="%s">`+
+		`<button type="submit" data-testid="fresh-link-button" style="background:#2563eb;color:#fff;`+
+		`border:0;border-radius:6px;padding:10px 20px;font-weight:600;cursor:pointer;">%s</button>`+
+		`</form></div></body></html>`,
+		loc.Lang(), html.EscapeString(title), html.EscapeString(title),
+		html.EscapeString(loc.T("subscriber.landing.linkExpired.body")),
+		freshLinkPath, html.EscapeString(token),
+		html.EscapeString(loc.T("subscriber.landing.linkExpired.button")))
+
+	_, err := writer.Write([]byte(page))
+
+	return err
+}
+
+// SendFreshLink handles POST /api/v1/public/status-subscribers/unsubscribe/fresh-link:
+// it mails the subscriber of an expired unsubscribe link a fresh one. The answer
+// does not depend on the token, so the endpoint reveals nothing about who is
+// subscribed.
+func (h *Handler) SendFreshLink(writer http.ResponseWriter, req *http.Request) error {
+	token := req.FormValue("token")
+	loc := h.landingLocale(req, h.tokenSubscriber(req.Context(), token, true))
+
+	if err := h.svc.SendFreshUnsubscribeLink(req.Context(), token); err != nil &&
+		!errors.Is(err, ErrInvalidToken) {
+		h.logger.ErrorContext(req.Context(), "status subscriber fresh link failed", "error", err)
+	}
+
+	return h.writeLanding(writer, loc,
+		loc.T("subscriber.landing.linkSent.title"), loc.T("subscriber.landing.linkSent.body"), "")
 }

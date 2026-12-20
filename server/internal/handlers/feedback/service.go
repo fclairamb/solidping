@@ -453,7 +453,7 @@ func (s *Service) dispatchGitHubIssue(
 	defer cancel()
 
 	github := s.cfg.App.GitHub
-	signedURL, exp := s.signedScreenshotURL(req.URL, fileUID, fileURI)
+	signedURL, exp := s.signedScreenshotURL(req.URL, fileUID, fileURI) //nolint:contextcheck // own context
 
 	input := &IssueInput{
 		URL:            req.URL,
@@ -504,7 +504,12 @@ func (s *Service) signedScreenshotURL(reportURL, fileUID, fileURI string) (strin
 		return "", time.Time{}
 	}
 
-	expSec, sig := signedurl.Sign([]byte(s.cfg.Auth.JWTSecret), parsedFileUID, signedurl.MaxSignedURLTTL)
+	expSec, sig, err := signedurl.SignWith(context.Background(), s.cfg.Auth.KeySource(), parsedFileUID,
+		signedurl.MaxSignedURLTTL)
+	if err != nil {
+		return "", time.Time{}
+	}
+
 	exp := time.Unix(expSec, 0)
 
 	return signedurl.BuildURL(s.baseURLFor(reportURL), parsedFileUID, expSec, sig), exp

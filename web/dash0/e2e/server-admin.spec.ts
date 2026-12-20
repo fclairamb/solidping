@@ -48,7 +48,7 @@ test.describe("Server Admin", () => {
 
     // Verify web settings content
     await expect(page.getByTestId("server-web-base-url-input")).toBeVisible();
-    await expect(page.getByTestId("server-web-jwt-secret-input")).toBeVisible();
+    await expect(page.getByTestId("server-web-jwt-keyring-note")).toBeVisible();
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
   });
 
