@@ -18,6 +18,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 )
 
 // isolateEnv drops every SP_* variable of the developer's environment, moves
@@ -352,4 +353,53 @@ func TestJWTKeysCommandsFailOnABrokenSetup(t *testing.T) {
 	require.Error(t, err)
 
 	require.Equal(t, "-", formatOptionalTime(nil))
+}
+
+func TestRotateDataKeysCommand(t *testing.T) {
+	isolateEnv(t)
+
+	ctx := context.Background()
+
+	var out bytes.Buffer
+
+	root := &cli.Command{
+		Writer: &out,
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "org"}, &cli.BoolFlag{Name: "system"},
+			&cli.BoolFlag{Name: "all"}, &cli.BoolFlag{Name: "force"}, &cli.DurationFlag{Name: "settle"},
+		},
+	}
+
+	// No scope chosen.
+	require.Error(t, rotateDataKeys(ctx, root))
+
+	key := make([]byte, 32)
+	_, err := rand.Read(key)
+	require.NoError(t, err)
+	t.Setenv("SP_ENCRYPTION_MASTER_KEY", base64.StdEncoding.EncodeToString(key))
+
+	// Nothing sealed yet: the system scope has no data key.
+	require.NoError(t, root.Set("system", "true"))
+	require.Error(t, rotateDataKeys(ctx, root))
+
+	// Seal a system value in the on-disk database, then rotate.
+	cfg, err := config.Load()
+	require.NoError(t, err)
+
+	dbSvc, err := openDB(ctx, cfg)
+	require.NoError(t, err)
+	require.NoError(t, dbSvc.Initialize(ctx))
+
+	sealer, err := credentials.NewSystemSealer(key, dbSvc)
+	require.NoError(t, err)
+	_, err = sealer.Seal(ctx, map[string]any{"a": "b"})
+	require.NoError(t, err)
+	require.NoError(t, dbSvc.Close())
+
+	require.NoError(t, rotateDataKeys(ctx, root))
+	require.Contains(t, out.String(), "system: data key")
+	require.Contains(t, out.String(), "change the secrets that were in a leaked dump at their source")
+
+	t.Setenv("SP_DB_TYPE", "oracle")
+	require.Error(t, rotateDataKeys(ctx, root))
 }

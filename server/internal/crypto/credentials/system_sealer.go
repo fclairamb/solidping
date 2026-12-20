@@ -52,7 +52,17 @@ func NewSystemDEKStore(database SystemParameterDB) SystemDEKStore {
 
 // LoadDEK reads the wrapped system DEK envelope.
 func (s SystemDEKStore) LoadDEK(ctx context.Context, _ string) ([]byte, bool, error) {
-	param, err := s.db.GetSystemParameter(ctx, SystemDEKParameterKey)
+	return s.load(ctx, SystemDEKParameterKey)
+}
+
+// LoadPreviousDEK reads the previous wrapped system DEK, present while a data
+// key rotation is unfinished.
+func (s SystemDEKStore) LoadPreviousDEK(ctx context.Context, _ string) ([]byte, bool, error) {
+	return s.load(ctx, SystemDEKPreviousParameterKey)
+}
+
+func (s SystemDEKStore) load(ctx context.Context, key string) ([]byte, bool, error) {
+	param, err := s.db.GetSystemParameter(ctx, key)
 	if err != nil {
 		return nil, false, fmt.Errorf("get system dek: %w", err)
 	}
