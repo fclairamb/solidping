@@ -41,3 +41,7 @@ Severity: Medium. Who can exploit it: someone who has the password of a member o
 ## Open questions
 
 - Should a password sign-in of a passkey-only member be challenged for a passkey at login, even in orgs without the requirement? Recommended: no. Keep the change scoped to orgs that require 2FA, as above. A user-level "always ask my passkey" option can come later.
+
+## Resolved open questions
+
+- Passkey challenge at password sign-in outside orgs that require 2FA: do not add it. Keep the change scoped to orgs that require two-factor authentication; a user-level "always ask my passkey" option is out of scope. (autopilot: recommended answer)
