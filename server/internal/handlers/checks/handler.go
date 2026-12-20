@@ -175,7 +175,7 @@ func (h *Handler) validateDocument(
 		return h.WriteError(writer, http.StatusForbidden, base.ErrorCodeForbidden, msgPlanRequiresAdmin)
 	}
 
-	resp, err := h.svc.ValidateDocumentForOrg(req.Context(), orgSlug, doc, withPlan)
+	resp, err := h.svc.ValidateDocumentForOrg(h.discoveryCtx(req.Context(), req), orgSlug, doc, withPlan)
 	if err != nil {
 		if errors.Is(err, ErrOrganizationNotFound) {
 			return h.WriteErrorErr(
@@ -787,7 +787,7 @@ func (h *Handler) CloneCheck(writer http.ResponseWriter, req *http.Request) erro
 		})
 	}
 
-	check, err := h.svc.CloneCheck(req.Context(), orgSlug, identifier, &cloneReq)
+	check, err := h.svc.CloneCheck(h.discoveryCtx(req.Context(), req), orgSlug, identifier, &cloneReq)
 	if err != nil {
 		return h.handleCloneError(writer, req, err)
 	}
@@ -1419,6 +1419,9 @@ func (h *Handler) handleCloneError(writer http.ResponseWriter, request *http.Req
 	case errors.Is(err, teamaccess.ErrForbidden):
 		return h.WriteErrorErr(
 			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
+	case errors.Is(err, ErrDiscoveryAdminOnly):
+		return h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, ErrDiscoveryAdminOnly.Error(), err)
 	case errors.Is(err, ErrDemoReadOnly):
 		return h.writeDemoReadOnlyError(writer, request, err)
 	case isDemoFieldError(err):

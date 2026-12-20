@@ -7,6 +7,7 @@ import (
 	"maps"
 
 	"github.com/fclairamb/solidping/server/internal/audit"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkversion"
 	"github.com/fclairamb/solidping/server/internal/db/dbctx"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -123,6 +124,9 @@ type linkedTarget struct {
 	visible  bool
 	editable bool
 	state    string
+	// discoveryAdmin: the caller may change the discovery settings of the
+	// check, by their role in its organization (spec 2026-12-20-01).
+	discoveryAdmin bool
 }
 
 // loadSyncTemplate resolves a template of the organization.
@@ -157,6 +161,8 @@ type orgAccess struct {
 	org     *models.Organization
 	scope   *teamaccess.Scope
 	visible bool
+	// discoveryAdmin: the caller may change discovery settings there.
+	discoveryAdmin bool
 }
 
 // accessIn resolves the caller's access to another organization than the
@@ -186,6 +192,7 @@ func (s *Service) accessIn(ctx context.Context, orgUID string) (*orgAccess, erro
 	}
 
 	access.visible, access.scope = true, scope
+	access.discoveryAdmin = member.Role.AtLeast(models.MemberRoleAdmin)
 
 	return access, nil
 }
@@ -209,7 +216,10 @@ func (s *Service) linkedTargets(ctx context.Context, tmpl *syncTemplate) ([]*lin
 	}
 
 	accesses := map[string]*orgAccess{
-		tmpl.org.UID: {org: tmpl.org, scope: teamaccess.FromContext(ctx), visible: true},
+		tmpl.org.UID: {
+			org: tmpl.org, scope: teamaccess.FromContext(ctx), visible: true,
+			discoveryAdmin: CanEditDiscovery(ctx),
+		},
 	}
 
 	targets := make([]*linkedTarget, 0, len(checks))
@@ -234,9 +244,10 @@ func (s *Service) linkedTargets(ctx context.Context, tmpl *syncTemplate) ([]*lin
 
 		targets = append(targets, &linkedTarget{
 			check: check, org: access.org, labels: labelMap, scope: access.scope,
-			visible:  access.visible,
-			editable: access.visible && access.scope.CanEditIn(check.CheckGroupUID),
-			state:    state,
+			visible:        access.visible,
+			editable:       access.visible && access.scope.CanEditIn(check.CheckGroupUID),
+			state:          state,
+			discoveryAdmin: access.discoveryAdmin,
 		})
 	}
 
@@ -400,6 +411,8 @@ func (s *Service) PropagateTemplate(
 		}
 	}
 
+	plans := make([]*planned, 0, len(targets))
+
 	for _, target := range targets {
 		if !target.visible {
 			result.HiddenCount++
@@ -407,7 +420,18 @@ func (s *Service) PropagateTemplate(
 			continue
 		}
 
-		plan := planTarget(tmpl, bases, target)
+		plans = append(plans, planTarget(tmpl, bases, target))
+	}
+
+	// Refused before any write: a propagation that would change the
+	// discovery settings of a check the caller may not (spec 2026-12-20-01).
+	if !dryRun {
+		if gateErr := assertPropagationDiscovery(plans, selected); gateErr != nil {
+			return nil, gateErr
+		}
+	}
+
+	for _, plan := range plans {
 		if !dryRun {
 			s.applyPlanned(ctx, tmpl, plan, selected)
 		}
@@ -423,6 +447,40 @@ func (s *Service) PropagateTemplate(
 	}
 
 	return result, nil
+}
+
+// plannedWrite reports whether applyPlanned writes the plan.
+func plannedWrite(entry *TemplatePropagationEntry, selected map[string]bool) bool {
+	switch entry.Action {
+	case TemplateActionUpdate:
+		return selected == nil || selected[entry.UID]
+	case TemplateActionNeedsReview:
+		return selected[entry.UID]
+	default:
+		return false
+	}
+}
+
+// assertPropagationDiscovery refuses a propagation that would add, change or
+// remove the discovery settings of a check whose organization does not give
+// the caller the admin role. The update path runs the same gate on each
+// write; this one answers before the first.
+func assertPropagationDiscovery(plans []*planned, selected map[string]bool) error {
+	for _, plan := range plans {
+		if plan.target.discoveryAdmin || !plannedWrite(&plan.entry, selected) {
+			continue
+		}
+
+		stored := plan.target.check.Config
+		before, beforeErr := checkerdef.DiscoverySettingsFrom(stored)
+		after, afterErr := checkerdef.DiscoverySettingsFrom(mergePatchConfig(stored, plan.config, nil))
+
+		if beforeErr == nil && afterErr == nil && !after.Equal(before) {
+			return ErrDiscoveryAdminOnly
+		}
+	}
+
+	return nil
 }
 
 // applyPlanned writes one planned update when it is selected, and records
@@ -466,6 +524,7 @@ func (s *Service) writeFromTemplate(ctx context.Context, tmpl *syncTemplate, pla
 	}
 
 	writeCtx = teamaccess.WithScope(withTemplateLabelWriter(writeCtx), target.scope)
+	writeCtx = WithDiscoveryEditor(writeCtx, target.discoveryAdmin)
 
 	labels := maps.Clone(target.labels)
 	labels[models.TemplateHashLabelKey] = tmpl.hash

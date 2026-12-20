@@ -103,7 +103,7 @@ func (h *Handler) RestoreCheckVersion(writer http.ResponseWriter, req *http.Requ
 	}
 
 	result, err := h.svc.RestoreCheckVersion(
-		req.Context(), httpx.Param(req, "org"), httpx.Param(req, "checkUid"), version)
+		h.discoveryCtx(req.Context(), req), httpx.Param(req, "org"), httpx.Param(req, "checkUid"), version)
 	if err != nil {
 		return h.handleVersionError(writer, req, err)
 	}
@@ -119,7 +119,7 @@ func (h *Handler) ApproveCheckVersion(writer http.ResponseWriter, req *http.Requ
 	}
 
 	result, err := h.svc.ApproveCheckVersion(
-		req.Context(), httpx.Param(req, "org"), httpx.Param(req, "checkUid"), version)
+		h.discoveryCtx(req.Context(), req), httpx.Param(req, "org"), httpx.Param(req, "checkUid"), version)
 	if err != nil {
 		return h.handleVersionError(writer, req, err)
 	}
