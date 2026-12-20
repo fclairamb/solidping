@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -90,8 +91,10 @@ type CreateTokenRequest struct {
 	Name string `json:"name"`
 }
 
+// mcpURL is the MCP endpoint the agent connects to, the same URL the A2A
+// messages carry.
 func (s *Service) mcpURL() string {
-	return s.baseURL + "/mcp"
+	return strings.TrimRight(s.baseURL, "/") + "/api/v1/mcp"
 }
 
 // integration loads an A2A integration of the organization.

@@ -98,7 +98,7 @@ func TestAgentTokenLifecycle(t *testing.T) {
 	var created aiagents.TokenResponse
 	r.NoError(json.Unmarshal(rec.Body.Bytes(), &created))
 	r.NotEmpty(created.Token)
-	r.Equal("https://sp.acme.test/mcp", created.MCPURL)
+	r.Equal("https://sp.acme.test/api/v1/mcp", created.MCPURL)
 	r.Equal([]string{"mcp:read", "knowledge:write"}, created.Scopes)
 
 	// The agent user: viewer, named after the integration, hidden everywhere.

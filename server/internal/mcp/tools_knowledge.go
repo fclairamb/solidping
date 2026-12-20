@@ -154,7 +154,7 @@ func writeKnowledgeDef() ToolDefinition {
 			propUID:       stringProp("Entry to change. Absent: write by scope."),
 			propScopeType: stringProp("org, group or check (without uid)."),
 			propScopeUID:  stringProp("UID or slug of the group or check (without uid)."),
-			propKind:      stringProp("context or note (without uid)."),
+			propKind:      stringProp("context, note or runbook (without uid)."),
 			propTitle:     stringProp("Title of a note, required to add one."),
 			propBody:      withMaxLength(stringProp("Markdown text of the entry."), knowledge.MaxContextBodyBytes),
 			propFields:    objectProp("Context fields: owner, access, logs, criticality."),
