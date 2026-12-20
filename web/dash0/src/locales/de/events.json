@@ -119,7 +119,13 @@
     "private_region.sealing_switched": "Privater Standort auf Post-Quanten-Schlüssel umgestellt",
     "discovery.scan_started": "Erkennungsscan gestartet",
     "discovery.scan_canceled": "Erkennungsscan abgebrochen",
-    "discovery.chunk_refused": "Erkennungsabschnitt abgelehnt"
+    "discovery.chunk_refused": "Erkennungsabschnitt abgelehnt",
+    "knowledge.created": "Wissen geschrieben",
+    "knowledge.updated": "Wissen aktualisiert",
+    "knowledge.archived": "Wissen archiviert",
+    "knowledge.deleted": "Wissen gelöscht",
+    "knowledge.reverted": "Wissen zurückgesetzt",
+    "knowledge.validated": "Wissen bestätigt"
   },
   "descriptions": {
     "org.activation.signup_completed": "Ihre Organisation ist eingerichtet und einsatzbereit.",
@@ -197,7 +203,8 @@
       "status_update": "Status-Updates",
       "region": "Regionen",
       "agent": "Private Standorte",
-      "private_region": "Schlüssel privater Standorte"
+      "private_region": "Schlüssel privater Standorte",
+      "knowledge": "Wissen"
     },
     "columns": {
       "time": "Zeit",
@@ -224,7 +231,8 @@
       "team": "Team",
       "check": "Check",
       "manifest": "Konfigurationsmanifest",
-      "organization": "Organisation"
+      "organization": "Organisation",
+      "knowledge": "Wissen"
     },
     "export": {
       "button": "Exportieren",

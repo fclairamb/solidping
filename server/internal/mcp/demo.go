@@ -60,10 +60,13 @@ func demoToolRefused(claims *auth.Claims, tool string, args map[string]any) bool
 // reads exactly like the REST one, to a human and to a program.
 func demoRefusalResponse(id any) Response {
 	resp := errorResponse(id, CodeForbidden, auth.DemoWriteMessage)
-	resp.Error.Data = map[string]string{"code": string(base.ErrorCodeDemoReadOnly)}
+	resp.Error.Data = map[string]string{errorDataCodeKey: string(base.ErrorCodeDemoReadOnly)}
 
 	return resp
 }
+
+// errorDataCodeKey names the machine-readable error code in error data.
+const errorDataCodeKey = "code"
 
 // checkWriteErrorResult turns a checks.Service write error into a tool error.
 // The ownership refusal (a demo session touching a check it did not create)

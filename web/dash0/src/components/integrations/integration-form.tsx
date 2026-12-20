@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { AgentTokensSection } from "@/components/integrations/a2a-agent-tokens";
 import {
   Check,
   ChevronsUpDown,
@@ -3851,6 +3852,12 @@ function A2APanel({
           </div>
         )}
       </div>
+      {channelUid && (org ?? routeOrg) && (
+        <AgentTokensSection
+          org={(org ?? routeOrg) as string}
+          integrationUid={channelUid}
+        />
+      )}
     </div>
   );
 }

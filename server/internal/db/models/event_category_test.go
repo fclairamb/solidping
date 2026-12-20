@@ -33,9 +33,9 @@ func TestAuditStreamCategorySets(t *testing.T) {
 
 	must := require.New(t)
 
-	must.Len(models.DefaultAuditStreamCategories(), 12)
+	must.Len(models.DefaultAuditStreamCategories(), 13)
 	must.Len(models.OptInAuditStreamCategories(), 6)
-	must.Len(models.EventCategories(), 18)
+	must.Len(models.EventCategories(), 19)
 	must.NotContains(models.DefaultAuditStreamCategories(), "check", "check is opt-in")
 	must.False(models.IsEventCategory("nope"))
 	must.Equal("member", models.EventCategory("member.role_changed"))

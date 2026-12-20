@@ -87,6 +87,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"check_disabled_at", runCheckDisabledAt},
 		{"access_review_batch_reads", runAccessReviewBatchReads},
 		{"agents", runAgents},
+		{"event_actor_agent", runEventActorAgent},
 		{"user_contacts", runUserContacts},
 		{"member_removal_contacts", runMemberRemovalContacts},
 		{"incident_notifications", runIncidentNotifications},

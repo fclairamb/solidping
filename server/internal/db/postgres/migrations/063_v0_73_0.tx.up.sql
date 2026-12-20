@@ -6,6 +6,8 @@
 --   SECTION: scans-removed            jobs of the six scan types, worker_tasks of kind discovery
 --   SECTION: totp-at-rest            users.totp_secret   users.totp_recovery_codes
 --   SECTION: results-maintenance     results autovacuum/autoanalyze thresholds, statistics targets (fclairamb/solidping-business#193)
+--   SECTION: knowledge               knowledge_entries, knowledge_entry_versions
+--   SECTION: knowledge-agents        knowledge_entries.trigger, users.agent_integration_uid, events actor_type agent
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -259,3 +261,148 @@ alter table results alter column period_start set statistics 500;
 --bun:split
 
 alter table results alter column organization_uid set statistics 500;
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: knowledge
+-- ==========================================================================
+
+-- What the operators of an organization wrote down about it, a check group or
+-- a check: its context (how it is set up, who owns it, where its logs are) and
+-- short notes. Read by humans on call and by the AI agents an incident is
+-- handed to (spec 2026-12-11-11).
+create table if not exists knowledge_entries (
+  uid               uuid         primary key default gen_random_uuid(),
+  organization_uid  uuid         not null references organizations(uid) on delete cascade,
+  check_group_uid   uuid         references check_groups(uid) on delete cascade,
+  check_uid         uuid         references checks(uid) on delete cascade,
+  kind              text         not null,
+  title             text,
+  body              text         not null default '',
+  fields            jsonb,
+  status            text         not null default 'active',
+  author_type       text         not null default 'user',
+  author_uid        uuid         references users(uid) on delete set null,
+  validated_at      timestamptz,
+  validated_by      uuid         references users(uid) on delete set null,
+  version           integer      not null default 1,
+  created_at        timestamptz  not null default now(),
+  updated_at        timestamptz  not null default now(),
+  deleted_at        timestamptz,
+  constraint knowledge_entries_one_scope_chk check (check_group_uid is null or check_uid is null)
+);
+
+--bun:split
+
+create unique index if not exists knowledge_entries_context_scope_idx
+  on knowledge_entries (organization_uid, coalesce(check_group_uid::text, ''), coalesce(check_uid::text, ''))
+  where kind = 'context' and deleted_at is null;
+
+--bun:split
+
+create index if not exists idx_knowledge_entries_check_group
+  on knowledge_entries (check_group_uid) where deleted_at is null;
+
+--bun:split
+
+create index if not exists idx_knowledge_entries_check
+  on knowledge_entries (check_uid) where deleted_at is null;
+
+--bun:split
+
+create index if not exists idx_knowledge_entries_org_kind
+  on knowledge_entries (organization_uid, kind) where deleted_at is null;
+
+--bun:split
+
+comment on table knowledge_entries is 'Knowledge the operators of an organization wrote about it, a check group or a check: one context per scope and short notes. Read by people on call and by AI agents.';
+
+--bun:split
+
+comment on column knowledge_entries.organization_uid is 'Owner organization.';
+comment on column knowledge_entries.check_group_uid is 'Check group the entry is about. NULL when it is about the organization or a check.';
+comment on column knowledge_entries.check_uid is 'Check the entry is about. NULL when it is about the organization or a check group. At most one of check_group_uid and check_uid is set.';
+comment on column knowledge_entries.kind is 'context (one per scope) or note. Checked in Go: runbook arrives later.';
+comment on column knowledge_entries.title is 'Title of a note. NULL for a context.';
+comment on column knowledge_entries.body is 'Markdown text.';
+comment on column knowledge_entries.fields is 'Typed fields of a context: owner, access, logs, criticality (low, medium, high, critical). NULL for a note.';
+comment on column knowledge_entries.status is 'active or archived.';
+comment on column knowledge_entries.author_type is 'Who wrote the current version: user.';
+comment on column knowledge_entries.author_uid is 'User who wrote the current version. NULL when that user was deleted.';
+comment on column knowledge_entries.validated_at is 'When a human validated the entry. NULL when not validated (unused for now).';
+comment on column knowledge_entries.validated_by is 'User who validated the entry. NULL when not validated.';
+comment on column knowledge_entries.version is 'Current version number, 1 at creation, plus one at each change of the title, body or fields.';
+
+--bun:split
+
+-- Previous states of a knowledge entry, one row per replaced version. The 50
+-- latest are kept per entry.
+create table if not exists knowledge_entry_versions (
+  entry_uid    uuid         not null references knowledge_entries(uid) on delete cascade,
+  version      integer      not null,
+  title        text,
+  body         text         not null default '',
+  fields       jsonb,
+  author_type  text         not null default 'user',
+  author_uid   uuid         references users(uid) on delete set null,
+  created_at   timestamptz  not null default now(),
+  primary key (entry_uid, version)
+);
+
+--bun:split
+
+comment on table knowledge_entry_versions is 'Previous states of a knowledge entry. Every change writes the state it replaces here; the 50 latest are kept per entry.';
+
+--bun:split
+
+comment on column knowledge_entry_versions.entry_uid is 'The knowledge entry.';
+comment on column knowledge_entry_versions.version is 'Version number of this state.';
+comment on column knowledge_entry_versions.title is 'Title at that version. NULL for a context.';
+comment on column knowledge_entry_versions.body is 'Markdown text at that version.';
+comment on column knowledge_entry_versions.fields is 'Context fields at that version. NULL for a note.';
+comment on column knowledge_entry_versions.author_type is 'Who wrote that version: user.';
+comment on column knowledge_entry_versions.author_uid is 'User who wrote that version. NULL when that user was deleted.';
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: knowledge-agents
+-- ==========================================================================
+
+-- Runbooks (spec 2026-12-11-12): when a runbook applies. Every key optional,
+-- all given keys must match: checkTypes, failureReasonContains, labels, on.
+alter table knowledge_entries add column if not exists "trigger" jsonb;
+
+--bun:split
+
+comment on column knowledge_entries."trigger" is 'When a runbook applies, as JSON: checkTypes, failureReasonContains, labels (key:value), on (incident, degraded, any). NULL or empty means always. NULL for a context or a note.';
+comment on column knowledge_entries.kind is 'context (one per scope), note or runbook. Checked in Go.';
+comment on column knowledge_entries.author_type is 'Who wrote the current version: user, or agent (the service-account user of an AI agent integration).';
+comment on column knowledge_entries.validated_at is 'When a human validated a note an AI agent wrote. NULL when not validated.';
+comment on column knowledge_entry_versions.author_type is 'Who wrote that version: user or agent.';
+
+--bun:split
+
+-- An AI agent (A2A) integration acts through a service-account user: no
+-- password, refused at every login path, hidden from the members list.
+alter table users add column if not exists agent_integration_uid uuid references integrations(uid) on delete cascade;
+
+--bun:split
+
+create unique index if not exists users_agent_integration_uid_idx
+  on users (agent_integration_uid) where agent_integration_uid is not null;
+
+--bun:split
+
+comment on column users.agent_integration_uid is 'Set when this user is the service account of an AI agent (A2A) integration: it cannot sign in, holds the viewer role and is hidden from the members list. NULL for a person.';
+
+--bun:split
+
+-- Events written by an AI agent's credential carry actor_type agent.
+alter table events drop constraint if exists events_actor_type_check;
+
+--bun:split
+
+alter table events add constraint events_actor_type_check
+  check (actor_type in ('system', 'user', 'api_token', 'service', 'agent'));

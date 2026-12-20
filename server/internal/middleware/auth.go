@@ -155,6 +155,15 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 		}
 	}
 
+	// The user of an AI agent holds scoped tokens only (spec 2026-12-11-12),
+	// and those never reach REST: any other credential naming it is refused.
+	if user.IsAgent() {
+		return nil, &authFailure{
+			status: http.StatusUnauthorized, code: base.ErrorCodeInvalidToken,
+			message: auth.MCPCredentialRESTMessage,
+		}
+	}
+
 	// An evidence token reads the evidence API and nothing else, while its
 	// creator is an admin of its organization (spec 2026-12-16-33).
 	if failure := m.evidenceGate(req, claims, user); failure != nil {
@@ -415,6 +424,12 @@ func (m *AuthMiddleware) RequireMCPAuth(next httpx.HandlerFunc) httpx.HandlerFun
 		user, err := m.dbService.GetUser(req.Context(), claims.UserUID)
 		if err != nil {
 			return m.writeMCPChallenge(writer, meta, base.ErrorCodeUserNotFound, "User not found")
+		}
+
+		// The user of an AI agent works with the scoped PATs minted from its
+		// integration only (spec 2026-12-11-12), never a session.
+		if user.IsAgent() && !claims.IsPAT() {
+			return m.writeMCPChallenge(writer, meta, base.ErrorCodeInvalidToken, "Invalid or expired token")
 		}
 
 		// A pending rotation blocks the MCP resource server too. No route

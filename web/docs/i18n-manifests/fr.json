@@ -91,8 +91,8 @@
       "translatedHash": "sha256:11b2a627d036d2ec20f1ba8c9596630c7df837079c1d2a783e4382ece0ae592e"
     },
     "features/ai-agent-a2a.md": {
-      "sourceHash": "sha256:7a372fa27f5ecfd25ad0e2992cc619c82cfbbc5ca4305736abbb9e42f0a64026",
-      "translatedHash": "sha256:dbd8003ab3936d6734451c6a87b50534b5bf63a8a3aa66295916cab008c57ed7"
+      "sourceHash": "sha256:877f377059eb7f97759b0a65e716e3ac9968e99549aa27e163990ed193a483a3",
+      "translatedHash": "sha256:e3632a9ce03f39dec0b4ded0cd5e2da4b06ebd96a56755b4d1a44d2307f28b67"
     },
     "features/ai-authored-checks.md": {
       "sourceHash": "sha256:9fd6b4db40dcdcae506654e43d572b37454a40210c88bad9ac22feaaebea4576",
@@ -174,6 +174,10 @@
       "sourceHash": "sha256:fb34bd5e40fa011f26a610d58aad7de875a54fe3bd15c69b8d8565f6d2a88641",
       "translatedHash": "sha256:407c290e0141547da85d49bdb66dff111e4fc6eeb4abe47d5aa951e3cc99ea86"
     },
+    "features/knowledge.md": {
+      "sourceHash": "sha256:e2ff3a5f4e1f281894e5c5c4cc5b6b201b91b8ba4ac6707b232eca85da686575",
+      "translatedHash": "sha256:c53b756a8123511e7136a7d17edeabd646da53e0342f6a12bbea0e6c3a9fbd09"
+    },
     "features/labels.md": {
       "sourceHash": "sha256:53a5ca3d6a92c9a804505b7c11e064e49193768f50f228d5c7131ce213ff69cd",
       "translatedHash": "sha256:abb1605314456ea237426339b053ee2dd0b7fa40605ebb9e35d1d1fa3a15ec1f"
@@ -187,8 +191,8 @@
       "translatedHash": "sha256:d14ed6c27deaaacdbee1e03df35d124e8c074ed9a98216003e5154681522e0e5"
     },
     "features/mcp.md": {
-      "sourceHash": "sha256:241d7baab718835b9cff8f5651d3843bf286cdf6064add519015406fbd0875fd",
-      "translatedHash": "sha256:c52d00f0c24720bd22ec5f20178f48ba3a9edd36c3d49c131f2cc87e9f1763c2"
+      "sourceHash": "sha256:1a8ffee0e023003b67b40758a577074e13d8584d1a31c3aa3ef303c933a57157",
+      "translatedHash": "sha256:fcca48836a651b65ce4ffd1bddb834298a3b270a3c5df240c2446e8c2abd6d5f"
     },
     "features/migrate/from-better-stack.md": {
       "sourceHash": "sha256:287beaa64010249b5682e274cc7939665b34fbb691b4266ec51a72fcb895315a",

@@ -84,6 +84,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CollapsibleCode } from "@/components/shared/copyable-code";
+import { IncidentAgentNotes } from "@/components/knowledge/agent-notes";
 import { CommentBody } from "@/components/shared/comment-body";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { notificationStatusVariant, sourceLabel } from "@/lib/notifications";
@@ -1009,6 +1010,8 @@ function IncidentDetailPage() {
       />
 
       <CommentsCard org={org} incidentUid={incidentUid} />
+
+      <IncidentAgentNotes org={org} incidentUid={incidentUid} />
 
       <BlastRadiusCard org={org} incident={incident} />
 

@@ -34,6 +34,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { DocsLink } from "@/components/shared/docs-link";
+import { GroupTabsWithCount } from "@/components/knowledge/knowledge-tabs-count";
 import { EscalationSelect } from "@/components/checks/form/sections/escalation";
 import { ParentGroupField } from "@/components/shared/parent-group-field";
 import { GroupTeamsCard } from "@/components/shared/group-teams-card";
@@ -290,6 +291,8 @@ function CheckGroupEditForm({
           <DocsLink href="https://docs.solidping.io/features/check-groups" />
         </div>
       </div>
+
+      <GroupTabsWithCount org={org} uid={group.uid} active="main" />
 
       {/* A viewer edits only the groups a team gives them the edit right on
           (spec 2026-12-08-03). The server decides; this only says so. */}

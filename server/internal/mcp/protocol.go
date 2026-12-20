@@ -163,6 +163,19 @@ type ResourcesListResult struct {
 	Resources []ResourceDefinition `json:"resources"`
 }
 
+// ResourceTemplate is a parameterized resource (MCP resources/templates/list).
+type ResourceTemplate struct {
+	URITemplate string `json:"uriTemplate"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	MimeType    string `json:"mimeType,omitempty"`
+}
+
+// ResourceTemplatesListResult is the result of resources/templates/list.
+type ResourceTemplatesListResult struct {
+	ResourceTemplates []ResourceTemplate `json:"resourceTemplates"`
+}
+
 // ResourceReadParams represents the params for a resources/read request.
 type ResourceReadParams struct {
 	URI string `json:"uri"`

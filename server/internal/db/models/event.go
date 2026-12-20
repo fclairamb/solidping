@@ -342,6 +342,20 @@ const (
 	// EventTypeTeamLinksChanged records a team's right on an entity being set or removed.
 	EventTypeTeamLinksChanged EventType = "team.links_changed"
 
+	// EventTypeKnowledgeCreated records a context or note being written (spec 2026-12-11-11).
+	EventTypeKnowledgeCreated EventType = "knowledge.created"
+	// EventTypeKnowledgeUpdated records a context or note being changed.
+	EventTypeKnowledgeUpdated EventType = "knowledge.updated"
+	// EventTypeKnowledgeArchived records a note or context being archived.
+	EventTypeKnowledgeArchived EventType = "knowledge.archived"
+	// EventTypeKnowledgeDeleted records a context or note being deleted.
+	EventTypeKnowledgeDeleted EventType = "knowledge.deleted"
+	// EventTypeKnowledgeReverted records a context or note being put back to an earlier version.
+	EventTypeKnowledgeReverted EventType = "knowledge.reverted"
+	// EventTypeKnowledgeValidated records a human validating a note an AI
+	// agent wrote (spec 2026-12-11-12).
+	EventTypeKnowledgeValidated EventType = "knowledge.validated"
+
 	// EventTypeConfigApplied records a config-as-code apply. The payload holds
 	// the SUMMARY COUNTS (created / updated / deleted / unmanaged) and the
 	// manifest name — deliberately never the manifest body, which routinely
@@ -490,14 +504,18 @@ const (
 	// ActorTypeService indicates the event was triggered by another trusted
 	// service (a signed service-to-service call, e.g. the billing service).
 	ActorTypeService ActorType = "service"
+	// ActorTypeAgent indicates the event was written with the credential of an
+	// AI agent (A2A) integration; ActorUID names its service-account user
+	// (spec 2026-12-11-12).
+	ActorTypeAgent ActorType = "agent"
 )
 
 // IsValid reports whether the actor type is one the schema accepts. The
-// events.actor_type check constraint enumerates exactly these four values, so
+// events.actor_type check constraint enumerates exactly these five values, so
 // an unknown value must never reach an INSERT.
 func (a ActorType) IsValid() bool {
 	switch a {
-	case ActorTypeSystem, ActorTypeUser, ActorTypeAPIToken, ActorTypeService:
+	case ActorTypeSystem, ActorTypeUser, ActorTypeAPIToken, ActorTypeService, ActorTypeAgent:
 		return true
 	default:
 		return false

@@ -2274,5 +2274,118 @@
     "cidrsHelp": "IPv4-Bereiche in CIDR-Notation, einer pro Zeile. Die Prüfung inventarisiert sie von einem Agenten ihres privaten Standorts aus.",
     "ports": "Ports (nicht erforderlich)",
     "portsHelp": "Durch Kommas getrennt. Leer: die üblichen Ports (SSH, HTTP, HTTPS, Datenbanken…)."
+  },
+  "knowledge": {
+    "tab": "Wissen",
+    "tabOverview": "Übersicht",
+    "tabDetails": "Details",
+    "back": "Zurück",
+    "checkTitle": "Wissen zu {{name}}",
+    "checkDescription": "Was Ihr Team über diesen Check weiß und was ein KI-Agent liest, wenn ihm ein Vorfall übergeben wird.",
+    "groupTitle": "Wissen zu {{name}}",
+    "groupDescription": "Wie dieser Host oder dieses System aufgebaut ist, wem es gehört und wo seine Protokolle liegen. Seine Checks und Untergruppen erben es.",
+    "readOnly": "Nur lesen",
+    "saved": "Gespeichert",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "preview": "Vorschau",
+    "bytes": "{{used}} von {{limit}} Bytes",
+    "secretWarning": "Zeile {{lines}} enthält eventuell ein Geheimnis: Bewahren Sie Geheimnisse in einem Tresor auf und schreiben Sie, wo sie zu finden sind.",
+    "context": {
+      "title": "Kontext",
+      "description": "Ein Text pro Bereich. Beim Speichern bleibt die vorherige Version erhalten.",
+      "body": "Markdown-Text",
+      "placeholder": "Wie es aufgebaut ist, wie man es erreicht, was üblicherweise kaputtgeht…"
+    },
+    "fields": {
+      "owner": "Verantwortlich",
+      "ownerPlaceholder": "Team oder Person",
+      "access": "Zugang",
+      "accessPlaceholder": "SSH-Host, Bastion, Konsole",
+      "logs": "Protokolle",
+      "logsPlaceholder": "Wo die Protokolle liegen",
+      "criticality": "Kritikalität",
+      "criticalityNone": "Nicht gesetzt"
+    },
+    "criticality": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "critical": "Kritisch"
+    },
+    "history": {
+      "open": "Verlauf (v{{version}})",
+      "title": "Versionen",
+      "description": "Die 50 letzten Versionen werden aufbewahrt. Ein Zurücksetzen schreibt eine neue Version.",
+      "current": "aktuell",
+      "diff": "Änderungen von v{{version}} zum aktuellen Text",
+      "revert": "Auf v{{version}} zurücksetzen",
+      "reverted": "Auf v{{version}} zurückgesetzt"
+    },
+    "notes": {
+      "title": "Notizen",
+      "description": "Kurze, wissenswerte Fakten, je höchstens 2 KB.",
+      "add": "Notiz hinzufügen",
+      "titlePlaceholder": "Titel",
+      "bodyPlaceholder": "Was passiert ist, was zu tun ist",
+      "empty": "Noch keine Notiz.",
+      "archived": "archiviert",
+      "archive": "Archivieren",
+      "restore": "Wiederherstellen",
+      "agent": "KI-Agent",
+      "unverified": "Ungeprüft",
+      "validate": "Bestätigen",
+      "validated": "Bestätigt"
+    },
+    "agent": {
+      "title": "Was der Agent sieht",
+      "description": "Der Text, den ein KI-Agent mit einem Vorfall dieses Checks erhält: die Organisation, ihre Gruppen von oben, der Check, die Notizen, seine harten Abhängigkeiten und seine letzten Vorfälle.",
+      "truncated": "Gekürzt, um ins Budget zu passen",
+      "empty": "Noch nichts geschrieben: Der Agent erhält nur die Fakten des Vorfalls.",
+      "sections": {
+        "incidents": "letzte Vorfälle",
+        "dependencies": "Abhängigkeiten",
+        "older-notes": "Notizen über die 10 neuesten hinaus",
+        "context-trimmed": "längste Kontexte gekürzt",
+        "notes": "alle Notizen",
+        "agent-notes": "ungeprüfte Notizen von KI-Agenten",
+        "runbook-titles": "Titel der anderen Runbooks",
+        "runbooks-trimmed": "passende Runbooks gekürzt"
+      }
+    },
+    "runbooks": {
+      "title": "Runbooks",
+      "description": "Abläufe für den Störungsfall. Ein Runbook, dessen Auslöser zu einem Vorfall passt, geht vollständig an den Agenten, die anderen nur mit Titel.",
+      "add": "Runbook hinzufügen",
+      "empty": "Noch kein Runbook.",
+      "titlePlaceholder": "Titel, z. B. Festplatte voll",
+      "bodyPlaceholder": "Die Schritte",
+      "always": "In diesem Bereich immer relevant"
+    },
+    "trigger": {
+      "title": "Auslöser",
+      "hint": "Durch Kommas getrennt. Jedes ausgefüllte Feld muss passen; alle leer lassen für ein Runbook, das immer gilt.",
+      "checkTypes": "Check-Typen",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Labels",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "Fehlerursache enthält",
+      "failureReasonPlaceholder": "disk full, no space left",
+      "on": "Bei",
+      "on_incident": "Vorfall",
+      "on_degraded": "Beeinträchtigung",
+      "on_any": "Vorfall oder Beeinträchtigung",
+      "matches": "Passt heute zu {{count}} von {{total}} Checks dieses Bereichs, nach Typ und Labels. Die Fehlerursache wird beim Öffnen eines Vorfalls geprüft."
+    },
+    "review": {
+      "title": "Zu bestätigen",
+      "description": "Notizen von KI-Agenten. Der nächste Vorfall liest sie getrennt als Hinweise, bis eine Person sie bestätigt.",
+      "empty": "Nichts zu bestätigen.",
+      "badge": "{{count}} Notizen von KI-Agenten zu bestätigen"
+    },
+    "incidentNotes": {
+      "title": "Notizen von KI-Agenten während dieses Vorfalls"
+    }
   }
 }

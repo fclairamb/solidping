@@ -2274,5 +2274,118 @@
     "cidrsHelp": "Plages IPv4 en notation CIDR, une par ligne. Le contrôle les inventorie depuis un agent de son emplacement privé.",
     "ports": "Ports (facultatif)",
     "portsHelp": "Séparés par des virgules. Vide : les ports courants (SSH, HTTP, HTTPS, bases de données…)."
+  },
+  "knowledge": {
+    "tab": "Connaissances",
+    "tabOverview": "Aperçu",
+    "tabDetails": "Détails",
+    "back": "Retour",
+    "checkTitle": "Connaissances de {{name}}",
+    "checkDescription": "Ce que votre équipe sait de ce check, et ce que lit un agent IA quand un de ses incidents lui est confié.",
+    "groupTitle": "Connaissances de {{name}}",
+    "groupDescription": "Comment cet hôte ou ce système est installé, qui en est responsable et où sont ses journaux. Ses checks et sous-groupes en héritent.",
+    "readOnly": "Lecture seule",
+    "saved": "Enregistré",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "preview": "Aperçu",
+    "bytes": "{{used}} octets sur {{limit}}",
+    "secretWarning": "La ligne {{lines}} contient peut-être un secret : gardez les secrets dans un coffre et indiquez où les trouver.",
+    "context": {
+      "title": "Contexte",
+      "description": "Un texte par périmètre. Chaque enregistrement garde la version précédente.",
+      "body": "Texte Markdown",
+      "placeholder": "Comment c'est installé, comment y accéder, ce qui casse d'habitude…"
+    },
+    "fields": {
+      "owner": "Responsable",
+      "ownerPlaceholder": "Équipe ou personne",
+      "access": "Accès",
+      "accessPlaceholder": "Hôte SSH, bastion, console",
+      "logs": "Journaux",
+      "logsPlaceholder": "Où sont les journaux",
+      "criticality": "Criticité",
+      "criticalityNone": "Non définie"
+    },
+    "criticality": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Haute",
+      "critical": "Critique"
+    },
+    "history": {
+      "open": "Historique (v{{version}})",
+      "title": "Versions précédentes",
+      "description": "Les 50 dernières versions sont gardées. Revenir à une version en écrit une nouvelle.",
+      "current": "actuelle",
+      "diff": "Changements de la v{{version}} au texte actuel",
+      "revert": "Revenir à la v{{version}}",
+      "reverted": "Revenu à la v{{version}}"
+    },
+    "notes": {
+      "title": "Notes d'exploitation",
+      "description": "Faits courts utiles à connaître, 2 Ko au plus chacun.",
+      "add": "Ajouter une note",
+      "titlePlaceholder": "Titre",
+      "bodyPlaceholder": "Ce qui s'est passé, quoi faire",
+      "empty": "Aucune note pour l'instant.",
+      "archived": "archivée",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "agent": "Agent IA",
+      "unverified": "Non vérifiée",
+      "validate": "Valider",
+      "validated": "Validée"
+    },
+    "agent": {
+      "title": "Ce que voit l'agent",
+      "description": "Le texte remis à un agent IA avec un incident de ce check : l'organisation, ses groupes depuis le haut, le check, les notes, ses dépendances fortes et ses derniers incidents.",
+      "truncated": "Coupé pour tenir dans le budget",
+      "empty": "Rien d'écrit pour l'instant : l'agent ne reçoit que les faits de l'incident.",
+      "sections": {
+        "incidents": "incidents récents",
+        "dependencies": "dépendances",
+        "older-notes": "notes au-delà des 10 plus récentes",
+        "context-trimmed": "contextes les plus longs raccourcis",
+        "notes": "toutes les notes",
+        "agent-notes": "notes non vérifiées d'agents IA",
+        "runbook-titles": "titres des autres procédures",
+        "runbooks-trimmed": "procédures applicables raccourcies"
+      }
+    },
+    "runbooks": {
+      "title": "Procédures",
+      "description": "Ce qu'il faut faire quand quelque chose casse. Une procédure dont le déclencheur correspond à un incident est transmise en entier à l'agent ; les autres par leur titre.",
+      "add": "Ajouter une procédure",
+      "empty": "Aucune procédure pour le moment.",
+      "titlePlaceholder": "Titre, par exemple Disque plein",
+      "bodyPlaceholder": "Les étapes à suivre",
+      "always": "Toujours pertinente dans ce périmètre"
+    },
+    "trigger": {
+      "title": "Déclencheur",
+      "hint": "Valeurs séparées par des virgules. Chaque champ rempli doit correspondre ; laissez-les tous vides pour une procédure qui s'applique toujours.",
+      "checkTypes": "Types de check",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Libellés",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "La cause d'échec contient",
+      "failureReasonPlaceholder": "disque plein, no space left",
+      "on": "Sur",
+      "on_incident": "Incident",
+      "on_degraded": "Dégradation",
+      "on_any": "Incident ou dégradation",
+      "matches": "Correspond à {{count}} des {{total}} checks de ce périmètre aujourd'hui, par type et libellés. La cause d'échec est comparée à l'ouverture d'un incident."
+    },
+    "review": {
+      "title": "À valider",
+      "description": "Notes écrites par des agents IA. Le prochain incident les lit comme des indices, à part, jusqu'à ce qu'une personne les valide.",
+      "empty": "Rien à valider.",
+      "badge": "{{count}} notes d'agents IA à valider"
+    },
+    "incidentNotes": {
+      "title": "Notes écrites par des agents IA pendant cet incident"
+    }
   }
 }

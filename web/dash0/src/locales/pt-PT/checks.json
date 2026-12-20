@@ -2274,5 +2274,118 @@
     "cidrsHelp": "Intervalos IPv4 em notação CIDR, um por linha. A verificação inventaria-os a partir de um agente da sua localização privada.",
     "ports": "Portas (opcional)",
     "portsHelp": "Separadas por vírgulas. Vazio: as portas comuns (SSH, HTTP, HTTPS, bases de dados…)."
+  },
+  "knowledge": {
+    "tab": "Conhecimento",
+    "tabOverview": "Visão geral",
+    "tabDetails": "Detalhes",
+    "back": "Voltar",
+    "checkTitle": "Conhecimento de {{name}}",
+    "checkDescription": "O que a sua equipa sabe sobre este check e o que um agente de IA lê quando recebe um dos seus incidentes.",
+    "groupTitle": "Conhecimento de {{name}}",
+    "groupDescription": "Como este host ou sistema está montado, quem é o responsável e onde estão os registos. Os seus checks e subgrupos herdam isto.",
+    "readOnly": "Apenas leitura",
+    "saved": "Guardado",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "preview": "Pré-visualizar",
+    "bytes": "{{used}} de {{limit}} bytes",
+    "secretWarning": "A linha {{lines}} pode conter um segredo: guarde os segredos num cofre e escreva onde encontrá-los.",
+    "context": {
+      "title": "Contexto",
+      "description": "Um texto por âmbito. Ao guardar, a versão anterior é mantida.",
+      "body": "Texto Markdown",
+      "placeholder": "Como está montado, como aceder, o que costuma avariar…"
+    },
+    "fields": {
+      "owner": "Responsável",
+      "ownerPlaceholder": "Equipa ou pessoa",
+      "access": "Acesso",
+      "accessPlaceholder": "Host SSH, bastião, consola",
+      "logs": "Registos",
+      "logsPlaceholder": "Onde estão os registos",
+      "criticality": "Criticidade",
+      "criticalityNone": "Não definida"
+    },
+    "criticality": {
+      "low": "Baixa",
+      "medium": "Média",
+      "high": "Alta",
+      "critical": "Crítica"
+    },
+    "history": {
+      "open": "Histórico (v{{version}})",
+      "title": "Versões",
+      "description": "As 50 últimas versões são mantidas. Reverter grava uma nova versão.",
+      "current": "atual",
+      "diff": "Alterações da v{{version}} para o texto atual",
+      "revert": "Reverter para a v{{version}}",
+      "reverted": "Revertido para a v{{version}}"
+    },
+    "notes": {
+      "title": "Anotações",
+      "description": "Factos curtos úteis, até 2 KB cada.",
+      "add": "Adicionar anotação",
+      "titlePlaceholder": "Título",
+      "bodyPlaceholder": "O que aconteceu, o que fazer",
+      "empty": "Ainda não há anotações.",
+      "archived": "arquivada",
+      "archive": "Arquivar",
+      "restore": "Restaurar",
+      "agent": "Agente de IA",
+      "unverified": "Não verificada",
+      "validate": "Validar",
+      "validated": "Validada"
+    },
+    "agent": {
+      "title": "O que o agente vê",
+      "description": "O texto entregue a um agente de IA com um incidente deste check: a organização, os seus grupos a partir do topo, o check, as anotações, as suas dependências fortes e os seus últimos incidentes.",
+      "truncated": "Cortado para caber no orçamento",
+      "empty": "Ainda nada escrito: o agente recebe apenas os factos do incidente.",
+      "sections": {
+        "incidents": "incidentes recentes",
+        "dependencies": "dependências",
+        "older-notes": "anotações além das 10 mais recentes",
+        "context-trimmed": "contextos mais longos encurtados",
+        "notes": "todas as anotações",
+        "agent-notes": "notas não verificadas de agentes de IA",
+        "runbook-titles": "títulos dos outros procedimentos",
+        "runbooks-trimmed": "procedimentos aplicáveis encurtados"
+      }
+    },
+    "runbooks": {
+      "title": "Procedimentos",
+      "description": "O que fazer quando algo falha. Um procedimento cujo acionador corresponde a um incidente é entregue por inteiro ao agente; os restantes, pelo título.",
+      "add": "Adicionar um procedimento",
+      "empty": "Ainda não há procedimentos.",
+      "titlePlaceholder": "Título, por exemplo Disco cheio",
+      "bodyPlaceholder": "Os passos a seguir",
+      "always": "Sempre relevante neste âmbito"
+    },
+    "trigger": {
+      "title": "Acionador",
+      "hint": "Separados por vírgulas. Cada campo preenchido tem de corresponder; deixe-os todos vazios para um procedimento que se aplica sempre.",
+      "checkTypes": "Tipos de verificação",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Etiquetas",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "A causa da falha contém",
+      "failureReasonPlaceholder": "disco cheio, no space left",
+      "on": "Em",
+      "on_incident": "Incidente",
+      "on_degraded": "Degradação",
+      "on_any": "Incidente ou degradação",
+      "matches": "Corresponde hoje a {{count}} das {{total}} verificações deste âmbito, por tipo e etiquetas. A causa da falha é comparada quando um incidente é aberto."
+    },
+    "review": {
+      "title": "Por validar",
+      "description": "Notas escritas por agentes de IA. O próximo incidente lê-as à parte, como pistas, até que uma pessoa as valide.",
+      "empty": "Nada por validar.",
+      "badge": "{{count}} notas de agentes de IA por validar"
+    },
+    "incidentNotes": {
+      "title": "Notas escritas por agentes de IA durante este incidente"
+    }
   }
 }

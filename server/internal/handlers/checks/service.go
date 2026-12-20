@@ -4448,6 +4448,9 @@ type ExportDocument struct {
 	Channels           []ExportChannel           `json:"channels,omitempty"`
 	MaintenanceWindows []ExportMaintenanceWindow `json:"maintenanceWindows,omitempty"`
 	StatusPages        []ExportStatusPage        `json:"statusPages,omitempty"`
+	// Groups carries the knowledge of existing check groups, by slug (spec
+	// 2026-12-11-11). Apply never creates a group from it.
+	Groups []ExportGroupKnowledge `json:"groups,omitempty"`
 }
 
 // ExportCheck represents a single check in the export format. The alerting
@@ -4529,6 +4532,9 @@ type ExportCheck struct {
 	SlowThresholdMs        *int                 `json:"slowThresholdMs,omitempty"`
 	DegradedEnabled        bool                 `json:"degradedEnabled"`
 	DependsOn              []ExportedDependency `json:"dependsOn,omitempty"`
+	// Knowledge is the check's context and notes (spec 2026-12-11-11),
+	// upserted by apply. Nil leaves them alone.
+	Knowledge *ExportKnowledge `json:"knowledge,omitempty"`
 }
 
 // ExportedDependency mirrors an edge in slug-keyed form. Slug-keyed because

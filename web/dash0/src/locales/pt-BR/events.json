@@ -119,7 +119,13 @@
     "private_region.sealing_switched": "Selagem da região privada alterada",
     "discovery.scan_started": "Varredura de descoberta iniciada",
     "discovery.scan_canceled": "Varredura de descoberta cancelada",
-    "discovery.chunk_refused": "Bloco de descoberta recusado"
+    "discovery.chunk_refused": "Bloco de descoberta recusado",
+    "knowledge.created": "Conhecimento escrito",
+    "knowledge.updated": "Conhecimento atualizado",
+    "knowledge.archived": "Conhecimento arquivado",
+    "knowledge.deleted": "Conhecimento excluído",
+    "knowledge.reverted": "Conhecimento revertido",
+    "knowledge.validated": "Conhecimento validado"
   },
   "descriptions": {
     "org.activation.signup_completed": "Sua organização está configurada e pronta para uso.",
@@ -197,7 +203,8 @@
       "status_update": "Atualizações de status",
       "region": "Regiões",
       "agent": "Locais privados",
-      "private_region": "Chaves de região privada"
+      "private_region": "Chaves de região privada",
+      "knowledge": "Conhecimento"
     },
     "columns": {
       "time": "Hora",
@@ -224,7 +231,8 @@
       "team": "Equipe",
       "check": "Monitor",
       "manifest": "Manifesto de configuração",
-      "organization": "Organização"
+      "organization": "Organização",
+      "knowledge": "Conhecimento"
     },
     "export": {
       "button": "Exportar",

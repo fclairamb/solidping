@@ -1206,10 +1206,34 @@ func (s *Service) ListMembersByOrg(ctx context.Context, orgUID string) ([]*model
 		Relation("User").
 		Where("organization_member.organization_uid = ?", orgUID).
 		Where("organization_member.deleted_at IS NULL").
+		Where(notAgentMemberClause).
 		Order("organization_member.created_at DESC").
 		Scan(ctx)
 
 	return members, err
+}
+
+// notAgentMemberClause hides the service-account users of AI agents (spec
+// 2026-12-11-12) from the members of an organization: no list, picker,
+// recipient set or seat count sees them.
+const notAgentMemberClause = "organization_member.user_uid NOT IN " +
+	"(SELECT uid FROM users WHERE agent_integration_uid IS NOT NULL)"
+
+// GetUserByAgentIntegration returns the service-account user of an AI agent
+// integration, sql.ErrNoRows when it has none yet.
+func (s *Service) GetUserByAgentIntegration(ctx context.Context, integrationUID string) (*models.User, error) {
+	user := new(models.User)
+
+	err := s.db.NewSelect().
+		Model(user).
+		Where("agent_integration_uid = ?", integrationUID).
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
 }
 
 func (s *Service) ListMembersByUser(ctx context.Context, userUID string) ([]*models.OrganizationMember, error) {
@@ -2824,6 +2848,11 @@ func (s *Service) DeleteCheck(ctx context.Context, uid string) error {
 			Set("resolution_type = ?", models.ResolutionTypeCheckDeleted).
 			Set("updated_at = ?", now).
 			Exec(ctx); err != nil {
+			return err
+		}
+
+		// Its knowledge goes with it (spec 2026-12-11-11).
+		if err := db.SoftDeleteKnowledgeOfScope(ctx, tx, "check_uid", uid); err != nil {
 			return err
 		}
 
@@ -8083,6 +8112,11 @@ func (s *Service) DeleteCheckGroup(ctx context.Context, uid string) error {
 			return err
 		}
 
+		// Its knowledge goes with it (spec 2026-12-11-11).
+		if err := db.SoftDeleteKnowledgeOfScope(ctx, tx, "check_group_uid", uid); err != nil {
+			return err
+		}
+
 		// Groups are soft-deleted, so the foreign key cascade never fires: the
 		// open declared incidents covering the group lose it here (spec
 		// 2026-12-07-01, Decision 10).
@@ -8781,6 +8815,7 @@ func (s *Service) CountMembersForOrg(ctx context.Context, orgUID string) (int, e
 		Table("organization_members").
 		ColumnExpr("COUNT(DISTINCT organization_members.user_uid)").
 		Where("organization_members.organization_uid = ?", orgUID).
+		Where("organization_members.user_uid NOT IN (SELECT uid FROM users WHERE agent_integration_uid IS NOT NULL)").
 		Scan(ctx, &count)
 
 	return count, err
@@ -9744,4 +9779,45 @@ func setCheckEnabled(query *bun.UpdateQuery, enabled bool) *bun.UpdateQuery {
 	}
 
 	return query.Set("disabled_at = COALESCE(disabled_at, ?)", time.Now())
+}
+
+// CreateKnowledgeEntry inserts a knowledge entry (spec 2026-12-11-11).
+func (s *Service) CreateKnowledgeEntry(ctx context.Context, entry *models.KnowledgeEntry) error {
+	return db.CreateKnowledgeEntry(ctx, s.db, entry)
+}
+
+// GetKnowledgeEntry loads a live knowledge entry of the organization.
+func (s *Service) GetKnowledgeEntry(ctx context.Context, orgUID, uid string) (*models.KnowledgeEntry, error) {
+	return db.GetKnowledgeEntry(ctx, s.db, orgUID, uid)
+}
+
+// ListKnowledgeEntries lists the live knowledge entries matching the filter.
+func (s *Service) ListKnowledgeEntries(
+	ctx context.Context, filter *models.KnowledgeFilter,
+) ([]*models.KnowledgeEntry, error) {
+	return db.ListKnowledgeEntries(ctx, s.db, filter)
+}
+
+// UpdateKnowledgeEntry writes next over prev, keeping prev as a version.
+func (s *Service) UpdateKnowledgeEntry(ctx context.Context, prev, next *models.KnowledgeEntry) error {
+	return db.UpdateKnowledgeEntry(ctx, s.db, prev, next)
+}
+
+// DeleteKnowledgeEntry soft-deletes a knowledge entry.
+func (s *Service) DeleteKnowledgeEntry(ctx context.Context, uid string) error {
+	return db.DeleteKnowledgeEntry(ctx, s.db, uid)
+}
+
+// ListKnowledgeEntryVersions lists the previous versions of an entry.
+func (s *Service) ListKnowledgeEntryVersions(
+	ctx context.Context, entryUID string,
+) ([]*models.KnowledgeEntryVersion, error) {
+	return db.ListKnowledgeEntryVersions(ctx, s.db, entryUID)
+}
+
+// GetKnowledgeEntryVersion loads one previous version of an entry.
+func (s *Service) GetKnowledgeEntryVersion(
+	ctx context.Context, entryUID string, version int,
+) (*models.KnowledgeEntryVersion, error) {
+	return db.GetKnowledgeEntryVersion(ctx, s.db, entryUID, version)
 }

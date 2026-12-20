@@ -118,6 +118,7 @@ Whichever path a token arrives by — OAuth consent or a manual PAT (below) — 
 |-------|--------|
 | `mcp` | Full access — read and mutate |
 | `mcp:read` | Read-only — list/get tools only; mutation tools are refused |
+| `knowledge:write` | With `mcp:read` only: also lets `write_knowledge` write. Given to [AI agent tokens](/features/ai-agent-a2a#give-the-agent-a-solidping-mcp-token) |
 
 A token without either scope is rejected with a `403`. Read-only (`mcp:read`) tokens can use every listing and inspection tool; tools that change state require the full `mcp` scope. The OAuth consent screen shows which one a connecting client is requesting and renders a distinct read-only variant when it's `mcp:read`.
 
@@ -193,6 +194,9 @@ What the tools cover:
   `manage_status_page_section`, `manage_status_page_resource` and
   `manage_status_page_incident` change them with an `action` argument.
 - **Maintenance windows and integrations** (`admin` toolset).
+- **Knowledge**: `get_ops_context` returns what the agent sees for a check or an incident,
+  `list_knowledge` and `get_knowledge` read the [contexts, notes and runbooks](/features/knowledge),
+  `write_knowledge` writes them.
 
 The `manage_status_page_*` tools carry several actions, one of which deletes, so
 they are annotated `destructiveHint: true` and `idempotentHint: false`. Your

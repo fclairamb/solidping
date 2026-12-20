@@ -27,7 +27,7 @@ func EventCategories() []string {
 func DefaultAuditStreamCategories() []string {
 	return []string{
 		"auth", "member", "integration", "escalation_policy", "oncall_schedule", "status_page",
-		"maintenance_window", "team", "config", "org", "agent", "private_region",
+		"maintenance_window", "team", "knowledge", "config", "org", "agent", "private_region",
 	}
 }
 

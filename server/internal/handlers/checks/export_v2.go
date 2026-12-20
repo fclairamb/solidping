@@ -48,6 +48,7 @@ type exportDocumentV2 struct {
 	Channels           []ExportChannel           `json:"channels,omitempty"`
 	MaintenanceWindows []ExportMaintenanceWindow `json:"maintenanceWindows,omitempty"`
 	StatusPages        []ExportStatusPage        `json:"statusPages,omitempty"`
+	Groups             []ExportGroupKnowledge    `json:"groups,omitempty"`
 }
 
 // exportDefaultsV2 holds the document-wide default for every field a check may
@@ -122,6 +123,7 @@ type exportCheckV2 struct {
 	SlowThresholdMs        *int                 `json:"slowThresholdMs,omitempty"`
 	DegradedEnabled        bool                 `json:"degradedEnabled,omitempty"`
 	DependsOn              []ExportedDependency `json:"dependsOn,omitempty"`
+	Knowledge              *ExportKnowledge     `json:"knowledge,omitempty"`
 }
 
 // MarshalExportDocument renders a canonical ExportDocument as pretty-printed
@@ -157,6 +159,7 @@ func buildExportDocumentV2(doc *ExportDocument) (*exportDocumentV2, error) {
 		Channels:           doc.Channels,
 		MaintenanceWindows: doc.MaintenanceWindows,
 		StatusPages:        doc.StatusPages,
+		Groups:             doc.Groups,
 	}
 
 	if len(doc.Checks) == 0 {
@@ -246,6 +249,7 @@ func buildExportDocumentV2(doc *ExportDocument) (*exportDocumentV2, error) {
 			SlowThresholdMs:        check.SlowThresholdMs,
 			DegradedEnabled:        check.DegradedEnabled,
 			DependsOn:              check.DependsOn,
+			Knowledge:              check.Knowledge,
 		}
 
 		if check.Placement == models.PlacementAuto {
@@ -329,6 +333,7 @@ func (d *ExportDocument) unmarshalV2(data []byte) error {
 	d.Channels = wire.Channels
 	d.MaintenanceWindows = wire.MaintenanceWindows
 	d.StatusPages = wire.StatusPages
+	d.Groups = wire.Groups
 
 	defaults := wire.Defaults
 	if defaults == nil {
@@ -375,6 +380,7 @@ func resolveCheckV2(wire *exportCheckV2, defaults *exportDefaultsV2) (ExportChec
 		SlowThresholdMs:        wire.SlowThresholdMs,
 		DegradedEnabled:        wire.DegradedEnabled,
 		DependsOn:              wire.DependsOn,
+		Knowledge:              wire.Knowledge,
 		Placement:              wire.Placement,
 		RegionCount:            wire.RegionCount,
 		RegionPool:             wire.RegionPool,

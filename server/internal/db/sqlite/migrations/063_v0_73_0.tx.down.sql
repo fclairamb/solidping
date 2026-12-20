@@ -1,5 +1,22 @@
 -- v0.73.0 — SQLite rollback (parity only; downs are never run in production).
 
+-- SECTION: knowledge-agents
+-- The agent_integration_uid column and the wider
+-- events.actor_type check stay (SQLite cannot drop a referencing column or
+-- alter a CHECK without a rebuild, and both are harmless to the former server).
+drop index if exists users_agent_integration_uid_idx;
+
+--bun:split
+
+-- SECTION: knowledge
+drop table if exists knowledge_entry_versions;
+
+--bun:split
+
+drop table if exists knowledge_entries;
+
+--bun:split
+
 -- SECTION: discovery-from-checks
 -- The listing tasks belong to a kind the former server does not know, and the
 -- former index allows one active task per check.

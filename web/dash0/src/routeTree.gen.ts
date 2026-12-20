@@ -101,6 +101,7 @@ import { Route as OrgsOrgOrganizationReportSchedulesRouteImport } from './routes
 import { Route as OrgsOrgOrganizationPrivateLocationsRouteImport } from './routes/orgs/$org/organization.private-locations'
 import { Route as OrgsOrgOrganizationParametersRouteImport } from './routes/orgs/$org/organization.parameters'
 import { Route as OrgsOrgOrganizationMembersRouteImport } from './routes/orgs/$org/organization.members'
+import { Route as OrgsOrgOrganizationKnowledgeRouteImport } from './routes/orgs/$org/organization.knowledge'
 import { Route as OrgsOrgOrganizationInvitationsRouteImport } from './routes/orgs/$org/organization.invitations'
 import { Route as OrgsOrgOrganizationDiscoveryRouteImport } from './routes/orgs/$org/organization.discovery'
 import { Route as OrgsOrgOrganizationAuditRouteImport } from './routes/orgs/$org/organization.audit'
@@ -163,9 +164,11 @@ import { Route as OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRouteImport }
 import { Route as OrgsOrgJobsCheckCheckJobUidRouteImport } from './routes/orgs/$org/jobs.check.$checkJobUid'
 import { Route as OrgsOrgChecksCheckUidUpdateLinkedRouteImport } from './routes/orgs/$org/checks.$checkUid.update-linked'
 import { Route as OrgsOrgChecksCheckUidSaveAsTemplateRouteImport } from './routes/orgs/$org/checks.$checkUid.save-as-template'
+import { Route as OrgsOrgChecksCheckUidKnowledgeRouteImport } from './routes/orgs/$org/checks.$checkUid.knowledge'
 import { Route as OrgsOrgChecksCheckUidHistoryRouteImport } from './routes/orgs/$org/checks.$checkUid.history'
 import { Route as OrgsOrgChecksCheckUidEditRouteImport } from './routes/orgs/$org/checks.$checkUid.edit'
 import { Route as OrgsOrgChecksCheckUidBadgesRouteImport } from './routes/orgs/$org/checks.$checkUid.badges'
+import { Route as OrgsOrgCheckGroupsUidKnowledgeRouteImport } from './routes/orgs/$org/check-groups.$uid.knowledge'
 import { Route as OrgsOrgCheckGroupsUidEditRouteImport } from './routes/orgs/$org/check-groups.$uid.edit'
 import { Route as OrgsOrgAccountOrganizationsNewRouteImport } from './routes/orgs/$org/account.organizations.new'
 import { Route as OrgsOrgStatusPagesStatusPageUidIncidentsNewRouteImport } from './routes/orgs/$org/status-pages.$statusPageUid.incidents.new'
@@ -662,6 +665,12 @@ const OrgsOrgOrganizationMembersRoute =
     path: '/members',
     getParentRoute: () => OrgsOrgOrganizationRoute,
   } as any)
+const OrgsOrgOrganizationKnowledgeRoute =
+  OrgsOrgOrganizationKnowledgeRouteImport.update({
+    id: '/knowledge',
+    path: '/knowledge',
+    getParentRoute: () => OrgsOrgOrganizationRoute,
+  } as any)
 const OrgsOrgOrganizationInvitationsRoute =
   OrgsOrgOrganizationInvitationsRouteImport.update({
     id: '/invitations',
@@ -1010,6 +1019,12 @@ const OrgsOrgChecksCheckUidSaveAsTemplateRoute =
     path: '/save-as-template',
     getParentRoute: () => OrgsOrgChecksCheckUidRoute,
   } as any)
+const OrgsOrgChecksCheckUidKnowledgeRoute =
+  OrgsOrgChecksCheckUidKnowledgeRouteImport.update({
+    id: '/knowledge',
+    path: '/knowledge',
+    getParentRoute: () => OrgsOrgChecksCheckUidRoute,
+  } as any)
 const OrgsOrgChecksCheckUidHistoryRoute =
   OrgsOrgChecksCheckUidHistoryRouteImport.update({
     id: '/history',
@@ -1027,6 +1042,12 @@ const OrgsOrgChecksCheckUidBadgesRoute =
     id: '/badges',
     path: '/badges',
     getParentRoute: () => OrgsOrgChecksCheckUidRoute,
+  } as any)
+const OrgsOrgCheckGroupsUidKnowledgeRoute =
+  OrgsOrgCheckGroupsUidKnowledgeRouteImport.update({
+    id: '/check-groups/$uid/knowledge',
+    path: '/check-groups/$uid/knowledge',
+    getParentRoute: () => OrgsOrgRoute,
   } as any)
 const OrgsOrgCheckGroupsUidEditRoute =
   OrgsOrgCheckGroupsUidEditRouteImport.update({
@@ -1168,6 +1189,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/organization/audit': typeof OrgsOrgOrganizationAuditRoute
   '/orgs/$org/organization/discovery': typeof OrgsOrgOrganizationDiscoveryRouteWithChildren
   '/orgs/$org/organization/invitations': typeof OrgsOrgOrganizationInvitationsRoute
+  '/orgs/$org/organization/knowledge': typeof OrgsOrgOrganizationKnowledgeRoute
   '/orgs/$org/organization/members': typeof OrgsOrgOrganizationMembersRoute
   '/orgs/$org/organization/parameters': typeof OrgsOrgOrganizationParametersRoute
   '/orgs/$org/organization/private-locations': typeof OrgsOrgOrganizationPrivateLocationsRouteWithChildren
@@ -1221,9 +1243,11 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/test/': typeof OrgsOrgTestIndexRoute
   '/orgs/$org/account/organizations/new': typeof OrgsOrgAccountOrganizationsNewRoute
   '/orgs/$org/check-groups/$uid/edit': typeof OrgsOrgCheckGroupsUidEditRoute
+  '/orgs/$org/check-groups/$uid/knowledge': typeof OrgsOrgCheckGroupsUidKnowledgeRoute
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/knowledge': typeof OrgsOrgChecksCheckUidKnowledgeRoute
   '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
   '/orgs/$org/checks/$checkUid/update-linked': typeof OrgsOrgChecksCheckUidUpdateLinkedRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
@@ -1318,6 +1342,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/organization/ai': typeof OrgsOrgOrganizationAiRoute
   '/orgs/$org/organization/audit': typeof OrgsOrgOrganizationAuditRoute
   '/orgs/$org/organization/invitations': typeof OrgsOrgOrganizationInvitationsRoute
+  '/orgs/$org/organization/knowledge': typeof OrgsOrgOrganizationKnowledgeRoute
   '/orgs/$org/organization/members': typeof OrgsOrgOrganizationMembersRoute
   '/orgs/$org/organization/parameters': typeof OrgsOrgOrganizationParametersRoute
   '/orgs/$org/organization/requests': typeof OrgsOrgOrganizationRequestsRoute
@@ -1366,9 +1391,11 @@ export interface FileRoutesByTo {
   '/orgs/$org/test': typeof OrgsOrgTestIndexRoute
   '/orgs/$org/account/organizations/new': typeof OrgsOrgAccountOrganizationsNewRoute
   '/orgs/$org/check-groups/$uid/edit': typeof OrgsOrgCheckGroupsUidEditRoute
+  '/orgs/$org/check-groups/$uid/knowledge': typeof OrgsOrgCheckGroupsUidKnowledgeRoute
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/knowledge': typeof OrgsOrgChecksCheckUidKnowledgeRoute
   '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
   '/orgs/$org/checks/$checkUid/update-linked': typeof OrgsOrgChecksCheckUidUpdateLinkedRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
@@ -1484,6 +1511,7 @@ export interface FileRoutesById {
   '/orgs/$org/organization/audit': typeof OrgsOrgOrganizationAuditRoute
   '/orgs/$org/organization/discovery': typeof OrgsOrgOrganizationDiscoveryRouteWithChildren
   '/orgs/$org/organization/invitations': typeof OrgsOrgOrganizationInvitationsRoute
+  '/orgs/$org/organization/knowledge': typeof OrgsOrgOrganizationKnowledgeRoute
   '/orgs/$org/organization/members': typeof OrgsOrgOrganizationMembersRoute
   '/orgs/$org/organization/parameters': typeof OrgsOrgOrganizationParametersRoute
   '/orgs/$org/organization/private-locations': typeof OrgsOrgOrganizationPrivateLocationsRouteWithChildren
@@ -1537,9 +1565,11 @@ export interface FileRoutesById {
   '/orgs/$org/test/': typeof OrgsOrgTestIndexRoute
   '/orgs/$org/account/organizations/new': typeof OrgsOrgAccountOrganizationsNewRoute
   '/orgs/$org/check-groups/$uid/edit': typeof OrgsOrgCheckGroupsUidEditRoute
+  '/orgs/$org/check-groups/$uid/knowledge': typeof OrgsOrgCheckGroupsUidKnowledgeRoute
   '/orgs/$org/checks/$checkUid/badges': typeof OrgsOrgChecksCheckUidBadgesRoute
   '/orgs/$org/checks/$checkUid/edit': typeof OrgsOrgChecksCheckUidEditRoute
   '/orgs/$org/checks/$checkUid/history': typeof OrgsOrgChecksCheckUidHistoryRoute
+  '/orgs/$org/checks/$checkUid/knowledge': typeof OrgsOrgChecksCheckUidKnowledgeRoute
   '/orgs/$org/checks/$checkUid/save-as-template': typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
   '/orgs/$org/checks/$checkUid/update-linked': typeof OrgsOrgChecksCheckUidUpdateLinkedRoute
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
@@ -1656,6 +1686,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/audit'
     | '/orgs/$org/organization/discovery'
     | '/orgs/$org/organization/invitations'
+    | '/orgs/$org/organization/knowledge'
     | '/orgs/$org/organization/members'
     | '/orgs/$org/organization/parameters'
     | '/orgs/$org/organization/private-locations'
@@ -1709,9 +1740,11 @@ export interface FileRouteTypes {
     | '/orgs/$org/test/'
     | '/orgs/$org/account/organizations/new'
     | '/orgs/$org/check-groups/$uid/edit'
+    | '/orgs/$org/check-groups/$uid/knowledge'
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/knowledge'
     | '/orgs/$org/checks/$checkUid/save-as-template'
     | '/orgs/$org/checks/$checkUid/update-linked'
     | '/orgs/$org/jobs/check/$checkJobUid'
@@ -1806,6 +1839,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/ai'
     | '/orgs/$org/organization/audit'
     | '/orgs/$org/organization/invitations'
+    | '/orgs/$org/organization/knowledge'
     | '/orgs/$org/organization/members'
     | '/orgs/$org/organization/parameters'
     | '/orgs/$org/organization/requests'
@@ -1854,9 +1888,11 @@ export interface FileRouteTypes {
     | '/orgs/$org/test'
     | '/orgs/$org/account/organizations/new'
     | '/orgs/$org/check-groups/$uid/edit'
+    | '/orgs/$org/check-groups/$uid/knowledge'
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/knowledge'
     | '/orgs/$org/checks/$checkUid/save-as-template'
     | '/orgs/$org/checks/$checkUid/update-linked'
     | '/orgs/$org/jobs/check/$checkJobUid'
@@ -1971,6 +2007,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/audit'
     | '/orgs/$org/organization/discovery'
     | '/orgs/$org/organization/invitations'
+    | '/orgs/$org/organization/knowledge'
     | '/orgs/$org/organization/members'
     | '/orgs/$org/organization/parameters'
     | '/orgs/$org/organization/private-locations'
@@ -2024,9 +2061,11 @@ export interface FileRouteTypes {
     | '/orgs/$org/test/'
     | '/orgs/$org/account/organizations/new'
     | '/orgs/$org/check-groups/$uid/edit'
+    | '/orgs/$org/check-groups/$uid/knowledge'
     | '/orgs/$org/checks/$checkUid/badges'
     | '/orgs/$org/checks/$checkUid/edit'
     | '/orgs/$org/checks/$checkUid/history'
+    | '/orgs/$org/checks/$checkUid/knowledge'
     | '/orgs/$org/checks/$checkUid/save-as-template'
     | '/orgs/$org/checks/$checkUid/update-linked'
     | '/orgs/$org/jobs/check/$checkJobUid'
@@ -2735,6 +2774,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgOrganizationMembersRouteImport
       parentRoute: typeof OrgsOrgOrganizationRoute
     }
+    '/orgs/$org/organization/knowledge': {
+      id: '/orgs/$org/organization/knowledge'
+      path: '/knowledge'
+      fullPath: '/orgs/$org/organization/knowledge'
+      preLoaderRoute: typeof OrgsOrgOrganizationKnowledgeRouteImport
+      parentRoute: typeof OrgsOrgOrganizationRoute
+    }
     '/orgs/$org/organization/invitations': {
       id: '/orgs/$org/organization/invitations'
       path: '/invitations'
@@ -3169,6 +3215,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgChecksCheckUidSaveAsTemplateRouteImport
       parentRoute: typeof OrgsOrgChecksCheckUidRoute
     }
+    '/orgs/$org/checks/$checkUid/knowledge': {
+      id: '/orgs/$org/checks/$checkUid/knowledge'
+      path: '/knowledge'
+      fullPath: '/orgs/$org/checks/$checkUid/knowledge'
+      preLoaderRoute: typeof OrgsOrgChecksCheckUidKnowledgeRouteImport
+      parentRoute: typeof OrgsOrgChecksCheckUidRoute
+    }
     '/orgs/$org/checks/$checkUid/history': {
       id: '/orgs/$org/checks/$checkUid/history'
       path: '/history'
@@ -3189,6 +3242,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/orgs/$org/checks/$checkUid/badges'
       preLoaderRoute: typeof OrgsOrgChecksCheckUidBadgesRouteImport
       parentRoute: typeof OrgsOrgChecksCheckUidRoute
+    }
+    '/orgs/$org/check-groups/$uid/knowledge': {
+      id: '/orgs/$org/check-groups/$uid/knowledge'
+      path: '/check-groups/$uid/knowledge'
+      fullPath: '/orgs/$org/check-groups/$uid/knowledge'
+      preLoaderRoute: typeof OrgsOrgCheckGroupsUidKnowledgeRouteImport
+      parentRoute: typeof OrgsOrgRoute
     }
     '/orgs/$org/check-groups/$uid/edit': {
       id: '/orgs/$org/check-groups/$uid/edit'
@@ -3320,6 +3380,7 @@ interface OrgsOrgChecksCheckUidRouteChildren {
   OrgsOrgChecksCheckUidBadgesRoute: typeof OrgsOrgChecksCheckUidBadgesRoute
   OrgsOrgChecksCheckUidEditRoute: typeof OrgsOrgChecksCheckUidEditRoute
   OrgsOrgChecksCheckUidHistoryRoute: typeof OrgsOrgChecksCheckUidHistoryRoute
+  OrgsOrgChecksCheckUidKnowledgeRoute: typeof OrgsOrgChecksCheckUidKnowledgeRoute
   OrgsOrgChecksCheckUidSaveAsTemplateRoute: typeof OrgsOrgChecksCheckUidSaveAsTemplateRoute
   OrgsOrgChecksCheckUidUpdateLinkedRoute: typeof OrgsOrgChecksCheckUidUpdateLinkedRoute
   OrgsOrgChecksCheckUidIndexRoute: typeof OrgsOrgChecksCheckUidIndexRoute
@@ -3330,6 +3391,7 @@ const OrgsOrgChecksCheckUidRouteChildren: OrgsOrgChecksCheckUidRouteChildren = {
   OrgsOrgChecksCheckUidBadgesRoute: OrgsOrgChecksCheckUidBadgesRoute,
   OrgsOrgChecksCheckUidEditRoute: OrgsOrgChecksCheckUidEditRoute,
   OrgsOrgChecksCheckUidHistoryRoute: OrgsOrgChecksCheckUidHistoryRoute,
+  OrgsOrgChecksCheckUidKnowledgeRoute: OrgsOrgChecksCheckUidKnowledgeRoute,
   OrgsOrgChecksCheckUidSaveAsTemplateRoute:
     OrgsOrgChecksCheckUidSaveAsTemplateRoute,
   OrgsOrgChecksCheckUidUpdateLinkedRoute:
@@ -3601,6 +3663,7 @@ interface OrgsOrgOrganizationRouteChildren {
   OrgsOrgOrganizationAuditRoute: typeof OrgsOrgOrganizationAuditRoute
   OrgsOrgOrganizationDiscoveryRoute: typeof OrgsOrgOrganizationDiscoveryRouteWithChildren
   OrgsOrgOrganizationInvitationsRoute: typeof OrgsOrgOrganizationInvitationsRoute
+  OrgsOrgOrganizationKnowledgeRoute: typeof OrgsOrgOrganizationKnowledgeRoute
   OrgsOrgOrganizationMembersRoute: typeof OrgsOrgOrganizationMembersRoute
   OrgsOrgOrganizationParametersRoute: typeof OrgsOrgOrganizationParametersRoute
   OrgsOrgOrganizationPrivateLocationsRoute: typeof OrgsOrgOrganizationPrivateLocationsRouteWithChildren
@@ -3619,6 +3682,7 @@ const OrgsOrgOrganizationRouteChildren: OrgsOrgOrganizationRouteChildren = {
   OrgsOrgOrganizationDiscoveryRoute:
     OrgsOrgOrganizationDiscoveryRouteWithChildren,
   OrgsOrgOrganizationInvitationsRoute: OrgsOrgOrganizationInvitationsRoute,
+  OrgsOrgOrganizationKnowledgeRoute: OrgsOrgOrganizationKnowledgeRoute,
   OrgsOrgOrganizationMembersRoute: OrgsOrgOrganizationMembersRoute,
   OrgsOrgOrganizationParametersRoute: OrgsOrgOrganizationParametersRoute,
   OrgsOrgOrganizationPrivateLocationsRoute:
@@ -3853,6 +3917,7 @@ interface OrgsOrgRouteChildren {
   OrgsOrgOrganizationAccessReviewRoute: typeof OrgsOrgOrganizationAccessReviewRoute
   OrgsOrgOrganizationComplianceRoute: typeof OrgsOrgOrganizationComplianceRoute
   OrgsOrgCheckGroupsUidEditRoute: typeof OrgsOrgCheckGroupsUidEditRoute
+  OrgsOrgCheckGroupsUidKnowledgeRoute: typeof OrgsOrgCheckGroupsUidKnowledgeRoute
 }
 
 const OrgsOrgRouteChildren: OrgsOrgRouteChildren = {
@@ -3886,6 +3951,7 @@ const OrgsOrgRouteChildren: OrgsOrgRouteChildren = {
   OrgsOrgOrganizationAccessReviewRoute: OrgsOrgOrganizationAccessReviewRoute,
   OrgsOrgOrganizationComplianceRoute: OrgsOrgOrganizationComplianceRoute,
   OrgsOrgCheckGroupsUidEditRoute: OrgsOrgCheckGroupsUidEditRoute,
+  OrgsOrgCheckGroupsUidKnowledgeRoute: OrgsOrgCheckGroupsUidKnowledgeRoute,
 }
 
 const OrgsOrgRouteWithChildren =

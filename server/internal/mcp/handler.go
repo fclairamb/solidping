@@ -26,12 +26,14 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/incidentpublications"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
 	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
+	knowledgehandlers "github.com/fclairamb/solidping/server/internal/handlers/knowledge"
 	"github.com/fclairamb/solidping/server/internal/handlers/maintenancewindows"
 	regionshandler "github.com/fclairamb/solidping/server/internal/handlers/regions"
 	"github.com/fclairamb/solidping/server/internal/handlers/results"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
 	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/knowledge"
 	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/notifier"
@@ -96,6 +98,7 @@ type Handler struct {
 	maintenanceSvc  *maintenancewindows.Service
 	integrationsSvc *integrations.Service
 	checkGroupsSvc  *checkgroups.Service
+	knowledgeSvc    *knowledgehandlers.Service
 	runNowSvc       *checkrunnow.Service
 	regionsSvc      *regionshandler.Service
 	// publicationsSvc manages the status-page incident publication overlay
@@ -213,6 +216,7 @@ func NewHandler(
 		// only for the Twilio test-run verification bypass today.
 		integrationsSvc: integrations.NewService(dbService, creds, nil, cfg),
 		checkGroupsSvc:  checkgroups.NewService(dbService),
+		knowledgeSvc:    knowledgehandlers.NewService(dbService),
 		runNowSvc:       checkrunnow.NewService(dbService, eventNotifier, clock.Real{}),
 		regionsSvc:      regionshandler.NewService(dbService),
 		publicationsSvc: incidentpublications.NewService(dbService, clock.Real{}, rtPub),
@@ -443,6 +447,8 @@ func (h *Handler) dispatch(
 		return h.handleResourcesList(req)
 	case methodResourcesRead:
 		return h.handleResourcesRead(ctx, req, orgSlug)
+	case methodResourceTemplatesList:
+		return h.handleResourceTemplatesList(req)
 	case methodPromptsList:
 		return h.handlePromptsList(req)
 	case methodPromptsGet:
@@ -511,6 +517,21 @@ func (h *Handler) handleToolsList(ctx context.Context, req *Request) (*Response,
 	return &resp, http.StatusOK
 }
 
+// agentToolCall runs a mutating tool for an AI agent token: write_knowledge
+// only, refused otherwise.
+func agentToolCall(
+	ctx context.Context, id any, orgSlug string, params *ToolCallParams, toolFn toolFunc,
+) (*Response, int) {
+	if params.Name != toolWriteKnowledge {
+		resp := errorResponse(id, CodeForbidden, "An AI agent token only writes with "+toolWriteKnowledge)
+		return &resp, http.StatusOK
+	}
+
+	resp := successResponse(id, toolFn(ctx, orgSlug, params.Arguments))
+
+	return &resp, http.StatusOK
+}
+
 func (h *Handler) handleToolsCall(
 	ctx context.Context, req *Request, orgSlug string, claims *auth.Claims,
 ) (*Response, int) {
@@ -529,9 +550,18 @@ func (h *Handler) handleToolsCall(
 	// One decision feeds all three gates (spec 2026-10-12-06): the access
 	// table, keyed on the tool name and, for a manage_* tool, its action.
 	// A tool merely absent from the listed toolsets is gated identically.
+	// The service-account user of an AI agent integration (spec
+	// 2026-12-11-12): its events say so, and its writes follow the agent rules.
+	agentUser := h.agentUser(ctx, claims)
+	if agentUser != nil {
+		ctx = withAgentActor(ctx, agentUser)
+	}
+
 	if toolMutates(params.Name, params.Arguments) {
-		// Scope gate: was this credential minted for writing at all?
-		if isMCPReadOnly(claims) {
+		// Scope gate: was this credential minted for writing at all? The
+		// knowledge:write scope opens write_knowledge alone.
+		knowledgeGrant := params.Name == toolWriteKnowledge && hasScope(claims, scopeKnowledgeWrite)
+		if isMCPReadOnly(claims) && !knowledgeGrant {
 			resp := errorResponse(req.ID, CodeForbidden,
 				"Tool "+params.Name+" requires the mcp scope; current token has mcp:read only")
 			return &resp, http.StatusOK
@@ -544,6 +574,13 @@ func (h *Handler) handleToolsCall(
 			return &resp, http.StatusOK
 		}
 
+		// An AI agent writes notes and nothing else, whatever its token says;
+		// the knowledge service holds it to its own notes. It is no person
+		// with a role, so the role gate below does not apply to it.
+		if agentUser != nil {
+			return agentToolCall(ctx, req.ID, orgSlug, &params, toolFn)
+		}
+
 		// Role gate: may the human behind it write at all? A full-scope PAT
 		// belonging to a `viewer` would otherwise reach the services directly,
 		// bypassing the REST write floor entirely.
@@ -554,7 +591,11 @@ func (h *Handler) handleToolsCall(
 
 		// Only an admin changes the discovery settings of a check (spec
 		// 2026-12-19-02), as on the REST surface.
-		ctx = checks.WithDiscoveryEditor(ctx, h.hasOrgRole(ctx, orgSlug, models.MemberRoleAdmin, claims))
+		// Only an admin writes the organization's own knowledge (spec
+		// 2026-12-11-11), as on the REST surface.
+		isAdmin := h.hasOrgRole(ctx, orgSlug, models.MemberRoleAdmin, claims)
+		ctx = checks.WithDiscoveryEditor(ctx, isAdmin)
+		ctx = knowledge.WithOrgEditor(ctx, isAdmin)
 	}
 
 	result := toolFn(ctx, orgSlug, params.Arguments)

@@ -50,6 +50,7 @@ import {
   SourceDiscoveryCard,
 } from "@/components/checks/detail/check-discovery-cards";
 import { CheckDetailHeader } from "@/components/checks/detail/check-detail-header";
+import { CheckTabsWithCount } from "@/components/knowledge/knowledge-tabs-count";
 import {
   CheckTemplatePanel,
   CheckTemplateSourceNote,
@@ -563,6 +564,8 @@ function CheckDetailPage() {
         publishOpen={publishOpen}
         onPublishOpenChange={setPublishOpen}
       />
+
+      <CheckTabsWithCount org={org} checkUid={checkUid} active="main" />
 
       {/* A template never runs (spec 2026-12-17-30): no results, incidents
           or badges, its address and the way to create a check from it. */}

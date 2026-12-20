@@ -161,3 +161,55 @@ func TestServiceDeletePolicyInUseThroughAncestorGroup(t *testing.T) {
 	// Positive control: a policy nothing in the chain names deletes fine.
 	r.NoError(svc.DeletePolicy(ctx, org.UID, unused.UID))
 }
+
+// TestServiceCreatePolicyRejectsAgent: the user of an AI agent (spec
+// 2026-12-11-12) is never an escalation target, on create as on update.
+func TestServiceCreatePolicyRejectsAgent(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	dbSvc, err := sqlite.New(t.Context(), sqlite.Config{InMemory: true})
+	r.NoError(err)
+	t.Cleanup(func() { _ = dbSvc.Close() })
+	r.NoError(dbSvc.Initialize(t.Context()))
+
+	org := models.NewOrganization("test", "")
+	r.NoError(dbSvc.CreateOrganization(t.Context(), org))
+
+	svc := escalationpolicies.NewService(dbSvc)
+
+	integration := models.NewIntegration(org.UID, models.ConnectionTypeA2A, "Triage bot")
+	r.NoError(dbSvc.CreateChannel(t.Context(), integration))
+
+	agent := models.NewUser("agent-x@agents.solidping.invalid")
+	agent.AgentIntegrationUID = &integration.UID
+	r.NoError(dbSvc.CreateUser(t.Context(), agent))
+
+	person := models.NewUser("person@acme.test")
+	r.NoError(dbSvc.CreateUser(t.Context(), person))
+
+	steps := func(userUID string) []escalationpolicies.StepInput {
+		return []escalationpolicies.StepInput{{
+			Targets: []escalationpolicies.TargetInput{
+				{Type: models.EscalationTargetAllAdmins},
+				{Type: models.EscalationTargetUser, UID: userUID},
+			},
+		}}
+	}
+
+	_, err = svc.CreatePolicy(t.Context(), &escalationpolicies.CreatePolicyInput{
+		OrganizationUID: org.UID, Name: "agent", Steps: steps(agent.UID),
+	})
+	r.ErrorIs(err, escalationpolicies.ErrTargetIsAgent)
+
+	policy, err := svc.CreatePolicy(t.Context(), &escalationpolicies.CreatePolicyInput{
+		OrganizationUID: org.UID, Name: "person", Steps: steps(person.UID),
+	})
+	r.NoError(err, "positive control: a person is accepted")
+
+	agentSteps := steps(agent.UID)
+	_, err = svc.UpdatePolicy(t.Context(), org.UID, policy.UID,
+		&escalationpolicies.UpdatePolicyInput{Steps: &agentSteps})
+	r.ErrorIs(err, escalationpolicies.ErrTargetIsAgent)
+}
