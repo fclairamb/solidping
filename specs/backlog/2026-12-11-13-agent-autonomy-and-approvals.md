@@ -46,7 +46,7 @@ what the agent did is only known from its own comments.
   - The `never` rules of the other verbs cannot read a free command (`rm -rf` is not
     `data.delete` to the broker). The UI says so next to the rule, and the docs too.
   - SolidPing records and approves it, but the agent runs it with its own access, as for every
-    verb in this phase. Phase 4 actions never run free commands.
+    verb in this phase. A phase 4 action runs one command an admin wrote, never a free one.
 - Defaults when no row exists: ceiling `approve`, level `investigate`, `never` = every
   destructive verb and `command.run`. They are the starting content of the org row, not a
   hidden layer: the org page shows them, and an admin who removes `command.run` from the org

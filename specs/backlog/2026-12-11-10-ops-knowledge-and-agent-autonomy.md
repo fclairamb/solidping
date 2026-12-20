@@ -61,9 +61,9 @@ teams, escalation policies, events, incident timeline, MCP, A2A) and none of the
 ## Non-goals
 
 - SolidPing does not run commands an AI agent wrote. Deported agents stay claim/execute/submit
-  checks only (their security model, `wiki/features/deported-agents.md`). The AI agent executes
-  with its own tools and credentials, except the predefined actions of phase 4 (decision Q7; how
-  they are executed is decision A of the Review section).
+  check types only (their security model, `wiki/features/deported-agents.md`). The AI agent
+  executes with its own tools and credentials, except the predefined actions of phase 4, which
+  an admin writes and SolidPing runs through the check pipeline (decisions Q7 and A).
 - No LLM inside SolidPing for this feature. The agent is external (A2A, MCP client). The existing
   in-server AI (js check repair) is unrelated.
 - No vector search or RAG over external wikis in v1. Knowledge lives in SolidPing; import from
@@ -263,8 +263,9 @@ This document is the design. Each phase is its own spec and PR, in this order:
    runbooks with triggers, the agent token kind, agent notes with the validation queue.
 3. [`2026-12-11-13-agent-autonomy-and-approvals`](2026-12-11-13-agent-autonomy-and-approvals.md):
    autonomy policy, approval broker, chat buttons, verification run, agent-first window.
-4. [`2026-12-11-14-remediation-actions`](2026-12-11-14-remediation-actions.md): HTTP actions SolidPing
-   runs itself, offered to agents and as buttons to humans.
+4. [`2026-12-11-14-remediation-actions`](2026-12-11-14-remediation-actions.md): predefined SSH
+   and HTTP actions SolidPing runs itself through the check pipeline, offered to agents and as
+   buttons to humans.
 
 ## Review (2026-12-20)
 
@@ -293,13 +294,16 @@ Corrected in the specs:
 - Storage of the scope: two nullable foreign keys in place of `scope_type` + `scope_uid`
   (decision D below, applied in phase 1 as recommended; say so to go back).
 
+Decided after the review:
+
+- **A. How phase 4 executes** (Florent, 2026-12-20): through the check pipeline. An action is
+  an SSH or HTTP check configuration run once, on demand, from a cloud region or a
+  private-location agent. Not an HTTP call from the server, which needed a webhook daemon on
+  every plain host and could not reach private networks from the hosted service. Phase 4 is
+  rewritten that way.
+
 Decisions still open, each with a recommendation:
 
-- **A. How phase 4 executes.** An HTTP call from the server needs a webhook daemon on every
-  plain host and cannot reach private networks from the hosted service. Recommended: actions run
-  through the check pipeline (HTTP or SSH check configuration, on demand, from regions or
-  private-location agents), since the SSH check already runs a stored command with sealed
-  credentials.
 - **B. Agent identity.** Recommended: a service-account user per integration with one scoped
   token, over a token with no user or a separate table (phase 2 lists the three).
 - **C. Autonomous without approval.** Recommended: only for actions SolidPing runs (phase 4).
@@ -323,7 +327,9 @@ Decisions still open, each with a recommendation:
 - **Q8**: the agent-first window is optional per escalation step and off by default.
 - **Q9**: no git sync in v1; knowledge goes through `sp apply` and Terraform. Revisit if asked.
 - **Q10**: every plan gets everything for now, self-hosted and SaaS; no new entitlement field.
-- **Q7**: yes, SolidPing runs predefined HTTP actions itself, as phase 4 (after the broker).
+- **Q7**: yes, SolidPing runs predefined actions itself, as phase 4 (after the broker). First
+  designed as HTTP calls from the server; since 2026-12-20 SSH or HTTP through the check
+  pipeline (decision A of the Review section).
 - **Wide scope** (2026-12-13): a class above destructive, `unrestricted`, with one verb,
   `command.run`, for any command on the host. Guardrails in the phase 3 spec.
 
