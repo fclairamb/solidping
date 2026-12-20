@@ -118,6 +118,12 @@
     "discovery.scan_started": "Análise de descoberta iniciada",
     "discovery.scan_canceled": "Análise de descoberta cancelada",
     "discovery.chunk_refused": "Bloco de descoberta recusado",
+    "knowledge.created": "Conhecimento escrito",
+    "knowledge.updated": "Conhecimento atualizado",
+    "knowledge.archived": "Conhecimento arquivado",
+    "knowledge.deleted": "Conhecimento eliminado",
+    "knowledge.reverted": "Conhecimento revertido",
+    "knowledge.validated": "Conhecimento validado",
     "org": {
       "audit_log": {
         "exported": "Registo de auditoria exportado"
@@ -125,13 +131,7 @@
       "evidence_pack": {
         "generated": "Pacote de evidências gerado"
       }
-    },
-    "knowledge.created": "Conhecimento escrito",
-    "knowledge.updated": "Conhecimento atualizado",
-    "knowledge.archived": "Conhecimento arquivado",
-    "knowledge.deleted": "Conhecimento eliminado",
-    "knowledge.reverted": "Conhecimento revertido",
-    "knowledge.validated": "Conhecimento validado"
+    }
   },
   "descriptions": {
     "org.activation.signup_completed": "A organização está configurada e pronta a ser utilizada.",

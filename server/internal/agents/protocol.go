@@ -199,8 +199,16 @@ type ClientFrame struct {
 	NewAnswer     string `json:"newAnswer,omitempty"`
 
 	// claim
-	MaxJobs  int    `json:"maxJobs,omitempty"`
-	CheckUID string `json:"checkUid,omitempty"`
+	MaxJobs int `json:"maxJobs,omitempty"`
+	// MaxSlowJobs caps the slow-lane jobs of this claim: what the agent's
+	// pool leaves to slow checks once its fast-lane reserve and the slow
+	// checks it is running are set aside (spec 2026-07-01-03 D3). The server
+	// claims slow jobs first up to it, then fast jobs in the rest of MaxJobs,
+	// exactly as for an in-process worker. A pointer, as 0 is a real answer
+	// (no slow job now). OPTIONAL: an older agent omits it and its claims mix
+	// the lanes without a cap; an older server ignores it.
+	MaxSlowJobs *int   `json:"maxSlowJobs,omitempty"`
+	CheckUID    string `json:"checkUid,omitempty"`
 	// Capabilities is the agent's self-reported capability set — the names of
 	// what it CAN do, today the egress families it self-probed (specs
 	// 2026-08-15-11, 2026-08-16-02). Reported on the claim frame because that
@@ -258,6 +266,12 @@ type ClientFrame struct {
 	// those types work while the agent is offline. Optional on both sides: an
 	// older agent omits it, an older server ignores it.
 	Plugins []protocol.TypeManifest `json:"plugins,omitempty"`
+	// Pool is the agent's check-runner pool, sent with Version (the first
+	// claim of each connection): the daily scheduling review sizes the
+	// agent's region from it (spec 2026-12-08-01), as it does for an
+	// in-process worker. OPTIONAL: an older agent omits it and its region
+	// keeps an "unknown" verdict; an older server ignores it.
+	Pool *PoolReport `json:"pool,omitempty"`
 
 	// result
 	JobUID   string         `json:"jobUid,omitempty"`
@@ -286,6 +300,15 @@ type ClientFrame struct {
 	// ConfigPatch is the result's config patch (checkerdef.Result.ConfigPatch).
 	// The server applies it, restricted to what the check type may learn.
 	ConfigPatch map[string]any `json:"configPatch,omitempty"`
+}
+
+// PoolReport is the capacity of an agent's check worker: its runner slots,
+// the slots reserved for fast-lane checks, and the largest pool its memory
+// limit allows (nil when it has no limit).
+type PoolReport struct {
+	Size             int  `json:"size"`
+	FastLaneReserved int  `json:"fastLaneReserved"`
+	MaxPoolHint      *int `json:"maxPoolHint,omitempty"`
 }
 
 // AgentJob is the wire shape of one dispatched job: the public config plus the

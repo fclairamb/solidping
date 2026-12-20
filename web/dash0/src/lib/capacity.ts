@@ -10,13 +10,34 @@ import { regionDisplayLabel } from "@/lib/region-label";
 // recommended runners (review.HeadroomFactor) hold twice the peak.
 export const WARN_UTILIZATION = 0.7;
 
-/** Label of a job region: region-less jobs run on any shared worker. */
+/**
+ * Label of a job region: region-less jobs run on any shared worker. A private
+ * region is org-relative, so it names its organization; `regions` are the
+ * definitions of `currentOrg` and only name a private region of that org.
+ */
 export function capacityRegionLabel(
   t: TFunction,
   regions: RegionDefinition[] | undefined,
   slug: string,
+  organization?: string,
+  currentOrg?: string,
 ): string {
-  return slug === "" ? t("server:capacity.anyRegion") : regionDisplayLabel(regions, slug);
+  if (slug === "") {
+    return t("server:capacity.anyRegion");
+  }
+  if (!organization) {
+    return regionDisplayLabel(regions, slug);
+  }
+  const label = organization === currentOrg ? regionDisplayLabel(regions, slug) : slug;
+  return `${label} · ${organization}`;
+}
+
+/** A unique, stable id of a sizing row: a private region with its org. */
+export function capacityRegionId(sizing: { region: string; organization?: string }): string {
+  if (sizing.region === "") {
+    return "any";
+  }
+  return sizing.organization ? `${sizing.region}-${sizing.organization}` : sizing.region;
 }
 
 /** What the badge of a region says. */

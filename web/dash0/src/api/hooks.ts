@@ -6787,7 +6787,11 @@ export type CapacityAdviceCode =
   | "ok";
 
 export interface RegionCapacity {
+  /** Unique key of the row: a private region carries its organization. */
+  key?: string;
   region: string;
+  /** Slug of a private region's organization (absent for a shared region). */
+  organization?: string;
   workers: number;
   capacity: number;
   fastLaneReserved: number;
@@ -6833,6 +6837,7 @@ export interface LastSchedulingReview {
   at: string;
   regions: {
     region: string;
+    organization?: string;
     verdict: CapacityVerdict;
     adviceCode?: CapacityAdviceCode;
     advice: string;

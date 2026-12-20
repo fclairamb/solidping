@@ -642,7 +642,7 @@
     },
     "advice": {
       "noWorker": "Nenhum worker ativo serve esta região.",
-      "poolUnreported": "Um worker desta região não comunicou o tamanho do seu pool (um agente deportado ou uma versão mais antiga), pelo que não é possível dar um veredito.",
+      "poolUnreported": "Um worker desta região não comunicou o tamanho do seu pool (um worker ou agente de uma versão mais antiga), pelo que não é possível dar um veredito.",
       "raisePool_one": "Suba SP_SERVER_CHECK_WORKER_NB para {{pool}} no worker: o host tem memória para tal.",
       "raisePool_other": "Suba SP_SERVER_CHECK_WORKER_NB para {{pool}} em cada um dos {{count}} workers: os respetivos hosts têm memória para tal.",
       "addWorker": "Acrescente um worker, para cerca de {{runners}} runners no total.",

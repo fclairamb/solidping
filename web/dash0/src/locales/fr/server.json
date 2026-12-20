@@ -642,7 +642,7 @@
     },
     "advice": {
       "noWorker": "Aucun worker actif ne sert cette région.",
-      "poolUnreported": "Un worker de cette région n'a pas indiqué la taille de son pool (agent déporté ou ancienne version) : aucun verdict possible.",
+      "poolUnreported": "Un worker de cette région n'a pas indiqué la taille de son pool (worker ou agent d'une ancienne version) : aucun verdict possible.",
       "raisePool_one": "Passez SP_SERVER_CHECK_WORKER_NB à {{pool}} sur le worker : son hôte a la mémoire nécessaire.",
       "raisePool_other": "Passez SP_SERVER_CHECK_WORKER_NB à {{pool}} sur chacun des {{count}} workers : leurs hôtes ont la mémoire nécessaire.",
       "addWorker": "Ajoutez un worker, pour environ {{runners}} exécuteurs au total.",

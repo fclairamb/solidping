@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
-import type { RegionCapacity } from "@/api/hooks";
+import type { RegionCapacity, RegionDefinition } from "@/api/hooks";
 import {
   adviceText,
+  capacityRegionId,
   capacityRegionLabel,
   formatSecondOfHour,
   axisTicks,
@@ -34,6 +35,15 @@ describe("capacity helpers", () => {
   it("labels the region-less jobs and falls back to the slug", () => {
     expect(capacityRegionLabel(t, [], "")).toBe("server:capacity.anyRegion");
     expect(capacityRegionLabel(t, [], "eu")).toBe("eu");
+    const regions = [{ slug: "@site", name: "Site", emoji: "🏢" }] as RegionDefinition[];
+    expect(capacityRegionLabel(t, regions, "@site", "acme", "acme")).toBe("🏢 Site · acme");
+    expect(capacityRegionLabel(t, regions, "@site", "other", "acme")).toBe("@site · other");
+  });
+
+  it("gives every sizing row its own id", () => {
+    expect(capacityRegionId({ region: "" })).toBe("any");
+    expect(capacityRegionId({ region: "eu" })).toBe("eu");
+    expect(capacityRegionId({ region: "@site", organization: "acme" })).toBe("@site-acme");
   });
 
   it("shows a removable worker and a pool far above the need as over-sized", () => {
