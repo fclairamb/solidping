@@ -298,7 +298,9 @@ jobs:
       - name: Run the Postgres test layer
         run: |
           set -o pipefail
-          SP_TEST_REQUIRE_POSTGRES=1 go test -count=1 -p 4 -v \
+          # -timeout: the db/postgres package alone took 558s on a slow runner
+          # (280s on a fast one) against go test's 10m default; the job budget is 30m.
+          SP_TEST_REQUIRE_POSTGRES=1 go test -count=1 -p 4 -v -timeout 20m \
             -coverprofile="$RUNNER_TEMP/coverage.raw.out" -coverpkg=./... ./... 2>&1 \
             | tee "$RUNNER_TEMP/postgres-tests.log"
 

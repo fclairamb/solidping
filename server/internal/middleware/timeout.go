@@ -27,6 +27,32 @@ const auditExportSuffix = "/events/export"
 // which builds a year of reports and exports before its last byte.
 const evidencePackSuffix = "/evidence-pack"
 
+// bulkApplyTimeout is the budget of a config-as-code apply or import
+// (fclairamb/solidping-business#194). Such a request writes one check per
+// manifest entry, and a first apply of several hundred checks outlives the
+// per-request timeout: the client got a 504 while the server went on and
+// committed every check. A bounded, longer budget lets a large manifest
+// finish; the per-request one stays the floor when it is configured higher.
+const bulkApplyTimeout = 5 * time.Minute
+
+// bulkApplyTimeoutDetail replaces the generic 504 detail on those routes: the
+// checks written before the deadline stay committed, and an apply is
+// idempotent, so the caller must know a re-run is safe rather than read "failed".
+const bulkApplyTimeoutDetail = "The apply took too long and may be partially committed; " +
+	"re-running it is safe, it only applies what is still missing"
+
+// isBulkApply matches the config-as-code write routes:
+// POST /orgs/:org/apply, /orgs/:org/checks/apply, /orgs/:org/checks/import
+// and /orgs/:org/checks/import/convert.
+func isBulkApply(path string) bool {
+	return strings.HasPrefix(path, "/api/v1/orgs/") &&
+		(strings.HasSuffix(path, "/apply") || strings.HasSuffix(path, "/checks/import") ||
+			strings.HasSuffix(path, "/checks/import/convert"))
+}
+
+// defaultTimeoutDetail is the detail of a 504 on every other route.
+const defaultTimeoutDetail = "The server took too long to produce a response"
+
 func isLongRunningAI(path string) bool {
 	return strings.HasPrefix(path, "/api/v1/orgs/") &&
 		(strings.Contains(path, aiAuthoringSegment) || strings.HasSuffix(path, auditExportSuffix) ||
@@ -49,11 +75,18 @@ func RequestTimeout(maxDuration time.Duration) func(httpx.HandlerFunc) httpx.Han
 				return next(writer, req)
 			}
 
-			ctx, cancel := context.WithTimeout(req.Context(), maxDuration)
+			budget := maxDuration
+			detail := defaultTimeoutDetail
+			if isBulkApply(req.URL.Path) {
+				budget = max(maxDuration, bulkApplyTimeout)
+				detail = bulkApplyTimeoutDetail
+			}
+
+			ctx, cancel := context.WithTimeout(req.Context(), budget)
 			defer cancel()
 
 			req = req.WithContext(ctx)
-			guarded := &timeoutWriter{ResponseWriter: writer}
+			guarded := &timeoutWriter{ResponseWriter: writer, detail: detail}
 
 			done := make(chan error, 1)
 			go func() {
@@ -109,6 +142,7 @@ type timeoutWriter struct {
 	http.ResponseWriter
 
 	header http.Header // private header map mutated by the handler
+	detail string      // detail of the 504 body
 
 	mu       sync.Mutex
 	wroteHdr bool // handler has committed its header to the connection
@@ -188,7 +222,7 @@ func (w *timeoutWriter) writeTimeout() bool {
 	body, err := json.Marshal(base.ErrorResponse{
 		Title:  "Request timed out",
 		Code:   string(base.ErrorCodeRequestTimeout),
-		Detail: "The server took too long to produce a response",
+		Detail: w.detail,
 	})
 	if err == nil {
 		_, _ = w.ResponseWriter.Write(body)
