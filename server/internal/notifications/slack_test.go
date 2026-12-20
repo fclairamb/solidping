@@ -214,6 +214,10 @@ func (m *mockDBService) GetUserByEmail(_ context.Context, _ string) (*models.Use
 	panic("not implemented")
 }
 
+func (m *mockDBService) GetUserByAgentIntegration(_ context.Context, _ string) (*models.User, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ListUsers(_ context.Context) ([]*models.User, error) {
 	panic("not implemented")
 }
@@ -2079,6 +2083,40 @@ func (m *mockDBService) DeleteCheckDependency(_ context.Context, _ string) error
 }
 
 func (m *mockDBService) DeleteCheckDependenciesForCheck(_ context.Context, _ string) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) CreateKnowledgeEntry(_ context.Context, _ *models.KnowledgeEntry) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetKnowledgeEntry(_ context.Context, _, _ string) (*models.KnowledgeEntry, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListKnowledgeEntries(
+	_ context.Context, _ *models.KnowledgeFilter,
+) ([]*models.KnowledgeEntry, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) UpdateKnowledgeEntry(_ context.Context, _, _ *models.KnowledgeEntry) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteKnowledgeEntry(_ context.Context, _ string) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListKnowledgeEntryVersions(
+	_ context.Context, _ string,
+) ([]*models.KnowledgeEntryVersion, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetKnowledgeEntryVersion(
+	_ context.Context, _ string, _ int,
+) (*models.KnowledgeEntryVersion, error) {
 	panic("not implemented")
 }
 

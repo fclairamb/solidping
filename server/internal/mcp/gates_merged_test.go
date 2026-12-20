@@ -27,7 +27,7 @@ func manageActions() map[string][]string {
 
 // expectedWrite is the naming rule the table must agree with.
 func expectedWrite(name string) bool {
-	for _, prefix := range []string{"create_", "update_", "delete_", "set_", "manage_"} {
+	for _, prefix := range []string{"create_", "update_", "delete_", "set_", "manage_", "write_"} {
 		if strings.HasPrefix(name, prefix) {
 			return true
 		}
@@ -45,7 +45,7 @@ func TestToolMutatesOverEveryRegisteredTool(t *testing.T) {
 	r := require.New(t)
 
 	handler := newTestHandler()
-	r.Len(handler.toolMap, 50)
+	r.Len(handler.toolMap, 54)
 
 	for name := range handler.toolMap {
 		r.Equalf(expectedWrite(name), toolMutates(name, map[string]any{}), "tool %q", name)

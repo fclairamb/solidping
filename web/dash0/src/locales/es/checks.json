@@ -2274,5 +2274,118 @@
     "cidrsHelp": "Rangos IPv4 en notación CIDR, uno por línea. La comprobación los inventaría desde un agente de su ubicación privada.",
     "ports": "Puertos (opcional)",
     "portsHelp": "Separados por comas. Vacío: los puertos habituales (SSH, HTTP, HTTPS, bases de datos…)."
+  },
+  "knowledge": {
+    "tab": "Conocimiento",
+    "tabOverview": "Resumen",
+    "tabDetails": "Detalles",
+    "back": "Volver",
+    "checkTitle": "Conocimiento de {{name}}",
+    "checkDescription": "Lo que tu equipo sabe de este check y lo que lee un agente de IA cuando se le entrega uno de sus incidentes.",
+    "groupTitle": "Conocimiento de {{name}}",
+    "groupDescription": "Cómo está montado este host o sistema, quién es el responsable y dónde están sus registros. Sus checks y subgrupos lo heredan.",
+    "readOnly": "Solo lectura",
+    "saved": "Guardado",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "preview": "Vista previa",
+    "bytes": "{{used}} de {{limit}} bytes",
+    "secretWarning": "La línea {{lines}} puede contener un secreto: guarda los secretos en una bóveda y escribe dónde encontrarlos.",
+    "context": {
+      "title": "Contexto",
+      "description": "Un texto por ámbito. Al guardar se conserva la versión anterior.",
+      "body": "Texto Markdown",
+      "placeholder": "Cómo está montado, cómo acceder, qué suele fallar…"
+    },
+    "fields": {
+      "owner": "Responsable",
+      "ownerPlaceholder": "Equipo o persona",
+      "access": "Acceso",
+      "accessPlaceholder": "Host SSH, bastión, consola",
+      "logs": "Registros",
+      "logsPlaceholder": "Dónde están los registros",
+      "criticality": "Criticidad",
+      "criticalityNone": "Sin definir"
+    },
+    "criticality": {
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta",
+      "critical": "Crítica"
+    },
+    "history": {
+      "open": "Historial (v{{version}})",
+      "title": "Versiones",
+      "description": "Se conservan las 50 últimas versiones. Restaurar escribe una versión nueva.",
+      "current": "actual",
+      "diff": "Cambios de la v{{version}} al texto actual",
+      "revert": "Restaurar la v{{version}}",
+      "reverted": "Restaurada la v{{version}}"
+    },
+    "notes": {
+      "title": "Notas",
+      "description": "Datos breves útiles, hasta 2 KB cada uno.",
+      "add": "Añadir una nota",
+      "titlePlaceholder": "Título",
+      "bodyPlaceholder": "Qué pasó, qué hacer",
+      "empty": "Todavía no hay notas.",
+      "archived": "archivada",
+      "archive": "Archivar",
+      "restore": "Restaurar",
+      "agent": "Agente de IA",
+      "unverified": "Sin verificar",
+      "validate": "Validar",
+      "validated": "Validada"
+    },
+    "agent": {
+      "title": "Lo que ve el agente",
+      "description": "El texto que recibe un agente de IA con un incidente de este check: la organización, sus grupos desde arriba, el check, las notas, sus dependencias fuertes y sus últimos incidentes.",
+      "truncated": "Recortado para caber en el presupuesto",
+      "empty": "Aún no hay nada escrito: el agente solo recibe los datos del incidente.",
+      "sections": {
+        "incidents": "incidentes recientes",
+        "dependencies": "dependencias",
+        "older-notes": "notas más allá de las 10 más recientes",
+        "context-trimmed": "contextos más largos recortados",
+        "notes": "todas las notas",
+        "agent-notes": "notas sin verificar de agentes de IA",
+        "runbook-titles": "títulos de los demás procedimientos",
+        "runbooks-trimmed": "procedimientos aplicables recortados"
+      }
+    },
+    "runbooks": {
+      "title": "Procedimientos",
+      "description": "Qué hacer cuando algo falla. Un procedimiento cuyo disparador coincide con un incidente se entrega completo al agente; los demás, por su título.",
+      "add": "Añadir un procedimiento",
+      "empty": "Aún no hay procedimientos.",
+      "titlePlaceholder": "Título, p. ej. Disco lleno",
+      "bodyPlaceholder": "Los pasos a seguir",
+      "always": "Siempre pertinente en este ámbito"
+    },
+    "trigger": {
+      "title": "Disparador",
+      "hint": "Separados por comas. Cada campo que rellene debe coincidir; déjelos todos vacíos para un procedimiento que siempre aplica.",
+      "checkTypes": "Tipos de check",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Etiquetas",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "La causa del fallo contiene",
+      "failureReasonPlaceholder": "disco lleno, no space left",
+      "on": "En",
+      "on_incident": "Incidente",
+      "on_degraded": "Degradación",
+      "on_any": "Incidente o degradación",
+      "matches": "Coincide hoy con {{count}} de los {{total}} checks de este ámbito, por tipo y etiquetas. La causa del fallo se compara al abrirse un incidente."
+    },
+    "review": {
+      "title": "Por validar",
+      "description": "Notas escritas por agentes de IA. El próximo incidente las lee aparte, como pistas, hasta que una persona las valide.",
+      "empty": "Nada que validar.",
+      "badge": "{{count}} notas de agentes de IA por validar"
+    },
+    "incidentNotes": {
+      "title": "Notas escritas por agentes de IA durante este incidente"
+    }
   }
 }

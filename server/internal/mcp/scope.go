@@ -2,9 +2,13 @@ package mcp
 
 import (
 	"context"
+	"slices"
 
+	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
+	"github.com/fclairamb/solidping/server/internal/knowledge"
+	"github.com/fclairamb/solidping/server/internal/middleware"
 )
 
 // MCP token scopes. A token bearing "mcp" can call any tool; "mcp:read"
@@ -12,7 +16,46 @@ import (
 const (
 	scopeMCP     = "mcp"
 	scopeMCPRead = "mcp:read"
+	// scopeKnowledgeWrite adds write_knowledge to an mcp:read token: the
+	// scope of an AI agent's token (spec 2026-12-11-12).
+	scopeKnowledgeWrite = "knowledge:write"
 )
+
+// hasScope reports whether the credential carries scope.
+func hasScope(claims *auth.Claims, scope string) bool {
+	return claims != nil && slices.Contains(claims.Scopes, scope)
+}
+
+// agentUser returns the service-account user of an AI agent integration
+// behind claims, nil for a person.
+func (h *Handler) agentUser(ctx context.Context, claims *auth.Claims) *models.User {
+	if claims == nil {
+		return nil
+	}
+
+	user, ok := middleware.GetUserFromContext(ctx)
+	if (!ok || user == nil || user.UID != claims.UserUID) && h.dbService != nil {
+		user, _ = h.dbService.GetUser(ctx, claims.UserUID)
+	}
+
+	if !user.IsAgent() {
+		return nil
+	}
+
+	return user
+}
+
+// withAgentActor names the agent as the actor of what follows: actor type
+// agent, its user and its integration, and the agent rules of the knowledge
+// service.
+func withAgentActor(ctx context.Context, user *models.User) context.Context {
+	actor := audit.ActorFromContext(ctx)
+	actor.Type = models.ActorTypeAgent
+	actor.UserUID = user.UID
+	actor.AgentIntegrationUID = *user.AgentIntegrationUID
+
+	return knowledge.WithAgent(audit.WithActor(ctx, actor), *user.AgentIntegrationUID)
+}
 
 // hasMCPAccess decides whether a credential is allowed to use the MCP
 // endpoint at all. Empty Scopes is treated as a full user session

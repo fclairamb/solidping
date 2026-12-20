@@ -49,6 +49,10 @@ func (s *Service) Export(ctx context.Context, orgSlug string) (*checks.ExportDoc
 		return nil, err
 	}
 
+	if err := s.exportKnowledge(ctx, org, doc); err != nil {
+		return nil, err
+	}
+
 	return doc, nil
 }
 

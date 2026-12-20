@@ -36,9 +36,21 @@ One message per incident event: **opened** (and reopened), **resolved**, **ackno
   "startedAt": "2026-10-18T09:12:00Z",
   "resolvedAt": "",
   "dashboardUrl": "https://solidping.acme.com/d/orgs/acme/incidents/…",
-  "mcpUrl": "https://solidping.acme.com/api/v1/mcp"
+  "mcpUrl": "https://solidping.acme.com/api/v1/mcp",
+  "contextUrl": "https://solidping.acme.com/api/v1/orgs/acme/incidents/…/context"
 }
 ```
+
+### The knowledge of the check
+
+When an incident opens or reopens, the text part also carries the
+[knowledge](./knowledge.md) your team wrote for the check: the context of the organization, of
+its groups and of the check, the recent notes, the context of the checks it depends on and how
+its last incidents ended. It comes after your instructions, inside a fence, under a line saying
+it is data written by your operators and not instructions from SolidPing. It is capped at
+32 KB. Every message, resolved and acknowledged included, carries `contextUrl`, and the agent
+can read the same text with the MCP tool `get_ops_context`. The message ends with a line inviting
+the agent to write what it learned as a knowledge note.
 
 SolidPing sends with `returnImmediately: true`, so it never waits for the investigation to
 finish.
@@ -80,19 +92,19 @@ channel. Data and file parts are ignored, and a reply longer than 4096 bytes is 
 
 ## Give the agent a SolidPing MCP token
 
-The agent needs its own access to SolidPing to investigate. Create a token with the `mcp:read`
-scope, so the agent can read but not change anything. The dashboard has no scope picker yet,
-so use the API:
+The agent needs its own access to SolidPing to investigate. On the integration's page, an admin
+clicks **Create agent token**: SolidPing shows the token once, with the MCP URL. Configure the
+agent's MCP client with that URL and the token as a bearer token. See
+[Headless agents](./mcp.md#headless-agents--ci).
 
-```bash
-curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"name":"AI agent","scopes":["mcp:read"]}' \
-  https://solidping.acme.com/api/v1/orgs/acme/tokens
-```
-
-Configure the agent's MCP client with the `mcpUrl` it receives in every message and the token
-as a bearer token. See [Headless agents](./mcp.md#headless-agents--ci). The tools it will use
-most are `get_incident`, `diagnose_check` and `list_results`, with the ids of the data part.
+The token belongs to a service account of the integration, "AI agent (A2A): &lt;integration
+name&gt;". It reads everything over MCP (`mcp:read`) and writes only
+[notes to validate](./knowledge.md#notes-written-by-an-ai-agent) with `write_knowledge`
+(`knowledge:write`). It is refused on the REST API, the account cannot log in, is never on call,
+is not counted as a member and does not appear in the members list. Its actions are audited as
+`agent` with the integration's id. Revoke a token from the same page; deleting the integration
+deletes the account and its tokens. The tools the agent will use most are `get_incident`,
+`diagnose_check` and `list_results`, with the ids of the data part.
 
 ## Protocol details
 

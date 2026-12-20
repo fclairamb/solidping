@@ -28,6 +28,7 @@ import (
 	k8sclient "k8s.io/client-go/kubernetes"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
+	"github.com/fclairamb/solidping/server/internal/aiagents"
 	"github.com/fclairamb/solidping/server/internal/aichecks"
 	"github.com/fclairamb/solidping/server/internal/analytics"
 	"github.com/fclairamb/solidping/server/internal/app/services"
@@ -98,6 +99,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
 	"github.com/fclairamb/solidping/server/internal/handlers/jobs"
 	"github.com/fclairamb/solidping/server/internal/handlers/jobsadmin"
+	knowledgehandlers "github.com/fclairamb/solidping/server/internal/handlers/knowledge"
 	"github.com/fclairamb/solidping/server/internal/handlers/labels"
 	"github.com/fclairamb/solidping/server/internal/handlers/maintenancewindows"
 	"github.com/fclairamb/solidping/server/internal/handlers/manifestapply"
@@ -1503,6 +1505,25 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgDeps := orgGroup("/orgs/:org/dependencies")
 	orgDeps.GET("", depsHandler.Graph)
 
+	// Knowledge routes (spec 2026-12-11-11): the context and notes of the org,
+	// a check group or a check. orgTeamGroup: a team with the edit right on a
+	// group writes the knowledge of that group and its checks; the service
+	// checks the scope, and only an admin writes the org's own knowledge.
+	knowledgeHandler := knowledgehandlers.NewHandler(knowledgehandlers.NewService(s.dbService), s.config)
+	orgKnowledge := orgTeamGroup("/orgs/:org/knowledge")
+	orgKnowledge.GET("", knowledgeHandler.List)
+	orgKnowledge.POST("", knowledgeHandler.Create)
+	orgKnowledge.GET("/:uid", knowledgeHandler.Get)
+	orgKnowledge.PATCH("/:uid", knowledgeHandler.Update)
+	orgKnowledge.DELETE("/:uid", knowledgeHandler.Delete)
+	orgKnowledge.GET("/:uid/versions", knowledgeHandler.Versions)
+	orgKnowledge.POST("/:uid/revert", knowledgeHandler.Revert)
+	// Spec 2026-12-11-12: a person who can edit the scope validates a note an
+	// AI agent wrote; the runbook editor previews which checks a trigger matches.
+	orgKnowledge.POST("/:uid/validate", knowledgeHandler.Validate)
+	orgKnowledge.POST("/trigger-matches", knowledgeHandler.TriggerMatches)
+	orgChecks.GET("/:check/context", knowledgeHandler.CheckContext)
+
 	// Check-channel binding routes (authentication required). Same alias
 	// pattern as the org-level integrations block: `/integrations` is canonical
 	// going forward, `/channels` is the prior name (the notify role). The legacy
@@ -1780,6 +1801,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Registered before "/:uid" so "insights" is not read as an incident uid.
 	orgIncidents.GET("/insights", incidentsHandler.GetInsights)
 	orgIncidents.GET("/:uid", incidentsHandler.GetIncident)
+	orgIncidents.GET("/:uid/context", knowledgeHandler.IncidentContext)
 	orgIncidents.POST("/:uid/ack", incidentsHandler.AcknowledgeIncident)
 	orgIncidents.POST("/:uid/unack", incidentsHandler.UnacknowledgeIncident)
 	orgIncidents.POST("/:uid/snooze", incidentsHandler.SnoozeIncident)
@@ -2233,6 +2255,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	integrationsService := integrations.NewService(
 		s.dbService, s.services.Credentials, s.services, s.config)
 	integrationsHandler := integrations.NewHandler(integrationsService, s.config)
+	// AI agent (A2A) identity (spec 2026-12-11-12): its service-account user
+	// and scoped tokens, deleted with the integration.
+	agentsService := aiagents.NewService(s.dbService, s.authService, s.config.Server.BaseURL)
+	integrationsService.SetAgentRemover(agentsService)
+	agentsHandler := aiagents.NewHandler(agentsService, s.config)
 	//
 	// Every write is admin-only (GHSA-jccr-gw48-wq9m): a `user` who could
 	// edit a channel could point the org's alerts at a destination they
@@ -2263,6 +2290,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		admin.POST("/:uid/audit-stream/test", integrationsHandler.TestAuditStream)
 		admin.POST("/:uid/audit-stream/retry", integrationsHandler.RetryAuditStream)
 		admin.POST("/:uid/audit-stream/skip", integrationsHandler.SkipAuditStream)
+		// AI agent tokens (spec 2026-12-11-12): an admin mints the MCP
+		// token of an A2A integration's agent, shown once.
+		admin.GET("/:uid/agent-tokens", agentsHandler.List)
+		admin.POST("/:uid/agent-tokens", agentsHandler.Create)
+		admin.DELETE("/:uid/agent-tokens/:tokenUid", agentsHandler.Revoke)
 	}
 
 	// Per-integration member identity mapping (spec 2026-08-12-03) — "who is

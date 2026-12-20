@@ -125,11 +125,21 @@ type User struct {
 	// window (spec 2026-11-09-02). Nil until the dashboard first reports them.
 	// Stored as JSON so a new preference does not need a migration. Validated
 	// in Go (internal/handlers/auth), never by the database.
-	Preferences  *UserPreferences `bun:"preferences,type:jsonb"`
-	LastActiveAt *time.Time       `bun:"last_active_at"`
-	CreatedAt    time.Time        `bun:"created_at,notnull,default:current_timestamp"`
-	UpdatedAt    time.Time        `bun:"updated_at,notnull,default:current_timestamp"`
-	DeletedAt    *time.Time       `bun:"deleted_at"`
+	Preferences *UserPreferences `bun:"preferences,type:jsonb"`
+	// AgentIntegrationUID is set when this user is the service account of an
+	// AI agent (A2A) integration (spec 2026-12-11-12): no password, refused
+	// at every login path, viewer of the integration's org, hidden from the
+	// members list. Its tokens are scoped PATs created from the integration.
+	AgentIntegrationUID *string    `bun:"agent_integration_uid"`
+	LastActiveAt        *time.Time `bun:"last_active_at"`
+	CreatedAt           time.Time  `bun:"created_at,notnull,default:current_timestamp"`
+	UpdatedAt           time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
+	DeletedAt           *time.Time `bun:"deleted_at"`
+}
+
+// IsAgent reports whether the user is the service account of an AI agent.
+func (u *User) IsAgent() bool {
+	return u != nil && u.AgentIntegrationUID != nil
 }
 
 // SignupAttribution is the campaign context of a signup, as forwarded by the

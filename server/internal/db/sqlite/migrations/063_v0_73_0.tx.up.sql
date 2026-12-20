@@ -4,6 +4,8 @@
 --
 --   SECTION: discovery-from-checks   discovered_checks identity and lifecycle, check_discovery_states, worker_tasks listing index
 --   SECTION: scans-removed            jobs of the six scan types, worker_tasks of kind discovery
+--   SECTION: knowledge               knowledge_entries, knowledge_entry_versions
+--   SECTION: knowledge-agents        knowledge_entries.trigger, users.agent_integration_uid, events actor_type agent
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -204,3 +206,165 @@ update worker_tasks
        updated_at = current_timestamp
  where kind = 'discovery'
    and status in ('pending', 'claimed');
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: knowledge
+-- ==========================================================================
+
+-- knowledge_entries: what the operators of an organization wrote about it, a
+-- check group or a check (one context per scope, short notes), read by people
+-- on call and by AI agents (spec 2026-12-11-11).
+create table if not exists knowledge_entries (
+  uid               text primary key,
+  organization_uid  text not null references organizations(uid) on delete cascade, -- owner organization
+  check_group_uid   text references check_groups(uid) on delete cascade, -- group the entry is about; NULL for the org or a check
+  check_uid         text references checks(uid) on delete cascade, -- check the entry is about; NULL for the org or a group
+  kind              text not null, -- context (one per scope) or note; checked in Go
+  title             text, -- title of a note; NULL for a context
+  body              text not null default '', -- Markdown text
+  fields            text, -- JSON fields of a context (owner, access, logs, criticality); NULL for a note
+  status            text not null default 'active', -- active or archived
+  author_type       text not null default 'user', -- who wrote the current version: user
+  author_uid        text references users(uid) on delete set null, -- user who wrote the current version
+  validated_at      text, -- when a human validated the entry; NULL when not validated (unused for now)
+  validated_by      text references users(uid) on delete set null, -- user who validated the entry
+  version           integer not null default 1, -- current version number
+  created_at        text not null default (datetime('now')),
+  updated_at        text not null default (datetime('now')),
+  deleted_at        text,
+  check (check_group_uid is null or check_uid is null)
+);
+
+--bun:split
+
+create unique index if not exists knowledge_entries_context_scope_idx
+  on knowledge_entries (organization_uid, coalesce(check_group_uid, ''), coalesce(check_uid, ''))
+  where kind = 'context' and deleted_at is null;
+
+--bun:split
+
+create index if not exists idx_knowledge_entries_check_group
+  on knowledge_entries (check_group_uid) where deleted_at is null;
+
+--bun:split
+
+create index if not exists idx_knowledge_entries_check
+  on knowledge_entries (check_uid) where deleted_at is null;
+
+--bun:split
+
+create index if not exists idx_knowledge_entries_org_kind
+  on knowledge_entries (organization_uid, kind) where deleted_at is null;
+
+--bun:split
+
+-- knowledge_entry_versions: previous states of a knowledge entry, one row per
+-- replaced version; the 50 latest are kept per entry.
+create table if not exists knowledge_entry_versions (
+  entry_uid    text not null references knowledge_entries(uid) on delete cascade, -- the knowledge entry
+  version      integer not null, -- version number of this state
+  title        text, -- title at that version; NULL for a context
+  body         text not null default '', -- Markdown text at that version
+  fields       text, -- JSON context fields at that version; NULL for a note
+  author_type  text not null default 'user', -- who wrote that version: user
+  author_uid   text references users(uid) on delete set null, -- user who wrote that version
+  created_at   text not null default (datetime('now')),
+  primary key (entry_uid, version)
+);
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: knowledge-agents
+-- ==========================================================================
+
+-- Runbooks (spec 2026-12-11-12): when a runbook applies, as JSON (checkTypes,
+-- failureReasonContains, labels, on). NULL or empty means always.
+alter table knowledge_entries add column "trigger" text;
+
+--bun:split
+
+-- The service-account user of an AI agent (A2A) integration: no password,
+-- refused at every login path, hidden from the members list. NULL for a person.
+alter table users add column agent_integration_uid text references integrations(uid) on delete cascade;
+
+--bun:split
+
+create unique index if not exists users_agent_integration_uid_idx
+  on users (agent_integration_uid) where agent_integration_uid is not null;
+
+--bun:split
+
+-- Events written by an AI agent's credential carry actor_type agent. SQLite
+-- cannot alter a CHECK constraint, so events is rebuilt (as in 015). No table
+-- references events, so the rebuild stays in the transaction.
+drop table if exists events_new;
+
+--bun:split
+
+create table events_new (
+  uid               text primary key,
+  organization_uid  text not null references organizations(uid) on delete cascade, -- Owning organization
+  incident_uid      text references incidents(uid) on delete cascade, -- Related incident. NULL for non-incident events
+  check_uid         text references checks(uid) on delete cascade, -- Related check. NULL for non-check events
+  job_uid           text, -- Related background job (e.g., notification delivery)
+  event_type        text not null, -- Event type: check.created, auth.login_failed, member.role_changed, etc.
+  -- Who triggered the event. 'api_token' = a personal access token; 'service'
+  -- = a signed service-to-service call; 'agent' = an AI agent's credential.
+  actor_type        text not null check (actor_type in ('system', 'user', 'api_token', 'service', 'agent')),
+  actor_uid         text references users(uid), -- Acting user (the spec's "actor_user_uid"). NULL for system events
+  payload           text, -- Event-specific data as JSON
+  created_at        text not null default (datetime('now')),
+  source_ip         text, -- Client address. NULL when unknown or audit.capture_ip is off
+  user_agent        text  -- Raw User-Agent header, truncated. NULL when absent
+);
+
+--bun:split
+
+insert into events_new (
+  uid, organization_uid, incident_uid, check_uid, job_uid,
+  event_type, actor_type, actor_uid, payload, created_at, source_ip, user_agent
+)
+select
+  uid, organization_uid, incident_uid, check_uid, job_uid,
+  event_type, actor_type, actor_uid, payload, created_at, source_ip, user_agent
+from events;
+
+--bun:split
+
+drop table events;
+
+--bun:split
+
+alter table events_new rename to events;
+
+--bun:split
+
+create index if not exists idx_events_org_created on events (organization_uid, created_at desc);
+
+--bun:split
+
+create index if not exists idx_events_org_incident_created on events (organization_uid, incident_uid, created_at) where incident_uid is not null;
+
+--bun:split
+
+create index if not exists idx_events_check_created on events (check_uid, created_at desc) where check_uid is not null;
+
+--bun:split
+
+create index if not exists idx_events_type_created on events (event_type, created_at desc);
+
+--bun:split
+
+create index if not exists idx_events_actor on events (actor_uid, created_at desc) where actor_uid is not null;
+
+--bun:split
+
+create index if not exists idx_events_org_type_created
+  on events (organization_uid, event_type, created_at desc);
+
+--bun:split
+
+create index if not exists idx_events_created on events (created_at);

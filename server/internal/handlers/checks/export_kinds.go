@@ -100,9 +100,38 @@ type ExportSectionSettings struct {
 	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
 }
 
+// ExportKnowledge is the context and notes of a check or a group in a
+// manifest (spec 2026-12-11-11). Apply upserts the context and each note by
+// its title; it never deletes one that is absent.
+type ExportKnowledge struct {
+	Context *ExportKnowledgeContext `json:"context,omitempty"`
+	Notes   []ExportKnowledgeNote   `json:"notes,omitempty"`
+}
+
+// ExportKnowledgeContext is a context: Markdown and the optional fields
+// (owner, access, logs, criticality).
+type ExportKnowledgeContext struct {
+	Body   string            `json:"body"`
+	Fields map[string]string `json:"fields,omitempty"`
+}
+
+// ExportKnowledgeNote is a note, keyed by its title.
+type ExportKnowledgeNote struct {
+	Title    string `json:"title"`
+	Body     string `json:"body"`
+	Archived bool   `json:"archived,omitempty"`
+}
+
+// ExportGroupKnowledge is the knowledge of one existing check group.
+type ExportGroupKnowledge struct {
+	Slug      string           `json:"slug"`
+	Knowledge *ExportKnowledge `json:"knowledge,omitempty"`
+}
+
 // HasOnlyChecks reports whether the document carries no kind besides checks.
 func (d *ExportDocument) HasOnlyChecks() bool {
-	return len(d.Channels) == 0 && len(d.MaintenanceWindows) == 0 && len(d.StatusPages) == 0
+	return len(d.Channels) == 0 && len(d.MaintenanceWindows) == 0 && len(d.StatusPages) == 0 &&
+		len(d.Groups) == 0
 }
 
 // IsEmpty reports whether every kind of the document is empty.

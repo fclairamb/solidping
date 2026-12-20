@@ -515,7 +515,19 @@
     "testButton": "Tester",
     "testFailed": "Échec",
     "protocolVersion": "A2A {{version}}",
-    "noSkills": "La carte ne liste aucune compétence."
+    "noSkills": "La carte ne liste aucune compétence.",
+    "agentTokens": {
+      "title": "Jeton de l'agent",
+      "description": "Le jeton MCP propre à l'agent : il lit via MCP et écrit des notes, rien d'autre. Ce qu'il écrit est signé par l'agent, jamais par vous.",
+      "create": "Créer un jeton d'agent",
+      "created": "Copiez ce jeton maintenant : il ne sera plus affiché.",
+      "copy": "Copier",
+      "copied": "Copié",
+      "mcpUrl": "Serveur MCP",
+      "empty": "Aucun jeton d'agent pour le moment.",
+      "revoke": "Révoquer",
+      "revoked": "Jeton révoqué"
+    }
   },
   "personalChannels": {
     "text": "Les canaux personnels (Telegram, WhatsApp, SMS, messages privés) se règlent par utilisateur et passent par les politiques d'escalade.",

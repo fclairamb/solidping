@@ -212,6 +212,9 @@ func sameWebhookKey(stored string, keyBytes []byte) bool {
 // Service provides business logic for connection management.
 type Service struct {
 	db db.Service
+	// agentRemover deletes the agent user and tokens of a deleted AI agent
+	// (A2A) integration (spec 2026-12-11-12). Nil in unit tests.
+	agentRemover AgentRemover
 	// creds is always non-nil — its .Enabled() reports whether a master
 	// key is configured. Used to encrypt secret fields in Settings.
 	creds credentials.Service
@@ -2250,6 +2253,17 @@ func (s *Service) persistFreeboxSettings(
 	return s.db.UpdateChannel(ctx, conn.UID, update)
 }
 
+// AgentRemover deletes the agent identity of an AI agent integration.
+type AgentRemover interface {
+	RemoveForIntegration(ctx context.Context, conn *models.Integration) error
+}
+
+// SetAgentRemover wires the removal of an AI agent's identity with its
+// integration.
+func (s *Service) SetAgentRemover(remover AgentRemover) {
+	s.agentRemover = remover
+}
+
 // DeleteIntegration deletes a connection.
 func (s *Service) DeleteIntegration(ctx context.Context, orgSlug, connectionUID string) error {
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
@@ -2281,6 +2295,12 @@ func (s *Service) DeleteIntegration(ctx context.Context, orgSlug, connectionUID 
 
 	if err := s.db.DeleteChannel(ctx, connectionUID); err != nil {
 		return err
+	}
+
+	if conn.Type == models.ConnectionTypeA2A && s.agentRemover != nil {
+		if err := s.agentRemover.RemoveForIntegration(ctx, conn); err != nil {
+			return fmt.Errorf("remove the agent of the integration: %w", err)
+		}
 	}
 
 	eventAt := time.Now()

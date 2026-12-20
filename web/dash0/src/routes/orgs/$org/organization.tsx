@@ -50,6 +50,7 @@ function OrganizationLayout() {
       badge: pendingCount,
     },
     { label: t("nav:teams", "Teams"), path: "/orgs/$org/organization/teams" },
+    { label: t("nav:knowledge", "Knowledge"), path: "/orgs/$org/organization/knowledge" },
     { label: t("nav:usage", "Usage"), path: "/orgs/$org/organization/usage" },
     {
       label: t("nav:privateLocations"),

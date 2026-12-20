@@ -119,7 +119,13 @@
     "private_region.sealing_switched": "Ubicación privada cambiada a claves poscuánticas",
     "discovery.scan_started": "Escaneo de descubrimiento iniciado",
     "discovery.scan_canceled": "Escaneo de descubrimiento cancelado",
-    "discovery.chunk_refused": "Lote de descubrimiento rechazado"
+    "discovery.chunk_refused": "Lote de descubrimiento rechazado",
+    "knowledge.created": "Conocimiento escrito",
+    "knowledge.updated": "Conocimiento actualizado",
+    "knowledge.archived": "Conocimiento archivado",
+    "knowledge.deleted": "Conocimiento eliminado",
+    "knowledge.reverted": "Conocimiento restaurado",
+    "knowledge.validated": "Conocimiento validado"
   },
   "descriptions": {
     "org.activation.signup_completed": "Tu organización está configurada y lista para empezar.",
@@ -197,7 +203,8 @@
       "status_update": "Actualizaciones de estado",
       "region": "Regiones",
       "agent": "Ubicaciones privadas",
-      "private_region": "Claves de ubicaciones privadas"
+      "private_region": "Claves de ubicaciones privadas",
+      "knowledge": "Conocimiento"
     },
     "columns": {
       "time": "Fecha",
@@ -224,7 +231,8 @@
       "team": "Equipo",
       "check": "Comprobación",
       "manifest": "Manifiesto de configuración",
-      "organization": "Organización"
+      "organization": "Organización",
+      "knowledge": "Conocimiento"
     },
     "export": {
       "button": "Exportar",

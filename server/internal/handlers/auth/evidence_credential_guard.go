@@ -20,6 +20,10 @@ const (
 	ScopeEvidenceRead = "evidence:read"
 	// scopeMCPRead is the read-only MCP scope (oauth.ScopeMCPRead).
 	scopeMCPRead = "mcp:read"
+	// ScopeKnowledgeWrite adds write_knowledge to an `mcp:read` token: the
+	// token of an AI agent (spec 2026-12-11-12). It stands only with
+	// `mcp:read`, never with the full `mcp`.
+	ScopeKnowledgeWrite = "knowledge:write"
 
 	// EvidenceTokenForbiddenMessage is the 403 detail when an evidence token
 	// is presented to a route outside its allowlist.
@@ -53,7 +57,7 @@ var (
 // knownPATScopes are the scopes a PAT may be created with.
 //
 //nolint:gochecknoglobals // Effectively a constant table; Go has no const slices.
-var knownPATScopes = []string{scopeMCPFull, scopeMCPRead, ScopeEvidenceRead}
+var knownPATScopes = []string{scopeMCPFull, scopeMCPRead, ScopeEvidenceRead, ScopeKnowledgeWrite}
 
 // ValidatePATScopes checks the scopes of a new PAT: each must be known, and
 // `evidence:read` stands alone. An empty list is a full-access PAT.
@@ -66,6 +70,11 @@ func ValidatePATScopes(scopes []string) error {
 
 	if slices.Contains(scopes, ScopeEvidenceRead) && len(scopes) != 1 {
 		return fmt.Errorf("%w: %s cannot be combined with another scope", ErrInvalidScope, ScopeEvidenceRead)
+	}
+
+	if slices.Contains(scopes, ScopeKnowledgeWrite) &&
+		(!slices.Contains(scopes, scopeMCPRead) || slices.Contains(scopes, scopeMCPFull)) {
+		return fmt.Errorf("%w: %s goes with %s only", ErrInvalidScope, ScopeKnowledgeWrite, scopeMCPRead)
 	}
 
 	return nil

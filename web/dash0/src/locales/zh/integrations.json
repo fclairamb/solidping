@@ -515,7 +515,19 @@
     "testButton": "测试",
     "testFailed": "失败",
     "protocolVersion": "A2A {{version}}",
-    "noSkills": "卡片未列出任何技能。"
+    "noSkills": "卡片未列出任何技能。",
+    "agentTokens": {
+      "title": "代理令牌",
+      "description": "代理专属的 MCP 令牌：它通过 MCP 读取并写笔记，仅此而已。它写的内容由代理署名，而不是您。",
+      "create": "创建代理令牌",
+      "created": "请立即复制此令牌：之后不会再显示。",
+      "copy": "复制",
+      "copied": "已复制",
+      "mcpUrl": "MCP 服务器",
+      "empty": "还没有代理令牌。",
+      "revoke": "撤销",
+      "revoked": "令牌已撤销"
+    }
   },
   "personalChannels": {
     "text": "个人渠道（Telegram、WhatsApp、SMS、私信）按用户设置，并通过告警升级策略触达。",

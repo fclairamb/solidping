@@ -118,6 +118,7 @@ Quel que soit le chemin par lequel arrive un jeton — consentement OAuth ou PAT
 |-------|--------|
 | `mcp` | Accès complet — lire et muter |
 | `mcp:read` | Lecture seule — outils de listing/get uniquement ; les outils de mutation sont refusés |
+| `knowledge:write` | Avec `mcp:read` seulement : permet aussi à `write_knowledge` d'écrire. Donné aux [tokens d'agent IA](/features/ai-agent-a2a#give-the-agent-a-solidping-mcp-token) |
 
 Un jeton sans l'un de ces scopes est rejeté avec un `403`. Les jetons en lecture seule (`mcp:read`) peuvent utiliser chaque outil de listing et d'inspection ; les outils qui changent l'état exigent le scope complet `mcp`. L'écran de consentement OAuth montre lequel un client qui se connecte demande, et rend une variante distincte en lecture seule lorsque c'est `mcp:read`.
 
@@ -193,6 +194,9 @@ Ce que couvrent les outils :
   `manage_status_page_section`, `manage_status_page_resource` et
   `manage_status_page_incident` les modifient avec un argument `action`.
 - **Fenêtres de maintenance et intégrations** (toolset `admin`).
+- **Connaissance** : `get_ops_context` renvoie ce que voit l'agent pour un contrôle ou un incident,
+  `list_knowledge` et `get_knowledge` lisent les [contextes, notes et runbooks](/features/knowledge),
+  `write_knowledge` les écrit.
 
 Les outils `manage_status_page_*` portent plusieurs actions, dont une supprime, si
 bien qu'ils sont annotés `destructiveHint: true` et `idempotentHint: false`. Votre

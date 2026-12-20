@@ -115,17 +115,22 @@ func (s *Service) CreateSchedule(ctx context.Context, input *CreateScheduleInput
 }
 
 // requireMembers checks that every user UID is an active member of the
-// organization, so a roster or an override never references, and never
+// organization, and a person, so a roster or an override never references, and never
 // discloses through the resolver, a user of another organization.
 func (s *Service) requireMembers(ctx context.Context, orgUID string, userUIDs []string) error {
 	for _, userUID := range userUIDs {
-		_, err := s.db.GetMemberByUserAndOrg(ctx, userUID, orgUID)
+		member, err := s.db.GetMemberByUserAndOrg(ctx, userUID, orgUID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrUserNotInOrganization
 		}
 
 		if err != nil {
 			return err
+		}
+
+		// An AI agent's service account is no one to page (spec 2026-12-11-12).
+		if user, errUser := s.db.GetUser(ctx, member.UserUID); errUser == nil && user.IsAgent() {
+			return ErrUserNotInOrganization
 		}
 	}
 

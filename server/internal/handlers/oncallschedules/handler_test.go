@@ -324,3 +324,34 @@ func TestServiceCreateScheduleRejectsForeignUser(t *testing.T) {
 	r.NoError(err)
 	r.Empty(schedules)
 }
+
+// TestServiceCreateScheduleRejectsAgent: the user of an AI agent (spec
+// 2026-12-11-12) is a member of the org but never on call.
+func TestServiceCreateScheduleRejectsAgent(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	svc, dbSvc, org := newTestService(t)
+
+	integration := models.NewIntegration(org.UID, models.ConnectionTypeA2A, "Triage bot")
+	r.NoError(dbSvc.CreateChannel(t.Context(), integration))
+
+	agent := models.NewUser("agent-x@agents.solidping.invalid")
+	agent.AgentIntegrationUID = &integration.UID
+	r.NoError(dbSvc.CreateUser(t.Context(), agent))
+	r.NoError(dbSvc.CreateOrganizationMember(t.Context(),
+		models.NewOrganizationMember(org.UID, agent.UID, models.MemberRoleViewer)))
+
+	person := newTestUser(t, dbSvc, org.UID, "person")
+	input := &oncallschedules.CreateScheduleInput{
+		OrganizationUID: org.UID, Name: "Primary", Timezone: "UTC", RotationType: models.RotationTypeDaily,
+		HandoffTime: "09:00", StartAt: time.Now(), UserUIDs: []string{agent.UID},
+	}
+
+	_, err := svc.CreateSchedule(t.Context(), input)
+	r.ErrorIs(err, oncallschedules.ErrUserNotInOrganization)
+
+	input.UserUIDs = []string{person.UID}
+	_, err = svc.CreateSchedule(t.Context(), input)
+	r.NoError(err, "positive control: a person is accepted")
+}
