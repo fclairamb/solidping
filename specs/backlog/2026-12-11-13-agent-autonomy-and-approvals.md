@@ -5,9 +5,9 @@ effort: high
 
 # Knowledge, phase 3: autonomy levels, the approval broker, and agent-first escalation
 
-Design and decisions: [`2026-12-11-01-ops-knowledge-and-agent-autonomy`](2026-12-11-01-ops-knowledge-and-agent-autonomy.md)
+Design and decisions: [`2026-12-11-10-ops-knowledge-and-agent-autonomy`](2026-12-11-10-ops-knowledge-and-agent-autonomy.md)
 (sections 4, 5, 7, 8). Needs phase 2 (agent tokens,
-[`2026-12-11-03-runbooks-and-agent-notes`](2026-12-11-03-runbooks-and-agent-notes.md)).
+[`2026-12-11-12-runbooks-and-agent-notes`](2026-12-11-12-runbooks-and-agent-notes.md)).
 
 ## Problem
 
@@ -17,8 +17,8 @@ what the agent did is only known from its own comments.
 
 ## Autonomy policy
 
-- Table `autonomy_policies`: `uid`, `organization_uid`, `scope_type` (`org`, `check_group`,
-  `check`), `scope_uid`, `level` (`off`, `investigate`, `propose`, `approve`, `autonomous`),
+- Table `autonomy_policies`: `uid`, `organization_uid`, `check_group_uid` and `check_uid` (the
+  two nullable foreign keys of phase 1; both null = the org row), `level` (`off`, `investigate`, `propose`, `approve`, `autonomous`),
   `ceiling` (org row only), `allow` (list of rules), `never` (list of rules), `window` (optional:
   days, from, to, time zone), `max_actions_per_incident` (default 3), `approver_team_uid`
   (optional), timestamps.
@@ -40,15 +40,21 @@ what the agent did is only known from its own comments.
     `*` verb pattern, or any other wildcard, never matches it.
   - `command` and `rationale` are required; the approval card and the timeline show the command
     verbatim.
-  - It is allowed without approval only when the org ceiling and the scope level are both
-    `autonomous`, the rule names it, and the request is inside the window. In every other case
-    it is `pending`.
+  - It is allowed without approval only when the effective level is `autonomous` (which the
+    ceiling must permit), an `allow` rule names it, and the request is inside the window. In
+    every other case it is `pending`, and only an admin can approve it.
   - The `never` rules of the other verbs cannot read a free command (`rm -rf` is not
     `data.delete` to the broker). The UI says so next to the rule, and the docs too.
   - SolidPing records and approves it, but the agent runs it with its own access, as for every
     verb in this phase. Phase 4 actions never run free commands.
 - Defaults when no row exists: ceiling `approve`, level `investigate`, `never` = every
-  destructive verb and `command.run`.
+  destructive verb and `command.run`. They are the starting content of the org row, not a
+  hidden layer: the org page shows them, and an admin who removes `command.run` from the org
+  `never` list has really removed it. "A child cannot lift a parent's never" is about the rows
+  as they stand.
+- What the risk class changes (review 2026-12-20; before, it was only a label): a `pending`
+  request of class `destructive` or `unrestricted` can be approved by an admin only; the other
+  classes by the approvers below.
 - Effective policy of a check: nearest `level` up the chain (check, its group, ancestors, org),
   capped by the org ceiling; `never` is the union of the chain; `allow` is the nearest non-empty
   one; window and cap from the nearest row that sets them.
@@ -70,34 +76,61 @@ what the agent did is only known from its own comments.
   `status` (`pending`, `approved`, `denied`, `expired`, `succeeded`, `failed`, `proposed`),
   `decided_by`, `decided_at`, `expires_at`, `result_output` (4 KB, escaped like a comment),
   `verified` (bool, null), timestamps. Append-only: status moves forward, never back.
-- `POST /orgs/:org/incidents/:uid/action-requests` (scope `actions:request`; MCP
-  `request_action`). Evaluation, in order:
+- MCP tool `request_action` (scope `actions:request`), the way in for an agent: agent
+  credentials are MCP only (phase 2). `POST /orgs/:org/incidents/:uid/action-requests` is the
+  same call for the dashboard and for people's tokens. Evaluation, in order:
+  0. a `read` verb (`diagnose`) → `allowed` from level `investigate`, recorded, not counted in
+     the cap. An agent does not have to ask before reading; this is for the trail;
   1. verb in `never` → `denied`;
   2. level `investigate` or `off` → `denied`; level `propose` → status `proposed` (a human may run
      it by hand; shown on the incident);
   3. over `max_actions_per_incident` → `denied`;
   4. level `autonomous`, rule in `allow`, inside the window → `allowed`;
   5. otherwise → `pending`, expires after 15 min.
+- One `pending` request per incident at a time: a second one answers `CONFLICT` with the uid of
+  the first, so an agent in a loop cannot flood the approvers' channels.
+- The verb and the target are **what the agent says** it will do. Nothing ties them to the
+  `command` it then runs with its own access, so an `allowed` answer trusts a label. The approval
+  card therefore always shows `command` verbatim, above the verb. Whether a self-run action may
+  ever skip the human is open (decision C in the design document); recommended: `allowed` exists
+  only for the actions SolidPing runs itself (phase 4), and a self-run request is at best
+  `pending`.
 - Pending requests notify the incident's channels with Approve / Deny: dashboard incident page,
-  Slack, Telegram, Discord. Approvers: a human session with edit rights on the check (or member
-  of `approver_team_uid`), with the same linked-identity role floor as the chat ack buttons
-  (specs `2026-11-30-03`, `2026-12-01-09`). Never the requesting token, never an agent token.
+  Slack, Telegram, Discord. Approvers: a person with edit rights on the check (or member of
+  `approver_team_uid`), admin only for the two top risk classes.
+- "A person" has to be checked, since an agent may hold a member's personal access token. An
+  approval is accepted from two places only:
+  - an interactive dashboard session: claims with a `RefreshUID` (minted from a `refresh` row by
+    a login), no scopes, not impersonated, not the demo user;
+  - a chat button pressed by a linked identity, with the role floor of the chat ack buttons
+    (specs `2026-11-30-03`, `2026-12-01-09`).
+  A personal access token (scoped or not), an OAuth or MCP credential and an agent credential
+  get `FORBIDDEN`, on REST and on MCP alike. There is no MCP tool to approve.
 - How the agent learns the decision (Florent, 2026-12-19: wait, do not make it poll):
   - The call waits. `request_action` (MCP) and `POST .../action-requests` take `waitSeconds`
-    (default 50, max 110, 0 = return at once). A `pending` request holds the call until a
-    human decides, the request expires, or the wait runs out, then returns the request as it
-    stands. `GET .../action-requests/:id?waitSeconds=N` (MCP `get_action_request`) waits the
-    same way, so an agent still `pending` calls it again in a loop: one call per decision, not one
-    per poll. The cap stays under the usual 60 s and 120 s timeouts of MCP clients and proxies,
-    since the MCP endpoint answers plain JSON (no SSE stream).
+    (0 = return at once). A `pending` request holds the call until a human decides, the request
+    expires, or the wait runs out, then returns the request as it stands.
+    `GET .../action-requests/:id?waitSeconds=N` (MCP `get_action_request`) waits the same way,
+    so an agent still `pending` calls it again in a loop: a few calls per decision, not one per
+    second.
+  - How long: every route but the two WebSockets is cut by `middleware.RequestTimeout` at
+    `server.max_request_duration` (30 s by default, answer 504). The wait is therefore capped at
+    that budget minus 5 s, so 25 s by default, and at 110 s whatever the budget (the usual 60 s
+    and 120 s timeouts of MCP clients and proxies; the MCP endpoint answers plain JSON, no SSE
+    stream). Default: the cap. The route is not exempted from the timeout: an operator who wants
+    longer waits raises the budget.
   - The wake is the event notifier the job runners already use (`jobsvc.GetJobWait`,
     `internal/notifier`, LISTEN/NOTIFY on Postgres, in-process on SQLite): approve, deny and
     expiry publish `action_request.decided` with the request uid, so a call held on another
     node returns at once. A missed signal costs at most a 5 s re-read of the row.
-  - A held call counts against the token's concurrent-request limit (4 per agent token); over
-    it, the call answers at once with the current status.
+  - Held calls need their own small guard, since the existing limiter counts per IP, not per
+    token: at most 2 held calls per credential and 200 per node, in memory. Over it, the call
+    answers at once with the current status.
   - Push stays as well, for an agent that ended its turn: SolidPing sends the decision as an A2A
     message in the incident's context (`contextId` = incident uid), so the agent resumes there.
+    The A2A sender only handles five incident events today (`a2aHandlesEvent`): add
+    `action.approved`, `action.denied` and `action.expired`, sent only to the integration the
+    requesting credential belongs to, with the request and no knowledge text.
   - No WebSocket for agents: MCP and A2A clients speak HTTP, and a held HTTP call gives the same
     latency without a new protocol. The dashboard keeps its realtime WS.
 - `POST .../action-requests/:id/result` `{status: succeeded|failed, output}` (MCP
@@ -126,13 +159,18 @@ what the agent did is only known from its own comments.
   never), nearest allow, defaults with no rows.
 - Rights: a team editor can lower a level and add never, cannot raise above propose (403);
   admin can.
-- Broker: one test per evaluation branch; window boundary; per-incident cap; expiry job;
-  approval by the requesting token or an agent token refused; chat approval by an unlinked user
-  refused (positive control: linked editor approves); result accepted once, only after a yes;
-  verification run recorded.
+- Broker: one test per evaluation branch, the read verb included; window boundary;
+  per-incident cap; a second pending request gets `CONFLICT`; expiry job; result accepted once,
+  only after a yes; verification run recorded.
+- Who approves: an agent credential, an unscoped personal access token of an admin, an MCP
+  credential and an impersonated session are all refused (positive control: the same admin from
+  a dashboard session approves); chat approval by an unlinked user refused (positive control:
+  linked editor approves); a destructive request refused to a non-admin editor.
 - Waiting: a held `request_action` returns within a second of an approval made on another
-  notifier subscriber, returns `pending` when `waitSeconds` runs out, returns `expired` at
-  expiry; `waitSeconds=0` returns at once; a fifth concurrent held call answers at once.
+  notifier subscriber, returns `pending` when the wait runs out, returns `expired` at expiry;
+  `waitSeconds=0` returns at once; a wait longer than the request budget is shortened and never
+  ends in 504; a third concurrent held call of one credential answers at once.
+- A2A: the decision is sent to the requesting integration only, in the incident's `contextId`.
 - Level off: no A2A send for the check (positive control: sibling check at investigate sends).
 - Agent-first: human step delayed within the window, paged at once on a pending request,
   untouched when the window is off.

@@ -1,5 +1,5 @@
 ---
-status: design agreed (Florent, 2026-12-11); implemented by the four phase specs below
+status: design agreed (Florent, 2026-12-11), reviewed 2026-12-20; phase 1 is in specs/todos, phases 2-4 wait here in specs/backlog for the decisions of the Review section
 ---
 
 # Ops knowledge shared by humans and AI agents, and how far an agent may act
@@ -27,8 +27,8 @@ prompt). What the agent gets is *telemetry*, never *knowledge*:
 
 - Nothing says what a check's target is, how it is set up, what depends on it, who owns it, where
   its logs are, what usually breaks and what fixes it. A check group has one `description` line;
-  a check has one too. The A2A integration has a single `instructions` text, the same for every
-  incident of the org.
+  a check has one too. Each A2A integration has a single `instructions` text, the same for
+  every incident it receives.
 - Nothing says what the agent is **allowed** to do. "Investigate only, do not restart anything"
   lives in that one free-text field, the agent may ignore it, and a human cannot say "restarting
   the web workers is fine at night, never touch the database primary".
@@ -60,9 +60,10 @@ teams, escalation policies, events, incident timeline, MCP, A2A) and none of the
 
 ## Non-goals
 
-- SolidPing does not run commands on customer hosts. Deported agents stay claim/execute/submit
+- SolidPing does not run commands an AI agent wrote. Deported agents stay claim/execute/submit
   checks only (their security model, `wiki/features/deported-agents.md`). The AI agent executes
-  with its own tools and credentials.
+  with its own tools and credentials, except the predefined actions of phase 4 (decision Q7; how
+  they are executed is decision A of the Review section).
 - No LLM inside SolidPing for this feature. The agent is external (A2A, MCP client). The existing
   in-server AI (js check repair) is unrelated.
 - No vector search or RAG over external wikis in v1. Knowledge lives in SolidPing; import from
@@ -94,7 +95,8 @@ needs" into view.
 
 One table, `knowledge_entries`, versioned:
 
-- `scope_type` (`org`, `check_group`, `check`) + `scope_uid`.
+- A scope: the org, one check group or one check (two nullable foreign keys in the table,
+  `scopeType` + `scopeUid` in the API).
 - `kind`:
   - `context`: free Markdown, **one per scope**. The "blueprint": what this is, how it is
     configured, what depends on it, owner, where the logs are, the *why*. Loaded in full.
@@ -113,12 +115,14 @@ One table, `knowledge_entries`, versioned:
   version. Same pattern as check versions.
 
 Rights follow teams (spec `2026-12-08-03`): editing knowledge of a group or check needs
-`CanEditGroup` / `CanEditCheck`; org knowledge needs admin. A viewer reads it. Changing the
+`Scope.CanEditGroup` / `Scope.CanEditIn` (`server/internal/teamaccess`); org knowledge needs
+admin. A viewer reads it. Changing the
 **autonomy policy** needs more (section 4).
 
 Secrets: knowledge is plain text, visible to every reader and sent to an external agent. The
-editor warns, and the server refuses bodies that match obvious secret patterns (private keys,
-`pat_`, AWS keys). Credentials stay in sealed check config or the agent's own vault.
+editor warns on anything that looks like one (`password:`), and the server refuses only formats
+that cannot be prose (private keys, `pat_`, AWS keys). Credentials stay in sealed check config or
+the agent's own vault.
 
 ### 3. Effective context (what the agent sees)
 
@@ -127,12 +131,13 @@ context, also exposed as MCP tool `get_ops_context` and MCP resource
 `solidping://orgs/{org}/checks/{uid}/context`, and embedded in the A2A message (text part, plus
 `contextUrl` in the data part):
 
-1. Org context, then each ancestor group from the top, then the check's own group, then the check:
+1. Autonomy summary: the effective level and the allow / never rules (section 4), first and in
+   plain words so the agent cannot miss them.
+2. Org context, then each ancestor group from the top, then the check's own group, then the check:
    `context` entries, with a heading naming the scope ("Group web-01 (host)").
-2. Autonomy summary: the effective level and the allow / never rules (section 4), stated first and
-   in plain words so the agent cannot miss them.
 3. Matching runbooks in full; other runbooks of the chain as a title list.
-4. Active `note` entries of the chain, newest first.
+4. Active `note` entries of the chain, newest first; notes an agent wrote and no human validated
+   come last, under their own "unverified" heading.
 5. Context of hard dependencies (one hop), summarized to their `context` entry.
 6. The last 3 resolved incidents of the check: duration, resolution comment, postmortem excerpt.
 
@@ -170,10 +175,11 @@ Actions are a small vocabulary with a risk class, so rules stay readable and com
 | reversible | `service.restart`, `cache.flush`, `job.rerun`, `scale.up` |
 | disruptive | `deploy.rollback`, `host.reboot`, `failover`, `config.change` |
 | destructive | `data.delete`, `disk.cleanup`, `firewall.change` (in `never` by default) |
-| unrestricted | `command.run`: any command, written in full (in `never` by default; only a rule naming it covers it, no wildcard; without approval only at ceiling and level `autonomous`) |
+| unrestricted | `command.run`: any command, written in full (in `never` by default; only a rule naming it covers it, no wildcard; without approval only at level `autonomous`) |
 
 A rule is `verb` plus an optional target pattern (`service.restart:nginx`, `host.reboot:*`).
-Free-form verbs are accepted and treated as `disruptive` (Q6).
+Free-form verbs are accepted and treated as `disruptive` (Q6). The class also decides who may
+approve: an admin only for `destructive` and `unrestricted`.
 
 ### 5. Approval broker
 
@@ -188,14 +194,19 @@ of the incident's check and answers immediately:
 - `denied`: matches `never`, or the level is below 3 (at level 2 the request is recorded as a
   proposal the human can run by hand).
 
-The agent learns the decision by polling `GET .../action-requests/:id`, and SolidPing also sends
-it as a new A2A message in the same `contextId` (incident uid). It then reports
+The agent learns the decision without polling (Florent, 2026-12-19): its call is held until
+the decision, within the server's request budget, and SolidPing also sends the decision as a new
+A2A message in the same `contextId` (incident uid). It then reports
 `POST .../action-requests/:id/result` `{status: succeeded|failed, output}` (output truncated,
 escaped like a comment). After a success, SolidPing **verifies**: it runs the check on demand
 (`run_check`) and adds the outcome to the timeline.
 
-Rules: an approval must come from a human session, never from the token that filed the request
-and never from an agent identity. Requests, decisions and results are append-only.
+Rules: an approval must come from a person, which the server checks: an interactive dashboard
+session or a linked chat identity. Never a personal access token, an MCP credential or an agent
+credential, since an agent may be holding one. Requests, decisions and results are append-only.
+
+The verb and target of a request are the agent's own description of what it will do; the broker
+cannot check them against the command the agent then runs. Only phase 4 actions close that gap.
 
 Enforcement is honest and documented: SolidPing cannot stop an agent that ignores the broker,
 because it does not hold the host credentials. What it guarantees is that a compliant agent
@@ -205,9 +216,11 @@ the action to run through SolidPing (Q7).
 ### 6. Agent identity
 
 Today an agent uses a personal access token of a human (`mcp` / `mcp:read` scopes), so its writes
-look like that human's. Add a token **kind** `agent` (a service account bound to an A2A
+look like that human's. Add an **agent credential** (a service account bound to an A2A
 integration, no login, no approval right) with scopes `mcp:read`, `knowledge:write`,
-`actions:request`. Audit shows "AI agent (A2A): <integration name>", as A2A comments already do.
+`actions:request`, valid on the MCP endpoint only, like every scoped credential today. Audit
+shows "AI agent (A2A): <integration name>", as A2A comments already do. How it is stored is
+decision B of the Review section.
 
 ### 7. Escalation
 
@@ -219,10 +232,11 @@ responder). An approval request always notifies humans immediately, whatever the
 ### 8. Audit
 
 New event types, shown on the incident timeline and in the org event feed:
-`knowledge.created/updated/archived/accepted/rejected`, `autonomy.policy_changed`,
-`action.requested`, `action.approved`, `action.denied`, `action.expired`, `action.succeeded`,
-`action.failed`, `action.verified`. Payload: actor type and uid, scope, verb, target, the policy
-rule that decided. Never the command output beyond the truncated result.
+`knowledge.created/updated/archived/deleted/reverted/validated`, `autonomy.policy_changed`,
+`action.requested`, `action.proposed`, `action.approved`, `action.denied`, `action.expired`,
+`action.succeeded`, `action.failed`, `action.verified`, `action.tested`. Payload: actor type and
+uid (with a new actor type `agent`), scope, verb, target, the policy rule that decided. Never a
+knowledge body, never the command output beyond the truncated result.
 
 ### 9. Surfaces
 
@@ -230,25 +244,70 @@ rule that decided. Never the command output beyond the truncated result.
   runbooks list, notes with an "unvalidated, by agent" review queue), an **Autonomy** card (level badge,
   inherited from where, allow / never lists), the "What the agent sees" preview, and approval
   cards on the incident page.
-- MCP: `get_ops_context`, `list_knowledge`, `write_note` (an agent's note is active but
-  unvalidated until a human validates it), `request_action`, `get_action_request`, `report_action_result`.
-- REST + OpenAPI for all of it; config as code: knowledge and policies exported and applied with
-  the checks (`sp apply`, Terraform), so teams can keep runbooks in git.
+- MCP: `get_ops_context`, `list_knowledge`, `get_knowledge`, `write_knowledge` (an agent's note
+  is active but unvalidated until a human validates it), `request_action`, `get_action_request`,
+  `report_action_result`, `run_action`. No tool approves a request.
+- REST + OpenAPI for all of it, for the dashboard and for people (agents use MCP); config as
+  code: knowledge and policies exported and applied with the checks (`sp apply`, Terraform), so
+  teams can keep runbooks in git.
 - Docs: one page "AI agents: knowledge and autonomy", including the enforcement limit.
 
 ## Phasing
 
 This document is the design. Each phase is its own spec and PR, in this order:
 
-1. [`2026-12-11-02-knowledge-context`](2026-12-11-02-knowledge-context.md): Context and Notes on
+1. [`2026-12-11-11-knowledge-context`](../todos/2026-12-11-11-knowledge-context.md): Context and Notes on
    the org, groups and checks, the effective context, MCP and A2A, the "What the agent sees"
    preview. Valuable without any agent.
-2. [`2026-12-11-03-runbooks-and-agent-notes`](2026-12-11-03-runbooks-and-agent-notes.md):
+2. [`2026-12-11-12-runbooks-and-agent-notes`](2026-12-11-12-runbooks-and-agent-notes.md):
    runbooks with triggers, the agent token kind, agent notes with the validation queue.
-3. [`2026-12-11-04-agent-autonomy-and-approvals`](2026-12-11-04-agent-autonomy-and-approvals.md):
+3. [`2026-12-11-13-agent-autonomy-and-approvals`](2026-12-11-13-agent-autonomy-and-approvals.md):
    autonomy policy, approval broker, chat buttons, verification run, agent-first window.
-4. [`2026-12-11-05-remediation-actions`](2026-12-11-05-remediation-actions.md): HTTP actions SolidPing
+4. [`2026-12-11-14-remediation-actions`](2026-12-11-14-remediation-actions.md): HTTP actions SolidPing
    runs itself, offered to agents and as buttons to humans.
+
+## Review (2026-12-20)
+
+The five specs were reread together and their claims checked against `main`.
+
+Corrected in the specs:
+
+- Numbering and placement: `2026-12-11-02` and `-03` were already taken in `specs/done/`, and
+  everything in `specs/todos/` is implemented oldest first. The files are now `-10` to `-14`;
+  only phase 1 is in `specs/todos/`.
+- Approval wait: 50 s by default would have been cut at 30 s by `server.max_request_duration`.
+  The wait is capped under that budget. The per-token concurrency limit the spec leaned on does
+  not exist; phase 3 defines its own.
+- Agent credentials are MCP only: a scoped credential is refused on REST today.
+- "A human session" is now defined (interactive session or linked chat identity). Before, a
+  member's personal access token in an agent's hands could approve the agent's own request, or
+  run a phase 4 action at once.
+- Agent notes: shown apart and capped in the assembly, deduplicated, limited per scope, editable
+  by their author only. They were a way to plant a lasting instruction for the next incident.
+- Risk classes now decide who approves; read verbs have a rule; the default `never` list is
+  the org row's starting content.
+- Smaller: the secret check no longer refuses "password: see the vault"; versions are capped;
+  one pending request per incident; no redirects on action calls; the A2A decision push needs
+  new sender events; actor type `agent` needs the constraint widened; OpenAPI, locales and
+  changelog are named; this document's sections 3, 5, 8 and 9 agree with the phase specs again.
+- Storage of the scope: two nullable foreign keys in place of `scope_type` + `scope_uid`
+  (decision D below, applied in phase 1 as recommended; say so to go back).
+
+Decisions still open, each with a recommendation:
+
+- **A. How phase 4 executes.** An HTTP call from the server needs a webhook daemon on every
+  plain host and cannot reach private networks from the hosted service. Recommended: actions run
+  through the check pipeline (HTTP or SSH check configuration, on demand, from regions or
+  private-location agents), since the SSH check already runs a stored command with sealed
+  credentials.
+- **B. Agent identity.** Recommended: a service-account user per integration with one scoped
+  token, over a token with no user or a separate table (phase 2 lists the three).
+- **C. Autonomous without approval.** Recommended: only for actions SolidPing runs (phase 4).
+  A request for something the agent runs itself is at best `pending`, because its verb is only a
+  label.
+- **D. Scope columns.** Two foreign keys (applied) or `scope_type` + `scope_uid`.
+- **E. Order of delivery.** Recommended: ship phases 1 and 2, hear from users, then phase 3 in
+  three PRs (policy, broker and dashboard; chat buttons; agent-first window) before phase 4.
 
 ## Decisions (Florent, 2026-12-11)
 

@@ -1,6 +1,6 @@
 # AI ops agents: shared knowledge and autonomy (industry scan, 2026-12)
 
-Research behind spec `2026-12-11-01-ops-knowledge-and-agent-autonomy`. What the
+Research behind spec `2026-12-11-10-ops-knowledge-and-agent-autonomy` (`specs/backlog/`). What the
 "AI SRE" products do with (1) the knowledge an agent reads about a system and
 (2) how far the agent may act on it. Read when changing that spec or positioning
 SolidPing's AI features.
