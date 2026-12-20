@@ -27,6 +27,7 @@ var (
 	ErrRepeatMaxNegative   = errors.New("repeat_max must be >= 0")
 	ErrDelayNegative       = errors.New("step delay must be >= 0")
 	ErrDelayTooLarge       = errors.New("step delay must be <= 86400 seconds (24h)")
+	ErrTargetIsAgent       = errors.New("an AI agent cannot be an escalation target")
 )
 
 // Service exposes the escalation-policy operations.
@@ -87,6 +88,10 @@ func (s *Service) CreatePolicy(ctx context.Context, input *CreatePolicyInput) (*
 		if err := validateStep(&input.Steps[i]); err != nil {
 			return nil, err
 		}
+	}
+
+	if err := s.rejectAgentTargets(ctx, input.Steps); err != nil {
+		return nil, err
 	}
 
 	policy := models.NewEscalationPolicy(input.OrganizationUID, input.Name)
@@ -277,6 +282,12 @@ func (s *Service) UpdatePolicy(
 
 	if validateErr := validateUpdateInput(policy, input); validateErr != nil {
 		return nil, validateErr
+	}
+
+	if input.Steps != nil {
+		if agentErr := s.rejectAgentTargets(ctx, *input.Steps); agentErr != nil {
+			return nil, agentErr
+		}
 	}
 
 	update := &models.EscalationPolicyUpdate{
@@ -487,6 +498,26 @@ func validateStep(step *StepInput) error {
 	for i := range step.Targets {
 		if err := validateTarget(&step.Targets[i]); err != nil {
 			return err
+		}
+	}
+
+	return nil
+}
+
+// rejectAgentTargets refuses a user target whose user is an AI agent's service
+// account: an agent is no one to page (spec 2026-12-11-12), as on-call rosters do.
+func (s *Service) rejectAgentTargets(ctx context.Context, steps []StepInput) error {
+	for i := range steps {
+		for j := range steps[i].Targets {
+			target := &steps[i].Targets[j]
+			if target.Type != models.EscalationTargetUser {
+				continue
+			}
+
+			// An unknown user is not this check's business: it stays accepted as before.
+			if user, err := s.db.GetUser(ctx, target.UID); err == nil && user.IsAgent() {
+				return ErrTargetIsAgent
+			}
 		}
 	}
 
