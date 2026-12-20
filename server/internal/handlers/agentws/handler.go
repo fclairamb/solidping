@@ -831,6 +831,9 @@ type connState struct {
 	// runtimeStored is the runtime report the workers row holds, written
 	// once per connection and again when it changes (runtime_info.go).
 	runtimeStored *runtimeReport
+	// poolStored is the pool report the workers row holds, written once per
+	// connection and again when it changes (pool_report.go).
+	poolStored *agentcrypto.PoolReport
 	// rotation is the sealing key rotation waiting for its proof (rotate.go).
 	rotation *pendingRotation
 	// rotationRequested is set once a rotate-key-request went down this
@@ -1482,6 +1485,7 @@ func (h *Handler) handleClaim(
 	noteAgentReport(state, frame)
 	h.recordAgentEgress(ctx, state, frame)
 	h.recordAgentPlugins(ctx, state, frame)
+	h.recordAgentPool(ctx, state, frame)
 
 	maxJobs := frame.MaxJobs
 	if maxJobs <= 0 {

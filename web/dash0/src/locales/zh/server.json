@@ -636,7 +636,7 @@
     },
     "advice": {
       "noWorker": "没有在线的 worker 服务此区域。",
-      "poolUnreported": "此区域有 worker 未上报其池大小（外部代理或旧版本），因此无法给出结论。",
+      "poolUnreported": "此区域有 worker 未上报其池大小（旧版本的 worker 或代理），因此无法给出结论。",
       "raisePool_other": "在全部 {{count}} 个 worker 上将 SP_SERVER_CHECK_WORKER_NB 提高到 {{pool}}：它们的主机内存足够。",
       "addWorker": "增加一个 worker，总共约 {{runners}} 个执行槽。",
       "removeWorker": "可以移除一个 worker：其余 worker 保留 {{remaining}} 个执行槽，需求为 {{needed}} 个。",

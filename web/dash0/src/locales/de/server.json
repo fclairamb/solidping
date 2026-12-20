@@ -642,7 +642,7 @@
     },
     "advice": {
       "noWorker": "Kein aktiver Worker bedient diese Region.",
-      "poolUnreported": "Ein Worker dieser Region hat seine Poolgröße nicht gemeldet (ausgelagerter Agent oder ältere Version), daher ist kein Urteil möglich.",
+      "poolUnreported": "Ein Worker dieser Region hat seine Poolgröße nicht gemeldet (ein Worker oder Agent einer älteren Version), daher ist kein Urteil möglich.",
       "raisePool_one": "Erhöhen Sie SP_SERVER_CHECK_WORKER_NB auf dem Worker auf {{pool}}: Sein Host hat genug Speicher dafür.",
       "raisePool_other": "Erhöhen Sie SP_SERVER_CHECK_WORKER_NB auf jedem der {{count}} Worker auf {{pool}}: Ihre Hosts haben genug Speicher dafür.",
       "addWorker": "Fügen Sie einen Worker hinzu, für insgesamt etwa {{runners}} Plätze.",

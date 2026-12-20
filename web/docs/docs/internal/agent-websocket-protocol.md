@@ -280,6 +280,7 @@ duration strings (`"1m0s"`, `"30s"`).
 | `capabilities` | What the worker can do. See [Capabilities](#capabilities). |
 | `version`, `autoUpgrade`, `runtime`, `system` | As on `enroll`. |
 | `plugins` | Manifests of the plugin check types (`x-…`) the worker runs, sent on the first claim of a connection: `type`, `plugin`, `version`, `protocol`, `description`, `labels`, `minPeriod`, `defaultPeriod`, `maxPeriod` and the config JSON `schema`. The server stores them so the dashboard can show and validate the form while the worker is offline. See [plugins](/features/plugins). |
+| `pool` | The worker's runner pool, sent with `version` (first claim of a connection): `size` (`SP_SERVER_CHECK_WORKER_NB`), `fastLaneReserved` and, when the worker has a memory limit, `maxPoolHint`. The server stores it on the worker row; the daily scheduling review sizes the private location from it. Optional: without it the location's sizing verdict is unknown. |
 
 When the identity `hello` carries `reportsOnce: true` (every current server),
 the server keeps `capabilities` and `version` for the whole connection: send

@@ -207,7 +207,7 @@ func decide(sizing *RegionSizing, workers []WorkerCapacity) {
 		if worker.PoolSize == nil {
 			sizing.Verdict = VerdictUnknown
 			sizing.AdviceCode = AdvicePoolUnreported
-			sizing.Advice = "A worker of this region did not report its pool size (a deported agent or an older version)."
+			sizing.Advice = "A worker of this region did not report its pool size (a worker or agent of an older version)."
 
 			return
 		}

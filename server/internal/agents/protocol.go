@@ -258,6 +258,12 @@ type ClientFrame struct {
 	// those types work while the agent is offline. Optional on both sides: an
 	// older agent omits it, an older server ignores it.
 	Plugins []protocol.TypeManifest `json:"plugins,omitempty"`
+	// Pool is the agent's check-runner pool, sent with Version (the first
+	// claim of each connection): the daily scheduling review sizes the
+	// agent's region from it (spec 2026-12-08-01), as it does for an
+	// in-process worker. OPTIONAL: an older agent omits it and its region
+	// keeps an "unknown" verdict; an older server ignores it.
+	Pool *PoolReport `json:"pool,omitempty"`
 
 	// result
 	JobUID   string         `json:"jobUid,omitempty"`
@@ -286,6 +292,15 @@ type ClientFrame struct {
 	// ConfigPatch is the result's config patch (checkerdef.Result.ConfigPatch).
 	// The server applies it, restricted to what the check type may learn.
 	ConfigPatch map[string]any `json:"configPatch,omitempty"`
+}
+
+// PoolReport is the capacity of an agent's check worker: its runner slots,
+// the slots reserved for fast-lane checks, and the largest pool its memory
+// limit allows (nil when it has no limit).
+type PoolReport struct {
+	Size             int  `json:"size"`
+	FastLaneReserved int  `json:"fastLaneReserved"`
+	MaxPoolHint      *int `json:"maxPoolHint,omitempty"`
 }
 
 // AgentJob is the wire shape of one dispatched job: the public config plus the

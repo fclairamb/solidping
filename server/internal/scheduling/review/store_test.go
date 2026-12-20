@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/checkworker/scheduling"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
@@ -260,4 +261,40 @@ func TestWorkerCapacityIsKeptWhenNotReported(t *testing.T) {
 	r.NoError(err)
 	r.NoError(dbSvc.DB().NewSelect().Model(&w).Where("slug = 'wk-3'").Scan(ctx))
 	r.Equal(60, *w.PoolSize)
+}
+
+// TestRunSizesAgentRegion: an org agent's workers row has no region (the
+// column refuses the private `@` prefix), so the review takes the region of
+// its agent, and the pool the agent reported sizes its private region.
+func TestRunSizesAgentRegion(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+	dbSvc, org := newReviewDB(t)
+	now := time.Now().Truncate(time.Minute)
+
+	seedCrowd(ctx, t, dbSvc, org.UID, 10, now)
+
+	_, err := dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+		Set("region = ?", "@site").Where("1 = 1").Exec(ctx)
+	r.NoError(err)
+
+	agent := models.NewAgent(org.UID, "@site", "site-1", "ed", "x", "fp")
+	_, err = dbSvc.DB().NewInsert().Model(agent).Exec(ctx)
+	r.NoError(err)
+
+	_, err = dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		UID: agent.UID, Slug: agents.WorkerSlug(agent.UID), Name: "agent:site-1",
+		PoolSize: new(25), FastLaneReserved: new(5),
+	})
+	r.NoError(err)
+
+	report, err := review.Run(ctx, dbSvc.DB(), now, review.Options{})
+	r.NoError(err)
+	r.Len(report.Sizing, 1)
+	r.Equal("@site", report.Sizing[0].Region)
+	r.Equal(1, report.Sizing[0].Workers, "the agent serves its private region")
+	r.Equal(25, report.Sizing[0].Capacity)
+	r.NotEqual(review.VerdictUnknown, report.Sizing[0].Verdict, report.Sizing[0].Advice)
 }

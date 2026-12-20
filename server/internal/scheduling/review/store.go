@@ -7,6 +7,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/scheduling"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -325,18 +326,25 @@ func rescheduleJob(
 	return n > 0, nil
 }
 
-// loadWorkers reads the workers seen since the given instant.
+// loadWorkers reads the workers seen since the given instant. An agent's row
+// carries no region for an org agent (the workers.region constraint refuses
+// the private `@` prefix), so an agent's row takes the region of its agent.
 func loadWorkers(ctx context.Context, idb bun.IDB, since time.Time) ([]WorkerCapacity, error) {
 	var rows []*models.Worker
 
 	err := idb.NewSelect().
 		Model(&rows).
-		Column("uid", "region", "pool_size", "fast_lane_reserved", "max_pool_hint").
+		Column("uid", "slug", "region", "pool_size", "fast_lane_reserved", "max_pool_hint").
 		Where("deleted_at IS NULL").
 		Where("last_active_at >= ?", since).
 		Scan(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("load workers: %worker", err)
+		return nil, fmt.Errorf("load workers: %w", err)
+	}
+
+	agentRegions, err := loadAgentRegions(ctx, idb)
+	if err != nil {
+		return nil, err
 	}
 
 	out := make([]WorkerCapacity, 0, len(rows))
@@ -347,12 +355,37 @@ func loadWorkers(ctx context.Context, idb bun.IDB, since time.Time) ([]WorkerCap
 			region = *worker.Region
 		}
 
+		if agentRegion, ok := agentRegions[worker.Slug]; ok {
+			region = agentRegion
+		}
+
 		out = append(out, WorkerCapacity{
 			Region:           region,
 			PoolSize:         worker.PoolSize,
 			FastLaneReserved: worker.FastLaneReserved,
 			MaxPoolHint:      worker.MaxPoolHint,
 		})
+	}
+
+	return out, nil
+}
+
+// loadAgentRegions maps the workers slug of every agent to its region.
+func loadAgentRegions(ctx context.Context, idb bun.IDB) (map[string]string, error) {
+	var rows []*models.Agent
+
+	err := idb.NewSelect().
+		Model(&rows).
+		Column("uid", "region").
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load agents: %w", err)
+	}
+
+	out := make(map[string]string, len(rows))
+	for _, agent := range rows {
+		out[agents.WorkerSlug(agent.UID)] = agent.Region
 	}
 
 	return out, nil

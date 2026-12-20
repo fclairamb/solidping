@@ -198,6 +198,9 @@ type WSBackend struct {
 	upgradeTarget string
 	// runtimeInfo is reported with the version (spec 2026-12-01-05).
 	runtimeInfo RuntimeInfo
+	// pool is the worker's runner pool, given to Register and reported with
+	// the version (spec 2026-12-08-01). Nil until Register; guarded by mu.
+	pool *agents.PoolReport
 	// onConnected runs after every successful (re)connection.
 	onConnected func()
 
@@ -376,7 +379,9 @@ func (b *WSBackend) Identity() Identity {
 // Register satisfies WorkerBackend. The server registers the worker row during
 // the WS handshake; this just ensures a connection exists and returns the
 // server-assigned identity.
-func (b *WSBackend) Register(ctx context.Context, _ *models.Worker) (*models.Worker, error) {
+func (b *WSBackend) Register(ctx context.Context, worker *models.Worker) (*models.Worker, error) {
+	b.setPool(worker)
+
 	if err := b.ensureConn(ctx); err != nil {
 		return nil, err
 	}
@@ -392,6 +397,23 @@ func (b *WSBackend) Register(ctx context.Context, _ *models.Worker) (*models.Wor
 		Name:   b.name,
 		Region: &region,
 	}, nil
+}
+
+// setPool keeps the runner pool the worker registers with, so the claims
+// can report it: the server sizes the agent's region from it.
+func (b *WSBackend) setPool(worker *models.Worker) {
+	if worker == nil || worker.PoolSize == nil {
+		return
+	}
+
+	pool := &agents.PoolReport{Size: *worker.PoolSize, MaxPoolHint: worker.MaxPoolHint}
+	if worker.FastLaneReserved != nil {
+		pool.FastLaneReserved = *worker.FastLaneReserved
+	}
+
+	b.mu.Lock()
+	b.pool = pool
+	b.mu.Unlock()
 }
 
 // ReleaseStaleLeases is a no-op: the server frees a previous process's leases
@@ -464,6 +486,10 @@ func (b *WSBackend) claim(
 	}
 	if sendVersion != "" {
 		b.addRuntimeInfo(claim)
+
+		b.mu.Lock()
+		claim.Pool = b.pool
+		b.mu.Unlock()
 	}
 
 	resp, err := b.request(ctx, claim)

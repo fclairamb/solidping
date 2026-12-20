@@ -76,6 +76,9 @@
           },
           "type": "array"
         },
+        "pool": {
+          "$ref": "#/$defs/PoolReport"
+        },
         "jobUid": {
           "type": "string"
         },
@@ -210,6 +213,20 @@
           "type": "string"
         },
         "port": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "PoolReport": {
+      "properties": {
+        "size": {
+          "type": "integer"
+        },
+        "fastLaneReserved": {
+          "type": "integer"
+        },
+        "maxPoolHint": {
           "type": "integer"
         }
       },
