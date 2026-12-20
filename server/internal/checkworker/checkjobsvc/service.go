@@ -499,6 +499,11 @@ type AgentScope struct {
 	// NoICMP is set when the agent reported it cannot open an ICMP socket: it
 	// is not handed icmp jobs (spec 2026-10-28-06).
 	NoICMP bool
+	// SlowLimit caps the slow-lane jobs of this claim, as LaneLimits does for
+	// an in-process worker (spec 2026-07-01-03 D3): the agent computes it from
+	// its pool, its fast-lane reserve and its slow jobs in flight. Nil: no cap
+	// (an agent predating it), every lane in one claim as before.
+	SlowLimit *int
 }
 
 // ErrInvalidAgentScope is returned when a claim scope is not a scope any agent
@@ -719,7 +724,7 @@ func (s *serviceImpl) ClaimJobsForAgent(
 		nextIn = 0
 
 		var selErr error
-		jobs, selErr = selectAvailableJobsForAgent(
+		jobs, selErr = selectAgentLanes(
 			ctx, tx, scope, stickyClaim{workerUID: workerUID, margin: s.leaseMargin},
 			checkUID, limit, maxAhead, coarseAhead, now, isPostgres,
 		)
@@ -831,12 +836,65 @@ func (s *serviceImpl) ClaimPassiveJobs(
 // structurally the inverse of the cloud-worker path), plus the exact org for a
 // tenant-private agent — optionally pinned to one check, then narrowed by the
 // same per-job claim-ahead clamp as the in-process path (spec 2026-07-05-08 D3).
+// agentLaneAny selects every lane an agent runs (all but bulk) in one query.
+const agentLaneAny = -1
+
+// selectAgentLanes selects an agent's claim. Without a slow cap it is one
+// query over every lane, as before. With one it claims like ClaimJobs: the
+// slow lane first, up to the cap, then the fast lane in the free slots left,
+// so a burst of slow checks can never take the runners the agent keeps for
+// fast ones.
+func selectAgentLanes(
+	ctx context.Context,
+	tx bun.Tx,
+	scope AgentScope, //nolint:gocritic // passed by value on purpose: the scope is immutable
+	sticky stickyClaim,
+	checkUID string,
+	limit int,
+	maxAhead time.Duration,
+	coarseAhead time.Duration,
+	now time.Time,
+	isPostgres bool,
+) ([]*models.CheckJob, error) {
+	if scope.SlowLimit == nil {
+		return selectAvailableJobsForAgent(
+			ctx, tx, scope, sticky, checkUID, agentLaneAny, limit, maxAhead, coarseAhead, now, isPostgres)
+	}
+
+	var jobs []*models.CheckJob
+
+	if slowN := min(max(*scope.SlowLimit, 0), limit); slowN > 0 {
+		slow, err := selectAvailableJobsForAgent(
+			ctx, tx, scope, sticky, checkUID, int(scheduling.LaneSlow), slowN, maxAhead, coarseAhead, now, isPostgres)
+		if err != nil {
+			return nil, err
+		}
+
+		jobs = slow
+	}
+
+	if fastN := limit - len(jobs); fastN > 0 {
+		fast, err := selectAvailableJobsForAgent(
+			ctx, tx, scope, sticky, checkUID, int(scheduling.LaneFast), fastN, maxAhead, coarseAhead, now, isPostgres)
+		if err != nil {
+			return nil, err
+		}
+
+		jobs = append(jobs, fast...)
+	}
+
+	return jobs, nil
+}
+
+// selectAvailableJobsForAgent selects up to limit claimable jobs of one lane,
+// or of every lane but bulk with agentLaneAny.
 func selectAvailableJobsForAgent(
 	ctx context.Context,
 	tx bun.Tx,
 	scope AgentScope, //nolint:gocritic // passed by value on purpose: the scope is immutable
 	sticky stickyClaim,
 	checkUID string,
+	lane int,
 	limit int,
 	maxAhead time.Duration,
 	coarseAhead time.Duration,
@@ -859,6 +917,10 @@ func selectAvailableJobsForAgent(
 		Limit(limit)
 
 	query = stickyScope(query, sticky.workerUID, now, sticky.margin)
+
+	if lane != agentLaneAny {
+		query = query.Where("lane = ?", lane)
+	}
 
 	if checkUID != "" {
 		query = query.Where("check_uid = ?", checkUID)

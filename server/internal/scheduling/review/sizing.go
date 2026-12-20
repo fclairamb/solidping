@@ -72,15 +72,51 @@ const (
 
 // WorkerCapacity is one live worker as it reported itself.
 type WorkerCapacity struct {
+	// Region is the region the worker serves, as a RegionKey: an org agent's
+	// private region carries its organization.
 	Region           string
 	PoolSize         *int
 	FastLaneReserved *int
 	MaxPoolHint      *int
 }
 
+// orgKeySep joins a private region to its organization in a region key. A
+// private region slug is org-relative ("@site"): two orgs may both have one,
+// served by different agents, so the review keys them apart.
+const orgKeySep = "#"
+
+// RegionKey is the key the review sizes a job region under: the region
+// itself for a shared region, the region and its organization for a private
+// one. It keys the spread profiles and Plan.Before / Plan.After too.
+func RegionKey(orgUID, region string) string {
+	if orgUID == "" || !strings.HasPrefix(region, "@") {
+		return region
+	}
+
+	return region + orgKeySep + orgUID
+}
+
+// splitRegionKey is the inverse of RegionKey: the region and its
+// organization ("" for a shared region).
+func splitRegionKey(key string) (string, string) {
+	if !strings.HasPrefix(key, "@") {
+		return key, ""
+	}
+
+	region, orgUID, _ := strings.Cut(key, orgKeySep)
+
+	return region, orgUID
+}
+
 // RegionSizing is the sizing report of one job region.
 type RegionSizing struct {
+	// Key is the region's key in the review (RegionKey), unique in a report.
+	Key    string `json:"key"`
 	Region string `json:"region"`
+	// OrganizationUID and Organization (its slug) name the organization of a
+	// private region. Both are empty for a shared region.
+	OrganizationUID string `json:"organizationUid,omitempty"`
+	Organization    string `json:"organization,omitempty"`
 	// Workers is the count of live workers serving the region.
 	Workers int `json:"workers"`
 	// Capacity is the sum of their runner slots, FastLaneReserved the slots
@@ -120,8 +156,8 @@ type RegionSizing struct {
 // Size computes the sizing report of every job region (spec 2026-12-08-01,
 // Part 2). profiles are the load profiles after spreading. A job region is
 // served by the live workers whose region starts with it (the claim's prefix
-// match), "" by every shared worker; a private region ("@…") only by workers
-// of that private region.
+// match), "" by every shared worker; a private region ("@…") only by the
+// agents of that region and organization (RegionKey).
 // slowProfiles are the same for the slow-lane jobs alone.
 func Size(checks []CheckInput, profiles, slowProfiles map[string]Profile, workers []WorkerCapacity) []RegionSizing {
 	avg := map[string]float64{}
@@ -150,14 +186,17 @@ func Size(checks []CheckInput, profiles, slowProfiles map[string]Profile, worker
 	out := make([]RegionSizing, 0, len(regions))
 
 	for _, region := range regions {
+		name, orgUID := splitRegionKey(region)
 		sizing := RegionSizing{
-			Region:         region,
-			AvgBusy:        round2(avg[region]),
-			PeakBusy:       round2(profiles[region].Stats(DefaultPeakRatio).Peak),
-			SlowPeakBusy:   round2(peakOf(slowProfiles[region])),
-			DelayP95Ms:     round2(percentile(delays[region], 0.95)),
-			BusiestSeconds: profiles[region].Busiest(BusiestSecondsCount),
-			MinutePeaks:    profiles[region].MinutePeaks(),
+			Key:             region,
+			Region:          name,
+			OrganizationUID: orgUID,
+			AvgBusy:         round2(avg[region]),
+			PeakBusy:        round2(profiles[region].Stats(DefaultPeakRatio).Peak),
+			SlowPeakBusy:    round2(peakOf(slowProfiles[region])),
+			DelayP95Ms:      round2(percentile(delays[region], 0.95)),
+			BusiestSeconds:  profiles[region].Busiest(BusiestSecondsCount),
+			MinutePeaks:     profiles[region].MinutePeaks(),
 		}
 
 		decide(&sizing, serving(region, workers))
@@ -179,7 +218,9 @@ func serving(region string, workers []WorkerCapacity) []WorkerCapacity {
 			continue
 		}
 
-		if strings.HasPrefix(worker.Region, region) {
+		// A private region is served by its own agents only: same region,
+		// same organization. A shared one keeps the claim's prefix match.
+		if (private && worker.Region == region) || (!private && strings.HasPrefix(worker.Region, region)) {
 			out = append(out, *worker)
 		}
 	}

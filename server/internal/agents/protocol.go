@@ -199,8 +199,16 @@ type ClientFrame struct {
 	NewAnswer     string `json:"newAnswer,omitempty"`
 
 	// claim
-	MaxJobs  int    `json:"maxJobs,omitempty"`
-	CheckUID string `json:"checkUid,omitempty"`
+	MaxJobs int `json:"maxJobs,omitempty"`
+	// MaxSlowJobs caps the slow-lane jobs of this claim: what the agent's
+	// pool leaves to slow checks once its fast-lane reserve and the slow
+	// checks it is running are set aside (spec 2026-07-01-03 D3). The server
+	// claims slow jobs first up to it, then fast jobs in the rest of MaxJobs,
+	// exactly as for an in-process worker. A pointer, as 0 is a real answer
+	// (no slow job now). OPTIONAL: an older agent omits it and its claims mix
+	// the lanes without a cap; an older server ignores it.
+	MaxSlowJobs *int   `json:"maxSlowJobs,omitempty"`
+	CheckUID    string `json:"checkUid,omitempty"`
 	// Capabilities is the agent's self-reported capability set — the names of
 	// what it CAN do, today the egress families it self-probed (specs
 	// 2026-08-15-11, 2026-08-16-02). Reported on the claim frame because that

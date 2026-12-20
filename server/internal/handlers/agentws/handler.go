@@ -1477,6 +1477,27 @@ func agentClaimScope(agent *models.Agent) checkjobsvc.AgentScope {
 	return checkjobsvc.AgentScope{OrgUID: agent.OrgUID(), Region: agent.Region}
 }
 
+// claimScope is the scope of one claim: the agent's own, narrowed to what it
+// reported it can run, with its slow-lane budget.
+func claimScope(
+	state *connState, frame *agentcrypto.ClientFrame, maxJobs int,
+) checkjobsvc.AgentScope {
+	// A plugin-type job only goes to an agent that reports the type among
+	// its capabilities (spec 2026-10-17-05 §17).
+	scope := agentClaimScope(state.agent)
+	scope.PluginTypes = checkjobsvc.PluginTypesFromCapabilities(state.caps)
+	scope.CheckTypes = checkjobsvc.CheckTypesFromCapabilities(state.caps)
+	scope.NoICMP = checkjobsvc.NoICMPFromCapabilities(state.caps)
+
+	// The agent's slow-lane budget, as LaneLimits gives an in-process worker.
+	if frame.MaxSlowJobs != nil {
+		slowLimit := min(max(*frame.MaxSlowJobs, 0), maxJobs)
+		scope.SlowLimit = &slowLimit
+	}
+
+	return scope
+}
+
 // handleClaim claims jobs hard-scoped by the agent's scope, applies the per-org
 // execution rate limit, and dispatches the wire jobs.
 func (h *Handler) handleClaim(
@@ -1496,12 +1517,7 @@ func (h *Handler) handleClaim(
 		maxJobs = maxClaimJobs
 	}
 
-	// A plugin-type job only goes to an agent that reports the type among
-	// its capabilities (spec 2026-10-17-05 §17).
-	scope := agentClaimScope(state.agent)
-	scope.PluginTypes = checkjobsvc.PluginTypesFromCapabilities(state.caps)
-	scope.CheckTypes = checkjobsvc.CheckTypesFromCapabilities(state.caps)
-	scope.NoICMP = checkjobsvc.NoICMPFromCapabilities(state.caps)
+	scope := claimScope(state, frame, maxJobs)
 
 	jobs, nextIn, err := h.checkJobSvc.ClaimJobsForAgent(
 		withAgentSealFingerprints(ctx, state.agent, state.caps), state.workerUID, scope,

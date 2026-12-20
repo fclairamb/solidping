@@ -276,6 +276,7 @@ duration strings (`"1m0s"`, `"30s"`).
 | Field | |
 |---|---|
 | `maxJobs` | Jobs wanted, 1 to 32 (default 5). The server may return fewer, or none. |
+| `maxSlowJobs` | Optional cap on the slow-lane jobs of this claim: the free runners left to slow checks once the fast-lane reserve and the slow checks running are set aside. The server claims slow jobs first up to it, then fast jobs in the rest of `maxJobs`, as for a server's own worker. `0` means no slow job now. Without it, slow and fast jobs come mixed, uncapped. |
 | `checkUid` | Optional: claim only this check's job (the standard agent uses it for "Run now"). |
 | `capabilities` | What the worker can do. See [Capabilities](#capabilities). |
 | `version`, `autoUpgrade`, `runtime`, `system` | As on `enroll`. |

@@ -36,6 +36,9 @@
         "maxJobs": {
           "type": "integer"
         },
+        "maxSlowJobs": {
+          "type": "integer"
+        },
         "checkUid": {
           "type": "string"
         },

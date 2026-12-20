@@ -298,3 +298,53 @@ func TestRunSizesAgentRegion(t *testing.T) {
 	r.Equal(25, report.Sizing[0].Capacity)
 	r.NotEqual(review.VerdictUnknown, report.Sizing[0].Verdict, report.Sizing[0].Advice)
 }
+
+// TestRunKeepsPrivateRegionsOfTwoOrgsApart: a private region slug is
+// org-relative, so two orgs with an "@site" each get their own sizing row,
+// sized by their own agent only.
+func TestRunKeepsPrivateRegionsOfTwoOrgsApart(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+	dbSvc, org := newReviewDB(t)
+	other := models.NewOrganization("revother", "Other Org")
+	r.NoError(dbSvc.CreateOrganization(ctx, other))
+
+	now := time.Now().Truncate(time.Minute)
+
+	seedCrowd(ctx, t, dbSvc, org.UID, 6, now)
+	seedCrowd(ctx, t, dbSvc, other.UID, 6, now)
+
+	_, err := dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+		Set("region = ?", "@site").Where("1 = 1").Exec(ctx)
+	r.NoError(err)
+
+	for i, owner := range []*models.Organization{org, other} {
+		agent := models.NewAgent(owner.UID, "@site", fmt.Sprintf("site-%d", i),
+			fmt.Sprintf("ed%d", i), "x", fmt.Sprintf("fp%d", i))
+		_, err = dbSvc.DB().NewInsert().Model(agent).Exec(ctx)
+		r.NoError(err)
+
+		_, err = dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+			UID: agent.UID, Slug: agents.WorkerSlug(agent.UID), Name: agent.Name,
+			PoolSize: new(10 * (i + 1)), FastLaneReserved: new(2),
+		})
+		r.NoError(err)
+	}
+
+	report, err := review.Run(ctx, dbSvc.DB(), now, review.Options{})
+	r.NoError(err)
+	r.Len(report.Sizing, 2, "one row per organization")
+
+	capacity := map[string]int{}
+
+	for _, sizing := range report.Sizing {
+		r.Equal("@site", sizing.Region)
+		r.Equal(review.RegionKey(sizing.OrganizationUID, "@site"), sizing.Key)
+		r.Equal(1, sizing.Workers, "only the org's own agent serves its region")
+		capacity[sizing.Organization] = sizing.Capacity
+	}
+
+	r.Equal(map[string]int{"revorg": 10, "revother": 20}, capacity)
+}

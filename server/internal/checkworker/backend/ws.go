@@ -429,8 +429,9 @@ func (b *WSBackend) Heartbeat(_ context.Context, _ string, _ []string, _ string)
 	return nil
 }
 
-// ClaimJobs claims jobs over the WS transport (single limit — the lane
-// reservation is an in-process pool concern; the server orders cost-aware).
+// ClaimJobs claims jobs over the WS transport: fastLimit is every free runner,
+// slowLimit what the lane reservation leaves to slow checks, which the server
+// claims first, as for an in-process worker.
 // Sealed credentials are unsealed here with the agent's X25519 identity and
 // merged into the job config, in memory only; a blob this agent cannot decrypt
 // is reported as a clear job error and dropped from the batch.
@@ -439,10 +440,10 @@ func (b *WSBackend) ClaimJobs(
 	_ string,
 	_ *string,
 	fastLimit int,
-	_ int,
+	slowLimit int,
 	_ time.Duration,
 ) ([]*models.CheckJob, time.Duration, error) {
-	return b.claim(ctx, fastLimit, "")
+	return b.claim(ctx, fastLimit, &slowLimit, "")
 }
 
 // ClaimJobsForCheck is the agent express path: a claim pinned to one check.
@@ -453,7 +454,7 @@ func (b *WSBackend) ClaimJobsForCheck(
 	_ *string,
 	checkUID string,
 ) ([]*models.CheckJob, error) {
-	jobs, _, err := b.claim(ctx, 4, checkUID)
+	jobs, _, err := b.claim(ctx, 4, nil, checkUID)
 
 	return jobs, err
 }
@@ -462,7 +463,7 @@ func (b *WSBackend) ClaimJobsForCheck(
 // return is the server's next-eligible hint (0 when absent — e.g. an older
 // server that predates retryInMs).
 func (b *WSBackend) claim(
-	ctx context.Context, maxJobs int, checkUID string,
+	ctx context.Context, maxJobs int, maxSlowJobs *int, checkUID string,
 ) ([]*models.CheckJob, time.Duration, error) {
 	// The claim frame doubles as this agent's capability report: it is the only
 	// frame an idle-but-connected agent sends regularly, and Heartbeat below is
@@ -478,6 +479,7 @@ func (b *WSBackend) claim(
 	claim := &agents.ClientFrame{
 		Type:         agents.MsgTypeClaim,
 		MaxJobs:      maxJobs,
+		MaxSlowJobs:  maxSlowJobs,
 		CheckUID:     checkUID,
 		Capabilities: sendCaps,
 		Version:      sendVersion,

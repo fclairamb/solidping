@@ -53,7 +53,10 @@ verdicts:
 
 A private location is sized the same way: its agents report their pool
 (`SP_SERVER_CHECK_WORKER_NB` and `SP_SCHEDULING_FAST_LANE_RESERVED` of the
-agent) when they connect.
+agent) when they connect, and they keep the fast-check reserve the same way a
+server's worker does. A private location belongs to one organization, so the
+capacity page shows it with its organization, and two organizations with a
+location of the same name get a row each.
 
 SolidPing never changes the pool or the number of workers by itself: the pool
 is read at start, and the number of workers belongs to whatever runs them.

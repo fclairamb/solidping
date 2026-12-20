@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useLastSchedulingReview, useRegions } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
-import { capacityRegionLabel } from "@/lib/capacity";
+import { capacityRegionId, capacityRegionLabel } from "@/lib/capacity";
 
 export const CAPACITY_BANNER_DISMISSED_KEY = "sp.capacityBannerDismissed";
 
@@ -79,8 +79,13 @@ export function CapacityBanner({ org }: { org: string }) {
       <AlertDescription>
         <ul className="list-disc pl-4">
           {flagged.map((r) => (
-            <li key={r.region}>
-              <FlaggedRegion org={org} region={r.region} add={r.verdict === "add"} />
+            <li key={capacityRegionId(r)}>
+              <FlaggedRegion
+                org={org}
+                region={r.region}
+                organization={r.organization}
+                add={r.verdict === "add"}
+              />
             </li>
           ))}
         </ul>
@@ -101,14 +106,24 @@ export function CapacityBanner({ org }: { org: string }) {
 // query so that the query only mounts while the banner shows: mounted on every
 // page from the org layout, it kept a cached copy alive that pages creating
 // regions then read stale.
-function FlaggedRegion({ org, region, add }: { org: string; region: string; add: boolean }) {
+function FlaggedRegion({
+  org,
+  region,
+  organization,
+  add,
+}: {
+  org: string;
+  region: string;
+  organization?: string;
+  add: boolean;
+}) {
   const { t } = useTranslation(["server"]);
   const { data: regionsData } = useRegions(org);
 
   return (
     <>
       {t(`server:capacity.banner.${add ? "regionAdd" : "regionRemove"}`, {
-        region: capacityRegionLabel(t, regionsData?.regions, region),
+        region: capacityRegionLabel(t, regionsData?.regions, region, organization, org),
       })}
     </>
   );
