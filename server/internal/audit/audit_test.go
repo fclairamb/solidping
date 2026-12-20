@@ -886,3 +886,37 @@ func TestRecordStampsChatOrigin(t *testing.T) {
 		models.EventTypeCheckDeleted, audit.Target{}, nil)
 	r.NotContains(plain.Payload, audit.PayloadKeyChatOrigin)
 }
+
+// ctxAwareStore refuses a write on a done context, as a real database driver
+// does ("context deadline exceeded").
+type ctxAwareStore struct {
+	fakeStore
+}
+
+func (c *ctxAwareStore) CreateEvent(ctx context.Context, event *models.Event) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	return c.fakeStore.CreateEvent(ctx, event)
+}
+
+// TestRecordSurvivesAnExpiredRequestContext pins fclairamb/solidping-business#194:
+// a large config-as-code apply committed its checks, then its request context
+// expired, and the config.applied event written with that context was lost.
+// The change is already committed, so its trail entry must still be written.
+func TestRecordSurvivesAnExpiredRequestContext(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	store := &ctxAwareStore{}
+
+	ctx, cancel := context.WithTimeout(t.Context(), time.Nanosecond)
+	defer cancel()
+	<-ctx.Done()
+
+	event := audit.Record(ctx, store, testOrg, models.EventTypeConfigApplied,
+		audit.Target{Type: "manifest", Name: "acme"}, nil)
+	r.NotNil(event, "a committed change must be audited even after its request expired")
+	r.Len(store.all(), 1)
+}
