@@ -44,7 +44,7 @@ concurrency:
 
 jobs:
   upload:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'fclairamb/solidping'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !github.event.repository.fork
     runs-on: ubuntu-26.04
     steps:
       - name: Check the Crowdin secrets
@@ -80,7 +80,7 @@ jobs:
   download:
     needs: upload
     # always(): on the schedule the upload job is skipped, which must not skip this one.
-    if: always() && needs.upload.result != 'failure' && github.repository == 'fclairamb/solidping'
+    if: always() && needs.upload.result != 'failure' && !github.event.repository.fork
     runs-on: ubuntu-26.04
     permissions:
       contents: write

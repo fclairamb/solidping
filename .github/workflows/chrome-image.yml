@@ -167,3 +167,13 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: SOLIDPING_VERSION=${{ needs.version.outputs.version }}
+
+      # Keeps ghcr.io/fclairamb/solidping receiving every tag once the repository
+      # belongs to the solidping organization (packages do not follow a transfer).
+      - name: Mirror to the legacy ghcr.io path
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/ghcr-legacy-mirror
+        with:
+          tags: ${{ steps.meta.outputs.tags }}
+          legacy-image: ghcr.io/fclairamb/solidping
+          token: ${{ secrets.GHCR_LEGACY_TOKEN || secrets.GITHUB_TOKEN }}
