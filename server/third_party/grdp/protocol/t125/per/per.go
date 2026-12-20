@@ -150,10 +150,12 @@ func ReadChoice(r io.Reader) uint8 {
 	choice, _ := core.ReadUInt8(r)
 	return choice
 }
+
 func ReadNumberOfSet(r io.Reader) uint8 {
 	choice, _ := core.ReadUInt8(r)
 	return choice
 }
+
 func ReadInteger(r io.Reader) uint32 {
 	size, _ := ReadLength(r)
 	switch size {
@@ -194,6 +196,7 @@ func ReadObjectIdentifier(r io.Reader, oid []byte) bool {
 	}
 	return true
 }
+
 func ReadOctetStream(r io.Reader, s string, min int) bool {
 	ln, _ := ReadLength(r)
 	size := int(ln) + min

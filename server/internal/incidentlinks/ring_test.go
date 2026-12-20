@@ -8,34 +8,34 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // ringSource is a two-key source: "k2" signs, "k1" is retired but verifies,
 // "" is the legacy key, anything else is unknown.
 type ringSource struct{}
 
-func (ringSource) Active(context.Context) (jwtkeys.Key, error) {
-	return jwtkeys.Key{KID: "k2", Secret: []byte("secret-two")}, nil
+func (ringSource) Active(context.Context) (signingkeys.Key, error) {
+	return signingkeys.Key{KID: "k2", Secret: []byte("secret-two")}, nil
 }
 
-func (ringSource) Lookup(_ context.Context, kid string) (jwtkeys.Key, error) {
+func (ringSource) Lookup(_ context.Context, kid string) (signingkeys.Key, error) {
 	switch kid {
 	case "k1":
-		return jwtkeys.Key{KID: "k1", Secret: []byte("secret-one")}, nil
+		return signingkeys.Key{KID: "k1", Secret: []byte("secret-one")}, nil
 	case "k2":
-		return jwtkeys.Key{KID: "k2", Secret: []byte("secret-two")}, nil
+		return signingkeys.Key{KID: "k2", Secret: []byte("secret-two")}, nil
 	case "":
-		return jwtkeys.Key{Secret: []byte("legacy")}, nil
+		return signingkeys.Key{Secret: []byte("legacy")}, nil
 	}
 
-	return jwtkeys.Key{}, jwtkeys.ErrUnknownKey
+	return signingkeys.Key{}, signingkeys.ErrUnknownKey
 }
 
 type brokenSource struct{ ringSource }
 
-func (brokenSource) Lookup(context.Context, string) (jwtkeys.Key, error) {
-	return jwtkeys.Key{}, context.DeadlineExceeded
+func (brokenSource) Lookup(context.Context, string) (signingkeys.Key, error) {
+	return signingkeys.Key{}, context.DeadlineExceeded
 }
 
 func TestAckLinkCarriesKidAndVerifies(t *testing.T) {
@@ -47,7 +47,7 @@ func TestAckLinkCarriesKidAndVerifies(t *testing.T) {
 
 	token, err := incidentlinks.SignAckLink(ctx, ringSource{}, "inc-1", "a@acme.test", exp)
 	r.NoError(err)
-	r.Contains(token, "k2"+jwtkeys.LinkSeparator)
+	r.Contains(token, "k2"+signingkeys.LinkSeparator)
 
 	payload, err := incidentlinks.VerifyAckLink(ctx, ringSource{}, "inc-1", token)
 	r.NoError(err)
@@ -59,16 +59,16 @@ func TestAckLinkCarriesKidAndVerifies(t *testing.T) {
 	r.NoError(err)
 
 	// A token of a retired key still verifies; of an unknown key, it does not.
-	retired := "k1" + jwtkeys.LinkSeparator + incidentlinks.Sign([]byte("secret-one"), "inc-1", "a@acme.test", exp)
+	retired := "k1" + signingkeys.LinkSeparator + incidentlinks.Sign([]byte("secret-one"), "inc-1", "a@acme.test", exp)
 	_, err = incidentlinks.VerifyAckLink(ctx, ringSource{}, "inc-1", retired)
 	r.NoError(err)
 
-	gone := "k0" + jwtkeys.LinkSeparator + incidentlinks.Sign([]byte("secret-zero"), "inc-1", "a@acme.test", exp)
+	gone := "k0" + signingkeys.LinkSeparator + incidentlinks.Sign([]byte("secret-zero"), "inc-1", "a@acme.test", exp)
 	_, err = incidentlinks.VerifyAckLink(ctx, ringSource{}, "inc-1", gone)
 	r.ErrorIs(err, incidentlinks.ErrSignature)
 
 	// A token signed with another key than the one it names is a bad signature.
-	forged := "k1" + jwtkeys.LinkSeparator + incidentlinks.Sign([]byte("secret-two"), "inc-1", "a@acme.test", exp)
+	forged := "k1" + signingkeys.LinkSeparator + incidentlinks.Sign([]byte("secret-two"), "inc-1", "a@acme.test", exp)
 	_, err = incidentlinks.VerifyAckLink(ctx, ringSource{}, "inc-1", forged)
 	r.ErrorIs(err, incidentlinks.ErrSignature)
 
@@ -78,9 +78,9 @@ func TestAckLinkCarriesKidAndVerifies(t *testing.T) {
 	r.NotErrorIs(err, incidentlinks.ErrSignature)
 
 	// No key: no token, no URL.
-	_, err = incidentlinks.SignAckLink(ctx, jwtkeys.Static(nil), "inc-1", "a@acme.test", exp)
-	r.ErrorIs(err, jwtkeys.ErrNoKey)
-	r.Empty(incidentlinks.AckLinkURL(ctx, jwtkeys.Static(nil), "https://x.test", "acme", "inc-1", "a@acme.test", exp))
+	_, err = incidentlinks.SignAckLink(ctx, signingkeys.Static(nil), "inc-1", "a@acme.test", exp)
+	r.ErrorIs(err, signingkeys.ErrNoKey)
+	r.Empty(incidentlinks.AckLinkURL(ctx, signingkeys.Static(nil), "https://x.test", "acme", "inc-1", "a@acme.test", exp))
 	r.Empty(incidentlinks.AckLinkURL(ctx, ringSource{}, "", "acme", "inc-1", "a@acme.test", exp))
 
 	url := incidentlinks.AckLinkURL(ctx, ringSource{}, "https://x.test/", "acme", "inc-1", "a@acme.test", exp)
@@ -118,7 +118,7 @@ func TestUnsubscribeAndMattermostLinks(t *testing.T) {
 	_, err = incidentlinks.VerifyMattermostActionLink(ctx, ringSource{}, "k0~"+mm)
 	r.Error(err)
 
-	_, err = incidentlinks.SignUnsubscribeLink(ctx, jwtkeys.Static(nil), "acme", "a@acme.test", "", exp)
+	_, err = incidentlinks.SignUnsubscribeLink(ctx, signingkeys.Static(nil), "acme", "a@acme.test", "", exp)
 	r.Error(err)
 }
 
@@ -163,6 +163,6 @@ func TestStatusSubscriberLinkExpiresAndKeepsLegacyShape(t *testing.T) {
 	_, _, err = incidentlinks.VerifyStatusSubscriberLink(ctx, ringSource{}, ack)
 	r.ErrorIs(err, incidentlinks.ErrPurposeMismatch)
 
-	_, err = incidentlinks.SignStatusSubscriberLink(ctx, jwtkeys.Static(nil), "p", "s", time.Now())
+	_, err = incidentlinks.SignStatusSubscriberLink(ctx, signingkeys.Static(nil), "p", "s", time.Now())
 	r.Error(err)
 }

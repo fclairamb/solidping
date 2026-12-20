@@ -11,14 +11,13 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/cliprdr"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/drdynvc"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/rdpedisp"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/rdpgfx"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/rdpsnd"
-
-	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/nla"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/pdu"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/sec"
@@ -439,8 +438,10 @@ func (g *RdpClient) doLogin(routingToken []byte) error {
 	// (matching the channel order that Windows servers expect)
 
 	// rdpdr (Device Redirection) — stub, required for server to enable audio
-	g.channels.Register(&stubChannel{name: "rdpdr",
-		option: plugin.CHANNEL_OPTION_INITIALIZED | plugin.CHANNEL_OPTION_ENCRYPT_RDP | plugin.CHANNEL_OPTION_COMPRESS_RDP})
+	g.channels.Register(&stubChannel{
+		name:   "rdpdr",
+		option: plugin.CHANNEL_OPTION_INITIALIZED | plugin.CHANNEL_OPTION_ENCRYPT_RDP | plugin.CHANNEL_OPTION_COMPRESS_RDP,
+	})
 	g.mcs.SetClientDeviceRedirection()
 
 	// RDPSND (Audio Output) handler — static virtual channel + DVC paths
@@ -774,8 +775,10 @@ func (g *RdpClient) OnBitmap(paint func([]Bitmap)) *RdpClient {
 				g.flipLinePool.Put(tmp[:cap(tmp)])
 			}
 
-			b := Bitmap{int(v.DestLeft), int(v.DestTop), int(v.DestRight), int(v.DestBottom),
-				int(v.Width), int(v.Height), Bpp, data}
+			b := Bitmap{
+				int(v.DestLeft), int(v.DestTop), int(v.DestRight), int(v.DestBottom),
+				int(v.Width), int(v.Height), Bpp, data,
+			}
 			bs = append(bs, b)
 		}
 		paint(bs)

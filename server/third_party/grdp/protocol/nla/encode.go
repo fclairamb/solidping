@@ -6,8 +6,9 @@ import (
 	"crypto/rc4"
 	"strings"
 
-	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 	"golang.org/x/crypto/md4"
+
+	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 )
 
 func MD4(data []byte) []byte {

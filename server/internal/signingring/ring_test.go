@@ -1,4 +1,4 @@
-package jwtring_test
+package signingring_test
 
 import (
 	"context"
@@ -12,8 +12,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
-	"github.com/fclairamb/solidping/server/internal/jwtring"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
+	"github.com/fclairamb/solidping/server/internal/signingring"
 )
 
 const (
@@ -52,11 +52,11 @@ func (c *fakeClock) Advance(d time.Duration) {
 	c.now = c.now.Add(d)
 }
 
-func newRing(t *testing.T, store db.Service) (*jwtring.Ring, *fakeClock) {
+func newRing(t *testing.T, store db.Service) (*signingring.Ring, *fakeClock) {
 	t.Helper()
 
 	clock := &fakeClock{now: time.Now().UTC().Truncate(time.Second)}
-	ring := jwtring.New(store, models.JWTKeyTypeLink, retention)
+	ring := signingring.New(store, models.SigningKeyTypeLink, retention)
 	ring.SetClock(clock.Now)
 
 	return ring, clock
@@ -78,7 +78,7 @@ func TestBootstrapCreatesOneActiveKey(t *testing.T) {
 	r.Len(infos, 1)
 	r.True(infos[0].Active)
 	r.Nil(infos[0].Source, "a generated key has no source")
-	r.Equal(string(models.JWTKeyTypeLink), infos[0].Type)
+	r.Equal(string(models.SigningKeyTypeLink), infos[0].Type)
 	r.Nil(infos[0].RetiredAt)
 	r.Nil(infos[0].VerifyUntil)
 
@@ -91,11 +91,11 @@ func TestBootstrapCreatesOneActiveKey(t *testing.T) {
 	r.Equal(active, found)
 
 	_, err = ring.Lookup(ctx, "nope")
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	// No legacy key: a kid-less (pre-ring) token has nothing to verify with.
 	_, err = ring.Lookup(ctx, "")
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 }
 
 func TestBootstrapImportsLegacyOnceAsRetiredKey(t *testing.T) {
@@ -113,10 +113,10 @@ func TestBootstrapImportsLegacyOnceAsRetiredKey(t *testing.T) {
 	r.NoError(err)
 	r.Len(infos, 2)
 
-	var legacyInfo jwtring.Info
+	var legacyInfo signingring.Info
 
 	for _, info := range infos {
-		if info.Source != nil && *info.Source == models.JWTKeySourceImportedEnv {
+		if info.Source != nil && *info.Source == models.SigningKeySourceImportedEnv {
 			legacyInfo = info
 		}
 	}
@@ -124,7 +124,7 @@ func TestBootstrapImportsLegacyOnceAsRetiredKey(t *testing.T) {
 	r.False(legacyInfo.Active)
 	r.NotNil(legacyInfo.RetiredAt)
 	r.NotNil(legacyInfo.VerifyUntil)
-	r.WithinDuration(clock.Now().Add(jwtring.LegacyRetention), *legacyInfo.VerifyUntil, time.Second)
+	r.WithinDuration(clock.Now().Add(signingring.LegacyRetention), *legacyInfo.VerifyUntil, time.Second)
 
 	// A kid-less token is verified with the legacy key, and the ring signs with
 	// a generated one.
@@ -138,10 +138,10 @@ func TestBootstrapImportsLegacyOnceAsRetiredKey(t *testing.T) {
 	r.NotEmpty(active.KID)
 
 	// The legacy key stops verifying past verify_until.
-	clock.Advance(jwtring.LegacyRetention + time.Hour)
+	clock.Advance(signingring.LegacyRetention + time.Hour)
 
 	_, err = ring.Lookup(ctx, "")
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 }
 
 func TestLegacyImportedLazily(t *testing.T) {
@@ -154,13 +154,13 @@ func TestLegacyImportedLazily(t *testing.T) {
 
 	// No legacy source: nothing to import.
 	_, err := ring.Lookup(ctx, "")
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	secret := ""
 	ring.SetLegacySource(func() string { return secret })
 
 	_, err = ring.Lookup(ctx, "")
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	secret = "late-secret"
 
@@ -208,7 +208,7 @@ func TestRotateKeepsRetiredKeyVerifying(t *testing.T) {
 	clock.Advance(retention + time.Hour)
 
 	_, err = ring.Lookup(ctx, before.KID)
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	// The cleanup deletes it; the active key stays.
 	_, deleted, err := ring.Maintain(ctx, 0)
@@ -264,7 +264,7 @@ func TestRevoke(t *testing.T) {
 	ring, _ := newRing(t, store)
 	r.NoError(ring.Bootstrap(ctx, ""))
 
-	r.ErrorIs(ring.Revoke(ctx, "unknown"), jwtring.ErrKeyNotFound)
+	r.ErrorIs(ring.Revoke(ctx, "unknown"), signingring.ErrKeyNotFound)
 
 	first, err := ring.Active(ctx)
 	r.NoError(err)
@@ -273,7 +273,7 @@ func TestRevoke(t *testing.T) {
 	r.NoError(ring.Revoke(ctx, first.KID))
 
 	_, err = ring.Lookup(ctx, first.KID)
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	second, err := ring.Active(ctx)
 	r.NoError(err)
@@ -316,31 +316,31 @@ func TestOtherInstanceRotationIsPickedUp(t *testing.T) {
 
 	// A kid that exists nowhere reloads at most once a second.
 	_, err = other.Lookup(ctx, "ghost")
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	_, err = other.Lookup(ctx, "ghost")
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	// A revocation done elsewhere is seen within the cache TTL.
 	r.NoError(one.Revoke(ctx, kid))
 	clock.Advance(2 * time.Minute)
 
 	_, err = other.Lookup(ctx, kid)
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 }
 
 // failingStore fails every call after the first n.
 type failingStore struct {
-	jwtring.Store
+	signingring.Store
 	failList bool
 }
 
-func (f *failingStore) ListJWTSigningKeys(ctx context.Context) ([]*models.JWTSigningKey, error) {
+func (f *failingStore) ListSigningKeys(ctx context.Context) ([]*models.SigningKey, error) {
 	if f.failList {
 		return nil, context.DeadlineExceeded
 	}
 
-	return f.Store.ListJWTSigningKeys(ctx)
+	return f.Store.ListSigningKeys(ctx)
 }
 
 func TestStoreErrors(t *testing.T) {
@@ -349,7 +349,7 @@ func TestStoreErrors(t *testing.T) {
 	r := require.New(t)
 	ctx := t.Context()
 	store := &failingStore{Store: newSQLite(t), failList: true}
-	ring := jwtring.New(store, models.JWTKeyTypeSession, retention)
+	ring := signingring.New(store, models.SigningKeyTypeSession, retention)
 
 	r.Error(ring.Bootstrap(ctx, ""))
 
@@ -407,7 +407,7 @@ func runConvergence(t *testing.T, store db.Service) {
 		go func() {
 			defer wg.Done()
 
-			errs <- jwtring.New(store, models.JWTKeyTypeSession, retention).Bootstrap(ctx, "")
+			errs <- signingring.New(store, models.SigningKeyTypeSession, retention).Bootstrap(ctx, "")
 		}()
 	}
 
@@ -418,7 +418,7 @@ func runConvergence(t *testing.T, store db.Service) {
 		r.NoError(err)
 	}
 
-	keys, err := store.ListJWTSigningKeys(ctx)
+	keys, err := store.ListSigningKeys(ctx)
 	r.NoError(err)
 
 	active := 0
@@ -442,7 +442,7 @@ func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paral
 		t.Skip("embedded postgres: non-short only")
 	}
 
-	store, err := postgres.NewEmbedded(t.Context(), "jwtring", embeddedPGPort, false, "", false, 0)
+	store, err := postgres.NewEmbedded(t.Context(), "signingring", embeddedPGPort, false, "", false, 0)
 	require.NoError(t, err)
 	require.NoError(t, store.Initialize(t.Context()))
 	t.Cleanup(func() { _ = store.Close() })
@@ -452,7 +452,7 @@ func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paral
 	// Concurrent rotations also leave exactly one active key.
 	var wg sync.WaitGroup
 
-	ring := jwtring.New(store, models.JWTKeyTypeSession, retention)
+	ring := signingring.New(store, models.SigningKeyTypeSession, retention)
 	require.NoError(t, ring.Bootstrap(t.Context(), ""))
 
 	for range 6 {
@@ -467,7 +467,7 @@ func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paral
 
 	wg.Wait()
 
-	keys, err := store.ListJWTSigningKeys(t.Context())
+	keys, err := store.ListSigningKeys(t.Context())
 	require.NoError(t, err)
 
 	active := 0
@@ -483,45 +483,45 @@ func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paral
 
 // faultyStore fails the write paths on demand.
 type faultyStore struct {
-	jwtring.Store
+	signingring.Store
 	failCreate, failRotate, failDelete, failExpired bool
 	failListAfterDelete                             bool
 }
 
 var errFault = context.DeadlineExceeded
 
-func (f *faultyStore) CreateJWTSigningKey(ctx context.Context, key *models.JWTSigningKey) error {
+func (f *faultyStore) CreateSigningKey(ctx context.Context, key *models.SigningKey) error {
 	if f.failCreate {
 		return errFault
 	}
 
-	return f.Store.CreateJWTSigningKey(ctx, key)
+	return f.Store.CreateSigningKey(ctx, key)
 }
 
-func (f *faultyStore) RotateJWTSigningKey(
-	ctx context.Context, next *models.JWTSigningKey, now, verifyUntil time.Time,
+func (f *faultyStore) RotateSigningKey(
+	ctx context.Context, next *models.SigningKey, now, verifyUntil time.Time,
 ) error {
 	if f.failRotate {
 		return errFault
 	}
 
-	return f.Store.RotateJWTSigningKey(ctx, next, now, verifyUntil)
+	return f.Store.RotateSigningKey(ctx, next, now, verifyUntil)
 }
 
-func (f *faultyStore) DeleteJWTSigningKey(ctx context.Context, kid string) (bool, error) {
+func (f *faultyStore) DeleteSigningKey(ctx context.Context, kid string) (bool, error) {
 	if f.failDelete {
 		return false, errFault
 	}
 
-	return f.Store.DeleteJWTSigningKey(ctx, kid)
+	return f.Store.DeleteSigningKey(ctx, kid)
 }
 
-func (f *faultyStore) DeleteExpiredJWTSigningKeys(ctx context.Context, now time.Time) (int, error) {
+func (f *faultyStore) DeleteExpiredSigningKeys(ctx context.Context, now time.Time) (int, error) {
 	if f.failExpired {
 		return 0, errFault
 	}
 
-	deleted, err := f.Store.DeleteExpiredJWTSigningKeys(ctx, now)
+	deleted, err := f.Store.DeleteExpiredSigningKeys(ctx, now)
 	if f.failListAfterDelete {
 		f.Store = &failingStore{Store: f.Store, failList: true}
 	}
@@ -537,18 +537,18 @@ func TestWriteErrors(t *testing.T) {
 
 	// Creating the first key fails.
 	store := &faultyStore{Store: newSQLite(t), failCreate: true}
-	ring := jwtring.New(store, models.JWTKeyTypeSession, retention)
+	ring := signingring.New(store, models.SigningKeyTypeSession, retention)
 	r.Error(ring.Bootstrap(ctx, ""))
 
 	// Importing the legacy secret fails.
 	r.Error(ring.Bootstrap(ctx, "legacy-secret"))
 
 	// The lazy legacy import fails: the lookup stays unknown.
-	lazy := jwtring.New(store, models.JWTKeyTypeSession, retention)
+	lazy := signingring.New(store, models.SigningKeyTypeSession, retention)
 	lazy.SetLegacySource(func() string { return "legacy-secret" })
 
 	_, err := lazy.Lookup(ctx, "")
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	// Rotation, revocation of the active key and the maintenance rotation fail.
 	store.failCreate = false

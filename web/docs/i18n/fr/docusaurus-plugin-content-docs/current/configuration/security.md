@@ -50,8 +50,8 @@ Avec une clé maîtresse définie, ces valeurs sont stockées chiffrées :
 - les secrets de configuration des contrôles (mots de passe, tokens, clés
   privées) ;
 - les identifiants des intégrations et canaux de notification ;
-- les paramètres serveur secrets : la clé de signature JWT
-  (trousseau de clés `jwt_signing_keys`, v0.73.0+), le mot de passe SMTP, les secrets clients SSO (Google,
+- les paramètres serveur secrets : la clé de signature
+  (trousseau de clés `signing_keys`, v0.73.0+), le mot de passe SMTP, les secrets clients SSO (Google,
   GitHub, GitLab, Microsoft, Slack, Discord, OIDC), le secret de signature
   Slack et le token d'application, le token du bot Discord, le secret
   d'application MS Teams, le mot de passe bind LDAP, la clé d'API personnelle
@@ -77,7 +77,7 @@ notifications et que la copie du certificat SP détenue par l'IdP reste valide.
 
 Un serveur qui rencontre un paramètre chiffré qu'il ne peut pas ouvrir, parce
 que la clé maîtresse est absente ou différente, refuse de démarrer et nomme la
-variable à corriger. Il ne remplace jamais la clé de signature JWT, la clé SP
+variable à corriger. Il ne remplace jamais la clé de signature, la clé SP
 SAML ou la clé VAPID par une nouvelle : une clé SP SAML illisible fait échouer
 la connexion SAML et l'endpoint de métadonnées, et une clé VAPID illisible
 laisse Web Push désactivé, avec une erreur nommant la variable.

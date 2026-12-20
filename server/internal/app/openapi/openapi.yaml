@@ -555,10 +555,10 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationError"
 
-  /api/v1/system/jwt-keys:
+  /api/v1/system/signing-keys:
     get:
       tags: [System]
-      summary: List the JWT signing keys
+      summary: List the signing keys
       description: >
         Lists the keys of the two signing key rings, session keys first. The
         session ring signs session tokens (retired keys verify for about an
@@ -566,7 +566,7 @@ paths:
         signed file URLs (retired keys verify for up to a year). Each ring has
         one active key; retired keys keep verifying what they signed until
         `verifyUntil`. Never returns a secret. Super-admin only.
-      operationId: listJwtKeys
+      operationId: listSigningKeys
       security:
         - bearerAuth: []
       responses:
@@ -575,23 +575,23 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JwtKeysResponse"
+                $ref: "#/components/schemas/SigningKeysResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /api/v1/system/jwt-keys/rotate:
+  /api/v1/system/signing-keys/rotate:
     post:
       tags: [System]
-      summary: Rotate the JWT signing keys
+      summary: Rotate the signing keys
       description: >
         Makes a new key the active one in the session ring, the link ring, or
         both (the default). The previous key is retired and keeps verifying the
         sessions and links it signed until they have all expired, so nobody is
         signed out. Each rotation is recorded in the audit trail of the caller's
         current organization. Super-admin only.
-      operationId: rotateJwtKey
+      operationId: rotateSigningKey
       security:
         - bearerAuth: []
       parameters:
@@ -608,7 +608,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JwtKeyRotateResponse"
+                $ref: "#/components/schemas/SigningKeyRotateResponse"
         "400":
           description: Unknown key type
         "401":
@@ -616,16 +616,16 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
-  /api/v1/system/jwt-keys/{kid}:
+  /api/v1/system/signing-keys/{kid}:
     delete:
       tags: [System]
-      summary: Revoke a JWT signing key
+      summary: Revoke a signing key
       description: >
         Deletes a key at once, for a leaked secret, whichever ring holds it.
         Every session, link or signed URL it signed stops working. Revoking the
         active key of a ring creates its successor first. Recorded in the audit trail of the caller's current
         organization. Super-admin only.
-      operationId: revokeJwtKey
+      operationId: revokeSigningKey
       security:
         - bearerAuth: []
       parameters:
@@ -16076,7 +16076,7 @@ components:
         sample:
           $ref: "#/components/schemas/MemorySample"
 
-    JwtKeysResponse:
+    SigningKeysResponse:
       type: object
       required: [keys]
       properties:
@@ -16114,7 +16114,7 @@ components:
                 type: string
                 format: date-time
 
-    JwtKeyRotateResponse:
+    SigningKeyRotateResponse:
       type: object
       required: [rotated]
       properties:

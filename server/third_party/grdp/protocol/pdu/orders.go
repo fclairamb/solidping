@@ -133,11 +133,9 @@ func (o *OrderPdu) HasBounds() bool {
 	return o.ControlFlags&TS_BOUNDS != 0
 }
 
-type Altsec struct {
-}
+type Altsec struct{}
 
-type Secondary struct {
-}
+type Secondary struct{}
 
 type Primary struct {
 	Bounds Bounds
@@ -181,6 +179,7 @@ func (f *FastPathOrdersPDU) Unpack(r io.Reader) error {
 	}
 	return nil
 }
+
 func (o *OrderPdu) processAltsecOrder(r io.Reader) error {
 	orderType := o.ControlFlags >> 2
 	//slog.Debug("Altsec:", orderType)
@@ -204,6 +203,7 @@ func (o *OrderPdu) processAltsecOrder(r io.Reader) error {
 
 	return nil
 }
+
 func (o *OrderPdu) processSecondaryOrder(r io.Reader) error {
 	var sec Secondary
 	length, _ := core.ReadUint16LE(r)
@@ -240,6 +240,7 @@ func (o *OrderPdu) processSecondaryOrder(r io.Reader) error {
 
 	return nil
 }
+
 func (b *Bounds) updateBounds(r io.Reader) {
 	present, _ := core.ReadUInt8(r)
 
@@ -330,9 +331,9 @@ func (o *OrderPdu) processPrimaryOrder(r io.Reader) error {
 	case ORDER_TYPE_SCRBLT:
 		p = &Scrblt{}
 
-	//case ORDER_TYPE_DRAWNINEGRID:
+	// case ORDER_TYPE_DRAWNINEGRID:
 
-	//case ORDER_TYPE_MULTI_DRAWNINEGRID:
+	// case ORDER_TYPE_MULTI_DRAWNINEGRID:
 
 	case ORDER_TYPE_LINETO:
 		p = &LineTo{}
@@ -349,15 +350,15 @@ func (o *OrderPdu) processPrimaryOrder(r io.Reader) error {
 	case ORDER_TYPE_MEM3BLT:
 		p = &Mem3blt{}
 
-	//case ORDER_TYPE_MULTIDSTBLT:
+	// case ORDER_TYPE_MULTIDSTBLT:
 
-	//case ORDER_TYPE_MULTIPATBLT:
+	// case ORDER_TYPE_MULTIPATBLT:
 
-	//case ORDER_TYPE_MULTISCRBLT:
+	// case ORDER_TYPE_MULTISCRBLT:
 
-	//case ORDER_TYPE_MULTIOPAQUERECT:
+	// case ORDER_TYPE_MULTIOPAQUERECT:
 
-	//case ORDER_TYPE_FAST_INDEX:
+	// case ORDER_TYPE_FAST_INDEX:
 
 	case ORDER_TYPE_POLYGON_SC:
 		p = &PolygonSc{}
@@ -368,7 +369,7 @@ func (o *OrderPdu) processPrimaryOrder(r io.Reader) error {
 	case ORDER_TYPE_POLYLINE:
 		p = &Polyline{}
 
-	//case ORDER_TYPE_FAST_GLYPH:
+	// case ORDER_TYPE_FAST_GLYPH:
 
 	case ORDER_TYPE_ELLIPSE_SC:
 		p = &EllipeSc{}
@@ -391,6 +392,7 @@ func (o *OrderPdu) processPrimaryOrder(r io.Reader) error {
 	o.Primary.Data = p
 	return nil
 }
+
 func readOrderCoord(r io.Reader, coord *int32, delta bool) {
 	if delta {
 		change, _ := core.ReadUInt8(r)
@@ -412,6 +414,7 @@ type Dstblt struct {
 func (d *Dstblt) Type() int {
 	return ORDER_TYPE_DSTBLT
 }
+
 func (d *Dstblt) Unpack(r io.Reader, present uint32, delta bool) error {
 	slog.Debug("Dstblt Order")
 	if present&0x01 != 0 {
@@ -446,6 +449,7 @@ type Patblt struct {
 func (d *Patblt) Type() int {
 	return ORDER_TYPE_PATBLT
 }
+
 func (d *Patblt) Unpack(r io.Reader, present uint32, delta bool) error {
 	slog.Debug("Patblt Order")
 	if present&0x01 != 0 {
@@ -566,6 +570,7 @@ type LineTo struct {
 func (d *LineTo) Type() int {
 	return ORDER_TYPE_LINETO
 }
+
 func (d *LineTo) Unpack(r io.Reader, present uint32, delta bool) error {
 	slog.Debug("LineTo Order")
 	if present&0x0001 != 0 {
@@ -628,6 +633,7 @@ type OpaqueRect struct {
 func (d *OpaqueRect) Type() int {
 	return ORDER_TYPE_OPAQUERECT
 }
+
 func (d *OpaqueRect) Unpack(r io.Reader, present uint32, delta bool) error {
 	slog.Debug("OpaqueRect Order")
 	if present&0x0001 != 0 {
@@ -669,6 +675,7 @@ type SaveBitmap struct {
 func (d *SaveBitmap) Type() int {
 	return ORDER_TYPE_SAVEBITMAP
 }
+
 func (d *SaveBitmap) Unpack(r io.Reader, present uint32, delta bool) error {
 	if present&0x0001 != 0 {
 		d.Offset, _ = core.ReadUInt32LE(r)
@@ -707,6 +714,7 @@ type Memblt struct {
 func (d *Memblt) Type() int {
 	return ORDER_TYPE_MEMBLT
 }
+
 func (d *Memblt) Unpack(r io.Reader, present uint32, delta bool) error {
 	if present&0x0001 != 0 {
 		d.CacheId, _ = core.ReadUInt8(r)
@@ -758,6 +766,7 @@ type Mem3blt struct {
 func (d *Mem3blt) Type() int {
 	return ORDER_TYPE_MEM3BLT
 }
+
 func (d *Mem3blt) Unpack(r io.Reader, present uint32, delta bool) error {
 	if present&0x000001 != 0 {
 		d.CacheId, _ = core.ReadUInt8(r)
@@ -821,6 +830,7 @@ type Point struct {
 func (d *PolygonSc) Type() int {
 	return ORDER_TYPE_POLYGON_SC
 }
+
 func (d *PolygonSc) Unpack(r io.Reader, present uint32, delta bool) error {
 	if present&0x0001 != 0 {
 		readOrderCoord(r, &d.X, delta)
@@ -880,52 +890,52 @@ func parseDelta(r io.Reader) (v int32) {
 	return
 }
 
-type PolygonCb struct {
-}
+type PolygonCb struct{}
 
 func (d *PolygonCb) Type() int {
 	return ORDER_TYPE_POLYGON_CB
 }
+
 func (d *PolygonCb) Unpack(r io.Reader, present uint32, delta bool) error {
 	return nil
 }
 
-type Polyline struct {
-}
+type Polyline struct{}
 
 func (d *Polyline) Type() int {
 	return ORDER_TYPE_POLYLINE
 }
+
 func (d *Polyline) Unpack(r io.Reader, present uint32, delta bool) error {
 	return nil
 }
 
-type EllipeSc struct {
-}
+type EllipeSc struct{}
 
 func (d *EllipeSc) Type() int {
 	return ORDER_TYPE_ELLIPSE_SC
 }
+
 func (d *EllipeSc) Unpack(r io.Reader, present uint32, delta bool) error {
 	return nil
 }
 
-type EllipeCb struct {
-}
+type EllipeCb struct{}
 
 func (d *EllipeCb) Type() int {
 	return ORDER_TYPE_ELLIPSE_CB
 }
+
 func (d *EllipeCb) Unpack(r io.Reader, present uint32, delta bool) error {
 	return nil
 }
 
-type GlayphIndex struct {
-}
+type GlayphIndex struct{}
 
 func (d *GlayphIndex) Type() int {
 	return ORDER_TYPE_TEXT2
 }
+
 func (d *GlayphIndex) Unpack(r io.Reader, present uint32, delta bool) error {
 	return nil
 }
@@ -950,7 +960,6 @@ func (s *Secondary) updateCacheBitmapOrder(r io.Reader, compressed bool, flags u
 	cb.bitmapComprHdr = bitmapComprHdr
 	cb.bitmapDataStream, _ = core.ReadBytes(int(bitmapLength), r)
 	cb.bitmapLength = bitmapLength
-
 }
 
 type CacheBitmapOrder struct {
@@ -1040,7 +1049,6 @@ func (s *Secondary) updateCacheBitmapV2Order(r io.Reader, compressed bool, flags
 	cb.bitmapDataStream, _ = core.ReadBytes(int(bitmapLength), r)
 	cb.bitmapLength = bitmapLength
 	cb.compressed = compressed
-
 }
 
 type CacheBitmapV3Order struct {
@@ -1085,7 +1093,6 @@ func (s *Secondary) updateCacheBitmapV3Order(r io.Reader, flags uint16) {
 
 	bitmapData.data, _ = core.ReadBytes(int(new_len), r)
 	bitmapData.length = new_len
-
 }
 
 type CacheColorTableOrder struct {
@@ -1108,6 +1115,7 @@ func (s *Secondary) updateCacheColorTableOrder(r io.Reader, flags uint16) {
 		cb.colorTable[i], cb.colorTable[i+1], cb.colorTable[i+2], cb.colorTable[i+3] = updateReadColorRef(r)
 	}
 }
+
 func updateReadColorRef(r io.Reader) (uint8, uint8, uint8, uint8) {
 	blue, _ := core.ReadUInt8(r)
 	green, _ := core.ReadUInt8(r)
@@ -1191,6 +1199,7 @@ func (s *Secondary) updateCacheBrushOrder(r io.Reader, flags uint16) {
 		}
 	}
 }
+
 func update_decompress_brush(in []uint8, bpp int) []uint8 {
 	var pal_index, in_index, shift int
 

@@ -1,4 +1,4 @@
-package jwtring
+package signingring
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 )
 
 // ErrUnknownType means a key type that is neither session nor link.
-var ErrUnknownType = errors.New("jwt key: unknown key type")
+var ErrUnknownType = errors.New("signing key: unknown key type")
 
 // Set holds the ring of every key type: session keys sign bearer and purpose
 // tokens and retire within about an hour, link keys sign what is sent in mails
@@ -24,8 +24,8 @@ type Set struct {
 // NewSet builds both rings over one store.
 func NewSet(store Store, sessionRetention, linkRetention time.Duration) *Set {
 	return &Set{
-		Session: New(store, models.JWTKeyTypeSession, sessionRetention),
-		Link:    New(store, models.JWTKeyTypeLink, linkRetention),
+		Session: New(store, models.SigningKeyTypeSession, sessionRetention),
+		Link:    New(store, models.SigningKeyTypeLink, linkRetention),
 	}
 }
 
@@ -35,7 +35,7 @@ func (s *Set) Rings() []*Ring {
 }
 
 // Ring returns the ring of a key type.
-func (s *Set) Ring(keyType models.JWTKeyType) (*Ring, error) {
+func (s *Set) Ring(keyType models.SigningKeyType) (*Ring, error) {
 	for _, ring := range s.Rings() {
 		if ring.Type() == keyType {
 			return ring, nil
@@ -95,7 +95,7 @@ type Rotated struct {
 
 // Rotate rotates the rings of the given types, or both when none is given, and
 // returns the new active key of each.
-func (s *Set) Rotate(ctx context.Context, keyTypes ...models.JWTKeyType) ([]Rotated, error) {
+func (s *Set) Rotate(ctx context.Context, keyTypes ...models.SigningKeyType) ([]Rotated, error) {
 	rings := s.Rings()
 
 	if len(keyTypes) > 0 {
@@ -127,7 +127,7 @@ func (s *Set) Rotate(ctx context.Context, keyTypes ...models.JWTKeyType) ([]Rota
 
 // Revoke deletes the key with that kid, whichever ring holds it, and returns its
 // type. Revoking an active key creates its successor first.
-func (s *Set) Revoke(ctx context.Context, kid string) (models.JWTKeyType, error) {
+func (s *Set) Revoke(ctx context.Context, kid string) (models.SigningKeyType, error) {
 	for _, ring := range s.Rings() {
 		err := ring.Revoke(ctx, kid)
 		if errors.Is(err, ErrKeyNotFound) {
@@ -147,8 +147,8 @@ func (s *Set) Revoke(ctx context.Context, kid string) (models.JWTKeyType, error)
 // Maintain rotates each ring whose active key is older than interval (when
 // interval > 0) and deletes the expired keys of both. It reports the types
 // rotated and the number of keys deleted.
-func (s *Set) Maintain(ctx context.Context, interval time.Duration) ([]models.JWTKeyType, int, error) {
-	var rotated []models.JWTKeyType
+func (s *Set) Maintain(ctx context.Context, interval time.Duration) ([]models.SigningKeyType, int, error) {
+	var rotated []models.SigningKeyType
 
 	deleted := 0
 

@@ -1,4 +1,4 @@
-package jwtring_test
+package signingring_test
 
 import (
 	"testing"
@@ -7,17 +7,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
-	"github.com/fclairamb/solidping/server/internal/jwtring"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
+	"github.com/fclairamb/solidping/server/internal/signingring"
 )
 
 const sessionRetention = time.Hour
 
-func newSet(t *testing.T) (*jwtring.Set, *fakeClock) {
+func newSet(t *testing.T) (*signingring.Set, *fakeClock) {
 	t.Helper()
 
 	clock := &fakeClock{now: time.Now().UTC().Truncate(time.Second)}
-	set := jwtring.NewSet(newSQLite(t), sessionRetention, retention)
+	set := signingring.NewSet(newSQLite(t), sessionRetention, retention)
 	set.SetClock(clock.Now)
 
 	return set, clock
@@ -37,8 +37,8 @@ func TestSetRingsAreIndependent(t *testing.T) {
 	infos, err := set.List(ctx)
 	r.NoError(err)
 	r.Len(infos, 2)
-	r.Equal(string(models.JWTKeyTypeSession), infos[0].Type)
-	r.Equal(string(models.JWTKeyTypeLink), infos[1].Type)
+	r.Equal(string(models.SigningKeyTypeSession), infos[0].Type)
+	r.Equal(string(models.SigningKeyTypeLink), infos[1].Type)
 
 	session, err := set.Session.Active(ctx)
 	r.NoError(err)
@@ -49,23 +49,23 @@ func TestSetRingsAreIndependent(t *testing.T) {
 	r.NotEqual(session.Secret, link.Secret)
 
 	_, err = set.Session.Lookup(ctx, link.KID)
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	_, err = set.Link.Lookup(ctx, session.KID)
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 
 	// Rotating one type leaves the other's active key alone.
-	rotated, err := set.Rotate(ctx, models.JWTKeyTypeSession)
+	rotated, err := set.Rotate(ctx, models.SigningKeyTypeSession)
 	r.NoError(err)
 	r.Len(rotated, 1)
-	r.Equal(string(models.JWTKeyTypeSession), rotated[0].Type)
+	r.Equal(string(models.SigningKeyTypeSession), rotated[0].Type)
 
 	stillLink, err := set.Link.Active(ctx)
 	r.NoError(err)
 	r.Equal(link.KID, stillLink.KID)
 
 	_, err = set.Rotate(ctx, "bogus")
-	r.ErrorIs(err, jwtring.ErrUnknownType)
+	r.ErrorIs(err, signingring.ErrUnknownType)
 
 	both, err := set.Rotate(ctx)
 	r.NoError(err)
@@ -95,7 +95,7 @@ func TestSetRetentionPerType(t *testing.T) {
 	clock.Advance(sessionRetention + time.Minute)
 
 	_, err = set.Session.Lookup(ctx, session.KID)
-	r.ErrorIs(err, jwtkeys.ErrUnknownKey, "a retired session key stops verifying after the session retention")
+	r.ErrorIs(err, signingkeys.ErrUnknownKey, "a retired session key stops verifying after the session retention")
 
 	_, err = set.Link.Lookup(ctx, link.KID)
 	r.NoError(err, "a retired link key keeps verifying")
@@ -135,14 +135,14 @@ func TestSetImportsLegacyInBothRings(t *testing.T) {
 	imported := map[string]*time.Time{}
 
 	for _, info := range infos {
-		if info.Source != nil && *info.Source == models.JWTKeySourceImportedEnv {
+		if info.Source != nil && *info.Source == models.SigningKeySourceImportedEnv {
 			imported[info.Type] = info.VerifyUntil
 		}
 	}
 
 	r.Len(imported, 2)
 	r.WithinDuration(clock.Now().Add(sessionRetention), *imported["session"], time.Second)
-	r.WithinDuration(clock.Now().Add(jwtring.LegacyRetention), *imported["link"], time.Second)
+	r.WithinDuration(clock.Now().Add(signingring.LegacyRetention), *imported["link"], time.Second)
 }
 
 // TestSetRevokeFindsTheRing: a kid is revoked in whichever ring holds it.
@@ -163,7 +163,7 @@ func TestSetRevokeFindsTheRing(t *testing.T) {
 
 	keyType, err := set.Revoke(ctx, link.KID)
 	r.NoError(err)
-	r.Equal(models.JWTKeyTypeLink, keyType)
+	r.Equal(models.SigningKeyTypeLink, keyType)
 
 	newLink, err := set.Link.Active(ctx)
 	r.NoError(err)
@@ -174,8 +174,8 @@ func TestSetRevokeFindsTheRing(t *testing.T) {
 	r.Equal(session.KID, stillSession.KID)
 
 	_, err = set.Revoke(ctx, "ghost")
-	r.ErrorIs(err, jwtring.ErrKeyNotFound)
+	r.ErrorIs(err, signingring.ErrKeyNotFound)
 
 	_, err = set.Ring("bogus")
-	r.ErrorIs(err, jwtring.ErrUnknownType)
+	r.ErrorIs(err, signingring.ErrUnknownType)
 }

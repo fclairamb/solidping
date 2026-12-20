@@ -10,10 +10,11 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"github.com/lunixbochs/struc"
 	"io"
 	"log/slog"
 	"unicode/utf16"
+
+	"github.com/lunixbochs/struc"
 
 	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 	"github.com/fclairamb/solidping/server/third_party/grdp/emission"
@@ -217,7 +218,7 @@ func (o *RDPInfo) Serialize(hasExtended bool) []byte {
 	core.WriteUInt32LE(o.Flag, buff)                          // 0530101
 	core.WriteUInt16LE(uint16(len(o.Domain)-2), buff)         // 001c
 	core.WriteUInt16LE(uint16(len(o.UserName)-2), buff)       // 0008
-	core.WriteUInt16LE(uint16(len(o.Password)-2), buff)       //000c
+	core.WriteUInt16LE(uint16(len(o.Password)-2), buff)       // 000c
 	core.WriteUInt16LE(uint16(len(o.AlternateShell)-2), buff) //0000
 	core.WriteUInt16LE(uint16(len(o.WorkingDir)-2), buff)     //0000
 	core.WriteBytes(o.Domain, buff)
@@ -252,16 +253,16 @@ type SEC struct {
 	serverData  []any
 
 	enableEncryption bool
-	//Enable Secure Mac generation
+	// Enable Secure Mac generation
 	enableSecureCheckSum bool
-	//counter before update
+	// counter before update
 	nbEncryptedPacket int
 	nbDecryptedPacket int
 
 	currentDecrytKey  []byte
 	currentEncryptKey []byte
 
-	//current rc4 tab
+	// current rc4 tab
 	decryptRc4 *rc4.Cipher
 	encryptRc4 *rc4.Cipher
 
@@ -378,6 +379,7 @@ func macData(macSaltKey, data []byte) []byte {
 
 	return md5Digest.Sum(nil)
 }
+
 func (s *SEC) readEncryptedPayload(data []byte, checkSum bool) []byte {
 	sign := data[:8]
 	slog.Debug("readEncryptedPayload", "sign", sign)
@@ -391,6 +393,7 @@ func (s *SEC) readEncryptedPayload(data []byte, checkSum bool) []byte {
 
 	return plaintext
 }
+
 func (s *SEC) writeEncryptedPayload(data []byte, checkSum bool) []byte {
 	if checkSum {
 		return []byte{}
@@ -422,6 +425,7 @@ func (s *SEC) encryt(flag uint16, b []byte) []byte {
 	copy(result[4:], data)
 	return result
 }
+
 func (s *SEC) encrytData(b []byte) []byte {
 	if !s.enableEncryption {
 		return b
@@ -455,7 +459,7 @@ type Client struct {
 	*SEC
 	userId    uint16
 	channelId uint16
-	//initialise decrypt and encrypt keys
+	// initialise decrypt and encrypt keys
 	initialDecrytKey  []byte
 	initialEncryptKey []byte
 
@@ -537,9 +541,11 @@ func (c *Client) connect(clientData []any, serverData []any, userId uint16, chan
 func (c *Client) ClientCoreData() *gcc.ClientCoreData {
 	return c.clientData[0].(*gcc.ClientCoreData)
 }
+
 func (c *Client) ClientSecurityData() *gcc.ClientSecurityData {
 	return c.clientData[1].(*gcc.ClientSecurityData)
 }
+
 func (c *Client) ClientNetworkData() *gcc.ClientNetworkData {
 	return c.clientData[2].(*gcc.ClientNetworkData)
 }
@@ -547,6 +553,7 @@ func (c *Client) ClientNetworkData() *gcc.ClientNetworkData {
 func (c *Client) serverCoreData() *gcc.ServerCoreData {
 	return c.serverData[0].(*gcc.ServerCoreData)
 }
+
 func (c *Client) ServerSecurityData() *gcc.ServerSecurityData {
 	return c.serverData[1].(*gcc.ServerSecurityData)
 }
@@ -644,8 +651,8 @@ func sessionKeyBlob(secret, random1, random2 []byte) []byte {
 	ms.Write(sh2)
 	ms.Write(sh3)
 	return ms.Bytes()
-
 }
+
 func generateKeys(clientRandom, serverRandom []byte, method uint32) ([]byte, []byte, []byte) {
 	b := &bytes.Buffer{}
 	b.Write(clientRandom[:24])
@@ -659,7 +666,7 @@ func generateKeys(clientRandom, serverRandom []byte, method uint32) ([]byte, []b
 	initialFirstKey128 := finalHash(sessionKey[16:32], clientRandom, serverRandom)
 	initialSecondKey128 := finalHash(sessionKey[32:48], clientRandom, serverRandom)
 
-	//generate valid key
+	// generate valid key
 	if method == gcc.ENCRYPTION_FLAG_40BIT {
 		return gen40bits(macKey128), gen40bits(initialFirstKey128), gen40bits(initialSecondKey128)
 	} else if method == gcc.ENCRYPTION_FLAG_56BIT {
@@ -667,7 +674,6 @@ func generateKeys(clientRandom, serverRandom []byte, method uint32) ([]byte, []b
 	}
 	// method == gcc.ENCRYPTION_FLAG_128BIT
 	return macKey128, initialFirstKey128, initialSecondKey128
-
 }
 
 type ClientSecurityExchangePDU struct {
@@ -684,6 +690,7 @@ func (e *ClientSecurityExchangePDU) serialize() []byte {
 
 	return buff.Bytes()
 }
+
 func (c *Client) sendClientRandom() {
 	clientRandom := core.Random(32)
 
@@ -693,11 +700,11 @@ func (c *Client) sendClientRandom() {
 	c.macKey, c.initialDecrytKey, c.initialEncryptKey = generateKeys(clientRandom,
 		serverRandom, c.ServerSecurityData().EncryptionMethod)
 
-	//initialize keys
+	// initialize keys
 	c.currentDecrytKey = c.initialDecrytKey
 	c.currentEncryptKey = c.initialEncryptKey
 
-	//verify certificate
+	// verify certificate
 	if !c.ServerSecurityData().ServerCertificate.CertData.Verify() {
 		slog.Warn("Cannot verify server identity")
 	}
@@ -716,6 +723,7 @@ func (c *Client) sendClientRandom() {
 
 	c.sendFlagged(EXCHANGE_PKT, message.serialize())
 }
+
 func (c *Client) sendInfoPkt() {
 	var secFlag uint16 = INFO_PKT
 	if c.enableEncryption {
@@ -796,7 +804,7 @@ func (c *Client) sendClientNewLicenseRequest(data []byte) {
 	c.macKey = sessionKeyBlob[:16]
 	c.initialDecrytKey = finalHash(sessionKeyBlob[16:32], clientRandom, serverRandom)
 
-	//format message
+	// format message
 	message := &lic.ClientNewLicenseRequest{}
 	message.PreferredKeyExchangeAlg = 0x00000001
 	message.PlatformId = 0x04000000 | 0x00010000
@@ -844,15 +852,15 @@ func (c *Client) sendClientChallengeResponse(data []byte) {
 	struc.Unpack(bytes.NewReader(data), &pc)
 
 	serverEncryptedChallenge := pc.EncryptedPlatformChallenge.BlobData
-	//decrypt server challenge
-	//it should be TEST word in unicode format
+	// decrypt server challenge
+	// it should be TEST word in unicode format
 	rc, _ := rc4.NewCipher(c.initialDecrytKey)
 	serverChallenge := make([]byte, 20)
 	rc.XORKeyStream(serverChallenge, serverEncryptedChallenge)
-	//if serverChallenge != "T\x00E\x00S\x00T\x00\x00\x00":
-	//raise InvalidExpectedDataException("bad license server challenge")
+	// if serverChallenge != "T\x00E\x00S\x00T\x00\x00\x00":
+	// raise InvalidExpectedDataException("bad license server challenge")
 
-	//generate hwid
+	// generate hwid
 	b := &bytes.Buffer{}
 	b.Write(c.ClientCoreData().ClientName[:])
 	b.Write(c.info.UserName)
@@ -886,6 +894,7 @@ func (c *Client) recvData(channel string, s []byte) {
 	}
 	c.Emit("data", data)
 }
+
 func (c *Client) SetFastPathListener(f core.FastPathListener) {
 	c.fastPathListener = f
 }

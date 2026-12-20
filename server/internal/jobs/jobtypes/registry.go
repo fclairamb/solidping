@@ -40,8 +40,8 @@ var jobDefinitionFactories = map[jobdef.JobType]func() jobdef.JobDefinition{
 	},
 	jobdef.JobTypeStuckJobReaper: func() jobdef.JobDefinition { return &StuckJobReaperJobDefinition{} },
 	jobdef.JobTypeJobsCleanup:    func() jobdef.JobDefinition { return &JobsCleanupJobDefinition{} },
-	jobdef.JobTypeJWTKeyMaintenance: func() jobdef.JobDefinition {
-		return &JWTKeyMaintenanceJobDefinition{}
+	jobdef.JobTypeSigningKeyMaintenance: func() jobdef.JobDefinition {
+		return &SigningKeyMaintenanceJobDefinition{}
 	},
 	jobdef.JobTypeSchedulingReview: func() jobdef.JobDefinition {
 		return &SchedulingReviewJobDefinition{}

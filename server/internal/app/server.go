@@ -152,7 +152,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobworker"
-	"github.com/fclairamb/solidping/server/internal/jwtring"
 	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/mcp"
@@ -169,6 +168,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/rewraptask"
 	"github.com/fclairamb/solidping/server/internal/sealingswitch"
 	"github.com/fclairamb/solidping/server/internal/securityheaders"
+	"github.com/fclairamb/solidping/server/internal/signingring"
 	"github.com/fclairamb/solidping/server/internal/statuspagecache"
 	"github.com/fclairamb/solidping/server/internal/statuspagekiosk"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
@@ -223,10 +223,10 @@ type Server struct {
 	// sysParams is dbService's sealing decorator for the secret system
 	// parameters (spec 2026-11-25-04); kept for the startup sweep and warning.
 	sysParams *sysparamseal.Service
-	// jwtRing holds the session and link signing key rings (spec
+	// signingKeyRing holds the session and link signing key rings (spec
 	// 2026-12-20-02), installed on cfg.Auth.Keys and cfg.Auth.LinkKeys so every
 	// signer and verifier reaches them through KeySource and LinkKeySource.
-	jwtRing *jwtring.Set
+	signingKeyRing *signingring.Set
 	// keyRing is the master key ring (current + previous keys) and masterKeys
 	// the state of its re-wrap (spec 2026-12-20-01).
 	keyRing    *credentials.KeyRing
@@ -416,8 +416,8 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	sysParams.SetTLSSealGate(directWorkerTLSSealGate(dbService, version.Get().Version, time.Now))
 	dbService = sysParams
 
-	jwtRing := NewJWTRing(cfg, dbService)
-	installJWTRings(cfg, jwtRing)
+	signingKeyRing := NewSigningKeyRing(cfg, dbService)
+	installSigningKeyRings(cfg, signingKeyRing)
 
 	// Initialize services
 	svcList := services.NewRegistry()
@@ -662,7 +662,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	server := &Server{
 		dbService:              dbService,
 		sysParams:              sysParams,
-		jwtRing:                jwtRing,
+		signingKeyRing:         signingKeyRing,
 		keyRing:                keyRing,
 		rotatingNewFingerprint: newKeyFileFingerprint(&cfg.Encryption),
 		jobSvc:                 jobService,
@@ -2187,10 +2187,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Use(authMiddleware.RequireAuth).
 		Use(authMiddleware.RequireSuperAdmin)
 	systemActions.POST("/test-email", systemHandler.TestEmail)
-	// The JWT signing key ring (spec 2026-12-20-02).
-	systemActions.GET("/jwt-keys", s.listJWTKeys)
-	systemActions.POST("/jwt-keys/rotate", s.rotateJWTKey)
-	systemActions.DELETE("/jwt-keys/:kid", s.revokeJWTKey)
+	// The signing key ring (spec 2026-12-20-02).
+	systemActions.GET("/signing-keys", s.listSigningKeys)
+	systemActions.POST("/signing-keys/rotate", s.rotateSigningKey)
+	systemActions.DELETE("/signing-keys/:kid", s.revokeSigningKey)
 	// Operator notifications (spec 2026-09-03-01). A dedicated GET/PUT pair
 	// rather than the raw parameter CRUD so the document is validated as a
 	// whole — an unknown event or a non-super-admin recipient is refused while
@@ -4880,7 +4880,7 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 	reResolvePasswordPolicy(ctx, cfg)
 
 	// Without a master key, name the secret system parameters (the generated
-	// JWT signing key included) a database read would expose.
+	// signing key included) a database read would expose.
 	s.warnPlaintextSystemSecrets(ctx)
 
 	// Local login configured off with no SSO provider fails open: say so
@@ -4889,11 +4889,11 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 
 	warnUnknownPolicyIDs(ctx, cfg)
 
-	// The JWT signing key ring: import the deprecated secret once, make sure a
+	// The signing key ring: import the deprecated secret once, make sure a
 	// key is active (spec 2026-12-20-02).
-	installJWTRings(cfg, s.jwtRing)
+	installSigningKeyRings(cfg, s.signingKeyRing)
 
-	legacySecret, err := s.initJWTRing(ctx, cfg)
+	legacySecret, err := s.initSigningKeyRing(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -5136,15 +5136,15 @@ func (s *Server) sealPlaintextSystemParameters(ctx context.Context) error {
 			"appSettingsSealed", sealedSettings)
 	}
 
-	// The JWT signing keys (spec 2026-12-20-02). Same secrets, so every session
+	// The signing keys (spec 2026-12-20-02). Same secrets, so every session
 	// and link keeps verifying.
-	sealedKeys, err := s.sysParams.SealPlaintextJWTSigningKeys(ctx)
+	sealedKeys, err := s.sysParams.SealPlaintextSigningKeys(ctx)
 	if err != nil {
-		return fmt.Errorf("auto-migrate jwt signing keys: %w", err)
+		return fmt.Errorf("auto-migrate signing keys: %w", err)
 	}
 
 	if sealedKeys > 0 {
-		slog.InfoContext(ctx, "encrypted plaintext JWT signing keys at startup", "keysSealed", sealedKeys)
+		slog.InfoContext(ctx, "encrypted plaintext signing keys at startup", "keysSealed", sealedKeys)
 	}
 
 	// The TLS storage assets certmagic keeps: certificates, their private
@@ -5180,7 +5180,7 @@ func (s *Server) sealPlaintextSystemParameters(ctx context.Context) error {
 
 // warnPlaintextSystemSecrets names the secret system parameters stored in
 // plaintext because no master key is configured, and counts the secret
-// organization parameters in the same state. The JWT signing key comes first:
+// organization parameters in the same state. The signing key comes first:
 // a read of the database alone lets anyone sign tokens with it.
 func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 	if s.sysParams == nil || s.sysParams.Enabled() {
@@ -5210,14 +5210,14 @@ func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 		tlsKeys = 0
 	}
 
-	// The JWT signing keys of the ring (spec 2026-12-20-02): anyone who reads
+	// The signing keys of the ring (spec 2026-12-20-02): anyone who reads
 	// the database could sign any session.
-	jwtKeys, jwtErr := s.sysParams.PlaintextJWTSigningKeyCount(ctx)
+	signingKeys, jwtErr := s.sysParams.PlaintextSigningKeyCount(ctx)
 	if jwtErr != nil {
-		jwtKeys = 0
+		signingKeys = 0
 	}
 
-	if len(keys) == 0 && orgParams == 0 && tlsKeys == 0 && jwtKeys == 0 {
+	if len(keys) == 0 && orgParams == 0 && tlsKeys == 0 && signingKeys == 0 {
 		return
 	}
 
@@ -5225,7 +5225,7 @@ func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 		"keys", keys,
 		"secretOrgParameters", orgParams,
 		"tlsPrivateKeys", tlsKeys,
-		"jwtSigningKeys", jwtKeys,
+		"signingKeys", signingKeys,
 		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to encrypt them")
 }
 
@@ -5408,9 +5408,9 @@ func (s *Server) InitializeTestData(ctx context.Context) error {
 
 //nolint:ireturn // Returning interface is intentional for testing
 
-// JWTRing returns the JWT signing key rings (used for testing).
-func (s *Server) JWTRing() *jwtring.Set {
-	return s.jwtRing
+// SigningKeyRing returns the signing key rings (used for testing).
+func (s *Server) SigningKeyRing() *signingring.Set {
+	return s.signingKeyRing
 }
 
 // DBService returns the database service instance (used for testing).

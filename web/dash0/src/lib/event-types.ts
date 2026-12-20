@@ -117,8 +117,8 @@ export const ALL_EVENT_TYPES = [
   "auth.impersonation_started",
   "auth.email_changed",
   "auth.super_admin_changed",
-  "auth.jwt_key_rotated",
-  "auth.jwt_key_revoked",
+  "auth.signing_key_rotated",
+  "auth.signing_key_revoked",
 
   "member.invited",
   "member.joined",

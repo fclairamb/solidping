@@ -10,7 +10,7 @@ import (
 	"context"
 
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Re-exported sentinels — the handler matches on these to render the right
@@ -35,7 +35,7 @@ type AckTokenPayload = incidentlinks.AckTokenPayload
 
 // VerifyAckToken delegates to incidentlinks.VerifyAckLink.
 func VerifyAckToken(
-	ctx context.Context, keys jwtkeys.Source, expectedIncidentUID, token string,
+	ctx context.Context, keys signingkeys.Source, expectedIncidentUID, token string,
 ) (*AckTokenPayload, error) {
 	return incidentlinks.VerifyAckLink(ctx, keys, expectedIncidentUID, token)
 }

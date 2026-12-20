@@ -30,12 +30,12 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/envcheck"
 	"github.com/fclairamb/solidping/server/internal/healthcheck"
-	"github.com/fclairamb/solidping/server/internal/jwtring"
 	"github.com/fclairamb/solidping/server/internal/logsetup"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/otelsetup"
 	"github.com/fclairamb/solidping/server/internal/plugins"
 	"github.com/fclairamb/solidping/server/internal/procwatch"
+	"github.com/fclairamb/solidping/server/internal/signingring"
 	slogutil "github.com/fclairamb/solidping/server/internal/utils/slog"
 	"github.com/fclairamb/solidping/server/internal/version"
 	spCli "github.com/fclairamb/solidping/server/pkg/cli"
@@ -167,7 +167,7 @@ func buildRootCommand() *cli.Command {
 				Action: rotateMasterKey,
 			},
 			rotateDataKeysCommand(),
-			jwtKeysCommand(),
+			signingKeysCommand(),
 			serviceCommand(),
 			devCommand(),
 			spCli.BinaryVersionCommand(),
@@ -914,13 +914,13 @@ func sealCommand() *cli.Command {
 	return cmd
 }
 
-// jwtKeysCommand is `solidping jwt-keys list | rotate | revoke` (spec 2026-12-20-02).
-func jwtKeysCommand() *cli.Command {
+// signingKeysCommand is `solidping signing-keys list | rotate | revoke` (spec 2026-12-20-02).
+func signingKeysCommand() *cli.Command {
 	return &cli.Command{
-		Name:  "jwt-keys",
-		Usage: "Manage the JWT signing key rings (session and link keys)",
+		Name:  "signing-keys",
+		Usage: "Manage the signing key rings (session and link keys)",
 		Commands: []*cli.Command{
-			{Name: "list", Usage: "List the signing keys (never their secrets)", Action: jwtKeysList},
+			{Name: "list", Usage: "List the signing keys (never their secrets)", Action: signingKeysList},
 			{
 				Name:  "rotate",
 				Usage: "Make a new key the active one; the old key keeps verifying",
@@ -928,22 +928,22 @@ func jwtKeysCommand() *cli.Command {
 					Name:  "type",
 					Usage: "Rotate only the session keys or only the link keys (default: both)",
 				}},
-				Action: jwtKeysRotate,
+				Action: signingKeysRotate,
 			},
 			{
 				Name:      "revoke",
 				Usage:     "Delete a key at once (after a leak): everything it signed stops working",
 				ArgsUsage: "<kid>",
 				Flags:     []cli.Flag{&cli.BoolFlag{Name: "yes", Usage: "Confirm the revocation"}},
-				Action:    jwtKeysRevoke,
+				Action:    signingKeysRevoke,
 			},
 		},
 	}
 }
 
-// withJWTRing opens the database and the ring for one jwt-keys command.
-func withJWTRing(
-	ctx context.Context, cmd *cli.Command, run func(rings *jwtring.Set, dbSvc db.Service, out io.Writer) error,
+// withSigningKeyRing opens the database and the ring for one signing-keys command.
+func withSigningKeyRing(
+	ctx context.Context, cmd *cli.Command, run func(rings *signingring.Set, dbSvc db.Service, out io.Writer) error,
 ) error {
 	cfg, err := config.Load()
 	if err != nil {
@@ -969,9 +969,9 @@ func withJWTRing(
 		return fmt.Errorf("init db: %w", initErr)
 	}
 
-	ring, err := app.OpenJWTRing(cfg, dbSvc)
+	ring, err := app.OpenSigningKeyRing(cfg, dbSvc)
 	if err != nil {
-		return cli.Exit("jwt-keys failed: "+err.Error(), 1)
+		return cli.Exit("signing-keys failed: "+err.Error(), 1)
 	}
 
 	out := io.Writer(os.Stdout)
@@ -982,11 +982,11 @@ func withJWTRing(
 	return run(ring, dbSvc, out)
 }
 
-func jwtKeysList(ctx context.Context, cmd *cli.Command) error {
-	return withJWTRing(ctx, cmd, func(rings *jwtring.Set, _ db.Service, out io.Writer) error {
+func signingKeysList(ctx context.Context, cmd *cli.Command) error {
+	return withSigningKeyRing(ctx, cmd, func(rings *signingring.Set, _ db.Service, out io.Writer) error {
 		keys, err := rings.List(ctx)
 		if err != nil {
-			return cli.Exit("jwt-keys list failed: "+err.Error(), 1)
+			return cli.Exit("signing-keys list failed: "+err.Error(), 1)
 		}
 
 		_, _ = fmt.Fprintf(out, "%-14s %-8s %-13s %-7s %-20s %-20s %s\n",
@@ -1009,22 +1009,22 @@ func jwtKeysList(ctx context.Context, cmd *cli.Command) error {
 	})
 }
 
-func jwtKeysRotate(ctx context.Context, cmd *cli.Command) error {
-	var keyTypes []models.JWTKeyType
+func signingKeysRotate(ctx context.Context, cmd *cli.Command) error {
+	var keyTypes []models.SigningKeyType
 	if raw := cmd.String("type"); raw != "" {
-		keyTypes = append(keyTypes, models.JWTKeyType(raw))
+		keyTypes = append(keyTypes, models.SigningKeyType(raw))
 	}
 
-	return withJWTRing(ctx, cmd, func(rings *jwtring.Set, dbSvc db.Service, out io.Writer) error {
+	return withSigningKeyRing(ctx, cmd, func(rings *signingring.Set, dbSvc db.Service, out io.Writer) error {
 		rotated, err := rings.Rotate(ctx, keyTypes...)
 		for i := range rotated {
 			key := &rotated[i]
-			app.AuditJWTKeyCLI(ctx, dbSvc, models.EventTypeJWTKeyRotated, key.Type, key.KID)
+			app.AuditSigningKeyCLI(ctx, dbSvc, models.EventTypeSigningKeyRotated, key.Type, key.KID)
 			_, _ = fmt.Fprintf(out, "new active %s key: %s\n", key.Type, key.KID)
 		}
 
 		if err != nil {
-			return cli.Exit("jwt-keys rotate failed: "+err.Error(), 1)
+			return cli.Exit("signing-keys rotate failed: "+err.Error(), 1)
 		}
 
 		_, _ = fmt.Fprintln(out, "The previous keys keep verifying what they signed until it expires.")
@@ -1033,10 +1033,10 @@ func jwtKeysRotate(ctx context.Context, cmd *cli.Command) error {
 	})
 }
 
-func jwtKeysRevoke(ctx context.Context, cmd *cli.Command) error {
+func signingKeysRevoke(ctx context.Context, cmd *cli.Command) error {
 	kid := cmd.Args().First()
 	if kid == "" {
-		return cli.Exit("usage: solidping jwt-keys revoke <kid> --yes", 1)
+		return cli.Exit("usage: solidping signing-keys revoke <kid> --yes", 1)
 	}
 
 	if !cmd.Bool("yes") {
@@ -1044,13 +1044,13 @@ func jwtKeysRevoke(ctx context.Context, cmd *cli.Command) error {
 			"stops working (revoking the active key creates a new one first). Run again with --yes.", 1)
 	}
 
-	return withJWTRing(ctx, cmd, func(rings *jwtring.Set, dbSvc db.Service, out io.Writer) error {
+	return withSigningKeyRing(ctx, cmd, func(rings *signingring.Set, dbSvc db.Service, out io.Writer) error {
 		keyType, err := rings.Revoke(ctx, kid)
 		if err != nil {
-			return cli.Exit("jwt-keys revoke failed: "+err.Error(), 1)
+			return cli.Exit("signing-keys revoke failed: "+err.Error(), 1)
 		}
 
-		app.AuditJWTKeyCLI(ctx, dbSvc, models.EventTypeJWTKeyRevoked, string(keyType), kid)
+		app.AuditSigningKeyCLI(ctx, dbSvc, models.EventTypeSigningKeyRevoked, string(keyType), kid)
 		_, _ = fmt.Fprintf(out, "%s key %s revoked\n", keyType, kid)
 
 		return nil

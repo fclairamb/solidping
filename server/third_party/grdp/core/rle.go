@@ -13,7 +13,7 @@ func CVAL(p *[]uint8) int {
 }
 
 func CVAL2(p *[]uint8, v *uint16) {
-	*v = *((*uint16)(unsafe.Pointer(&(*p)[0])))
+	*v = *(*uint16)(unsafe.Pointer(&(*p)[0]))
 	*p = (*p)[2:]
 }
 
@@ -189,7 +189,7 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 						} else {
 							out[x+line] = 0
 						}
-					
+
 						count--
 						x++
 					}
@@ -208,7 +208,7 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 						} else {
 							out[x+line] = out[prevline+x]
 						}
-					
+
 						count--
 						x++
 					}
@@ -245,7 +245,7 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 						bicolour = true
 						count++
 					}
-				
+
 					count--
 					x++
 				}
@@ -453,7 +453,7 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 						} else {
 							out[x+line] = 0
 						}
-					
+
 						count--
 						x++
 					}
@@ -472,7 +472,7 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 						} else {
 							out[x+line] = out[prevline+x]
 						}
-					
+
 						count--
 						x++
 					}
@@ -510,7 +510,7 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 						bicolour = true
 						count++
 					}
-				
+
 					count--
 					x++
 				}

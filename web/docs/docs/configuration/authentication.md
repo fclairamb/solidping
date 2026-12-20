@@ -50,18 +50,18 @@ SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP=10
 
 Session tokens, and the signed links SolidPing puts in emails and notifications (acknowledge, unsubscribe, status-page subscribers, signed file URLs), are signed with keys stored in the database, sealed with the [master key](/configuration/security) when one is configured. There are two key rings, each with its own active key: the **session** ring signs session tokens, and the **link** ring signs the links and signed URLs. A leaked session key therefore cannot forge a link, and the reverse. There is nothing to set: the first start generates a key in each ring, and both rotate by themselves.
 
-- A new key is generated in each ring every `SP_AUTH_JWT_ROTATION_INTERVAL` (default `720h`, 30 days; `0` turns the rotation off). New tokens are signed with the newest key of their ring.
+- A new key is generated in each ring every `SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL` (default `720h`, 30 days; `0` turns the rotation off). New tokens are signed with the newest key of their ring.
 - A retired key keeps verifying what it signed until that token or link would have expired anyway, then it is deleted: about an hour for a session key (the access-token lifetime), 365 days for a link key. Nobody is logged out by a rotation.
 - Every token carries the identifier of its key (`kid`), so several instances sharing one database always agree on the key in use.
 
 ```bash
-solidping jwt-keys list            # kid, type, state, created, retired, verify until
-solidping jwt-keys rotate          # retire the active key of both rings and generate new ones
-solidping jwt-keys rotate --type session   # only one ring (session or link)
-solidping jwt-keys revoke <kid> --yes   # stop accepting a key now (ends the sessions and links it signed)
+solidping signing-keys list            # kid, type, state, created, retired, verify until
+solidping signing-keys rotate          # retire the active key of both rings and generate new ones
+solidping signing-keys rotate --type session   # only one ring (session or link)
+solidping signing-keys revoke <kid> --yes   # stop accepting a key now (ends the sessions and links it signed)
 ```
 
-The same operations are available to super-admins at `GET /api/v1/system/jwt-keys`, `POST /api/v1/system/jwt-keys/rotate` (`?type=session` or `?type=link` for one ring) and `DELETE /api/v1/system/jwt-keys/{kid}`; rotation and revocation are recorded in the audit log (`auth.jwt_key_rotated`, `auth.jwt_key_revoked`). After a suspected leak of the signing key, run `rotate`, then `revoke` on the old kid.
+The same operations are available to super-admins at `GET /api/v1/system/signing-keys`, `POST /api/v1/system/signing-keys/rotate` (`?type=session` or `?type=link` for one ring) and `DELETE /api/v1/system/signing-keys/{kid}`; rotation and revocation are recorded in the audit log (`auth.signing_key_rotated`, `auth.signing_key_revoked`). After a suspected leak of the signing key, run `rotate`, then `revoke` on the old kid.
 
 :::warning
 `SP_AUTH_JWT_SECRET` is deprecated. At the first start of v0.73.0 or later, a value found there (or the secret previously stored in the database) is imported once as a legacy key in both rings, so existing sessions and links keep working until they expire (up to a year for notification links). The variable is no longer read after that and can be removed from your environment. It will be ignored, with a startup warning naming it, from v0.76.0.
@@ -763,7 +763,7 @@ Each organization then behaves as if its setting were on, the switch is shown lo
 
 ```yaml
 auth:
-  jwt_rotation_interval: 720h  # 0 turns the key rotation off
+  signing_key_rotation_interval: 720h  # 0 turns the key rotation off
   registration_email_pattern: "@yourcompany\\.com$"
   registration_max_pending_per_ip: 10 # 0 turns the limit off (default: 10 in SaaS mode, else 0)
   password:

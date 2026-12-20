@@ -8,7 +8,7 @@
 --   SECTION: results-maintenance     results autovacuum/autoanalyze thresholds, statistics targets (fclairamb/solidping-business#193)
 --   SECTION: knowledge               knowledge_entries, knowledge_entry_versions
 --   SECTION: knowledge-agents        knowledge_entries.trigger, users.agent_integration_uid, events actor_type agent
---   SECTION: jwt-key-ring            jwt_signing_keys
+--   SECTION: jwt-key-ring            signing_keys
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -422,7 +422,7 @@ alter table events add constraint events_actor_type_check
 -- secret is sealed with the system data key when a master key is configured.
 -- Exactly one key per type is active (retired_at is null): the unique index
 -- lets instances started together on an empty database converge on one key.
-create table if not exists jwt_signing_keys (
+create table if not exists signing_keys (
   kid           text         primary key,
   type          text         not null,
   secret        text         not null,
@@ -434,19 +434,19 @@ create table if not exists jwt_signing_keys (
 
 --bun:split
 
-create unique index if not exists jwt_signing_keys_active_idx
-  on jwt_signing_keys (type) where retired_at is null;
+create unique index if not exists signing_keys_active_idx
+  on signing_keys (type) where retired_at is null;
 
 --bun:split
 
-comment on table jwt_signing_keys is 'Keys that sign session tokens (type session) and the links sent in mails and messages (type link). One active key per type; a retired key verifies until verify_until, then the maintenance job deletes it.';
+comment on table signing_keys is 'Keys that sign session tokens (type session) and the links sent in mails and messages (type link). One active key per type; a retired key verifies until verify_until, then the maintenance job deletes it.';
 
 --bun:split
 
-comment on column jwt_signing_keys.kid is 'Key id carried by every token and link the key signs.';
-comment on column jwt_signing_keys.type is 'session (bearer and purpose tokens) or link (ack and unsubscribe links, Mattermost actions, signed file URLs). Each type rotates and expires on its own.';
-comment on column jwt_signing_keys.secret is 'Signing secret, sealed with the system data key when a master key is configured.';
-comment on column jwt_signing_keys.created_at is 'When the key entered the ring.';
-comment on column jwt_signing_keys.retired_at is 'When the key stopped signing. NULL for the active key of its type.';
-comment on column jwt_signing_keys.verify_until is 'Past it, the retired key is rejected and deleted. NULL for the active key.';
-comment on column jwt_signing_keys.source is 'imported_env for the pre-ring secret (SP_AUTH_JWT_SECRET or the stored auth.jwt_secret), which only verifies. NULL for a key the server generated.';
+comment on column signing_keys.kid is 'Key id carried by every token and link the key signs.';
+comment on column signing_keys.type is 'session (bearer and purpose tokens) or link (ack and unsubscribe links, Mattermost actions, signed file URLs). Each type rotates and expires on its own.';
+comment on column signing_keys.secret is 'Signing secret, sealed with the system data key when a master key is configured.';
+comment on column signing_keys.created_at is 'When the key entered the ring.';
+comment on column signing_keys.retired_at is 'When the key stopped signing. NULL for the active key of its type.';
+comment on column signing_keys.verify_until is 'Past it, the retired key is rejected and deleted. NULL for the active key.';
+comment on column signing_keys.source is 'imported_env for the pre-ring secret (SP_AUTH_JWT_SECRET or the stored auth.jwt_secret), which only verifies. NULL for a key the server generated.';

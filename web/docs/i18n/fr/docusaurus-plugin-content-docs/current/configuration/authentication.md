@@ -50,18 +50,18 @@ SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP=10
 
 Les jetons de session, et les liens signés que SolidPing place dans les e-mails et notifications (acquittement, désinscription, abonnés de pages de statut, URL de fichiers signées), sont signés avec des clés stockées dans la base de données, scellées avec la [clé maîtresse](/configuration/security) quand elle est configurée. Il y a deux trousseaux, chacun avec sa clé active : le trousseau **session** signe les jetons de session, le trousseau **link** signe les liens et les URL signées. Une clé de session divulguée ne permet donc pas de forger un lien, et inversement. Il n'y a rien à définir : le premier démarrage génère une clé dans chaque trousseau, et les deux tournent tout seuls.
 
-- Une nouvelle clé est générée dans chaque trousseau tous les `SP_AUTH_JWT_ROTATION_INTERVAL` (par défaut `720h`, 30 jours ; `0` désactive la rotation). Les nouveaux jetons sont signés avec la clé la plus récente de leur trousseau.
+- Une nouvelle clé est générée dans chaque trousseau tous les `SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL` (par défaut `720h`, 30 jours ; `0` désactive la rotation). Les nouveaux jetons sont signés avec la clé la plus récente de leur trousseau.
 - Une clé retirée continue de vérifier ce qu'elle a signé jusqu'à ce que le jeton ou le lien aurait expiré de toute façon, puis elle est supprimée : environ une heure pour une clé de session (la durée de vie du jeton d'accès), 365 jours pour une clé de lien. Une rotation ne déconnecte personne.
 - Chaque jeton porte l'identifiant de sa clé (`kid`) : plusieurs instances partageant une base s'accordent toujours sur la clé en cours.
 
 ```bash
-solidping jwt-keys list            # kid, type, état, création, retrait, valide jusqu'à
-solidping jwt-keys rotate          # retire la clé active des deux trousseaux et en génère de nouvelles
-solidping jwt-keys rotate --type session   # un seul trousseau (session ou link)
-solidping jwt-keys revoke <kid> --yes   # cesse d'accepter une clé immédiatement
+solidping signing-keys list            # kid, type, état, création, retrait, valide jusqu'à
+solidping signing-keys rotate          # retire la clé active des deux trousseaux et en génère de nouvelles
+solidping signing-keys rotate --type session   # un seul trousseau (session ou link)
+solidping signing-keys revoke <kid> --yes   # cesse d'accepter une clé immédiatement
 ```
 
-Les mêmes opérations sont disponibles pour les super-admins sur `GET /api/v1/system/jwt-keys`, `POST /api/v1/system/jwt-keys/rotate` (`?type=session` ou `?type=link` pour un seul trousseau) et `DELETE /api/v1/system/jwt-keys/{kid}` ; la rotation et la révocation sont consignées dans le journal d'audit (`auth.jwt_key_rotated`, `auth.jwt_key_revoked`). Après une fuite présumée de la clé de signature, lancez `rotate`, puis `revoke` sur l'ancien kid.
+Les mêmes opérations sont disponibles pour les super-admins sur `GET /api/v1/system/signing-keys`, `POST /api/v1/system/signing-keys/rotate` (`?type=session` ou `?type=link` pour un seul trousseau) et `DELETE /api/v1/system/signing-keys/{kid}` ; la rotation et la révocation sont consignées dans le journal d'audit (`auth.signing_key_rotated`, `auth.signing_key_revoked`). Après une fuite présumée de la clé de signature, lancez `rotate`, puis `revoke` sur l'ancien kid.
 
 :::warning
 `SP_AUTH_JWT_SECRET` est obsolète. Au premier démarrage de v0.73.0 ou plus, une valeur trouvée là (ou le secret précédemment stocké en base) est importée une fois comme clé héritée dans les deux trousseaux : sessions et liens existants continuent de fonctionner jusqu'à leur expiration (jusqu'à un an pour les liens de notification). La variable n'est plus lue ensuite et peut être retirée de votre environnement. Elle sera ignorée, avec un avertissement au démarrage la nommant, à partir de v0.76.0.
@@ -781,7 +781,7 @@ Chaque organisation se comporte alors comme si son réglage était actif, l'inte
 
 ```yaml
 auth:
-  jwt_rotation_interval: 720h  # 0 turns the key rotation off
+  signing_key_rotation_interval: 720h  # 0 turns the key rotation off
   registration_email_pattern: "@yourcompany\\.com$"
   registration_max_pending_per_ip: 10 # 0 turns the limit off (default: 10 in SaaS mode, else 0)
   password:

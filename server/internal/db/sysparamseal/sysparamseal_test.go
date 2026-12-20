@@ -18,7 +18,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/db/sysparamseal"
 	"github.com/fclairamb/solidping/server/internal/jmap"
-	"github.com/fclairamb/solidping/server/internal/jwtring"
+	"github.com/fclairamb/solidping/server/internal/signingring"
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
 )
 
@@ -60,7 +60,7 @@ func runSuite(t *testing.T, raw db.Service) {
 	t.Run("GeneratedJWTSecretIsSealed", func(t *testing.T) { testGeneratedJWTSecretIsSealed(t, raw, key) })
 	t.Run("RemovedMasterKeyFailsBoot", func(t *testing.T) { testRemovedMasterKeyFailsBoot(t, raw) })
 	t.Run("WrongMasterKeyFailsBoot", func(t *testing.T) { testWrongMasterKeyFailsBoot(t, raw) })
-	t.Run("JWTSigningKeysSealed", func(t *testing.T) { testJWTSigningKeysSealed(t, raw, key) })
+	t.Run("SigningKeysSealed", func(t *testing.T) { testSigningKeysSealed(t, raw, key) })
 	t.Run("SecretParameterIsSealed", func(t *testing.T) { testSecretParameterIsSealed(t, raw, key) })
 	t.Run("EmailInboxIsSealed", func(t *testing.T) { testEmailInboxIsSealed(t, raw, key) })
 	t.Run("NonSecretParameterStaysPlain", func(t *testing.T) { testNonSecretParameterStaysPlain(t, raw, key) })
@@ -114,14 +114,14 @@ func bootSystemConfig(t *testing.T, svc db.Service) (*config.Config, error) {
 
 // bootRing is the ring side of a boot (spec 2026-12-20-02): the system config
 // first, then the key ring over the same sealing decorator.
-func bootRing(t *testing.T, svc db.Service) (*jwtring.Ring, error) {
+func bootRing(t *testing.T, svc db.Service) (*signingring.Ring, error) {
 	t.Helper()
 
 	if _, err := bootSystemConfig(t, svc); err != nil {
 		return nil, err
 	}
 
-	ring := jwtring.New(svc, models.JWTKeyTypeSession, time.Hour)
+	ring := signingring.New(svc, models.SigningKeyTypeSession, time.Hour)
 
 	return ring, ring.Bootstrap(t.Context(), "")
 }
@@ -133,7 +133,7 @@ func activeKeyRow(t *testing.T, svc db.Service) string {
 
 	var value string
 	require.NoError(t, svc.DB().NewRaw(
-		"SELECT secret FROM jwt_signing_keys WHERE retired_at IS NULL",
+		"SELECT secret FROM signing_keys WHERE retired_at IS NULL",
 	).Scan(context.Background(), &value))
 
 	return value

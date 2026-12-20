@@ -52,7 +52,7 @@
     "baseUrlHelp": "URL publique à laquelle SolidPing est accessible.",
     "jwtSecret": "Secret JWT",
     "appName": "Nom de l'application",
-    "jwtKeyRingNote": "Les jetons de session sont signés avec un anneau de clés renouvelé automatiquement. Gérez-le avec `solidping jwt-keys` (list, rotate, retire)."
+    "jwtKeyRingNote": "Les jetons de session sont signés avec un anneau de clés renouvelé automatiquement. Gérez-le avec `solidping signing-keys` (list, rotate, revoke)."
   },
   "mail": {
     "title": "E-mail",

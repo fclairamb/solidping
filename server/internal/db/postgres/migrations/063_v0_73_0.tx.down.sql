@@ -1,11 +1,11 @@
 -- v0.73.0 — Postgres rollback (parity only; downs are never run in production).
 
 -- SECTION: jwt-key-ring
-drop index if exists jwt_signing_keys_active_idx;
+drop index if exists signing_keys_active_idx;
 
 --bun:split
 
-drop table if exists jwt_signing_keys;
+drop table if exists signing_keys;
 
 --bun:split
 

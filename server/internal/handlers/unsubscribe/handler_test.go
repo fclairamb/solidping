@@ -12,13 +12,13 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/unsubscribe"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 func newTestRouter(t *testing.T, f *testFixture) *httpx.Router {
 	t.Helper()
 
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 	handler := unsubscribe.NewHandler(svc, &config.Config{})
 
 	router := httpx.New()

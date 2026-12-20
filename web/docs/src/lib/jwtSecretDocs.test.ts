@@ -30,11 +30,11 @@ describe("JWT secret docs", () => {
   test("the JWT section describes the two key rings and the deprecation", () => {
     const en = read("docs/configuration/authentication.md");
     expect(en).toContain("two key rings");
-    expect(en).toContain("jwt-keys rotate --type session");
+    expect(en).toContain("signing-keys rotate --type session");
     expect(en).toContain("`SP_AUTH_JWT_SECRET` is deprecated");
     const fr = read("i18n/fr/docusaurus-plugin-content-docs/current/configuration/authentication.md");
     expect(fr).toContain("deux trousseaux");
-    expect(fr).toContain("jwt-keys rotate --type session");
+    expect(fr).toContain("signing-keys rotate --type session");
     expect(fr).toContain("`SP_AUTH_JWT_SECRET` est obsolète");
   });
 });

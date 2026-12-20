@@ -52,7 +52,7 @@ func ChannelsClientLoadEx(cs *rdpChannels) {
 }
 
 type ChannelClientData struct {
-	//PVIRTUALCHANNELENTRY entry;
+	// PVIRTUALCHANNELENTRY entry;
 	entryEx VIRTUALCHANNELENTRYEX
 	// pChannelInitEventProc *CHANNEL_INIT_EVENT_FN
 	pChannelInitEventProcEx CHANNEL_INIT_EVENT_EX_FN
@@ -96,9 +96,10 @@ type rdpChannels struct {
 
 	//wMessageQueue* queue;
 
-	//DrdynvcClientContext* drdynvc;
-	//CRITICAL_SECTION channelsLock;
+	// DrdynvcClientContext* drdynvc;
+	// CRITICAL_SECTION channelsLock;
 }
+
 type ChannelOpenEvent struct {
 	Data             interface{}
 	DataLength       uint32
@@ -109,7 +110,8 @@ type ChannelOpenEvent struct {
 func RdpVirtualChannelInitEx(lpUserParam interface{}, clientContext interface{},
 	pInitHandle interface{}, pChannel []ChannelDef,
 	channelCount int, versionRequested uint32,
-	pChannelInitEventProcEx CHANNEL_INIT_EVENT_EX_FN) uint {
+	pChannelInitEventProcEx CHANNEL_INIT_EVENT_EX_FN,
+) uint {
 	var (
 		//rdpSettings* settings;
 		pChannelInitData   *ChannelInitData
@@ -183,6 +185,7 @@ func RdpVirtualChannelInitEx(lpUserParam interface{}, clientContext interface{},
 
 	return CHANNEL_RC_OK
 }
+
 func getChannelOpenDataByName(channel *rdpChannels, name string) *ChannelOpenData {
 	for _, v := range channel.openDataList {
 		if strings.EqualFold(name, v.name) {
@@ -191,8 +194,10 @@ func getChannelOpenDataByName(channel *rdpChannels, name string) *ChannelOpenDat
 	}
 	return nil
 }
+
 func RdpVirtualChannelOpenEx(pInitHandle interface{}, pOpenHandle *uint32, pChannelName string,
-	pChannelOpenEventProcEx *CHANNEL_OPEN_EVENT_EX_FN) uint {
+	pChannelOpenEventProcEx *CHANNEL_OPEN_EVENT_EX_FN,
+) uint {
 	pChannelInitData := pInitHandle.(*ChannelInitData)
 	channels := pChannelInitData.channels
 	pInterface := pChannelInitData.pInterface
@@ -224,6 +229,7 @@ func RdpVirtualChannelOpenEx(pInitHandle interface{}, pOpenHandle *uint32, pChan
 	*pOpenHandle = pChannelOpenData.OpenHandle
 	return CHANNEL_RC_OK
 }
+
 func RdpVirtualChannelCloseEx(pInitHandle interface{}, openHandle uint32) uint {
 	if pInitHandle == nil {
 		return CHANNEL_RC_BAD_INIT_HANDLE
@@ -243,11 +249,12 @@ func RdpVirtualChannelCloseEx(pInitHandle interface{}, openHandle uint32) uint {
 
 	return CHANNEL_RC_OK
 }
+
 func RdpVirtualChannelWriteEx(pInitHandle interface{}, openHandle uint32,
 	pData interface{}, dataLength uint32,
-	pUserData interface{}) uint {
-
-	//wMessage message;
+	pUserData interface{},
+) uint {
+	// wMessage message;
 
 	if pInitHandle == nil {
 		return CHANNEL_RC_BAD_INIT_HANDLE
@@ -285,7 +292,6 @@ func RdpVirtualChannelWriteEx(pInitHandle interface{}, openHandle uint32,
 
 	if pChannelOpenEvent == nil {
 		return CHANNEL_RC_NO_MEMORY
-
 	}
 
 	pChannelOpenEvent.Data = pData

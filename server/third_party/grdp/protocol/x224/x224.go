@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/lunixbochs/struc"
+
 	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 	"github.com/fclairamb/solidping/server/third_party/grdp/emission"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/tpkt"
@@ -76,22 +77,22 @@ func NewNegotiation() *Negotiation {
 type failureCode int
 
 const (
-	//The server requires that the client support Enhanced RDP Security (section 5.4) with either TLS 1.0, 1.1 or 1.2 (section 5.4.5.1) or CredSSP (section 5.4.5.2). If only CredSSP was requested then the server only supports TLS.
+	// The server requires that the client support Enhanced RDP Security (section 5.4) with either TLS 1.0, 1.1 or 1.2 (section 5.4.5.1) or CredSSP (section 5.4.5.2). If only CredSSP was requested then the server only supports TLS.
 	SSL_REQUIRED_BY_SERVER = 0x00000001
 
-	//The server is configured to only use Standard RDP Security mechanisms (section 5.3) and does not support any External Security Protocols (section 5.4.5).
+	// The server is configured to only use Standard RDP Security mechanisms (section 5.3) and does not support any External Security Protocols (section 5.4.5).
 	SSL_NOT_ALLOWED_BY_SERVER = 0x00000002
 
-	//The server does not possess a valid authentication certificate and cannot initialize the External Security Protocol Provider (section 5.4.5).
+	// The server does not possess a valid authentication certificate and cannot initialize the External Security Protocol Provider (section 5.4.5).
 	SSL_CERT_NOT_ON_SERVER = 0x00000003
 
-	//The list of requested security protocols is not consistent with the current security protocol in effect. This error is only possible when the Direct Approach (sections 5.4.2.2 and 1.3.1.2) is used and an External Security Protocol (section 5.4.5) is already being used.
+	// The list of requested security protocols is not consistent with the current security protocol in effect. This error is only possible when the Direct Approach (sections 5.4.2.2 and 1.3.1.2) is used and an External Security Protocol (section 5.4.5) is already being used.
 	INCONSISTENT_FLAGS = 0x00000004
 
-	//The server requires that the client support Enhanced RDP Security (section 5.4) with CredSSP (section 5.4.5.2).
+	// The server requires that the client support Enhanced RDP Security (section 5.4) with CredSSP (section 5.4.5.2).
 	HYBRID_REQUIRED_BY_SERVER = 0x00000005
 
-	//The server requires that the client support Enhanced RDP Security (section 5.4) with TLS 1.0, 1.1 or 1.2 (section 5.4.5.1) and certificate-based client authentication.<4>
+	// The server requires that the client support Enhanced RDP Security (section 5.4) with TLS 1.0, 1.1 or 1.2 (section 5.4.5.1) and certificate-based client authentication.<4>
 	SSL_WITH_USER_AUTH_REQUIRED_BY_SERVER = 0x00000006
 )
 
@@ -112,8 +113,10 @@ type ClientConnectionRequestPDU struct {
 }
 
 func NewClientConnectionRequestPDU(cookie []byte, requestedProtocol uint32) *ClientConnectionRequestPDU {
-	x := ClientConnectionRequestPDU{0, TPDU_CONNECTION_REQUEST, 0, 0, 0,
-		cookie, requestedProtocol, NewNegotiation()}
+	x := ClientConnectionRequestPDU{
+		0, TPDU_CONNECTION_REQUEST, 0, 0, 0,
+		cookie, requestedProtocol, NewNegotiation(),
+	}
 
 	x.Len = 6
 	if len(cookie) > 0 {
@@ -288,7 +291,7 @@ func (x *X224) recvConnectionConfirm(s []byte) {
 			negErr := fmt.Errorf("NODE_RDP_PROTOCOL_X224_NEG_FAILURE with code: %d, see https://msdn.microsoft.com/en-us/library/cc240507.aspx",
 				message.ProtocolNeg.Result)
 			slog.Error(negErr.Error())
-			//only use Standard RDP Security mechanisms
+			// only use Standard RDP Security mechanisms
 			if message.ProtocolNeg.Result == 2 {
 				slog.Debug("Only use Standard RDP Security mechanisms, Reconnect with Standard RDP")
 			}

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 
 	"github.com/lunixbochs/struc"
+
 	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/t125/gcc"
 )
@@ -437,7 +438,7 @@ type InputCapability struct {
 	KeyboardFunctionKey uint32 `struc:"little"`
 	// same value as gcc.ClientCoreSettingrrs.imeFileName
 	ImeFileName [64]byte
-	//need add 0c000000 in the end
+	// need add 0c000000 in the end
 }
 
 func (*InputCapability) Type() CapsType {
@@ -636,10 +637,10 @@ var rfxPropertiesBytes = []byte{
 	0x08, 0x00, // icapLen
 	0x00, 0x01, // version
 	0x40, 0x00, // tileSize = 64
-	0x01,       // flags = VIDEOMODE
-	0x01,       // colConvBits
-	0x01,       // transformBits
-	0x04,       // entropyBits = RLGR3
+	0x01, // flags = VIDEOMODE
+	0x01, // colConvBits
+	0x01, // transformBits
+	0x04, // entropyBits = RLGR3
 }
 
 // buildRemoteFxProperties constructs the TS_RFX_CLNT_CAPS_CONTAINER (MS-RDPRFX 2.2.1.1).

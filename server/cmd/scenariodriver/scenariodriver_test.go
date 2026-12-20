@@ -29,12 +29,24 @@ func TestBuildAssertPredicate(t *testing.T) {
 	}{
 		{"event type match", map[string]any{"event_type": "a"}, map[string]any{"eventType": "a"}, true},
 		{"event type mismatch", map[string]any{"event_type": "a"}, map[string]any{"eventType": "b"}, false},
-		{"resolved wanted and present", map[string]any{"resolved_at_present": true},
-			map[string]any{"resolvedAt": "2026-01-01"}, true},
-		{"resolved wanted but empty", map[string]any{"resolved_at_present": true},
-			map[string]any{"resolvedAt": ""}, false},
-		{"resolved unwanted but present", map[string]any{"resolved_at_present": false},
-			map[string]any{"resolvedAt": "x"}, false},
+		{
+			"resolved wanted and present",
+			map[string]any{"resolved_at_present": true},
+			map[string]any{"resolvedAt": "2026-01-01"},
+			true,
+		},
+		{
+			"resolved wanted but empty",
+			map[string]any{"resolved_at_present": true},
+			map[string]any{"resolvedAt": ""},
+			false,
+		},
+		{
+			"resolved unwanted but present",
+			map[string]any{"resolved_at_present": false},
+			map[string]any{"resolvedAt": "x"},
+			false,
+		},
 		{"resolved non-bool is ignored", map[string]any{"resolved_at_present": "yes"}, map[string]any{}, true},
 		{"generic field", map[string]any{"severity": "high"}, map[string]any{"severity": "high"}, true},
 		{"generic field mismatch", map[string]any{"severity": "high"}, map[string]any{"severity": "low"}, false},
@@ -466,22 +478,32 @@ func TestRunScenarioFailures(t *testing.T) {
 		{"heartbeat fails", "/heartbeat/", fullScenario, "send heartbeat"},
 		{"incidents list fails", "/incidents", fullScenario, "list incidents"},
 		{"unknown kind", "", "name: x\nsteps:\n  - kind: nope\n", "unknown step kind"},
-		{"unknown channel in policy", "",
+		{
+			"unknown channel in policy", "",
 			"name: x\nsteps:\n  - kind: create_escalation_policy\n    steps:\n      - targets:\n          - type: connection\n            channel_id: ghost\n",
-			"resolve channel_id"},
-		{"unknown check in assign", "", "name: x\nsteps:\n  - kind: assign_policy_to_check\n    check_id: a\n    policy_id: b\n",
-			"resolve check_id"},
-		{"unknown policy in assign", "",
+			"resolve channel_id",
+		},
+		{
+			"unknown check in assign", "", "name: x\nsteps:\n  - kind: assign_policy_to_check\n    check_id: a\n    policy_id: b\n",
+			"resolve check_id",
+		},
+		{
+			"unknown policy in assign", "",
 			"name: x\nsteps:\n  - kind: create_heartbeat_check\n    id: a\n  - kind: assign_policy_to_check\n    check_id: a\n    policy_id: b\n",
-			"resolve policy_id"},
+			"resolve policy_id",
+		},
 		{"heartbeat without check", "", "name: x\nsteps:\n  - kind: send_heartbeat\n    check_id: a\n", "resolve check_id"},
-		{"heartbeat without token", "",
+		{
+			"heartbeat without token", "",
 			"name: x\nsteps:\n  - kind: create_webhook_channel\n    id: a\n    url: http://x\n  - kind: send_heartbeat\n    check_id: a\n",
-			"no heartbeat token"},
+			"no heartbeat token",
+		},
 		{"incident check unknown", "", "name: x\nsteps:\n  - kind: assert_incident_open\n    check_id: a\n", "resolve check_id"},
-		{"expect webhook times out", "",
+		{
+			"expect webhook times out", "",
 			"name: x\nsteps:\n  - kind: expect_webhook\n    channel_id: c\n    timeout: 50ms\n    assert:\n      event_type: e\n",
-			"no webhook received"},
+			"no webhook received",
+		},
 	}
 
 	for _, tt := range tests {
@@ -588,7 +610,9 @@ func TestCommands(t *testing.T) {
 	require.ErrorContains(t, err, "--scenario is required")
 
 	// Default public URL is derived from the listen address, then the run fails on the missing file.
-	err = run.Run(t.Context(), []string{"run", "--token", "t", "--scenario", "/nonexistent.yaml",
-		"--listen", freeAddr(t)})
+	err = run.Run(t.Context(), []string{
+		"run", "--token", "t", "--scenario", "/nonexistent.yaml",
+		"--listen", freeAddr(t),
+	})
 	require.ErrorContains(t, err, "load scenario")
 }

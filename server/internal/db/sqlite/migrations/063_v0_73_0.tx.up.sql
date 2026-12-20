@@ -6,7 +6,7 @@
 --   SECTION: scans-removed            jobs of the six scan types, worker_tasks of kind discovery
 --   SECTION: knowledge               knowledge_entries, knowledge_entry_versions
 --   SECTION: knowledge-agents        knowledge_entries.trigger, users.agent_integration_uid, events actor_type agent
---   SECTION: jwt-key-ring            jwt_signing_keys
+--   SECTION: jwt-key-ring            signing_keys
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -384,7 +384,7 @@ create index if not exists idx_events_created on events (created_at);
 -- secret is sealed with the system data key when a master key is configured.
 -- Exactly one key per type is active (retired_at is null): the unique index
 -- lets instances started together on an empty database converge on one key.
-create table if not exists jwt_signing_keys (
+create table if not exists signing_keys (
   kid           text         primary key,
   type          text         not null,
   secret        text         not null,
@@ -396,5 +396,5 @@ create table if not exists jwt_signing_keys (
 
 --bun:split
 
-create unique index if not exists jwt_signing_keys_active_idx
-  on jwt_signing_keys (type) where retired_at is null;
+create unique index if not exists signing_keys_active_idx
+  on signing_keys (type) where retired_at is null;

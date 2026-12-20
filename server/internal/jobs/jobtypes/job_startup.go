@@ -94,9 +94,9 @@ func (r *StartupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error 
 		return err
 	}
 
-	// Ensure the JWT key maintenance job exists (spec 2026-12-20-02). It
+	// Ensure the signing key maintenance job exists (spec 2026-12-20-02). It
 	// self-reschedules hourly.
-	r.ensureJWTKeyMaintenanceJob(ctx, jctx)
+	r.ensureSigningKeyMaintenanceJob(ctx, jctx)
 
 	// Ensure the daily scheduling review exists (spec 2026-12-08-01).
 	r.ensureSchedulingReviewJob(ctx, jctx)
@@ -1073,17 +1073,17 @@ func (r *StartupJobRun) ensureSchedulingReviewJob(ctx context.Context, jctx *job
 	}
 }
 
-// ensureJWTKeyMaintenanceJob provisions the global JWT key maintenance job.
+// ensureSigningKeyMaintenanceJob provisions the global signing key maintenance job.
 // CreateJob dedupes on type+config+org+pending, so a restart won't stack a
 // duplicate.
-func (r *StartupJobRun) ensureJWTKeyMaintenanceJob(ctx context.Context, jctx *jobdef.JobContext) {
+func (r *StartupJobRun) ensureSigningKeyMaintenanceJob(ctx context.Context, jctx *jobdef.JobContext) {
 	if jctx.Services == nil || jctx.Services.Jobs == nil {
 		return
 	}
 
 	if _, err := jctx.Services.Jobs.CreateJob(
-		ctx, "", string(jobdef.JobTypeJWTKeyMaintenance), nil, nil,
+		ctx, "", string(jobdef.JobTypeSigningKeyMaintenance), nil, nil,
 	); err != nil {
-		jctx.Logger.WarnContext(ctx, "Failed to create JWT key maintenance job (non-fatal)", "error", err)
+		jctx.Logger.WarnContext(ctx, "Failed to create signing key maintenance job (non-fatal)", "error", err)
 	}
 }

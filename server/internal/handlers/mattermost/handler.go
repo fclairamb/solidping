@@ -100,7 +100,7 @@ type postUpdate struct {
 // network error.
 func (h *Handler) HandleAction(writer http.ResponseWriter, req *http.Request) error {
 	if _, err := h.cfg.Auth.LinkKeySource().Active(req.Context()); err != nil {
-		slog.ErrorContext(req.Context(), "Mattermost action received but no JWT signing key is available", "error", err)
+		slog.ErrorContext(req.Context(), "Mattermost action received but no signing key is available", "error", err)
 
 		return h.respond(writer, nil, "Mattermost actions are not configured on this instance.")
 	}

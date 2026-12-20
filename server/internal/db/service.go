@@ -1800,17 +1800,17 @@ type Service interface {
 	// dependency edges don't linger and resolve to an empty check ref later.
 	DeleteCheckDependenciesForCheck(ctx context.Context, checkUID string) error
 
-	// JWT signing key ring (spec 2026-12-20-02). Secrets are sealed by the
+	// signing key ring (spec 2026-12-20-02). Secrets are sealed by the
 	// sysparamseal decorator: Create and Rotate take plaintext, List returns it.
-	CreateJWTSigningKey(ctx context.Context, key *models.JWTSigningKey) error
-	ListJWTSigningKeys(ctx context.Context) ([]*models.JWTSigningKey, error)
-	// RotateJWTSigningKey retires the active key and inserts next as the
+	CreateSigningKey(ctx context.Context, key *models.SigningKey) error
+	ListSigningKeys(ctx context.Context) ([]*models.SigningKey, error)
+	// RotateSigningKey retires the active key and inserts next as the
 	// active one in one transaction.
-	RotateJWTSigningKey(ctx context.Context, next *models.JWTSigningKey, now, verifyUntil time.Time) error
-	// SetJWTSigningKeySecret stores secret as is (the decorator's sealing sweep).
-	SetJWTSigningKeySecret(ctx context.Context, kid, secret string) error
-	DeleteJWTSigningKey(ctx context.Context, kid string) (bool, error)
-	DeleteExpiredJWTSigningKeys(ctx context.Context, now time.Time) (int, error)
+	RotateSigningKey(ctx context.Context, next *models.SigningKey, now, verifyUntil time.Time) error
+	// SetSigningKeySecret stores secret as is (the decorator's sealing sweep).
+	SetSigningKeySecret(ctx context.Context, kid, secret string) error
+	DeleteSigningKey(ctx context.Context, kid string) (bool, error)
+	DeleteExpiredSigningKeys(ctx context.Context, now time.Time) (int, error)
 
 	// Knowledge entries (spec 2026-12-11-11).
 	CreateKnowledgeEntry(ctx context.Context, entry *models.KnowledgeEntry) error

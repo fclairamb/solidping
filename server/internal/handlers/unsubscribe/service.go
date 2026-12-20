@@ -14,7 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Sentinel errors surfaced to the handler, which maps each to a distinct
@@ -65,13 +65,13 @@ type Result struct {
 // the shared incidentlinks token verifier.
 type Service struct {
 	dbService db.Service
-	keys      jwtkeys.Source
+	keys      signingkeys.Source
 }
 
-// NewService creates a new unsubscribe service. keys is the JWT key ring
+// NewService creates a new unsubscribe service. keys is the signing key ring
 // (cfg.Auth.LinkKeySource()) — the same keys ack tokens use; purpose tagging (not
 // key separation) is what keeps the two token kinds apart.
-func NewService(dbService db.Service, keys jwtkeys.Source) *Service {
+func NewService(dbService db.Service, keys signingkeys.Source) *Service {
 	return &Service{dbService: dbService, keys: keys}
 }
 
