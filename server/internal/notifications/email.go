@@ -615,7 +615,7 @@ func (s *EmailSender) sendOne(
 	ctx context.Context, jctx *jobdef.JobContext, payload *Payload, address, prefix string,
 	locales *recipient.Resolver, del *emailDelivery,
 ) (error, error) {
-	keys := jctx.AppConfig.Auth.KeySource()
+	keys := jctx.AppConfig.Auth.LinkKeySource()
 	baseURL := jctx.AppConfig.Server.BaseURL
 	loc := locales.ForAddress(ctx, payload.Integration.OrganizationUID, address, recipient.Hint{})
 

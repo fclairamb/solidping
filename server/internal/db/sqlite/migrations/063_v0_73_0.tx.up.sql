@@ -375,21 +375,26 @@ create index if not exists idx_events_created on events (created_at);
 -- ==========================================================================
 -- SECTION: jwt-key-ring
 -- ==========================================================================
--- The keys that sign sessions, ack links, unsubscribe links and signed file
--- URLs (spec 2026-12-20-02). secret is sealed with the system data key when a
--- master key is configured. Exactly one key is active (retired_at is null): the
--- unique index lets instances started together on an empty database converge
--- on one key.
+-- The keys that sign sessions and the links that leave the server in mails and
+-- messages (spec 2026-12-20-02). Two rings share the table, told apart by type:
+--   session  bearer and purpose tokens; everything it signs expires within
+--            about an hour, so a retired session key goes soon after
+--   link     ack and unsubscribe links, Mattermost actions, signed file URLs;
+--            they live up to a year, and so does a retired link key
+-- secret is sealed with the system data key when a master key is configured.
+-- Exactly one key per type is active (retired_at is null): the unique index
+-- lets instances started together on an empty database converge on one key.
 create table if not exists jwt_signing_keys (
   kid           text         primary key,
+  type          text         not null,
   secret        text         not null,
   created_at    text         not null default (datetime('now')),
   retired_at    text,
   verify_until  text,
-  source        text         not null default 'generated'
+  source        text
 );
 
 --bun:split
 
 create unique index if not exists jwt_signing_keys_active_idx
-  on jwt_signing_keys ((retired_at is null)) where retired_at is null;
+  on jwt_signing_keys (type) where retired_at is null;

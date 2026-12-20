@@ -131,7 +131,7 @@ func keySourceFromConfig(jctx *jobdef.JobContext) jwtkeys.Source {
 		return nil
 	}
 
-	return jctx.AppConfig.Auth.KeySource()
+	return jctx.AppConfig.Auth.LinkKeySource()
 }
 
 // IncidentPublishScheduler enqueues the debounce job. It satisfies

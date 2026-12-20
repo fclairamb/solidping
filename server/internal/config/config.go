@@ -1987,9 +1987,13 @@ type AuthConfig struct {
 	// JWTRotationInterval is how often the signing key is replaced; 0 turns the
 	// automatic rotation off. SP_AUTH_JWT_ROTATION_INTERVAL.
 	JWTRotationInterval time.Duration `koanf:"jwt_rotation_interval"`
-	// Keys is the JWT signing key ring, installed by the server at startup. Nil
-	// in tools and tests: KeySource then falls back to JWTSecret.
-	Keys                     jwtkeys.Source `koanf:"-"`
+	// Keys is the session JWT signing key ring, installed by the server at
+	// startup. Nil in tools and tests: KeySource then falls back to JWTSecret.
+	Keys jwtkeys.Source `koanf:"-"`
+	// LinkKeys is the ring of the keys that sign the links sent in mails and
+	// messages, installed by the server at startup. Nil in tools and tests:
+	// LinkKeySource then falls back to JWTSecret.
+	LinkKeys                 jwtkeys.Source `koanf:"-"`
 	AccessTokenExpiry        time.Duration  `koanf:"access_token_expiry"`
 	RefreshTokenExpiry       time.Duration  `koanf:"refresh_token_expiry"`
 	RegistrationEmailPattern string         `koanf:"registration_email_pattern"`

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
@@ -28,15 +29,23 @@ func TestJWTKeyMaintenanceRotatesAndCleansUp(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 
 	now := time.Now()
-	ring := jwtring.New(store, time.Hour)
+	ring := jwtring.New(store, models.JWTKeyTypeSession, time.Hour)
 	ring.SetClock(func() time.Time { return now })
 	r.NoError(ring.Bootstrap(ctx, ""))
+
+	linkRing := jwtring.New(store, models.JWTKeyTypeLink, 48*time.Hour)
+	linkRing.SetClock(func() time.Time { return now })
+	r.NoError(linkRing.Bootstrap(ctx, ""))
 
 	first, err := ring.Active(ctx)
 	r.NoError(err)
 
+	firstLink, err := linkRing.Active(ctx)
+	r.NoError(err)
+
 	cfg := &config.Config{}
 	cfg.Auth.Keys = ring
+	cfg.Auth.LinkKeys = linkRing
 	cfg.Auth.JWTRotationInterval = 24 * time.Hour
 
 	def := &jobtypes.JWTKeyMaintenanceJobDefinition{}
@@ -65,6 +74,10 @@ func TestJWTKeyMaintenanceRotatesAndCleansUp(t *testing.T) {
 	r.NoError(err)
 	r.NotEqual(first.KID, active.KID)
 
+	activeLink, err := linkRing.Active(ctx)
+	r.NoError(err)
+	r.NotEqual(firstLink.KID, activeLink.KID, "the link ring rotates too")
+
 	now = now.Add(2 * time.Hour)
 	cfg.Auth.JWTRotationInterval = 0
 	r.NoError(run.Run(ctx, jctx))
@@ -75,6 +88,10 @@ func TestJWTKeyMaintenanceRotatesAndCleansUp(t *testing.T) {
 	infos, err := ring.List(ctx)
 	r.NoError(err)
 	r.Len(infos, 1)
+
+	// The retired link key outlives the session one: its retention is longer.
+	_, err = linkRing.Lookup(ctx, firstLink.KID)
+	r.NoError(err)
 
 	// A process with no ring (static key) or no config just reschedules.
 	r.NoError(run.Run(ctx, &jobdef.JobContext{AppConfig: &config.Config{}, Logger: slog.Default()}))
@@ -91,7 +108,7 @@ func TestJWTKeyMaintenanceRetriesOnStoreFailure(t *testing.T) {
 	r.NoError(err)
 	r.NoError(store.Initialize(ctx))
 
-	ring := jwtring.New(store, time.Hour)
+	ring := jwtring.New(store, models.JWTKeyTypeSession, time.Hour)
 	r.NoError(ring.Bootstrap(ctx, ""))
 	r.NoError(store.Close())
 

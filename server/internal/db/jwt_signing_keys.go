@@ -25,11 +25,11 @@ func CreateJWTSigningKey(ctx context.Context, idb bun.IDB, key *models.JWTSignin
 	return nil
 }
 
-// ListJWTSigningKeys returns every key of the ring, oldest first.
+// ListJWTSigningKeys returns every key of both rings, by type then oldest first.
 func ListJWTSigningKeys(ctx context.Context, idb bun.IDB) ([]*models.JWTSigningKey, error) {
 	var keys []*models.JWTSigningKey
 
-	err := idb.NewSelect().Model(&keys).Order("created_at ASC", "kid ASC").Scan(ctx)
+	err := idb.NewSelect().Model(&keys).Order("type ASC", "created_at ASC", "kid ASC").Scan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list jwt signing keys: %w", err)
 	}
@@ -37,9 +37,10 @@ func ListJWTSigningKeys(ctx context.Context, idb bun.IDB) ([]*models.JWTSigningK
 	return keys, nil
 }
 
-// RotateJWTSigningKey retires the active key (when there is one) and inserts
-// next as the new active key, in one transaction. A concurrent rotation that
-// won the race makes the insert violate the unique index.
+// RotateJWTSigningKey retires the active key of next's type (when there is
+// one) and inserts next as the new active key of that type, in one
+// transaction. A concurrent rotation that won the race makes the insert violate
+// the unique index.
 func RotateJWTSigningKey(
 	ctx context.Context, bunDB *bun.DB, next *models.JWTSigningKey, now, verifyUntil time.Time,
 ) error {
@@ -48,6 +49,7 @@ func RotateJWTSigningKey(
 			Set("retired_at = ?", now).
 			Set("verify_until = ?", verifyUntil).
 			Where("retired_at IS NULL").
+			Where("type = ?", next.Type).
 			Exec(ctx)
 		if err != nil {
 			return fmt.Errorf("retire active jwt signing key: %w", err)

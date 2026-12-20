@@ -32,7 +32,7 @@ func NewHandler(service *Service, cfg *config.Config) *Handler {
 	return &Handler{
 		HandlerBase: base.NewHandlerBase(cfg),
 		svc:         service,
-		keys:        cfg.Auth.KeySource(),
+		keys:        cfg.Auth.LinkKeySource(),
 	}
 }
 

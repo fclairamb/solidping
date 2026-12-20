@@ -560,10 +560,12 @@ paths:
       tags: [System]
       summary: List the JWT signing keys
       description: >
-        Lists the keys of the signing key ring: the active one (it signs every
-        new session, link and signed URL) and the retired ones, which keep
-        verifying what they signed until `verifyUntil`. Never returns a secret.
-        Super-admin only.
+        Lists the keys of the two signing key rings, session keys first. The
+        session ring signs session tokens (retired keys verify for about an
+        hour); the link ring signs the links sent in mails and messages and the
+        signed file URLs (retired keys verify for up to a year). Each ring has
+        one active key; retired keys keep verifying what they signed until
+        `verifyUntil`. Never returns a secret. Super-admin only.
       operationId: listJwtKeys
       security:
         - bearerAuth: []
@@ -582,22 +584,33 @@ paths:
   /api/v1/system/jwt-keys/rotate:
     post:
       tags: [System]
-      summary: Rotate the JWT signing key
+      summary: Rotate the JWT signing keys
       description: >
-        Makes a new key the active one. The previous key is retired and keeps
-        verifying the sessions and links it signed until they have all expired,
-        so nobody is signed out. Recorded in the audit trail of the caller's
+        Makes a new key the active one in the session ring, the link ring, or
+        both (the default). The previous key is retired and keeps verifying the
+        sessions and links it signed until they have all expired, so nobody is
+        signed out. Each rotation is recorded in the audit trail of the caller's
         current organization. Super-admin only.
       operationId: rotateJwtKey
       security:
         - bearerAuth: []
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: Rotate only this ring. Both rotate when omitted.
+          schema:
+            type: string
+            enum: [session, link]
       responses:
         "200":
-          description: The new active key
+          description: The new active key of each rotated ring
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/JwtKeyRotateResponse"
+        "400":
+          description: Unknown key type
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -608,9 +621,9 @@ paths:
       tags: [System]
       summary: Revoke a JWT signing key
       description: >
-        Deletes a key at once, for a leaked secret. Every session, link and
-        signed URL it signed stops working. Revoking the active key creates its
-        successor first. Recorded in the audit trail of the caller's current
+        Deletes a key at once, for a leaked secret, whichever ring holds it.
+        Every session, link or signed URL it signed stops working. Revoking the
+        active key of a ring creates its successor first. Recorded in the audit trail of the caller's current
         organization. Super-admin only.
       operationId: revokeJwtKey
       security:
@@ -16071,14 +16084,24 @@ components:
           type: array
           items:
             type: object
-            required: [kid, source, active, createdAt]
+            required: [kid, type, active, createdAt]
             properties:
               kid:
                 type: string
                 example: "9f2c41ab07de"
+              type:
+                type: string
+                enum: [session, link]
+                description: >
+                  session signs session tokens; link signs the links sent in
+                  mails and messages and the signed file URLs.
               source:
                 type: string
-                enum: [generated, imported_env]
+                enum: [imported_env]
+                description: >
+                  imported_env for the secret imported from SP_AUTH_JWT_SECRET
+                  (or the one an older version stored), which only verifies.
+                  Absent for a key the server generated.
               active:
                 type: boolean
               createdAt:
@@ -16093,11 +16116,21 @@ components:
 
     JwtKeyRotateResponse:
       type: object
-      required: [kid]
+      required: [rotated]
       properties:
-        kid:
-          type: string
-          description: The id of the new active key.
+        rotated:
+          type: array
+          description: The new active key of each rotated ring.
+          items:
+            type: object
+            required: [type, kid]
+            properties:
+              type:
+                type: string
+                enum: [session, link]
+              kid:
+                type: string
+                description: The id of the new active key.
 
     EncryptionStatus:
       type: object

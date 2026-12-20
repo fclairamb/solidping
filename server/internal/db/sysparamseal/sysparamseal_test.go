@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/db/sysparamseal"
@@ -120,7 +121,7 @@ func bootRing(t *testing.T, svc db.Service) (*jwtring.Ring, error) {
 		return nil, err
 	}
 
-	ring := jwtring.New(svc, time.Hour)
+	ring := jwtring.New(svc, models.JWTKeyTypeSession, time.Hour)
 
 	return ring, ring.Bootstrap(t.Context(), "")
 }

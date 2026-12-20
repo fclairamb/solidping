@@ -73,28 +73,40 @@ func (r *JWTKeyMaintenanceJobRun) rescheduleSelf(ctx context.Context, jctx *jobd
 	}
 }
 
-// maintainJWTKeys runs one rotation-and-cleanup pass on the configured ring.
+// maintainJWTKeys runs one rotation-and-cleanup pass on each configured ring
+// (session keys, then link keys).
 func maintainJWTKeys(ctx context.Context, jctx *jobdef.JobContext) error {
-	maintainer, ok := jctx.AppConfig.Auth.Keys.(jwtkeys.Maintainer)
-	if !ok {
-		return nil
-	}
-
 	log := jctx.Logger
 
-	rotated, deleted, err := maintainer.Maintain(ctx, jctx.AppConfig.Auth.JWTRotationInterval)
-	if err != nil {
-		log.ErrorContext(ctx, "JWT key maintenance failed", "error", err)
-
-		return jobdef.NewRetryableError(err)
+	rings := []struct {
+		keyType string
+		source  jwtkeys.Source
+	}{
+		{"session", jctx.AppConfig.Auth.Keys},
+		{"link", jctx.AppConfig.Auth.LinkKeys},
 	}
 
-	if rotated {
-		log.WarnContext(ctx, "jwt signing key rotated", "trigger", "automatic")
-	}
+	for i := range rings {
+		ring := &rings[i]
+		maintainer, ok := ring.source.(jwtkeys.Maintainer)
+		if !ok {
+			continue
+		}
 
-	if deleted > 0 {
-		log.InfoContext(ctx, "deleted expired JWT signing keys", "count", deleted)
+		rotated, deleted, err := maintainer.Maintain(ctx, jctx.AppConfig.Auth.JWTRotationInterval)
+		if err != nil {
+			log.ErrorContext(ctx, "JWT key maintenance failed", "type", ring.keyType, "error", err)
+
+			return jobdef.NewRetryableError(err)
+		}
+
+		if rotated {
+			log.WarnContext(ctx, "jwt signing key rotated", "type", ring.keyType, "trigger", "automatic")
+		}
+
+		if deleted > 0 {
+			log.InfoContext(ctx, "deleted expired JWT signing keys", "type", ring.keyType, "count", deleted)
+		}
 	}
 
 	return nil

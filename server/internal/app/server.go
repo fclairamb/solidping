@@ -223,9 +223,10 @@ type Server struct {
 	// sysParams is dbService's sealing decorator for the secret system
 	// parameters (spec 2026-11-25-04); kept for the startup sweep and warning.
 	sysParams *sysparamseal.Service
-	// jwtRing is the JWT signing key ring (spec 2026-12-20-02), installed on
-	// cfg.Auth.Keys so every signer and verifier reaches it through KeySource.
-	jwtRing *jwtring.Ring
+	// jwtRing holds the session and link signing key rings (spec
+	// 2026-12-20-02), installed on cfg.Auth.Keys and cfg.Auth.LinkKeys so every
+	// signer and verifier reaches them through KeySource and LinkKeySource.
+	jwtRing *jwtring.Set
 	// keyRing is the master key ring (current + previous keys) and masterKeys
 	// the state of its re-wrap (spec 2026-12-20-01).
 	keyRing    *credentials.KeyRing
@@ -416,7 +417,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	dbService = sysParams
 
 	jwtRing := NewJWTRing(cfg, dbService)
-	cfg.Auth.Keys = jwtRing
+	installJWTRings(cfg, jwtRing)
 
 	// Initialize services
 	svcList := services.NewRegistry()
@@ -1588,7 +1589,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	statusSubscriberNotifier := statussubscribers.NewNotifier(
 		s.dbService, s.services.EmailSender, s.services.EmailFormatter,
 		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard,
-		s.config.Auth.KeySource())
+		s.config.Auth.LinkKeySource())
 
 	incidentPublicationsService := incidentpublications.NewService(
 		s.dbService, s.services.Clock, s.services.Realtime)
@@ -1857,7 +1858,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// unsubscribe token authenticates; org is embedded in the token, not the
 	// URL path, since a recipient's unsubscribe link has no other org
 	// context to carry it in.
-	unsubscribeService := unsubscribe.NewService(s.dbService, s.config.Auth.KeySource())
+	unsubscribeService := unsubscribe.NewService(s.dbService, s.config.Auth.LinkKeySource())
 	unsubscribeHandler := unsubscribe.NewHandler(unsubscribeService, s.config)
 	mainGroup.POST("/unsubscribe", unsubscribeHandler.OneClickUnsubscribe)
 	mainGroup.GET("/unsubscribe", unsubscribeHandler.ConfirmationPage)
@@ -2511,7 +2512,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// shared by the authed admin routes (below) and the public routes (further
 	// down, outside RequireAuth).
 	statusSubscribersService := statussubscribers.NewService(s.dbService, s.services.Credentials,
-		s.config.Auth.KeySource(),
+		s.config.Auth.LinkKeySource(),
 		statussubscribers.WithEgressGuard(s.services.EgressGuard),
 		statussubscribers.WithLinkMailer(statusSubscriberNotifier),
 		statussubscribers.WithConfirmBudget(s.config.StatusSubscribers))
@@ -4890,7 +4891,7 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 
 	// The JWT signing key ring: import the deprecated secret once, make sure a
 	// key is active (spec 2026-12-20-02).
-	cfg.Auth.Keys = s.jwtRing
+	installJWTRings(cfg, s.jwtRing)
 
 	legacySecret, err := s.initJWTRing(ctx, cfg)
 	if err != nil {
@@ -5407,8 +5408,8 @@ func (s *Server) InitializeTestData(ctx context.Context) error {
 
 //nolint:ireturn // Returning interface is intentional for testing
 
-// JWTRing returns the JWT signing key ring (used for testing).
-func (s *Server) JWTRing() *jwtring.Ring {
+// JWTRing returns the JWT signing key rings (used for testing).
+func (s *Server) JWTRing() *jwtring.Set {
 	return s.jwtRing
 }
 

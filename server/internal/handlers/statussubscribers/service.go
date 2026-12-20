@@ -123,7 +123,7 @@ const confirmBudgetWindow = time.Hour
 const confirmCounterPrefix = "status_subscriber_confirm:"
 
 // NewService creates a new status subscribers service. keys is the JWT key
-// ring signing the unsubscribe link tokens (cfg.Auth.KeySource()); it is
+// ring signing the unsubscribe link tokens (cfg.Auth.LinkKeySource()); it is
 // required, not an option, so no construction site can forget it and silently
 // mint unverifiable links.
 func NewService(dbService db.Service, creds credentials.Service, keys jwtkeys.Source, opts ...Option) *Service {

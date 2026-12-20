@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 	"github.com/fclairamb/solidping/server/internal/notifications"
+	"github.com/fclairamb/solidping/server/internal/oauth"
 )
 
 // legacyTestSecret is what an upgrading instance has in SP_AUTH_JWT_SECRET.
@@ -57,10 +58,22 @@ func TestJWTKeyRetentionCoversEveryLifetime(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Auth.AccessTokenExpiry = 2000 * time.Hour
 
-	retention := jwtKeyRetention(cfg)
+	session := jwtSessionKeyRetention(cfg)
 
 	for name, lifetime := range map[string]time.Duration{
-		"access token":           cfg.Auth.AccessTokenExpiry,
+		"access token":  cfg.Auth.AccessTokenExpiry,
+		"impersonation": auth.ImpersonationTTL,
+		"mcp access":    oauth.AccessTokenTTL,
+	} {
+		require.GreaterOrEqual(t, session, lifetime, name)
+	}
+
+	cfg.Auth.AccessTokenExpiry = time.Hour
+	require.Equal(t, time.Hour, jwtSessionKeyRetention(cfg), "a retired session key goes after an hour")
+
+	retention := jwtLinkKeyRetention()
+
+	for name, lifetime := range map[string]time.Duration{
 		"ack link":               incidentlinks.AckTokenTTL,
 		"mattermost action":      incidentlinks.MattermostActionTTL,
 		"status subscriber link": incidentlinks.StatusSubscriberTokenTTL,
@@ -87,25 +100,30 @@ func TestUpgradeImportsTheStoredSecret(t *testing.T) { //nolint:paralleltest // 
 	// A link and a URL minted before the upgrade still verify.
 	exp := time.Now().Add(time.Hour)
 	oldAck := incidentlinks.Sign([]byte(legacyTestSecret), "inc-1", "a@acme.test", exp)
-	_, err := incidentlinks.VerifyAckLink(ctx, cfg.Auth.KeySource(), "inc-1", oldAck)
+	_, err := incidentlinks.VerifyAckLink(ctx, cfg.Auth.LinkKeySource(), "inc-1", oldAck)
 	r.NoError(err)
 
 	oldUnsub := incidentlinks.SignUnsubscribe([]byte(legacyTestSecret), "acme", "a@acme.test", "chk", exp)
-	_, err = incidentlinks.VerifyUnsubscribeLink(ctx, cfg.Auth.KeySource(), oldUnsub)
+	_, err = incidentlinks.VerifyUnsubscribeLink(ctx, cfg.Auth.LinkKeySource(), oldUnsub)
 	r.NoError(err)
 
 	fileUID := uuid.New()
 	oldExp, oldSig := signedurl.Sign([]byte(legacyTestSecret), fileUID, time.Hour)
-	r.NoError(signedurl.VerifyWith(ctx, cfg.Auth.KeySource(), fileUID, oldExp, oldSig, time.Now()))
+	r.NoError(signedurl.VerifyWith(ctx, cfg.Auth.LinkKeySource(), fileUID, oldExp, oldSig, time.Now()))
 
-	// New links carry the kid of a generated key, not the legacy secret.
+	// Each ring holds the imported secret and a generated active key.
 	infos, err := server.jwtRing.List(ctx)
 	r.NoError(err)
-	r.Len(infos, 2)
+	r.Len(infos, 4)
 
-	newAck, err := incidentlinks.SignAckLink(ctx, cfg.Auth.KeySource(), "inc-1", "a@acme.test", exp)
+	// New links carry the kid of a generated link key, not the legacy secret,
+	// and the session ring cannot verify them.
+	newAck, err := incidentlinks.SignAckLink(ctx, cfg.Auth.LinkKeySource(), "inc-1", "a@acme.test", exp)
 	r.NoError(err)
 	r.Contains(newAck, jwtkeys.LinkSeparator)
+
+	_, err = incidentlinks.VerifyAckLink(ctx, cfg.Auth.KeySource(), "inc-1", newAck)
+	r.Error(err, "a link signed by a link key does not verify with the session keys")
 
 	// The stored parameter is gone.
 	param, err := server.dbService.GetSystemParameter(ctx, "auth.jwt_secret")
@@ -117,7 +135,7 @@ func TestUpgradeImportsTheStoredSecret(t *testing.T) { //nolint:paralleltest // 
 
 	infos, err = server.jwtRing.List(ctx)
 	r.NoError(err)
-	r.Len(infos, 2)
+	r.Len(infos, 4)
 }
 
 func TestFreshInstallHasOneGeneratedKeyAndNoLegacy(t *testing.T) { //nolint:paralleltest // shares process-global state
@@ -129,10 +147,18 @@ func TestFreshInstallHasOneGeneratedKeyAndNoLegacy(t *testing.T) { //nolint:para
 
 	infos, err := server.jwtRing.List(ctx)
 	r.NoError(err)
-	r.Len(infos, 1)
-	r.Equal(models.JWTKeySourceGenerated, infos[0].Source)
+	r.Len(infos, 2)
+
+	for index, keyType := range models.JWTKeyTypes() {
+		r.Equal(string(keyType), infos[index].Type)
+		r.True(infos[index].Active)
+		r.Nil(infos[index].Source, "a generated key has no source")
+	}
 
 	_, err = cfg.Auth.KeySource().Lookup(ctx, "")
+	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+
+	_, err = cfg.Auth.LinkKeySource().Lookup(ctx, "")
 	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
 }
 
@@ -155,7 +181,7 @@ func TestEnvSecretIsImportedWithADeprecationWarning(t *testing.T) {
 	imported := 0
 
 	for _, info := range infos {
-		if info.Source == models.JWTKeySourceImportedEnv {
+		if info.Source != nil && *info.Source == models.JWTKeySourceImportedEnv {
 			imported++
 
 			r.False(info.Active)
@@ -163,7 +189,7 @@ func TestEnvSecretIsImportedWithADeprecationWarning(t *testing.T) {
 		}
 	}
 
-	r.Equal(1, imported)
+	r.Equal(2, imported, "the secret signed sessions and links: both rings import it")
 }
 
 // TestOVHTokenKeepsItsValueAcrossTheUpgrade: the URL registered at OVH derived
@@ -220,20 +246,44 @@ func TestJWTKeyAPI(t *testing.T) { //nolint:paralleltest // shares process-globa
 
 	var listed JWTKeysResponse
 	r.NoError(json.Unmarshal(rec.Body.Bytes(), &listed))
-	r.Len(listed.Keys, 1)
+	r.Len(listed.Keys, 2)
+	r.Equal("session", listed.Keys[0].Type)
+	r.Equal("link", listed.Keys[1].Type)
 
-	first := listed.Keys[0].KID
+	firstSession, firstLink := listed.Keys[0].KID, listed.Keys[1].KID
 
-	// Rotate.
-	req, rec = superAdminRequest(t, server, http.MethodPost, "/api/v1/system/jwt-keys/rotate")
+	// Rotate the session keys only.
+	req, rec = superAdminRequest(t, server, http.MethodPost, "/api/v1/system/jwt-keys/rotate?type=session")
 	r.NoError(server.rotateJWTKey(rec, req))
 	r.Equal(http.StatusOK, rec.Code)
 
 	var rotated JWTKeyRotateResponse
 	r.NoError(json.Unmarshal(rec.Body.Bytes(), &rotated))
-	r.NotEqual(first, rotated.KID)
+	r.Len(rotated.Rotated, 1)
+	r.Equal("session", rotated.Rotated[0].Type)
+	r.NotEqual(firstSession, rotated.Rotated[0].KID)
 
-	// Revoke the old one, then an unknown one.
+	linkKey, err := cfg.Auth.LinkKeySource().Active(ctx)
+	r.NoError(err)
+	r.Equal(firstLink, linkKey.KID, "rotating the session keys leaves the link key active")
+
+	// An unknown type is refused.
+	req, rec = superAdminRequest(t, server, http.MethodPost, "/api/v1/system/jwt-keys/rotate?type=bogus")
+	r.NoError(server.rotateJWTKey(rec, req))
+	r.Equal(http.StatusBadRequest, rec.Code)
+
+	// Without a type, both rotate.
+	req, rec = superAdminRequest(t, server, http.MethodPost, "/api/v1/system/jwt-keys/rotate")
+	r.NoError(server.rotateJWTKey(rec, req))
+	r.Equal(http.StatusOK, rec.Code)
+
+	var both JWTKeyRotateResponse
+	r.NoError(json.Unmarshal(rec.Body.Bytes(), &both))
+	r.Len(both.Rotated, 2)
+
+	activeSession := both.Rotated[0].KID
+
+	// Revoke an old key, then an unknown one.
 	router := httpx.New()
 	router.DELETE("/api/v1/system/jwt-keys/:kid", server.revokeJWTKey)
 
@@ -250,16 +300,22 @@ func TestJWTKeyAPI(t *testing.T) { //nolint:paralleltest // shares process-globa
 		return out
 	}
 
-	r.Equal(http.StatusNoContent, del(first).Code)
+	r.Equal(http.StatusNoContent, del(firstSession).Code)
 	r.Equal(http.StatusNotFound, del("ghost").Code)
 
-	// Revoking the active key creates its successor first.
-	r.Equal(http.StatusNoContent, del(rotated.KID).Code)
+	// Revoking the active session key creates its successor first, in the
+	// session ring only.
+	r.Equal(http.StatusNoContent, del(activeSession).Code)
 
-	infos, err := server.jwtRing.List(ctx)
+	infos, err := server.jwtRing.Session.List(ctx)
 	r.NoError(err)
-	r.Len(infos, 1)
-	r.NotEqual(rotated.KID, infos[0].KID)
+
+	for _, info := range infos {
+		r.NotEqual(activeSession, info.KID)
+		r.NotEqual(firstSession, info.KID)
+	}
+
+	r.True(infos[len(infos)-1].Active)
 
 	// Each rotation and revocation is audited in the caller's organization.
 	org, err := server.dbService.GetOrganizationBySlug(ctx, "acme")
@@ -284,7 +340,7 @@ func TestJWTKeyAPI(t *testing.T) { //nolint:paralleltest // shares process-globa
 		}
 	}
 
-	r.Equal(1, rotatedCount)
+	r.Equal(3, rotatedCount, "one session rotation, then a session and a link rotation")
 	r.Equal(2, revokedCount)
 }
 
@@ -326,7 +382,7 @@ func TestOpenJWTRingSharesTheSealedDatabase(t *testing.T) { //nolint:paralleltes
 
 	infos, err := ring.List(ctx)
 	r.NoError(err)
-	r.Len(infos, 1)
+	r.Len(infos, 2)
 }
 
 func TestAuditJWTKeyCLIEvents(t *testing.T) { //nolint:paralleltest // shares process-global state
@@ -339,8 +395,8 @@ func TestAuditJWTKeyCLIEvents(t *testing.T) { //nolint:paralleltest // shares pr
 		r.NoError(server.dbService.CreateOrganization(ctx, models.NewOrganization(slug, slug)))
 	}
 
-	AuditJWTKeyCLI(ctx, server.dbService, models.EventTypeJWTKeyRotated, "kid-1")
-	AuditJWTKeyCLI(ctx, server.dbService, models.EventTypeJWTKeyRevoked, "kid-0")
+	AuditJWTKeyCLI(ctx, server.dbService, models.EventTypeJWTKeyRotated, "session", "kid-1")
+	AuditJWTKeyCLI(ctx, server.dbService, models.EventTypeJWTKeyRevoked, "link", "kid-0")
 
 	for _, slug := range []string{"acme", "globex"} {
 		org, err := server.dbService.GetOrganizationBySlug(ctx, slug)

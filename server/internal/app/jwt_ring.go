@@ -14,12 +14,14 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/files/signedurl"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/jwtring"
 	"github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/notifications"
+	"github.com/fclairamb/solidping/server/internal/oauth"
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
 	"github.com/fclairamb/solidping/server/internal/uptimereport"
 )
@@ -29,13 +31,20 @@ import (
 // envJWTSecret is the deprecated variable the ring imports once.
 const envJWTSecret = "SP_AUTH_JWT_SECRET"
 
-// jwtKeyRetention is how long a retired key keeps verifying: the longest lifetime
-// of anything a key can have signed, computed from the constants of the code that
-// signs. Session access tokens are the shortest; the signed file URLs and the
-// status-page subscriber links the longest.
-func jwtKeyRetention(cfg *config.Config) time.Duration {
+// jwtSessionKeyRetention is how long a retired session key keeps verifying: the
+// longest lifetime of a bearer token (session access, impersonation, MCP access)
+// or a purpose token (2FA, passkey ceremonies, TOTP setup), computed from the
+// constants of the code that signs. Purpose tokens all live under 30 minutes.
+func jwtSessionKeyRetention(cfg *config.Config) time.Duration {
+	return max(cfg.Auth.AccessTokenExpiry, auth.ImpersonationTTL, oauth.AccessTokenTTL)
+}
+
+// jwtLinkKeyRetention is how long a retired link key keeps verifying: the
+// longest lifetime of a link sent in a mail or a message, computed from the
+// constants of the code that signs. The signed file URLs and the status-page
+// subscriber links are the longest.
+func jwtLinkKeyRetention() time.Duration {
 	longest := max(
-		cfg.Auth.AccessTokenExpiry,
 		incidentlinks.AckTokenTTL,
 		incidentlinks.MattermostActionTTL,
 		incidentlinks.StatusSubscriberTokenTTL,
@@ -47,13 +56,19 @@ func jwtKeyRetention(cfg *config.Config) time.Duration {
 	return longest
 }
 
-// NewJWTRing builds the ring over db (the sealing decorator in production, so
-// the secrets are sealed under the system data key).
-func NewJWTRing(cfg *config.Config, dbSvc db.Service) *jwtring.Ring {
-	ring := jwtring.New(dbSvc, jwtKeyRetention(cfg))
-	ring.SetLegacySource(func() string { return legacyJWTSecret(cfg) })
+// NewJWTRing builds the session and link rings over db (the sealing decorator
+// in production, so the secrets are sealed under the system data key).
+func NewJWTRing(cfg *config.Config, dbSvc db.Service) *jwtring.Set {
+	rings := jwtring.NewSet(dbSvc, jwtSessionKeyRetention(cfg), jwtLinkKeyRetention())
+	rings.SetLegacySource(func() string { return legacyJWTSecret(cfg) })
 
-	return ring
+	return rings
+}
+
+// installJWTRings makes the rings the key sources of the configuration.
+func installJWTRings(cfg *config.Config, rings *jwtring.Set) {
+	cfg.Auth.Keys = rings.Session
+	cfg.Auth.LinkKeys = rings.Link
 }
 
 // legacyJWTSecret is the pre-ring secret of the configuration: empty for a
@@ -103,7 +118,7 @@ type JWTKeysResponse struct {
 
 // JWTKeyRotateResponse is the body of POST /api/v1/system/jwt-keys/rotate.
 type JWTKeyRotateResponse struct {
-	KID string `json:"kid"`
+	Rotated []jwtring.Rotated `json:"rotated"`
 }
 
 // listJWTKeys is GET /api/v1/system/jwt-keys (super admin).
@@ -116,23 +131,41 @@ func (s *Server) listJWTKeys(writer http.ResponseWriter, req *http.Request) erro
 	return writeJSON(writer, http.StatusOK, JWTKeysResponse{Keys: keys})
 }
 
-// rotateJWTKey is POST /api/v1/system/jwt-keys/rotate (super admin).
+// rotateJWTKey is POST /api/v1/system/jwt-keys/rotate (super admin). The
+// optional `type` query parameter (session or link) rotates one ring; without
+// it both rotate.
 func (s *Server) rotateJWTKey(writer http.ResponseWriter, req *http.Request) error {
-	kid, err := s.jwtRing.Rotate(req.Context())
+	var keyTypes []models.JWTKeyType
+
+	if raw := req.URL.Query().Get("type"); raw != "" {
+		keyType := models.JWTKeyType(raw)
+		if _, err := s.jwtRing.Ring(keyType); err != nil {
+			return writeJSON(writer, http.StatusBadRequest, map[string]string{
+				"title": "Unknown key type", "code": "VALIDATION_ERROR",
+				"detail": "type must be session or link",
+			})
+		}
+
+		keyTypes = append(keyTypes, keyType)
+	}
+
+	rotated, err := s.jwtRing.Rotate(req.Context(), keyTypes...)
 	if err != nil {
 		return err
 	}
 
-	s.auditJWTKey(req, models.EventTypeJWTKeyRotated, kid, "api")
+	for i := range rotated {
+		s.auditJWTKey(req, models.EventTypeJWTKeyRotated, rotated[i].Type, rotated[i].KID, "api")
+	}
 
-	return writeJSON(writer, http.StatusOK, JWTKeyRotateResponse{KID: kid})
+	return writeJSON(writer, http.StatusOK, JWTKeyRotateResponse{Rotated: rotated})
 }
 
 // revokeJWTKey is DELETE /api/v1/system/jwt-keys/:kid (super admin).
 func (s *Server) revokeJWTKey(writer http.ResponseWriter, req *http.Request) error {
 	kid := httpx.Param(req, "kid")
 
-	err := s.jwtRing.Revoke(req.Context(), kid)
+	keyType, err := s.jwtRing.Revoke(req.Context(), kid)
 
 	switch {
 	case errors.Is(err, jwtring.ErrKeyNotFound):
@@ -141,7 +174,7 @@ func (s *Server) revokeJWTKey(writer http.ResponseWriter, req *http.Request) err
 		return err
 	}
 
-	s.auditJWTKey(req, models.EventTypeJWTKeyRevoked, kid, "api")
+	s.auditJWTKey(req, models.EventTypeJWTKeyRevoked, string(keyType), kid, "api")
 	writer.WriteHeader(http.StatusNoContent)
 
 	return nil
@@ -149,10 +182,10 @@ func (s *Server) revokeJWTKey(writer http.ResponseWriter, req *http.Request) err
 
 // auditJWTKey records a rotation or revocation in the audit trail of the
 // organization the super admin is signed in to, and in the log.
-func (s *Server) auditJWTKey(req *http.Request, eventType models.EventType, kid, trigger string) {
+func (s *Server) auditJWTKey(req *http.Request, eventType models.EventType, keyType, kid, trigger string) {
 	ctx := req.Context()
 
-	slog.WarnContext(ctx, "jwt signing key "+string(eventType), "kid", kid, "trigger", trigger)
+	slog.WarnContext(ctx, "jwt signing key "+string(eventType), "type", keyType, "kid", kid, "trigger", trigger)
 
 	claims, ok := middleware.GetClaimsFromContext(ctx)
 	if !ok {
@@ -166,15 +199,15 @@ func (s *Server) auditJWTKey(req *http.Request, eventType models.EventType, kid,
 
 	audit.Record(ctx, s.dbService, org.UID, eventType,
 		audit.Target{Type: "jwt_key", UID: kid, Name: kid},
-		models.JSONMap{"kid": kid, "trigger": trigger})
+		models.JSONMap{"kid": kid, "type": keyType, "trigger": trigger})
 }
 
 // AuditJWTKeyCLI records a rotation or revocation made with `solidping
 // jwt-keys` (no request, no signed-in organization): the same event the API
 // writes, with a system actor and trigger "cli", in every organization's trail
 // since the key is shared by all of them.
-func AuditJWTKeyCLI(ctx context.Context, dbSvc db.Service, eventType models.EventType, kid string) {
-	slog.WarnContext(ctx, "jwt signing key "+string(eventType), "kid", kid, "trigger", "cli")
+func AuditJWTKeyCLI(ctx context.Context, dbSvc db.Service, eventType models.EventType, keyType, kid string) {
+	slog.WarnContext(ctx, "jwt signing key "+string(eventType), "type", keyType, "kid", kid, "trigger", "cli")
 
 	orgs, err := dbSvc.ListOrganizations(ctx)
 	if err != nil {
@@ -188,7 +221,7 @@ func AuditJWTKeyCLI(ctx context.Context, dbSvc db.Service, eventType models.Even
 	for _, org := range orgs {
 		audit.Record(ctx, dbSvc, org.UID, eventType,
 			audit.Target{Type: "jwt_key", UID: kid, Name: kid},
-			models.JSONMap{"kid": kid, "trigger": "cli"})
+			models.JSONMap{"kid": kid, "type": keyType, "trigger": "cli"})
 	}
 }
 
@@ -199,9 +232,9 @@ func writeJSON(writer http.ResponseWriter, status int, body any) error {
 	return json.NewEncoder(writer).Encode(body)
 }
 
-// OpenJWTRing opens the ring for the `solidping jwt-keys` commands: the same
+// OpenJWTRing opens the rings for the `solidping jwt-keys` commands: the same
 // database, sealed with the same master key as the server.
-func OpenJWTRing(cfg *config.Config, dbSvc db.Service) (*jwtring.Ring, error) {
+func OpenJWTRing(cfg *config.Config, dbSvc db.Service) (*jwtring.Set, error) {
 	sealed, err := BuildSystemParamSealer(cfg, dbSvc)
 	if err != nil {
 		return nil, err

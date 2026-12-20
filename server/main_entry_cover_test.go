@@ -303,15 +303,25 @@ func TestJWTKeysCommands(t *testing.T) { //nolint:paralleltest // shares process
 
 	out, err = runJWTKeys(t, "rotate")
 	require.NoError(t, err)
-	require.Contains(t, out, "new active key: ")
+	require.Contains(t, out, "new active session key: ")
+	require.Contains(t, out, "new active link key: ")
 
-	kid := strings.TrimSpace(strings.TrimPrefix(strings.SplitN(out, "\n", 2)[0], "new active key: "))
+	out, err = runJWTKeys(t, "rotate", "--type", "session")
+	require.NoError(t, err)
+	require.NotContains(t, out, "link key")
+
+	kid := strings.TrimSpace(strings.TrimPrefix(strings.SplitN(out, "\n", 2)[0], "new active session key: "))
 	require.NotEmpty(t, kid)
+
+	_, err = runJWTKeys(t, "rotate", "--type", "bogus")
+	require.Error(t, err)
 
 	out, err = runJWTKeys(t, "list")
 	require.NoError(t, err)
 	require.Contains(t, out, kid)
 	require.Contains(t, out, "generated")
+	require.Contains(t, out, "session")
+	require.Contains(t, out, "link")
 	require.NotContains(t, strings.ToLower(out), "secret")
 
 	// Revoking asks for --yes and a kid.
@@ -327,7 +337,7 @@ func TestJWTKeysCommands(t *testing.T) { //nolint:paralleltest // shares process
 	// Revoking the active key creates its successor first.
 	out, err = runJWTKeys(t, "revoke", kid, "--yes")
 	require.NoError(t, err)
-	require.Contains(t, out, "revoked")
+	require.Contains(t, out, "session key "+kid+" revoked")
 
 	out, err = runJWTKeys(t, "list")
 	require.NoError(t, err)

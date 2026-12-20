@@ -69,7 +69,7 @@ type Service struct {
 }
 
 // NewService creates a new unsubscribe service. keys is the JWT key ring
-// (cfg.Auth.KeySource()) — the same keys ack tokens use; purpose tagging (not
+// (cfg.Auth.LinkKeySource()) — the same keys ack tokens use; purpose tagging (not
 // key separation) is what keeps the two token kinds apart.
 func NewService(dbService db.Service, keys jwtkeys.Source) *Service {
 	return &Service{dbService: dbService, keys: keys}

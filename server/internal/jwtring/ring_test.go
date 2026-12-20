@@ -56,7 +56,7 @@ func newRing(t *testing.T, store db.Service) (*jwtring.Ring, *fakeClock) {
 	t.Helper()
 
 	clock := &fakeClock{now: time.Now().UTC().Truncate(time.Second)}
-	ring := jwtring.New(store, retention)
+	ring := jwtring.New(store, models.JWTKeyTypeLink, retention)
 	ring.SetClock(clock.Now)
 
 	return ring, clock
@@ -77,7 +77,8 @@ func TestBootstrapCreatesOneActiveKey(t *testing.T) {
 	r.NoError(err)
 	r.Len(infos, 1)
 	r.True(infos[0].Active)
-	r.Equal(models.JWTKeySourceGenerated, infos[0].Source)
+	r.Nil(infos[0].Source, "a generated key has no source")
+	r.Equal(string(models.JWTKeyTypeLink), infos[0].Type)
 	r.Nil(infos[0].RetiredAt)
 	r.Nil(infos[0].VerifyUntil)
 
@@ -115,7 +116,7 @@ func TestBootstrapImportsLegacyOnceAsRetiredKey(t *testing.T) {
 	var legacyInfo jwtring.Info
 
 	for _, info := range infos {
-		if info.Source == models.JWTKeySourceImportedEnv {
+		if info.Source != nil && *info.Source == models.JWTKeySourceImportedEnv {
 			legacyInfo = info
 		}
 	}
@@ -348,7 +349,7 @@ func TestStoreErrors(t *testing.T) {
 	r := require.New(t)
 	ctx := t.Context()
 	store := &failingStore{Store: newSQLite(t), failList: true}
-	ring := jwtring.New(store, retention)
+	ring := jwtring.New(store, models.JWTKeyTypeSession, retention)
 
 	r.Error(ring.Bootstrap(ctx, ""))
 
@@ -406,7 +407,7 @@ func runConvergence(t *testing.T, store db.Service) {
 		go func() {
 			defer wg.Done()
 
-			errs <- jwtring.New(store, retention).Bootstrap(ctx, "")
+			errs <- jwtring.New(store, models.JWTKeyTypeSession, retention).Bootstrap(ctx, "")
 		}()
 	}
 
@@ -451,7 +452,7 @@ func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paral
 	// Concurrent rotations also leave exactly one active key.
 	var wg sync.WaitGroup
 
-	ring := jwtring.New(store, retention)
+	ring := jwtring.New(store, models.JWTKeyTypeSession, retention)
 	require.NoError(t, ring.Bootstrap(t.Context(), ""))
 
 	for range 6 {
@@ -536,14 +537,14 @@ func TestWriteErrors(t *testing.T) {
 
 	// Creating the first key fails.
 	store := &faultyStore{Store: newSQLite(t), failCreate: true}
-	ring := jwtring.New(store, retention)
+	ring := jwtring.New(store, models.JWTKeyTypeSession, retention)
 	r.Error(ring.Bootstrap(ctx, ""))
 
 	// Importing the legacy secret fails.
 	r.Error(ring.Bootstrap(ctx, "legacy-secret"))
 
 	// The lazy legacy import fails: the lookup stays unknown.
-	lazy := jwtring.New(store, retention)
+	lazy := jwtring.New(store, models.JWTKeyTypeSession, retention)
 	lazy.SetLegacySource(func() string { return "legacy-secret" })
 
 	_, err := lazy.Lookup(ctx, "")

@@ -1,6 +1,8 @@
 // Package jwtring is the database-backed JWT signing key ring (spec
 // 2026-12-20-02): one active key signs, retired keys keep verifying until
 // everything they signed has expired, then the maintenance job deletes them.
+// There is one ring per key type (session, link), each with its own rotation
+// and retention; Set groups them for the API, the CLI and the maintenance job.
 // Secrets are sealed by the sysparamseal decorator of the db.Service it is
 // given.
 package jwtring
@@ -33,8 +35,9 @@ const (
 	// client sending random kids cannot turn them into database reads.
 	missReloadInterval = time.Second
 
-	// LegacyRetention is how long the imported pre-ring secret keeps verifying:
-	// the longest lifetime of a token or link issued before the ring.
+	// LegacyRetention is how long the imported pre-ring secret keeps verifying
+	// in the link ring: the longest lifetime of a link issued before the ring.
+	// In the session ring it verifies for that ring's retention only.
 	LegacyRetention = 365 * 24 * time.Hour
 )
 
@@ -58,7 +61,8 @@ type Store interface {
 // Info describes a key for listings. It never carries the secret.
 type Info struct {
 	KID         string     `json:"kid"`
-	Source      string     `json:"source"`
+	Type        string     `json:"type"`
+	Source      *string    `json:"source,omitempty"`
 	Active      bool       `json:"active"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	RetiredAt   *time.Time `json:"retiredAt,omitempty"`
@@ -70,9 +74,11 @@ type entry struct {
 	verifyUntil *time.Time
 }
 
-// Ring implements jwtkeys.Source and jwtkeys.Maintainer on top of a Store.
+// Ring implements jwtkeys.Source and jwtkeys.Maintainer on top of a Store, for
+// the keys of one type.
 type Ring struct {
 	store     Store
+	keyType   models.JWTKeyType
 	retention time.Duration
 	now       func() time.Time
 
@@ -88,10 +94,34 @@ type Ring struct {
 	missReload time.Time
 }
 
-// New builds a ring. retention is how long a retired key keeps verifying: the
-// longest lifetime of anything a key can have signed.
-func New(store Store, retention time.Duration) *Ring {
-	return &Ring{store: store, retention: retention, now: time.Now, keys: map[string]entry{}}
+// New builds the ring of one key type. retention is how long a retired key
+// keeps verifying: the longest lifetime of anything a key of that type can have
+// signed.
+func New(store Store, keyType models.JWTKeyType, retention time.Duration) *Ring {
+	return &Ring{store: store, keyType: keyType, retention: retention, now: time.Now, keys: map[string]entry{}}
+}
+
+// Type returns the key type of the ring.
+func (r *Ring) Type() models.JWTKeyType {
+	return r.keyType
+}
+
+// listOwn lists the keys of the ring's type.
+func (r *Ring) listOwn(ctx context.Context) ([]*models.JWTSigningKey, error) {
+	keys, err := r.store.ListJWTSigningKeys(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list jwt signing keys: %w", err)
+	}
+
+	own := make([]*models.JWTSigningKey, 0, len(keys))
+
+	for _, key := range keys {
+		if key.Type == r.keyType {
+			own = append(own, key)
+		}
+	}
+
+	return own, nil
 }
 
 // SetClock replaces the clock (tests).
@@ -130,9 +160,9 @@ func (r *Ring) Bootstrap(ctx context.Context, legacy string) error {
 }
 
 func (r *Ring) importLegacy(ctx context.Context, legacy string) error {
-	infos, err := r.store.ListJWTSigningKeys(ctx)
+	infos, err := r.listOwn(ctx)
 	if err != nil {
-		return fmt.Errorf("list jwt signing keys: %w", err)
+		return err
 	}
 
 	for _, key := range infos {
@@ -142,22 +172,24 @@ func (r *Ring) importLegacy(ctx context.Context, legacy string) error {
 	}
 
 	now := r.now()
-	verifyUntil := now.Add(LegacyRetention)
+	verifyUntil := now.Add(min(LegacyRetention, r.retention))
+	source := models.JWTKeySourceImportedEnv
 
 	err = r.store.CreateJWTSigningKey(ctx, &models.JWTSigningKey{
 		KID:         newKID(),
+		Type:        r.keyType,
 		Secret:      legacy,
 		CreatedAt:   now,
 		RetiredAt:   &now,
 		VerifyUntil: &verifyUntil,
-		Source:      models.JWTKeySourceImportedEnv,
+		Source:      &source,
 	})
 	if err != nil {
 		return fmt.Errorf("import legacy jwt secret: %w", err)
 	}
 
 	slog.InfoContext(ctx, "imported the pre-ring JWT secret as a retired signing key",
-		"verifyUntil", verifyUntil)
+		"type", r.keyType, "verifyUntil", verifyUntil)
 
 	return r.reload(ctx)
 }
@@ -213,15 +245,15 @@ func (r *Ring) Lookup(ctx context.Context, kid string) (jwtkeys.Key, error) {
 
 // List returns every key of the ring, read from the database, never the secret.
 func (r *Ring) List(ctx context.Context) ([]Info, error) {
-	keys, err := r.store.ListJWTSigningKeys(ctx)
+	keys, err := r.listOwn(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list jwt signing keys: %w", err)
+		return nil, err
 	}
 
 	infos := make([]Info, 0, len(keys))
 	for _, key := range keys {
 		infos = append(infos, Info{
-			KID: key.KID, Source: key.Source, Active: key.Active(),
+			KID: key.KID, Type: string(key.Type), Source: key.Source, Active: key.Active(),
 			CreatedAt: key.CreatedAt, RetiredAt: key.RetiredAt, VerifyUntil: key.VerifyUntil,
 		})
 	}
@@ -235,7 +267,7 @@ func (r *Ring) List(ctx context.Context) ([]Info, error) {
 func (r *Ring) Rotate(ctx context.Context) (string, error) {
 	now := r.now()
 
-	next, err := generate(now)
+	next, err := generate(r.keyType, now)
 	if err != nil {
 		return "", err
 	}
@@ -256,11 +288,12 @@ func (r *Ring) Rotate(ctx context.Context) (string, error) {
 }
 
 // Revoke deletes a key at once: everything it signed stops verifying. Revoking
-// the active key creates its successor first.
+// the active key creates its successor first. A key of another type is
+// ErrKeyNotFound.
 func (r *Ring) Revoke(ctx context.Context, kid string) error {
-	keys, err := r.store.ListJWTSigningKeys(ctx)
+	keys, err := r.listOwn(ctx)
 	if err != nil {
-		return fmt.Errorf("list jwt signing keys: %w", err)
+		return err
 	}
 
 	var target *models.JWTSigningKey
@@ -345,9 +378,9 @@ func (r *Ring) importLegacyLazily(ctx context.Context) bool {
 }
 
 func (r *Ring) rotationDue(ctx context.Context, interval time.Duration) (bool, error) {
-	keys, err := r.store.ListJWTSigningKeys(ctx)
+	keys, err := r.listOwn(ctx)
 	if err != nil {
-		return false, fmt.Errorf("list jwt signing keys: %w", err)
+		return false, err
 	}
 
 	for _, key := range keys {
@@ -370,7 +403,7 @@ func (r *Ring) ensureActive(ctx context.Context) error {
 
 	now := r.now()
 
-	next, err := generate(now)
+	next, err := generate(r.keyType, now)
 	if err != nil {
 		return err
 	}
@@ -419,7 +452,7 @@ func (r *Ring) reloadOnMiss(ctx context.Context) bool {
 }
 
 func (r *Ring) reload(ctx context.Context) error {
-	keys, err := r.store.ListJWTSigningKeys(ctx)
+	keys, err := r.listOwn(ctx)
 	if err != nil {
 		return fmt.Errorf("load jwt signing keys: %w", err)
 	}
@@ -436,7 +469,7 @@ func (r *Ring) reload(ctx context.Context) error {
 			active = key.KID
 		}
 
-		if key.Source == models.JWTKeySourceImportedEnv && (legacy == "" || key.CreatedAt.Before(legacyCreated)) {
+		if key.Imported() && (legacy == "" || key.CreatedAt.Before(legacyCreated)) {
 			legacy, legacyCreated = key.KID, key.CreatedAt
 		}
 	}
@@ -480,7 +513,7 @@ func newKID() string {
 	return hex.EncodeToString(buf)
 }
 
-func generate(now time.Time) (*models.JWTSigningKey, error) {
+func generate(keyType models.JWTKeyType, now time.Time) (*models.JWTSigningKey, error) {
 	buf := make([]byte, secretBytes)
 	if _, err := rand.Read(buf); err != nil {
 		return nil, fmt.Errorf("generate jwt signing key: %w", err)
@@ -488,8 +521,8 @@ func generate(now time.Time) (*models.JWTSigningKey, error) {
 
 	return &models.JWTSigningKey{
 		KID:       newKID(),
+		Type:      keyType,
 		Secret:    base64.StdEncoding.EncodeToString(buf),
 		CreatedAt: now,
-		Source:    models.JWTKeySourceGenerated,
 	}, nil
 }

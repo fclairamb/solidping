@@ -28,7 +28,7 @@ func TestJWTSigningKeysQueryErrors(t *testing.T) {
 	r.NoError(err)
 
 	now := time.Now()
-	key := &models.JWTSigningKey{KID: "k", Secret: "s", Source: models.JWTKeySourceGenerated}
+	key := &models.JWTSigningKey{KID: "k", Secret: "s", Type: models.JWTKeyTypeSession}
 
 	r.Error(db.CreateJWTSigningKey(ctx, svc.DB(), key))
 

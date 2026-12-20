@@ -37,7 +37,7 @@ func testJWTSigningKeysSealed(t *testing.T, raw db.Service, key []byte) {
 	now := time.Now()
 
 	r.NoError(sealed.CreateJWTSigningKey(ctx, &models.JWTSigningKey{
-		KID: "seal-a", Secret: "plain-secret-a", Source: models.JWTKeySourceGenerated,
+		KID: "seal-a", Secret: "plain-secret-a", Type: models.JWTKeyTypeSession,
 		RetiredAt: &now, VerifyUntil: &now,
 	}))
 
@@ -46,7 +46,7 @@ func testJWTSigningKeysSealed(t *testing.T, raw db.Service, key []byte) {
 	r.Contains(stored, sysparamseal.SealedMarkerKey)
 
 	r.NoError(sealed.RotateJWTSigningKey(ctx, &models.JWTSigningKey{
-		KID: "seal-b", Secret: "plain-secret-b", Source: models.JWTKeySourceGenerated,
+		KID: "seal-b", Secret: "plain-secret-b", Type: models.JWTKeyTypeSession,
 	}, now, now.Add(time.Hour)))
 	r.NotContains(rawKeySecret(t, raw, "seal-b"), "plain-secret-b")
 
@@ -71,7 +71,7 @@ func testJWTSigningKeysSealed(t *testing.T, raw db.Service, key []byte) {
 
 	// Plaintext rows (written without a master key) are counted, and sealed by the sweep.
 	r.NoError(wrap(t, raw, nil).CreateJWTSigningKey(ctx, &models.JWTSigningKey{
-		KID: "seal-plain", Secret: "plain-secret-c", Source: models.JWTKeySourceImportedEnv,
+		KID: "seal-plain", Secret: "plain-secret-c", Type: models.JWTKeyTypeLink,
 		RetiredAt: &now, VerifyUntil: &now,
 	}))
 	r.Equal("plain-secret-c", rawKeySecret(t, raw, "seal-plain"))
