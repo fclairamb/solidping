@@ -121,13 +121,22 @@ func TestConnectRefusedNamesTheReplyCode(t *testing.T) {
 func TestProxyNotListeningIsDown(t *testing.T) {
 	t.Parallel()
 
-	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	require.NoError(t, err)
+	// The port is free once its listener is closed, but a parallel test (or
+	// package) can bind it again before the check dials: the dial then
+	// succeeds and the step is "handshake". Try a few fresh ports.
+	var result *checkerdef.Result
+	for range 5 {
+		ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+		require.NoError(t, err)
 
-	addr, _ := ln.Addr().(*net.TCPAddr)
-	require.NoError(t, ln.Close())
+		addr, _ := ln.Addr().(*net.TCPAddr)
+		require.NoError(t, ln.Close())
 
-	result := execute(t, t.Context(), map[string]any{"host": "127.0.0.1", "port": float64(addr.Port)})
+		result = execute(t, t.Context(), map[string]any{"host": "127.0.0.1", "port": float64(addr.Port)})
+		if result.Output["step"] == "connect" {
+			break
+		}
+	}
 	require.Equal(t, checkerdef.StatusDown, result.Status)
 	require.Equal(t, "connect", result.Output["step"])
 }
