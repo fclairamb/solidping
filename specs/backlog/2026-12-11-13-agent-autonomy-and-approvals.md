@@ -7,7 +7,7 @@ effort: high
 
 Design and decisions: [`2026-12-11-10-ops-knowledge-and-agent-autonomy`](2026-12-11-10-ops-knowledge-and-agent-autonomy.md)
 (sections 4, 5, 7, 8). Needs phase 2 (agent tokens,
-[`2026-12-11-12-runbooks-and-agent-notes`](../todos/2026-12-11-12-runbooks-and-agent-notes.md)).
+[`2026-12-11-12-runbooks-and-agent-notes`](../done/2026/12/2026-12-11-12-runbooks-and-agent-notes.md)).
 
 Not to start yet (Florent, 2026-12-20): phases 1 and 2 ship first and users try them. When this
 phase starts, it is three PRs, in this order: (1) the policy, the broker and the dashboard

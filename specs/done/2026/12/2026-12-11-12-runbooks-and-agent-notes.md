@@ -5,7 +5,7 @@ effort: high
 
 # Knowledge, phase 2: runbooks with triggers, agent identities, and agent notes to validate
 
-Design and decisions: [`2026-12-11-10-ops-knowledge-and-agent-autonomy`](../backlog/2026-12-11-10-ops-knowledge-and-agent-autonomy.md)
+Design and decisions: [`2026-12-11-10-ops-knowledge-and-agent-autonomy`](../../../backlog/2026-12-11-10-ops-knowledge-and-agent-autonomy.md)
 (sections 2, 3, 6). Needs phase 1 ([`2026-12-11-11-knowledge-context`](2026-12-11-11-knowledge-context.md)).
 Its own PR, after the one of phase 1.
 
