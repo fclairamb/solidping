@@ -23,7 +23,7 @@ type setup struct {
 	group *models.CheckGroup
 	sub   *models.CheckGroup
 	check *models.Check
-	ctx   context.Context
+	ctx   context.Context //nolint:containedctx // Test fixture.
 }
 
 func newSetup(t *testing.T) *setup {
@@ -214,8 +214,10 @@ func TestSoftDeleteWithScope(t *testing.T) {
 	r := require.New(t)
 	s := newSetup(t)
 
-	onCheck := s.create(t, &knowledge.CreateRequest{ScopeType: "check", ScopeUID: s.check.UID, Kind: "note",
-		Title: strPtr("Restart"), Body: "restart nginx"})
+	onCheck := s.create(t, &knowledge.CreateRequest{
+		ScopeType: "check", ScopeUID: s.check.UID, Kind: "note",
+		Title: strPtr("Restart"), Body: "restart nginx",
+	})
 	onSub := s.create(t, &knowledge.CreateRequest{ScopeType: "group", ScopeUID: "core-api", Kind: "context", Body: "x"})
 	onOrg := s.create(t, &knowledge.CreateRequest{ScopeType: "org", Kind: "context", Body: "org"})
 
@@ -243,7 +245,8 @@ func TestHardDeleteOfGroupRemovesEntries(t *testing.T) {
 	_, err := s.svc.Update(s.ctx, s.org.Slug, entry.UID, &knowledge.UpdateRequest{Body: strPtr("y")})
 	r.NoError(err)
 
-	_, err = s.db.DB().ExecContext(t.Context(), "update check_groups set parent_uid = null where parent_uid = ?", s.group.UID)
+	_, err = s.db.DB().ExecContext(t.Context(),
+		"update check_groups set parent_uid = null where parent_uid = ?", s.group.UID)
 	r.NoError(err)
 	_, err = s.db.DB().ExecContext(t.Context(), "delete from check_groups where uid = ?", s.group.UID)
 	r.NoError(err)
@@ -271,11 +274,13 @@ func TestRightsOnScopes(t *testing.T) {
 		teamaccess.ForLinkedGroups(groups, []string{s.group.UID}))
 
 	sub, err := s.svc.Create(teamCtx, s.org.Slug, &knowledge.CreateRequest{
-		ScopeType: "group", ScopeUID: "core-api", Kind: "context", Body: "sub"})
+		ScopeType: "group", ScopeUID: "core-api", Kind: "context", Body: "sub",
+	})
 	r.NoError(err)
 
 	_, err = s.svc.Create(teamCtx, s.org.Slug, &knowledge.CreateRequest{
-		ScopeType: "check", ScopeUID: s.check.UID, Kind: "note", Title: strPtr("n"), Body: "b"})
+		ScopeType: "check", ScopeUID: s.check.UID, Kind: "note", Title: strPtr("n"), Body: "b",
+	})
 	r.NoError(err)
 
 	_, err = s.svc.Create(teamCtx, s.org.Slug, &knowledge.CreateRequest{ScopeType: "org", Kind: "context", Body: "o"})
@@ -311,15 +316,18 @@ func TestArchiveAndEvents(t *testing.T) {
 	r := require.New(t)
 	s := newSetup(t)
 
-	note := s.create(t, &knowledge.CreateRequest{ScopeType: "group", ScopeUID: "core", Kind: "note",
-		Title: strPtr("Disk"), Body: "SECRET-FREE-BODY"})
+	note := s.create(t, &knowledge.CreateRequest{
+		ScopeType: "group", ScopeUID: "core", Kind: "note",
+		Title: strPtr("Disk"), Body: "SECRET-FREE-BODY",
+	})
 
 	archived, err := s.svc.Update(s.ctx, s.org.Slug, note.UID, &knowledge.UpdateRequest{Status: strPtr("archived")})
 	r.NoError(err)
 	r.Equal("archived", archived.Status)
 	r.Equal(1, archived.Version, "a status change is not a version")
 
-	_, err = s.svc.Update(s.ctx, s.org.Slug, note.UID, &knowledge.UpdateRequest{Status: strPtr("active"), Title: strPtr("Disk 2")})
+	_, err = s.svc.Update(s.ctx, s.org.Slug, note.UID,
+		&knowledge.UpdateRequest{Status: strPtr("active"), Title: strPtr("Disk 2")})
 	r.NoError(err)
 	r.NoError(s.svc.Delete(s.ctx, s.org.Slug, note.UID))
 
@@ -423,7 +431,8 @@ func TestNotesPerScopeLimit(t *testing.T) {
 	}
 
 	_, err := s.svc.Create(s.ctx, s.org.Slug, &knowledge.CreateRequest{
-		ScopeType: "check", ScopeUID: s.check.UID, Kind: "note", Title: strPtr("one more"), Body: "b"})
+		ScopeType: "check", ScopeUID: s.check.UID, Kind: "note", Title: strPtr("one more"), Body: "b",
+	})
 	r.ErrorIs(err, knowledge.ErrTooManyNotes)
 }
 

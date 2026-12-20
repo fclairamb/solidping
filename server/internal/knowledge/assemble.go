@@ -596,7 +596,8 @@ func (a *assembly) markdown() string {
 	if len(a.deps) > 0 {
 		body.WriteString("## Hard dependencies\n\n")
 
-		for _, dep := range a.deps {
+		for i := range a.deps {
+			dep := &a.deps[i]
 			fmt.Fprintf(&body, "### Check %s\n\n%s\n\n", dep.name, strings.Join(dep.excerpts, "\n\n"))
 		}
 	}
@@ -645,8 +646,8 @@ func (a *assembly) sources() []Source {
 		out = append(out, sourceOf(note.entry))
 	}
 
-	for _, dep := range a.deps {
-		out = append(out, dep.sources...)
+	for i := range a.deps {
+		out = append(out, a.deps[i].sources...)
 	}
 
 	return out

@@ -181,19 +181,22 @@ func (s *Service) scopeOfEntry(ctx context.Context, entry *models.KnowledgeEntry
 	return s.resolveScope(ctx, entry.OrganizationUID, scopeType, scopeUID)
 }
 
+// fieldKind names the kind field in validation errors.
+const fieldKind = "kind"
+
 // editDenial is why the caller cannot write the scope, nil when they can.
-func editDenial(ctx context.Context, sc *scope) error {
-	switch sc.kind {
+func editDenial(ctx context.Context, target *scope) error {
+	switch target.kind {
 	case knowledge.ScopeOrg:
 		if !knowledge.IsOrgEditor(ctx) {
 			return ErrOrgAdminRequired
 		}
 	case knowledge.ScopeGroup:
-		if !teamaccess.FromContext(ctx).CanEditGroup(sc.uid) {
+		if !teamaccess.FromContext(ctx).CanEditGroup(target.uid) {
 			return ErrForbidden
 		}
 	default:
-		if !teamaccess.FromContext(ctx).CanEditIn(sc.groupUID) {
+		if !teamaccess.FromContext(ctx).CanEditIn(target.groupUID) {
 			return ErrForbidden
 		}
 	}
@@ -212,14 +215,14 @@ func (s *Service) List(ctx context.Context, orgSlug string, req ListRequest) (*L
 	resp := &ListResponse{}
 
 	if req.ScopeType != "" {
-		sc, errScope := s.resolveScope(ctx, org.UID, req.ScopeType, req.ScopeUID)
+		target, errScope := s.resolveScope(ctx, org.UID, req.ScopeType, req.ScopeUID)
 		if errScope != nil {
 			return nil, errScope
 		}
 
-		filter.Scopes = []models.KnowledgeScopeFilter{sc.filter}
+		filter.Scopes = []models.KnowledgeScopeFilter{target.filter}
 
-		denial := editDenial(ctx, sc)
+		denial := editDenial(ctx, target)
 		canEdit := denial == nil
 		resp.CanEdit = &canEdit
 
@@ -230,7 +233,7 @@ func (s *Service) List(ctx context.Context, orgSlug string, req ListRequest) (*L
 
 	if req.Kind != "" {
 		if !models.KnowledgeKind(req.Kind).IsValid() {
-			return nil, &knowledge.ValidationError{Field: "kind", Message: "must be context or note"}
+			return nil, &knowledge.ValidationError{Field: fieldKind, Message: "must be context or note"}
 		}
 
 		filter.Kind = models.KnowledgeKind(req.Kind)
@@ -261,7 +264,7 @@ func (s *Service) List(ctx context.Context, orgSlug string, req ListRequest) (*L
 
 // Get returns one entry.
 func (s *Service) Get(ctx context.Context, orgSlug, uid string) (*EntryResponse, error) {
-	_, entry, err := s.load(ctx, orgSlug, uid)
+	entry, err := s.load(ctx, orgSlug, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -269,22 +272,22 @@ func (s *Service) Get(ctx context.Context, orgSlug, uid string) (*EntryResponse,
 	return s.toResponse(ctx, entry, newRenderCache()), nil
 }
 
-func (s *Service) load(ctx context.Context, orgSlug, uid string) (*models.Organization, *models.KnowledgeEntry, error) {
+func (s *Service) load(ctx context.Context, orgSlug, uid string) (*models.KnowledgeEntry, error) {
 	org, err := s.org(ctx, orgSlug)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	entry, err := s.db.GetKnowledgeEntry(ctx, org.UID, uid)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil, ErrEntryNotFound
+			return nil, ErrEntryNotFound
 		}
 
-		return nil, nil, fmt.Errorf("get knowledge entry: %w", err)
+		return nil, fmt.Errorf("get knowledge entry: %w", err)
 	}
 
-	return org, entry, nil
+	return entry, nil
 }
 
 // Create writes a new context or note.
@@ -296,28 +299,28 @@ func (s *Service) Create(ctx context.Context, orgSlug string, req *CreateRequest
 
 	kind := models.KnowledgeKind(req.Kind)
 	if !kind.IsValid() {
-		return nil, &knowledge.ValidationError{Field: "kind", Message: "must be context or note"}
+		return nil, &knowledge.ValidationError{Field: fieldKind, Message: "must be context or note"}
 	}
 
-	sc, err := s.resolveScope(ctx, org.UID, req.ScopeType, req.ScopeUID)
+	target, err := s.resolveScope(ctx, org.UID, req.ScopeType, req.ScopeUID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := editDenial(ctx, sc); err != nil {
+	if err := editDenial(ctx, target); err != nil {
 		return nil, err
 	}
 
 	entry := models.NewKnowledgeEntry(org.UID, kind)
-	entry.CheckGroupUID = sc.filter.CheckGroupUID
-	entry.CheckUID = sc.filter.CheckUID
+	entry.CheckGroupUID = target.filter.CheckGroupUID
+	entry.CheckUID = target.filter.CheckUID
 	entry.AuthorUID = actorUID(ctx)
 
 	if err := applyContent(entry, normalizeTitle(req.Title), req.Body, req.Fields); err != nil {
 		return nil, err
 	}
 
-	if err := s.checkRoom(ctx, org.UID, sc, kind); err != nil {
+	if err := s.checkRoom(ctx, org.UID, target, kind); err != nil {
 		return nil, err
 	}
 
@@ -335,9 +338,9 @@ func (s *Service) Create(ctx context.Context, orgSlug string, req *CreateRequest
 }
 
 // checkRoom refuses a second context, or a note over the per-scope limit.
-func (s *Service) checkRoom(ctx context.Context, orgUID string, sc *scope, kind models.KnowledgeKind) error {
+func (s *Service) checkRoom(ctx context.Context, orgUID string, target *scope, kind models.KnowledgeKind) error {
 	existing, err := s.db.ListKnowledgeEntries(ctx, &models.KnowledgeFilter{
-		OrganizationUID: orgUID, Scopes: []models.KnowledgeScopeFilter{sc.filter}, Kind: kind,
+		OrganizationUID: orgUID, Scopes: []models.KnowledgeScopeFilter{target.filter}, Kind: kind,
 	})
 	if err != nil {
 		return fmt.Errorf("count knowledge: %w", err)
@@ -392,7 +395,7 @@ func applyContent(entry *models.KnowledgeEntry, title *string, body string, fiel
 // Update changes an entry. A change of the title, body or fields is a new
 // version; a status change alone is not.
 func (s *Service) Update(ctx context.Context, orgSlug, uid string, req *UpdateRequest) (*EntryResponse, error) {
-	_, prev, err := s.load(ctx, orgSlug, uid)
+	prev, err := s.load(ctx, orgSlug, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -496,17 +499,17 @@ func ptrString(value *string) string {
 }
 
 func (s *Service) authorizeEntry(ctx context.Context, entry *models.KnowledgeEntry) error {
-	sc, err := s.scopeOfEntry(ctx, entry)
+	target, err := s.scopeOfEntry(ctx, entry)
 	if err != nil {
 		return err
 	}
 
-	return editDenial(ctx, sc)
+	return editDenial(ctx, target)
 }
 
 // Delete soft-deletes an entry.
 func (s *Service) Delete(ctx context.Context, orgSlug, uid string) error {
-	_, entry, err := s.load(ctx, orgSlug, uid)
+	entry, err := s.load(ctx, orgSlug, uid)
 	if err != nil {
 		return err
 	}
@@ -526,7 +529,7 @@ func (s *Service) Delete(ctx context.Context, orgSlug, uid string) error {
 
 // Versions lists the versions of an entry, the current one first.
 func (s *Service) Versions(ctx context.Context, orgSlug, uid string) ([]*VersionResponse, error) {
-	_, entry, err := s.load(ctx, orgSlug, uid)
+	entry, err := s.load(ctx, orgSlug, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -557,13 +560,13 @@ func (s *Service) Versions(ctx context.Context, orgSlug, uid string) ([]*Version
 
 // Revert writes an earlier version again, as a new version.
 func (s *Service) Revert(ctx context.Context, orgSlug, uid string, version int) (*EntryResponse, error) {
-	_, prev, err := s.load(ctx, orgSlug, uid)
+	prev, err := s.load(ctx, orgSlug, uid)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := s.authorizeEntry(ctx, prev); err != nil {
-		return nil, err
+	if errAuth := s.authorizeEntry(ctx, prev); errAuth != nil {
+		return nil, errAuth
 	}
 
 	if version == prev.Version {
@@ -689,8 +692,8 @@ func (s *Service) toResponse(
 
 	canEdit, known := cache.canEdit[scopeType+":"+scopeUID]
 	if !known {
-		if sc, err := s.scopeOfEntry(ctx, entry); err == nil {
-			canEdit = editDenial(ctx, sc) == nil
+		if target, err := s.scopeOfEntry(ctx, entry); err == nil {
+			canEdit = editDenial(ctx, target) == nil
 		}
 
 		cache.canEdit[scopeType+":"+scopeUID] = canEdit

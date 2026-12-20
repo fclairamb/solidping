@@ -2,7 +2,6 @@ package app
 
 import (
 	"net/http"
-	"strings"
 	"testing"
 	"time"
 
@@ -79,7 +78,7 @@ func TestKnowledgeRights(t *testing.T) {
 	r.Equalf(http.StatusOK, status, "%v", out)
 
 	markdown, _ := out["markdown"].(string)
-	r.True(strings.Contains(markdown, "Acme runs on two datacenters"), markdown)
+	r.Contains(markdown, "Acme runs on two datacenters")
 	r.Contains(markdown, "Runs on web-01")
 	r.Contains(markdown, "### Disk")
 	r.InEpsilon(32768.0, out["budgetBytes"], 0)

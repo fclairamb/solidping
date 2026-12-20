@@ -88,8 +88,6 @@ var secretPatterns = []secretPattern{
 
 // warningPattern flags a line the editor warns about. The server never
 // refuses it.
-//
-//nolint:gochecknoglobals // Compiled once; effectively constant.
 var warningPattern = regexp.MustCompile(`(?i)\b(password|token|secret)\s*[:=]`)
 
 // FindSecret returns the 1-based line holding a refused secret format and what
@@ -167,7 +165,7 @@ func ValidateTitle(kind models.KnowledgeKind, title *string) error {
 // ones, or nil when none is set. A note has none.
 func NormalizeFields(kind models.KnowledgeKind, fields map[string]any) (models.JSONMap, error) {
 	if len(fields) == 0 {
-		return nil, nil
+		return nil, nil //nolint:nilnil // No field set is a valid, empty result.
 	}
 
 	if kind != models.KnowledgeKindContext {
@@ -211,7 +209,7 @@ func NormalizeFields(kind models.KnowledgeKind, fields map[string]any) (models.J
 	}
 
 	if len(out) == 0 {
-		return nil, nil
+		return nil, nil //nolint:nilnil // No field set is a valid, empty result.
 	}
 
 	return out, nil

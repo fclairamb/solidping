@@ -61,7 +61,7 @@ func (e *env) newCheck(t *testing.T, slug string, groupUID *string) *models.Chec
 	t.Helper()
 
 	check := models.NewCheck(e.org.UID, slug, "http")
-	name := "Check " + slug
+	name := "Svc " + slug
 	check.Name = &name
 	check.CheckGroupUID = groupUID
 	require.NoError(t, e.db.CreateCheck(t.Context(), check))
@@ -141,7 +141,7 @@ func TestAssembleOrder(t *testing.T) {
 		"## Organization", "- Owner: platform", "ORG-BODY",
 		"## Group Datacenter", "TOP-BODY",
 		"## Group web-01", "- Access: ssh web-01", "- Criticality: high", "WEB-BODY",
-		"## Check Check api", "CHECK-BODY",
+		"## Check Svc api", "CHECK-BODY",
 		"## Notes", "### Newer note", "### Older note",
 	}
 
@@ -174,12 +174,12 @@ func TestAssembleDependencyExcerpt(t *testing.T) {
 	md := e.assemble(t).Markdown
 
 	r.Contains(md, "## Hard dependencies")
-	r.Contains(md, "### Check Check postgres")
+	r.Contains(md, "### Check Svc postgres")
 	r.Contains(md, "PARENT-")
 	r.Contains(md, "[…trimmed]")
 	r.Less(strings.Count(md, "p"), 1100, "the parent's context is cut to 1 KB")
-	r.Less(strings.Index(md, "TOPGROUP\n\n### Check"), 0) // not a parent heading
-	r.Greater(strings.Index(md, "PARENT-"), strings.Index(md, "### Check Check postgres"))
+	r.Negative(strings.Index(md, "TOPGROUP\n\n### Check")) // not a parent heading
+	r.Greater(strings.Index(md, "PARENT-"), strings.Index(md, "### Check Svc postgres"))
 	r.NotContains(md, "SOFT-PARENT", "only hard dependencies")
 }
 
@@ -271,7 +271,7 @@ func TestAssembleBudgetDropsInOrder(t *testing.T) {
 
 	// The org and check contexts are trimmed, never dropped.
 	r.Contains(out.Markdown, "## Organization\n\nORG-START")
-	r.Contains(out.Markdown, "## Check Check api\n\nCHECK-START")
+	r.Contains(out.Markdown, "## Check Svc api\n\nCHECK-START")
 	r.Contains(out.Markdown, "[…trimmed]")
 }
 

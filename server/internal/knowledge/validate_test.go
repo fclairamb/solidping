@@ -2,7 +2,6 @@ package knowledge_test
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
@@ -56,8 +55,9 @@ func TestHonestSentencesAccepted(t *testing.T) {
 func TestBodyLimits(t *testing.T) {
 	t.Parallel()
 
-	require.NoError(t, knowledge.ValidateBody(models.KnowledgeKindContext, strings.Repeat("a", knowledge.MaxContextBodyBytes)))
-	require.Error(t, knowledge.ValidateBody(models.KnowledgeKindContext, strings.Repeat("a", knowledge.MaxContextBodyBytes+1)))
+	ctxKind := models.KnowledgeKindContext
+	require.NoError(t, knowledge.ValidateBody(ctxKind, strings.Repeat("a", knowledge.MaxContextBodyBytes)))
+	require.Error(t, knowledge.ValidateBody(ctxKind, strings.Repeat("a", knowledge.MaxContextBodyBytes+1)))
 	require.NoError(t, knowledge.ValidateBody(models.KnowledgeKindNote, strings.Repeat("a", knowledge.MaxNoteBodyBytes)))
 	require.Error(t, knowledge.ValidateBody(models.KnowledgeKindNote, strings.Repeat("a", knowledge.MaxNoteBodyBytes+1)))
 }
@@ -110,7 +110,7 @@ func TestNormalizeFields(t *testing.T) {
 	}
 
 	_, err = knowledge.NormalizeFields(models.KnowledgeKindNote, map[string]any{"owner": "a"})
-	r.True(errors.Is(err, knowledge.ErrValidation))
+	r.ErrorIs(err, knowledge.ErrValidation)
 }
 
 func TestOrgEditorContext(t *testing.T) {

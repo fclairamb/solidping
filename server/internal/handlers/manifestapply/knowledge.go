@@ -37,7 +37,8 @@ func (s *Service) planKnowledge(
 		return nil, err
 	}
 
-	for _, target := range targets {
+	for i := range targets {
+		target := &targets[i]
 		existing := map[string]*models.KnowledgeEntry{}
 
 		if target.uid != "" {
@@ -59,7 +60,8 @@ func (s *Service) planKnowledge(
 				&title, ctxEntry.Body, ctxEntry.Fields, false, existing[knowledgeKey(models.KnowledgeKindContext, nil)]))
 		}
 
-		for _, note := range target.desired.Notes {
+		for j := range target.desired.Notes {
+			note := &target.desired.Notes[j]
 			if note.Title == "" {
 				return nil, invalidf("%s %s: a knowledge note needs a title", target.scopeType, target.slug)
 			}
@@ -73,7 +75,7 @@ func (s *Service) planKnowledge(
 	return plan, nil
 }
 
-func scopeFilter(target knowledgeTarget) models.KnowledgeScopeFilter {
+func scopeFilter(target *knowledgeTarget) models.KnowledgeScopeFilter {
 	uid := target.uid
 	if target.scopeType == knowledge.ScopeGroup {
 		return models.KnowledgeScopeFilter{CheckGroupUID: &uid}
@@ -132,7 +134,7 @@ func (s *Service) knowledgeTargets(
 
 // knowledgeOp plans one entry: create, update or unchanged.
 func (s *Service) knowledgeOp(
-	org *models.Organization, target knowledgeTarget, kind models.KnowledgeKind,
+	org *models.Organization, target *knowledgeTarget, kind models.KnowledgeKind,
 	title *string, body string, fields map[string]string, archived bool, current *models.KnowledgeEntry,
 ) op {
 	label := target.scopeType + ":" + target.slug + "/" + string(kind)

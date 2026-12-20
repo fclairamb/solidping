@@ -44,7 +44,9 @@ func (e *knowledgeEnv) rpc(t *testing.T, method string, params any, claims *auth
 	return decodeResponse(t, rec)
 }
 
-func (e *knowledgeEnv) tool(t *testing.T, name string, args map[string]any, claims *auth.Claims) (map[string]any, bool) {
+func (e *knowledgeEnv) tool(
+	t *testing.T, name string, args map[string]any, claims *auth.Claims,
+) (map[string]any, bool) {
 	t.Helper()
 
 	resp := e.rpc(t, "tools/call", map[string]any{"name": name, "arguments": args}, claims)
@@ -125,7 +127,8 @@ func TestKnowledgeTools(t *testing.T) {
 	r.Equal("archived", out["status"])
 
 	// The org's knowledge needs an admin.
-	out, isError = env.tool(t, toolWriteKnowledge, map[string]any{"scopeType": "org", "kind": "context", "body": "x"}, user)
+	args := map[string]any{"scopeType": "org", "kind": "context", "body": "x"}
+	out, isError = env.tool(t, toolWriteKnowledge, args, user)
 	r.True(isError)
 	r.Contains(out["error"], "admin")
 

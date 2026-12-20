@@ -680,6 +680,25 @@ func a2aContextURL(baseURL, orgSlug, incidentUID string) string {
 // buildA2AMessage is the message the agent receives: a human summary in a
 // text part and the ids in a data part. knowledgeText, the effective context,
 // goes after the integration's instructions and before the MCP hint.
+// writeA2AGuidance ends the text part: the instructions, then the knowledge of
+// the check, then the hint about SolidPing's MCP tools.
+func writeA2AGuidance(text *strings.Builder, instructions, knowledgeText, mcpURL string) {
+	for _, block := range []string{instructions, knowledgeText} {
+		if trimmed := strings.TrimSpace(block); trimmed != "" {
+			fmt.Fprintf(text, "\n%s\n", trimmed)
+		}
+	}
+
+	mcpHint := "\nYou can investigate with SolidPing's MCP tools " +
+		"(get_incident, get_ops_context, diagnose_check, list_results) " +
+		"using the incidentUid, checkUid and orgSlug of the data part"
+	if mcpURL != "" {
+		mcpHint += ", MCP server: " + mcpURL
+	}
+
+	text.WriteString(mcpHint + ".")
+}
+
 func buildA2AMessage(payload *Payload, instructions, knowledgeText string) *a2a.Message {
 	incident := payload.Incident
 	check := payload.Check
@@ -723,21 +742,7 @@ func buildA2AMessage(payload *Payload, instructions, knowledgeText string) *a2a.
 		fmt.Fprintf(&text, "Check: %s\n", url)
 	}
 
-	if trimmed := strings.TrimSpace(instructions); trimmed != "" {
-		fmt.Fprintf(&text, "\n%s\n", trimmed)
-	}
-
-	if trimmed := strings.TrimSpace(knowledgeText); trimmed != "" {
-		fmt.Fprintf(&text, "\n%s\n", trimmed)
-	}
-
-	mcpHint := "\nYou can investigate with SolidPing's MCP tools (get_incident, get_ops_context, diagnose_check, list_results) " +
-		"using the incidentUid, checkUid and orgSlug of the data part"
-	if mcpURL != "" {
-		mcpHint += ", MCP server: " + mcpURL
-	}
-
-	text.WriteString(mcpHint + ".")
+	writeA2AGuidance(&text, instructions, knowledgeText, mcpURL)
 
 	checkSlug := ""
 	if check.Slug != nil {
