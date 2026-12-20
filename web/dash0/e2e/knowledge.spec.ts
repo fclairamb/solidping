@@ -67,4 +67,116 @@ test.describe("Knowledge", () => {
       await expect(page.getByTestId("knowledge-agent-bytes")).toBeVisible();
     });
   });
+
+  // Knowledge, phase 2 (spec 2026-12-11-12): a runbook's trigger lists the
+  // checks it matches, and the agent view of a matched check carries it.
+  test("a runbook trigger matches the group's check", async ({ authenticatedPage: page }) => {
+    const token = await getAuthToken(page);
+    const stamp = uniqueStamp();
+    const groupResp = await page.request.post(`${API_BASE}/api/v1/orgs/test/check-groups`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { name: `Runbooks ${stamp}` },
+    });
+    expect(groupResp.status()).toBe(201);
+    const group = await groupResp.json();
+    const check = await createHeartbeatCheck(page, token, `runbook-${stamp}`, group.uid, "01:00:00");
+
+    await page.goto(`orgs/test/check-groups/${group.uid}/knowledge`);
+    await expect(page.getByTestId("knowledge-runbooks-card")).toBeVisible();
+    await page.getByTestId("knowledge-runbook-add").click();
+    await page.getByTestId("knowledge-runbook-title").fill(`Restart the heartbeat relay ${stamp}`);
+    await page.getByTestId("knowledge-runbook-body").fill("1. Restart the relay\n2. Watch the queue");
+    await page.getByTestId("knowledge-trigger-check-types").fill("heartbeat");
+    await expect(page.getByTestId("knowledge-trigger-match-names")).toContainText(check.name);
+    await page.getByTestId("knowledge-runbook-save").click();
+    await expect(page.getByTestId("knowledge-runbook-item")).toContainText(`Restart the heartbeat relay ${stamp}`);
+
+    await page.goto(`orgs/test/checks/${check.uid}/knowledge`);
+    const view = page.getByTestId("knowledge-agent-markdown");
+    await expect(view).toContainText("Runbooks that apply");
+    await expect(view).toContainText(`Restart the heartbeat relay ${stamp}`);
+  });
+
+  // An admin creates an agent token on an A2A integration. The token is
+  // refused on the REST API, writes a note over MCP, and the note waits in the
+  // org's "To validate" queue until a member validates it.
+  test("an agent note waits for validation", async ({ authenticatedPage: page }) => {
+    const token = await getAuthToken(page);
+    const stamp = uniqueStamp();
+    const created = await page.request.post(`${API_BASE}/api/v1/orgs/test/integrations`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        type: "a2a",
+        name: `E2E agent ${stamp}`,
+        settings: { agent_card_url: "https://agent.acme.com" },
+      },
+    });
+    expect(created.status(), await created.text()).toBe(201);
+    const integration = await created.json();
+    const check = await createHeartbeatCheck(page, token, `agent-note-${stamp}`, undefined, "01:00:00");
+
+    try {
+      let agentToken = "";
+      await test.step("create the agent token", async () => {
+        await page.goto(`orgs/test/integrations/${integration.uid}`);
+        await page.getByTestId("a2a-agent-token-create").click();
+        await expect(page.getByTestId("a2a-agent-token-created")).toBeVisible();
+        await expect(page.getByTestId("a2a-agent-token-mcp-url")).toContainText("/api/v1/mcp");
+        agentToken = await page.getByTestId("a2a-agent-token-value").inputValue();
+        expect(agentToken).not.toBe("");
+        await expect(page.getByTestId("a2a-agent-token-item")).toHaveCount(1);
+      });
+
+      await test.step("the token is refused on REST, the admin's is not", async () => {
+        const refused = await page.request.get(`${API_BASE}/api/v1/orgs/test/checks`, {
+          headers: { Authorization: `Bearer ${agentToken}` },
+        });
+        expect(refused.status()).toBe(401);
+        const allowed = await page.request.get(`${API_BASE}/api/v1/orgs/test/checks`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        expect(allowed.status()).toBe(200);
+      });
+
+      await test.step("the agent writes a note over MCP", async () => {
+        const resp = await page.request.post(`${API_BASE}/api/v1/mcp`, {
+          headers: { Authorization: `Bearer ${agentToken}` },
+          data: {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: {
+              name: "write_knowledge",
+              arguments: {
+                scopeType: "check",
+                scopeUid: check.uid,
+                kind: "note",
+                title: `Relay restarted ${stamp}`,
+                body: "The relay queue was full; a restart cleared it.",
+              },
+            },
+          },
+        });
+        expect(resp.status()).toBe(200);
+        const body = await resp.json();
+        expect(body.result?.isError ?? false, JSON.stringify(body)).toBe(false);
+      });
+
+      await test.step("a member validates it from the queue", async () => {
+        await page.goto(`orgs/test/checks/${check.uid}`);
+        await expect(page.getByTestId("check-tab-knowledge-badge")).toBeVisible();
+        await page.goto("orgs/test/organization/knowledge");
+        const item = page
+          .getByTestId("knowledge-review-item")
+          .filter({ hasText: `Relay restarted ${stamp}` });
+        await expect(item).toBeVisible();
+        await item.getByTestId("knowledge-note-validate").click();
+        await expect(item).toHaveCount(0);
+      });
+    } finally {
+      await page.request.delete(`${API_BASE}/api/v1/orgs/test/integrations/${integration.uid}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    }
+  });
 });
