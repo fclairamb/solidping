@@ -333,7 +333,7 @@ func TestAssembleErrors(t *testing.T) {
 	_, err = knowledge.Assemble(t.Context(), e.db, e.org.UID, "00000000-0000-0000-0000-000000000000", "")
 	require.Error(t, err)
 
-	for _, failing := range []string{"groups", "knowledge", "deps", "incidents", "depKnowledge"} {
+	for _, failing := range []string{"groups", "knowledge", "deps", "incidents", "depKnowledge", "labels"} {
 		_, err = knowledge.Assemble(t.Context(), &failingStore{Store: e.db, fail: failing}, e.org.UID, e.check.UID, "")
 		require.Error(t, err, failing)
 	}
@@ -373,6 +373,10 @@ func (s *noCheckIncident) ListIncidents(
 	return s.db.ListIncidents(ctx, filter)
 }
 
+func (s *noCheckIncident) GetLabelsForCheck(ctx context.Context, uid string) ([]*models.Label, error) {
+	return s.db.GetLabelsForCheck(ctx, uid)
+}
+
 func (s *noCheckIncident) ListEvents(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error) {
 	return s.db.ListEvents(ctx, filter)
 }
@@ -384,6 +388,14 @@ type failingStore struct {
 
 	fail      string
 	knowCalls int
+}
+
+func (s *failingStore) GetLabelsForCheck(ctx context.Context, uid string) ([]*models.Label, error) {
+	if s.fail == "labels" {
+		return nil, errBoom
+	}
+
+	return s.Store.GetLabelsForCheck(ctx, uid)
 }
 
 func (s *failingStore) ListCheckGroups(ctx context.Context, orgUID string) ([]*models.CheckGroup, error) {
@@ -422,4 +434,151 @@ func (s *failingStore) ListIncidents(
 	}
 
 	return s.Store.ListIncidents(ctx, filter)
+}
+
+func (e *env) runbook(
+	t *testing.T, groupUID, checkUID *string, title, body string, trigger *models.KnowledgeTrigger,
+) *models.KnowledgeEntry {
+	t.Helper()
+
+	entry := models.NewKnowledgeEntry(e.org.UID, models.KnowledgeKindRunbook)
+	entry.CheckGroupUID = groupUID
+	entry.CheckUID = checkUID
+	entry.Title = &title
+	entry.Body = body
+	entry.Trigger = trigger
+	require.NoError(t, e.db.CreateKnowledgeEntry(t.Context(), entry))
+
+	return entry
+}
+
+func (e *env) agentNote(t *testing.T, checkUID *string, title string, validated bool) *models.KnowledgeEntry {
+	t.Helper()
+
+	entry := models.NewKnowledgeEntry(e.org.UID, models.KnowledgeKindNote)
+	entry.CheckUID = checkUID
+	entry.Title = &title
+	entry.Body = "body of " + title
+	entry.AuthorType = models.KnowledgeAuthorAgent
+
+	if validated {
+		now := time.Now()
+		entry.ValidatedAt = &now
+	}
+
+	require.NoError(t, e.db.CreateKnowledgeEntry(t.Context(), entry))
+	time.Sleep(2 * time.Millisecond)
+
+	return entry
+}
+
+func TestAssembleRunbooks(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newEnv(t)
+	ctx := t.Context()
+
+	label, err := e.db.GetOrCreateLabel(ctx, e.org.UID, "env", "prod")
+	r.NoError(err)
+	r.NoError(e.db.SetCheckLabels(ctx, e.check.UID, []string{label.UID}))
+
+	e.write(t, models.KnowledgeKindContext, nil, nil, "", "ORG-CTX", nil)
+	matching := e.runbook(t, &e.web.UID, nil, "Disk full", "RUN-DISK", &models.KnowledgeTrigger{
+		CheckTypes: []string{"http"}, Labels: []string{"env:prod"}, FailureReasonContains: []string{"disk"},
+	})
+	always := e.runbook(t, nil, nil, "Always", "RUN-ALWAYS", nil)
+	other := e.runbook(t, nil, &e.check.UID, "TLS renewal", "RUN-TLS",
+		&models.KnowledgeTrigger{FailureReasonContains: []string{"certificate"}})
+	// A runbook outside the chain never shows (positive control: the group one does).
+	e.runbook(t, nil, &e.loose.UID, "Loose", "RUN-LOOSE", nil)
+
+	incident := models.NewIncident(e.org.UID, e.check.UID, time.Now(), "down")
+	incident.Details = models.JSONMap{"failure_reason": "No space left: disk full"}
+	r.NoError(e.db.CreateIncident(ctx, incident))
+
+	out, err := knowledge.Assemble(ctx, e.db, e.org.UID, "", incident.UID)
+	r.NoError(err)
+
+	md := out.Markdown
+	r.Contains(md, "## Runbooks that apply")
+	r.Contains(md, "RUN-DISK")
+	r.Contains(md, "RUN-ALWAYS")
+	r.NotContains(md, "RUN-TLS", "a non-matching runbook is a title only")
+	r.Contains(md, "- TLS renewal (uid "+other.UID)
+	r.NotContains(md, "Loose")
+	r.Less(strings.Index(md, "ORG-CTX"), strings.Index(md, "## Runbooks that apply"), "after the contexts")
+
+	matched := map[string]bool{}
+	for _, src := range out.Sources {
+		matched[src.UID] = src.Matched
+	}
+
+	r.True(matched[matching.UID])
+	r.True(matched[always.UID])
+	r.False(matched[other.UID])
+
+	// Outside the incident, the reason cannot match.
+	md = e.assemble(t).Markdown
+	r.NotContains(md, "RUN-DISK")
+	r.Contains(md, "- Disk full (uid "+matching.UID)
+}
+
+func TestAssembleRunbookBudgetOrder(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newEnv(t)
+
+	big := strings.Repeat("x", knowledge.MaxContextBodyBytes)
+	e.write(t, models.KnowledgeKindContext, nil, nil, "", big, nil)
+	e.write(t, models.KnowledgeKindContext, nil, &e.check.UID, "", big, nil)
+	e.write(t, models.KnowledgeKindNote, nil, nil, "Human", "NOTE-HUMAN", nil)
+	e.agentNote(t, nil, "Agent hint", false)
+	e.runbook(t, nil, nil, "Big runbook", "RUN-BIG "+strings.Repeat("r", knowledge.MaxRunbookBodyBytes-10), nil)
+	e.runbook(t, nil, nil, "Other", "x", &models.KnowledgeTrigger{CheckTypes: []string{"dns"}})
+
+	out := e.assemble(t)
+	r.LessOrEqual(len(out.Markdown), knowledge.BudgetBytes)
+	r.Equal([]string{
+		knowledge.DroppedAgentNotes, knowledge.DroppedRunbookTitles, knowledge.DroppedContextTrim,
+		knowledge.DroppedNotes, knowledge.DroppedRunbookTrimmed,
+	}, out.Truncated)
+	r.Contains(out.Markdown, "RUN-BIG", "a matching runbook is trimmed, never dropped")
+}
+
+func TestAssembleAgentNotes(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newEnv(t)
+
+	e.write(t, models.KnowledgeKindNote, nil, &e.check.UID, "Human note", "HUMAN", nil)
+	e.agentNote(t, &e.check.UID, "Validated agent", true)
+
+	for i := range 7 {
+		e.agentNote(t, &e.check.UID, "Hint "+string(rune('A'+i)), false)
+	}
+
+	out := e.assemble(t)
+	md := out.Markdown
+
+	r.Contains(md, "## "+knowledge.UnverifiedNotesHeading)
+	head := strings.Index(md, knowledge.UnverifiedNotesHeading)
+	r.Greater(head, strings.Index(md, "### Human note"), "validated notes first")
+	r.Greater(head, strings.Index(md, "### Validated agent"), "a validated agent note is with the others")
+	r.Equal(knowledge.UnverifiedNotesShown, strings.Count(md, "### Hint "))
+	r.Contains(md, "### Hint G", "the newest stay")
+	r.NotContains(md, "### Hint A")
+	r.Regexp(`### Hint G\n_check Svc api, \d{4}-\d{2}-\d{2}_`, md, "each with its date")
+
+	unverified := 0
+
+	for _, src := range out.Sources {
+		if src.Unverified {
+			unverified++
+		}
+	}
+
+	r.Equal(knowledge.UnverifiedNotesShown, unverified)
 }

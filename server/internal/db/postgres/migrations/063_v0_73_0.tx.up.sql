@@ -7,6 +7,7 @@
 --   SECTION: totp-at-rest            users.totp_secret   users.totp_recovery_codes
 --   SECTION: results-maintenance     results autovacuum/autoanalyze thresholds, statistics targets (fclairamb/solidping-business#193)
 --   SECTION: knowledge               knowledge_entries, knowledge_entry_versions
+--   SECTION: knowledge-agents        knowledge_entries.trigger, users.agent_integration_uid, events actor_type agent
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -362,3 +363,46 @@ comment on column knowledge_entry_versions.body is 'Markdown text at that versio
 comment on column knowledge_entry_versions.fields is 'Context fields at that version. NULL for a note.';
 comment on column knowledge_entry_versions.author_type is 'Who wrote that version: user.';
 comment on column knowledge_entry_versions.author_uid is 'User who wrote that version. NULL when that user was deleted.';
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: knowledge-agents
+-- ==========================================================================
+
+-- Runbooks (spec 2026-12-11-12): when a runbook applies. Every key optional,
+-- all given keys must match: checkTypes, failureReasonContains, labels, on.
+alter table knowledge_entries add column if not exists "trigger" jsonb;
+
+--bun:split
+
+comment on column knowledge_entries."trigger" is 'When a runbook applies, as JSON: checkTypes, failureReasonContains, labels (key:value), on (incident, degraded, any). NULL or empty means always. NULL for a context or a note.';
+comment on column knowledge_entries.kind is 'context (one per scope), note or runbook. Checked in Go.';
+comment on column knowledge_entries.author_type is 'Who wrote the current version: user, or agent (the service-account user of an AI agent integration).';
+comment on column knowledge_entries.validated_at is 'When a human validated a note an AI agent wrote. NULL when not validated.';
+comment on column knowledge_entry_versions.author_type is 'Who wrote that version: user or agent.';
+
+--bun:split
+
+-- An AI agent (A2A) integration acts through a service-account user: no
+-- password, refused at every login path, hidden from the members list.
+alter table users add column if not exists agent_integration_uid uuid references integrations(uid) on delete cascade;
+
+--bun:split
+
+create unique index if not exists users_agent_integration_uid_idx
+  on users (agent_integration_uid) where agent_integration_uid is not null;
+
+--bun:split
+
+comment on column users.agent_integration_uid is 'Set when this user is the service account of an AI agent (A2A) integration: it cannot sign in, holds the viewer role and is hidden from the members list. NULL for a person.';
+
+--bun:split
+
+-- Events written by an AI agent's credential carry actor_type agent.
+alter table events drop constraint if exists events_actor_type_check;
+
+--bun:split
+
+alter table events add constraint events_actor_type_check
+  check (actor_type in ('system', 'user', 'api_token', 'service', 'agent'));

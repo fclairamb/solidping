@@ -124,7 +124,8 @@
     "knowledge.updated": "Connaissance modifiée",
     "knowledge.archived": "Connaissance archivée",
     "knowledge.deleted": "Connaissance supprimée",
-    "knowledge.reverted": "Connaissance restaurée"
+    "knowledge.reverted": "Connaissance restaurée",
+    "knowledge.validated": "Connaissance validée"
   },
   "descriptions": {
     "org.activation.signup_completed": "Votre organisation est configurée et prête à l'emploi.",

@@ -124,7 +124,8 @@ func UpdateKnowledgeEntry(ctx context.Context, idb bun.IDB, prev, next *models.K
 		}
 
 		res, err := tx.NewUpdate().Model(next).
-			Column("title", "body", "fields", "status", "author_type", "author_uid", "version", "updated_at").
+			Column("title", "body", "fields", "trigger", "status", "author_type", "author_uid",
+				"validated_at", "validated_by", "version", "updated_at").
 			Where("uid = ?", prev.UID).
 			Where("version = ?", prev.Version).
 			Where("deleted_at IS NULL").

@@ -124,7 +124,8 @@
     "knowledge.updated": "知识已更新",
     "knowledge.archived": "知识已归档",
     "knowledge.deleted": "知识已删除",
-    "knowledge.reverted": "知识已还原"
+    "knowledge.reverted": "知识已还原",
+    "knowledge.validated": "知识已验证"
   },
   "descriptions": {
     "org.activation.signup_completed": "你的组织已设置好，可以开始使用。",

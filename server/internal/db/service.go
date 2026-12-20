@@ -203,6 +203,9 @@ type Service interface {
 	CreateUser(ctx context.Context, user *models.User) error
 	GetUser(ctx context.Context, uid string) (*models.User, error)
 	GetUserByEmail(ctx context.Context, email string) (*models.User, error)
+	// GetUserByAgentIntegration returns the service-account user of an AI
+	// agent integration (spec 2026-12-11-12), sql.ErrNoRows when none.
+	GetUserByAgentIntegration(ctx context.Context, integrationUID string) (*models.User, error)
 	ListUsers(ctx context.Context) ([]*models.User, error)
 	// CountSuperAdmins counts the live (not soft-deleted) super admins. The
 	// OIDC group sync never revokes the last one (spec 2026-11-21-02).

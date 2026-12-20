@@ -1206,10 +1206,34 @@ func (s *Service) ListMembersByOrg(ctx context.Context, orgUID string) ([]*model
 		Relation("User").
 		Where("organization_member.organization_uid = ?", orgUID).
 		Where("organization_member.deleted_at IS NULL").
+		Where(notAgentMemberClause).
 		Order("organization_member.created_at DESC").
 		Scan(ctx)
 
 	return members, err
+}
+
+// notAgentMemberClause hides the service-account users of AI agents (spec
+// 2026-12-11-12) from the members of an organization: no list, picker,
+// recipient set or seat count sees them.
+const notAgentMemberClause = "organization_member.user_uid NOT IN " +
+	"(SELECT uid FROM users WHERE agent_integration_uid IS NOT NULL)"
+
+// GetUserByAgentIntegration returns the service-account user of an AI agent
+// integration, sql.ErrNoRows when it has none yet.
+func (s *Service) GetUserByAgentIntegration(ctx context.Context, integrationUID string) (*models.User, error) {
+	user := new(models.User)
+
+	err := s.db.NewSelect().
+		Model(user).
+		Where("agent_integration_uid = ?", integrationUID).
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
 }
 
 func (s *Service) ListMembersByUser(ctx context.Context, userUID string) ([]*models.OrganizationMember, error) {
@@ -8791,6 +8815,7 @@ func (s *Service) CountMembersForOrg(ctx context.Context, orgUID string) (int, e
 		Table("organization_members").
 		ColumnExpr("COUNT(DISTINCT organization_members.user_uid)").
 		Where("organization_members.organization_uid = ?", orgUID).
+		Where("organization_members.user_uid NOT IN (SELECT uid FROM users WHERE agent_integration_uid IS NOT NULL)").
 		Scan(ctx, &count)
 
 	return count, err

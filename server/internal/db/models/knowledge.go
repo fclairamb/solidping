@@ -8,7 +8,7 @@ import (
 )
 
 // KnowledgeKind is the kind of a knowledge entry (spec 2026-12-11-11). The
-// column is free text checked in Go: runbooks arrive in a later phase.
+// column is free text checked in Go.
 type KnowledgeKind string
 
 const (
@@ -17,11 +17,14 @@ const (
 	KnowledgeKindContext KnowledgeKind = "context"
 	// KnowledgeKindNote is a short fact worth knowing about a scope.
 	KnowledgeKindNote KnowledgeKind = "note"
+	// KnowledgeKindRunbook is a procedure, with a trigger saying when it
+	// applies (spec 2026-12-11-12).
+	KnowledgeKindRunbook KnowledgeKind = "runbook"
 )
 
 // IsValid reports whether the kind is one the server accepts.
 func (k KnowledgeKind) IsValid() bool {
-	return k == KnowledgeKindContext || k == KnowledgeKindNote
+	return k == KnowledgeKindContext || k == KnowledgeKindNote || k == KnowledgeKindRunbook
 }
 
 // KnowledgeStatus is the lifecycle state of a knowledge entry.
@@ -39,11 +42,33 @@ func (s KnowledgeStatus) IsValid() bool {
 	return s == KnowledgeStatusActive || s == KnowledgeStatusArchived
 }
 
-// KnowledgeAuthorType says who wrote a version: only users in this phase.
+// KnowledgeAuthorType says who wrote a version.
 type KnowledgeAuthorType string
 
-// KnowledgeAuthorUser is a member of the organization.
-const KnowledgeAuthorUser KnowledgeAuthorType = "user"
+const (
+	// KnowledgeAuthorUser is a member of the organization.
+	KnowledgeAuthorUser KnowledgeAuthorType = "user"
+	// KnowledgeAuthorAgent is the service-account user of an AI agent (A2A)
+	// integration (spec 2026-12-11-12).
+	KnowledgeAuthorAgent KnowledgeAuthorType = "agent"
+)
+
+// KnowledgeTrigger says when a runbook applies (spec 2026-12-11-12). Every
+// key is optional and all given keys must match; an empty trigger always
+// matches within the runbook's scope.
+type KnowledgeTrigger struct {
+	CheckTypes            []string `json:"checkTypes,omitempty"`
+	FailureReasonContains []string `json:"failureReasonContains,omitempty"`
+	Labels                []string `json:"labels,omitempty"`
+	On                    string   `json:"on,omitempty"`
+}
+
+// Trigger "on" values.
+const (
+	TriggerOnIncident = "incident"
+	TriggerOnDegraded = "degraded"
+	TriggerOnAny      = "any"
+)
 
 // KnowledgeVersionRetention is how many previous versions are kept per entry.
 const KnowledgeVersionRetention = 50
@@ -62,6 +87,7 @@ type KnowledgeEntry struct {
 	Title           *string             `bun:"title"`
 	Body            string              `bun:"body,notnull"`
 	Fields          JSONMap             `bun:"fields,type:jsonb"`
+	Trigger         *KnowledgeTrigger   `bun:"trigger,type:jsonb"`
 	Status          KnowledgeStatus     `bun:"status,notnull"`
 	AuthorType      KnowledgeAuthorType `bun:"author_type,notnull"`
 	AuthorUID       *string             `bun:"author_uid"`
@@ -87,6 +113,12 @@ func NewKnowledgeEntry(orgUID string, kind KnowledgeKind) *KnowledgeEntry {
 		CreatedAt:       now,
 		UpdatedAt:       now,
 	}
+}
+
+// IsUnverifiedAgentNote reports whether an AI agent wrote the entry and no
+// human validated it yet.
+func (e *KnowledgeEntry) IsUnverifiedAgentNote() bool {
+	return e.AuthorType == KnowledgeAuthorAgent && e.ValidatedAt == nil
 }
 
 // KnowledgeEntryVersion is a previous state of a knowledge entry.

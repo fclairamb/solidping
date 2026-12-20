@@ -1,5 +1,28 @@
 -- v0.73.0 — Postgres rollback (parity only; downs are never run in production).
 
+-- SECTION: knowledge-agents
+-- LOSSY: the events of AI agents are removed with their actor type.
+delete from events where actor_type = 'agent';
+
+--bun:split
+
+alter table events drop constraint if exists events_actor_type_check;
+
+--bun:split
+
+alter table events add constraint events_actor_type_check
+  check (actor_type in ('system', 'user', 'api_token', 'service'));
+
+--bun:split
+
+drop index if exists users_agent_integration_uid_idx;
+
+--bun:split
+
+alter table users drop column if exists agent_integration_uid;
+
+--bun:split
+
 -- SECTION: knowledge
 drop table if exists knowledge_entry_versions;
 

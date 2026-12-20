@@ -124,7 +124,8 @@
     "knowledge.updated": "Wissen aktualisiert",
     "knowledge.archived": "Wissen archiviert",
     "knowledge.deleted": "Wissen gelöscht",
-    "knowledge.reverted": "Wissen zurückgesetzt"
+    "knowledge.reverted": "Wissen zurückgesetzt",
+    "knowledge.validated": "Wissen bestätigt"
   },
   "descriptions": {
     "org.activation.signup_completed": "Ihre Organisation ist eingerichtet und einsatzbereit.",

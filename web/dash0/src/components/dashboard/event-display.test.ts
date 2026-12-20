@@ -147,6 +147,7 @@ const INTENTIONALLY_UNMAPPED: Record<string, string> = {
   "knowledge.archived": "operator knowledge change (spec 2026-12-11-11) — blue family fallback is enough",
   "knowledge.deleted": "operator knowledge change (spec 2026-12-11-11) — blue family fallback is enough",
   "knowledge.reverted": "operator knowledge change (spec 2026-12-11-11) — blue family fallback is enough",
+  "knowledge.validated": "agent note validated (spec 2026-12-11-12) — blue family fallback is enough",
   "integration.audit_stream.enabled": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
   "integration.audit_stream.updated": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
   "integration.audit_stream.disabled": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",

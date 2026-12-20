@@ -124,7 +124,8 @@
     "knowledge.updated": "Knowledge Updated",
     "knowledge.archived": "Knowledge Archived",
     "knowledge.deleted": "Knowledge Deleted",
-    "knowledge.reverted": "Knowledge Reverted"
+    "knowledge.reverted": "Knowledge Reverted",
+    "knowledge.validated": "Knowledge Validated"
   },
   "descriptions": {
     "org.activation.signup_completed": "Your organization is set up and ready to go.",

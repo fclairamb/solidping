@@ -124,7 +124,8 @@
     "knowledge.updated": "Conhecimento atualizado",
     "knowledge.archived": "Conhecimento arquivado",
     "knowledge.deleted": "Conhecimento excluído",
-    "knowledge.reverted": "Conhecimento revertido"
+    "knowledge.reverted": "Conhecimento revertido",
+    "knowledge.validated": "Conhecimento validado"
   },
   "descriptions": {
     "org.activation.signup_completed": "Sua organização está configurada e pronta para uso.",

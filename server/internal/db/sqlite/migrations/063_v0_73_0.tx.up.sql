@@ -5,6 +5,7 @@
 --   SECTION: discovery-from-checks   discovered_checks identity and lifecycle, check_discovery_states, worker_tasks listing index
 --   SECTION: scans-removed            jobs of the six scan types, worker_tasks of kind discovery
 --   SECTION: knowledge               knowledge_entries, knowledge_entry_versions
+--   SECTION: knowledge-agents        knowledge_entries.trigger, users.agent_integration_uid, events actor_type agent
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -272,3 +273,98 @@ create table if not exists knowledge_entry_versions (
   created_at   text not null default (datetime('now')),
   primary key (entry_uid, version)
 );
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: knowledge-agents
+-- ==========================================================================
+
+-- Runbooks (spec 2026-12-11-12): when a runbook applies, as JSON (checkTypes,
+-- failureReasonContains, labels, on). NULL or empty means always.
+alter table knowledge_entries add column "trigger" text;
+
+--bun:split
+
+-- The service-account user of an AI agent (A2A) integration: no password,
+-- refused at every login path, hidden from the members list. NULL for a person.
+alter table users add column agent_integration_uid text references integrations(uid) on delete cascade;
+
+--bun:split
+
+create unique index if not exists users_agent_integration_uid_idx
+  on users (agent_integration_uid) where agent_integration_uid is not null;
+
+--bun:split
+
+-- Events written by an AI agent's credential carry actor_type agent. SQLite
+-- cannot alter a CHECK constraint, so events is rebuilt (as in 015). No table
+-- references events, so the rebuild stays in the transaction.
+drop table if exists events_new;
+
+--bun:split
+
+create table events_new (
+  uid               text primary key,
+  organization_uid  text not null references organizations(uid) on delete cascade, -- Owning organization
+  incident_uid      text references incidents(uid) on delete cascade, -- Related incident. NULL for non-incident events
+  check_uid         text references checks(uid) on delete cascade, -- Related check. NULL for non-check events
+  job_uid           text, -- Related background job (e.g., notification delivery)
+  event_type        text not null, -- Event type: check.created, auth.login_failed, member.role_changed, etc.
+  -- Who triggered the event. 'api_token' = a personal access token; 'service'
+  -- = a signed service-to-service call; 'agent' = an AI agent's credential.
+  actor_type        text not null check (actor_type in ('system', 'user', 'api_token', 'service', 'agent')),
+  actor_uid         text references users(uid), -- Acting user (the spec's "actor_user_uid"). NULL for system events
+  payload           text, -- Event-specific data as JSON
+  created_at        text not null default (datetime('now')),
+  source_ip         text, -- Client address. NULL when unknown or audit.capture_ip is off
+  user_agent        text  -- Raw User-Agent header, truncated. NULL when absent
+);
+
+--bun:split
+
+insert into events_new (
+  uid, organization_uid, incident_uid, check_uid, job_uid,
+  event_type, actor_type, actor_uid, payload, created_at, source_ip, user_agent
+)
+select
+  uid, organization_uid, incident_uid, check_uid, job_uid,
+  event_type, actor_type, actor_uid, payload, created_at, source_ip, user_agent
+from events;
+
+--bun:split
+
+drop table events;
+
+--bun:split
+
+alter table events_new rename to events;
+
+--bun:split
+
+create index if not exists idx_events_org_created on events (organization_uid, created_at desc);
+
+--bun:split
+
+create index if not exists idx_events_org_incident_created on events (organization_uid, incident_uid, created_at) where incident_uid is not null;
+
+--bun:split
+
+create index if not exists idx_events_check_created on events (check_uid, created_at desc) where check_uid is not null;
+
+--bun:split
+
+create index if not exists idx_events_type_created on events (event_type, created_at desc);
+
+--bun:split
+
+create index if not exists idx_events_actor on events (actor_uid, created_at desc) where actor_uid is not null;
+
+--bun:split
+
+create index if not exists idx_events_org_type_created
+  on events (organization_uid, event_type, created_at desc);
+
+--bun:split
+
+create index if not exists idx_events_created on events (created_at);

@@ -20,9 +20,17 @@ const (
 	MaxContextBodyBytes = 16 * 1024
 	// MaxNoteBodyBytes is the size limit of a note body.
 	MaxNoteBodyBytes = 2 * 1024
+	// MaxRunbookBodyBytes is the size limit of a runbook body.
+	MaxRunbookBodyBytes = 32 * 1024
+	// MaxAgentNotesPerScopePerDay is how many notes AI agents write on one
+	// scope in 24 hours (spec 2026-12-11-12).
+	MaxAgentNotesPerScopePerDay = 20
+	// MaxUnvalidatedAgentNotesPerScope is how many notes of AI agents wait
+	// for a human on one scope before agents may write no more there.
+	MaxUnvalidatedAgentNotesPerScope = 50
 	// MaxNotesPerScope is how many notes one scope holds.
 	MaxNotesPerScope = 200
-	// MaxTitleLength is the size limit of a note title, in characters.
+	// MaxTitleLength is the size limit of a note or runbook title, in characters.
 	MaxTitleLength = 200
 	// MaxFieldLength is the size limit of one context field, in characters.
 	MaxFieldLength = 500
@@ -129,8 +137,13 @@ func checkSecret(field, text string) error {
 // ValidateBody checks the size of a body and refuses the secret formats.
 func ValidateBody(kind models.KnowledgeKind, body string) error {
 	limit := MaxNoteBodyBytes
-	if kind == models.KnowledgeKindContext {
+
+	switch kind {
+	case models.KnowledgeKindContext:
 		limit = MaxContextBodyBytes
+	case models.KnowledgeKindRunbook:
+		limit = MaxRunbookBodyBytes
+	case models.KnowledgeKindNote:
 	}
 
 	if len(body) > limit {
@@ -140,7 +153,7 @@ func ValidateBody(kind models.KnowledgeKind, body string) error {
 	return checkSecret("body", body)
 }
 
-// ValidateTitle checks a note title. A context has none.
+// ValidateTitle checks a note or runbook title. A context has none.
 func ValidateTitle(kind models.KnowledgeKind, title *string) error {
 	if kind == models.KnowledgeKindContext {
 		if title != nil && strings.TrimSpace(*title) != "" {
@@ -151,7 +164,7 @@ func ValidateTitle(kind models.KnowledgeKind, title *string) error {
 	}
 
 	if title == nil || strings.TrimSpace(*title) == "" {
-		return invalid("title", "a note needs a title")
+		return invalid("title", "a %s needs a title", kind)
 	}
 
 	if len([]rune(*title)) > MaxTitleLength {
@@ -233,4 +246,21 @@ func IsOrgEditor(ctx context.Context) bool {
 	admin, _ := ctx.Value(orgEditorKey{}).(bool)
 
 	return admin
+}
+
+type agentKey struct{}
+
+// WithAgent records that the caller is the service-account user of the AI
+// agent integration integrationUID (spec 2026-12-11-12): it may write notes,
+// and edit or archive only its own.
+func WithAgent(ctx context.Context, integrationUID string) context.Context {
+	return context.WithValue(ctx, agentKey{}, integrationUID)
+}
+
+// AgentFromContext returns the integration of the AI agent calling, "" for a
+// person.
+func AgentFromContext(ctx context.Context) string {
+	uid, _ := ctx.Value(agentKey{}).(string)
+
+	return uid
 }

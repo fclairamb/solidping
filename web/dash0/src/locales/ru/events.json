@@ -124,7 +124,8 @@
     "knowledge.updated": "Знание изменено",
     "knowledge.archived": "Знание в архиве",
     "knowledge.deleted": "Знание удалено",
-    "knowledge.reverted": "Знание возвращено"
+    "knowledge.reverted": "Знание возвращено",
+    "knowledge.validated": "Знание подтверждено"
   },
   "descriptions": {
     "org.activation.signup_completed": "Ваша организация настроена и готова к работе.",

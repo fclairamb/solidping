@@ -160,6 +160,7 @@ export const ALL_EVENT_TYPES = [
   "knowledge.archived",
   "knowledge.deleted",
   "knowledge.reverted",
+  "knowledge.validated",
 
   "config.applied",
 ] as const;

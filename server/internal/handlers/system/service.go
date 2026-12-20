@@ -264,7 +264,7 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeTeamCreated, models.EventTypeTeamUpdated, models.EventTypeTeamDeleted,
 		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
 		models.EventTypeKnowledgeCreated, models.EventTypeKnowledgeUpdated, models.EventTypeKnowledgeArchived,
-		models.EventTypeKnowledgeDeleted, models.EventTypeKnowledgeReverted,
+		models.EventTypeKnowledgeDeleted, models.EventTypeKnowledgeReverted, models.EventTypeKnowledgeValidated,
 		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated, models.EventTypeOrgAuditLogExported,
 		models.EventTypeOrgAccessReviewCompleted, models.EventTypeOrgEvidencePackGenerated,
 		models.EventTypeOrgTwoFactorRequirementEnabled, models.EventTypeOrgTwoFactorRequirementDisabled,
