@@ -221,6 +221,12 @@ func (s *Service) exportKnowledge(ctx context.Context, org *models.Organization,
 	byGroup := map[string]*checks.ExportKnowledge{}
 
 	for _, entry := range entries {
+		// Runbooks have no place in a manifest yet, and a note no person has
+		// validated is an AI agent's hint, not configuration (spec 2026-12-11-12).
+		if entry.Kind == models.KnowledgeKindRunbook || entry.IsUnverifiedAgentNote() {
+			continue
+		}
+
 		var bucket map[string]*checks.ExportKnowledge
 
 		var uid string

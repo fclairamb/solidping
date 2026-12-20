@@ -79,6 +79,21 @@ func TestApplyKnowledge(t *testing.T) {
 	r.Equal(checks.ApplyActionUpdate, actions(res, "knowledge")["check:api/context"])
 	r.Equal(checks.ApplyActionCreate, actions(res, "knowledge")["check:api/note:Certs"])
 
+	// A runbook and an AI agent's unvalidated note stay out of the export.
+	for _, kind := range []models.KnowledgeKind{models.KnowledgeKindRunbook, models.KnowledgeKindNote} {
+		extra := models.NewKnowledgeEntry(e.org.UID, kind)
+		extra.CheckUID = all[0].CheckUID
+		extra.CheckGroupUID = all[0].CheckGroupUID
+		title := "NOT-EXPORTED " + string(kind)
+		extra.Title = &title
+
+		if kind == models.KnowledgeKindNote {
+			extra.AuthorType = models.KnowledgeAuthorAgent
+		}
+
+		r.NoError(e.db.CreateKnowledgeEntry(t.Context(), extra))
+	}
+
 	// Export carries it back, and the document survives the v2 round trip.
 	exported, err := e.svc.Export(t.Context(), orgSlug)
 	r.NoError(err)
@@ -118,6 +133,7 @@ func TestApplyKnowledge(t *testing.T) {
 	}
 
 	r.True(found, "a check's knowledge survives the v2 wire format")
+	r.NotContains(string(raw), "NOT-EXPORTED")
 }
 
 func TestApplyKnowledgeRefusals(t *testing.T) {
