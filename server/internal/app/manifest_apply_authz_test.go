@@ -111,3 +111,35 @@ func TestManifestApplyEndToEnd(t *testing.T) {
 	status, _ = manifestRequest(t, env, http.MethodPost, "/apply", admin, "version: 2\norganization: x\n")
 	r.Equal(http.StatusBadRequest, status)
 }
+
+// TestManifestApplyAdminSetsDiscovery: the apply route is admin-only, so an
+// admin's manifest may turn the discovery of a check on (spec 2026-12-20-01,
+// the gate fails closed on a context the route does not mark).
+func TestManifestApplyAdminSetsDiscovery(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	env := newViewerEnv(t)
+	admin := adminToken(t, env)
+
+	const body = `version: 2
+organization: viewerguard
+checks:
+  - slug: lan-office
+    name: Office LAN
+    type: lan-scan
+    config:
+      cidrs: ["192.168.1.0/24"]
+      discovery:
+        enabled: true
+`
+
+	status, raw := manifestRequest(t, env, http.MethodPost, "/apply", admin, body)
+	r.Equalf(http.StatusOK, status, "%s", raw)
+
+	var res struct {
+		Created int `json:"created"`
+	}
+	r.NoError(json.Unmarshal(raw, &res))
+	r.Equal(1, res.Created, string(raw))
+}
