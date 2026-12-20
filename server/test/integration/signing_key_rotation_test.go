@@ -5,19 +5,21 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
-// TestJWTRotationKeepsSessionsAlive is the rotation requirement of the key ring
+// TestSigningKeyRotationKeepsSessionsAlive is the rotation requirement of the key ring
 // (spec 2026-12-20-02): sign in, rotate, refresh, and keep calling the API
 // without a new login. Revoking the key the session was signed with is what
 // ends it.
-func TestJWTRotationKeepsSessionsAlive(t *testing.T) {
+func TestSigningKeyRotationKeepsSessionsAlive(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
 	ctx := t.Context()
 	ts := NewTestServer(t)
-	ring := ts.Server.JWTRing()
+	ring := ts.Server.SigningKeyRing()
 
 	apiClient := ts.NewClient()
 	login, err := apiClient.Login(ctx, TestOrgSlug, TestUserEmail, TestUserPassword)
@@ -25,7 +27,7 @@ func TestJWTRotationKeepsSessionsAlive(t *testing.T) {
 
 	signedBefore := *login.AccessToken
 
-	_, err = ring.Rotate(ctx)
+	_, err = ring.Rotate(ctx, models.SigningKeyTypeSession)
 	r.NoError(err)
 
 	// The token signed by the retired key keeps working.
@@ -43,7 +45,7 @@ func TestJWTRotationKeepsSessionsAlive(t *testing.T) {
 	r.Equal(http.StatusOK, status)
 
 	// Revoking the first key ends the sessions it signed, and only those.
-	infos, err := ring.List(ctx)
+	infos, err := ring.Session.List(ctx)
 	r.NoError(err)
 
 	var retired string
@@ -55,7 +57,9 @@ func TestJWTRotationKeepsSessionsAlive(t *testing.T) {
 	}
 
 	r.NotEmpty(retired)
-	r.NoError(ring.Revoke(ctx, retired))
+	keyType, err := ring.Revoke(ctx, retired)
+	r.NoError(err)
+	r.Equal(models.SigningKeyTypeSession, keyType)
 
 	status, _ = rawRequest(t, ts, http.MethodGet, "/api/v1/auth/me", signedBefore, "", nil)
 	r.Equal(http.StatusUnauthorized, status)

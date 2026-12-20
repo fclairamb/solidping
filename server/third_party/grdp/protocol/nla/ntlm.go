@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/lunixbochs/struc"
+
 	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 )
 
@@ -167,6 +168,7 @@ func (m *ChallengeMessage) getTargetInfo() []byte {
 	start := m.TargetInfoBufferOffset - offset
 	return m.Payload[start : start+uint32(m.TargetInfoLen)]
 }
+
 func (m *ChallengeMessage) getTargetName() []byte {
 	if m.TargetNameLen == 0 {
 		return make([]byte, 0)
@@ -175,6 +177,7 @@ func (m *ChallengeMessage) getTargetName() []byte {
 	start := m.TargetNameBufferOffset - offset
 	return m.Payload[start : start+uint32(m.TargetNameLen)]
 }
+
 func (m *ChallengeMessage) getTargetInfoTimestamp(data []byte) []byte {
 	r := bytes.NewReader(data)
 	for r.Len() > 0 {
@@ -223,7 +226,8 @@ func (m *AuthenticateMessage) BaseLen() uint32 {
 }
 
 func NewAuthenticateMessage(negFlag uint32, domain, user, workstation []byte,
-	lmchallResp, ntchallResp, enRandomSessKey []byte) *AuthenticateMessage {
+	lmchallResp, ntchallResp, enRandomSessKey []byte,
+) *AuthenticateMessage {
 	msg := &AuthenticateMessage{
 		Signature:      [8]byte{'N', 'T', 'L', 'M', 'S', 'S', 'P', 0x00},
 		MessageType:    0x00000003,
@@ -316,8 +320,8 @@ func (n *NTLMv2) GetNegotiateMessage() *NegotiateMessage {
 
 // process NTLMv2 Authenticate hash
 func (n *NTLMv2) ComputeResponseV2(respKeyNT, respKeyLM, serverChallenge, clientChallenge,
-	timestamp, serverInfo []byte) (ntChallResp, lmChallResp, SessBaseKey []byte) {
-
+	timestamp, serverInfo []byte,
+) (ntChallResp, lmChallResp, SessBaseKey []byte) {
 	// Build the temp blob: 2+6+8+8+4+len(serverInfo) bytes
 	temp := make([]byte, 0, 28+len(serverInfo))
 	temp = append(temp, 0x01, 0x01) // Responser version, HiResponser version
@@ -429,26 +433,25 @@ func (n *NTLMv2) GetAuthenticateMessage(s []byte) (*AuthenticateMessage, *NTLMv2
 	}
 
 	md := md5.New()
-	//ClientSigningKey
+	// ClientSigningKey
 	a := concat(exportedSessionKey, clientSigning)
 	md.Write(a)
 	ClientSigningKey := md.Sum(nil)
-	//ServerSigningKey
+	// ServerSigningKey
 	md.Reset()
 	a = concat(exportedSessionKey, serverSigning)
 	md.Write(a)
 	ServerSigningKey := md.Sum(nil)
-	//ClientSealingKey
+	// ClientSealingKey
 	md.Reset()
 	a = concat(exportedSessionKey, clientSealing)
 	md.Write(a)
 	ClientSealingKey := md.Sum(nil)
-	//ServerSealingKey
+	// ServerSealingKey
 	md.Reset()
 	a = concat(exportedSessionKey, serverSealing)
 	md.Write(a)
 	ServerSealingKey := md.Sum(nil)
-
 
 	encryptRC4, _ := rc4.NewCipher(ClientSealingKey)
 	decryptRC4, _ := rc4.NewCipher(ServerSealingKey)

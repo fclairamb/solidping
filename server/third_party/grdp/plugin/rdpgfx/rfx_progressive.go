@@ -453,9 +453,15 @@ func (d *rfxProgressiveDecoder) decodeTileSimple(data []byte, quants []rfxQuant,
 	var signY, signCb, signCr *coeffArr
 	if parallelComponents {
 		var wg sync.WaitGroup
-		wg.Go(func() { yPixels, newY, signY = rfxDecodeComponentProgressive(yData, shiftY, prevY, isDiff, extrapolate) })
-		wg.Go(func() { cbPixels, newCb, signCb = rfxDecodeComponentProgressive(cbData, shiftCb, prevCb, isDiff, extrapolate) })
-		wg.Go(func() { crPixels, newCr, signCr = rfxDecodeComponentProgressive(crData, shiftCr, prevCr, isDiff, extrapolate) })
+		wg.Go(func() {
+			yPixels, newY, signY = rfxDecodeComponentProgressive(yData, shiftY, prevY, isDiff, extrapolate)
+		})
+		wg.Go(func() {
+			cbPixels, newCb, signCb = rfxDecodeComponentProgressive(cbData, shiftCb, prevCb, isDiff, extrapolate)
+		})
+		wg.Go(func() {
+			crPixels, newCr, signCr = rfxDecodeComponentProgressive(crData, shiftCr, prevCr, isDiff, extrapolate)
+		})
 		wg.Wait()
 	} else {
 		yPixels, newY, signY = rfxDecodeComponentProgressive(yData, shiftY, prevY, isDiff, extrapolate)
@@ -475,12 +481,24 @@ func (d *rfxProgressiveDecoder) decodeTileSimple(data []byte, quants []rfxQuant,
 	}
 	d.mu.Unlock()
 	if old != nil {
-		if old.y != nil { coeffPool.Put(old.y) }
-		if old.cb != nil { coeffPool.Put(old.cb) }
-		if old.cr != nil { coeffPool.Put(old.cr) }
-		if old.signY != nil { coeffPool.Put(old.signY) }
-		if old.signCb != nil { coeffPool.Put(old.signCb) }
-		if old.signCr != nil { coeffPool.Put(old.signCr) }
+		if old.y != nil {
+			coeffPool.Put(old.y)
+		}
+		if old.cb != nil {
+			coeffPool.Put(old.cb)
+		}
+		if old.cr != nil {
+			coeffPool.Put(old.cr)
+		}
+		if old.signY != nil {
+			coeffPool.Put(old.signY)
+		}
+		if old.signCb != nil {
+			coeffPool.Put(old.signCb)
+		}
+		if old.signCr != nil {
+			coeffPool.Put(old.signCr)
+		}
 	}
 
 	coeffPool.Put((*coeffArr)(yPixels))
@@ -551,9 +569,15 @@ func (d *rfxProgressiveDecoder) decodeTileFirst(data []byte, quants []rfxQuant, 
 	var signY, signCb, signCr *coeffArr
 	if parallelComponents {
 		var wg sync.WaitGroup
-		wg.Go(func() { yPixels, newY, signY = rfxDecodeComponentProgressive(yData, shiftY, prevY, isDiff, extrapolate) })
-		wg.Go(func() { cbPixels, newCb, signCb = rfxDecodeComponentProgressive(cbData, shiftCb, prevCb, isDiff, extrapolate) })
-		wg.Go(func() { crPixels, newCr, signCr = rfxDecodeComponentProgressive(crData, shiftCr, prevCr, isDiff, extrapolate) })
+		wg.Go(func() {
+			yPixels, newY, signY = rfxDecodeComponentProgressive(yData, shiftY, prevY, isDiff, extrapolate)
+		})
+		wg.Go(func() {
+			cbPixels, newCb, signCb = rfxDecodeComponentProgressive(cbData, shiftCb, prevCb, isDiff, extrapolate)
+		})
+		wg.Go(func() {
+			crPixels, newCr, signCr = rfxDecodeComponentProgressive(crData, shiftCr, prevCr, isDiff, extrapolate)
+		})
 		wg.Wait()
 	} else {
 		yPixels, newY, signY = rfxDecodeComponentProgressive(yData, shiftY, prevY, isDiff, extrapolate)
@@ -573,12 +597,24 @@ func (d *rfxProgressiveDecoder) decodeTileFirst(data []byte, quants []rfxQuant, 
 	}
 	d.mu.Unlock()
 	if old != nil {
-		if old.y != nil { coeffPool.Put(old.y) }
-		if old.cb != nil { coeffPool.Put(old.cb) }
-		if old.cr != nil { coeffPool.Put(old.cr) }
-		if old.signY != nil { coeffPool.Put(old.signY) }
-		if old.signCb != nil { coeffPool.Put(old.signCb) }
-		if old.signCr != nil { coeffPool.Put(old.signCr) }
+		if old.y != nil {
+			coeffPool.Put(old.y)
+		}
+		if old.cb != nil {
+			coeffPool.Put(old.cb)
+		}
+		if old.cr != nil {
+			coeffPool.Put(old.cr)
+		}
+		if old.signY != nil {
+			coeffPool.Put(old.signY)
+		}
+		if old.signCb != nil {
+			coeffPool.Put(old.signCb)
+		}
+		if old.signCr != nil {
+			coeffPool.Put(old.signCr)
+		}
 	}
 
 	coeffPool.Put((*coeffArr)(yPixels))
@@ -607,11 +643,16 @@ func (d *rfxProgressiveDecoder) decodeTileUpgrade(data []byte, quants []rfxQuant
 	crRawLen := binary.LittleEndian.Uint16(data[18:])
 
 	off := 20
-	ySrlData := safeSlice(data, off, int(ySrlLen)); off += int(ySrlLen)
-	yRawData := safeSlice(data, off, int(yRawLen)); off += int(yRawLen)
-	cbSrlData := safeSlice(data, off, int(cbSrlLen)); off += int(cbSrlLen)
-	cbRawData := safeSlice(data, off, int(cbRawLen)); off += int(cbRawLen)
-	crSrlData := safeSlice(data, off, int(crSrlLen)); off += int(crSrlLen)
+	ySrlData := safeSlice(data, off, int(ySrlLen))
+	off += int(ySrlLen)
+	yRawData := safeSlice(data, off, int(yRawLen))
+	off += int(yRawLen)
+	cbSrlData := safeSlice(data, off, int(cbSrlLen))
+	off += int(cbSrlLen)
+	cbRawData := safeSlice(data, off, int(cbRawLen))
+	off += int(cbRawLen)
+	crSrlData := safeSlice(data, off, int(crSrlLen))
+	off += int(crSrlLen)
 	crRawData := safeSlice(data, off, int(crRawLen))
 
 	qY := rfxGetQuant(quants, int(quantIdxY))
@@ -653,9 +694,15 @@ func (d *rfxProgressiveDecoder) decodeTileUpgrade(data []byte, quants []rfxQuant
 	var yPixels, cbPixels, crPixels []int16
 	if parallelComponents {
 		var wg sync.WaitGroup
-		wg.Go(func() { yPixels = rfxUpgradeComponentProgressive(ySrlData, yRawData, shiftY, numBitsY, cached.y, cached.signY, extrapolate) })
-		wg.Go(func() { cbPixels = rfxUpgradeComponentProgressive(cbSrlData, cbRawData, shiftCb, numBitsCb, cached.cb, cached.signCb, extrapolate) })
-		wg.Go(func() { crPixels = rfxUpgradeComponentProgressive(crSrlData, crRawData, shiftCr, numBitsCr, cached.cr, cached.signCr, extrapolate) })
+		wg.Go(func() {
+			yPixels = rfxUpgradeComponentProgressive(ySrlData, yRawData, shiftY, numBitsY, cached.y, cached.signY, extrapolate)
+		})
+		wg.Go(func() {
+			cbPixels = rfxUpgradeComponentProgressive(cbSrlData, cbRawData, shiftCb, numBitsCb, cached.cb, cached.signCb, extrapolate)
+		})
+		wg.Go(func() {
+			crPixels = rfxUpgradeComponentProgressive(crSrlData, crRawData, shiftCr, numBitsCr, cached.cr, cached.signCr, extrapolate)
+		})
 		wg.Wait()
 	} else {
 		yPixels = rfxUpgradeComponentProgressive(ySrlData, yRawData, shiftY, numBitsY, cached.y, cached.signY, extrapolate)
@@ -1253,8 +1300,8 @@ func rfxIDWT2DLevel(buf, tmp []int16, n int) {
 			x := col << 1
 			evenL := ll[rowOff+col] - int16((int32(hl[rowOff+col-1])+int32(hl[rowOff+col])+1)>>1)
 			evenH := lh[rowOff+col] - int16((int32(hh[rowOff+col-1])+int32(hh[rowOff+col])+1)>>1)
-			tmp[lDstOff+x-1] = int16((int32(hl[rowOff+col-1])<<1) + ((int32(prevEvenL)+int32(evenL))>>1))
-			tmp[hDstOff+x-1] = int16((int32(hh[rowOff+col-1])<<1) + ((int32(prevEvenH)+int32(evenH))>>1))
+			tmp[lDstOff+x-1] = int16((int32(hl[rowOff+col-1]) << 1) + ((int32(prevEvenL) + int32(evenL)) >> 1))
+			tmp[hDstOff+x-1] = int16((int32(hh[rowOff+col-1]) << 1) + ((int32(prevEvenH) + int32(evenH)) >> 1))
 			tmp[lDstOff+x] = evenL
 			tmp[hDstOff+x] = evenH
 			prevEvenL = evenL
@@ -1263,8 +1310,8 @@ func rfxIDWT2DLevel(buf, tmp []int16, n int) {
 
 		// last odd[n-1]: right boundary, even[n] = even[n-1].
 		x := (n - 1) << 1
-		tmp[lDstOff+x+1] = int16((int32(hl[rowOff+n-1])<<1) + int32(prevEvenL))
-		tmp[hDstOff+x+1] = int16((int32(hh[rowOff+n-1])<<1) + int32(prevEvenH))
+		tmp[lDstOff+x+1] = int16((int32(hl[rowOff+n-1]) << 1) + int32(prevEvenL))
+		tmp[hDstOff+x+1] = int16((int32(hh[rowOff+n-1]) << 1) + int32(prevEvenH))
 	}
 
 	// Step 2: Vertical IDWT on each column.

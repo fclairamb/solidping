@@ -99,6 +99,7 @@ func NewCliprdrPDUHeader(mType, flags uint16, ln uint32) *CliprdrPDUHeader {
 		DataLen:  ln,
 	}
 }
+
 func (h *CliprdrPDUHeader) serialize() []byte {
 	b := &bytes.Buffer{}
 	core.WriteUInt16LE(h.MsgType, b)
@@ -130,8 +131,7 @@ type CliprdrCapabilitiesPDU struct {
 	CapabilitySets    []CliprdrGeneralCapabilitySet `struc:"little"`
 }
 
-type CliprdrMonitorReady struct {
-}
+type CliprdrMonitorReady struct{}
 
 type GeneralFlags uint32
 
@@ -147,6 +147,7 @@ const (
 	CB_CAPS_VERSION_1 = 0x00000001
 	CB_CAPS_VERSION_2 = 0x00000002
 )
+
 const (
 	CB_CAPSTYPE_GENERAL_LEN = 12
 )

@@ -41,7 +41,7 @@ var (
 	// parameter this process cannot open: no master key configured, or a
 	// different one. It fails the boot
 	// (systemconfig lists every system parameter) rather than letting a reader
-	// treat the row as missing and, for the JWT key, generate a new one.
+	// treat the row as missing and, for the signing key, generate a new one.
 	ErrSealedUnavailable = errors.New("encrypted parameter cannot be opened")
 	// ErrReservedKey refuses writes to the system DEK row through the API path:
 	// overwriting or deleting it would make every sealed row unreadable.

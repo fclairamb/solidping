@@ -15,7 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/i18n/recipient"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // ackTokenTTL mirrors the spec for magic-link tokens — valid for 7 days from
@@ -28,7 +28,7 @@ const ackTokenTTL = incidentlinks.AckTokenTTL
 const unsubscribeTokenTTL = 90 * 24 * time.Hour
 
 // UnsubscribeTokenLifetime is unsubscribeTokenTTL for the code that sizes how long
-// a retired JWT signing key must keep verifying.
+// a retired signing key must keep verifying.
 const UnsubscribeTokenLifetime = unsubscribeTokenTTL
 
 // canAckEvent reports whether the event type produces an actionable incident
@@ -70,7 +70,7 @@ func isModeledIncidentEvent(eventType string) bool {
 // any of the inputs needed to make a usable URL are missing — the caller
 // then falls back to the unpersonalized email body.
 func buildAckURL(
-	ctx context.Context, baseURL, orgSlug, incidentUID, recipientEmail string, keys jwtkeys.Source, exp time.Time,
+	ctx context.Context, baseURL, orgSlug, incidentUID, recipientEmail string, keys signingkeys.Source, exp time.Time,
 ) string {
 	return incidentlinks.AckLinkURL(ctx, keys, baseURL, orgSlug, incidentUID, recipientEmail, exp)
 }
@@ -84,7 +84,7 @@ func buildAckURL(
 // the caller can omit both the footer link and the List-Unsubscribe header
 // rather than rendering/sending a broken one.
 func buildUnsubscribeURL(
-	ctx context.Context, baseURL, orgSlug, recipientEmail, checkUID string, keys jwtkeys.Source, exp time.Time,
+	ctx context.Context, baseURL, orgSlug, recipientEmail, checkUID string, keys signingkeys.Source, exp time.Time,
 ) string {
 	baseURL = strings.TrimRight(baseURL, "/")
 	if baseURL == "" || orgSlug == "" || recipientEmail == "" || checkUID == "" {
@@ -615,7 +615,7 @@ func (s *EmailSender) sendOne(
 	ctx context.Context, jctx *jobdef.JobContext, payload *Payload, address, prefix string,
 	locales *recipient.Resolver, del *emailDelivery,
 ) (error, error) {
-	keys := jctx.AppConfig.Auth.KeySource()
+	keys := jctx.AppConfig.Auth.LinkKeySource()
 	baseURL := jctx.AppConfig.Server.BaseURL
 	loc := locales.ForAddress(ctx, payload.Integration.OrganizationUID, address, recipient.Hint{})
 

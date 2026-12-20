@@ -36,6 +36,7 @@ func NewCliprdrClient() *CliprdrClient {
 func (c *CliprdrClient) Sender(f core.ChannelSender) {
 	c.w = f
 }
+
 func (c *CliprdrClient) GetType() (string, uint32) {
 	return ChannelName, ChannelOption
 }
@@ -95,6 +96,7 @@ func (c *CliprdrClient) Process(s []byte) {
 		slog.Error(fmt.Sprintf("type 0x%x not supported", msgType))
 	}
 }
+
 func (c *CliprdrClient) processClipCaps(b []byte) {
 	r := bytes.NewReader(b)
 	var cp CliprdrCapabilitiesPDU
@@ -149,6 +151,7 @@ func (c *CliprdrClient) processFormatDataRequest(b []byte) {
 
 	c.sendFormatDataResponse(buff.Bytes())
 }
+
 func (c *CliprdrClient) processFormatDataResponse(flag uint16, b []byte) {
 	if flag != CB_RESPONSE_OK {
 		slog.Error("Format Data Response Failed")
@@ -164,16 +167,17 @@ func (c *CliprdrClient) processFileContentsRequest(b []byte) {
 func (c *CliprdrClient) processFileContentsResponse(flag uint16, b []byte) {
 	// Text-only mode doesn't support file transfer
 }
+
 func (c *CliprdrClient) processLockClipData(b []byte) {
 	r := bytes.NewReader(b)
 	var l CliprdrCtrlClipboardData
 	l.ClipDataId, _ = core.ReadUInt32LE(r)
 }
+
 func (c *CliprdrClient) processUnlockClipData(b []byte) {
 	r := bytes.NewReader(b)
 	var l CliprdrCtrlClipboardData
 	l.ClipDataId, _ = core.ReadUInt32LE(r)
-
 }
 
 func (c *CliprdrClient) sendClientCapabilitiesPDU() {

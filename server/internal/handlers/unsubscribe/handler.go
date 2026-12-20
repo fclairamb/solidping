@@ -22,7 +22,7 @@ type Handler struct {
 }
 
 // NewHandler creates a new unsubscribe handler. cfg supplies the HMAC keys
-// (cfg.Auth.KeySource()) — the same keys ack tokens use; purpose tagging
+// (cfg.Auth.LinkKeySource()) — the same keys ack tokens use; purpose tagging
 // (not key separation) is what keeps the two token kinds apart.
 func NewHandler(svc *Service, cfg *config.Config) *Handler {
 	return &Handler{

@@ -1099,7 +1099,7 @@ func (r *EscalationStepJobRun) buildPhoneAckToken(
 
 	exp := incident.StartedAt.Add(phoneAckTokenTTL)
 
-	token, err := incidentlinks.SignAckLink(ctx, jctx.AppConfig.Auth.KeySource(), incident.UID, phone, exp)
+	token, err := incidentlinks.SignAckLink(ctx, jctx.AppConfig.Auth.LinkKeySource(), incident.UID, phone, exp)
 	if err != nil {
 		return ""
 	}
@@ -1603,7 +1603,7 @@ func (r *EscalationStepJobRun) buildEscalationEmailViewModel(
 	// The person this escalation wakes up is the one who most needs to say
 	// "I'm on it" without opening the dashboard first.
 	if jctx.AppConfig != nil {
-		view.AckURL = incidentlinks.AckLinkURL(ctx, jctx.AppConfig.Auth.KeySource(),
+		view.AckURL = incidentlinks.AckLinkURL(ctx, jctx.AppConfig.Auth.LinkKeySource(),
 			baseURL, orgSlug, incident.UID, address, view.AckExpiresAt)
 	}
 

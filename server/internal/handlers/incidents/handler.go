@@ -14,8 +14,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Handler handles HTTP requests for incidents.
@@ -24,7 +24,7 @@ type Handler struct {
 	svc *Service
 	// keys is captured at construction so the magic-link ack handler can verify
 	// tokens without going through HandlerBase's unexported cfg field.
-	keys jwtkeys.Source
+	keys signingkeys.Source
 }
 
 // NewHandler creates a new incidents handler.
@@ -32,7 +32,7 @@ func NewHandler(service *Service, cfg *config.Config) *Handler {
 	return &Handler{
 		HandlerBase: base.NewHandlerBase(cfg),
 		svc:         service,
-		keys:        cfg.Auth.KeySource(),
+		keys:        cfg.Auth.LinkKeySource(),
 	}
 }
 

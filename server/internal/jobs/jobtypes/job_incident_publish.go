@@ -11,8 +11,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/statussubscribers"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 	"github.com/fclairamb/solidping/server/internal/realtime"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	clockpkg "github.com/fclairamb/solidping/server/internal/utils/clock"
 )
 
@@ -122,16 +122,16 @@ func newJobPublicationService(jctx *jobdef.JobContext) *incidentpublications.Ser
 	return svc
 }
 
-// keySourceFromConfig returns the JWT key source of the subscriber unsubscribe
+// keySourceFromConfig returns the signing key source of the subscriber unsubscribe
 // link tokens from the job's config snapshot; nil when the job runs without
 // one (such a job has no base URL either, so the mails it could send are
 // unusable regardless, and the notifier logs the signing failure).
-func keySourceFromConfig(jctx *jobdef.JobContext) jwtkeys.Source {
+func keySourceFromConfig(jctx *jobdef.JobContext) signingkeys.Source {
 	if jctx.AppConfig == nil {
 		return nil
 	}
 
-	return jctx.AppConfig.Auth.KeySource()
+	return jctx.AppConfig.Auth.LinkKeySource()
 }
 
 // IncidentPublishScheduler enqueues the debounce job. It satisfies

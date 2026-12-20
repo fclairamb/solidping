@@ -22,7 +22,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/domainverify"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Node role constants.
@@ -1984,15 +1984,19 @@ type AuthConfig struct {
 	// the sessions and links issued before the ring; nothing signs with it.
 	// Code outside the ring never reads it (see KeySource).
 	JWTSecret string `koanf:"jwt_secret"`
-	// JWTRotationInterval is how often the signing key is replaced; 0 turns the
-	// automatic rotation off. SP_AUTH_JWT_ROTATION_INTERVAL.
-	JWTRotationInterval time.Duration `koanf:"jwt_rotation_interval"`
-	// Keys is the JWT signing key ring, installed by the server at startup. Nil
-	// in tools and tests: KeySource then falls back to JWTSecret.
-	Keys                     jwtkeys.Source `koanf:"-"`
-	AccessTokenExpiry        time.Duration  `koanf:"access_token_expiry"`
-	RefreshTokenExpiry       time.Duration  `koanf:"refresh_token_expiry"`
-	RegistrationEmailPattern string         `koanf:"registration_email_pattern"`
+	// SigningKeyRotationInterval is how often the signing key is replaced; 0 turns the
+	// automatic rotation off. SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL.
+	SigningKeyRotationInterval time.Duration `koanf:"signing_key_rotation_interval"`
+	// Keys is the session signing key ring, installed by the server at
+	// startup. Nil in tools and tests: KeySource then falls back to JWTSecret.
+	Keys signingkeys.Source `koanf:"-"`
+	// LinkKeys is the ring of the keys that sign the links sent in mails and
+	// messages, installed by the server at startup. Nil in tools and tests:
+	// LinkKeySource then falls back to JWTSecret.
+	LinkKeys                 signingkeys.Source `koanf:"-"`
+	AccessTokenExpiry        time.Duration      `koanf:"access_token_expiry"`
+	RefreshTokenExpiry       time.Duration      `koanf:"refresh_token_expiry"`
+	RegistrationEmailPattern string             `koanf:"registration_email_pattern"`
 	// RegistrationMaxPendingPerIP caps the sign-ups one client IP may have
 	// waiting for email confirmation, counting those submitted in the last 24
 	// hours. While it is on, the IP may also sign up at most once a minute.
@@ -2857,10 +2861,10 @@ func Load() (*Config, error) {
 			SlowQueryThreshold: 500 * time.Millisecond,
 		},
 		Auth: AuthConfig{
-			JWTSecret:           DefaultJWTSecret,
-			JWTRotationInterval: DefaultJWTRotationInterval,
-			AccessTokenExpiry:   time.Hour,
-			RefreshTokenExpiry:  7 * 24 * time.Hour,
+			JWTSecret:                  DefaultJWTSecret,
+			SigningKeyRotationInterval: DefaultSigningKeyRotationInterval,
+			AccessTokenExpiry:          time.Hour,
+			RefreshTokenExpiry:         7 * 24 * time.Hour,
 			// Super-admin impersonation is on by default (spec 2026-09-29-03);
 			// auth.impersonation_enabled=false is the kill switch.
 			ImpersonationEnabled: true,
@@ -3673,18 +3677,18 @@ func applyAppRedirectURIsEnv(cfg *AuthConfig) {
 	}
 }
 
-// applyJWTRotationEnv reads SP_AUTH_JWT_ROTATION_INTERVAL; an invalid or
+// applySigningKeyRotationEnv reads SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL; an invalid or
 // negative value is ignored.
-func applyJWTRotationEnv(cfg *AuthConfig) {
-	if v := os.Getenv("SP_AUTH_JWT_ROTATION_INTERVAL"); v != "" {
+func applySigningKeyRotationEnv(cfg *AuthConfig) {
+	if v := os.Getenv("SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
-			cfg.JWTRotationInterval = d
+			cfg.SigningKeyRotationInterval = d
 		}
 	}
 }
 
 func applyAuthEnv(cfg *AuthConfig) {
-	applyJWTRotationEnv(cfg)
+	applySigningKeyRotationEnv(cfg)
 	if v := os.Getenv("SP_AUTH_ACCESS_TOKEN_EXPIRY"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.AccessTokenExpiry = d

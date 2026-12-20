@@ -52,7 +52,7 @@
     "baseUrlHelp": "A URL pública onde o SolidPing é acessível.",
     "jwtSecret": "Segredo JWT",
     "appName": "Nome da aplicação",
-    "jwtKeyRingNote": "Os tokens de sessão são assinados com um chaveiro rotacionado automaticamente. Gerencie com `solidping jwt-keys` (list, rotate, retire)."
+    "jwtKeyRingNote": "Os tokens de sessão são assinados com um chaveiro rotacionado automaticamente. Gerencie com `solidping signing-keys` (list, rotate, revoke)."
   },
   "mail": {
     "title": "E-mail",

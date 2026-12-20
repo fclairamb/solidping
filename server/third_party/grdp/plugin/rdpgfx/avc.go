@@ -248,7 +248,6 @@ func firstNALType(data []byte) byte {
 	return 0xFF
 }
 
-
 // decoded frame plus the dirty rectangle list reported in the AVC420 stream
 // header (in decoded-frame coordinates).  When regions is non-empty callers
 // can blit only those regions instead of the whole frame, which dramatically
@@ -1178,6 +1177,7 @@ func isAVC444YPlaneChromaBlank(yp *avc444YPlane) bool {
 //	cachedU/cachedV      – Cb/Cr from stream1, half-res (stride=uvStride=(w+1)/2)
 //	i420aux              – I420 output from decoding stream2
 //	fullRange            – true for PC-range [0-255], false for video [16-235]
+//
 // maxConvertWorkers caps the number of goroutines used to parallelise the
 // per-row YCbCr→BGRA conversions.  Beyond ~8 workers the conversion is limited
 // by memory bandwidth rather than CPU, so additional workers only add
@@ -2069,8 +2069,10 @@ func (g *GfxHandler) maybeNotifyDecoderBroken() {
 // frames are dropped (screen holds the last good frame) rather than shown, and
 // maybeRequestKeyframe keeps asking the server for a fresh IDR; only when the
 // server fails to heal within the timeout do we fall back to a full reconnect.
-const swFallbackDropLimit = 3
-const swFallbackResyncTimeout = 2 * time.Second
+const (
+	swFallbackDropLimit     = 3
+	swFallbackResyncTimeout = 2 * time.Second
+)
 
 // trackSWFallbackDroppedFrame counts a dropped frame after a SW fallback IDR
 // prime.  When corruption from a stale prime persists past swFallbackDropLimit

@@ -7,13 +7,14 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
-	"github.com/fclairamb/solidping/server/internal/jwtring"
+	"github.com/fclairamb/solidping/server/internal/signingring"
 )
 
 // newRingFixture is the token-purpose fixture with the key ring installed: the
 // legacy secret is imported, a generated key signs.
-func newRingFixture(t *testing.T) (*tokenPurposeFixture, *jwtring.Ring) {
+func newRingFixture(t *testing.T) (*tokenPurposeFixture, *signingring.Ring) {
 	t.Helper()
 
 	f := newTokenPurposeFixture(t)
@@ -24,7 +25,7 @@ func newRingFixture(t *testing.T) (*tokenPurposeFixture, *jwtring.Ring) {
 	require.NoError(t, store.Initialize(ctx))
 	t.Cleanup(func() { _ = store.Close() })
 
-	ring := jwtring.New(store, 365*24*time.Hour)
+	ring := signingring.New(store, models.SigningKeyTypeSession, 365*24*time.Hour)
 	require.NoError(t, ring.Bootstrap(ctx, tokenPurposeTestSecret))
 
 	f.svc.fullCfg.Auth.Keys = ring

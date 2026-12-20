@@ -194,7 +194,7 @@ func (s *MattermostSender) blocksRenderOptions(
 	exp := jctx.ClockNow().Add(incidentlinks.MattermostActionTTL)
 
 	token, err := incidentlinks.SignMattermostActionLink(
-		ctx, jctx.AppConfig.Auth.KeySource(),
+		ctx, jctx.AppConfig.Auth.LinkKeySource(),
 		payload.Integration.OrganizationUID, payload.Incident.UID, payload.Integration.UID,
 		MattermostActionAcknowledge, exp,
 	)

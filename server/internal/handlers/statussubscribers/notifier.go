@@ -16,7 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/i18n/recipient"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Compile-time assertion that *Notifier satisfies the statusupdates fan-out hook.
@@ -113,10 +113,10 @@ type Notifier struct {
 	// point it at an httptest server.
 	httpClient *http.Client
 	// keys signs the unsubscribe link token of every mail (purpose "spsub")
-	// with the JWT key ring, the same keys the subscribers service verifies
+	// with the signing key ring, the same keys the subscribers service verifies
 	// with. Every mail carries a fresh token, valid for
 	// incidentlinks.StatusSubscriberTokenTTL.
-	keys jwtkeys.Source
+	keys signingkeys.Source
 }
 
 // NewNotifier builds a subscriber fan-out notifier.
@@ -127,7 +127,7 @@ type Notifier struct {
 // service is a plain SSRF.
 func NewNotifier(
 	dbService db.Service, sender email.Sender, formatter email.Formatter, baseURL string,
-	logger *slog.Logger, creds credentials.Service, guard *egress.Guard, keys jwtkeys.Source,
+	logger *slog.Logger, creds credentials.Service, guard *egress.Guard, keys signingkeys.Source,
 ) *Notifier {
 	if logger == nil {
 		logger = slog.Default()

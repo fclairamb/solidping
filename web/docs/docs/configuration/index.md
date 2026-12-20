@@ -316,7 +316,7 @@ If you ship Docker logs to a log collector, set `SP_LOG_FORMAT=json`.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SP_AUTH_JWT_SECRET` | none | Deprecated since v0.73.0: imported once as a legacy key, then ignored — see [JWT Configuration](/configuration/authentication#jwt-configuration) |
-| `SP_AUTH_JWT_ROTATION_INTERVAL` | `720h` | How often the JWT signing key rotates; `0` disables it (v0.73.0+) |
+| `SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL` | `720h` | How often the signing keys rotate; `0` disables it (v0.73.0+) |
 | `SP_AUTH_REGISTRATION_EMAIL_PATTERN` | - | Restrict registration by email regex |
 | `SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP` | `0` (`10` in SaaS mode) | Unconfirmed sign-ups allowed per client IP over 24 hours, plus at most one sign-up per minute; `0` for no limit — see [Limiting Unconfirmed Sign-Ups per IP](/configuration/authentication#limiting-unconfirmed-sign-ups-per-ip) |
 | `SP_AUTH_AUTO_PERSONAL_ORG` | `true` in SaaS mode, else `false` | Create a personal organization for a user who signs in belonging to none — see [Sign-up and organizations](/configuration/authentication#sign-up-and-organizations) |
@@ -568,7 +568,7 @@ server:
   shutdown_timeout: 30s
 
 auth:
-  jwt_rotation_interval: 720h
+  signing_key_rotation_interval: 720h
 
 email:
   enabled: true

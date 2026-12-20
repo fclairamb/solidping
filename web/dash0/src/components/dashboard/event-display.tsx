@@ -196,8 +196,8 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // The OIDC super-admin group claim granted or revoked instance super admin
   // (spec 2026-11-21-02). Amber: a privilege change worth noticing.
   "auth.super_admin_changed": { emoji: "👑", tone: TONE_AMBER },
-  "auth.jwt_key_rotated": { emoji: "🔑", tone: TONE_EMERALD },
-  "auth.jwt_key_revoked": { emoji: "🔑", tone: TONE_AMBER },
+  "auth.signing_key_rotated": { emoji: "🔑", tone: TONE_EMERALD },
+  "auth.signing_key_revoked": { emoji: "🔑", tone: TONE_AMBER },
   // The org-wide two-factor requirement turned on or off (spec
   // 2026-12-13-10). On is a hardening (emerald); off weakens the org (amber).
   "org.two_factor_requirement.enabled": { emoji: "🛡️", tone: TONE_EMERALD },
@@ -463,8 +463,8 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "auth.token_revoked": { icon: KeyRound, tone: MARK_QUIET },
   "auth.token_misuse": { icon: ShieldAlert, tone: MARK_DANGER, loud: true },
   "auth.impersonation_started": { icon: Eye, tone: MARK_WARNING },
-  "auth.jwt_key_rotated": { icon: KeyRound, tone: MARK_WARNING },
-  "auth.jwt_key_revoked": { icon: KeyRound, tone: MARK_WARNING },
+  "auth.signing_key_rotated": { icon: KeyRound, tone: MARK_WARNING },
+  "auth.signing_key_revoked": { icon: KeyRound, tone: MARK_WARNING },
   "auth.email_changed": { icon: AtSign, tone: MARK_WARNING },
   "auth.super_admin_changed": { icon: Crown, tone: MARK_WARNING },
   "org.two_factor_requirement.enabled": { icon: ShieldCheck, tone: MARK_QUIET },

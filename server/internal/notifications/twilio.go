@@ -223,7 +223,7 @@ func smsAckURL(ctx context.Context, jctx *jobdef.JobContext, payload *Payload, t
 		recipient = toNumbers[0]
 	}
 
-	keys := jctx.AppConfig.Auth.KeySource()
+	keys := jctx.AppConfig.Auth.LinkKeySource()
 	exp := payload.Incident.StartedAt.Add(smsAckTokenTTL)
 
 	return buildAckURL(ctx, payload.AppBaseURL, payload.OrgSlug, payload.Incident.UID, recipient, keys, exp)

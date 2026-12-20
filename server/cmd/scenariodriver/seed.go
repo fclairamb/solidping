@@ -258,7 +258,6 @@ func AssignPolicyToCheck(ctx context.Context, client *apiClient, org, checkSlug,
 func SendHeartbeat(ctx context.Context, client *apiClient, org, checkSlug, token, status string) error {
 	url := fmt.Sprintf("/api/v1/heartbeat/%s/%s?token=%s&status=%s", org, checkSlug, token, status)
 	_, err := client.do(ctx, http.MethodPost, url, nil, nil)
-
 	if err != nil {
 		return fmt.Errorf("send heartbeat: %w", err)
 	}

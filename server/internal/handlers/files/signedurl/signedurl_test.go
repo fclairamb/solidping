@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/handlers/files/signedurl"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 func TestSignVerifyRoundTrip(t *testing.T) {
@@ -106,19 +106,19 @@ func TestBuildURL(t *testing.T) {
 
 type ringStub struct{}
 
-func (ringStub) Active(context.Context) (jwtkeys.Key, error) {
-	return jwtkeys.Key{KID: "k2", Secret: []byte("two")}, nil
+func (ringStub) Active(context.Context) (signingkeys.Key, error) {
+	return signingkeys.Key{KID: "k2", Secret: []byte("two")}, nil
 }
 
-func (ringStub) Lookup(_ context.Context, kid string) (jwtkeys.Key, error) {
+func (ringStub) Lookup(_ context.Context, kid string) (signingkeys.Key, error) {
 	switch kid {
 	case "k2":
-		return jwtkeys.Key{KID: "k2", Secret: []byte("two")}, nil
+		return signingkeys.Key{KID: "k2", Secret: []byte("two")}, nil
 	case "":
-		return jwtkeys.Key{Secret: []byte("legacy")}, nil
+		return signingkeys.Key{Secret: []byte("legacy")}, nil
 	}
 
-	return jwtkeys.Key{}, jwtkeys.ErrUnknownKey
+	return signingkeys.Key{}, signingkeys.ErrUnknownKey
 }
 
 func TestSignWithCarriesKid(t *testing.T) {
@@ -143,6 +143,6 @@ func TestSignWithCarriesKid(t *testing.T) {
 	r.ErrorIs(signedurl.VerifyWith(ctx, ringStub{}, fileUID, exp, sig, time.Now().Add(2*time.Hour)),
 		signedurl.ErrSignedURLExpired)
 
-	_, _, err = signedurl.SignWith(ctx, jwtkeys.Static(nil), fileUID, time.Hour)
+	_, _, err = signedurl.SignWith(ctx, signingkeys.Static(nil), fileUID, time.Hour)
 	r.Error(err)
 }

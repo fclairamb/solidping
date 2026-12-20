@@ -1,9 +1,9 @@
-// Package jwtkeys is the contract between the code that signs and verifies
+// Package signingkeys is the contract between the code that signs and verifies
 // (session JWTs, ack and unsubscribe links, signed file URLs) and the key ring
-// that holds the secrets (package jwtring), plus the framing that puts the key
+// that holds the secrets (package signingring), plus the framing that puts the key
 // id (kid) in an HMAC token. It has no dependencies, so the configuration can
 // carry a Source.
-package jwtkeys
+package signingkeys
 
 import (
 	"context"
@@ -19,10 +19,10 @@ const LinkSeparator = "~"
 // Errors returned by a Source.
 var (
 	// ErrNoKey means there is no key to sign with (an empty static secret).
-	ErrNoKey = errors.New("jwt key: no signing key")
+	ErrNoKey = errors.New("signing key: no signing key")
 	// ErrUnknownKey means the key id is not in the ring, or the key is past its
 	// verify_until.
-	ErrUnknownKey = errors.New("jwt key: unknown or expired key id")
+	ErrUnknownKey = errors.New("signing key: unknown or expired key id")
 )
 
 // Key is one signing key of the ring.

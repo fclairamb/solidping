@@ -29,9 +29,9 @@ const (
 	// authCodeTTL is how long an issued authorization code stays redeemable.
 	// Codes are single-use and very short-lived (OAuth 2.1 recommends ≤ 60s).
 	authCodeTTL = 60 * time.Second
-	// accessTokenTTL is the lifetime of an OAuth-issued MCP access token.
+	// AccessTokenTTL is the lifetime of an OAuth-issued MCP access token.
 	// Short by design — clients refresh with the rotating refresh token.
-	accessTokenTTL = 30 * time.Minute
+	AccessTokenTTL = 30 * time.Minute
 	// refreshTokenTTL is the lifetime of a refresh grant.
 	refreshTokenTTL = 30 * 24 * time.Hour
 
@@ -610,7 +610,7 @@ func (s *Service) mintTokens(ctx context.Context, input *mintInput) (*TokenResul
 	s.recordGrantIssued(ctx, input, refreshRow.UID)
 
 	accessToken, err := s.authSvc.GenerateMCPAccessToken(
-		ctx, input.userUID, input.orgSlug, scopes, input.resource, accessTokenTTL, refreshRow.UID, input.clientID,
+		ctx, input.userUID, input.orgSlug, scopes, input.resource, AccessTokenTTL, refreshRow.UID, input.clientID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("mint access token: %w", err)
@@ -620,7 +620,7 @@ func (s *Service) mintTokens(ctx context.Context, input *mintInput) (*TokenResul
 		AccessToken:  accessToken,
 		RefreshToken: refreshValue,
 		Scope:        input.scope,
-		ExpiresIn:    int(accessTokenTTL.Seconds()),
+		ExpiresIn:    int(AccessTokenTTL.Seconds()),
 	}, nil
 }
 
