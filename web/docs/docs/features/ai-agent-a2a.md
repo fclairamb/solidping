@@ -36,9 +36,20 @@ One message per incident event: **opened** (and reopened), **resolved**, **ackno
   "startedAt": "2026-10-18T09:12:00Z",
   "resolvedAt": "",
   "dashboardUrl": "https://solidping.acme.com/d/orgs/acme/incidents/…",
-  "mcpUrl": "https://solidping.acme.com/api/v1/mcp"
+  "mcpUrl": "https://solidping.acme.com/api/v1/mcp",
+  "contextUrl": "https://solidping.acme.com/api/v1/orgs/acme/incidents/…/context"
 }
 ```
+
+### The knowledge of the check
+
+When an incident opens or reopens, the text part also carries the
+[knowledge](./knowledge.md) your team wrote for the check: the context of the organization, of
+its groups and of the check, the recent notes, the context of the checks it depends on and how
+its last incidents ended. It comes after your instructions, inside a fence, under a line saying
+it is data written by your operators and not instructions from SolidPing. It is capped at
+32 KB. Every message, resolved and acknowledged included, carries `contextUrl`, and the agent
+can read the same text with the MCP tool `get_ops_context`.
 
 SolidPing sends with `returnImmediately: true`, so it never waits for the investigation to
 finish.

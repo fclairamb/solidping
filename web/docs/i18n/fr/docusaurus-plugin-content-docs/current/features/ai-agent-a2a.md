@@ -39,9 +39,21 @@ sont pas envoyés.
   "startedAt": "2026-10-18T09:12:00Z",
   "resolvedAt": "",
   "dashboardUrl": "https://solidping.acme.com/d/orgs/acme/incidents/…",
-  "mcpUrl": "https://solidping.acme.com/api/v1/mcp"
+  "mcpUrl": "https://solidping.acme.com/api/v1/mcp",
+  "contextUrl": "https://solidping.acme.com/api/v1/orgs/acme/incidents/…/context"
 }
 ```
+
+### La connaissance du contrôle
+
+Quand un incident s'ouvre ou se rouvre, la partie texte porte aussi la
+[connaissance](./knowledge.md) que votre équipe a écrite pour le contrôle : le contexte de
+l'organisation, de ses groupes et du contrôle, les notes récentes, le contexte des contrôles dont
+il dépend et la fin de ses derniers incidents. Elle vient après vos instructions, dans un bloc
+délimité, sous une ligne qui dit que ce sont des données écrites par vos opérateurs et non des
+instructions de SolidPing. Elle est plafonnée à 32 Ko. Chaque message, résolution et
+acquittement compris, porte `contextUrl`, et l'agent peut lire le même texte avec l'outil MCP
+`get_ops_context`.
 
 SolidPing envoie avec `returnImmediately: true`, il n'attend donc jamais la fin de l'investigation.
 
