@@ -929,7 +929,7 @@ func (s *Service) Login(
 			orgSlugForToken = resolvedOrg.Slug
 		}
 
-		tempToken, tokenErr := s.generate2FATempToken(user.UID, orgSlugForToken, role, authMethod)
+		tempToken, tokenErr := s.generate2FATempToken(user.UID, orgSlugForToken, role, authMethod) //nolint:contextcheck,lll // own context
 		if tokenErr != nil {
 			return nil, tokenErr
 		}
@@ -1011,7 +1011,7 @@ func (s *Service) completeLogin(
 	userInfo := s.sessionUserInfo(ctx, user, role, resolvedOrg, signIn.mfa)
 
 	if resolvedOrg == nil {
-		accessToken, tokenErr := s.generateAccessToken(user.UID, "", role, "", user.Demo, signIn)
+		accessToken, tokenErr := s.generateAccessToken(user.UID, "", role, "", user.Demo, signIn) //nolint:contextcheck,lll // own context
 		if tokenErr != nil {
 			return nil, tokenErr
 		}
@@ -1040,7 +1040,7 @@ func (s *Service) completeLogin(
 		return nil, err
 	}
 
-	accessToken, err := s.generateAccessToken(
+	accessToken, err := s.generateAccessToken( //nolint:contextcheck // own context
 		user.UID, resolvedOrg.Slug, role, refreshToken.UID, user.Demo, signIn)
 	if err != nil {
 		return nil, err
@@ -1726,7 +1726,7 @@ func (s *Service) Refresh(ctx context.Context, refreshTokenValue string) (*Login
 	// time of this refresh.
 	signIn := signInOf(token)
 
-	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, token.UID, user.Demo, signIn)
+	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, token.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}
@@ -2488,7 +2488,7 @@ func (s *Service) SwitchOrg(
 	}
 
 	// Generate access token, bound to the new refresh-token row.
-	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn)
+	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}
@@ -2636,7 +2636,7 @@ func (s *Service) GenerateMCPAccessToken(
 		claims.Audience = jwt.ClaimStrings{audience}
 	}
 
-	return s.signJWT("", claims)
+	return s.signJWT("", claims) //nolint:contextcheck // own context
 }
 
 const refreshTokenSize = 32
@@ -2725,7 +2725,7 @@ func (s *Service) GenerateTokensForOAuth(
 	}
 
 	// Generate access token, bound to the new refresh-token row.
-	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn)
+	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate access token: %w", err)
 	}
@@ -3116,7 +3116,7 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 		return nil, fmt.Errorf("failed to store refresh token: %w", err)
 	}
 
-	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn)
+	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}
@@ -4726,7 +4726,7 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		return nil, fmt.Errorf("failed to store refresh token: %w", err)
 	}
 
-	accessToken, err := s.generateAccessToken(user.UID, matchedOrg.Slug, role, refreshToken.UID, user.Demo, signIn)
+	accessToken, err := s.generateAccessToken(user.UID, matchedOrg.Slug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}
@@ -5480,7 +5480,7 @@ func (s *Service) Setup2FA(ctx context.Context, userUID string, req Setup2FARequ
 		return nil, updateErr
 	}
 
-	setupToken, err := s.generateTOTPSetupToken(userUID, secret)
+	setupToken, err := s.generateTOTPSetupToken(userUID, secret) //nolint:contextcheck // own context
 	if err != nil {
 		return nil, err
 	}
@@ -5522,7 +5522,7 @@ func (s *Service) Confirm2FA(ctx context.Context, userUID string, req Confirm2FA
 		return nil, err
 	}
 
-	if err = s.checkTOTPSetupToken(req.SetupToken, userUID, secret); err != nil {
+	if err = s.checkTOTPSetupToken(req.SetupToken, userUID, secret); err != nil { //nolint:contextcheck // own context
 		return nil, err
 	}
 
@@ -5582,7 +5582,7 @@ func (s *Service) resetTwoFAAttemptCounter(ctx context.Context, userUID string) 
 func (s *Service) Verify2FA(
 	ctx context.Context, tempToken, code string, authContext Context,
 ) (*LoginResponse, error) {
-	claims, err := s.validate2FATempToken(tempToken)
+	claims, err := s.validate2FATempToken(tempToken) //nolint:contextcheck // own context
 	if err != nil {
 		return nil, err
 	}
@@ -5634,7 +5634,7 @@ func (s *Service) Verify2FA(
 func (s *Service) Recovery2FA(
 	ctx context.Context, tempToken, recoveryCode string, authContext Context,
 ) (*LoginResponse, error) {
-	claims, err := s.validate2FATempToken(tempToken)
+	claims, err := s.validate2FATempToken(tempToken) //nolint:contextcheck // own context
 	if err != nil {
 		return nil, err
 	}
@@ -5816,7 +5816,7 @@ func (s *Service) completeLoginAfter2FA(
 	}
 
 	if orgSlug == "" {
-		return s.orglessLoginAfter2FA(user, role, userInfo, orgSummaries, now)
+		return s.orglessLoginAfter2FA(user, role, userInfo, orgSummaries, now) //nolint:contextcheck // own context
 	}
 
 	// Resolve org for refresh token storage
@@ -5851,7 +5851,7 @@ func (s *Service) completeLoginAfter2FA(
 		return nil, createErr
 	}
 
-	accessToken, err := s.generateAccessToken(user.UID, orgSlug, role, refreshToken.UID, user.Demo, signIn)
+	accessToken, err := s.generateAccessToken(user.UID, orgSlug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}

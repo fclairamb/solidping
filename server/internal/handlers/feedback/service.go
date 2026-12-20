@@ -453,7 +453,7 @@ func (s *Service) dispatchGitHubIssue(
 	defer cancel()
 
 	github := s.cfg.App.GitHub
-	signedURL, exp := s.signedScreenshotURL(req.URL, fileUID, fileURI)
+	signedURL, exp := s.signedScreenshotURL(req.URL, fileUID, fileURI) //nolint:contextcheck // own context
 
 	input := &IssueInput{
 		URL:            req.URL,

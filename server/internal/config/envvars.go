@@ -185,7 +185,7 @@ func manualReaderAgentEnvVars() []string {
 // configure request serving: rate limiting, password hashing, jobs, realtime,
 // auth, the server hosts (docs / custom-domain CNAME), in-server ACME
 // (manualReaderACMEEnvVars) and check scheduling.
-func manualReaderServerEnvVars() []string {
+func manualReaderServerEnvVars() []string { //nolint:funlen // a flat list of names
 	return append([]string{
 		// Bare reads in Load itself.
 		"SP_REDIRECTS",

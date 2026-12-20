@@ -10,6 +10,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
+// jwtKeyValueField is the JSON field holding the secret inside the sealed envelope.
+const jwtKeyValueField = "value"
+
 // The JWT signing key ring (spec 2026-12-20-02) is sealed with the system DEK
 // like the secret system parameters: the master key rotation re-wraps that one
 // DEK, so it covers every key of the ring. A row holds the sealed marker object
@@ -84,7 +87,7 @@ func (s *Service) SealPlaintextJWTSigningKeys(ctx context.Context) (int, error) 
 			return sealed, sealErr
 		}
 
-		if setErr := s.Service.SetJWTSigningKeySecret(ctx, key.KID, stored.Secret); setErr != nil {
+		if setErr := s.SetJWTSigningKeySecret(ctx, key.KID, stored.Secret); setErr != nil {
 			return sealed, setErr
 		}
 
@@ -121,7 +124,7 @@ func (s *Service) sealJWTSecret(ctx context.Context, key *models.JWTSigningKey) 
 		return &stored, nil
 	}
 
-	envelope, err := s.sealer.Seal(ctx, map[string]any{"value": key.Secret})
+	envelope, err := s.sealer.Seal(ctx, map[string]any{jwtKeyValueField: key.Secret})
 	if err != nil {
 		return nil, fmt.Errorf("seal jwt signing key %q: %w", key.KID, err)
 	}
@@ -154,7 +157,7 @@ func (s *Service) openJWTSecret(ctx context.Context, key *models.JWTSigningKey) 
 		return "", fmt.Errorf("%w: jwt signing key %q: %s: %w", ErrSealedUnavailable, key.KID, hintWrongKey, err)
 	}
 
-	opened, ok := plain["value"].(string)
+	opened, ok := plain[jwtKeyValueField].(string)
 	if !ok {
 		return "", fmt.Errorf("%w: jwt signing key %q: unexpected sealed content", ErrSealedUnavailable, key.KID)
 	}

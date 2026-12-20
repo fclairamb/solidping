@@ -29,7 +29,7 @@ var testTokenBytes = []byte("status-subscribers-test-secret")
 
 // testTokenSecret is testTokenBytes as a key source: a static key signs links in
 // the pre-ring shape (no kid), which is also what pre-ring links look like.
-var testTokenSecret = jwtkeys.Static(testTokenBytes)
+var testTokenSecret = jwtkeys.Static(testTokenBytes) //nolint:gochecknoglobals // shared test fixture
 
 func newSubSetup(t *testing.T) *subSetup {
 	t.Helper()

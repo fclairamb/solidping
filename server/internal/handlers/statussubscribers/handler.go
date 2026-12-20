@@ -199,26 +199,29 @@ func (h *Handler) Unsubscribe(writer http.ResponseWriter, req *http.Request) err
 // layer's hash + legacy-plaintext lookup; unsubscribe resolves through the
 // service (signed token first, hash/legacy fallback after) so both signed
 // link tokens and pre-migration random links work.
+// resolveUnsubscribeSubscriber resolves a signed unsubscribe token; an expired
+// genuine link still returns its subscriber so the landing page can offer a
+// fresh one.
+func (h *Handler) resolveUnsubscribeSubscriber(ctx context.Context, token string) *models.StatusPageSubscriber {
+	sub, err := h.svc.ResolveUnsubscribeToken(ctx, token)
+	if err == nil || errors.Is(err, ErrTokenExpired) {
+		return sub
+	}
+
+	if !errors.Is(err, ErrInvalidToken) {
+		h.logger.DebugContext(ctx, "status subscriber landing: token lookup failed", "error", err)
+	}
+
+	return nil
+}
+
 func (h *Handler) tokenSubscriber(ctx context.Context, token string, unsubscribe bool) *models.StatusPageSubscriber {
 	if token == "" {
 		return nil
 	}
 
 	if unsubscribe && h.svc != nil {
-		sub, err := h.svc.ResolveUnsubscribeToken(ctx, token)
-		if err != nil {
-			if errors.Is(err, ErrTokenExpired) {
-				return sub
-			}
-
-			if !errors.Is(err, ErrInvalidToken) {
-				h.logger.DebugContext(ctx, "status subscriber landing: token lookup failed", "error", err)
-			}
-
-			return nil
-		}
-
-		return sub
+		return h.resolveUnsubscribeSubscriber(ctx, token)
 	}
 
 	if h.dbService == nil {

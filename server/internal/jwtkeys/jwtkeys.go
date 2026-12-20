@@ -48,7 +48,7 @@ type staticSource struct {
 
 // Static is a Source that holds a single key with an empty kid, so the tokens
 // it signs have the pre-ring shape. It is the fallback of a configuration with
-// no ring (tests, tools) and the legacy behaviour.
+// no ring (tests, tools) and the legacy behavior.
 func Static(secret []byte) Source {
 	return staticSource{secret: func() []byte { return secret }}
 }

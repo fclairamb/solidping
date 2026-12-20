@@ -3673,12 +3673,18 @@ func applyAppRedirectURIsEnv(cfg *AuthConfig) {
 	}
 }
 
-func applyAuthEnv(cfg *AuthConfig) {
+// applyJWTRotationEnv reads SP_AUTH_JWT_ROTATION_INTERVAL; an invalid or
+// negative value is ignored.
+func applyJWTRotationEnv(cfg *AuthConfig) {
 	if v := os.Getenv("SP_AUTH_JWT_ROTATION_INTERVAL"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
 			cfg.JWTRotationInterval = d
 		}
 	}
+}
+
+func applyAuthEnv(cfg *AuthConfig) {
+	applyJWTRotationEnv(cfg)
 	if v := os.Getenv("SP_AUTH_ACCESS_TOKEN_EXPIRY"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.AccessTokenExpiry = d

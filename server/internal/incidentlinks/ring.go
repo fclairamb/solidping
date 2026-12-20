@@ -74,7 +74,9 @@ func AckLinkURL(
 }
 
 // VerifyAckLink is Verify with the key the token names.
-func VerifyAckLink(ctx context.Context, src jwtkeys.Source, expectedIncidentUID, token string) (*AckTokenPayload, error) {
+func VerifyAckLink(
+	ctx context.Context, src jwtkeys.Source, expectedIncidentUID, token string,
+) (*AckTokenPayload, error) {
 	secret, bare, err := openLink(ctx, src, token)
 	if err != nil {
 		return nil, err

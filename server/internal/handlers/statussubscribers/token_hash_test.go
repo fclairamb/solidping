@@ -133,7 +133,8 @@ func TestNotifierWrongSecretUnsubscribeLinkRejected(t *testing.T) {
 
 	sender := &fakeSender{}
 	notifier := statussubscribers.NewNotifier(
-		s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil, jwtkeys.Static([]byte("other-secret")))
+		s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil,
+		jwtkeys.Static([]byte("other-secret")))
 
 	notifier.NotifyStatusUpdate(ctx, statussubscribers.UpdateEventFor(
 		s.page.UID, nil, string(models.StatusUpdateKindInfo), "Heads up", "Body", nil, "Acme Status", 0))

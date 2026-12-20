@@ -436,7 +436,7 @@ func TestInstancesStartedTogetherConvergeSQLite(t *testing.T) {
 	runConvergence(t, newSQLite(t))
 }
 
-func TestInstancesStartedTogetherConvergePostgres(t *testing.T) {
+func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paralleltest // shares process-global state
 	if testing.Short() {
 		t.Skip("embedded postgres: non-short only")
 	}

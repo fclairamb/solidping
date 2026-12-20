@@ -36,7 +36,7 @@ With a master key set, these values are stored encrypted:
 
 - check configuration secrets (passwords, tokens, private keys);
 - integration and notification channel credentials;
-- the secret server settings: the JWT signing key (`auth.jwt_secret`), the SMTP password, the SSO client secrets (Google, GitHub, GitLab, Microsoft, Slack, Discord, OIDC), the Slack signing secret and app token, the Discord bot token, the MS Teams app secret, the LDAP bind password, the PostHog personal API key, the metrics scrape token, and the email inbox configuration (`email.inbox`, which holds its password);
+- the secret server settings: the JWT signing key ring (`jwt_signing_keys` table, v0.73.0+), the SMTP password, the SSO client secrets (Google, GitHub, GitLab, Microsoft, Slack, Discord, OIDC), the Slack signing secret and app token, the Discord bot token, the MS Teams app secret, the LDAP bind password, the PostHog personal API key, the metrics scrape token, and the email inbox configuration (`email.inbox`, which holds its password);
 - secret organization parameters (`${param:…}` values). A parameter saved as not secret stays in plaintext, since the API returns its value anyway;
 - the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext;
 - the pending API token of an approved device-authorization request (`device_auth_requests.token_value`) until the device collects it; the row is deleted on first delivery;
@@ -55,7 +55,7 @@ Losing the master key also loses the TLS assets: sealed certificates and private
 
 ### The JWT signing key
 
-When `SP_AUTH_JWT_SECRET` is unset, SolidPing generates the signing key on first start and stores it in the database: encrypted with a master key, in plaintext without one. Anyone who can read that key can sign a valid session token for any user. To keep it out of the database entirely, set `SP_AUTH_JWT_SECRET` from your secret store: the environment value always wins over the stored one.
+From v0.73.0 the signing keys live in a key ring in the database (see [JWT Configuration](/configuration/authentication#jwt-configuration)): encrypted with the master key when one is configured, in plaintext without one, and re-wrapped by a master key rotation like every other sealed value. Anyone who can read a key can sign a valid session token for any user. `SP_AUTH_JWT_SECRET` is deprecated and only imported once as a legacy key. The SMS delivery-report token of OVH is a separate sealed value (`sms.ovh_dlr_token`), no longer derived from the signing key.
 
 Without a master key, the server logs a warning at startup that lists the secret settings stored in plaintext and counts the secret organization parameters and the TLS private keys in the same state.
 
@@ -128,7 +128,7 @@ The master key only wraps **data keys**: one per organization and one for the sy
 | What leaked | Effect | Remedy |
 |---|---|---|
 | The master key only | Someone who later gets a database dump could open it | **Rotate the master key** (below): afterwards the leaked key opens nothing in the current database |
-| The master key and a database dump | The attacker can unwrap the data keys of that dump, so every secret in it | Rotate the master key **and** the data keys, **and** change the real credentials at their source (check passwords, tokens, `SP_AUTH_JWT_SECRET`, SSO secrets...): no re-encryption makes a stolen plaintext secret unknown again |
+| The master key and a database dump | The attacker can unwrap the data keys of that dump, so every secret in it | Rotate the master key **and** the data keys, **and** change the real credentials at their source (check passwords, tokens, SSO secrets..., and the JWT keys: `solidping jwt-keys rotate` then `revoke`): no re-encryption makes a stolen plaintext secret unknown again |
 
 Database backups taken before a rotation still need the old key. Rotation does not reach into backups: keep the old key next to them, or destroy them.
 
@@ -193,7 +193,7 @@ Encryption protects secrets the server must read again. A credential that is onl
 
 Lookups work the same way everywhere in the table: the value that was presented is hashed on the spot and matched against what is stored. For a single-use link the digest *is* the row's key, so the plaintext token from the link never lands on disk, and a digest on its own never authenticates anything.
 
-The status-page subscriber unsubscribe token is a deterministic signed link token over the page and subscriber IDs, and only its hash is stored; it therefore no longer rotates when an address re-subscribes, and rotating `SP_AUTH_JWT_SECRET` invalidates links already sent (the same behaviour incident notification links already have). Unsubscribe links sent before the upgrade keep working through the stored hash (or the legacy plaintext fallback until the startup hash sweep runs). The on-call iCal feed secret is a one-time reveal: its URL is returned when the feed is enabled or rotated, and only its hash is kept.
+The status-page subscriber unsubscribe token is a signed link token over the page and subscriber IDs and an expiry (365 days, from v0.73.0), and only its hash is stored; it no longer rotates when an address re-subscribes, and it is signed by the JWT key ring, so revoking the key that signed a link invalidates it. Unsubscribe links sent before the upgrade keep working through the stored hash (or the legacy plaintext fallback until the startup hash sweep runs). The on-call iCal feed secret is a one-time reveal: its URL is returned when the feed is enabled or rotated, and only its hash is kept.
 
 The device-authorization pending token is the exception that is sealed rather than hashed: the client must receive the PAT itself, so `device_auth_requests.token_value` holds it sealed with the system DEK until the first poll or code exchange deletes the row. Without a master key it sits in the plaintext envelope fallback (not encrypted) for at most the 15-minute request TTL. In a rolling upgrade, an older node may not find a hash-only device request or may hand back an unreadable pending token; neither leaks a secret and both resolve within the request TTL.
 

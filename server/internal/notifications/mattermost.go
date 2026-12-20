@@ -78,7 +78,7 @@ func (s *MattermostSender) Send(ctx context.Context, jctx *jobdef.JobContext, pa
 		return urlErr
 	}
 
-	msg := s.buildOutgoingMessage(settings, payload, jctx)
+	msg := s.buildOutgoingMessage(settings, payload, jctx) //nolint:contextcheck // own context
 
 	body, err := json.Marshal(msg)
 	if err != nil {

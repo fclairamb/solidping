@@ -101,7 +101,8 @@ func TestExpiredUnsubscribeLinkOffersAFreshOne(t *testing.T) {
 
 	// The expired link lands on a page with a "send me a new link" form, and
 	// unsubscribes nobody.
-	rec := f.request(t, http.MethodGet, "/api/v1/public/status-subscribers/unsubscribe?token="+url.QueryEscape(expired), nil)
+	rec := f.request(t, http.MethodGet,
+		"/api/v1/public/status-subscribers/unsubscribe?token="+url.QueryEscape(expired), nil)
 	r.Equal(http.StatusGone, rec.Code)
 	r.Contains(rec.Body.String(), `data-testid="fresh-link-button"`)
 	r.Contains(rec.Body.String(), "Send me a new link")
@@ -162,7 +163,8 @@ func TestExpiredLinkWithoutMailerIsAPlainExpiredPage(t *testing.T) {
 	res := f.subscribe(t, "reader@example.com")
 	expired := f.expiredToken(t, f.page.UID, res.Subscriber.UID)
 
-	rec := f.request(t, http.MethodGet, "/api/v1/public/status-subscribers/unsubscribe?token="+url.QueryEscape(expired), nil)
+	rec := f.request(t, http.MethodGet,
+		"/api/v1/public/status-subscribers/unsubscribe?token="+url.QueryEscape(expired), nil)
 	r.Equal(http.StatusBadRequest, rec.Code)
 	r.Contains(rec.Body.String(), "Link expired")
 	r.NotContains(rec.Body.String(), "fresh-link-button")

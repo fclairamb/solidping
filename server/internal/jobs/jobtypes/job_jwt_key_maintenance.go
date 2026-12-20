@@ -47,24 +47,9 @@ type JWTKeyMaintenanceJobRun struct{}
 // past their verify_until, then reschedules itself. It is global: concurrent
 // instances converge on one rotation through the unique index on the active key.
 func (r *JWTKeyMaintenanceJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
-	log := jctx.Logger
-
 	if jctx.AppConfig != nil {
-		if maintainer, ok := jctx.AppConfig.Auth.Keys.(jwtkeys.Maintainer); ok {
-			rotated, deleted, err := maintainer.Maintain(ctx, jctx.AppConfig.Auth.JWTRotationInterval)
-			if err != nil {
-				log.ErrorContext(ctx, "JWT key maintenance failed", "error", err)
-
-				return jobdef.NewRetryableError(err)
-			}
-
-			if rotated {
-				log.WarnContext(ctx, "jwt signing key rotated", "trigger", "automatic")
-			}
-
-			if deleted > 0 {
-				log.InfoContext(ctx, "deleted expired JWT signing keys", "count", deleted)
-			}
+		if err := maintainJWTKeys(ctx, jctx); err != nil {
+			return err
 		}
 	}
 
@@ -86,4 +71,31 @@ func (r *JWTKeyMaintenanceJobRun) rescheduleSelf(ctx context.Context, jctx *jobd
 	if err != nil {
 		jctx.Logger.WarnContext(ctx, "Failed to reschedule JWT key maintenance", "error", err)
 	}
+}
+
+// maintainJWTKeys runs one rotation-and-cleanup pass on the configured ring.
+func maintainJWTKeys(ctx context.Context, jctx *jobdef.JobContext) error {
+	maintainer, ok := jctx.AppConfig.Auth.Keys.(jwtkeys.Maintainer)
+	if !ok {
+		return nil
+	}
+
+	log := jctx.Logger
+
+	rotated, deleted, err := maintainer.Maintain(ctx, jctx.AppConfig.Auth.JWTRotationInterval)
+	if err != nil {
+		log.ErrorContext(ctx, "JWT key maintenance failed", "error", err)
+
+		return jobdef.NewRetryableError(err)
+	}
+
+	if rotated {
+		log.WarnContext(ctx, "jwt signing key rotated", "trigger", "automatic")
+	}
+
+	if deleted > 0 {
+		log.InfoContext(ctx, "deleted expired JWT signing keys", "count", deleted)
+	}
+
+	return nil
 }

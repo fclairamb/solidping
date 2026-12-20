@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -21,7 +22,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 	"github.com/fclairamb/solidping/server/internal/notifications"
-	"github.com/google/uuid"
 )
 
 // legacyTestSecret is what an upgrading instance has in SP_AUTH_JWT_SECRET.
@@ -75,7 +75,7 @@ func TestJWTKeyRetentionCoversEveryLifetime(t *testing.T) {
 // auth.jwt_secret an older version stored becomes a retired key that still
 // verifies pre-ring tokens and links, the parameter is removed, and a generated
 // key signs.
-func TestUpgradeImportsTheStoredSecret(t *testing.T) {
+func TestUpgradeImportsTheStoredSecret(t *testing.T) { //nolint:paralleltest // shares process-global state
 	ctx := t.Context()
 	r := require.New(t)
 
@@ -120,7 +120,7 @@ func TestUpgradeImportsTheStoredSecret(t *testing.T) {
 	r.Len(infos, 2)
 }
 
-func TestFreshInstallHasOneGeneratedKeyAndNoLegacy(t *testing.T) {
+func TestFreshInstallHasOneGeneratedKeyAndNoLegacy(t *testing.T) { //nolint:paralleltest // shares process-global state
 	ctx := t.Context()
 	r := require.New(t)
 
@@ -205,7 +205,7 @@ func superAdminRequest(t *testing.T, server *Server, method, path string) (*http
 	return httptest.NewRequestWithContext(ctx, method, path, http.NoBody), httptest.NewRecorder()
 }
 
-func TestJWTKeyAPI(t *testing.T) {
+func TestJWTKeyAPI(t *testing.T) { //nolint:paralleltest // shares process-global state
 	ctx := t.Context()
 	r := require.New(t)
 
@@ -275,10 +275,11 @@ func TestJWTKeyAPI(t *testing.T) {
 	rotatedCount, revokedCount := 0, 0
 
 	for _, event := range events {
-		switch event.EventType {
-		case models.EventTypeJWTKeyRotated:
+		if event.EventType == models.EventTypeJWTKeyRotated {
 			rotatedCount++
-		case models.EventTypeJWTKeyRevoked:
+		}
+
+		if event.EventType == models.EventTypeJWTKeyRevoked {
 			revokedCount++
 		}
 	}
@@ -287,7 +288,7 @@ func TestJWTKeyAPI(t *testing.T) {
 	r.Equal(2, revokedCount)
 }
 
-func TestJWTKeyAPIWithoutClaimsOrWithBrokenRing(t *testing.T) {
+func TestJWTKeyAPIWithoutClaimsOrWithBrokenRing(t *testing.T) { //nolint:paralleltest // shares process-global state
 	ctx := t.Context()
 	r := require.New(t)
 
@@ -313,7 +314,7 @@ func TestJWTKeyAPIWithoutClaimsOrWithBrokenRing(t *testing.T) {
 	r.Error(server.revokeJWTKey(rec, httptest.NewRequestWithContext(ctx, http.MethodDelete, "/", http.NoBody)))
 }
 
-func TestOpenJWTRingSharesTheSealedDatabase(t *testing.T) {
+func TestOpenJWTRingSharesTheSealedDatabase(t *testing.T) { //nolint:paralleltest // shares process-global state
 	ctx := t.Context()
 	r := require.New(t)
 

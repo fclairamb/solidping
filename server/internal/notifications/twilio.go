@@ -56,7 +56,7 @@ func (s *TwilioSender) Send(ctx context.Context, jctx *jobdef.JobContext, payloa
 		return ErrTwilioNoRecipients
 	}
 
-	body := s.buildBody(jctx, payload, settings)
+	body := s.buildBody(jctx, payload, settings) //nolint:contextcheck // own context
 
 	// Goes through the provider-neutral seam like every other send path. This
 	// one is always bring-your-own by construction — a channel target IS a

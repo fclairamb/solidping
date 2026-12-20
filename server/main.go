@@ -899,11 +899,12 @@ func jwtKeysList(ctx context.Context, cmd *cli.Command) error {
 			return cli.Exit("jwt-keys list failed: "+err.Error(), 1)
 		}
 
-		fmt.Fprintf(out, "%-14s %-13s %-7s %-20s %-20s %s\n", "KID", "SOURCE", "ACTIVE", "CREATED", "RETIRED", "VERIFY UNTIL")
+		_, _ = fmt.Fprintf(out, "%-14s %-13s %-7s %-20s %-20s %s\n",
+			"KID", "SOURCE", "ACTIVE", "CREATED", "RETIRED", "VERIFY UNTIL")
 
 		for index := range keys {
 			key := &keys[index]
-			fmt.Fprintf(out, "%-14s %-13s %-7t %-20s %-20s %s\n",
+			_, _ = fmt.Fprintf(out, "%-14s %-13s %-7t %-20s %-20s %s\n",
 				key.KID, key.Source, key.Active, key.CreatedAt.UTC().Format(time.DateTime),
 				formatOptionalTime(key.RetiredAt), formatOptionalTime(key.VerifyUntil))
 		}
@@ -920,7 +921,8 @@ func jwtKeysRotate(ctx context.Context, cmd *cli.Command) error {
 		}
 
 		slog.WarnContext(ctx, "jwt signing key rotated", "kid", kid, "trigger", "cli")
-		fmt.Fprintf(out, "new active key: %s\nThe previous key keeps verifying what it signed until it expires.\n", kid)
+		_, _ = fmt.Fprintf(out,
+			"new active key: %s\nThe previous key keeps verifying what it signed until it expires.\n", kid)
 
 		return nil
 	})
@@ -943,7 +945,7 @@ func jwtKeysRevoke(ctx context.Context, cmd *cli.Command) error {
 		}
 
 		slog.WarnContext(ctx, "jwt signing key revoked", "kid", kid, "trigger", "cli")
-		fmt.Fprintf(out, "key %s revoked\n", kid)
+		_, _ = fmt.Fprintf(out, "key %s revoked\n", kid)
 
 		return nil
 	})

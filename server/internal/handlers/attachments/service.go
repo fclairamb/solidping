@@ -222,7 +222,7 @@ func (s *Service) ListCheckScreenshots(
 	out := make([]CheckScreenshot, 0, len(rows))
 
 	for _, row := range rows {
-		resp := s.toResponse(row)
+		resp := s.toResponse(row) //nolint:contextcheck // own context
 		shot := CheckScreenshot{
 			UID:         resp.UID,
 			MimeType:    resp.MimeType,
@@ -328,7 +328,7 @@ func (s *Service) ListIncidentAttachments(
 
 	out := make([]Response, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, s.toResponse(row))
+		out = append(out, s.toResponse(row)) //nolint:contextcheck // own context
 	}
 
 	return out, nil

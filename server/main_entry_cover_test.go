@@ -293,7 +293,7 @@ func runJWTKeys(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
-func TestJWTKeysCommands(t *testing.T) {
+func TestJWTKeysCommands(t *testing.T) { //nolint:paralleltest // shares process-global state
 	isolateEnv(t)
 
 	// The first command creates the active key.
