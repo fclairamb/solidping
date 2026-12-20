@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -71,6 +72,10 @@ func TestResultsMaintenanceKeepsRecentWindowPlannable_Postgres(t *testing.T) {
 	var target *models.Organization
 
 	checks := make([]*models.Check, 0, maintOrgs*maintChecksPerOrg)
+
+	// Rows are seeded relative to now(), the 2-day window is cut later: every
+	// minute in between moves one row per check out of the window.
+	seeded := time.Now()
 
 	for i := range maintOrgs {
 		org := models.NewOrganization(fmt.Sprintf("maint-org-%d", i), fmt.Sprintf("Maint Org %d", i))
@@ -149,7 +154,8 @@ func TestResultsMaintenanceKeepsRecentWindowPlannable_Postgres(t *testing.T) {
 	stale := explainIndexOnlyScan(ctx, t, s, rawTierSQL)
 	wantRows := float64(maintChecksPerOrg * 2 * maintRowsPerDay)
 
-	r.InDelta(wantRows, stale.ActualRows, float64(maintChecksPerOrg),
+	drift := math.Ceil(time.Since(seeded).Minutes()) + 1
+	r.InDelta(wantRows, stale.ActualRows, float64(maintChecksPerOrg)*drift,
 		"the raw tier reads the target org's last two days")
 	r.Less(stale.PlanRows, 0.7*stale.ActualRows,
 		"control: without a fresh ANALYZE the recent window must be underestimated (%+v)", stale)
