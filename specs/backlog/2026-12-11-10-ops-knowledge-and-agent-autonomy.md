@@ -219,8 +219,8 @@ Today an agent uses a personal access token of a human (`mcp` / `mcp:read` scope
 look like that human's. Add an **agent credential** (a service account bound to an A2A
 integration, no login, no approval right) with scopes `mcp:read`, `knowledge:write`,
 `actions:request`, valid on the MCP endpoint only, like every scoped credential today. Audit
-shows "AI agent (A2A): <integration name>", as A2A comments already do. How it is stored is
-decision B of the Review section.
+shows "AI agent (A2A): <integration name>", as A2A comments already do. It is stored as a
+service-account user per integration (decision B of the Review section).
 
 ### 7. Escalation
 
@@ -301,11 +301,12 @@ Decided after the review:
   private-location agent. Not an HTTP call from the server, which needed a webhook daemon on
   every plain host and could not reach private networks from the hosted service. Phase 4 is
   rewritten that way.
+- **B. Agent identity** (Florent, 2026-12-20): a service-account user per A2A integration,
+  viewer role, no login, holding scoped tokens. Claims, membership, team rights and revocation
+  are reused as they are. Details in phase 2.
 
 Decisions still open, each with a recommendation:
 
-- **B. Agent identity.** Recommended: a service-account user per integration with one scoped
-  token, over a token with no user or a separate table (phase 2 lists the three).
 - **C. Autonomous without approval.** Recommended: only for actions SolidPing runs (phase 4).
   A request for something the agent runs itself is at best `pending`, because its verb is only a
   label.

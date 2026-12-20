@@ -36,16 +36,23 @@ Agents also act through a human's personal access token, so their writes look li
 - An agent credential: created by an admin, bound to an A2A integration, no login, no password,
   no approval right. Display name "AI agent (A2A): <integration name>", as A2A comments already
   use.
-- How it is stored is **open** (review 2026-12-20, decision B in the design document). The code
-  today assumes a user behind every token: `user_tokens.user_uid` is `not null`, the claims carry
-  a user uid, membership and team rights are read from it. Three ways:
-  1. recommended: a **service-account user** per integration (a flag on `users`, as `users.demo`
-     already is), member of the org with the viewer role, refused at every login path, holding
-     one scoped personal access token. Claims, membership, team rights and token revocation are
-     reused as they are;
-  2. a token with no user (`user_uid` nullable, `integration_uid`, type `agent`): every reader of
-     the claims has to learn the new case;
-  3. a separate `agent_tokens` table and a second auth path.
+- Stored as a **service-account user** (Florent, 2026-12-20, decision B of the design
+  document). The code assumes a user behind every token (`user_tokens.user_uid` is `not null`,
+  the claims carry a user uid, membership and team rights are read from it), so the agent gets
+  one, and nothing in that chain changes:
+  - `users.agent_integration_uid` (nullable, references `integrations`, `on delete cascade`,
+    unique): set = this user is the agent of that integration. One per A2A integration, created
+    with the first agent token, in the integration's org only.
+  - Member of the org with the viewer role. Team rights apply as to anyone, so an admin can put
+    the agent in a team to limit or widen what it reads.
+  - Not a person: no email that receives mail, no password, refused at every login path
+    (password, SSO, magic link, OAuth, password reset, invitation), never returned as an
+    on-call or escalation target, never an approver, not counted in `maxSsoUsers` or any seat
+    count, hidden from the members list (shown on the integration page).
+  - Its tokens are ordinary scoped personal access tokens of that user, created only from the
+    integration page by an admin. Deleting the integration deletes the user and its tokens.
+  - Not chosen: a token with no user (every reader of the claims would learn a new case) and a
+    separate `agent_tokens` table (a second auth path).
 - Scopes for it: `mcp:read`, `knowledge:write` (`actions:request` arrives in phase 3). Never
   `mcp` (full write). The two new scopes join the accepted list (`mcp`, `mcp:read`,
   `evidence:read` today) and `toolAccessTable` (`server/internal/mcp/access.go`).
@@ -87,7 +94,10 @@ Agents also act through a human's personal access token, so their writes look li
 - Trigger matching: each key alone, combinations, empty trigger, a check outside the scope never
   matches (positive control: inside matches).
 - Assembly: matching runbook in full, others as titles; budget order respected.
-- Agent token: cannot log in, refused on the REST API (positive control: accepted on MCP),
+- Agent user: every login path refuses it; absent from the members list, the seat count, the
+  on-call and escalation pickers; deleted with its integration, tokens included; a second
+  integration gets its own user.
+- Agent token: refused on the REST API (positive control: accepted on MCP),
   cannot call a write tool other than `write_knowledge`, cannot edit a context, a runbook, a
   human note or another agent's note; edits its own; revoked with its integration.
 - Agent note: active, in the unverified section of the assembly, after the validated notes; only
