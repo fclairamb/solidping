@@ -113,6 +113,11 @@ type Worker struct {
 // (agents.WorkerSlug); a server's own worker never has it.
 const AgentWorkerSlugPrefix = "ag-"
 
+// PassiveWorkerSlugPrefix starts the workers.slug of a jobs node's passive
+// evaluator (`jobs-<node slug>`): it evaluates passive checks, never runs a
+// check, so it has no runner pool.
+const PassiveWorkerSlugPrefix = "jobs-"
+
 // Capability names, as stored verbatim in workers.capabilities and re-exported
 // by internal/regions. They live here because they are the values the column
 // holds, and because a producer (the worker self-probe, the agent claim path)

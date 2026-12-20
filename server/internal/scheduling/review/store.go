@@ -3,6 +3,7 @@ package review
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -173,7 +174,9 @@ func Inputs(
 		period := time.Duration(check.Period)
 		periodSeconds := int(period / time.Second)
 
-		if periodSeconds <= 0 || len(jobs[check.UID]) == 0 {
+		// A passive check is evaluated by the jobs node, not run by a
+		// runner: it is no load for any region.
+		if periodSeconds <= 0 || len(jobs[check.UID]) == 0 || checkerdef.CheckType(check.Type).IsPassive() {
 			continue
 		}
 
@@ -354,6 +357,11 @@ func loadWorkers(ctx context.Context, idb bun.IDB, since time.Time) ([]WorkerCap
 	out := make([]WorkerCapacity, 0, len(rows))
 
 	for _, worker := range rows {
+		// A passive evaluator runs no check: it is not a region's capacity.
+		if strings.HasPrefix(worker.Slug, models.PassiveWorkerSlugPrefix) {
+			continue
+		}
+
 		region := ""
 		if worker.Region != nil {
 			region = *worker.Region

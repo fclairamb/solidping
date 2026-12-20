@@ -226,9 +226,10 @@ func TestInputsExcludesWhatMustNotMove(t *testing.T) {
 	}
 
 	inputs := review.Inputs(checks, jobs, now, review.DefaultCooldown)
-	r.Len(inputs, len(cases))
+	// A passive check (heartbeat) runs on no runner: it is no load at all.
+	r.Len(inputs, len(cases)-1)
 
-	for i, tc := range cases {
+	for i, tc := range cases[:len(cases)-1] {
 		r.Equal(tc.movable, inputs[i].Movable, tc.uid)
 		r.Equal(int(scheduling.JitterFor(tc.uid, tc.period)/time.Second), inputs[i].Jitter, tc.uid)
 	}
@@ -347,4 +348,38 @@ func TestRunKeepsPrivateRegionsOfTwoOrgsApart(t *testing.T) {
 	}
 
 	r.Equal(map[string]int{"revorg": 10, "revother": 20}, capacity)
+}
+
+// TestRunIgnoresThePassiveEvaluator: a jobs node's passive evaluator has a
+// workers row but no runner pool. It must not make a region "unknown".
+func TestRunIgnoresThePassiveEvaluator(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+	dbSvc, org := newReviewDB(t)
+	now := time.Now().Truncate(time.Minute)
+
+	seedCrowd(ctx, t, dbSvc, org.UID, 5, now)
+
+	_, err := dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+		Set("region = NULL").Where("1 = 1").Exec(ctx)
+	r.NoError(err)
+
+	region := "eu"
+	_, err = dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		Slug: "wk-1", Name: "wk-1", Region: &region, PoolSize: new(25), FastLaneReserved: new(5),
+	})
+	r.NoError(err)
+
+	_, err = dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		Slug: models.PassiveWorkerSlugPrefix + "wk-1", Name: "jobs:wk-1",
+	})
+	r.NoError(err)
+
+	report, err := review.Run(ctx, dbSvc.DB(), now, review.Options{})
+	r.NoError(err)
+	r.Len(report.Sizing, 1)
+	r.Equal(1, report.Sizing[0].Workers, "the passive evaluator is no check worker")
+	r.NotEqual(review.VerdictUnknown, report.Sizing[0].Verdict, report.Sizing[0].Advice)
 }
