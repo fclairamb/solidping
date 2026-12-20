@@ -233,6 +233,7 @@ func (s *PasskeyService) BeginRegistration(
 		return nil, fmt.Errorf("begin registration: %w", err)
 	}
 
+	//nolint:contextcheck // signers own their context
 	sealed, err := s.authSvc.sealPasskeySession(passkeySessionPurposeRegister, userUID, sessionData)
 	if err != nil {
 		return nil, err
@@ -251,6 +252,7 @@ func (s *PasskeyService) FinishRegistration(
 		return nil, ErrWebAuthnNotConfigured
 	}
 
+	//nolint:contextcheck // signers own their context
 	claims, sessionData, err := s.authSvc.unsealPasskeySession(sessionToken, passkeySessionPurposeRegister)
 	if err != nil {
 		if errors.Is(err, errPasskeySessionExpired) {
@@ -372,6 +374,7 @@ func (s *PasskeyService) BeginLogin(
 		return nil, fmt.Errorf("begin login: %w", err)
 	}
 
+	//nolint:contextcheck // signers own their context
 	sealed, err := s.authSvc.sealPasskeySession(passkeySessionPurposeLogin, userUID, sessionData)
 	if err != nil {
 		return nil, err
@@ -425,6 +428,7 @@ func (s *PasskeyService) FinishLogin(
 		return nil, ErrWebAuthnNotConfigured
 	}
 
+	//nolint:contextcheck // signers own their context
 	claims, sessionData, err := s.authSvc.unsealPasskeySession(sessionToken, passkeySessionPurposeLogin)
 	if err != nil {
 		if errors.Is(err, errPasskeySessionExpired) {

@@ -378,6 +378,7 @@ func (s *Service) mintOrgSession(
 		demo = u.Demo
 	}
 
+	//nolint:contextcheck // signers own their context
 	accessToken, err := s.generateAccessToken(userUID, org.Slug, role, refreshToken.UID, demo, signIn)
 	if err != nil {
 		return nil, err

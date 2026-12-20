@@ -46,7 +46,7 @@ func (s *SMSFactorSender) Send(ctx context.Context, jctx *jobdef.JobContext, pay
 		return ErrSMSFactorNoRecipients
 	}
 
-	body := buildSMSBody(jctx, payload, settings.ToNumbers, "")
+	body := buildSMSBody(jctx, payload, settings.ToNumbers, "") //nolint:contextcheck // own context
 
 	sender := smssvc.NewSMSFactorSender(settings.Token, s.BaseURL, settings.Sender)
 

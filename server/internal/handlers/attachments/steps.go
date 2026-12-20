@@ -193,7 +193,7 @@ func (s *Service) ListCrawlReports(ctx context.Context, orgUID, checkUID string)
 
 	out := make([]Response, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, s.toResponse(row))
+		out = append(out, s.toResponse(row)) //nolint:contextcheck // own context
 	}
 
 	return out, nil
