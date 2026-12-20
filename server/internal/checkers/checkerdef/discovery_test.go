@@ -1,6 +1,8 @@
 package checkerdef_test
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -24,24 +26,28 @@ func TestDiscoverySettingsFrom(t *testing.T) {
 		{
 			name:   "defaults",
 			config: map[string]any{"discovery": map[string]any{}},
-			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: 15 * time.Minute},
+			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: 15 * time.Minute, Schedule: "periodic"},
 		},
 		{
 			name: "all set",
 			config: map[string]any{"discovery": map[string]any{
 				"enabled": false, "period": "1h", "goneAfter": float64(4),
 			}},
-			want: checkerdef.DiscoverySettings{Present: true, Period: time.Hour, GoneAfter: 4},
+			want: checkerdef.DiscoverySettings{Present: true, Period: time.Hour, GoneAfter: 4, Schedule: "periodic"},
 		},
 		{
 			name:   "int goneAfter",
 			config: map[string]any{"discovery": map[string]any{"goneAfter": 30}},
-			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 30},
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 30, Schedule: "periodic",
+			},
 		},
 		{
 			name:   "int64 goneAfter",
 			config: map[string]any{"discovery": map[string]any{"goneAfter": int64(1)}},
-			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 1},
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 1, Schedule: "periodic",
+			},
 		},
 		{name: "not an object", config: map[string]any{"discovery": true}, wantErr: "must be an object"},
 		{name: "bad enabled", config: disc(map[string]any{"enabled": "yes"}), wantErr: "boolean"},
@@ -54,6 +60,30 @@ func TestDiscoverySettingsFrom(t *testing.T) {
 		{name: "goneAfter fraction", config: disc(map[string]any{"goneAfter": 1.5}), wantErr: "integer"},
 		{name: "goneAfter string", config: disc(map[string]any{"goneAfter": "2"}), wantErr: "integer"},
 		{name: "unknown field", config: disc(map[string]any{"every": "1h"}), wantErr: "unknown field"},
+		{
+			name:   "manual",
+			config: disc(map[string]any{"schedule": "manual"}),
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: 15 * time.Minute, Schedule: checkerdef.DiscoveryScheduleManual,
+			},
+		},
+		{
+			name:   "periodic written out",
+			config: disc(map[string]any{"schedule": "periodic", "period": "1h"}),
+			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: time.Hour, Schedule: "periodic"},
+		},
+		{name: "unknown schedule", config: disc(map[string]any{"schedule": "hourly"}), wantErr: "schedule must be"},
+		{name: "schedule not a string", config: disc(map[string]any{"schedule": true}), wantErr: "schedule must be"},
+		{
+			name:    "manual with period",
+			config:  disc(map[string]any{"schedule": "manual", "period": "1h"}),
+			wantErr: "period cannot be set with schedule \"manual\"",
+		},
+		{
+			name:    "manual with goneAfter",
+			config:  disc(map[string]any{"schedule": "manual", "goneAfter": float64(3)}),
+			wantErr: "goneAfter cannot be set with schedule \"manual\"",
+		},
 	}
 
 	for _, tt := range tests {
@@ -159,4 +189,18 @@ func TestValidateFindings(t *testing.T) {
 // disc wraps settings in the discovery key of a config.
 func disc(settings map[string]any) map[string]any {
 	return map[string]any{"discovery": settings}
+}
+
+var errNotAllowed = errors.New("not allowed")
+
+func TestListingError(t *testing.T) {
+	t.Parallel()
+
+	cause := errNotAllowed
+	err := fmt.Errorf("wrapped: %w", checkerdef.NewListingError("discovery_not_allowed", cause))
+
+	require.Equal(t, "discovery_not_allowed", checkerdef.ListingErrorCode(err))
+	require.ErrorIs(t, err, cause)
+	require.Contains(t, err.Error(), "discovery_not_allowed: not allowed")
+	require.Empty(t, checkerdef.ListingErrorCode(cause))
 }

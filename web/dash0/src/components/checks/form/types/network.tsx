@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,9 +13,6 @@ import {
 } from "@/components/ui/select";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { getFieldError } from "@/hooks/use-check-validation";
-import { canSource } from "@/api/hooks";
-import type { FreeboxLanHost } from "@/api/hooks";
-import { FreeboxLanDiscovery } from "@/components/shared/freebox-lan-discovery";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, validationMessage } from "./common";
@@ -1166,15 +1161,6 @@ function IcmpFields({
   errors,
 }: CheckTypeFieldsProps<IcmpState>) {
   const { t } = useTranslation("checks");
-  const { org, connections, name, setName } = useCheckFormFields();
-  const [discoverOpen, setDiscoverOpen] = useState(false);
-  // Source integrations (canSource) drive the LAN-host discovery picker. Today
-  // this is freebox only; the `granted` gate is the Freebox pairing state.
-  const freeboxChannels = (connections ?? []).filter(
-    (c) =>
-      canSource(c.type) &&
-      (c.settings?.status as string | undefined) === "granted",
-  );
   // Interval only means something once the burst has ≥ 2 packets.
   const count = parseNonNegativeInt(state.count) ?? 1;
   const intervalEnabled = count > 1;
@@ -1184,20 +1170,7 @@ function IcmpFields({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Label htmlFor="host">{t("form.host")}</Label>
-          {freeboxChannels.length > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setDiscoverOpen(true)}
-              data-testid="check-freebox-discover-button"
-            >
-              {t("freebox.discover")}
-            </Button>
-          )}
-        </div>
+        <Label htmlFor="host">{t("form.host")}</Label>
         <Input
           id="host"
           type="text"
@@ -1211,20 +1184,6 @@ function IcmpFields({
           <p className="text-xs text-destructive">
             {getFieldError(errors, "host")}
           </p>
-        )}
-        {freeboxChannels.length > 0 && (
-          <FreeboxLanDiscovery
-            org={org}
-            open={discoverOpen}
-            onOpenChange={setDiscoverOpen}
-            channels={freeboxChannels}
-            onSelect={(picked: FreeboxLanHost) => {
-              onChange({ ...state, host: picked.ip });
-              if (!name) {
-                setName(picked.name);
-              }
-            }}
-          />
         )}
       </div>
       <CollapsibleSection

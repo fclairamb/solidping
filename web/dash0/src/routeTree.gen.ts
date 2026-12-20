@@ -44,7 +44,6 @@ import { Route as OrgsOrgIntegrationsRouteImport } from './routes/orgs/$org/inte
 import { Route as OrgsOrgIncidentsRouteImport } from './routes/orgs/$org/incidents'
 import { Route as OrgsOrgEventsRouteImport } from './routes/orgs/$org/events'
 import { Route as OrgsOrgEscalationPoliciesRouteImport } from './routes/orgs/$org/escalation-policies'
-import { Route as OrgsOrgDiscoveryRouteImport } from './routes/orgs/$org/discovery'
 import { Route as OrgsOrgDesignReferenceRouteImport } from './routes/orgs/$org/design-reference'
 import { Route as OrgsOrgDependencyTreeRouteImport } from './routes/orgs/$org/dependency-tree'
 import { Route as OrgsOrgChecksRouteImport } from './routes/orgs/$org/checks'
@@ -63,7 +62,6 @@ import { Route as OrgsOrgJobsIndexRouteImport } from './routes/orgs/$org/jobs.in
 import { Route as OrgsOrgIntegrationsIndexRouteImport } from './routes/orgs/$org/integrations.index'
 import { Route as OrgsOrgIncidentsIndexRouteImport } from './routes/orgs/$org/incidents.index'
 import { Route as OrgsOrgEscalationPoliciesIndexRouteImport } from './routes/orgs/$org/escalation-policies.index'
-import { Route as OrgsOrgDiscoveryIndexRouteImport } from './routes/orgs/$org/discovery.index'
 import { Route as OrgsOrgChecksIndexRouteImport } from './routes/orgs/$org/checks.index'
 import { Route as OrgsOrgAccountIndexRouteImport } from './routes/orgs/$org/account.index'
 import { Route as OrgsOrgTestTemplatesRouteImport } from './routes/orgs/$org/test.templates'
@@ -122,8 +120,6 @@ import { Route as OrgsOrgIncidentsInsightsRouteImport } from './routes/orgs/$org
 import { Route as OrgsOrgIncidentsIncidentUidRouteImport } from './routes/orgs/$org/incidents.$incidentUid'
 import { Route as OrgsOrgEscalationPoliciesNewRouteImport } from './routes/orgs/$org/escalation-policies.new'
 import { Route as OrgsOrgEscalationPoliciesUidRouteImport } from './routes/orgs/$org/escalation-policies.$uid'
-import { Route as OrgsOrgDiscoveryNewRouteImport } from './routes/orgs/$org/discovery.new'
-import { Route as OrgsOrgDiscoveryJobUidRouteImport } from './routes/orgs/$org/discovery.$jobUid'
 import { Route as OrgsOrgChecksSchedulingRouteImport } from './routes/orgs/$org/checks.scheduling'
 import { Route as OrgsOrgChecksNewRouteImport } from './routes/orgs/$org/checks.new'
 import { Route as OrgsOrgChecksDescribeRouteImport } from './routes/orgs/$org/checks.describe'
@@ -147,7 +143,6 @@ import { Route as OrgsOrgOrganizationPrivateLocationsIndexRouteImport } from './
 import { Route as OrgsOrgOrganizationDiscoveryIndexRouteImport } from './routes/orgs/$org/organization.discovery.index'
 import { Route as OrgsOrgOnCallUidIndexRouteImport } from './routes/orgs/$org/on-call.$uid.index'
 import { Route as OrgsOrgMaintenanceWindowsMaintenanceWindowUidIndexRouteImport } from './routes/orgs/$org/maintenance-windows.$maintenanceWindowUid.index'
-import { Route as OrgsOrgDiscoveryJobUidIndexRouteImport } from './routes/orgs/$org/discovery.$jobUid.index'
 import { Route as OrgsOrgChecksCheckUidIndexRouteImport } from './routes/orgs/$org/checks.$checkUid.index'
 import { Route as OrgsOrgAccountOrganizationsIndexRouteImport } from './routes/orgs/$org/account.organizations.index'
 import { Route as OrgsOrgStatusUpdatesUpdateUidEditRouteImport } from './routes/orgs/$org/status-updates.$updateUid.edit'
@@ -163,8 +158,6 @@ import { Route as OrgsOrgOrganizationReportSchedulesNewRouteImport } from './rou
 import { Route as OrgsOrgOrganizationReportSchedulesUidRouteImport } from './routes/orgs/$org/organization.report-schedules.$uid'
 import { Route as OrgsOrgOrganizationPrivateLocationsResealRouteImport } from './routes/orgs/$org/organization.private-locations.reseal'
 import { Route as OrgsOrgOrganizationPrivateLocationsRegisterRouteImport } from './routes/orgs/$org/organization.private-locations.register'
-import { Route as OrgsOrgOrganizationDiscoveryNewRouteImport } from './routes/orgs/$org/organization.discovery.new'
-import { Route as OrgsOrgOrganizationDiscoveryJobUidRouteImport } from './routes/orgs/$org/organization.discovery.$jobUid'
 import { Route as OrgsOrgOnCallUidEditRouteImport } from './routes/orgs/$org/on-call.$uid.edit'
 import { Route as OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRouteImport } from './routes/orgs/$org/maintenance-windows.$maintenanceWindowUid.edit'
 import { Route as OrgsOrgJobsCheckCheckJobUidRouteImport } from './routes/orgs/$org/jobs.check.$checkJobUid'
@@ -175,7 +168,6 @@ import { Route as OrgsOrgChecksCheckUidEditRouteImport } from './routes/orgs/$or
 import { Route as OrgsOrgChecksCheckUidBadgesRouteImport } from './routes/orgs/$org/checks.$checkUid.badges'
 import { Route as OrgsOrgCheckGroupsUidEditRouteImport } from './routes/orgs/$org/check-groups.$uid.edit'
 import { Route as OrgsOrgAccountOrganizationsNewRouteImport } from './routes/orgs/$org/account.organizations.new'
-import { Route as OrgsOrgOrganizationDiscoveryJobUidIndexRouteImport } from './routes/orgs/$org/organization.discovery.$jobUid.index'
 import { Route as OrgsOrgStatusPagesStatusPageUidIncidentsNewRouteImport } from './routes/orgs/$org/status-pages.$statusPageUid.incidents.new'
 import { Route as OrgsOrgStatusPagesStatusPageUidIncidentsUidRouteImport } from './routes/orgs/$org/status-pages.$statusPageUid.incidents.$uid'
 import { Route as OrgsOrgSlosUidAlertPoliciesPolicyUidRouteImport } from './routes/orgs/$org/slos.$uid.alert-policies.$policyUid'
@@ -364,11 +356,6 @@ const OrgsOrgEscalationPoliciesRoute =
     path: '/escalation-policies',
     getParentRoute: () => OrgsOrgRoute,
   } as any)
-const OrgsOrgDiscoveryRoute = OrgsOrgDiscoveryRouteImport.update({
-  id: '/discovery',
-  path: '/discovery',
-  getParentRoute: () => OrgsOrgRoute,
-} as any)
 const OrgsOrgDesignReferenceRoute = OrgsOrgDesignReferenceRouteImport.update({
   id: '/design-reference',
   path: '/design-reference',
@@ -464,11 +451,6 @@ const OrgsOrgEscalationPoliciesIndexRoute =
     path: '/',
     getParentRoute: () => OrgsOrgEscalationPoliciesRoute,
   } as any)
-const OrgsOrgDiscoveryIndexRoute = OrgsOrgDiscoveryIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => OrgsOrgDiscoveryRoute,
-} as any)
 const OrgsOrgChecksIndexRoute = OrgsOrgChecksIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -786,16 +768,6 @@ const OrgsOrgEscalationPoliciesUidRoute =
     path: '/$uid',
     getParentRoute: () => OrgsOrgEscalationPoliciesRoute,
   } as any)
-const OrgsOrgDiscoveryNewRoute = OrgsOrgDiscoveryNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => OrgsOrgDiscoveryRoute,
-} as any)
-const OrgsOrgDiscoveryJobUidRoute = OrgsOrgDiscoveryJobUidRouteImport.update({
-  id: '/$jobUid',
-  path: '/$jobUid',
-  getParentRoute: () => OrgsOrgDiscoveryRoute,
-} as any)
 const OrgsOrgChecksSchedulingRoute = OrgsOrgChecksSchedulingRouteImport.update({
   id: '/scheduling',
   path: '/scheduling',
@@ -921,12 +893,6 @@ const OrgsOrgMaintenanceWindowsMaintenanceWindowUidIndexRoute =
     path: '/',
     getParentRoute: () => OrgsOrgMaintenanceWindowsMaintenanceWindowUidRoute,
   } as any)
-const OrgsOrgDiscoveryJobUidIndexRoute =
-  OrgsOrgDiscoveryJobUidIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => OrgsOrgDiscoveryJobUidRoute,
-  } as any)
 const OrgsOrgChecksCheckUidIndexRoute =
   OrgsOrgChecksCheckUidIndexRouteImport.update({
     id: '/',
@@ -1015,18 +981,6 @@ const OrgsOrgOrganizationPrivateLocationsRegisterRoute =
     path: '/register',
     getParentRoute: () => OrgsOrgOrganizationPrivateLocationsRoute,
   } as any)
-const OrgsOrgOrganizationDiscoveryNewRoute =
-  OrgsOrgOrganizationDiscoveryNewRouteImport.update({
-    id: '/new',
-    path: '/new',
-    getParentRoute: () => OrgsOrgOrganizationDiscoveryRoute,
-  } as any)
-const OrgsOrgOrganizationDiscoveryJobUidRoute =
-  OrgsOrgOrganizationDiscoveryJobUidRouteImport.update({
-    id: '/$jobUid',
-    path: '/$jobUid',
-    getParentRoute: () => OrgsOrgOrganizationDiscoveryRoute,
-  } as any)
 const OrgsOrgOnCallUidEditRoute = OrgsOrgOnCallUidEditRouteImport.update({
   id: '/edit',
   path: '/edit',
@@ -1085,12 +1039,6 @@ const OrgsOrgAccountOrganizationsNewRoute =
     id: '/new',
     path: '/new',
     getParentRoute: () => OrgsOrgAccountOrganizationsRoute,
-  } as any)
-const OrgsOrgOrganizationDiscoveryJobUidIndexRoute =
-  OrgsOrgOrganizationDiscoveryJobUidIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => OrgsOrgOrganizationDiscoveryJobUidRoute,
   } as any)
 const OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute =
   OrgsOrgStatusPagesStatusPageUidIncidentsNewRouteImport.update({
@@ -1170,7 +1118,6 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/checks': typeof OrgsOrgChecksRouteWithChildren
   '/orgs/$org/dependency-tree': typeof OrgsOrgDependencyTreeRoute
   '/orgs/$org/design-reference': typeof OrgsOrgDesignReferenceRoute
-  '/orgs/$org/discovery': typeof OrgsOrgDiscoveryRouteWithChildren
   '/orgs/$org/escalation-policies': typeof OrgsOrgEscalationPoliciesRouteWithChildren
   '/orgs/$org/events': typeof OrgsOrgEventsRoute
   '/orgs/$org/incidents': typeof OrgsOrgIncidentsRouteWithChildren
@@ -1202,8 +1149,6 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/checks/describe': typeof OrgsOrgChecksDescribeRoute
   '/orgs/$org/checks/new': typeof OrgsOrgChecksNewRoute
   '/orgs/$org/checks/scheduling': typeof OrgsOrgChecksSchedulingRoute
-  '/orgs/$org/discovery/$jobUid': typeof OrgsOrgDiscoveryJobUidRouteWithChildren
-  '/orgs/$org/discovery/new': typeof OrgsOrgDiscoveryNewRoute
   '/orgs/$org/escalation-policies/$uid': typeof OrgsOrgEscalationPoliciesUidRoute
   '/orgs/$org/escalation-policies/new': typeof OrgsOrgEscalationPoliciesNewRoute
   '/orgs/$org/incidents/$incidentUid': typeof OrgsOrgIncidentsIncidentUidRoute
@@ -1262,7 +1207,6 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/test/templates': typeof OrgsOrgTestTemplatesRoute
   '/orgs/$org/account/': typeof OrgsOrgAccountIndexRoute
   '/orgs/$org/checks/': typeof OrgsOrgChecksIndexRoute
-  '/orgs/$org/discovery/': typeof OrgsOrgDiscoveryIndexRoute
   '/orgs/$org/escalation-policies/': typeof OrgsOrgEscalationPoliciesIndexRoute
   '/orgs/$org/incidents/': typeof OrgsOrgIncidentsIndexRoute
   '/orgs/$org/integrations/': typeof OrgsOrgIntegrationsIndexRoute
@@ -1285,8 +1229,6 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
-  '/orgs/$org/organization/discovery/$jobUid': typeof OrgsOrgOrganizationDiscoveryJobUidRouteWithChildren
-  '/orgs/$org/organization/discovery/new': typeof OrgsOrgOrganizationDiscoveryNewRoute
   '/orgs/$org/organization/private-locations/register': typeof OrgsOrgOrganizationPrivateLocationsRegisterRoute
   '/orgs/$org/organization/private-locations/reseal': typeof OrgsOrgOrganizationPrivateLocationsResealRoute
   '/orgs/$org/organization/report-schedules/$uid': typeof OrgsOrgOrganizationReportSchedulesUidRoute
@@ -1302,7 +1244,6 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/status-updates/$updateUid/edit': typeof OrgsOrgStatusUpdatesUpdateUidEditRoute
   '/orgs/$org/account/organizations/': typeof OrgsOrgAccountOrganizationsIndexRoute
   '/orgs/$org/checks/$checkUid/': typeof OrgsOrgChecksCheckUidIndexRoute
-  '/orgs/$org/discovery/$jobUid/': typeof OrgsOrgDiscoveryJobUidIndexRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidIndexRoute
   '/orgs/$org/on-call/$uid/': typeof OrgsOrgOnCallUidIndexRoute
   '/orgs/$org/organization/discovery/': typeof OrgsOrgOrganizationDiscoveryIndexRoute
@@ -1323,7 +1264,6 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/slos/$uid/alert-policies/$policyUid': typeof OrgsOrgSlosUidAlertPoliciesPolicyUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/$uid': typeof OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/new': typeof OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute
-  '/orgs/$org/organization/discovery/$jobUid/': typeof OrgsOrgOrganizationDiscoveryJobUidIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -1362,7 +1302,6 @@ export interface FileRoutesByTo {
   '/orgs/$org/checks/describe': typeof OrgsOrgChecksDescribeRoute
   '/orgs/$org/checks/new': typeof OrgsOrgChecksNewRoute
   '/orgs/$org/checks/scheduling': typeof OrgsOrgChecksSchedulingRoute
-  '/orgs/$org/discovery/new': typeof OrgsOrgDiscoveryNewRoute
   '/orgs/$org/escalation-policies/$uid': typeof OrgsOrgEscalationPoliciesUidRoute
   '/orgs/$org/escalation-policies/new': typeof OrgsOrgEscalationPoliciesNewRoute
   '/orgs/$org/incidents/$incidentUid': typeof OrgsOrgIncidentsIncidentUidRoute
@@ -1413,7 +1352,6 @@ export interface FileRoutesByTo {
   '/orgs/$org/test/templates': typeof OrgsOrgTestTemplatesRoute
   '/orgs/$org/account': typeof OrgsOrgAccountIndexRoute
   '/orgs/$org/checks': typeof OrgsOrgChecksIndexRoute
-  '/orgs/$org/discovery': typeof OrgsOrgDiscoveryIndexRoute
   '/orgs/$org/escalation-policies': typeof OrgsOrgEscalationPoliciesIndexRoute
   '/orgs/$org/incidents': typeof OrgsOrgIncidentsIndexRoute
   '/orgs/$org/integrations': typeof OrgsOrgIntegrationsIndexRoute
@@ -1436,7 +1374,6 @@ export interface FileRoutesByTo {
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
-  '/orgs/$org/organization/discovery/new': typeof OrgsOrgOrganizationDiscoveryNewRoute
   '/orgs/$org/organization/private-locations/register': typeof OrgsOrgOrganizationPrivateLocationsRegisterRoute
   '/orgs/$org/organization/private-locations/reseal': typeof OrgsOrgOrganizationPrivateLocationsResealRoute
   '/orgs/$org/organization/report-schedules/$uid': typeof OrgsOrgOrganizationReportSchedulesUidRoute
@@ -1452,7 +1389,6 @@ export interface FileRoutesByTo {
   '/orgs/$org/status-updates/$updateUid/edit': typeof OrgsOrgStatusUpdatesUpdateUidEditRoute
   '/orgs/$org/account/organizations': typeof OrgsOrgAccountOrganizationsIndexRoute
   '/orgs/$org/checks/$checkUid': typeof OrgsOrgChecksCheckUidIndexRoute
-  '/orgs/$org/discovery/$jobUid': typeof OrgsOrgDiscoveryJobUidIndexRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidIndexRoute
   '/orgs/$org/on-call/$uid': typeof OrgsOrgOnCallUidIndexRoute
   '/orgs/$org/organization/discovery': typeof OrgsOrgOrganizationDiscoveryIndexRoute
@@ -1473,7 +1409,6 @@ export interface FileRoutesByTo {
   '/orgs/$org/slos/$uid/alert-policies/$policyUid': typeof OrgsOrgSlosUidAlertPoliciesPolicyUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/$uid': typeof OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/new': typeof OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute
-  '/orgs/$org/organization/discovery/$jobUid': typeof OrgsOrgOrganizationDiscoveryJobUidIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1499,7 +1434,6 @@ export interface FileRoutesById {
   '/orgs/$org/checks': typeof OrgsOrgChecksRouteWithChildren
   '/orgs/$org/dependency-tree': typeof OrgsOrgDependencyTreeRoute
   '/orgs/$org/design-reference': typeof OrgsOrgDesignReferenceRoute
-  '/orgs/$org/discovery': typeof OrgsOrgDiscoveryRouteWithChildren
   '/orgs/$org/escalation-policies': typeof OrgsOrgEscalationPoliciesRouteWithChildren
   '/orgs/$org/events': typeof OrgsOrgEventsRoute
   '/orgs/$org/incidents': typeof OrgsOrgIncidentsRouteWithChildren
@@ -1531,8 +1465,6 @@ export interface FileRoutesById {
   '/orgs/$org/checks/describe': typeof OrgsOrgChecksDescribeRoute
   '/orgs/$org/checks/new': typeof OrgsOrgChecksNewRoute
   '/orgs/$org/checks/scheduling': typeof OrgsOrgChecksSchedulingRoute
-  '/orgs/$org/discovery/$jobUid': typeof OrgsOrgDiscoveryJobUidRouteWithChildren
-  '/orgs/$org/discovery/new': typeof OrgsOrgDiscoveryNewRoute
   '/orgs/$org/escalation-policies/$uid': typeof OrgsOrgEscalationPoliciesUidRoute
   '/orgs/$org/escalation-policies/new': typeof OrgsOrgEscalationPoliciesNewRoute
   '/orgs/$org/incidents/$incidentUid': typeof OrgsOrgIncidentsIncidentUidRoute
@@ -1591,7 +1523,6 @@ export interface FileRoutesById {
   '/orgs/$org/test/templates': typeof OrgsOrgTestTemplatesRoute
   '/orgs/$org/account/': typeof OrgsOrgAccountIndexRoute
   '/orgs/$org/checks/': typeof OrgsOrgChecksIndexRoute
-  '/orgs/$org/discovery/': typeof OrgsOrgDiscoveryIndexRoute
   '/orgs/$org/escalation-policies/': typeof OrgsOrgEscalationPoliciesIndexRoute
   '/orgs/$org/incidents/': typeof OrgsOrgIncidentsIndexRoute
   '/orgs/$org/integrations/': typeof OrgsOrgIntegrationsIndexRoute
@@ -1614,8 +1545,6 @@ export interface FileRoutesById {
   '/orgs/$org/jobs/check/$checkJobUid': typeof OrgsOrgJobsCheckCheckJobUidRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidEditRoute
   '/orgs/$org/on-call/$uid/edit': typeof OrgsOrgOnCallUidEditRoute
-  '/orgs/$org/organization/discovery/$jobUid': typeof OrgsOrgOrganizationDiscoveryJobUidRouteWithChildren
-  '/orgs/$org/organization/discovery/new': typeof OrgsOrgOrganizationDiscoveryNewRoute
   '/orgs/$org/organization/private-locations/register': typeof OrgsOrgOrganizationPrivateLocationsRegisterRoute
   '/orgs/$org/organization/private-locations/reseal': typeof OrgsOrgOrganizationPrivateLocationsResealRoute
   '/orgs/$org/organization/report-schedules/$uid': typeof OrgsOrgOrganizationReportSchedulesUidRoute
@@ -1631,7 +1560,6 @@ export interface FileRoutesById {
   '/orgs/$org/status-updates/$updateUid/edit': typeof OrgsOrgStatusUpdatesUpdateUidEditRoute
   '/orgs/$org/account/organizations/': typeof OrgsOrgAccountOrganizationsIndexRoute
   '/orgs/$org/checks/$checkUid/': typeof OrgsOrgChecksCheckUidIndexRoute
-  '/orgs/$org/discovery/$jobUid/': typeof OrgsOrgDiscoveryJobUidIndexRoute
   '/orgs/$org/maintenance-windows/$maintenanceWindowUid/': typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidIndexRoute
   '/orgs/$org/on-call/$uid/': typeof OrgsOrgOnCallUidIndexRoute
   '/orgs/$org/organization/discovery/': typeof OrgsOrgOrganizationDiscoveryIndexRoute
@@ -1652,7 +1580,6 @@ export interface FileRoutesById {
   '/orgs/$org/slos/$uid/alert-policies/$policyUid': typeof OrgsOrgSlosUidAlertPoliciesPolicyUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/$uid': typeof OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/new': typeof OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute
-  '/orgs/$org/organization/discovery/$jobUid/': typeof OrgsOrgOrganizationDiscoveryJobUidIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1679,7 +1606,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks'
     | '/orgs/$org/dependency-tree'
     | '/orgs/$org/design-reference'
-    | '/orgs/$org/discovery'
     | '/orgs/$org/escalation-policies'
     | '/orgs/$org/events'
     | '/orgs/$org/incidents'
@@ -1711,8 +1637,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/describe'
     | '/orgs/$org/checks/new'
     | '/orgs/$org/checks/scheduling'
-    | '/orgs/$org/discovery/$jobUid'
-    | '/orgs/$org/discovery/new'
     | '/orgs/$org/escalation-policies/$uid'
     | '/orgs/$org/escalation-policies/new'
     | '/orgs/$org/incidents/$incidentUid'
@@ -1771,7 +1695,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/test/templates'
     | '/orgs/$org/account/'
     | '/orgs/$org/checks/'
-    | '/orgs/$org/discovery/'
     | '/orgs/$org/escalation-policies/'
     | '/orgs/$org/incidents/'
     | '/orgs/$org/integrations/'
@@ -1794,8 +1717,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
-    | '/orgs/$org/organization/discovery/$jobUid'
-    | '/orgs/$org/organization/discovery/new'
     | '/orgs/$org/organization/private-locations/register'
     | '/orgs/$org/organization/private-locations/reseal'
     | '/orgs/$org/organization/report-schedules/$uid'
@@ -1811,7 +1732,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/status-updates/$updateUid/edit'
     | '/orgs/$org/account/organizations/'
     | '/orgs/$org/checks/$checkUid/'
-    | '/orgs/$org/discovery/$jobUid/'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/'
     | '/orgs/$org/on-call/$uid/'
     | '/orgs/$org/organization/discovery/'
@@ -1832,7 +1752,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/slos/$uid/alert-policies/$policyUid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/$uid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/new'
-    | '/orgs/$org/organization/discovery/$jobUid/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -1871,7 +1790,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/describe'
     | '/orgs/$org/checks/new'
     | '/orgs/$org/checks/scheduling'
-    | '/orgs/$org/discovery/new'
     | '/orgs/$org/escalation-policies/$uid'
     | '/orgs/$org/escalation-policies/new'
     | '/orgs/$org/incidents/$incidentUid'
@@ -1922,7 +1840,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/test/templates'
     | '/orgs/$org/account'
     | '/orgs/$org/checks'
-    | '/orgs/$org/discovery'
     | '/orgs/$org/escalation-policies'
     | '/orgs/$org/incidents'
     | '/orgs/$org/integrations'
@@ -1945,7 +1862,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
-    | '/orgs/$org/organization/discovery/new'
     | '/orgs/$org/organization/private-locations/register'
     | '/orgs/$org/organization/private-locations/reseal'
     | '/orgs/$org/organization/report-schedules/$uid'
@@ -1961,7 +1877,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/status-updates/$updateUid/edit'
     | '/orgs/$org/account/organizations'
     | '/orgs/$org/checks/$checkUid'
-    | '/orgs/$org/discovery/$jobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid'
     | '/orgs/$org/on-call/$uid'
     | '/orgs/$org/organization/discovery'
@@ -1982,7 +1897,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/slos/$uid/alert-policies/$policyUid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/$uid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/new'
-    | '/orgs/$org/organization/discovery/$jobUid'
   id:
     | '__root__'
     | '/'
@@ -2007,7 +1921,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks'
     | '/orgs/$org/dependency-tree'
     | '/orgs/$org/design-reference'
-    | '/orgs/$org/discovery'
     | '/orgs/$org/escalation-policies'
     | '/orgs/$org/events'
     | '/orgs/$org/incidents'
@@ -2039,8 +1952,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/checks/describe'
     | '/orgs/$org/checks/new'
     | '/orgs/$org/checks/scheduling'
-    | '/orgs/$org/discovery/$jobUid'
-    | '/orgs/$org/discovery/new'
     | '/orgs/$org/escalation-policies/$uid'
     | '/orgs/$org/escalation-policies/new'
     | '/orgs/$org/incidents/$incidentUid'
@@ -2099,7 +2010,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/test/templates'
     | '/orgs/$org/account/'
     | '/orgs/$org/checks/'
-    | '/orgs/$org/discovery/'
     | '/orgs/$org/escalation-policies/'
     | '/orgs/$org/incidents/'
     | '/orgs/$org/integrations/'
@@ -2122,8 +2032,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/jobs/check/$checkJobUid'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/edit'
     | '/orgs/$org/on-call/$uid/edit'
-    | '/orgs/$org/organization/discovery/$jobUid'
-    | '/orgs/$org/organization/discovery/new'
     | '/orgs/$org/organization/private-locations/register'
     | '/orgs/$org/organization/private-locations/reseal'
     | '/orgs/$org/organization/report-schedules/$uid'
@@ -2139,7 +2047,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/status-updates/$updateUid/edit'
     | '/orgs/$org/account/organizations/'
     | '/orgs/$org/checks/$checkUid/'
-    | '/orgs/$org/discovery/$jobUid/'
     | '/orgs/$org/maintenance-windows/$maintenanceWindowUid/'
     | '/orgs/$org/on-call/$uid/'
     | '/orgs/$org/organization/discovery/'
@@ -2160,7 +2067,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/slos/$uid/alert-policies/$policyUid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/$uid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/new'
-    | '/orgs/$org/organization/discovery/$jobUid/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -2430,13 +2336,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgEscalationPoliciesRouteImport
       parentRoute: typeof OrgsOrgRoute
     }
-    '/orgs/$org/discovery': {
-      id: '/orgs/$org/discovery'
-      path: '/discovery'
-      fullPath: '/orgs/$org/discovery'
-      preLoaderRoute: typeof OrgsOrgDiscoveryRouteImport
-      parentRoute: typeof OrgsOrgRoute
-    }
     '/orgs/$org/design-reference': {
       id: '/orgs/$org/design-reference'
       path: '/design-reference'
@@ -2562,13 +2461,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/orgs/$org/escalation-policies/'
       preLoaderRoute: typeof OrgsOrgEscalationPoliciesIndexRouteImport
       parentRoute: typeof OrgsOrgEscalationPoliciesRoute
-    }
-    '/orgs/$org/discovery/': {
-      id: '/orgs/$org/discovery/'
-      path: '/'
-      fullPath: '/orgs/$org/discovery/'
-      preLoaderRoute: typeof OrgsOrgDiscoveryIndexRouteImport
-      parentRoute: typeof OrgsOrgDiscoveryRoute
     }
     '/orgs/$org/checks/': {
       id: '/orgs/$org/checks/'
@@ -2976,20 +2868,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgEscalationPoliciesUidRouteImport
       parentRoute: typeof OrgsOrgEscalationPoliciesRoute
     }
-    '/orgs/$org/discovery/new': {
-      id: '/orgs/$org/discovery/new'
-      path: '/new'
-      fullPath: '/orgs/$org/discovery/new'
-      preLoaderRoute: typeof OrgsOrgDiscoveryNewRouteImport
-      parentRoute: typeof OrgsOrgDiscoveryRoute
-    }
-    '/orgs/$org/discovery/$jobUid': {
-      id: '/orgs/$org/discovery/$jobUid'
-      path: '/$jobUid'
-      fullPath: '/orgs/$org/discovery/$jobUid'
-      preLoaderRoute: typeof OrgsOrgDiscoveryJobUidRouteImport
-      parentRoute: typeof OrgsOrgDiscoveryRoute
-    }
     '/orgs/$org/checks/scheduling': {
       id: '/orgs/$org/checks/scheduling'
       path: '/scheduling'
@@ -3151,13 +3029,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidIndexRouteImport
       parentRoute: typeof OrgsOrgMaintenanceWindowsMaintenanceWindowUidRoute
     }
-    '/orgs/$org/discovery/$jobUid/': {
-      id: '/orgs/$org/discovery/$jobUid/'
-      path: '/'
-      fullPath: '/orgs/$org/discovery/$jobUid/'
-      preLoaderRoute: typeof OrgsOrgDiscoveryJobUidIndexRouteImport
-      parentRoute: typeof OrgsOrgDiscoveryJobUidRoute
-    }
     '/orgs/$org/checks/$checkUid/': {
       id: '/orgs/$org/checks/$checkUid/'
       path: '/'
@@ -3263,20 +3134,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgOrganizationPrivateLocationsRegisterRouteImport
       parentRoute: typeof OrgsOrgOrganizationPrivateLocationsRoute
     }
-    '/orgs/$org/organization/discovery/new': {
-      id: '/orgs/$org/organization/discovery/new'
-      path: '/new'
-      fullPath: '/orgs/$org/organization/discovery/new'
-      preLoaderRoute: typeof OrgsOrgOrganizationDiscoveryNewRouteImport
-      parentRoute: typeof OrgsOrgOrganizationDiscoveryRoute
-    }
-    '/orgs/$org/organization/discovery/$jobUid': {
-      id: '/orgs/$org/organization/discovery/$jobUid'
-      path: '/$jobUid'
-      fullPath: '/orgs/$org/organization/discovery/$jobUid'
-      preLoaderRoute: typeof OrgsOrgOrganizationDiscoveryJobUidRouteImport
-      parentRoute: typeof OrgsOrgOrganizationDiscoveryRoute
-    }
     '/orgs/$org/on-call/$uid/edit': {
       id: '/orgs/$org/on-call/$uid/edit'
       path: '/edit'
@@ -3346,13 +3203,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/orgs/$org/account/organizations/new'
       preLoaderRoute: typeof OrgsOrgAccountOrganizationsNewRouteImport
       parentRoute: typeof OrgsOrgAccountOrganizationsRoute
-    }
-    '/orgs/$org/organization/discovery/$jobUid/': {
-      id: '/orgs/$org/organization/discovery/$jobUid/'
-      path: '/'
-      fullPath: '/orgs/$org/organization/discovery/$jobUid/'
-      preLoaderRoute: typeof OrgsOrgOrganizationDiscoveryJobUidIndexRouteImport
-      parentRoute: typeof OrgsOrgOrganizationDiscoveryJobUidRoute
     }
     '/orgs/$org/status-pages/$statusPageUid/incidents/new': {
       id: '/orgs/$org/status-pages/$statusPageUid/incidents/new'
@@ -3514,35 +3364,6 @@ const OrgsOrgChecksRouteWithChildren = OrgsOrgChecksRoute._addFileChildren(
   OrgsOrgChecksRouteChildren,
 )
 
-interface OrgsOrgDiscoveryJobUidRouteChildren {
-  OrgsOrgDiscoveryJobUidIndexRoute: typeof OrgsOrgDiscoveryJobUidIndexRoute
-}
-
-const OrgsOrgDiscoveryJobUidRouteChildren: OrgsOrgDiscoveryJobUidRouteChildren =
-  {
-    OrgsOrgDiscoveryJobUidIndexRoute: OrgsOrgDiscoveryJobUidIndexRoute,
-  }
-
-const OrgsOrgDiscoveryJobUidRouteWithChildren =
-  OrgsOrgDiscoveryJobUidRoute._addFileChildren(
-    OrgsOrgDiscoveryJobUidRouteChildren,
-  )
-
-interface OrgsOrgDiscoveryRouteChildren {
-  OrgsOrgDiscoveryJobUidRoute: typeof OrgsOrgDiscoveryJobUidRouteWithChildren
-  OrgsOrgDiscoveryNewRoute: typeof OrgsOrgDiscoveryNewRoute
-  OrgsOrgDiscoveryIndexRoute: typeof OrgsOrgDiscoveryIndexRoute
-}
-
-const OrgsOrgDiscoveryRouteChildren: OrgsOrgDiscoveryRouteChildren = {
-  OrgsOrgDiscoveryJobUidRoute: OrgsOrgDiscoveryJobUidRouteWithChildren,
-  OrgsOrgDiscoveryNewRoute: OrgsOrgDiscoveryNewRoute,
-  OrgsOrgDiscoveryIndexRoute: OrgsOrgDiscoveryIndexRoute,
-}
-
-const OrgsOrgDiscoveryRouteWithChildren =
-  OrgsOrgDiscoveryRoute._addFileChildren(OrgsOrgDiscoveryRouteChildren)
-
 interface OrgsOrgEscalationPoliciesRouteChildren {
   OrgsOrgEscalationPoliciesUidRoute: typeof OrgsOrgEscalationPoliciesUidRoute
   OrgsOrgEscalationPoliciesNewRoute: typeof OrgsOrgEscalationPoliciesNewRoute
@@ -3691,33 +3512,13 @@ const OrgsOrgOnCallRouteWithChildren = OrgsOrgOnCallRoute._addFileChildren(
   OrgsOrgOnCallRouteChildren,
 )
 
-interface OrgsOrgOrganizationDiscoveryJobUidRouteChildren {
-  OrgsOrgOrganizationDiscoveryJobUidIndexRoute: typeof OrgsOrgOrganizationDiscoveryJobUidIndexRoute
-}
-
-const OrgsOrgOrganizationDiscoveryJobUidRouteChildren: OrgsOrgOrganizationDiscoveryJobUidRouteChildren =
-  {
-    OrgsOrgOrganizationDiscoveryJobUidIndexRoute:
-      OrgsOrgOrganizationDiscoveryJobUidIndexRoute,
-  }
-
-const OrgsOrgOrganizationDiscoveryJobUidRouteWithChildren =
-  OrgsOrgOrganizationDiscoveryJobUidRoute._addFileChildren(
-    OrgsOrgOrganizationDiscoveryJobUidRouteChildren,
-  )
-
 interface OrgsOrgOrganizationDiscoveryRouteChildren {
-  OrgsOrgOrganizationDiscoveryJobUidRoute: typeof OrgsOrgOrganizationDiscoveryJobUidRouteWithChildren
-  OrgsOrgOrganizationDiscoveryNewRoute: typeof OrgsOrgOrganizationDiscoveryNewRoute
   OrgsOrgOrganizationDiscoveryIndexRoute: typeof OrgsOrgOrganizationDiscoveryIndexRoute
   OrgsOrgOrganizationDiscoveryChecksCheckUidRoute: typeof OrgsOrgOrganizationDiscoveryChecksCheckUidRoute
 }
 
 const OrgsOrgOrganizationDiscoveryRouteChildren: OrgsOrgOrganizationDiscoveryRouteChildren =
   {
-    OrgsOrgOrganizationDiscoveryJobUidRoute:
-      OrgsOrgOrganizationDiscoveryJobUidRouteWithChildren,
-    OrgsOrgOrganizationDiscoveryNewRoute: OrgsOrgOrganizationDiscoveryNewRoute,
     OrgsOrgOrganizationDiscoveryIndexRoute:
       OrgsOrgOrganizationDiscoveryIndexRoute,
     OrgsOrgOrganizationDiscoveryChecksCheckUidRoute:
@@ -4028,7 +3829,6 @@ interface OrgsOrgRouteChildren {
   OrgsOrgChecksRoute: typeof OrgsOrgChecksRouteWithChildren
   OrgsOrgDependencyTreeRoute: typeof OrgsOrgDependencyTreeRoute
   OrgsOrgDesignReferenceRoute: typeof OrgsOrgDesignReferenceRoute
-  OrgsOrgDiscoveryRoute: typeof OrgsOrgDiscoveryRouteWithChildren
   OrgsOrgEscalationPoliciesRoute: typeof OrgsOrgEscalationPoliciesRouteWithChildren
   OrgsOrgEventsRoute: typeof OrgsOrgEventsRoute
   OrgsOrgIncidentsRoute: typeof OrgsOrgIncidentsRouteWithChildren
@@ -4061,7 +3861,6 @@ const OrgsOrgRouteChildren: OrgsOrgRouteChildren = {
   OrgsOrgChecksRoute: OrgsOrgChecksRouteWithChildren,
   OrgsOrgDependencyTreeRoute: OrgsOrgDependencyTreeRoute,
   OrgsOrgDesignReferenceRoute: OrgsOrgDesignReferenceRoute,
-  OrgsOrgDiscoveryRoute: OrgsOrgDiscoveryRouteWithChildren,
   OrgsOrgEscalationPoliciesRoute: OrgsOrgEscalationPoliciesRouteWithChildren,
   OrgsOrgEventsRoute: OrgsOrgEventsRoute,
   OrgsOrgIncidentsRoute: OrgsOrgIncidentsRouteWithChildren,

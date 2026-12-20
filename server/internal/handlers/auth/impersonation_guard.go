@@ -31,7 +31,7 @@ const (
 	ImpersonationPatternDiscordLink     = "/api/v1/orgs/{org}/users/me/discord/link-start"
 	ImpersonationPatternDiscordConnect  = "/api/v1/orgs/{org}/users/me/discord/connect"
 	ImpersonationPatternTelegramLink    = "/api/v1/orgs/{org}/users/me/telegram/link"
-	ImpersonationPatternDiscoveryScans  = "/api/v1/orgs/{org}/discovery/scans"
+	ImpersonationPatternDiscoveryRun    = "/api/v1/orgs/{org}/checks/{checkUid}/discovery/run"
 	// The generic paging-contact routes (spec 2026-11-19-02): adding a
 	// contact, re-enabling a route, and the code round trip that makes a
 	// phone, WhatsApp or email contact pageable.
@@ -104,9 +104,10 @@ var impersonationForbiddenRoutes = []demoAllowedRoute{
 	{http.MethodPatch, ImpersonationPatternNotificationRoute},
 	{http.MethodPost, ImpersonationPatternContactVerify},
 	{http.MethodPost, ImpersonationPatternContactVerifyConfirm},
-	// A discovery scan may run from the customer's own agents, inside their
-	// network (spec 2026-10-22-04): never on someone else's behalf.
-	{http.MethodPost, ImpersonationPatternDiscoveryScans},
+	// A listing may probe from the customer's own agents, inside their
+	// network (spec 2026-10-22-04, 2026-12-19-05): "Discover now" is never
+	// run on someone else's behalf.
+	{http.MethodPost, ImpersonationPatternDiscoveryRun},
 	// No chaining. RequireSuperAdmin already refuses it; this makes the
 	// answer the explicit IMPERSONATION_FORBIDDEN.
 	{http.MethodPost, ImpersonationPatternImpersonate},

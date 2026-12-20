@@ -41,11 +41,15 @@ var (
 	errListingActive = errors.New("a listing is active")
 )
 
-// LiveAgents tells whether a private region has a live agent with a
-// capability (regions.Service).
+// LiveAgents tells whether a private region has a live agent reporting every
+// capability given (regions.Service).
 type LiveAgents interface {
-	HasLiveAgentWith(ctx context.Context, orgUID, region, capability string) (bool, error)
+	HasLiveAgentWith(ctx context.Context, orgUID, region string, capabilities ...string) (bool, error)
 }
+
+// QuotaFunc returns the daily address quota of an organization's LAN
+// listings, nil for none (entitlements).
+type QuotaFunc func(ctx context.Context, orgUID string) (*int, error)
 
 // Deps are what the server side of the kind needs.
 type Deps struct {
@@ -60,6 +64,9 @@ type Deps struct {
 	// Updater reconciles the promoted checks when the sink has none (spec
 	// 2026-12-19-03): the checks service.
 	Updater discovery.CheckUpdater
+	// Quota is the daily address quota of LAN listings (spec 2026-12-19-05).
+	// Nil: none.
+	Quota QuotaFunc
 }
 
 // Server is the server side of the check_discovery kind.
@@ -110,7 +117,8 @@ func AfterResult(ctx context.Context, job *models.CheckJob, workerUID string, st
 	}
 
 	settings := settingsOf(job)
-	if !settings.Enabled {
+	if !settings.Enabled || settings.Manual() {
+		// A manual check lists only on "Discover now" (spec 2026-12-19-05).
 		return
 	}
 
@@ -119,7 +127,7 @@ func AfterResult(ctx context.Context, job *models.CheckJob, workerUID string, st
 		return
 	}
 
-	if _, _, err := srv.start(ctx, job.OrganizationUID, job.CheckUID, jobRegionOf(job.Region), workerUID,
+	if _, _, err := srv.start(ctx, job.OrganizationUID, job.CheckUID, job.Type, jobRegionOf(job.Region), workerUID,
 		settings.Period, false); err != nil {
 		srv.logger.WarnContext(ctx, "Failed to start a listing", "check_uid", job.CheckUID, "error", err)
 	}
@@ -183,7 +191,7 @@ func (s *Server) RunNow(ctx context.Context, check *models.Check, region string)
 	out := make([]RunOutcome, 0, len(regions))
 
 	for _, jobRegion := range regions {
-		started, reason, startErr := s.start(ctx, check.OrganizationUID, check.UID, jobRegion, "",
+		started, reason, startErr := s.start(ctx, check.OrganizationUID, check.UID, check.Type, jobRegion, "",
 			settings.Period, true)
 		if startErr != nil {
 			return nil, startErr
@@ -199,7 +207,7 @@ func (s *Server) RunNow(ctx context.Context, check *models.Check, region string)
 // on demand when manual). It reads the state row first: a listing that is not
 // due writes nothing.
 func (s *Server) start(
-	ctx context.Context, orgUID, checkUID, jobRegion, workerUID string, period time.Duration, manual bool,
+	ctx context.Context, orgUID, checkUID, checkType, jobRegion, workerUID string, period time.Duration, manual bool,
 ) (bool, string, error) {
 	idb := s.deps.DB.DB()
 	now := time.Now().UTC()
@@ -224,7 +232,7 @@ func (s *Server) start(
 	}
 
 	if strings.HasPrefix(jobRegion, "@") && s.deps.Agents != nil {
-		live, liveErr := s.deps.Agents.HasLiveAgentWith(ctx, orgUID, jobRegion, Capability)
+		live, liveErr := s.deps.Agents.HasLiveAgentWith(ctx, orgUID, jobRegion, requiredCapabilities(checkType)...)
 		if liveErr != nil {
 			return false, "", fmt.Errorf("look for a capable agent: %w", liveErr)
 		}
@@ -432,7 +440,7 @@ func payloadBool(task *models.WorkerTask, key string) bool {
 // which never leave the process. A deleted or disabled check, or one whose
 // discovery is off, cancels the task.
 func (s *Server) prepareClaim(
-	ctx context.Context, task *models.WorkerTask, identity *workertasks.WorkerIdentity, _ json.RawMessage,
+	ctx context.Context, task *models.WorkerTask, identity *workertasks.WorkerIdentity, state json.RawMessage,
 ) (*workertasks.Prepared, error) {
 	_, job, err := s.load(ctx, task)
 	if err != nil {
@@ -444,6 +452,16 @@ func (s *Server) prepareClaim(
 	}
 
 	input := Input{}
+	budget := sliceBudgetOf(job.Type)
+
+	if checkerdef.CheckType(job.Type) == checkerdef.CheckTypeLANScan {
+		prepared, stop, lanErr := s.prepareLAN(ctx, task, identity, job, state)
+		if lanErr != nil || prepared != nil {
+			return prepared, lanErr
+		}
+
+		input.Stop = stop
+	}
 
 	if !identity.IsAgent {
 		if _, mergeErr := checkjobsvc.MergeJobSecrets(ctx, s.deps.Credentials, job); mergeErr != nil {
@@ -469,7 +487,7 @@ func (s *Server) prepareClaim(
 		return nil, fmt.Errorf("encode listing input: %w", err)
 	}
 
-	return &workertasks.Prepared{Input: raw, SliceBudget: SliceBudget}, nil
+	return &workertasks.Prepared{Input: raw, SliceBudget: budget, Final: input.Stop}, nil
 }
 
 // record validates and stores one page. A refused page returns
@@ -649,9 +667,10 @@ func (s *Server) closeState(
 		update = update.Set("listing_hash = NULL")
 	}
 
-	// An inventory_full a page of this listing wrote stays: the listing did
-	// not record everything. Anything else went well.
-	update = update.Set("error = CASE WHEN error = ? THEN error ELSE NULL END", models.ListingErrorInventoryFull)
+	// An inventory_full or a quota_exceeded this listing wrote stays: the
+	// listing did not record everything. Anything else went well.
+	update = update.Set("error = CASE WHEN error IN (?, ?) THEN error ELSE NULL END",
+		models.ListingErrorInventoryFull, models.ListingErrorQuotaExceeded)
 
 	if _, err := update.Exec(ctx); err != nil {
 		return fmt.Errorf("record listing state: %w", err)

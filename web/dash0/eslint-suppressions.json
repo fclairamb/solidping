@@ -224,11 +224,6 @@
       "count": 1
     }
   },
-  "src/components/shared/freebox-lan-discovery.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 3
-    }
-  },
   "src/components/shared/label-input.tsx": {
     "testid-local/require-testid-on-interactive": {
       "count": 1
@@ -542,21 +537,6 @@
   "src/routes/orgs/$org/organization.audit.tsx": {
     "testid-local/require-testid-on-interactive": {
       "count": 1
-    }
-  },
-  "src/routes/orgs/$org/organization.discovery.$jobUid.index.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 12
-    }
-  },
-  "src/routes/orgs/$org/organization.discovery.index.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 4
-    }
-  },
-  "src/routes/orgs/$org/organization.discovery.new.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 13
     }
   },
   "src/routes/orgs/$org/organization.invitations.tsx": {

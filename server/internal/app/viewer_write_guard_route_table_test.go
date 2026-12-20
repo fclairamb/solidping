@@ -369,7 +369,7 @@ func TestOrgScopedWriteGroupsOutsideOrgGroupAreFloored(t *testing.T) {
 		{http.MethodPatch, "/entitlements"}:                  "entitlements (service-signature chain, admin-user fallback)",
 		{http.MethodPost, "/members"}:                        "members admin",
 		{http.MethodPost, "/checks/import"}:                  "config-as-code (admin)",
-		{http.MethodPost, "/discovery/scans"}:                "discovery (admin)",
+		{http.MethodPost, "/discovery/checks/promote"}:       "discovery (admin)",
 		{http.MethodPost, "/private-regions"}:                "private locations (admin)",
 		{http.MethodPost, "/agent-enrollment-tokens"}:        "agent enrollment tokens (admin)",
 		{http.MethodPost, "/integrations/msteams/link-code"}: "msteams org integration",

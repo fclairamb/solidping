@@ -26,6 +26,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkbrowser"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkjs"
+	"github.com/fclairamb/solidping/server/internal/checkers/checklanscan"
 	"github.com/fclairamb/solidping/server/internal/checkers/registry"
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
@@ -38,7 +39,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 	"github.com/fclairamb/solidping/server/internal/db/models"
-	"github.com/fclairamb/solidping/server/internal/discoverytask"
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/errorreport"
@@ -464,22 +464,40 @@ func newInProcessIncidentService(
 	return incidentSvc, attachmentSvc
 }
 
-// discoveryExecutor returns the discovery executor of an agent whose operator
-// set SP_AGENT_DISCOVERY_ENABLED, over its allow-list; nil otherwise. The
-// allow-list was validated at startup.
-func discoveryExecutor(cfg *config.Config) *discoverytask.Executor {
-	if !cfg.IsAgentMode() || !cfg.Agent.DiscoveryEnabled {
-		return nil
+// configureLANScan tells the lan-scan check what this process may scan (spec
+// 2026-12-19-05), and reports the "discovery" capability when it may.
+func configureLANScan(cfg *config.Config) {
+	settings := lanScanSettings(cfg)
+	if settings.Enabled {
+		tasks.RegisterCapability(models.CapabilityDiscovery)
+	}
+
+	checklanscan.Configure(settings)
+}
+
+// lanScanSettings are what a process may scan. An agent scans only when its
+// operator set SP_AGENT_DISCOVERY_ENABLED, inside a valid
+// SP_AGENT_DISCOVERY_CIDRS; a server scans what its egress policy allows.
+func lanScanSettings(cfg *config.Config) checklanscan.Settings {
+	if !cfg.IsAgentMode() {
+		return checklanscan.Settings{}
+	}
+
+	settings := checklanscan.Settings{Agent: true}
+	if !cfg.Agent.DiscoveryEnabled {
+		return settings
 	}
 
 	prefixes, err := cfg.Agent.DiscoveryPrefixes()
 	if err != nil {
 		slog.Error("Agent discovery disabled: invalid allow-list", "error", err)
 
-		return nil
+		return settings
 	}
 
-	return discoverytask.NewExecutor(prefixes)
+	settings.Enabled, settings.Allowed = true, prefixes
+
+	return settings
 }
 
 // NewAgentCheckWorker creates a check runner for agent mode: no database, no
@@ -499,11 +517,9 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// (spec 2026-10-22-03). Registering is idempotent.
 	tasks.Register(crawltask.NewExecutor(cfg.EnvRefAllowed))
 
-	// LAN discovery runs only on an agent whose operator enabled it (spec
-	// 2026-10-22-04): no executor, no "discovery" capability, no chunk claimed.
-	if executor := discoveryExecutor(cfg); executor != nil {
-		tasks.Register(executor)
-	}
+	// LAN listings run only on an agent whose operator enabled discovery
+	// (spec 2026-12-19-05): no "discovery" capability, no LAN listing claimed.
+	configureLANScan(cfg)
 
 	poolSize := cfg.Server.CheckWorker.Nb
 	if poolSize <= 0 {

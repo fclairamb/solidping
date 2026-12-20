@@ -550,34 +550,9 @@
     "vendor-status": "Vendor status page",
     "vendor-statusDescription": "Alert when a vendor's status page (GitHub, Cloudflare, OpenAI...) reports an outage",
     "socks5": "SOCKS5",
-    "socks5Description": "Check SOCKS5 proxy availability (and use it as a tunnel)"
-  },
-  "freebox": {
-    "discover": "Discover from Freebox",
-    "discoverTitle": "Discover hosts from Freebox",
-    "discoverDescription": "Pick a host visible to your Freebox to pre-fill an ICMP check.",
-    "searchPlaceholder": "Search by name or IP…",
-    "loading": "Loading hosts…",
-    "error": "Could not load hosts from the Freebox.",
-    "retry": "Retry",
-    "noHosts": "No hosts visible on this Freebox.",
-    "noMatches": "No hosts match your search.",
-    "reachable": "Reachable",
-    "unreachable": "Unreachable",
-    "cancel": "Cancel",
-    "useSelected": "Use selected host",
-    "hostType": {
-      "workstation": "Desktop",
-      "laptop": "Laptop",
-      "smartphone": "Phone",
-      "tablet": "Tablet",
-      "nas": "NAS",
-      "printer": "Printer",
-      "player": "Media player",
-      "ip_camera": "Camera",
-      "router": "Router",
-      "other": "Device"
-    }
+    "socks5Description": "Check SOCKS5 proxy availability (and use it as a tunnel)",
+    "lan-scan": "LAN scan",
+    "lan-scanDescription": "List the hosts and open ports of a network range, and suggest checks for them"
   },
   "freeboxLine": {
     "connectionUid": "Freebox connection",
@@ -1678,7 +1653,10 @@
       "noEligibleRegion": "No cloud region can run this check automatically (check the region pool and the regions' capabilities), so it cannot be placed.",
       "regionNoICMP": "No region can run this ICMP check: the workers of every candidate region report no ICMP capability (they cannot open an ICMP socket). Set net.ipv4.ping_group_range=\"0 2147483647\" in the container. NET_RAW alone does not help, as the image runs as a non-root user.",
       "privateRegionAuto": "A check whose regions include a private (@) region cannot use automatic placement — remove the private region first, or keep placement \"pinned\"."
-    }
+    },
+    "lanScanCidrsRequired": "At least one network range is required",
+    "lanScanCidrInvalid": "Each range must be an IPv4 CIDR, like 192.168.1.0/24",
+    "lanScanPortsInvalid": "Ports are numbers from 1 to 65535, at most 32"
   },
   "health": {
     "format": "Health format",
@@ -2290,5 +2268,11 @@
     "allowedHostsNotice": "This script expects secrets and declares no allowed hosts. Set them before sharing it: whoever adds the template sees where their credentials can go, and a listed template needs them.",
     "allowedHostsNoneFound": "No host found in the script.",
     "allowedHostsSet": "Allowed hosts set: {{hosts}}"
+  },
+  "lanScan": {
+    "cidrs": "Network ranges",
+    "cidrsHelp": "IPv4 ranges in CIDR notation, one per line. The check lists them from an agent of its private location.",
+    "ports": "Ports (optional)",
+    "portsHelp": "Comma-separated. Empty: the common ports (SSH, HTTP, HTTPS, databases…)."
   }
 }

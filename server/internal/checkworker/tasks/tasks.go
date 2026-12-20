@@ -60,7 +60,25 @@ type Executor interface {
 var (
 	registryMu sync.RWMutex
 	registry   []Executor
+	extra      []string
 )
+
+// RegisterCapability adds a capability the worker reports without an
+// executor of its own: "discovery" on an agent whose operator lets it scan
+// networks, which the check-discovery executor uses for LAN listings (spec
+// 2026-12-19-05). Called at startup; idempotent.
+func RegisterCapability(name string) {
+	registryMu.Lock()
+	defer registryMu.Unlock()
+
+	for _, existing := range extra {
+		if existing == name {
+			return
+		}
+	}
+
+	extra = append(extra, name)
+}
 
 // Register adds an executor to the process registry. Called at startup.
 func Register(executor Executor) {
@@ -97,5 +115,8 @@ func Capabilities() []string {
 		}
 	}
 
-	return out
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+
+	return append(out, extra...)
 }
