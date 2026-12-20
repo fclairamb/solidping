@@ -76,6 +76,11 @@
     "enrollRequired": {
       "message": "{{org}} exige la double authentification. Configurez ci-dessous une application d'authentification ou une clé d'accès pour continuer à l'utiliser.",
       "signOut": "Se déconnecter"
+    },
+    "stepUp": {
+      "message": "{{org}} exige l'authentification à deux facteurs, et cette session a été ouverte sans votre passkey. Confirmez avec votre passkey pour continuer à l'utiliser.",
+      "confirm": "Confirmer avec ma passkey",
+      "failed": "La passkey n'a pas pu être vérifiée. Réessayez."
     }
   },
   "profile": {

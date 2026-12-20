@@ -16,10 +16,13 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { AlertCircle, KeyRound, Loader2, Lock, Trash2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import {
+  startAuthentication,
   startRegistration,
   browserSupportsWebAuthn,
 } from "@simplewebauthn/browser";
 import {
+  beginPasskeyStepUp,
+  finishPasskeyStepUp,
   beginPasskeyRegistration,
   finishPasskeyRegistration,
   listPasskeys,
@@ -33,14 +36,26 @@ import { TOTPDisableDialog } from "@/components/security/TOTPDisableDialog";
 import { ReauthPasswordDialog, SignInAgainAlert } from "@/components/security/reauth";
 import { isReauthRequired } from "@/components/security/reauth-errors";
 import { changePassword } from "@/api/password";
-import { ApiError, apiFetch, safeReturnTo, TWO_FACTOR_ENROLL_REQUIRED } from "@/api/client";
+import {
+  ApiError,
+  apiFetch,
+  safeReturnTo,
+  setSession,
+  TWO_FACTOR_ENROLL_REQUIRED,
+  TWO_FACTOR_STEP_UP,
+} from "@/api/client";
+import { classifyPasskeyError } from "@/lib/passkey-error";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProviders } from "@/api/hooks";
 
 const MIN_PASSWORD_LENGTH = 8;
 
 type SecuritySearch = {
-  /** "required" when the org requires a second factor this account lacks (spec 2026-12-13-10). */
+  /**
+   * "required" when the org requires a second factor this account lacks (spec
+   * 2026-12-13-10), "step-up" when this session did not prove the account's
+   * passkey (spec 2026-12-20-02).
+   */
   enroll?: string;
   /** Where to go back to once enrolled. */
   returnTo?: string;
@@ -58,7 +73,7 @@ interface MeSecurity {
   totpEnabled: boolean;
   passkeyCount: number;
   hasPassword: boolean;
-  user?: { twoFactorEnrollmentRequired?: boolean };
+  user?: { twoFactorEnrollmentRequired?: boolean; twoFactorStepUpRequired?: boolean };
   organization?: { slug: string; name?: string };
 }
 
@@ -84,6 +99,70 @@ function TwoFactorRequiredBanner({ orgName }: { orgName: string }) {
         >
           {t("account:security.enrollRequired.signOut")}
         </Button>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/**
+ * The banner of a passkey-only member whose session was opened another way
+ * (password, LDAP, an identity provider) on an org that requires two-factor
+ * authentication (spec 2026-12-20-02): confirming the passkey replaces the
+ * session with one that proved it.
+ */
+function TwoFactorStepUpBanner({ orgName, onConfirmed }: { orgName: string; onConfirmed: () => void }) {
+  const { t } = useTranslation(["account"]);
+  const { logout } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const onConfirm = async () => {
+    setFailed(false);
+    setBusy(true);
+    try {
+      const begin = await beginPasskeyStepUp();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const optionsJSON = (begin.options as any).publicKey ?? begin.options;
+      const credential = await startAuthentication({ optionsJSON });
+      const data = await finishPasskeyStepUp(begin.session, credential);
+      setSession(data.accessToken, data.refreshToken, data.expiresIn);
+      onConfirmed();
+    } catch (err) {
+      if (classifyPasskeyError(err) !== "cancelled") setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Alert data-testid="two-factor-step-up-banner">
+      <KeyRound className="h-4 w-4" />
+      <AlertDescription className="flex flex-col gap-3">
+        <span>{t("account:security.stepUp.message", { org: orgName })}</span>
+        {failed && (
+          <span className="text-destructive" data-testid="two-factor-step-up-error">
+            {t("account:security.stepUp.failed")}
+          </span>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            data-testid="two-factor-step-up-button"
+            disabled={busy}
+            onClick={() => void onConfirm()}
+          >
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {t("account:security.stepUp.confirm")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            data-testid="two-factor-step-up-sign-out"
+            onClick={() => void logout()}
+          >
+            {t("account:security.enrollRequired.signOut")}
+          </Button>
+        </div>
       </AlertDescription>
     </Alert>
   );
@@ -248,7 +327,7 @@ function SecurityPage() {
   const { t } = useTranslation(["account", "common"]);
   const { org } = Route.useParams();
   const { enroll, returnTo } = Route.useSearch();
-  const enrolling = enroll === TWO_FACTOR_ENROLL_REQUIRED;
+  const enrolling = enroll === TWO_FACTOR_ENROLL_REQUIRED || enroll === TWO_FACTOR_STEP_UP;
   // Local login off (spec 2026-11-21-02): the server refuses a password
   // change, so the card is not offered.
   const { data: providersData } = useProviders();
@@ -281,13 +360,23 @@ function SecurityPage() {
     refreshAll();
   }, []);
 
-  // Sent here by the org's two-factor requirement and now enrolled: go back
-  // where the member was, with a full load so nothing refused stays cached.
-  const enrolled = enrolling && me !== null && !me.user?.twoFactorEnrollmentRequired;
-  useEffect(() => {
-    if (!enrolled) return;
+  // Sent here by the org's two-factor requirement and now enrolled (and, for a
+  // passkey-only account, the passkey confirmed): go back where the member
+  // was, with a full load so nothing refused stays cached.
+  const goBack = () => {
     const basepath = import.meta.env.VITE_BASE_URL || "";
     window.location.href = safeReturnTo(returnTo) ?? `${basepath}/orgs/${org}`;
+  };
+  const enrolled =
+    enrolling &&
+    me !== null &&
+    !me.user?.twoFactorEnrollmentRequired &&
+    !me.user?.twoFactorStepUpRequired;
+  useEffect(() => {
+    if (!enrolled) return;
+    goBack();
+    // goBack only reads returnTo and org.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enrolled, returnTo, org]);
 
   // A new passkey needs a re-authentication (spec 2026-10-31-02): the
@@ -394,6 +483,10 @@ function SecurityPage() {
     <div className="space-y-6">
       {me.user?.twoFactorEnrollmentRequired && (
         <TwoFactorRequiredBanner orgName={me.organization?.name || org} />
+      )}
+
+      {me.user?.twoFactorStepUpRequired && (
+        <TwoFactorStepUpBanner orgName={me.organization?.name || org} onConfirmed={goBack} />
       )}
 
       {error && (
