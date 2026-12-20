@@ -1,0 +1,48 @@
+name: Mirror to the legacy ghcr.io path
+description: >
+  Copies images just pushed under ghcr.io/<owner>/ to the same tags under
+  ghcr.io/fclairamb/, where they were published before the repositories moved
+  to the solidping organization. Packages do not follow a repository transfer,
+  and every reference written before the move (docker run, Helm values,
+  Cloudron, the agent image proxy of running servers) points at the old path:
+  it must keep receiving every new tag. Does nothing while the repository is
+  still owned by fclairamb, since the main push already goes there.
+inputs:
+  tags:
+    description: Full references just pushed (one per line or space-separated), e.g. ghcr.io/solidping/solidping:1.2.3
+    required: true
+  legacy-image:
+    description: Image path to copy to, without tag, e.g. ghcr.io/fclairamb/solidping
+    required: true
+  token:
+    description: >
+      Token that can write the fclairamb packages: GHCR_LEGACY_TOKEN (a classic
+      token of fclairamb with write:packages), or GITHUB_TOKEN when the package
+      grants this repository write access under "Manage Actions access".
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Copy the tags to the legacy path
+      shell: bash
+      env:
+        TAGS: ${{ inputs.tags }}
+        LEGACY: ${{ inputs.legacy-image }}
+        TOKEN: ${{ inputs.token }}
+        OWNER: ${{ github.repository_owner }}
+      run: |
+        set -euo pipefail
+        if [ "$OWNER" = "fclairamb" ]; then
+          echo "Repository still owned by fclairamb: the main push already targets $LEGACY."
+          exit 0
+        fi
+        if [ -z "$TOKEN" ]; then
+          echo "::error::no token to write $LEGACY: set the GHCR_LEGACY_TOKEN secret, or every reference to $LEGACY stops receiving new tags"
+          exit 1
+        fi
+        echo "$TOKEN" | docker login ghcr.io -u fclairamb --password-stdin
+        for src in $TAGS; do
+          dst="$LEGACY:${src##*:}"
+          echo "$src -> $dst"
+          docker buildx imagetools create -t "$dst" "$src"
+        done
