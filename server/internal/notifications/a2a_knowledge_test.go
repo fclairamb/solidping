@@ -135,6 +135,7 @@ func TestA2AHandoffSurvivesAnAssemblyError(t *testing.T) {
 	text, data := sentText(t, agent, 0)
 	r.NotContains(text, "Knowledge written by the operators")
 	r.Contains(text, "INTEGRATION-INSTRUCTIONS")
+	r.Contains(text, "record it as a note with write_knowledge", "the agent is invited to leave a note")
 	r.NotEmpty(data["contextUrl"])
 
 	// No database at all: same.

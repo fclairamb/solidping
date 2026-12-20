@@ -214,6 +214,10 @@ func (m *mockDBService) GetUserByEmail(_ context.Context, _ string) (*models.Use
 	panic("not implemented")
 }
 
+func (m *mockDBService) GetUserByAgentIntegration(_ context.Context, _ string) (*models.User, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ListUsers(_ context.Context) ([]*models.User, error) {
 	panic("not implemented")
 }

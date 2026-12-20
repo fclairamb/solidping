@@ -697,7 +697,14 @@ func writeA2AGuidance(text *strings.Builder, instructions, knowledgeText, mcpURL
 	}
 
 	text.WriteString(mcpHint + ".")
+	text.WriteString(A2ANoteHint)
 }
+
+// A2ANoteHint invites the agent to leave what it learned for the next
+// incident (spec 2026-12-11-12).
+const A2ANoteHint = "\nIf you learned something reusable about the host or service, record it as a note " +
+	"with write_knowledge (kind note): the next incident reads it."
+
 
 func buildA2AMessage(payload *Payload, instructions, knowledgeText string) *a2a.Message {
 	incident := payload.Incident
