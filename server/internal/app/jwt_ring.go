@@ -169,6 +169,29 @@ func (s *Server) auditJWTKey(req *http.Request, eventType models.EventType, kid,
 		models.JSONMap{"kid": kid, "trigger": trigger})
 }
 
+// AuditJWTKeyCLI records a rotation or revocation made with `solidping
+// jwt-keys` (no request, no signed-in organization): the same event the API
+// writes, with a system actor and trigger "cli", in every organization's trail
+// since the key is shared by all of them.
+func AuditJWTKeyCLI(ctx context.Context, dbSvc db.Service, eventType models.EventType, kid string) {
+	slog.WarnContext(ctx, "jwt signing key "+string(eventType), "kid", kid, "trigger", "cli")
+
+	orgs, err := dbSvc.ListOrganizations(ctx)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to list organizations to audit a jwt key change", "error", err)
+
+		return
+	}
+
+	ctx = audit.WithActor(ctx, audit.Actor{Type: models.ActorTypeSystem})
+
+	for _, org := range orgs {
+		audit.Record(ctx, dbSvc, org.UID, eventType,
+			audit.Target{Type: "jwt_key", UID: kid, Name: kid},
+			models.JSONMap{"kid": kid, "trigger": "cli"})
+	}
+}
+
 func writeJSON(writer http.ResponseWriter, status int, body any) error {
 	writer.Header().Set("Content-Type", "application/json")
 	writer.WriteHeader(status)

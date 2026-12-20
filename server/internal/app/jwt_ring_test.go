@@ -328,3 +328,35 @@ func TestOpenJWTRingSharesTheSealedDatabase(t *testing.T) { //nolint:paralleltes
 	r.NoError(err)
 	r.Len(infos, 1)
 }
+
+func TestAuditJWTKeyCLIEvents(t *testing.T) { //nolint:paralleltest // shares process-global state
+	ctx := t.Context()
+	r := require.New(t)
+
+	server, _ := newRingTestServer(t, nil)
+
+	for _, slug := range []string{"acme", "globex"} {
+		r.NoError(server.dbService.CreateOrganization(ctx, models.NewOrganization(slug, slug)))
+	}
+
+	AuditJWTKeyCLI(ctx, server.dbService, models.EventTypeJWTKeyRotated, "kid-1")
+	AuditJWTKeyCLI(ctx, server.dbService, models.EventTypeJWTKeyRevoked, "kid-0")
+
+	for _, slug := range []string{"acme", "globex"} {
+		org, err := server.dbService.GetOrganizationBySlug(ctx, slug)
+		r.NoError(err)
+
+		events, err := server.dbService.ListEvents(ctx, &models.ListEventsFilter{
+			OrganizationUID: org.UID,
+			EventTypes:      []models.EventType{models.EventTypeJWTKeyRotated, models.EventTypeJWTKeyRevoked},
+			Limit:           10,
+		})
+		r.NoError(err)
+		r.Len(events, 2)
+
+		for _, event := range events {
+			r.Equal(models.ActorTypeSystem, event.ActorType)
+			r.Equal("cli", event.Payload["trigger"])
+		}
+	}
+}
