@@ -94,7 +94,7 @@ func TestTriggerMatches(t *testing.T) {
 		})
 		r.NoError(errMatch)
 
-		slugs := []string{}
+		slugs := make([]string, 0, len(resp.Data))
 		for _, check := range resp.Data {
 			slugs = append(slugs, check.Slug)
 		}
@@ -190,7 +190,7 @@ func TestAgentNoteDuplicateAndValidation(t *testing.T) {
 	r.NoError(err)
 	r.Equal(first.UID, again.UID, "the same body returns the first note")
 
-	queue, err := s.svc.List(s.ctx, s.org.Slug, knowledge.ListRequest{Unvalidated: true})
+	queue, err := s.svc.List(s.ctx, s.org.Slug, &knowledge.ListRequest{Unvalidated: true})
 	r.NoError(err)
 	r.Len(queue.Data, 1)
 
@@ -210,7 +210,7 @@ func TestAgentNoteDuplicateAndValidation(t *testing.T) {
 	r.NoError(err)
 	r.Equal(validated.ValidatedAt.Unix(), twice.ValidatedAt.Unix())
 
-	queue, err = s.svc.List(s.ctx, s.org.Slug, knowledge.ListRequest{Unvalidated: true})
+	queue, err = s.svc.List(s.ctx, s.org.Slug, &knowledge.ListRequest{Unvalidated: true})
 	r.NoError(err)
 	r.Empty(queue.Data)
 
@@ -288,11 +288,11 @@ func TestIncidentNotes(t *testing.T) {
 	_, err = s.svc.Create(agent, s.org.Slug, agentNote("check", elsewhere.UID, "e", "elsewhere"))
 	r.NoError(err)
 
-	resp, err := s.svc.List(s.ctx, s.org.Slug, knowledge.ListRequest{IncidentUID: incident.UID})
+	resp, err := s.svc.List(s.ctx, s.org.Slug, &knowledge.ListRequest{IncidentUID: incident.UID})
 	r.NoError(err)
 	r.Len(resp.Data, 1)
 	r.Equal(onGroup.UID, resp.Data[0].UID)
 
-	_, err = s.svc.List(s.ctx, s.org.Slug, knowledge.ListRequest{IncidentUID: "00000000-0000-0000-0000-000000000000"})
+	_, err = s.svc.List(s.ctx, s.org.Slug, &knowledge.ListRequest{IncidentUID: "00000000-0000-0000-0000-000000000000"})
 	r.ErrorIs(err, knowledge.ErrIncidentNotFound)
 }

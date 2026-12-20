@@ -215,6 +215,8 @@ func ChatOriginFromContext(ctx context.Context) models.JSONMap {
 
 // WithActor replaces the whole actor. Mostly for tests and for the auth
 // service, which knows who is logging in before any middleware could.
+//
+//nolint:gocritic // a copy on purpose: the context keeps its own value.
 func WithActor(ctx context.Context, actor Actor) context.Context {
 	actor.SourceIP = NormalizeSourceIP(actor.SourceIP)
 	actor.UserAgent = truncate(actor.UserAgent, maxUserAgentLen)

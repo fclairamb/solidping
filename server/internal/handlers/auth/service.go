@@ -5722,6 +5722,25 @@ func (s *Service) Disable2FA(ctx context.Context, userUID, code string) error {
 	return nil
 }
 
+// orglessLoginAfter2FA answers a 2FA login that names no organization: an
+// access token alone, no refresh token to store.
+func (s *Service) orglessLoginAfter2FA(
+	user *models.User, role string, userInfo *UserInfo, orgSummaries []OrganizationSummary, now time.Time,
+) (*LoginResponse, error) {
+	accessToken, err := s.generateAccessToken(user.UID, "", role, "", user.Demo, now.Unix())
+	if err != nil {
+		return nil, err
+	}
+
+	return &LoginResponse{
+		AccessToken:   accessToken,
+		ExpiresIn:     int(s.cfg.AccessTokenExpiry.Seconds()),
+		TokenType:     tokenTypeBearer,
+		User:          userInfo,
+		Organizations: orgSummaries,
+	}, nil
+}
+
 // completeLoginAfter2FA generates full login tokens after successful 2FA verification.
 func (s *Service) completeLoginAfter2FA(
 	ctx context.Context,
@@ -5763,20 +5782,8 @@ func (s *Service) completeLoginAfter2FA(
 		orgSummaries = nil
 	}
 
-	// No org case
 	if orgSlug == "" {
-		accessToken, tokenErr := s.generateAccessToken(user.UID, "", role, "", user.Demo, now.Unix())
-		if tokenErr != nil {
-			return nil, tokenErr
-		}
-
-		return &LoginResponse{
-			AccessToken:   accessToken,
-			ExpiresIn:     int(s.cfg.AccessTokenExpiry.Seconds()),
-			TokenType:     tokenTypeBearer,
-			User:          userInfo,
-			Organizations: orgSummaries,
-		}, nil
+		return s.orglessLoginAfter2FA(user, role, userInfo, orgSummaries, now)
 	}
 
 	// Resolve org for refresh token storage

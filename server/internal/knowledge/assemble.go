@@ -267,6 +267,29 @@ func (a *assembly) loadChain(ctx context.Context, store Store, orgUID string, ch
 		return fmt.Errorf("list knowledge: %w", err)
 	}
 
+	contexts := a.sortEntries(entries, labels)
+
+	for i, key := range keys {
+		entry, ok := contexts[key]
+		if !ok {
+			continue
+		}
+
+		a.contexts = append(a.contexts, &scopeBlock{
+			heading: headings[i],
+			entry:   entry,
+			body:    strings.TrimSpace(entry.Body),
+		})
+	}
+
+	return nil
+}
+
+// sortEntries files the notes and runbooks of the chain and returns its
+// contexts by scope key.
+func (a *assembly) sortEntries(
+	entries []*models.KnowledgeEntry, labels map[string]string,
+) map[string]*models.KnowledgeEntry {
 	contexts := map[string]*models.KnowledgeEntry{}
 
 	for _, entry := range entries {
@@ -292,20 +315,7 @@ func (a *assembly) loadChain(ctx context.Context, store Store, orgUID string, ch
 		}
 	}
 
-	for i, key := range keys {
-		entry, ok := contexts[key]
-		if !ok {
-			continue
-		}
-
-		a.contexts = append(a.contexts, &scopeBlock{
-			heading: headings[i],
-			entry:   entry,
-			body:    strings.TrimSpace(entry.Body),
-		})
-	}
-
-	return nil
+	return contexts
 }
 
 func scopeKey(entry *models.KnowledgeEntry) string {

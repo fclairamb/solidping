@@ -4464,7 +4464,20 @@ paths:
           required: false
           schema:
             type: string
-            enum: [context, note]
+            enum: [context, note, runbook]
+        - name: unvalidated
+          in: query
+          required: false
+          description: Only the active notes an AI agent wrote that nobody validated yet.
+          schema:
+            type: boolean
+        - name: incidentUid
+          in: query
+          required: false
+          description: Only the notes an AI agent wrote on the incident's check, its groups or the organization while the incident ran.
+          schema:
+            type: string
+            format: uuid
         - name: status
           in: query
           required: false
@@ -4662,6 +4675,74 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/knowledge/{uid}/validate:
+    post:
+      tags: [Knowledge]
+      summary: Validate an agent's note
+      description: |
+        Marks a note an AI agent wrote as read and kept. Needs the edit right on its scope.
+        Records `knowledge.validated`.
+      operationId: validateKnowledge
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/KnowledgeUidPath"
+      responses:
+        "200":
+          description: Note validated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/knowledge/trigger-matches:
+    post:
+      tags: [Knowledge]
+      summary: Checks a runbook trigger matches
+      description: |
+        Lists the checks of a scope whose type and labels match a trigger. The failure reason
+        and the event are matched when an incident opens.
+      operationId: knowledgeTriggerMatches
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scopeType]
+              properties:
+                scopeType:
+                  type: string
+                  enum: [org, group, check]
+                scopeUid:
+                  type: string
+                trigger:
+                  $ref: "#/components/schemas/KnowledgeTrigger"
+      responses:
+        "200":
+          description: Matching checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeTriggerMatchResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -7405,6 +7486,182 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/integrations/{uid}/agent-tokens:
+    get:
+      tags: [Channels]
+      summary: List the tokens of an AI agent integration
+      description: |
+        The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+      operationId: listAgentTokens
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "200":
+          description: Agent tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTokenList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Channels]
+      summary: Create an AI agent token
+      description: |
+        Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+        `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+        cannot log in and is refused on the REST API. The token is shown once. Admin only.
+      operationId: createAgentToken
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        "201":
+          description: Token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTokenCreated"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/integrations/{uid}/agent-tokens/{tokenUid}:
+    delete:
+      tags: [Channels]
+      summary: Revoke an AI agent token
+      operationId: revokeAgentToken
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+        - name: tokenUid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Token revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/channels/{uid}/agent-tokens:
+    get:
+      tags: [Channels]
+      summary: List the tokens of an AI agent integration (channels alias)
+      description: |
+        The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+      operationId: listAgentTokensViaChannel
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "200":
+          description: Agent tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTokenList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Channels]
+      summary: Create an AI agent token (channels alias)
+      description: |
+        Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+        `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+        cannot log in and is refused on the REST API. The token is shown once. Admin only.
+      operationId: createAgentTokenViaChannel
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        "201":
+          description: Token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTokenCreated"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/channels/{uid}/agent-tokens/{tokenUid}:
+    delete:
+      tags: [Channels]
+      summary: Revoke an AI agent token (channels alias)
+      operationId: revokeAgentTokenViaChannel
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+        - name: tokenUid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Token revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -14391,13 +14648,15 @@ components:
           description: UID of the group or check. Absent for the organization.
         kind:
           type: string
-          enum: [context, note]
+          enum: [context, note, runbook]
         title:
           type: string
-          description: Title of a note. Absent for a context.
+          description: Title of a note or a runbook. Absent for a context.
         body:
           type: string
-          description: Markdown text. 16 KB for a context, 2 KB for a note.
+          description: Markdown text. 16 KB for a context, 2 KB for a note, 32 KB for a runbook.
+        trigger:
+          $ref: "#/components/schemas/KnowledgeTrigger"
         fields:
           $ref: "#/components/schemas/KnowledgeFields"
         status:
@@ -14405,7 +14664,8 @@ components:
           enum: [active, archived]
         authorType:
           type: string
-          enum: [user]
+          enum: [user, agent]
+          description: "`agent`: written by an AI agent token."
         authorUid:
           type: string
         authorName:
@@ -14413,6 +14673,12 @@ components:
         validatedAt:
           type: string
           format: date-time
+        validatedBy:
+          type: string
+          description: UID of the member who validated an agent's note.
+        unverified:
+          type: boolean
+          description: An agent's active note nobody validated yet.
         version:
           type: integer
         canEdit:
@@ -14450,14 +14716,16 @@ components:
           description: UID or slug of the group or check. Ignored for `org`.
         kind:
           type: string
-          enum: [context, note]
+          enum: [context, note, runbook]
         title:
           type: string
-          description: Required for a note, refused for a context.
+          description: Required for a note and a runbook, refused for a context.
         body:
           type: string
         fields:
           $ref: "#/components/schemas/KnowledgeFields"
+        trigger:
+          $ref: "#/components/schemas/KnowledgeTrigger"
     KnowledgeUpdateRequest:
       type: object
       properties:
@@ -14467,9 +14735,101 @@ components:
           type: string
         fields:
           $ref: "#/components/schemas/KnowledgeFields"
+        trigger:
+          $ref: "#/components/schemas/KnowledgeTrigger"
         status:
           type: string
           enum: [active, archived]
+    KnowledgeTrigger:
+      type: object
+      description: |
+        When a runbook applies. Each filled field must match; an empty trigger always applies.
+      properties:
+        checkTypes:
+          type: array
+          items:
+            type: string
+        failureReasonContains:
+          type: array
+          description: Words matched in the failure reason, case-insensitively.
+          items:
+            type: string
+        labels:
+          type: array
+          description: "`key:value` labels the check must all carry."
+          items:
+            type: string
+        on:
+          type: string
+          enum: [incident, degraded, any]
+          default: incident
+    KnowledgeTriggerMatchResponse:
+      type: object
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [uid, name, type]
+            properties:
+              uid:
+                type: string
+              name:
+                type: string
+              slug:
+                type: string
+              type:
+                type: string
+        total:
+          type: integer
+          description: Number of checks in the scope.
+    AgentToken:
+      type: object
+      required: [uid, name, createdAt]
+      properties:
+        uid:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastActiveAt:
+          type: string
+          format: date-time
+    AgentTokenCreated:
+      type: object
+      required: [uid, name, token, scopes, mcpUrl, createdAt]
+      properties:
+        uid:
+          type: string
+        name:
+          type: string
+        token:
+          type: string
+          description: The token, shown this once.
+        scopes:
+          type: array
+          items:
+            type: string
+        mcpUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AgentTokenList:
+      type: object
+      required: [data, mcpUrl]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentToken"
+        agentName:
+          type: string
+        mcpUrl:
+          type: string
     KnowledgeVersion:
       type: object
       required: [version, current, body, authorType, createdAt]

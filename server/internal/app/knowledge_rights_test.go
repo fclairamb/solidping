@@ -112,7 +112,7 @@ func TestKnowledgeRights(t *testing.T) {
 	r.Equal(http.StatusNotFound, status)
 	status, _ = env.call(http.MethodGet, "/incidents/00000000-0000-0000-0000-000000000000/context", admin, ``)
 	r.Equal(http.StatusNotFound, status)
-	status, _ = env.call(http.MethodGet, "/knowledge?kind=runbook", admin, ``)
+	status, _ = env.call(http.MethodGet, "/knowledge?kind=playbook", admin, ``)
 	r.Equal(http.StatusUnprocessableEntity, status)
 
 	status, out = env.call(http.MethodDelete, "/knowledge/"+sub, viewer, ``)

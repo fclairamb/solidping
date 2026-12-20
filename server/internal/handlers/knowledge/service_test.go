@@ -286,7 +286,7 @@ func TestRightsOnScopes(t *testing.T) {
 	_, err = s.svc.Create(teamCtx, s.org.Slug, &knowledge.CreateRequest{ScopeType: "org", Kind: "context", Body: "o"})
 	r.ErrorIs(err, knowledge.ErrOrgAdminRequired)
 
-	list, err := s.svc.List(teamCtx, s.org.Slug, knowledge.ListRequest{ScopeType: "org"})
+	list, err := s.svc.List(teamCtx, s.org.Slug, &knowledge.ListRequest{ScopeType: "org"})
 	r.NoError(err)
 	r.False(*list.CanEdit)
 	r.NotEmpty(list.ReadOnlyReason)
@@ -304,7 +304,7 @@ func TestRightsOnScopes(t *testing.T) {
 	r.NoError(err)
 	r.False(got.CanEdit)
 
-	list, err = s.svc.List(noneCtx, s.org.Slug, knowledge.ListRequest{ScopeType: "group", ScopeUID: "core-api"})
+	list, err = s.svc.List(noneCtx, s.org.Slug, &knowledge.ListRequest{ScopeType: "group", ScopeUID: "core-api"})
 	r.NoError(err)
 	r.Len(list.Data, 1)
 	r.False(*list.CanEdit)
@@ -367,25 +367,25 @@ func TestListFiltersAndErrors(t *testing.T) {
 	_, err := s.svc.Update(s.ctx, s.org.Slug, note.UID, &knowledge.UpdateRequest{Status: strPtr("archived")})
 	r.NoError(err)
 
-	all, err := s.svc.List(s.ctx, s.org.Slug, knowledge.ListRequest{})
+	all, err := s.svc.List(s.ctx, s.org.Slug, &knowledge.ListRequest{})
 	r.NoError(err)
 	r.Len(all.Data, 2)
 	r.Nil(all.CanEdit)
 
-	notes, err := s.svc.List(s.ctx, s.org.Slug, knowledge.ListRequest{Kind: "note", Status: "archived"})
+	notes, err := s.svc.List(s.ctx, s.org.Slug, &knowledge.ListRequest{Kind: "note", Status: "archived"})
 	r.NoError(err)
 	r.Len(notes.Data, 1)
 
 	for _, req := range []knowledge.ListRequest{{Kind: "playbook"}, {Status: "gone"}, {ScopeType: "host"}} {
-		_, err = s.svc.List(s.ctx, s.org.Slug, req)
+		_, err = s.svc.List(s.ctx, s.org.Slug, &req)
 		r.ErrorIs(err, kn.ErrValidation, req)
 	}
 
-	_, err = s.svc.List(s.ctx, s.org.Slug, knowledge.ListRequest{ScopeType: "group", ScopeUID: "nope"})
+	_, err = s.svc.List(s.ctx, s.org.Slug, &knowledge.ListRequest{ScopeType: "group", ScopeUID: "nope"})
 	r.ErrorIs(err, knowledge.ErrScopeNotFound)
-	_, err = s.svc.List(s.ctx, s.org.Slug, knowledge.ListRequest{ScopeType: "check"})
+	_, err = s.svc.List(s.ctx, s.org.Slug, &knowledge.ListRequest{ScopeType: "check"})
 	r.ErrorIs(err, knowledge.ErrScopeNotFound)
-	_, err = s.svc.List(s.ctx, "nope", knowledge.ListRequest{})
+	_, err = s.svc.List(s.ctx, "nope", &knowledge.ListRequest{})
 	r.ErrorIs(err, knowledge.ErrOrganizationNotFound)
 
 	for _, req := range []*knowledge.CreateRequest{

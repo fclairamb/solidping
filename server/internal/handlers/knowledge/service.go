@@ -238,7 +238,7 @@ func editDenial(ctx context.Context, target *scope) error {
 }
 
 // List lists the entries of the organization.
-func (s *Service) List(ctx context.Context, orgSlug string, req ListRequest) (*ListResponse, error) {
+func (s *Service) List(ctx context.Context, orgSlug string, req *ListRequest) (*ListResponse, error) {
 	org, err := s.org(ctx, orgSlug)
 	if err != nil {
 		return nil, err
@@ -264,37 +264,9 @@ func (s *Service) List(ctx context.Context, orgSlug string, req ListRequest) (*L
 		}
 	}
 
-	if req.Kind != "" {
-		if !models.KnowledgeKind(req.Kind).IsValid() {
-			return nil, &knowledge.ValidationError{Field: fieldKind, Message: kindMessage}
-		}
-
-		filter.Kind = models.KnowledgeKind(req.Kind)
-	}
-
-	if req.Unvalidated || req.IncidentUID != "" {
-		filter.Kind = models.KnowledgeKindNote
-		filter.Status = models.KnowledgeStatusActive
-	}
-
-	var window *incidentWindow
-
-	if req.IncidentUID != "" {
-		found, errWindow := s.incidentWindow(ctx, org.UID, req.IncidentUID)
-		if errWindow != nil {
-			return nil, errWindow
-		}
-
-		window = found
-		filter.Scopes = found.scopes
-	}
-
-	if req.Status != "" {
-		if !models.KnowledgeStatus(req.Status).IsValid() {
-			return nil, &knowledge.ValidationError{Field: "status", Message: "must be active or archived"}
-		}
-
-		filter.Status = models.KnowledgeStatus(req.Status)
+	window, err := s.narrowList(ctx, org.UID, req, filter)
+	if err != nil {
+		return nil, err
 	}
 
 	entries, err := s.db.ListKnowledgeEntries(ctx, filter)
@@ -318,6 +290,47 @@ func (s *Service) List(ctx context.Context, orgSlug string, req ListRequest) (*L
 	}
 
 	return resp, nil
+}
+
+// narrowList applies the kind, status, review and incident filters of a list
+// request. It returns the incident window when the request names one.
+func (s *Service) narrowList(
+	ctx context.Context, orgUID string, req *ListRequest, filter *models.KnowledgeFilter,
+) (*incidentWindow, error) {
+	if req.Kind != "" {
+		if !models.KnowledgeKind(req.Kind).IsValid() {
+			return nil, &knowledge.ValidationError{Field: fieldKind, Message: kindMessage}
+		}
+
+		filter.Kind = models.KnowledgeKind(req.Kind)
+	}
+
+	if req.Unvalidated || req.IncidentUID != "" {
+		filter.Kind = models.KnowledgeKindNote
+		filter.Status = models.KnowledgeStatusActive
+	}
+
+	var window *incidentWindow
+
+	if req.IncidentUID != "" {
+		found, err := s.incidentWindow(ctx, orgUID, req.IncidentUID)
+		if err != nil {
+			return nil, err
+		}
+
+		window = found
+		filter.Scopes = found.scopes
+	}
+
+	if req.Status != "" {
+		if !models.KnowledgeStatus(req.Status).IsValid() {
+			return nil, &knowledge.ValidationError{Field: "status", Message: "must be active or archived"}
+		}
+
+		filter.Status = models.KnowledgeStatus(req.Status)
+	}
+
+	return window, nil
 }
 
 // incidentWindow is the scopes of an incident's check chain and the time it
@@ -422,29 +435,8 @@ func (s *Service) Create(ctx context.Context, orgSlug string, req *CreateRequest
 
 	agent := knowledge.AgentFromContext(ctx) != ""
 
-	switch {
-	case agent && kind != models.KnowledgeKindNote:
-		return nil, ErrAgentForbidden
-	case !agent:
-		if errDenial := editDenial(ctx, target); errDenial != nil {
-			return nil, errDenial
-		}
-	}
-
-	entry := models.NewKnowledgeEntry(org.UID, kind)
-	entry.CheckGroupUID = target.filter.CheckGroupUID
-	entry.CheckUID = target.filter.CheckUID
-	entry.AuthorUID = actorUID(ctx)
-
-	if agent {
-		entry.AuthorType = models.KnowledgeAuthorAgent
-	}
-
-	if err := applyContent(entry, normalizeTitle(req.Title), req.Body, req.Fields); err != nil {
-		return nil, err
-	}
-
-	if entry.Trigger, err = knowledge.NormalizeTrigger(kind, req.Trigger); err != nil {
+	entry, err := newEntry(ctx, org.UID, kind, target, req, agent)
+	if err != nil {
 		return nil, err
 	}
 
@@ -474,6 +466,43 @@ func (s *Service) Create(ctx context.Context, orgSlug string, req *CreateRequest
 	s.record(ctx, models.EventTypeKnowledgeCreated, entry)
 
 	return s.toResponse(ctx, entry, newRenderCache()), nil
+}
+
+// newEntry checks that the caller may write the entry on its scope, then
+// builds it from the request. An agent writes notes only.
+func newEntry(
+	ctx context.Context, orgUID string, kind models.KnowledgeKind, target *scope, req *CreateRequest, agent bool,
+) (*models.KnowledgeEntry, error) {
+	switch {
+	case agent && kind != models.KnowledgeKindNote:
+		return nil, ErrAgentForbidden
+	case !agent:
+		if err := editDenial(ctx, target); err != nil {
+			return nil, err
+		}
+	}
+
+	entry := models.NewKnowledgeEntry(orgUID, kind)
+	entry.CheckGroupUID = target.filter.CheckGroupUID
+	entry.CheckUID = target.filter.CheckUID
+	entry.AuthorUID = actorUID(ctx)
+
+	if agent {
+		entry.AuthorType = models.KnowledgeAuthorAgent
+	}
+
+	if err := applyContent(entry, normalizeTitle(req.Title), req.Body, req.Fields); err != nil {
+		return nil, err
+	}
+
+	trigger, err := knowledge.NormalizeTrigger(kind, req.Trigger)
+	if err != nil {
+		return nil, err
+	}
+
+	entry.Trigger = trigger
+
+	return entry, nil
 }
 
 // checkRoom refuses a second context, or a note over the per-scope limit.
@@ -605,6 +634,34 @@ func (s *Service) Update(ctx context.Context, orgSlug, uid string, req *UpdateRe
 
 	next := *prev
 
+	eventType, err := applyUpdate(prev, &next, req)
+	if err != nil {
+		return nil, err
+	}
+
+	contentChanged := contentDiffers(prev, &next)
+	if !contentChanged && next.Status == prev.Status {
+		return s.toResponse(ctx, prev, newRenderCache()), nil
+	}
+
+	if contentChanged {
+		stampEdit(ctx, prev, &next, agent)
+	}
+
+	next.UpdatedAt = time.Now()
+
+	if err := s.save(ctx, prev, &next); err != nil {
+		return nil, err
+	}
+
+	s.record(ctx, eventType, &next)
+
+	return s.toResponse(ctx, &next, newRenderCache()), nil
+}
+
+// applyUpdate copies the request's changes onto next and returns the event
+// the change records: archived when the entry is archived, updated otherwise.
+func applyUpdate(prev, next *models.KnowledgeEntry, req *UpdateRequest) (models.EventType, error) {
 	title, body, fields := prev.Title, prev.Body, map[string]any(prev.Fields)
 	if req.Title != nil {
 		title = normalizeTitle(req.Title)
@@ -618,14 +675,17 @@ func (s *Service) Update(ctx context.Context, orgSlug, uid string, req *UpdateRe
 		fields = *req.Fields
 	}
 
-	if err := applyContent(&next, title, body, fields); err != nil {
-		return nil, err
+	if err := applyContent(next, title, body, fields); err != nil {
+		return "", err
 	}
 
 	if req.Trigger != nil {
-		if next.Trigger, err = knowledge.NormalizeTrigger(next.Kind, req.Trigger); err != nil {
-			return nil, err
+		trigger, err := knowledge.NormalizeTrigger(next.Kind, req.Trigger)
+		if err != nil {
+			return "", err
 		}
+
+		next.Trigger = trigger
 	}
 
 	eventType := models.EventTypeKnowledgeUpdated
@@ -633,7 +693,7 @@ func (s *Service) Update(ctx context.Context, orgSlug, uid string, req *UpdateRe
 	if req.Status != nil {
 		status := models.KnowledgeStatus(*req.Status)
 		if !status.IsValid() {
-			return nil, &knowledge.ValidationError{Field: "status", Message: "must be active or archived"}
+			return "", &knowledge.ValidationError{Field: "status", Message: "must be active or archived"}
 		}
 
 		if status != prev.Status && status == models.KnowledgeStatusArchived {
@@ -643,37 +703,25 @@ func (s *Service) Update(ctx context.Context, orgSlug, uid string, req *UpdateRe
 		next.Status = status
 	}
 
-	contentChanged := contentDiffers(prev, &next)
-	if !contentChanged && next.Status == prev.Status {
-		return s.toResponse(ctx, prev, newRenderCache()), nil
-	}
+	return eventType, nil
+}
 
-	if contentChanged {
-		next.Version = prev.Version + 1
-		next.AuthorType = models.KnowledgeAuthorUser
-		next.AuthorUID = actorUID(ctx)
-	}
+// stampEdit records who changed the content. An agent's edit is its own note
+// again, to be validated anew; a person who edits an agent's note has read
+// it, so the note is validated.
+func stampEdit(ctx context.Context, prev, next *models.KnowledgeEntry, agent bool) {
+	next.Version = prev.Version + 1
+	next.AuthorType = models.KnowledgeAuthorUser
+	next.AuthorUID = actorUID(ctx)
 
 	switch {
-	case agent && contentChanged:
-		// An agent's edit is its own note again, to be validated anew.
+	case agent:
 		next.AuthorType = models.KnowledgeAuthorAgent
 		next.ValidatedAt, next.ValidatedBy = nil, nil
-	case !agent && contentChanged && prev.IsUnverifiedAgentNote():
-		// A person who edits an agent's note has read it: it is validated.
+	case prev.IsUnverifiedAgentNote():
 		now := time.Now()
 		next.ValidatedAt, next.ValidatedBy = &now, actorUID(ctx)
 	}
-
-	next.UpdatedAt = time.Now()
-
-	if err := s.save(ctx, prev, &next); err != nil {
-		return nil, err
-	}
-
-	s.record(ctx, eventType, &next)
-
-	return s.toResponse(ctx, &next, newRenderCache()), nil
 }
 
 func (s *Service) save(ctx context.Context, prev, next *models.KnowledgeEntry) error {

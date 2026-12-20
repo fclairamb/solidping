@@ -195,8 +195,10 @@ func TestAgentTokenErrors(t *testing.T) {
 	}{
 		{http.MethodPost, "/orgs/acme/integrations/" + webhook.UID + "/agent-tokens", "", http.StatusBadRequest},
 		{http.MethodPost, "/orgs/nope/integrations/" + e.a2a.UID + "/agent-tokens", "", http.StatusNotFound},
-		{http.MethodGet, "/orgs/acme/integrations/00000000-0000-0000-0000-000000000000/agent-tokens", "",
-			http.StatusNotFound},
+		{
+			http.MethodGet, "/orgs/acme/integrations/00000000-0000-0000-0000-000000000000/agent-tokens", "",
+			http.StatusNotFound,
+		},
 		{http.MethodPost, "/orgs/acme/integrations/" + e.a2a.UID + "/agent-tokens", "{", http.StatusBadRequest},
 		{http.MethodDelete, "/orgs/acme/integrations/" + e.a2a.UID + "/agent-tokens/x", "", http.StatusNotFound},
 		{http.MethodDelete, "/orgs/acme/integrations/" + webhook.UID + "/agent-tokens/x", "", http.StatusBadRequest},

@@ -42,6 +42,10 @@ var viewerTeamRightRoutes = map[string]bool{
 	"PATCH /api/v1/orgs/{org}/knowledge/{uid}":       true,
 	"DELETE /api/v1/orgs/{org}/knowledge/{uid}":      true,
 	"POST /api/v1/orgs/{org}/knowledge/{uid}/revert": true,
+	// Runbook triggers and agent notes (spec 2026-12-11-12): validating needs
+	// the edit right on the scope, and the trigger preview only reads.
+	"POST /api/v1/orgs/{org}/knowledge/{uid}/validate":  true,
+	"POST /api/v1/orgs/{org}/knowledge/trigger-matches": true,
 }
 
 // teamEnv is a viewerEnv where the viewer is in a team with the edit right on

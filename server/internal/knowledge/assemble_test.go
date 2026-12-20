@@ -452,7 +452,7 @@ func (e *env) runbook(
 	return entry
 }
 
-func (e *env) agentNote(t *testing.T, checkUID *string, title string, validated bool) *models.KnowledgeEntry {
+func (e *env) agentNote(t *testing.T, checkUID *string, title string, validated bool) {
 	t.Helper()
 
 	entry := models.NewKnowledgeEntry(e.org.UID, models.KnowledgeKindNote)
@@ -468,8 +468,6 @@ func (e *env) agentNote(t *testing.T, checkUID *string, title string, validated 
 
 	require.NoError(t, e.db.CreateKnowledgeEntry(t.Context(), entry))
 	time.Sleep(2 * time.Millisecond)
-
-	return entry
 }
 
 func TestAssembleRunbooks(t *testing.T) {

@@ -517,6 +517,21 @@ func (h *Handler) handleToolsList(ctx context.Context, req *Request) (*Response,
 	return &resp, http.StatusOK
 }
 
+// agentToolCall runs a mutating tool for an AI agent token: write_knowledge
+// only, refused otherwise.
+func agentToolCall(
+	ctx context.Context, id any, orgSlug string, params *ToolCallParams, toolFn toolFunc,
+) (*Response, int) {
+	if params.Name != toolWriteKnowledge {
+		resp := errorResponse(id, CodeForbidden, "An AI agent token only writes with "+toolWriteKnowledge)
+		return &resp, http.StatusOK
+	}
+
+	resp := successResponse(id, toolFn(ctx, orgSlug, params.Arguments))
+
+	return &resp, http.StatusOK
+}
+
 func (h *Handler) handleToolsCall(
 	ctx context.Context, req *Request, orgSlug string, claims *auth.Claims,
 ) (*Response, int) {
@@ -563,15 +578,7 @@ func (h *Handler) handleToolsCall(
 		// the knowledge service holds it to its own notes. It is no person
 		// with a role, so the role gate below does not apply to it.
 		if agentUser != nil {
-			if params.Name != toolWriteKnowledge {
-				resp := errorResponse(req.ID, CodeForbidden, "An AI agent token only writes with "+toolWriteKnowledge)
-				return &resp, http.StatusOK
-			}
-
-			result := toolFn(ctx, orgSlug, params.Arguments)
-			resp := successResponse(req.ID, result)
-
-			return &resp, http.StatusOK
+			return agentToolCall(ctx, req.ID, orgSlug, &params, toolFn)
 		}
 
 		// Role gate: may the human behind it write at all? A full-scope PAT

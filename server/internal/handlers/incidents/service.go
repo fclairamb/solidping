@@ -2132,9 +2132,8 @@ func (s *Service) queueLifecycleNotifications(
 		// audit page; waking the on-call engineer for it would be absurd.
 		models.EventTypeAuthLoginSucceeded, models.EventTypeAuthLoginFailed, models.EventTypeAuthLogout,
 		models.EventTypeAuthTokenCreated, models.EventTypeAuthTokenRevoked, models.EventTypeKnowledgeReverted,
-		models.EventTypeKnowledgeValidated,
 		models.EventTypeAuthTokenMisuse, models.EventTypeAuthImpersonationStarted,
-		models.EventTypeAuthEmailChanged, models.EventTypeAuthSuperAdminChanged,
+		models.EventTypeAuthEmailChanged, models.EventTypeAuthSuperAdminChanged, models.EventTypeKnowledgeValidated,
 		models.EventTypeMemberInvited, models.EventTypeMemberJoined, models.EventTypeKnowledgeDeleted,
 		models.EventTypeMemberRemoved, models.EventTypeMemberRoleChanged,
 		models.EventTypeIntegrationCreated, models.EventTypeIntegrationUpdated, models.EventTypeIntegrationDeleted,

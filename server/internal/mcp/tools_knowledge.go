@@ -127,7 +127,7 @@ func listKnowledgeDef() ToolDefinition {
 }
 
 func (h *Handler) toolListKnowledge(ctx context.Context, orgSlug string, args map[string]any) ToolCallResult {
-	resp, err := h.knowledgeSvc.List(ctx, orgSlug, knowledgehandlers.ListRequest{
+	resp, err := h.knowledgeSvc.List(ctx, orgSlug, &knowledgehandlers.ListRequest{
 		ScopeType: getStringArg(args, propScopeType),
 		ScopeUID:  getStringArg(args, propScopeUID),
 		Kind:      getStringArg(args, propKind),
@@ -197,7 +197,7 @@ func (h *Handler) toolWriteKnowledge(ctx context.Context, orgSlug string, args m
 	uid := getStringArg(args, propUID)
 
 	if uid == "" && getStringArg(args, propKind) == string(models.KnowledgeKindContext) {
-		existing, err := h.knowledgeSvc.List(ctx, orgSlug, knowledgehandlers.ListRequest{
+		existing, err := h.knowledgeSvc.List(ctx, orgSlug, &knowledgehandlers.ListRequest{
 			ScopeType: getStringArg(args, propScopeType),
 			ScopeUID:  getStringArg(args, propScopeUID),
 			Kind:      string(models.KnowledgeKindContext),
