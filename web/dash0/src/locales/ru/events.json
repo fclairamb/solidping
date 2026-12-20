@@ -119,7 +119,12 @@
     "private_region.sealing_switched": "Переключено шифрование приватного региона",
     "discovery.scan_started": "Запущено сканирование обнаружения",
     "discovery.scan_canceled": "Сканирование обнаружения отменено",
-    "discovery.chunk_refused": "Агент отклонил блок сканирования"
+    "discovery.chunk_refused": "Агент отклонил блок сканирования",
+    "knowledge.created": "Знание записано",
+    "knowledge.updated": "Знание изменено",
+    "knowledge.archived": "Знание в архиве",
+    "knowledge.deleted": "Знание удалено",
+    "knowledge.reverted": "Знание возвращено"
   },
   "descriptions": {
     "org.activation.signup_completed": "Ваша организация настроена и готова к работе.",
@@ -197,7 +202,8 @@
       "status_update": "Обновления статуса",
       "region": "Регионы",
       "agent": "Приватные локации",
-      "private_region": "Ключи приватных регионов"
+      "private_region": "Ключи приватных регионов",
+      "knowledge": "Знания"
     },
     "columns": {
       "time": "Время",
@@ -224,7 +230,8 @@
       "team": "Команда",
       "check": "Проверка",
       "manifest": "Манифест конфигурации",
-      "organization": "Организация"
+      "organization": "Организация",
+      "knowledge": "Знания"
     },
     "export": {
       "button": "Экспорт",

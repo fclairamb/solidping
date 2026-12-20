@@ -222,6 +222,7 @@ const CONFIG_EVENT_FAMILIES = [
   "status_page.",
   "maintenance_window.",
   "team.",
+  "knowledge.",
   "config.",
   "org.settings_updated",
 ] as const;

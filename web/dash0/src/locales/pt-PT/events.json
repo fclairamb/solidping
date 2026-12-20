@@ -125,7 +125,12 @@
       "evidence_pack": {
         "generated": "Pacote de evidências gerado"
       }
-    }
+    },
+    "knowledge.created": "Conhecimento escrito",
+    "knowledge.updated": "Conhecimento atualizado",
+    "knowledge.archived": "Conhecimento arquivado",
+    "knowledge.deleted": "Conhecimento eliminado",
+    "knowledge.reverted": "Conhecimento revertido"
   },
   "descriptions": {
     "org.activation.signup_completed": "A organização está configurada e pronta a ser utilizada.",
@@ -203,7 +208,8 @@
       "status_update": "Atualizações de estado",
       "region": "Regiões",
       "agent": "Locais privados",
-      "private_region": "Chaves de região privada"
+      "private_region": "Chaves de região privada",
+      "knowledge": "Conhecimento"
     },
     "columns": {
       "time": "Hora",
@@ -230,7 +236,8 @@
       "team": "Equipa",
       "check": "Monitor",
       "manifest": "Manifesto de configuração",
-      "organization": "Organização"
+      "organization": "Organização",
+      "knowledge": "Conhecimento"
     },
     "export": {
       "button": "Exportar",

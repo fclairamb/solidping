@@ -15,6 +15,7 @@ export const DEFAULT_AUDIT_STREAM_CATEGORIES = [
   "status_page",
   "maintenance_window",
   "team",
+  "knowledge",
   "config",
   "org",
   "agent",

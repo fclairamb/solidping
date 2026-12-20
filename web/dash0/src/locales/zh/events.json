@@ -119,7 +119,12 @@
     "private_region.sealing_switched": "私有位置已切换到抗量子密钥",
     "discovery.scan_started": "发现扫描开始",
     "discovery.scan_canceled": "发现扫描取消",
-    "discovery.chunk_refused": "拒绝发现分块"
+    "discovery.chunk_refused": "拒绝发现分块",
+    "knowledge.created": "知识已写入",
+    "knowledge.updated": "知识已更新",
+    "knowledge.archived": "知识已归档",
+    "knowledge.deleted": "知识已删除",
+    "knowledge.reverted": "知识已还原"
   },
   "descriptions": {
     "org.activation.signup_completed": "你的组织已设置好，可以开始使用。",
@@ -197,7 +202,8 @@
       "status_update": "状态更新",
       "region": "区域",
       "agent": "私有位置",
-      "private_region": "私有位置密钥"
+      "private_region": "私有位置密钥",
+      "knowledge": "知识"
     },
     "columns": {
       "time": "时间",
@@ -224,7 +230,8 @@
       "team": "团队",
       "check": "监控项",
       "manifest": "配置清单",
-      "organization": "组织"
+      "organization": "组织",
+      "knowledge": "知识"
     },
     "export": {
       "button": "导出",

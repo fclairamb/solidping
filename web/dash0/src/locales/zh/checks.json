@@ -2204,5 +2204,76 @@
     "cidrsHelp": "CIDR 表示的 IPv4 范围，每行一个。检查从其私有位置的代理清点这些范围。",
     "ports": "端口（可选）",
     "portsHelp": "以逗号分隔。留空：常用端口（SSH、HTTP、HTTPS、数据库…）。"
+  },
+  "knowledge": {
+    "tab": "知识",
+    "back": "返回",
+    "checkTitle": "{{name}} 的知识",
+    "checkDescription": "团队对此检查的了解，以及 AI 代理接手其事件时读取的内容。",
+    "groupTitle": "{{name}} 的知识",
+    "groupDescription": "此主机或系统的搭建方式、负责人以及日志位置。其检查和子组会继承这些内容。",
+    "readOnly": "只读",
+    "saved": "已保存",
+    "save": "保存",
+    "cancel": "取消",
+    "edit": "编辑",
+    "preview": "预览",
+    "bytes": "{{used}} / {{limit}} 字节",
+    "secretWarning": "第 {{lines}} 行可能包含密钥：请将密钥保存在保险库中，并写明在哪里可以找到。",
+    "context": {
+      "title": "上下文",
+      "description": "每个范围一段文本。保存时会保留上一个版本。",
+      "body": "Markdown 文本",
+      "placeholder": "如何搭建、如何访问、通常会出什么问题……"
+    },
+    "fields": {
+      "owner": "负责人",
+      "ownerPlaceholder": "团队或个人",
+      "access": "访问方式",
+      "accessPlaceholder": "SSH 主机、堡垒机、控制台",
+      "logs": "日志",
+      "logsPlaceholder": "日志所在位置",
+      "criticality": "重要性",
+      "criticalityNone": "未设置"
+    },
+    "criticality": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "critical": "严重"
+    },
+    "history": {
+      "open": "历史 (v{{version}})",
+      "title": "版本",
+      "description": "保留最近 50 个版本。还原会写入一个新版本。",
+      "current": "当前",
+      "diff": "从 v{{version}} 到当前文本的变更",
+      "revert": "还原到 v{{version}}",
+      "reverted": "已还原到 v{{version}}"
+    },
+    "notes": {
+      "title": "笔记",
+      "description": "值得了解的简短事实，每条最多 2 KB。",
+      "add": "添加笔记",
+      "titlePlaceholder": "标题",
+      "bodyPlaceholder": "发生了什么，该做什么",
+      "empty": "还没有笔记。",
+      "archived": "已归档",
+      "archive": "归档",
+      "restore": "恢复"
+    },
+    "agent": {
+      "title": "代理看到的内容",
+      "description": "随此检查的事件交给 AI 代理的文本：组织、从顶层起的各组、检查本身、笔记、硬依赖和最近的事件。",
+      "truncated": "为符合预算已截断",
+      "empty": "尚未写入任何内容：代理只会收到事件事实。",
+      "sections": {
+        "incidents": "最近事件",
+        "dependencies": "依赖",
+        "older-notes": "最新 10 条之外的笔记",
+        "context-trimmed": "最长的上下文已截短",
+        "notes": "所有笔记"
+      }
+    }
   }
 }

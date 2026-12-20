@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Loader2, Lock, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Loader2, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useCheckGroup,
@@ -287,6 +287,21 @@ function CheckGroupEditForm({
               <span className="hidden sm:inline">{t("menu.deleteGroup")}</span>
             </Button>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            asChild
+            data-testid="group-knowledge-link"
+          >
+            <Link
+              data-testid="group-knowledge-link-anchor"
+              to="/orgs/$org/check-groups/$uid/knowledge"
+              params={{ org, uid: group.uid }}
+            >
+              <BookOpen className="sm:mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">{t("knowledge.tab")}</span>
+            </Link>
+          </Button>
           <DocsLink href="https://docs.solidping.io/features/check-groups" />
         </div>
       </div>

@@ -119,7 +119,12 @@
     "private_region.sealing_switched": "Lieu privé passé aux clés post-quantiques",
     "discovery.scan_started": "Scan de découverte démarré",
     "discovery.scan_canceled": "Scan de découverte annulé",
-    "discovery.chunk_refused": "Lot de découverte refusé"
+    "discovery.chunk_refused": "Lot de découverte refusé",
+    "knowledge.created": "Connaissance écrite",
+    "knowledge.updated": "Connaissance modifiée",
+    "knowledge.archived": "Connaissance archivée",
+    "knowledge.deleted": "Connaissance supprimée",
+    "knowledge.reverted": "Connaissance restaurée"
   },
   "descriptions": {
     "org.activation.signup_completed": "Votre organisation est configurée et prête à l'emploi.",
@@ -197,7 +202,8 @@
       "status_update": "Mises à jour de statut",
       "region": "Régions",
       "agent": "Emplacements privés",
-      "private_region": "Clés des lieux privés"
+      "private_region": "Clés des lieux privés",
+      "knowledge": "Connaissances"
     },
     "columns": {
       "time": "Date",
@@ -224,7 +230,8 @@
       "team": "Équipe",
       "check": "Contrôle",
       "manifest": "Manifeste de configuration",
-      "organization": "Organisation"
+      "organization": "Organisation",
+      "knowledge": "Connaissances"
     },
     "export": {
       "button": "Exporter",

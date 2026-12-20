@@ -119,7 +119,12 @@
     "private_region.sealing_switched": "Private Region Sealing Switched",
     "discovery.scan_started": "Discovery Scan Started",
     "discovery.scan_canceled": "Discovery Scan Canceled",
-    "discovery.chunk_refused": "Discovery Chunk Refused"
+    "discovery.chunk_refused": "Discovery Chunk Refused",
+    "knowledge.created": "Knowledge Written",
+    "knowledge.updated": "Knowledge Updated",
+    "knowledge.archived": "Knowledge Archived",
+    "knowledge.deleted": "Knowledge Deleted",
+    "knowledge.reverted": "Knowledge Reverted"
   },
   "descriptions": {
     "org.activation.signup_completed": "Your organization is set up and ready to go.",
@@ -197,7 +202,8 @@
       "status_update": "Status updates",
       "region": "Regions",
       "agent": "Private locations",
-      "private_region": "Private region keys"
+      "private_region": "Private region keys",
+      "knowledge": "Knowledge"
     },
     "columns": {
       "time": "Time",
@@ -224,7 +230,8 @@
       "team": "Team",
       "check": "Check",
       "manifest": "Config manifest",
-      "organization": "Organization"
+      "organization": "Organization",
+      "knowledge": "Knowledge"
     },
     "export": {
       "button": "Export",

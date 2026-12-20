@@ -28,6 +28,7 @@ export const EVENT_TYPE_FAMILIES = [
   "status_page",
   "maintenance_window",
   "team",
+  "knowledge",
   "config",
   "discovery",
 ] as const;
@@ -153,6 +154,12 @@ export const ALL_EVENT_TYPES = [
   "team.deleted",
   "team.members_changed",
   "team.links_changed",
+
+  "knowledge.created",
+  "knowledge.updated",
+  "knowledge.archived",
+  "knowledge.deleted",
+  "knowledge.reverted",
 
   "config.applied",
 ] as const;

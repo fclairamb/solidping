@@ -703,6 +703,16 @@ export function CheckDetailHeader({
               )}
               <DropdownMenuItem asChild>
                 <Link
+                  to="/orgs/$org/checks/$checkUid/knowledge"
+                  params={{ org, checkUid }}
+                  data-testid="check-knowledge-link"
+                >
+                  <BookOpen className="mr-2 h-4 w-4" />
+                  {t("checks:knowledge.tab")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
                   to="/orgs/$org/checks/$checkUid/history"
                   params={{ org, checkUid }}
                   search={{}}

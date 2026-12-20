@@ -2274,5 +2274,76 @@
     "cidrsHelp": "IPv4 ranges in CIDR notation, one per line. The check lists them from an agent of its private location.",
     "ports": "Ports (optional)",
     "portsHelp": "Comma-separated. Empty: the common ports (SSH, HTTP, HTTPS, databases…)."
+  },
+  "knowledge": {
+    "tab": "Knowledge",
+    "back": "Back",
+    "checkTitle": "Knowledge of {{name}}",
+    "checkDescription": "What your team knows about this check, and what an AI agent reads when one of its incidents is handed off.",
+    "groupTitle": "Knowledge of {{name}}",
+    "groupDescription": "How this host or system is set up, who owns it and where its logs are. Its checks and sub-groups inherit it.",
+    "readOnly": "Read only",
+    "saved": "Saved",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "preview": "Preview",
+    "bytes": "{{used}} of {{limit}} bytes",
+    "secretWarning": "Line {{lines}} may hold a secret: keep secrets in a vault and write where to find them.",
+    "context": {
+      "title": "Context",
+      "description": "One text per scope. Saving keeps the previous version.",
+      "body": "Markdown",
+      "placeholder": "How it is set up, how to reach it, what usually breaks…"
+    },
+    "fields": {
+      "owner": "Owner",
+      "ownerPlaceholder": "Team or person",
+      "access": "Access",
+      "accessPlaceholder": "SSH host, bastion, console",
+      "logs": "Logs",
+      "logsPlaceholder": "Where the logs are",
+      "criticality": "Criticality",
+      "criticalityNone": "Not set"
+    },
+    "criticality": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "history": {
+      "open": "History (v{{version}})",
+      "title": "Versions",
+      "description": "The 50 latest versions are kept. Reverting writes a new version.",
+      "current": "current",
+      "diff": "Changes from v{{version}} to the current text",
+      "revert": "Revert to v{{version}}",
+      "reverted": "Reverted to v{{version}}"
+    },
+    "notes": {
+      "title": "Notes",
+      "description": "Short facts worth knowing, up to 2 KB each.",
+      "add": "Add a note",
+      "titlePlaceholder": "Title",
+      "bodyPlaceholder": "What happened, what to do",
+      "empty": "No note yet.",
+      "archived": "archived",
+      "archive": "Archive",
+      "restore": "Restore"
+    },
+    "agent": {
+      "title": "What the agent sees",
+      "description": "The text handed to an AI agent with an incident of this check: the organization, its groups from the top, the check, the notes, its hard dependencies and its last incidents.",
+      "truncated": "Cut to fit the budget",
+      "empty": "Nothing written yet: the agent gets the incident facts only.",
+      "sections": {
+        "incidents": "recent incidents",
+        "dependencies": "dependencies",
+        "older-notes": "notes beyond the 10 newest",
+        "context-trimmed": "longest contexts trimmed",
+        "notes": "all notes"
+      }
+    }
   }
 }
