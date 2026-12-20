@@ -45,7 +45,7 @@ func TestToolMutatesOverEveryRegisteredTool(t *testing.T) {
 	r := require.New(t)
 
 	handler := newTestHandler()
-	r.Len(handler.toolMap, 53)
+	r.Len(handler.toolMap, 54)
 
 	for name := range handler.toolMap {
 		r.Equalf(expectedWrite(name), toolMutates(name, map[string]any{}), "tool %q", name)

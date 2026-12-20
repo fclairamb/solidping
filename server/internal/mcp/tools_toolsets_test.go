@@ -19,7 +19,7 @@ func defaultToolNames() []string {
 		toolListChecks, toolGetCheck, toolCreateCheck, toolUpdateCheck, toolDeleteCheck,
 		toolValidateCheck, toolRunCheck, toolDiagnoseCheck, toolListResults, toolListIncidents,
 		toolGetIncident, toolListCheckTypes, toolListRegions, toolListCheckGroups, toolProbe,
-		toolGetOpsContext, toolListKnowledge, toolWriteKnowledge,
+		toolGetOpsContext, toolListKnowledge, toolWriteKnowledge, toolGetKnowledge,
 		// statuspages
 		toolListStatusPages, toolGetStatusPage, toolCreateStatusPage, toolUpdateStatusPage,
 		toolDeleteStatusPage, toolManageStatusPageSection, toolManageStatusPageResource,
@@ -93,8 +93,9 @@ func TestDefaultToolListIsSmall(t *testing.T) {
 	names := toolsListNames(t, toolsListOverHTTP(t, handler, ""))
 
 	r.Equal(sortedCopy(defaultToolNames()), names)
-	// 26 since the three knowledge tools of spec 2026-12-11-11 joined core.
-	r.LessOrEqual(len(names), 26, "the default list must stay at or under 26 tools")
+	// 26 since the three knowledge tools of spec 2026-12-11-11 joined core,
+	// 27 with get_knowledge (spec 2026-12-11-12).
+	r.LessOrEqual(len(names), 27, "the default list must stay at or under 27 tools")
 }
 
 func TestToolsetSelectionOverHTTP(t *testing.T) {
@@ -116,7 +117,7 @@ func TestToolsetSelectionOverHTTP(t *testing.T) {
 		{query: "toolsets=core,statuspages,admin", want: allNames},
 		{query: "toolsets=all,legacy", want: slices.Concat(allNames, legacyToolNames())},
 		{query: "toolsets=legacy", want: legacyToolNames()},
-		{query: "toolsets=%20core%20,", want: defaultToolNames()[:18]},
+		{query: "toolsets=%20core%20,", want: defaultToolNames()[:19]},
 	}
 
 	for _, tc := range cases {
@@ -129,7 +130,7 @@ func TestToolsetSelectionOverHTTP(t *testing.T) {
 		})
 	}
 
-	require.Len(t, allNames, 34)
+	require.Len(t, allNames, 35)
 	require.Len(t, legacyToolNames(), 19)
 }
 

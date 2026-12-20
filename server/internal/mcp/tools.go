@@ -34,6 +34,7 @@ func (h *Handler) listedTools() []registeredTool {
 		{getOpsContextDef(), h.toolGetOpsContext, toolsetCore},
 		{listKnowledgeDef(), h.toolListKnowledge, toolsetCore},
 		{writeKnowledgeDef(), h.toolWriteKnowledge, toolsetCore},
+		{getKnowledgeDef(), h.toolGetKnowledge, toolsetCore},
 		// js check authoring probes (spec 2026-10-03-07): no LLM involved,
 		// so they are listed whether or not an AI provider is configured.
 		{probeDef(), h.toolProbe, toolsetCore},

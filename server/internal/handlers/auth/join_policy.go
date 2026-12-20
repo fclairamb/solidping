@@ -414,6 +414,10 @@ func (s *Service) CompleteOrgLogin(
 func (s *Service) completePendingLogin(
 	ctx context.Context, org *models.Organization, user *models.User, method string,
 ) (*ProviderLoginResult, error) {
+	if err := refuseAgentAccount(user); err != nil {
+		return nil, err
+	}
+
 	// Name the org only when there is a request an admin can act on.
 	pendingOrgSlug := ""
 	if s.loginJoinRequestSuppressedReason(org) == "" {

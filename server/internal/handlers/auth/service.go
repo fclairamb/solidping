@@ -868,6 +868,12 @@ func (s *Service) Login(
 	// repeats and enforces the per-org hourly ceiling — see internal/audit.
 	auditCtx := auditActorCtx(ctx, "", authContext)
 
+	if errAgent := refuseAgentAccount(user); errAgent != nil {
+		s.recordLoginFailed(auditCtx, orgSlug, email, auditReasonInvalidCredentials)
+
+		return nil, errAgent
+	}
+
 	switch {
 	case user != nil && user.PasswordHash != nil && *user.PasswordHash != "":
 		if verifyErr := s.verifyLocalPassword(ctx, user, password); verifyErr != nil {
@@ -960,6 +966,10 @@ func (s *Service) completeLogin(
 	method string,
 	authContext Context,
 ) (*LoginResponse, error) {
+	if err := refuseAgentAccount(user); err != nil {
+		return nil, err
+	}
+
 	now := time.Now()
 
 	// A completed login is a primary sign-in. The session minted after an org
@@ -2398,6 +2408,10 @@ func (s *Service) SwitchOrg(
 		return nil, err
 	}
 
+	if err = refuseAgentAccount(user); err != nil {
+		return nil, err
+	}
+
 	// Check membership (super admins bypass)
 	var role string
 	if user.SuperAdmin {
@@ -2639,6 +2653,10 @@ func (s *Service) GenerateTokensForOAuth(
 	role, method string,
 	authContext Context,
 ) (*OAuthLoginResponse, error) {
+	if err := refuseAgentAccount(user); err != nil {
+		return nil, err
+	}
+
 	if method == "" {
 		method = AuthMethodOAuth
 	}
@@ -3205,9 +3223,10 @@ func (s *Service) RequestPasswordReset(
 		}
 	}
 
-	// Look up user by email — return success even if not found (anti-enumeration)
+	// Look up user by email — return success even if not found (anti-enumeration).
+	// An AI agent has no password to recover.
 	user, _ := s.db.GetUserByEmail(ctx, req.Email)
-	if user == nil {
+	if user == nil || user.IsAgent() {
 		return successMsg, nil
 	}
 
@@ -4556,6 +4575,10 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		return nil, err
 	}
 
+	if err = refuseAgentAccount(user); err != nil {
+		return nil, err
+	}
+
 	// A password account (a new invitee, or a password sent along) is local
 	// login: refused while it is off. An invitee who signed in through SSO
 	// accepts with no password, which keeps working (spec 2026-11-21-02).
@@ -5706,6 +5729,10 @@ func (s *Service) completeLoginAfter2FA(
 	orgSlug, role, method string,
 	authContext Context,
 ) (*LoginResponse, error) {
+	if err := refuseAgentAccount(user); err != nil {
+		return nil, err
+	}
+
 	// Update last active timestamp
 	now := time.Now()
 

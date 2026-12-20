@@ -108,6 +108,7 @@ const (
 	toolGetOpsContext             = "get_ops_context"
 	toolListKnowledge             = "list_knowledge"
 	toolWriteKnowledge            = "write_knowledge"
+	toolGetKnowledge              = "get_knowledge"
 	toolIncidentNotificationsList = "incident_notifications_list"
 	toolListIntegrations          = "list_integrations"
 	toolCreateIntegration         = "create_integration"

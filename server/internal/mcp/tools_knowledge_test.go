@@ -155,7 +155,7 @@ func TestKnowledgeTools(t *testing.T) {
 	r.False(isError, "%v", out)
 	r.Len(out["data"], 2)
 
-	_, isError = env.tool(t, toolListKnowledge, map[string]any{"kind": "runbook"}, user)
+	_, isError = env.tool(t, toolListKnowledge, map[string]any{"kind": "playbook"}, user)
 	r.True(isError)
 
 	out, isError = env.tool(t, toolGetOpsContext, map[string]any{"checkUid": "api-health"}, user)

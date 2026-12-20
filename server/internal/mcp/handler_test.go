@@ -220,7 +220,7 @@ func TestDispatch_ToolsList(t *testing.T) {
 
 	tools, ok := result["tools"].([]any)
 	r.True(ok)
-	r.Len(tools, 26, "the default list is the core and statuspages toolsets")
+	r.Len(tools, 27, "the default list is the core and statuspages toolsets")
 
 	names := make(map[string]bool)
 	for _, tool := range tools {

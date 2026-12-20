@@ -97,6 +97,7 @@ var toolAccessTable = map[string]toolAccess{
 	toolGetOpsContext:  readTool(),
 	toolListKnowledge:  readTool(),
 	toolWriteKnowledge: writeTool(),
+	toolGetKnowledge:   readTool(),
 
 	// Probes: they reach the outside world but write nothing in SolidPing.
 	// run_js_script and browser_snapshot execute arbitrary code or hold a

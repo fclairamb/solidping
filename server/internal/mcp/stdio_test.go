@@ -662,9 +662,9 @@ func TestServeStdioToolsets(t *testing.T) {
 		return tools.Tools
 	}
 
-	r.Len(list(""), 26)
+	r.Len(list(""), 27)
 	r.Len(list("admin"), 8)
-	r.Len(list("all,legacy"), 53)
+	r.Len(list("all,legacy"), 54)
 
 	err = env.handler.ServeStdio(t.Context(), strings.NewReader(""), &bytes.Buffer{}, principal, "bogus")
 	r.ErrorIs(err, errUnknownToolset)

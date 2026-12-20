@@ -28,6 +28,7 @@ import (
 	k8sclient "k8s.io/client-go/kubernetes"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
+	"github.com/fclairamb/solidping/server/internal/aiagents"
 	"github.com/fclairamb/solidping/server/internal/aichecks"
 	"github.com/fclairamb/solidping/server/internal/analytics"
 	"github.com/fclairamb/solidping/server/internal/app/services"
@@ -2254,6 +2255,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	integrationsService := integrations.NewService(
 		s.dbService, s.services.Credentials, s.services, s.config)
 	integrationsHandler := integrations.NewHandler(integrationsService, s.config)
+	// AI agent (A2A) identity (spec 2026-12-11-12): its service-account user
+	// and scoped tokens, deleted with the integration.
+	agentsService := aiagents.NewService(s.dbService, s.authService, s.config.Server.BaseURL)
+	integrationsService.SetAgentRemover(agentsService)
+	agentsHandler := aiagents.NewHandler(agentsService, s.config)
 	//
 	// Every write is admin-only (GHSA-jccr-gw48-wq9m): a `user` who could
 	// edit a channel could point the org's alerts at a destination they
@@ -2284,6 +2290,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		admin.POST("/:uid/audit-stream/test", integrationsHandler.TestAuditStream)
 		admin.POST("/:uid/audit-stream/retry", integrationsHandler.RetryAuditStream)
 		admin.POST("/:uid/audit-stream/skip", integrationsHandler.SkipAuditStream)
+		// AI agent tokens (spec 2026-12-11-12): an admin mints the MCP
+		// token of an A2A integration's agent, shown once.
+		admin.GET("/:uid/agent-tokens", agentsHandler.List)
+		admin.POST("/:uid/agent-tokens", agentsHandler.Create)
+		admin.DELETE("/:uid/agent-tokens/:tokenUid", agentsHandler.Revoke)
 	}
 
 	// Per-integration member identity mapping (spec 2026-08-12-03) — "who is
