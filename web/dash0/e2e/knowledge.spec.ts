@@ -117,6 +117,7 @@ test.describe("Knowledge", () => {
 
     try {
       let agentToken = "";
+      let noteUid = "";
       await test.step("create the agent token", async () => {
         await page.goto(`orgs/test/integrations/${integration.uid}`);
         await page.getByTestId("a2a-agent-token-create").click();
@@ -160,16 +161,16 @@ test.describe("Knowledge", () => {
         expect(resp.status()).toBe(200);
         const body = await resp.json();
         expect(body.result?.isError ?? false, JSON.stringify(body)).toBe(false);
+        noteUid = JSON.parse(body.result.content[0].text).uid;
+        expect(noteUid).toBeTruthy();
       });
 
       await test.step("a member validates it from the queue", async () => {
         await page.goto(`orgs/test/checks/${check.uid}`);
         await expect(page.getByTestId("check-tab-knowledge-badge")).toBeVisible();
         await page.goto("orgs/test/organization/knowledge");
-        const item = page
-          .getByTestId("knowledge-review-item")
-          .filter({ hasText: `Relay restarted ${stamp}` });
-        await expect(item).toBeVisible();
+        const item = page.getByTestId(`knowledge-review-item-${noteUid}`);
+        await expect(item).toContainText(`Relay restarted ${stamp}`);
         await item.getByTestId("knowledge-note-validate").click();
         await expect(item).toHaveCount(0);
       });

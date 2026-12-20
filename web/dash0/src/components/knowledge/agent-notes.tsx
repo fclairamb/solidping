@@ -102,7 +102,7 @@ export function AgentNoteActions({
 
 function AgentNoteItem({ org, entry }: { org: string; entry: KnowledgeEntry }) {
   return (
-    <li className="rounded-md border p-3" data-testid="knowledge-review-item">
+    <li className="rounded-md border p-3" data-testid={`knowledge-review-item-${entry.uid}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 font-medium">
           {entry.title}
