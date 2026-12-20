@@ -282,6 +282,5 @@ func TestCachedSetErrors(t *testing.T) {
 	_, err = svc.cachedSet("bad")
 	r.ErrorIs(err, ErrDEKBadType)
 
-	_, fresh := svc.freshDEK("bad")
-	r.False(fresh)
+	r.False(svc.hasFreshDEK("bad"))
 }

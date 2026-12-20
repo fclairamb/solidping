@@ -43,3 +43,20 @@ func TestMasterKeyCapabilities(t *testing.T) {
 	// No config at all.
 	r.Empty((&CheckWorker{}).masterKeyCapabilities(context.Background()))
 }
+
+// A worker reports `dkid` (it understands data key ids and the previous data
+// key) next to the master keys it holds, so the data key rotation fleet gate
+// can wait for the old builds.
+func TestRegisterReportsDKIDCapability(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	cfg := &config.Config{}
+	cfg.Server.CheckWorker.Region = "eu"
+
+	fake := &captureRegisterBackend{}
+	r.NoError(newCheckWorker(cfg, fake).registerWorker(context.Background()))
+	r.NotNil(fake.registered)
+	r.Contains(fake.registered.Capabilities, credentials.DKIDCapability)
+}

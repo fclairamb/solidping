@@ -104,8 +104,8 @@ func (r *Rotator) OrgScopes(ctx context.Context) ([]Scope, error) {
 	}
 
 	out := make([]Scope, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, Scope{OrgUID: row.UID, Name: row.Slug})
+	for index := range rows {
+		out = append(out, Scope{OrgUID: rows[index].UID, Name: rows[index].Slug})
 	}
 
 	return out, nil
@@ -120,7 +120,7 @@ func (r *Rotator) batchSize() int {
 }
 
 // keys are the parameter keys holding a scope's current and previous data key.
-func keys(scope Scope) (current, previous string) {
+func keys(scope Scope) (string, string) {
 	if scope.System() {
 		return credentials.SystemDEKParameterKey, credentials.SystemDEKPreviousParameterKey
 	}
@@ -347,8 +347,8 @@ func (r *Rotator) begin(ctx context.Context, scope Scope) (*credentials.DEKSet, 
 			return fmt.Errorf("wrap the new data key: %w", err)
 		}
 
-		if err := insertPrevious(ctx, tx, scope, previousKey, oldWrapped); err != nil {
-			return err
+		if insertErr := insertPrevious(ctx, tx, scope, previousKey, oldWrapped); insertErr != nil {
+			return insertErr
 		}
 
 		_, err = tx.NewUpdate().
@@ -397,16 +397,17 @@ func insertPrevious(ctx context.Context, tx bun.Tx, scope Scope, key string, wra
 	return nil
 }
 
+// pending is a value to write back.
+type pending struct {
+	it    item
+	value string
+}
+
 // walk re-encrypts (or, with dryRun, only counts) the values of one location
 // that are not under the current data key. It returns how many.
 func (r *Rotator) walk(
-	ctx context.Context, loc Location, scope Scope, set *credentials.DEKSet, dryRun bool,
+	ctx context.Context, loc *Location, scope Scope, set *credentials.DEKSet, dryRun bool,
 ) (int, error) {
-	rewrite := loc.rewrite
-	if rewrite == nil {
-		rewrite = rewriteValue
-	}
-
 	total, after := 0, ""
 
 	for {
@@ -421,22 +422,9 @@ func (r *Rotator) walk(
 
 		after = items[len(items)-1].ID
 
-		type update struct {
-			it    item
-			value string
-		}
-
-		var updates []update
-
-		for _, it := range items {
-			value, changed, err := rewrite(it.Value, set.Reseal)
-			if err != nil {
-				return total, fmt.Errorf("%s %s: %w", loc.Kind, it.ID, err)
-			}
-
-			if changed {
-				updates = append(updates, update{it: it, value: value})
-			}
+		updates, err := resealItems(loc, items, set)
+		if err != nil {
+			return total, err
 		}
 
 		total += len(updates)
@@ -445,23 +433,53 @@ func (r *Rotator) walk(
 			continue
 		}
 
-		err = r.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-			for _, upd := range updates {
-				if err := loc.source.write(ctx, tx, upd.it, upd.value); err != nil {
-					return err
-				}
-			}
-
-			return nil
-		})
-		if err != nil {
+		if err := r.writeBatch(ctx, loc, updates); err != nil {
 			return total, err
 		}
+	}
+}
 
-		if r.Opts.AfterBatch != nil {
-			if err := r.Opts.AfterBatch(loc.Kind, len(updates)); err != nil {
-				return total, err
-			}
+// resealItems re-encrypts the values of a batch and returns those that changed.
+func resealItems(loc *Location, items []item, set *credentials.DEKSet) ([]pending, error) {
+	rewrite := loc.rewrite
+	if rewrite == nil {
+		rewrite = rewriteValue
+	}
+
+	var updates []pending
+
+	for index := range items {
+		value, changed, err := rewrite(items[index].Value, set.Reseal)
+		if err != nil {
+			return nil, fmt.Errorf("%s %s: %w", loc.Kind, items[index].ID, err)
+		}
+
+		if changed {
+			updates = append(updates, pending{it: items[index], value: value})
 		}
 	}
+
+	return updates, nil
+}
+
+// writeBatch stores a batch in one transaction, then calls the AfterBatch hook.
+func (r *Rotator) writeBatch(ctx context.Context, loc *Location, updates []pending) error {
+	err := r.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		for index := range updates {
+			if err := loc.source.write(ctx, tx, updates[index].it, updates[index].value); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+
+	if r.Opts.AfterBatch != nil {
+		return r.Opts.AfterBatch(loc.Kind, len(updates))
+	}
+
+	return nil
 }

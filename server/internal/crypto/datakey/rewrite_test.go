@@ -1,7 +1,6 @@
 package datakey
 
 import (
-	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -44,8 +43,8 @@ func TestRewriteValue(t *testing.T) {
 
 	// Nested markers, arrays and numbers survive the rewrite.
 	envelope := `{"v":1,"alg":"AES-256-GCM","nonce":"AA","ct":"AA"}`
-	value := `{"value":{"$sp_sealed":` + quote(envelope) + `},"n":12345678901234567890,"list":[{"sealedTemplateData":` +
-		quote(envelope) + `}],"other":"text"}`
+	value := `{"value":{"$sp_sealed":` + quote(t, envelope) + `},"n":12345678901234567890,"list":[{"sealedTemplateData":` +
+		quote(t, envelope) + `}],"other":"text"}`
 
 	out, changed, err = rewriteValue(value, upper)
 	r.NoError(err)
@@ -60,14 +59,15 @@ func TestRewriteValue(t *testing.T) {
 	r.False(changed)
 
 	// fn errors propagate, from a map and from an array.
-	boom := errors.New("boom")
-	_, _, err = rewriteValue(`{"$sp_sealed":`+quote(envelope)+`}`, func(string) (string, bool, error) { return "", false, boom })
+	boom := errBoom
+	failing := func(string) (string, bool, error) { return "", false, boom }
+	_, _, err = rewriteValue(`{"$sp_sealed":`+quote(t, envelope)+`}`, failing)
 	r.ErrorIs(err, boom)
-	_, _, err = rewriteValue(`{"a":[{"$sp_sealed":`+quote(envelope)+`}]}`, func(string) (string, bool, error) { return "", false, boom })
+	_, _, err = rewriteValue(`{"a":[{"$sp_sealed":`+quote(t, envelope)+`}]}`, failing)
 	r.ErrorIs(err, boom)
 
 	// Too deep: left alone.
-	deep := `{"$sp_sealed":` + quote(envelope) + `}`
+	deep := `{"$sp_sealed":` + quote(t, envelope) + `}`
 	for range maxEnvelopeNestingDepth + 2 {
 		deep = `{"x":` + deep + `}`
 	}
@@ -83,20 +83,10 @@ func TestRewriteValue(t *testing.T) {
 	r.Equal("NEW:"+envelope, out)
 }
 
-func quote(text string) string {
-	out := `"`
+func quote(t *testing.T, text any) string { //nolint:unparam // JSON-encodes whatever a test needs
+	t.Helper()
 
-	for _, char := range text {
-		if char == '"' {
-			out += `\"`
-
-			continue
-		}
-
-		out += string(char)
-	}
-
-	return out + `"`
+	return mustJSON(t, text)
 }
 
 func TestRewriteTLS(t *testing.T) {

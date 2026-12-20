@@ -59,12 +59,11 @@ func newPostgres(t *testing.T) db.Service {
 
 // world is a database holding one sealed value of every kind, for two orgs and the system.
 type world struct {
-	db      db.Service
-	ring    *credentials.KeyRing
-	svc     credentials.Service
-	sealer  *credentials.SystemSealer
-	orgs    []*models.Organization
-	secrets map[string]string // kind+scope -> expected plaintext marker
+	db     db.Service
+	ring   *credentials.KeyRing
+	svc    credentials.Service
+	sealer *credentials.SystemSealer
+	orgs   []*models.Organization
 }
 
 func (w *world) exec(ctx context.Context, t *testing.T, query string, args ...any) {
@@ -92,10 +91,19 @@ func (w *world) systemEnvelope(ctx context.Context, t *testing.T, kind string) s
 	return envelope
 }
 
-func marker(envelope string) string {
-	raw, _ := json.Marshal(map[string]string{"$sp_sealed": envelope})
+func mustJSON(t *testing.T, value any) string {
+	t.Helper()
+
+	raw, err := json.Marshal(value)
+	require.NoError(t, err)
 
 	return string(raw)
+}
+
+func marker(t *testing.T, envelope string) string {
+	t.Helper()
+
+	return mustJSON(t, map[string]string{"$sp_sealed": envelope})
 }
 
 // newWorld seeds every sealed location under key.
@@ -129,15 +137,20 @@ func (w *world) seedOrg(ctx context.Context, t *testing.T, org *models.Organizat
 	t.Helper()
 
 	checkUID := uuid.New().String()
-	w.exec(ctx, t, "INSERT INTO checks (uid, organization_uid, type, config_private) VALUES (?, ?, 'http', ?)",
+	w.exec(ctx, t, "INSERT INTO checks (uid, organization_uid, type, config_private)"+
+		" VALUES (?, ?, 'http', ?)",
 		checkUID, org.UID, w.orgEnvelope(ctx, t, org, "checks.config_private"))
-	w.exec(ctx, t, "INSERT INTO check_jobs (uid, organization_uid, check_uid, period, config_private) VALUES (?, ?, ?, '00:01:00', ?)",
+	w.exec(ctx, t, "INSERT INTO check_jobs (uid, organization_uid, check_uid, period, config_private)"+
+		" VALUES (?, ?, ?, '00:01:00', ?)",
 		uuid.New().String(), org.UID, checkUID, w.orgEnvelope(ctx, t, org, "check_jobs.config_private"))
-	w.exec(ctx, t, "INSERT INTO integrations (uid, organization_uid, type, name, settings_private) VALUES (?, ?, 'webhook', 'hook', ?)",
+	w.exec(ctx, t, "INSERT INTO integrations (uid, organization_uid, type, name, settings_private)"+
+		" VALUES (?, ?, 'webhook', 'hook', ?)",
 		uuid.New().String(), org.UID, w.orgEnvelope(ctx, t, org, "integrations.settings_private"))
-	w.exec(ctx, t, "INSERT INTO organization_providers (uid, organization_uid, provider_type, provider_id, metadata_private)"+
+	w.exec(ctx, t, "INSERT INTO organization_providers (uid, organization_uid, provider_type, provider_id,"+
+		" metadata_private)"+
 		" VALUES (?, ?, 'slack', ?, ?)",
-		uuid.New().String(), org.UID, "T"+org.Slug, w.orgEnvelope(ctx, t, org, "organization_providers.metadata_private"))
+		uuid.New().String(), org.UID, "T"+org.Slug,
+		w.orgEnvelope(ctx, t, org, "organization_providers.metadata_private"))
 
 	pageUID := uuid.New().String()
 	w.exec(ctx, t, "INSERT INTO status_pages (uid, organization_uid, name, slug) VALUES (?, ?, 'Status', ?)",
@@ -147,22 +160,22 @@ func (w *world) seedOrg(ctx context.Context, t *testing.T, org *models.Organizat
 		uuid.New().String(), org.UID, pageUID, uuid.New().String(), uuid.New().String(),
 		w.orgEnvelope(ctx, t, org, "status_page_subscriber.endpoint_private"))
 
-	jobConfig, _ := json.Marshal(map[string]any{
+	jobConfig := mustJSON(t, map[string]any{
 		"template": "invite", "sealedTemplateData": w.orgEnvelope(ctx, t, org, "jobs.config"),
 	})
 	w.exec(ctx, t, "INSERT INTO jobs (uid, organization_uid, type, config) VALUES (?, ?, 'email', ?)",
-		uuid.New().String(), org.UID, string(jobConfig))
+		uuid.New().String(), org.UID, jobConfig)
 }
 
 func (w *world) seedSystem(ctx context.Context, t *testing.T) {
 	t.Helper()
 
 	w.exec(ctx, t, "INSERT INTO parameters (uid, key, value, secret) VALUES (?, 'smtp.password', ?, true)",
-		uuid.New().String(), `{"value":`+marker(w.systemEnvelope(ctx, t, "parameters.value"))+`}`)
+		uuid.New().String(), `{"value":`+marker(t, w.systemEnvelope(ctx, t, "parameters.value"))+`}`)
 	w.exec(ctx, t, "INSERT INTO app_settings (key, value) VALUES ('saml.sp_private_key_pem', ?)",
-		marker(w.systemEnvelope(ctx, t, "app_settings.value")))
+		marker(t, w.systemEnvelope(ctx, t, "app_settings.value")))
 	w.exec(ctx, t, "INSERT INTO jwt_signing_keys (kid, secret) VALUES ('k1', ?)",
-		marker(w.systemEnvelope(ctx, t, "jwt_signing_keys.secret")))
+		marker(t, w.systemEnvelope(ctx, t, "jwt_signing_keys.secret")))
 	w.exec(ctx, t, "INSERT INTO users (uid, email, totp_secret) VALUES (?, 'a@acme.test', ?)",
 		uuid.New().String(), w.systemEnvelope(ctx, t, "users.totp_secret"))
 	w.exec(ctx, t, "INSERT INTO device_auth_requests (uid, device_code, user_code, client_name, expires_at, token_value)"+
@@ -173,18 +186,6 @@ func (w *world) seedSystem(ctx context.Context, t *testing.T) {
 	w.exec(ctx, t, "INSERT INTO tls_storage (key, value, modified_at) VALUES ('acme/plain', ?, CURRENT_TIMESTAMP)",
 		[]byte("-----BEGIN CERTIFICATE-----"))
 	// A system job (no organization) seals under the system key.
-	jobConfig, _ := json.Marshal(map[string]any{"sealedTemplateData": w.systemEnvelope(ctx, t, "jobs.config")})
-	w.exec(ctx, t, "INSERT INTO jobs (uid, type, config) VALUES (?, 'email', ?)", uuid.New().String(), string(jobConfig))
-}
-
-// column reads one column of the only row matching where.
-func (w *world) column(ctx context.Context, t *testing.T, table, col, where string, args ...any) []string {
-	t.Helper()
-
-	var out []string
-
-	query := "SELECT CAST(" + col + " AS TEXT) FROM " + table + " WHERE " + where
-	require.NoError(t, w.db.DB().NewRaw(query, args...).Scan(ctx, &out))
-
-	return out
+	jobConfig := mustJSON(t, map[string]any{"sealedTemplateData": w.systemEnvelope(ctx, t, "jobs.config")})
+	w.exec(ctx, t, "INSERT INTO jobs (uid, type, config) VALUES (?, 'email', ?)", uuid.New().String(), jobConfig)
 }

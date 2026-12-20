@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -16,7 +17,7 @@ var errBoom = errors.New("boom")
 
 // openedBy returns the plaintext secret of every envelope a location holds for
 // a scope, opened with a fresh service (so no cache is shared with the writer).
-func (w *world) envelopes(ctx context.Context, t *testing.T, loc Location, scope Scope) []string {
+func (w *world) envelopes(ctx context.Context, t *testing.T, loc *Location, scope Scope) []string {
 	t.Helper()
 	r := require.New(t)
 
@@ -94,7 +95,9 @@ func runRotateEveryKind(t *testing.T, dbSvc db.Service) {
 	w := newWorld(ctx, t, dbSvc, newKey(t))
 	rotator := &Rotator{DB: dbSvc.DB(), Ring: w.ring}
 
-	scopes := []Scope{{Name: "system"}}
+	scopes := make([]Scope, 0, 1+len(w.orgs))
+	scopes = append(scopes, Scope{Name: "system"})
+
 	for _, org := range w.orgs {
 		scopes = append(scopes, Scope{OrgUID: org.UID, Name: org.Slug})
 	}
@@ -276,14 +279,6 @@ func TestRotateKeepsPreviousWhileInUse(t *testing.T) {
 	// A process that had not reloaded the key writes under the old one after
 	// the re-encryption passes: the verification must refuse to drop the key.
 	rotator := &Rotator{DB: dbSvc.DB(), Ring: w.ring}
-	rotator.Opts.AfterBatch = func(kind string, _ int) error {
-		if kind == "organization_providers.metadata_private" {
-			return nil
-		}
-
-		return nil
-	}
-
 	rotator.beforeVerify = func() {
 		w.exec(ctx, t, "UPDATE checks SET config_private = ? WHERE organization_uid = ?", oldEnvelope, scope.OrgUID)
 	}
@@ -327,16 +322,18 @@ func TestRotateErrors(t *testing.T) {
 	r.ErrorIs(err, credentials.ErrKeyNotLoaded)
 
 	// A sealed value no held data key opens aborts the run, naming the row.
-	w.exec(ctx, t, "UPDATE app_settings SET value = ?", marker(`{"v":1,"alg":"AES-256-GCM","dkid":"deadbeef","nonce":"AAAA","ct":"AAAA"}`))
+	stranger := `{"v":1,"alg":"AES-256-GCM","dkid":"deadbeef","nonce":"AAAA","ct":"AAAA"}`
+	w.exec(ctx, t, "UPDATE app_settings SET value = ?", marker(t, stranger))
 	_, err = (&Rotator{DB: dbSvc.DB(), Ring: w.ring}).Rotate(ctx, Scope{})
 	r.ErrorIs(err, credentials.ErrDataKeyNotHeld)
 	r.ErrorContains(err, "app_settings.value")
 
-	// A cancelled context stops the settle wait.
-	cancelled, cancel := context.WithCancel(ctx)
+	// A canceled context stops the settle wait.
+	canceled, cancel := context.WithCancel(ctx)
 	cancel()
 
-	_, err = (&Rotator{DB: dbSvc.DB(), Ring: w.ring, Opts: Options{Settle: 1}}).Rotate(cancelled, Scope{OrgUID: w.orgs[0].UID})
+	settling := &Rotator{DB: dbSvc.DB(), Ring: w.ring, Opts: Options{Settle: time.Hour}}
+	_, err = settling.Rotate(canceled, Scope{OrgUID: w.orgs[0].UID})
 	r.Error(err)
 }
 
@@ -383,4 +380,43 @@ func TestMasterKeyRewrapCoversPreviousDataKey(t *testing.T) {
 
 	w.ring = onlyNew
 	w.requireReadable(ctx, t, scope, result.NewID)
+}
+
+func TestRotateDatabaseErrors(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	// A table that cannot be listed aborts the run and keeps the previous key.
+	dbSvc := newSQLite(t)
+	w := newWorld(ctx, t, dbSvc, newKey(t))
+	scope := Scope{OrgUID: w.orgs[0].UID, Name: "acme"}
+
+	w.exec(ctx, t, "DROP TABLE status_page_subscriber")
+
+	_, err := (&Rotator{DB: dbSvc.DB(), Ring: w.ring}).Rotate(ctx, scope)
+	r.ErrorContains(err, "status_page_subscriber")
+
+	_, previousKey := keys(scope)
+	prev, err := loadRow(ctx, dbSvc.DB(), scope, previousKey)
+	r.NoError(err)
+	r.NotNil(prev)
+
+	// A table that cannot be written.
+	w.exec(ctx, t, "CREATE TABLE status_page_subscriber (uid text, organization_uid text, endpoint_private text)")
+	w.exec(ctx, t, "CREATE TRIGGER no_write BEFORE UPDATE ON organization_providers"+
+		" BEGIN SELECT RAISE(ABORT, 'read-only'); END")
+
+	_, err = (&Rotator{DB: dbSvc.DB(), Ring: w.ring}).Rotate(ctx, scope)
+	r.ErrorContains(err, "read-only")
+
+	// A closed database.
+	closed := newSQLite(t)
+	require.NoError(t, closed.Close())
+
+	_, err = (&Rotator{DB: closed.DB(), Ring: w.ring}).OrgScopes(ctx)
+	r.Error(err)
+
+	_, err = (&Rotator{DB: closed.DB(), Ring: w.ring}).Rotate(ctx, Scope{})
+	r.Error(err)
 }

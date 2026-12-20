@@ -207,7 +207,7 @@ func (s *service) EnsureOrgKey(ctx context.Context, orgUID string) error {
 		return ErrDisabled
 	}
 
-	if _, ok := s.freshDEK(orgUID); ok {
+	if s.hasFreshDEK(orgUID) {
 		return nil
 	}
 
@@ -297,19 +297,16 @@ func (s *service) storeDEK(orgUID string, set *DEKSet) {
 	s.dekCache.Store(orgUID, &cachedDEK{set: set, loadedAt: s.now()})
 }
 
-// freshDEK returns the cached set when it is younger than dekCacheTTL.
-func (s *service) freshDEK(orgUID string) (*DEKSet, bool) {
+// hasFreshDEK reports whether a cached set is younger than dekCacheTTL.
+func (s *service) hasFreshDEK(orgUID string) bool {
 	raw, ok := s.dekCache.Load(orgUID)
 	if !ok {
-		return nil, false
+		return false
 	}
 
 	cached, typed := raw.(*cachedDEK)
-	if !typed || s.now().Sub(cached.loadedAt) >= dekCacheTTL {
-		return nil, false
-	}
 
-	return cached.set, true
+	return typed && s.now().Sub(cached.loadedAt) < dekCacheTTL
 }
 
 // cachedSet returns the cached set whatever its age.
