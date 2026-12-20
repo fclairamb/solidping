@@ -5407,6 +5407,11 @@ func (s *Server) InitializeTestData(ctx context.Context) error {
 
 //nolint:ireturn // Returning interface is intentional for testing
 
+// JWTRing returns the JWT signing key ring (used for testing).
+func (s *Server) JWTRing() *jwtring.Ring {
+	return s.jwtRing
+}
+
 // DBService returns the database service instance (used for testing).
 func (s *Server) DBService() db.Service {
 	return s.dbService

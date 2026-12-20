@@ -271,3 +271,75 @@ func TestRotateMasterKeyCommandGenerate(t *testing.T) {
 	require.Contains(t, out.String(), "old master key")
 	require.FileExists(t, path+".previous")
 }
+
+// runJWTKeys runs one `solidping jwt-keys` subcommand and returns its output.
+func runJWTKeys(t *testing.T, args ...string) (string, error) {
+	t.Helper()
+
+	// cli.Exit would end the test process.
+	previous := cli.OsExiter
+	cli.OsExiter = func(int) {}
+
+	t.Cleanup(func() { cli.OsExiter = previous })
+
+	var out bytes.Buffer
+
+	root := buildRootCommand()
+	root.Writer = &out
+	root.ErrWriter = &out
+
+	err := root.Run(context.Background(), append([]string{"solidping", "jwt-keys"}, args...))
+
+	return out.String(), err
+}
+
+func TestJWTKeysCommands(t *testing.T) {
+	isolateEnv(t)
+
+	// The first command creates the active key.
+	out, err := runJWTKeys(t, "list")
+	require.NoError(t, err)
+	require.Contains(t, out, "KID")
+
+	out, err = runJWTKeys(t, "rotate")
+	require.NoError(t, err)
+	require.Contains(t, out, "new active key: ")
+
+	kid := strings.TrimSpace(strings.TrimPrefix(strings.SplitN(out, "\n", 2)[0], "new active key: "))
+	require.NotEmpty(t, kid)
+
+	out, err = runJWTKeys(t, "list")
+	require.NoError(t, err)
+	require.Contains(t, out, kid)
+	require.Contains(t, out, "generated")
+	require.NotContains(t, strings.ToLower(out), "secret")
+
+	// Revoking asks for --yes and a kid.
+	_, err = runJWTKeys(t, "revoke")
+	require.Error(t, err)
+
+	_, err = runJWTKeys(t, "revoke", kid)
+	require.Error(t, err)
+
+	_, err = runJWTKeys(t, "revoke", "ghost", "--yes")
+	require.Error(t, err)
+
+	// Revoking the active key creates its successor first.
+	out, err = runJWTKeys(t, "revoke", kid, "--yes")
+	require.NoError(t, err)
+	require.Contains(t, out, "revoked")
+
+	out, err = runJWTKeys(t, "list")
+	require.NoError(t, err)
+	require.NotContains(t, out, kid)
+}
+
+func TestJWTKeysCommandsFailOnABrokenSetup(t *testing.T) {
+	isolateEnv(t)
+	t.Setenv("SP_DB_TYPE", "oracle")
+
+	_, err := runJWTKeys(t, "list")
+	require.Error(t, err)
+
+	require.Equal(t, "-", formatOptionalTime(nil))
+}

@@ -46,11 +46,19 @@ spec:
           env:
             - name: SP_BASE_URL
               value: {{ .Values.baseUrl | quote }}
+            {{- /*
+              SP_AUTH_JWT_SECRET is deprecated (the server signs with a key ring in
+              the database). It is only passed through while an auth Secret
+              exists, so the first upgrade imports it and keeps every session and
+              link; a fresh install renders nothing.
+            */}}
+            {{- if or .Values.auth.existingSecret (lookup "v1" "Secret" .Release.Namespace (include "solidping.authSecret" .)) }}
             - name: SP_AUTH_JWT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ include "solidping.authSecret" . }}
                   key: jwt-secret
+            {{- end }}
             {{- if .Values.database.cnpg.enabled }}
             {{- if .Values.database.existingSecret }}
             {{- fail "set either database.cnpg.enabled or database.existingSecret, not both" }}

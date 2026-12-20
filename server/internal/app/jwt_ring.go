@@ -50,7 +50,20 @@ func jwtKeyRetention(cfg *config.Config) time.Duration {
 // NewJWTRing builds the ring over db (the sealing decorator in production, so
 // the secrets are sealed under the system data key).
 func NewJWTRing(cfg *config.Config, dbSvc db.Service) *jwtring.Ring {
-	return jwtring.New(dbSvc, jwtKeyRetention(cfg))
+	ring := jwtring.New(dbSvc, jwtKeyRetention(cfg))
+	ring.SetLegacySource(func() string { return legacyJWTSecret(cfg) })
+
+	return ring
+}
+
+// legacyJWTSecret is the pre-ring secret of the configuration: empty for a
+// known public placeholder, which is never imported.
+func legacyJWTSecret(cfg *config.Config) string {
+	if config.IsPlaceholderJWTSecret(cfg.Auth.JWTSecret) {
+		return ""
+	}
+
+	return cfg.Auth.JWTSecret
 }
 
 // initJWTRing is the startup of the ring, after the system configuration is
@@ -59,10 +72,7 @@ func NewJWTRing(cfg *config.Config, dbSvc db.Service) *jwtring.Ring {
 // the stored auth.jwt_secret parameter. It returns the imported secret, which
 // the OVH delivery-receipt token of an upgrading instance is derived from.
 func (s *Server) initJWTRing(ctx context.Context, cfg *config.Config) (string, error) {
-	legacy := ""
-	if !config.IsPlaceholderJWTSecret(cfg.Auth.JWTSecret) {
-		legacy = cfg.Auth.JWTSecret
-	}
+	legacy := legacyJWTSecret(cfg)
 
 	if legacy != "" && cfg.Auth.JWTSecret == os.Getenv(envJWTSecret) {
 		slog.WarnContext(ctx, envJWTSecret+" is deprecated: the server now signs with a key ring in the database "+

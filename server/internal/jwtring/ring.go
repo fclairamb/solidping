@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -75,6 +76,10 @@ type Ring struct {
 	retention time.Duration
 	now       func() time.Time
 
+	// legacy supplies the pre-ring secret for the lazy import (SetLegacySource).
+	legacy        func() string
+	legacyChecked atomic.Bool
+
 	mu         sync.RWMutex
 	keys       map[string]entry
 	activeKID  string
@@ -92,6 +97,13 @@ func New(store Store, retention time.Duration) *Ring {
 // SetClock replaces the clock (tests).
 func (r *Ring) SetClock(now func() time.Time) {
 	r.now = now
+}
+
+// SetLegacySource tells the ring where the pre-ring secret comes from, so that a
+// process that never runs Bootstrap (a tool, a test server) still verifies the
+// tokens and links issued before the ring: the first kid-less token imports it.
+func (r *Ring) SetLegacySource(legacy func() string) {
+	r.legacy = legacy
 }
 
 // Retention returns how long a retired key keeps verifying.
@@ -180,6 +192,10 @@ func (r *Ring) Lookup(ctx context.Context, kid string) (jwtkeys.Key, error) {
 	}
 
 	found, ok := r.find(kid)
+	if !ok && kid == "" && r.importLegacyLazily(ctx) {
+		found, ok = r.find(kid)
+	}
+
 	if !ok && r.reloadOnMiss(ctx) {
 		found, ok = r.find(kid)
 	}
@@ -303,6 +319,29 @@ func (r *Ring) Maintain(ctx context.Context, interval time.Duration) (bool, int,
 	}
 
 	return rotated, deleted, nil
+}
+
+// importLegacyLazily imports the pre-ring secret on the first kid-less lookup,
+// and reports whether it did.
+func (r *Ring) importLegacyLazily(ctx context.Context) bool {
+	if r.legacy == nil || r.legacyChecked.Load() {
+		return false
+	}
+
+	secret := r.legacy()
+	if secret == "" {
+		return false
+	}
+
+	if err := r.importLegacy(ctx, secret); err != nil {
+		slog.WarnContext(ctx, "cannot import the pre-ring JWT secret", "error", err)
+
+		return false
+	}
+
+	r.legacyChecked.Store(true)
+
+	return true
 }
 
 func (r *Ring) rotationDue(ctx context.Context, interval time.Duration) (bool, error) {

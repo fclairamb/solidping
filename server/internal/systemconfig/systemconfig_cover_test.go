@@ -174,7 +174,7 @@ func TestResolveLegacyJWTSecret(t *testing.T) {
 
 	// No secret anywhere: nothing is generated and nothing is stored.
 	svc.resolveLegacyJWTSecret(ctx)
-	require.Equal(t, config.DefaultJWTSecret, svc.config.Auth.JWTSecret)
+	require.True(t, config.IsPlaceholderJWTSecret(svc.config.Auth.JWTSecret))
 
 	param, err := svc.db.GetSystemParameter(ctx, string(KeyJWTSecret))
 	require.NoError(t, err)
