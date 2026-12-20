@@ -229,7 +229,7 @@ func Locations() []*Location {
 		// System data key.
 		systemLocation("parameters", "uid", true, "value", "jsonb", notDEKRow),
 		systemLocation("app_settings", "key", false, "value", "", ""),
-		systemLocation("jwt_signing_keys", "kid", false, "secret", "", ""),
+		systemLocation("signing_keys", "kid", false, "secret", "", ""),
 		systemLocation("users", "uid", true, "totp_secret", "", ""),
 		systemLocation("device_auth_requests", "uid", true, "token_value", "", ""),
 		{Kind: "tls_storage.value", System: true, source: tlsLocation{}, rewrite: rewriteTLS},

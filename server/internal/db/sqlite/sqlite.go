@@ -9665,36 +9665,36 @@ func setCheckEnabled(query *bun.UpdateQuery, enabled bool) *bun.UpdateQuery {
 	return query.Set("disabled_at = COALESCE(disabled_at, ?)", time.Now())
 }
 
-// CreateJWTSigningKey inserts a JWT signing key (spec 2026-12-20-02).
-func (s *Service) CreateJWTSigningKey(ctx context.Context, key *models.JWTSigningKey) error {
-	return db.CreateJWTSigningKey(ctx, s.db, key)
+// CreateSigningKey inserts a signing key (spec 2026-12-20-02).
+func (s *Service) CreateSigningKey(ctx context.Context, key *models.SigningKey) error {
+	return db.CreateSigningKey(ctx, s.db, key)
 }
 
-// ListJWTSigningKeys lists the JWT signing key ring.
-func (s *Service) ListJWTSigningKeys(ctx context.Context) ([]*models.JWTSigningKey, error) {
-	return db.ListJWTSigningKeys(ctx, s.db)
+// ListSigningKeys lists the signing key ring.
+func (s *Service) ListSigningKeys(ctx context.Context) ([]*models.SigningKey, error) {
+	return db.ListSigningKeys(ctx, s.db)
 }
 
-// RotateJWTSigningKey retires the active key and inserts next in its place.
-func (s *Service) RotateJWTSigningKey(
-	ctx context.Context, next *models.JWTSigningKey, now, verifyUntil time.Time,
+// RotateSigningKey retires the active key and inserts next in its place.
+func (s *Service) RotateSigningKey(
+	ctx context.Context, next *models.SigningKey, now, verifyUntil time.Time,
 ) error {
-	return db.RotateJWTSigningKey(ctx, s.db, next, now, verifyUntil)
+	return db.RotateSigningKey(ctx, s.db, next, now, verifyUntil)
 }
 
-// SetJWTSigningKeySecret replaces the stored secret of a key.
-func (s *Service) SetJWTSigningKeySecret(ctx context.Context, kid, secret string) error {
-	return db.SetJWTSigningKeySecret(ctx, s.db, kid, secret)
+// SetSigningKeySecret replaces the stored secret of a key.
+func (s *Service) SetSigningKeySecret(ctx context.Context, kid, secret string) error {
+	return db.SetSigningKeySecret(ctx, s.db, kid, secret)
 }
 
-// DeleteJWTSigningKey deletes a key and reports whether it existed.
-func (s *Service) DeleteJWTSigningKey(ctx context.Context, kid string) (bool, error) {
-	return db.DeleteJWTSigningKey(ctx, s.db, kid)
+// DeleteSigningKey deletes a key and reports whether it existed.
+func (s *Service) DeleteSigningKey(ctx context.Context, kid string) (bool, error) {
+	return db.DeleteSigningKey(ctx, s.db, kid)
 }
 
-// DeleteExpiredJWTSigningKeys deletes the retired keys past their verify_until.
-func (s *Service) DeleteExpiredJWTSigningKeys(ctx context.Context, now time.Time) (int, error) {
-	return db.DeleteExpiredJWTSigningKeys(ctx, s.db, now)
+// DeleteExpiredSigningKeys deletes the retired keys past their verify_until.
+func (s *Service) DeleteExpiredSigningKeys(ctx context.Context, now time.Time) (int, error) {
+	return db.DeleteExpiredSigningKeys(ctx, s.db, now)
 }
 
 // CreateKnowledgeEntry inserts a knowledge entry (spec 2026-12-11-11).

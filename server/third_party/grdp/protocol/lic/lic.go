@@ -120,10 +120,10 @@ func NewLicenseBinaryBlob(WBlobType uint16) *LicenseBinaryBlob {
 type ProductInformation struct {
 	DwVersion     uint32 `struc:"little"`
 	CbCompanyName uint32 `struc:"little"`
-	//may contain "Microsoft Corporation" from server microsoft
+	// may contain "Microsoft Corporation" from server microsoft
 	PbCompanyName []byte `struc:"sizefrom=CbCompanyName"`
 	CbProductId   uint32 `struc:"little"`
-	//may contain "A02" from microsoft license server
+	// may contain "A02" from microsoft license server
 	PbProductId []byte `struc:"sizefrom=CbProductId"`
 }
 
@@ -139,7 +139,7 @@ type ServerLicenseRequest struct {
 	ProductInfo       ProductInformation `struc:"little"`
 	KeyExchangeList   LicenseBinaryBlob  `struc:"little"`
 	ServerCertificate LicenseBinaryBlob  `struc:"little"`
-	//ScopeList         ScopeList
+	// ScopeList         ScopeList
 }
 
 /*

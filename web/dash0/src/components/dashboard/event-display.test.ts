@@ -309,8 +309,8 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["org.audit_log.exported", "📤"],
     ["org.evidence_pack.generated", "🗂️"],
     ["org.audit_retention.changed", "🗄️"],
-    ["auth.jwt_key_rotated", "🔑"],
-    ["auth.jwt_key_revoked", "🔑"],
+    ["auth.signing_key_rotated", "🔑"],
+    ["auth.signing_key_revoked", "🔑"],
   ];
 
   it.each(BINDING_PAIRS)("%s pairs with %s", (eventType, emoji) => {

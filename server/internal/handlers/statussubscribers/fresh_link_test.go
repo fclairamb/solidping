@@ -16,7 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/statussubscribers"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 type freshLinkSetup struct {
@@ -185,7 +185,7 @@ func TestSignedTokenIsNeverRescuedByTheStoredHash(t *testing.T) {
 	first := res.Subscriber.UnsubscribeToken
 
 	// Signed by a key the ring no longer has: invalid, whatever the hash says.
-	revoked := statussubscribers.NewService(f.dbSvc, nil, jwtkeys.Static([]byte("another-secret")))
+	revoked := statussubscribers.NewService(f.dbSvc, nil, signingkeys.Static([]byte("another-secret")))
 
 	_, err := revoked.ResolveUnsubscribeToken(ctx, first)
 	r.ErrorIs(err, statussubscribers.ErrInvalidToken)

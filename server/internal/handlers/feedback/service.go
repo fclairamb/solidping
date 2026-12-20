@@ -504,7 +504,7 @@ func (s *Service) signedScreenshotURL(reportURL, fileUID, fileURI string) (strin
 		return "", time.Time{}
 	}
 
-	expSec, sig, err := signedurl.SignWith(context.Background(), s.cfg.Auth.KeySource(), parsedFileUID,
+	expSec, sig, err := signedurl.SignWith(context.Background(), s.cfg.Auth.LinkKeySource(), parsedFileUID,
 		signedurl.MaxSignedURLTTL)
 	if err != nil {
 		return "", time.Time{}

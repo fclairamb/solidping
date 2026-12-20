@@ -42,6 +42,7 @@ const (
 	CHANNEL_RC_UNSUPPORTED_VERSION        = 19
 	CHANNEL_RC_INITIALIZATION_ERROR       = 20
 )
+
 const (
 	VIRTUAL_CHANNEL_VERSION_WIN2000 = 1
 )
@@ -81,6 +82,7 @@ type ChannelDef struct {
 }
 type CHANNEL_INIT_EVENT_EX_FN func(lpUserParam any,
 	pInitHandle any, event uint, pData uintptr, dataLength uint)
+
 type VIRTUALCHANNELINITEX func(lpUserParam any, clientContext any,
 	pInitHandle any, pChannel []ChannelDef,
 	channelCount int, versionRequested uint32,
@@ -89,6 +91,7 @@ type VIRTUALCHANNELINITEX func(lpUserParam any, clientContext any,
 type CHANNEL_OPEN_EVENT_EX_FN func(lpUserParam uintptr,
 	openHandle uint32, event uint,
 	pData uintptr, dataLength uint32, totalLength uint32, dataFlags uint32)
+
 type VIRTUALCHANNELOPENEX func(pInitHandle any, pOpenHandle *uint32,
 	pChannelName string,
 	pChannelOpenEventProcEx *CHANNEL_OPEN_EVENT_EX_FN) uint
@@ -235,6 +238,7 @@ func NewChannels(t core.Transport) *Channels {
 func (c *Channels) SetChannelSender(f core.ChannelSender) {
 	c.channelSender = f
 }
+
 func (c *Channels) Register(t ChannelTransport) {
 	name, option := t.GetType()
 	_, ok := c.channels[name]

@@ -32,7 +32,7 @@ func UnsubscribeURL(ctx context.Context, cfg *config.Config, orgSlug, recipient 
 	}
 
 	token, err := incidentlinks.SignUnsubscribeLink(
-		ctx, cfg.Auth.KeySource(), orgSlug, recipient, "", now.Add(UnsubscribeTokenTTL),
+		ctx, cfg.Auth.LinkKeySource(), orgSlug, recipient, "", now.Add(UnsubscribeTokenTTL),
 	)
 	if err != nil {
 		return ""

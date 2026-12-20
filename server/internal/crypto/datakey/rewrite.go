@@ -10,7 +10,7 @@ import (
 )
 
 // Keys of the JSON objects that hold a sealed envelope as a string: the marker
-// of a sealed system parameter, app setting or JWT key, and the sealed values of
+// of a sealed system parameter, app setting or signing key, and the sealed values of
 // a queued email job.
 const (
 	sealedMarkerKey         = "$sp_sealed"

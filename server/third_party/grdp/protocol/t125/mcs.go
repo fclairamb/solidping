@@ -9,13 +9,12 @@ import (
 	"reflect"
 	"time"
 
+	"github.com/fclairamb/solidping/server/third_party/grdp/core"
+	"github.com/fclairamb/solidping/server/third_party/grdp/emission"
 	//	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/cliprdr"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/drdynvc"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/rail"
 	"github.com/fclairamb/solidping/server/third_party/grdp/plugin/rdpsnd"
-
-	"github.com/fclairamb/solidping/server/third_party/grdp/core"
-	"github.com/fclairamb/solidping/server/third_party/grdp/emission"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/t125/ber"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/t125/gcc"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/t125/per"
@@ -91,9 +90,12 @@ func NewDomainParameters(
 	minThoughput int,
 	maxHeight int,
 	maxMCSPDUsize int,
-	protocolVersion int) *DomainParameters {
-	return &DomainParameters{maxChannelIds, maxUserIds, maxTokenIds,
-		numPriorities, minThoughput, maxHeight, maxMCSPDUsize, protocolVersion}
+	protocolVersion int,
+) *DomainParameters {
+	return &DomainParameters{
+		maxChannelIds, maxUserIds, maxTokenIds,
+		numPriorities, minThoughput, maxHeight, maxMCSPDUsize, protocolVersion,
+	}
 }
 
 func (d *DomainParameters) BER() []byte {
@@ -143,13 +145,15 @@ type ConnectInitial struct {
 }
 
 func NewConnectInitial(userData []byte) ConnectInitial {
-	return ConnectInitial{[]byte{0x1},
+	return ConnectInitial{
+		[]byte{0x1},
 		[]byte{0x1},
 		true,
 		*NewDomainParameters(34, 2, 0, 1, 0, 1, 0xffff, 2),
 		*NewDomainParameters(1, 1, 1, 1, 0, 1, 0x420, 2),
 		*NewDomainParameters(0xffff, 0xfc17, 0xffff, 1, 0, 1, 0xffff, 2),
-		userData}
+		userData,
+	}
 }
 
 func (c *ConnectInitial) BER() []byte {
@@ -177,10 +181,12 @@ type ConnectResponse struct {
 }
 
 func NewConnectResponse(userData []byte) *ConnectResponse {
-	return &ConnectResponse{0,
+	return &ConnectResponse{
+		0,
 		0,
 		NewDomainParameters(22, 3, 0, 1, 0, 1, 0xfff8, 2),
-		userData}
+		userData,
+	}
 }
 
 func ReadConnectResponse(r io.Reader) (*ConnectResponse, error) {
@@ -435,7 +441,7 @@ func (c *MCSClient) connectChannels() {
 		}
 
 		if c.nbChannelRequested < int(c.serverNetworkData.ChannelCount) {
-			//static virtual channel
+			// static virtual channel
 			chanId := c.serverNetworkData.ChannelIdArray[c.nbChannelRequested]
 			c.nbChannelRequested++
 			c.sendChannelJoinRequest(chanId)

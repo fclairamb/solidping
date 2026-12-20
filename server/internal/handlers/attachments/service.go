@@ -615,7 +615,7 @@ func (s *Service) toResponse(row *models.File) Response {
 
 	if fileUID, err := uuid.Parse(row.UID); err == nil {
 		if exp, sig, signErr := signedurl.SignWith(
-			context.Background(), s.cfg.Auth.KeySource(), fileUID, DownloadURLTTL,
+			context.Background(), s.cfg.Auth.LinkKeySource(), fileUID, DownloadURLTTL,
 		); signErr == nil {
 			resp.DownloadURL = signedurl.BuildURL("", fileUID, exp, sig)
 		}

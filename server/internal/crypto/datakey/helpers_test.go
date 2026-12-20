@@ -174,8 +174,8 @@ func (w *world) seedSystem(ctx context.Context, t *testing.T) {
 		uuid.New().String(), `{"value":`+marker(t, w.systemEnvelope(ctx, t, "parameters.value"))+`}`)
 	w.exec(ctx, t, "INSERT INTO app_settings (key, value) VALUES ('saml.sp_private_key_pem', ?)",
 		marker(t, w.systemEnvelope(ctx, t, "app_settings.value")))
-	w.exec(ctx, t, "INSERT INTO jwt_signing_keys (kid, secret) VALUES ('k1', ?)",
-		marker(t, w.systemEnvelope(ctx, t, "jwt_signing_keys.secret")))
+	w.exec(ctx, t, "INSERT INTO signing_keys (kid, type, secret) VALUES ('k1', 'session', ?)",
+		marker(t, w.systemEnvelope(ctx, t, "signing_keys.secret")))
 	w.exec(ctx, t, "INSERT INTO users (uid, email, totp_secret) VALUES (?, 'a@acme.test', ?)",
 		uuid.New().String(), w.systemEnvelope(ctx, t, "users.totp_secret"))
 	w.exec(ctx, t, "INSERT INTO device_auth_requests (uid, device_code, user_code, client_name, expires_at, token_value)"+

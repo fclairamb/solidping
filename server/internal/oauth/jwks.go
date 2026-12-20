@@ -2,7 +2,7 @@ package oauth
 
 // JWKS publication.
 //
-// SECURITY NOTE — v1 reuses the existing HS256 (symmetric) JWT signing key.
+// SECURITY NOTE — v1 reuses the existing HS256 (symmetric) signing key.
 // For a symmetric key, the verification key *is* the signing secret, so it must
 // NEVER be published: anyone holding it could forge tokens. RFC 8414 still
 // requires a jwks_uri, so we advertise the endpoint and serve a well-formed but

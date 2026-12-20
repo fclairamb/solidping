@@ -50,8 +50,8 @@ Avec une clé maîtresse définie, ces valeurs sont stockées chiffrées :
 - les secrets de configuration des contrôles (mots de passe, tokens, clés
   privées) ;
 - les identifiants des intégrations et canaux de notification ;
-- les paramètres serveur secrets : la clé de signature JWT
-  (trousseau de clés `jwt_signing_keys`, v0.73.0+), le mot de passe SMTP, les secrets clients SSO (Google,
+- les paramètres serveur secrets : la clé de signature
+  (trousseau de clés `signing_keys`, v0.73.0+), le mot de passe SMTP, les secrets clients SSO (Google,
   GitHub, GitLab, Microsoft, Slack, Discord, OIDC), le secret de signature
   Slack et le token d'application, le token du bot Discord, le secret
   d'application MS Teams, le mot de passe bind LDAP, la clé d'API personnelle
@@ -77,14 +77,14 @@ notifications et que la copie du certificat SP détenue par l'IdP reste valide.
 
 Un serveur qui rencontre un paramètre chiffré qu'il ne peut pas ouvrir, parce
 que la clé maîtresse est absente ou différente, refuse de démarrer et nomme la
-variable à corriger. Il ne remplace jamais la clé de signature JWT, la clé SP
+variable à corriger. Il ne remplace jamais la clé de signature, la clé SP
 SAML ou la clé VAPID par une nouvelle : une clé SP SAML illisible fait échouer
 la connexion SAML et l'endpoint de métadonnées, et une clé VAPID illisible
 laisse Web Push désactivé, avec une erreur nommant la variable.
 
 ### La clé de signature JWT {#the-jwt-signing-key}
 
-Depuis v0.73.0, les clés de signature vivent dans un trousseau en base de données (voir [Configuration JWT](/configuration/authentication#jwt-configuration)) : chiffrées avec la clé maîtresse quand elle est configurée, en clair sans elle, et ré-enveloppées par une rotation de la clé maîtresse comme toute valeur scellée. Quiconque peut lire une clé peut signer un token de session valide pour n'importe quel utilisateur. `SP_AUTH_JWT_SECRET` est obsolète et n'est importé qu'une fois comme clé héritée. Le token de rapport de livraison SMS d'OVH est une valeur scellée distincte (`sms.ovh_dlr_token`), qui n'est plus dérivée de la clé de signature.
+Depuis v0.73.0, les clés de signature vivent dans deux trousseaux en base de données, un pour les sessions et un pour les liens (voir [Configuration JWT](/configuration/authentication#jwt-configuration)) : chiffrées avec la clé maîtresse quand elle est configurée, en clair sans elle, et ré-enveloppées par une rotation de la clé maîtresse comme toute valeur scellée. Quiconque peut lire une clé peut signer un token de session valide pour n'importe quel utilisateur. `SP_AUTH_JWT_SECRET` est obsolète et n'est importé qu'une fois comme clé héritée. Le token de rapport de livraison SMS d'OVH est une valeur scellée distincte (`sms.ovh_dlr_token`), qui n'est plus dérivée de la clé de signature.
 
 Sans clé maîtresse, le serveur journalise un avertissement au démarrage qui
 liste les paramètres secrets stockés en clair et compte les paramètres

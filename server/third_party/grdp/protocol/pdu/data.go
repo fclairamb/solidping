@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/lunixbochs/struc"
+
 	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 )
 
@@ -658,8 +659,9 @@ type UpdateDataPDU struct {
 func (*UpdateDataPDU) Type2() uint8 {
 	return PDUTYPE2_UPDATE
 }
+
 func (d *UpdateDataPDU) Unpack(r io.Reader) (err error) {
-	//slow path update
+	// slow path update
 	d.UpdateType, err = core.ReadUint16LE(r)
 	slog.Debug("FastPathUpdate", "type", d.UpdateType)
 	var p UpdateData
@@ -739,6 +741,7 @@ type BitmapUpdateDataPDU struct {
 func (*BitmapUpdateDataPDU) FastPathUpdateType() uint8 {
 	return FASTPATH_UPDATETYPE_BITMAP
 }
+
 func (f *BitmapUpdateDataPDU) Unpack(r io.Reader) error {
 	var err error
 	f.NumberRectangles, err = core.ReadUint16LE(r)
@@ -785,6 +788,7 @@ func NewSynchronizeDataPDU(targetUser uint16) *SynchronizeDataPDU {
 		TargetUser:  targetUser,
 	}
 }
+
 func (d *SynchronizeDataPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -798,6 +802,7 @@ type ControlDataPDU struct {
 func (*ControlDataPDU) Type2() uint8 {
 	return PDUTYPE2_CONTROL
 }
+
 func (d *ControlDataPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -812,6 +817,7 @@ type FontListDataPDU struct {
 func (*FontListDataPDU) Type2() uint8 {
 	return PDUTYPE2_FONTLIST
 }
+
 func (d *FontListDataPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -823,6 +829,7 @@ type ErrorInfoDataPDU struct {
 func (*ErrorInfoDataPDU) Type2() uint8 {
 	return PDUTYPE2_SET_ERROR_INFO_PDU
 }
+
 func (d *ErrorInfoDataPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -837,6 +844,7 @@ type FontMapDataPDU struct {
 func (*FontMapDataPDU) Type2() uint8 {
 	return PDUTYPE2_FONTMAP
 }
+
 func (d *FontMapDataPDU) Unpack(r io.Reader) error {
 	err := struc.Unpack(r, d)
 	// MS-RDPBCGR 2.2.1.22.1: Font Map payload fields are optional.
@@ -857,6 +865,7 @@ type SetKeyboardIndicatorsDataPDU struct {
 func (*SetKeyboardIndicatorsDataPDU) Type2() uint8 {
 	return PDUTYPE2_SET_KEYBOARD_INDICATORS
 }
+
 func (d *SetKeyboardIndicatorsDataPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -875,6 +884,7 @@ type SuppressOutputPDU struct {
 func (*SuppressOutputPDU) Type2() uint8 {
 	return PDUTYPE2_SUPPRESS_OUTPUT
 }
+
 func (d *SuppressOutputPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -887,6 +897,7 @@ type FrameAcknowledgeDataPDU struct {
 func (*FrameAcknowledgeDataPDU) Type2() uint8 {
 	return PDUTYPE2_FRAME_ACKNOWLEDGE
 }
+
 func (d *FrameAcknowledgeDataPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -905,6 +916,7 @@ type RefreshRectPDU struct {
 func (*RefreshRectPDU) Type2() uint8 {
 	return PDUTYPE2_REFRESH_RECT
 }
+
 func (d *RefreshRectPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -917,6 +929,7 @@ const (
 	INFOTYPE_LOGON_PLAINNOTIFY   = 0x00000002
 	INFOTYPE_LOGON_EXTENDED_INFO = 0x00000003
 )
+
 const (
 	LOGON_EX_AUTORECONNECTCOOKIE = 0x00000001
 	LOGON_EX_LOGONERRORS         = 0x00000002
@@ -924,11 +937,12 @@ const (
 
 type LogonFields struct {
 	CbFileData uint32   `struc:"little"`
-	Len        uint32   //28 `struc:"little"`
+	Len        uint32   // 28 `struc:"little"`
 	Version    uint32   // 1 `struc:"little"`
 	LogonId    uint32   `struc:"little"`
-	random     [16]byte //16 `struc:"little"`
+	random     [16]byte // 16 `struc:"little"`
 }
+
 type SaveSessionInfo struct {
 	InfoType      uint32
 	Length        uint16
@@ -951,6 +965,7 @@ func (s *SaveSessionInfo) logonInfoV1(r io.Reader) (err error) {
 	slog.Debug("logonInfo", "sessionId", s.LogonId, "userName", userName, "domain", domain)
 	return err
 }
+
 func (s *SaveSessionInfo) logonInfoV2(r io.Reader) (err error) {
 	core.ReadUint16LE(r)
 	core.ReadUInt32LE(r)
@@ -968,14 +983,16 @@ func (s *SaveSessionInfo) logonInfoV2(r io.Reader) (err error) {
 
 	return err
 }
+
 func (s *SaveSessionInfo) logonPlainNotify(r io.Reader) (err error) {
 	core.ReadBytes(576, r) /* pad (576 bytes) */
 	return err
 }
+
 func (s *SaveSessionInfo) logonInfoExtended(r io.Reader) (err error) {
 	s.Length, err = core.ReadUint16LE(r)
 	s.FieldsPresent, err = core.ReadUInt32LE(r)
-	//slog.Debug("FieldsPresent:", s.FieldsPresent)
+	// slog.Debug("FieldsPresent:", s.FieldsPresent)
 	// auto reconnect cookie
 	if s.FieldsPresent&LOGON_EX_AUTORECONNECTCOOKIE != 0 {
 		core.ReadUInt32LE(r)
@@ -999,6 +1016,7 @@ func (s *SaveSessionInfo) logonInfoExtended(r io.Reader) (err error) {
 	core.ReadBytes(570, r)
 	return err
 }
+
 func (s *SaveSessionInfo) Unpack(r io.Reader) (err error) {
 	s.InfoType, err = core.ReadUInt32LE(r)
 	switch s.InfoType {
@@ -1128,6 +1146,7 @@ type FastPathColorPdu struct {
 func (*FastPathColorPdu) FastPathUpdateType() uint8 {
 	return FASTPATH_UPDATETYPE_COLOR
 }
+
 func (f *FastPathColorPdu) Unpack(r io.Reader) error {
 	return struc.Unpack(r, f)
 }
@@ -1139,6 +1158,7 @@ type FastPathSurfaceCmds struct {
 func (*FastPathSurfaceCmds) FastPathUpdateType() uint8 {
 	return FASTPATH_UPDATETYPE_SURFCMDS
 }
+
 func (f *FastPathSurfaceCmds) Unpack(r io.Reader) error {
 	// This won't be called; Surface Commands are handled directly in RecvFastPath.
 	return nil
@@ -1642,12 +1662,12 @@ func (f *FastPathPointerPositionPDU) Unpack(r io.Reader) error {
 	return struc.Unpack(r, f)
 }
 
-type FastPathUpdatePointerNullPDU struct {
-}
+type FastPathUpdatePointerNullPDU struct{}
 
 func (*FastPathUpdatePointerNullPDU) FastPathUpdateType() uint8 {
 	return FASTPATH_UPDATETYPE_PTR_NULL
 }
+
 func (f *FastPathUpdatePointerNullPDU) Unpack(r io.Reader) error {
 	return nil
 }
@@ -1910,6 +1930,7 @@ type ClientInputEventPDU struct {
 func (*ClientInputEventPDU) Type2() uint8 {
 	return PDUTYPE2_INPUT
 }
+
 func (*ClientInputEventPDU) Unpack(io.Reader) error {
 	return nil
 }

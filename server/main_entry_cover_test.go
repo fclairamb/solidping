@@ -273,8 +273,8 @@ func TestRotateMasterKeyCommandGenerate(t *testing.T) {
 	require.FileExists(t, path+".previous")
 }
 
-// runJWTKeys runs one `solidping jwt-keys` subcommand and returns its output.
-func runJWTKeys(t *testing.T, args ...string) (string, error) {
+// runSigningKeys runs one `solidping signing-keys` subcommand and returns its output.
+func runSigningKeys(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 
 	// cli.Exit would end the test process.
@@ -289,57 +289,67 @@ func runJWTKeys(t *testing.T, args ...string) (string, error) {
 	root.Writer = &out
 	root.ErrWriter = &out
 
-	err := root.Run(context.Background(), append([]string{"solidping", "jwt-keys"}, args...))
+	err := root.Run(context.Background(), append([]string{"solidping", "signing-keys"}, args...))
 
 	return out.String(), err
 }
 
-func TestJWTKeysCommands(t *testing.T) { //nolint:paralleltest // shares process-global state
+func TestSigningKeysCommands(t *testing.T) { //nolint:paralleltest // shares process-global state
 	isolateEnv(t)
 
 	// The first command creates the active key.
-	out, err := runJWTKeys(t, "list")
+	out, err := runSigningKeys(t, "list")
 	require.NoError(t, err)
 	require.Contains(t, out, "KID")
 
-	out, err = runJWTKeys(t, "rotate")
+	out, err = runSigningKeys(t, "rotate")
 	require.NoError(t, err)
-	require.Contains(t, out, "new active key: ")
+	require.Contains(t, out, "new active session key: ")
+	require.Contains(t, out, "new active link key: ")
 
-	kid := strings.TrimSpace(strings.TrimPrefix(strings.SplitN(out, "\n", 2)[0], "new active key: "))
+	out, err = runSigningKeys(t, "rotate", "--type", "session")
+	require.NoError(t, err)
+	require.NotContains(t, out, "link key")
+
+	kid := strings.TrimSpace(strings.TrimPrefix(strings.SplitN(out, "\n", 2)[0], "new active session key: "))
 	require.NotEmpty(t, kid)
 
-	out, err = runJWTKeys(t, "list")
+	_, err = runSigningKeys(t, "rotate", "--type", "bogus")
+	require.Error(t, err)
+
+	out, err = runSigningKeys(t, "list")
 	require.NoError(t, err)
 	require.Contains(t, out, kid)
 	require.Contains(t, out, "generated")
+	require.Contains(t, out, "session")
+	require.Contains(t, out, "link")
 	require.NotContains(t, strings.ToLower(out), "secret")
 
 	// Revoking asks for --yes and a kid.
-	_, err = runJWTKeys(t, "revoke")
+	_, err = runSigningKeys(t, "revoke")
 	require.Error(t, err)
 
-	_, err = runJWTKeys(t, "revoke", kid)
+	_, err = runSigningKeys(t, "revoke", kid)
 	require.Error(t, err)
 
-	_, err = runJWTKeys(t, "revoke", "ghost", "--yes")
+	_, err = runSigningKeys(t, "revoke", "ghost", "--yes")
 	require.Error(t, err)
 
 	// Revoking the active key creates its successor first.
-	out, err = runJWTKeys(t, "revoke", kid, "--yes")
+	out, err = runSigningKeys(t, "revoke", kid, "--yes")
 	require.NoError(t, err)
-	require.Contains(t, out, "revoked")
+	require.Contains(t, out, "session key "+kid+" revoked")
 
-	out, err = runJWTKeys(t, "list")
+	out, err = runSigningKeys(t, "list")
 	require.NoError(t, err)
 	require.NotContains(t, out, kid)
 }
 
-func TestJWTKeysCommandsFailOnABrokenSetup(t *testing.T) {
+func TestSigningKeysCommandsFailOnABrokenSetup(t *testing.T) {
 	isolateEnv(t)
 	t.Setenv("SP_DB_TYPE", "oracle")
 
-	_, err := runJWTKeys(t, "list")
+	_, err := runSigningKeys(t, "list")
 	require.Error(t, err)
 
 	require.Equal(t, "-", formatOptionalTime(nil))

@@ -45,7 +45,7 @@ func knownSealers() map[string][]string {
 		"internal/db/sysparamseal/sysparamseal.go":   {"parameters.value"},
 		"internal/db/sysparamseal/orgparams.go":      {"parameters.value"},
 		"internal/db/sysparamseal/appsettings.go":    {"app_settings.value"},
-		"internal/db/sysparamseal/jwtkeys.go":        {"jwt_signing_keys.secret"},
+		"internal/db/sysparamseal/signing_keys.go":   {"signing_keys.secret"},
 		"internal/db/sysparamseal/tlsstorage.go":     {"tls_storage.value"},
 	}
 }

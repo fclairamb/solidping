@@ -11,7 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/unsubscribe"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 const testSecret = "test-secret-key"
@@ -57,7 +57,7 @@ func TestService_Unsubscribe_CheckScoped(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	token := f.checkToken("alice@example.com", time.Now().Add(time.Hour))
 
@@ -77,7 +77,7 @@ func TestService_Unsubscribe_OrgWide(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	token := f.orgWideToken("bob@example.com", time.Now().Add(time.Hour))
 
@@ -99,7 +99,7 @@ func TestService_Unsubscribe_OneClickIdempotent(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	token := f.checkToken("idempotent@example.com", time.Now().Add(time.Hour))
 
@@ -120,7 +120,7 @@ func TestService_Unsubscribe_ExpiredToken(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	token := f.checkToken("expired@example.com", time.Now().Add(-time.Hour))
 
@@ -137,7 +137,7 @@ func TestService_Unsubscribe_TamperedToken(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	token := f.checkToken("tampered@example.com", time.Now().Add(time.Hour))
 	tampered := token[:len(token)-4] + "abcd" // corrupt the signature tail
@@ -155,7 +155,7 @@ func TestService_Unsubscribe_UnknownOrg(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	token := incidentlinks.SignUnsubscribe(
 		[]byte(testSecret), "does-not-exist-org", "ghost@example.com", "", time.Now().Add(time.Hour))
@@ -173,7 +173,7 @@ func TestService_Unsubscribe_ScopeOverride_WidenToOrg(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	otherCheck := models.NewCheck(f.org.UID, "unsub-test-other-check", "http")
 	r.NoError(f.svc.CreateCheck(t.Context(), otherCheck))
@@ -194,7 +194,7 @@ func TestService_ResubscribeByUID(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	token := f.checkToken("undo@example.com", time.Now().Add(time.Hour))
 
@@ -221,7 +221,7 @@ func TestService_ResubscribeByUID_WrongEmailRejected(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	victimToken := f.checkToken("victim@example.com", time.Now().Add(time.Hour))
 	res, err := svc.Unsubscribe(t.Context(), victimToken, unsubscribe.ScopeFromToken, models.EmailSuppressionSourceLink)
@@ -264,7 +264,7 @@ func TestService_Unsubscribe_OrgWideRemovesFromReportSchedules(t *testing.T) {
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	schedule := f.seedReportSchedule(t, "alice@acme.com", "bob@acme.com")
 
@@ -303,7 +303,7 @@ func TestService_Unsubscribe_CheckScopedLeavesReportSchedulesAlone(t *testing.T)
 
 	r := require.New(t)
 	f := newTestFixture(t)
-	svc := unsubscribe.NewService(f.svc, jwtkeys.Static([]byte(testSecret)))
+	svc := unsubscribe.NewService(f.svc, signingkeys.Static([]byte(testSecret)))
 
 	schedule := f.seedReportSchedule(t, "alice@acme.com", "bob@acme.com")
 

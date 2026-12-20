@@ -1,4 +1,4 @@
-package jwtring_test
+package signingring_test
 
 import (
 	"io/fs"
@@ -17,7 +17,7 @@ func allowedJWTSecretReaders() []string {
 	return []string{
 		"internal/config/",
 		"internal/systemconfig/",
-		"internal/app/jwt_ring.go",
+		"internal/app/signing_keys.go",
 	}
 }
 

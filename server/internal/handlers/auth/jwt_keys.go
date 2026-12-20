@@ -9,7 +9,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // jwtPurposeKeyLen is the length of every key derived by purposeKey.
@@ -25,7 +25,7 @@ var errEmptyJWTPurpose = errors.New("jwt purpose key requires a non-empty purpos
 // keySource is where the signing keys come from: the ring the server
 // installed, or a static key made of auth.jwt_secret (tests, tools). It is
 // read live from fullCfg because the server installs the ring after NewService.
-func (s *Service) keySource() jwtkeys.Source {
+func (s *Service) keySource() signingkeys.Source {
 	return s.fullCfg.Auth.KeySource()
 }
 
@@ -49,7 +49,7 @@ func purposeKey(secret []byte, purpose string) ([]byte, error) {
 
 // jwtKey returns the HS256 key of a ring key for a purpose: the raw secret for
 // a bearer token (purpose == ""), a derived key for anything else.
-func jwtKey(key jwtkeys.Key, purpose string) ([]byte, error) {
+func jwtKey(key signingkeys.Key, purpose string) ([]byte, error) {
 	if purpose == "" {
 		return key.Secret, nil
 	}
@@ -66,7 +66,7 @@ func (s *Service) signJWT(purpose string, claims jwt.Claims) (string, error) {
 	// another instance reads the database, and the signers have no context.
 	ringKey, err := s.keySource().Active(context.Background())
 	if err != nil {
-		return "", fmt.Errorf("jwt signing key: %w", err)
+		return "", fmt.Errorf("signing key: %w", err)
 	}
 
 	key, err := jwtKey(ringKey, purpose)

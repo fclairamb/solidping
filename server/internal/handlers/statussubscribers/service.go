@@ -23,7 +23,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspageassets"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
-	"github.com/fclairamb/solidping/server/internal/jwtkeys"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
 )
 
@@ -76,11 +76,11 @@ type Service struct {
 	// (spec 2026-10-28-02). Defaults to config.DefaultStatusSubscribersConfig.
 	budget config.StatusSubscribersConfig
 	// keys signs and verifies the unsubscribe link tokens (incidentlinks,
-	// purpose "spsub") with the JWT key ring. Required: without it no
+	// purpose "spsub") with the signing key ring. Required: without it no
 	// unsubscribe link could be minted or verified. A link expires after
 	// incidentlinks.StatusSubscriberTokenTTL and every mail carries a fresh one;
 	// revoking the key that signed a link invalidates it.
-	keys jwtkeys.Source
+	keys signingkeys.Source
 	// linkMailer sends a fresh unsubscribe link to a subscriber whose link
 	// expired. nil disables the "send me a new link" offer.
 	linkMailer LinkMailer
@@ -122,11 +122,11 @@ const confirmBudgetWindow = time.Hour
 // address itself (PII).
 const confirmCounterPrefix = "status_subscriber_confirm:"
 
-// NewService creates a new status subscribers service. keys is the JWT key
-// ring signing the unsubscribe link tokens (cfg.Auth.KeySource()); it is
+// NewService creates a new status subscribers service. keys is the signing key
+// ring signing the unsubscribe link tokens (cfg.Auth.LinkKeySource()); it is
 // required, not an option, so no construction site can forget it and silently
 // mint unverifiable links.
-func NewService(dbService db.Service, creds credentials.Service, keys jwtkeys.Source, opts ...Option) *Service {
+func NewService(dbService db.Service, creds credentials.Service, keys signingkeys.Source, opts ...Option) *Service {
 	svc := &Service{
 		db: dbService, creds: creds, budget: config.DefaultStatusSubscribersConfig(),
 		keys: keys,
