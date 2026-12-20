@@ -219,3 +219,44 @@ func TestRequestTimeout_ExcludedPaths(t *testing.T) {
 		r.Equal(http.StatusOK, w.Code, "excluded path %s must bypass the timeout", path)
 	}
 }
+
+// TestRequestTimeout_BulkApplyHasItsOwnBudget pins fclairamb/solidping-business#194:
+// a config-as-code apply or import of several hundred checks outlives the
+// per-request timeout, and the 504 came back while the server went on and
+// committed every check. Those routes get their own, longer but bounded,
+// budget; every other route keeps the per-request one.
+func TestRequestTimeout_BulkApplyHasItsOwnBudget(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	slow := func(w http.ResponseWriter, req *http.Request) error {
+		deadline, ok := req.Context().Deadline()
+		if !ok || time.Until(deadline) < time.Minute {
+			w.WriteHeader(http.StatusTeapot)
+			return nil
+		}
+		select {
+		case <-time.After(80 * time.Millisecond):
+			w.WriteHeader(http.StatusOK)
+		case <-req.Context().Done():
+		}
+		return nil
+	}
+	handler := middleware.RequestTimeout(20 * time.Millisecond)(slow)
+
+	for _, path := range []string{
+		"/api/v1/orgs/acme/apply",
+		"/api/v1/orgs/acme/checks/apply",
+		"/api/v1/orgs/acme/checks/import",
+		"/api/v1/orgs/acme/checks/import/convert",
+	} {
+		w := httptest.NewRecorder()
+		_ = handler(w, newBunRequest("30.0.0.5", path))
+		r.Equal(http.StatusOK, w.Code, "%s must run under its own bounded budget", path)
+	}
+
+	// Control: an ordinary route still times out at the per-request budget.
+	w := httptest.NewRecorder()
+	_ = handler(w, newBunRequest("30.0.0.5", "/api/v1/orgs/acme/checks"))
+	r.Equal(http.StatusTeapot, w.Code, "an ordinary route keeps the short deadline")
+}
