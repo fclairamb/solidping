@@ -1,6 +1,6 @@
 import type { CheckStats } from "@/api/hooks";
 
-export const GITHUB_REPO_URL = "https://github.com/fclairamb/solidping";
+export const GITHUB_REPO_URL = "https://github.com/solidping/solidping";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The org must have had an enabled check for this long. */
