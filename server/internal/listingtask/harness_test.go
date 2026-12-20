@@ -280,7 +280,7 @@ type liveAgents struct {
 	err  error
 }
 
-func (l liveAgents) HasLiveAgentWith(context.Context, string, string, string) (bool, error) {
+func (l liveAgents) HasLiveAgentWith(context.Context, string, string, ...string) (bool, error) {
 	return l.live, l.err
 }
 

@@ -95,6 +95,11 @@ func (e *Executor) Run(ctx context.Context, claim *workertasks.Claim, rep tasks.
 		return rep.Fail(ctx, codeInvalidInput)
 	}
 
+	if input.Stop {
+		// The server ends the listing here: what was listed stays, as partial.
+		return finishPage(ctx, rep, &Page{Items: []checkerdef.Finding{}, Partial: true})
+	}
+
 	checker, known := e.getChecker(checkerdef.CheckType(input.Job.Type))
 	discoverer, isDiscoverer := checker.(checkerdef.Discoverer)
 
@@ -123,18 +128,18 @@ func (e *Executor) Run(ctx context.Context, claim *workertasks.Claim, rep tasks.
 		e.logger.WarnContext(ctx, "Listing failed", "task", claim.UID,
 			"error", mask.ErrorText(secrets, err.Error()))
 
+		if code := checkerdef.ListingErrorCode(err); code != "" {
+			// A listing that cannot run here says why (spec 2026-12-19-05).
+			return rep.Fail(ctx, code)
+		}
+
 		return rep.Fail(ctx, codeListFailed)
 	}
 
 	page := Page{Items: maskFindings(findings.Items, secrets, job.CheckUID), Partial: state.Partial || findings.Partial}
 
 	if findings.Next == "" {
-		raw, marshalErr := json.Marshal(page)
-		if marshalErr != nil {
-			return fmt.Errorf("encode listing page: %w", marshalErr)
-		}
-
-		return rep.Finish(ctx, raw)
+		return finishPage(ctx, rep, &page)
 	}
 
 	output, err := json.Marshal(page)
@@ -158,6 +163,16 @@ func (e *Executor) Run(ctx context.Context, claim *workertasks.Claim, rep tasks.
 	}
 
 	return err
+}
+
+// finishPage reports the last page of a listing.
+func finishPage(ctx context.Context, rep tasks.Reporter, page *Page) error {
+	raw, err := json.Marshal(page)
+	if err != nil {
+		return fmt.Errorf("encode listing page: %w", err)
+	}
+
+	return rep.Finish(ctx, raw)
 }
 
 // maskFindings masks the resolved secret values a target echoed into the

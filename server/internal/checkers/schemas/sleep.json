@@ -32,6 +32,14 @@
           "maximum": 30,
           "minimum": 1,
           "description": "Complete listings in a row a thing may be missing from before it counts as gone."
+        },
+        "schedule": {
+          "type": "string",
+          "enum": [
+            "periodic",
+            "manual"
+          ],
+          "description": "periodic lists once per period; manual lists only when asked, and then period and goneAfter are refused. Defaults to periodic."
         }
       },
       "additionalProperties": false,

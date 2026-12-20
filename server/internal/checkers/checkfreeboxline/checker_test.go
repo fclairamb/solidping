@@ -31,6 +31,7 @@ type fakeFreebox struct {
 	wanResp        any
 	xdslResp       any
 	ftthResp       any
+	lanResp        any    // the LAN browser's hosts (spec 2026-12-19-05)
 	wanErrorCode   string // when non-empty, /connection/ returns this error envelope
 	xdslErrorCode  string
 	ftthErrorCode  string
@@ -70,6 +71,12 @@ func (f *fakeFreebox) handler() http.Handler {
 		}
 
 		writeOK(f.t, w, freebox.SessionResult{SessionToken: f.session})
+	})
+
+	mux.HandleFunc("/api/v4/lan/browser/pub/", func(w http.ResponseWriter, r *http.Request) {
+		if f.checkAuth(w, r) {
+			writeOK(f.t, w, f.lanResp)
+		}
 	})
 
 	mux.HandleFunc("/api/v4/connection/", func(w http.ResponseWriter, r *http.Request) {

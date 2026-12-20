@@ -88,6 +88,7 @@ func SuggestChecks(ip, hostname string, icmpReachable bool, openPorts []int) []S
 			Type:       checkTypePing,
 			Config:     mustJSON(map[string]any{cfgKeyHost: ip}),
 			Metadata:   meta,
+			ItemKey:    ItemKeyICMP,
 		})
 	}
 
@@ -95,6 +96,7 @@ func SuggestChecks(ip, hostname string, icmpReachable bool, openPorts []int) []S
 		sc := suggestForPort(ip, groupLabel, port, seen)
 		if sc != nil {
 			sc.Metadata = meta
+			sc.ItemKey = fmt.Sprintf("%s%d", itemKeyPortPrefix, port)
 			suggestions = append(suggestions, *sc)
 		}
 	}
@@ -261,6 +263,7 @@ const (
 const (
 	schemeHTTPLower  = "http"
 	schemeHTTPSLower = "https"
+	schemeTCPLower   = "tcp"
 )
 
 // SuggestContainerChecks returns the grouped suggested checks for one discovered
@@ -451,6 +454,7 @@ func SuggestKubernetesChecks(input *KubernetesSuggestInput) []SuggestedCheck {
 			cfgKeyName:       input.Name,
 		}),
 		Metadata: meta,
+		ItemKey:  ItemKeyKubernetes,
 	})
 
 	// Secondary: one check per externally-reachable endpoint.
@@ -458,6 +462,8 @@ func SuggestKubernetesChecks(input *KubernetesSuggestInput) []SuggestedCheck {
 		sc := suggestForKubernetesEndpoint(input.UID, groupLabel, &input.Endpoints[i], seen)
 		if sc != nil {
 			sc.Metadata = meta
+			sc.ItemKey = fmt.Sprintf("endpoint:%s:%s", input.Endpoints[i].Scheme,
+				net.JoinHostPort(input.Endpoints[i].Address, strconv.Itoa(input.Endpoints[i].Port)))
 			suggestions = append(suggestions, *sc)
 		}
 	}

@@ -98,6 +98,17 @@ func aggregate(workers []*models.Worker, name string) string {
 	return CapabilityUnknown
 }
 
+// reportsAll reports whether a worker reports every capability.
+func reportsAll(worker *models.Worker, capabilities []string) bool {
+	for _, capability := range capabilities {
+		if worker.Capability(capability) != models.CapabilityStatePresent {
+			return false
+		}
+	}
+
+	return true
+}
+
 // aggregatedCapabilities is every capability the region layer publishes a
 // verdict for. Adding one is a pure string addition — no migration, no column,
 // no new aggregation function.
@@ -408,10 +419,13 @@ func (d RegionDefinition) ICMPCapability() string {
 }
 
 // HasLiveAgentWith reports whether the org's private region has a live,
-// non-system agent whose worker reports capability (spec 2026-10-22-04: a
-// region-bound discovery scan needs one reporting CapabilityDiscovery). It is
-// a hint taken at request time: the agent may still leave afterwards.
-func (s *Service) HasLiveAgentWith(ctx context.Context, orgUID, region, capability string) (bool, error) {
+// non-system agent whose worker reports every capability given (spec
+// 2026-12-19-05: a LAN listing needs one reporting both CapabilityDiscovery
+// and CapabilityCheckDiscovery). It is a hint taken at request time: the
+// agent may still leave afterwards.
+func (s *Service) HasLiveAgentWith(
+	ctx context.Context, orgUID, region string, capabilities ...string,
+) (bool, error) {
 	orgAgents, err := s.db.ListActiveAgentsByRegion(ctx, orgUID, region)
 	if err != nil {
 		return false, fmt.Errorf("failed to list agents for %q: %w", region, err)
@@ -438,8 +452,7 @@ func (s *Service) HasLiveAgentWith(ctx context.Context, orgUID, region, capabili
 			continue
 		}
 
-		if worker, ok := bySlug[agents.WorkerSlug(agent.UID)]; ok &&
-			worker.Capability(capability) == models.CapabilityStatePresent {
+		if worker, ok := bySlug[agents.WorkerSlug(agent.UID)]; ok && reportsAll(worker, capabilities) {
 			return true, nil
 		}
 	}

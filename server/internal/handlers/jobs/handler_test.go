@@ -355,10 +355,6 @@ func TestCreateJobBlockedTypesAsAdmin(t *testing.T) {
 			name:    "notification",
 			payload: `{"type":"notification","config":{}}`,
 		},
-		{
-			name:    "network discovery",
-			payload: `{"type":"network_discovery","config":{"ranges":["10.0.0.0/8"]}}`,
-		},
 	}
 
 	for _, testCase := range tests {
@@ -374,6 +370,23 @@ func TestCreateJobBlockedTypesAsAdmin(t *testing.T) {
 			r.Equal(0, f.jobRowCount(t), "a refused create must not enqueue anything")
 		})
 	}
+}
+
+// TestCreateJobRemovedScanType: the discovery scans are gone (spec
+// 2026-12-19-05), so their job type is unknown to the create endpoint, for an
+// admin too, and nothing is enqueued.
+func TestCreateJobRemovedScanType(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newJobsFixture(t)
+
+	payload := `{"type":"network_discovery","config":{"ranges":["10.0.0.0/8"]}}`
+
+	rec := f.post(t, f.adminToken(t, f.orgA), f.orgA, payload)
+	r.Equal(http.StatusBadRequest, rec.Code, "body: %s", rec.Body.String())
+	r.Equal("VALIDATION_ERROR", errorCode(t, rec))
+	r.Equal(0, f.jobRowCount(t), "a refused create must not enqueue anything")
 }
 
 // TestCreateJobRefusedForViewer proves the role gate rejects independently of

@@ -101,3 +101,6 @@ alter table discovered_checks alter column job_uid set not null;
 create unique index idx_discovered_checks_identity_active
   on discovered_checks (organization_uid, source, group_key, slug, region)
   where deleted_at is null and promoted_to_check_uid is null;
+
+-- SECTION: scans-removed
+-- Nothing to undo: the jobs and tasks it ended stay ended.

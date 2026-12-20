@@ -14,7 +14,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
-	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/nettrace"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
@@ -151,7 +150,9 @@ func createTestDiscoveryData(ctx context.Context, dbService db.Service, orgUID s
 	job := &models.Job{
 		UID:             jobUID,
 		OrganizationUID: &orgUID,
-		Type:            string(jobdef.JobTypeNetworkDiscovery),
+		// A past scan (spec 2026-12-19-05, D3): the job type is gone, its rows
+		// stay listed, promotable and dismissable.
+		Type:            "network_discovery",
 		Status:          models.JobStatusSuccess,
 		ScheduledAt:     now,
 		CreatedAt:       now,

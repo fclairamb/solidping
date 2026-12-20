@@ -5,7 +5,7 @@ title: Types de contrôles
 
 # Types de contrôles
 
-SolidPing prend en charge **48 types de contrôles** répartis en plusieurs catégories pour
+SolidPing prend en charge **49 types de contrôles** répartis en plusieurs catégories pour
 surveiller vos services. Chaque type de contrôle dispose d'options de configuration et de
 capacités de validation spécifiques.
 
@@ -1981,6 +1981,41 @@ services:
 ```
 
 Avec `docker run`, utilisez `--group-add 988`.
+
+### Analyse LAN {#lan-scan}
+
+*Depuis v0.73.* Un contrôle `lan-scan` liste les hôtes d'une plage réseau et
+les ports qu'ils ont ouverts, et suggère un contrôle pour chacun : un ping pour
+un hôte qui répond à l'ICMP, un contrôle HTTP ou TCP pour chaque port d'un
+service connu. Il remplace les analyses de découverte LAN. Une exécution ne
+sonde rien : il est up quand la plage peut être analysée là où le contrôle
+s'exécute, down avec la raison sinon. C'est le listage qui sonde le réseau,
+une tranche de 128 adresses par page, 64 sondes à la fois, une seconde par
+sonde. Voir [Découverte](./discovery.md).
+
+| Champ | Type | Requis | Description |
+|-------|------|--------|-------------|
+| `cidrs` | string[] | Oui | CIDRs IPv4 à lister, jusqu'à 16 777 216 adresses en tout |
+| `ports` | int[] | Non | Ports TCP sondés sur chaque hôte, 32 au plus. Défaut : les ports des services courants |
+| `discovery` | object | Non | Quand et comment la plage est listée : voir [Découverte](./discovery.md#discovery-settings) |
+
+```json
+{
+  "cidrs": ["192.168.1.0/24"],
+  "ports": [22, 80, 443],
+  "discovery": { "schedule": "periodic", "period": "1h" }
+}
+```
+
+Sur un [agent de localisation privée](./private-locations.md), un listage LAN
+ne s'exécute que si l'agent a été démarré avec `SP_AGENT_DISCOVERY_ENABLED=true`
+et que la plage est incluse dans `SP_AGENT_DISCOVERY_CIDRS`. Un contrôle hors de
+ces limites est down, avec la raison. Sous une
+[politique de sortie](../configuration/egress-policy.md) qui refuse les cibles
+privées, le contrôle est down aussi : le serveur n'analyse pas les réseaux. Un
+hôte doit être manqué par 4 listages complets consécutifs avant de compter comme
+parti (`goneAfter`), car les appareils vont et viennent. Les contrôles promus
+depuis un hôte sont autonomes : l'état de l'analyse ne dit rien d'eux.
 
 ### Unité systemd {#systemd}
 

@@ -3,6 +3,7 @@
 -- Frozen once tagged, like every migration: a later change goes in 064.
 --
 --   SECTION: discovery-from-checks   discovered_checks identity and lifecycle, check_discovery_states, worker_tasks listing index
+--   SECTION: scans-removed            jobs of the six scan types, worker_tasks of kind discovery
 --   SECTION: totp-at-rest            users.totp_secret   users.totp_recovery_codes
 --   SECTION: results-maintenance     results autovacuum/autoanalyze thresholds, statistics targets (fclairamb/solidping-business#193)
 
@@ -192,6 +193,34 @@ comment on column users.totp_secret is 'TOTP seed for 2FA: sealed envelope (JSON
 --bun:split
 
 comment on column users.totp_recovery_codes is 'JSON array of password hashes (Argon2id by default) of the one-time 2FA recovery codes; the plaintext codes are shown once at confirmation and never stored.';
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: scans-removed
+-- ==========================================================================
+-- The discovery scans are removed (spec 2026-12-19-05): listing checks
+-- replace them. A queued scan job of a type the server no longer knows would
+-- be claimed and released forever, and a LAN chunk of kind discovery would
+-- wait for an executor no agent runs: both are ended here, with a reason that
+-- names this version. The rows past scans found (discovered_checks) stay.
+update jobs
+   set status = 'failed',
+       output = jsonb_build_object('error', 'discovery scans were removed in v0.73.0: list with a check instead (lan-scan, docker, kubernetes, freebox_line)'),
+       updated_at = now()
+ where type in ('network_discovery', 'network_discovery_plan', 'network_discovery_agent_plan',
+                'freebox_lan_discovery', 'container_discovery', 'kubernetes_discovery')
+   and status in ('pending', 'running');
+
+--bun:split
+
+update worker_tasks
+   set status = 'cancelled',
+       error_code = 'scans_removed_v0_73_0',
+       lease_until = null,
+       updated_at = now()
+ where kind = 'discovery'
+   and status in ('pending', 'claimed');
 
 --bun:split
 

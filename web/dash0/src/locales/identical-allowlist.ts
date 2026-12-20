@@ -125,13 +125,11 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:types.imap": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "IMAP"
   "checks:types.ftp": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "FTP"
   "checks:types.sftp": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "SFTP"
-  "checks:freebox.hostType.nas": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "NAS"
   "checks:freeboxLine.linkTypeXdsl": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "xDSL / ADSL"
   "checks:resultDetail.durationP95": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "P95"
   "checks:resultDetail.callerUserAgent": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "User-Agent"
   "checks:detail.results.stats.p95": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "P95"
   "checks:detail.results.stats.p50": ["de"], // "Median"
-  "checks:detail.incidents.id": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "ID"
   "checks:endpoints.heartbeat.push.summaryTcp": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "TCP {{port}}"
   "checks:endpoints.heartbeat.push.summaryUdp": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "UDP {{port}}"
   "checks:jsonPath": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "JSONPath"
@@ -166,6 +164,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "dashboard:welcome.quick.http": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "HTTP"
   "dashboard:welcome.quick.icmp": ["fr", "de", "es", "zh", "pt-BR", "pt-PT"], // "Ping"
   "dashboard:welcome.quick.ssl": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "SSL"
+  "checks:detail.incidents.id": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "ID"
   "discovery:icmpReachable": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "ICMP"
   "discovery:sourceLabel.lan": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "LAN"
   "discovery:sourceLabel.freebox": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Freebox"
@@ -238,7 +237,6 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:misc.jitterMsOptional": ["de"], // "Jitter (ms, optional)"
   "checks:misc.statusTimeout": ["de", "pt-BR", "pt-PT"], // "Timeout"
   "checks:network.encoding_hex": ["de", "es", "pt-BR", "pt-PT", "ru"], // "Hex"
-  "discovery:scans": ["fr", "de"], // "Scans"
   "discovery:slug": ["fr", "de", "es", "zh", "pt-BR", "pt-PT"], // "Slug"
   "integrations:form.zulipStream": ["de", "es", "zh", "pt-BR", "pt-PT"], // "Stream"
   "integrations:form.slackWorkspaceLabel": ["de", "pt-BR", "pt-PT"], // "Workspace:"
@@ -299,7 +297,6 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "badges:title": ["fr"], // "Badges"
   "badges:configuration": ["fr"], // "Configuration"
   "badges:style": ["fr"], // "Style"
-  "badges:components.status": ["de", "pt-BR"], // "Status"
   "badges:status": ["de", "pt-BR"], // "Status"
   "checks:table.name": ["de"], // "Name"
   "checks:table.type": ["fr"], // "Type"
@@ -329,9 +326,6 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:health.formats.ietf": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "IETF health+json"
   "checks:health.formats.aspnet": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "ASP.NET Core HealthChecks"
   "checks:health.formats.microprofile": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "MicroProfile Health"
-  "checks:freebox.hostType.laptop": ["de"], // "Laptop"
-  "checks:freebox.hostType.tablet": ["de", "pt-BR", "pt-PT"], // "Tablet"
-  "checks:freebox.hostType.router": ["de", "es", "pt-PT"], // "Router"
   "checks:sip.transport": ["fr", "de"], // "Transport"
   "checks:sip.mode": ["fr"], // "Mode"
   "checks:intervals.1m": ["fr"], // "1 minute"
@@ -409,6 +403,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "common:labelPicker.trigger": ["de"], // "Label"
   "common:notificationSources.cycle": ["fr"], // "cycle {{cycle}}"
   "dependencies:description": ["fr"], // "Description"
+  "badges:components.status": ["de", "pt-BR"], // "Status"
   "discovery:hostname": ["de", "pt-BR", "pt-PT"], // "Hostname"
   "discovery:status": ["de", "pt-BR"], // "Status"
   // Discovery from a check (spec 2026-12-19-04): the same words.
@@ -418,9 +413,6 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "discovery:sources.server": ["de"], // "Server"
   "discovery:sources.columns.check": ["de"], // "Check"
   "discovery:sources.itemCount_one": ["pt-BR"], // "{{count}} item"
-  "discovery:portsLabel": ["fr", "de"], // "Ports"
-  "discovery:clusterNamespaces": ["de"], // "Namespaces (optional)"
-  "discovery:details": ["de"], // "Details"
   "discovery:source": ["fr"], // "Source"
   "discovery:sourceLabel.container": ["de", "pt-BR", "pt-PT"], // "Container"
   "escalation:list.col.name": ["de"], // "Name"
@@ -642,7 +634,6 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "dependency-tree:a11y.statusColumn": ["pt-BR"], // "Status" — protocol, format or technical label Portuguese keeps in English
   "dependency-tree:filters.status": ["pt-BR"], // "Status" — protocol, format or technical label Portuguese keeps in English
   "discovery:method.container": ["pt-BR", "pt-PT"], // "Containers" — protocol, format or technical label Portuguese keeps in English
-  "discovery:methodContainer": ["pt-BR", "pt-PT"], // "Containers" — protocol, format or technical label Portuguese keeps in English
   "events:descriptions.login_failed_count": ["pt-BR", "pt-PT"], // "× {{count}}" — number or symbol only, no words
   "incidents:insights.button": ["pt-BR"], // "Insights" — protocol, format or technical label Portuguese keeps in English
   "incidents:postmortem.title": ["pt-BR", "pt-PT"], // "Post-mortem" — protocol, format or technical label Portuguese keeps in English

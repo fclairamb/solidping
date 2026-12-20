@@ -2,26 +2,16 @@ package discovery_test
 
 import (
 	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"testing"
-	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
-	disc "github.com/fclairamb/solidping/server/internal/discovery"
-	"github.com/fclairamb/solidping/server/internal/discovery/scantypes"
-	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 	"github.com/fclairamb/solidping/server/internal/handlers/discovery"
-	"github.com/fclairamb/solidping/server/internal/integrations/freebox"
-	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
-	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/regions"
 )
@@ -35,14 +25,6 @@ type discoveryFixture struct {
 func newDiscoveryFixture(t *testing.T) *discoveryFixture {
 	t.Helper()
 
-	return newDiscoveryFixtureWith(t, nil, false)
-}
-
-// newDiscoveryFixtureWith builds the fixture with the given process egress
-// guard and docker gate (a SaaS deployment is egress.New(false) + true).
-func newDiscoveryFixtureWith(t *testing.T, guard *egress.Guard, dockerBlocked bool) *discoveryFixture {
-	t.Helper()
-
 	ctx := t.Context()
 	r := require.New(t)
 
@@ -51,13 +33,11 @@ func newDiscoveryFixtureWith(t *testing.T, guard *egress.Guard, dockerBlocked bo
 	r.NoError(dbSvc.Initialize(ctx))
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
-	return newDiscoveryFixtureOn(t, dbSvc, guard, dockerBlocked)
+	return newDiscoveryFixtureOn(t, dbSvc)
 }
 
 // newDiscoveryFixtureOn builds the fixture on an initialized database.
-func newDiscoveryFixtureOn(
-	t *testing.T, dbSvc db.Service, guard *egress.Guard, dockerBlocked bool,
-) *discoveryFixture {
+func newDiscoveryFixtureOn(t *testing.T, dbSvc db.Service) *discoveryFixture {
 	t.Helper()
 
 	ctx := t.Context()
@@ -69,54 +49,10 @@ func newDiscoveryFixtureOn(
 	org := models.NewOrganization("disc", "Discovery Org")
 	r.NoError(dbSvc.CreateOrganization(ctx, org))
 
-	jobSvc := jobsvc.NewService(dbSvc.DB(), dbSvc, notifier.NewLocalEventNotifier(), nil)
 	checksSvc := checks.NewService(dbSvc, notifier.NewLocalEventNotifier(), creds, nil)
-	svc := discovery.NewService(dbSvc.DB(), dbSvc, checksSvc, jobSvc, creds, guard, dockerBlocked)
+	svc := discovery.NewService(dbSvc.DB(), dbSvc, checksSvc)
 
 	return &discoveryFixture{svc: svc, dbSvc: dbSvc, org: org}
-}
-
-func startFakeFreebox(t *testing.T) *httptest.Server {
-	t.Helper()
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("/api/v4/login/", func(w http.ResponseWriter, _ *http.Request) {
-		body, marshalErr := json.Marshal(freebox.LoginChallenge{Challenge: "ch"})
-		assert.NoError(t, marshalErr)
-		assert.NoError(t, json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body}))
-	})
-	mux.HandleFunc("/api/v4/login/session/", func(w http.ResponseWriter, _ *http.Request) {
-		body, marshalErr := json.Marshal(freebox.SessionResult{SessionToken: "tok"})
-		assert.NoError(t, marshalErr)
-		assert.NoError(t, json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body}))
-	})
-	mux.HandleFunc("/api/v4/lan/browser/pub/", func(w http.ResponseWriter, _ *http.Request) {
-		body, marshalErr := json.Marshal([]freebox.RawLanHost{})
-		assert.NoError(t, marshalErr)
-		assert.NoError(t, json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body}))
-	})
-
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
-
-	return srv
-}
-
-func (f *discoveryFixture) newFreeboxChannel(t *testing.T, baseURL, status string) *models.Integration {
-	t.Helper()
-
-	r := require.New(t)
-
-	settings := &models.FreeboxSettings{BaseURL: baseURL, AppID: freebox.DefaultAppID, Status: status}
-	m, err := settings.ToJSONMap()
-	r.NoError(err)
-	m["appToken"] = "permanent-token"
-
-	conn := models.NewIntegration(f.org.UID, models.ConnectionTypeFreebox, "Freebox")
-	conn.Settings = m
-	r.NoError(f.dbSvc.CreateChannel(t.Context(), conn))
-
-	return conn
 }
 
 // insertCheck inserts a discovered check with the given source/group under a
@@ -138,164 +74,16 @@ func (f *discoveryFixture) insertCheck(
 	return dc.UID
 }
 
-// newScanJob creates a network_discovery job row and returns its UID (used as the
-// scan UID for discovered checks).
+// newScanJob creates the job row of a past scan (its type was removed by spec
+// 2026-12-19-05) and returns its UID, the scan UID of its discovered checks.
 func (f *discoveryFixture) newScanJob(t *testing.T) string {
 	t.Helper()
 
 	r := require.New(t)
-	job := models.NewJob(&f.org.UID, string(jobdef.JobTypeNetworkDiscovery))
+	job := models.NewJob(&f.org.UID, "network_discovery")
 	r.NoError(f.dbSvc.CreateJob(t.Context(), job))
 
 	return job.UID
-}
-
-func TestStartScanUnknownType(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-
-	_, err := f.svc.StartScan(t.Context(), f.org.UID, "nope", "", json.RawMessage(`{}`))
-	r.Error(err)
-
-	var de *scantypes.DiscoveryError
-	r.ErrorAs(err, &de)
-	r.Equal(scantypes.CodeUnknownType, de.Code)
-}
-
-func TestStartScanLANCreatesPlanJob(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-
-	job, err := f.svc.StartScan(t.Context(), f.org.UID, "lan", "", json.RawMessage(`{"cidrs":["10.0.0.0/18"]}`))
-	r.NoError(err)
-	r.NotNil(job)
-	r.Equal(string(jobdef.JobTypeNetworkDiscoveryPlan), job.Type, "LAN scan must create a plan job")
-}
-
-func TestStartScanLANBadParams(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-
-	_, err := f.svc.StartScan(t.Context(), f.org.UID, "lan", "", json.RawMessage(`{}`))
-	r.Error(err)
-
-	var de *scantypes.DiscoveryError
-	r.ErrorAs(err, &de)
-	r.Equal(scantypes.CodeInvalidParameters, de.Code)
-}
-
-func TestStartScanLANRejectsRangeOverCeiling(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-
-	_, err := f.svc.StartScan(t.Context(), f.org.UID, "lan", "", json.RawMessage(`{"cidrs":["0.0.0.0/7"]}`))
-	r.Error(err)
-
-	var de *scantypes.DiscoveryError
-	r.ErrorAs(err, &de)
-	r.Equal("DISCOVERY_RANGE_TOO_LARGE", de.Code)
-}
-
-func TestStartScanFreeboxGranted(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	srv := startFakeFreebox(t)
-	conn := f.newFreeboxChannel(t, srv.URL, models.FreeboxStatusGranted)
-
-	params := json.RawMessage(`{"channelUid":"` + conn.UID + `"}`)
-	job, err := f.svc.StartScan(t.Context(), f.org.UID, "freebox", "", params)
-	r.NoError(err)
-	r.NotNil(job)
-	r.Equal(string(jobdef.JobTypeFreeboxLanDiscovery), job.Type)
-}
-
-func TestStartScanFreeboxNotGranted(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	srv := startFakeFreebox(t)
-	conn := f.newFreeboxChannel(t, srv.URL, models.FreeboxStatusPairing)
-
-	params := json.RawMessage(`{"channelUid":"` + conn.UID + `"}`)
-	_, err := f.svc.StartScan(t.Context(), f.org.UID, "freebox", "", params)
-	r.Error(err)
-
-	var de *scantypes.DiscoveryError
-	r.ErrorAs(err, &de)
-	r.Equal(scantypes.CodeFreeboxNotGranted, de.Code)
-}
-
-func TestStartScanFreeboxGuardsDuplicate(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	srv := startFakeFreebox(t)
-	conn := f.newFreeboxChannel(t, srv.URL, models.FreeboxStatusGranted)
-
-	// Simulate a running freebox discovery job.
-	running := models.NewJob(&f.org.UID, string(jobdef.JobTypeFreeboxLanDiscovery))
-	running.Status = models.JobStatusRunning
-	r.NoError(f.dbSvc.CreateJob(t.Context(), running))
-
-	params := json.RawMessage(`{"channelUid":"` + conn.UID + `"}`)
-	_, err := f.svc.StartScan(t.Context(), f.org.UID, "freebox", "", params)
-	r.ErrorIs(err, discovery.ErrAlreadyRunning)
-}
-
-func TestStartScanContainerCreatesJob(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-
-	params := json.RawMessage(`{"hosts":["unix:///var/run/docker.sock"]}`)
-	job, err := f.svc.StartScan(t.Context(), f.org.UID, "container", "", params)
-	r.NoError(err)
-	r.NotNil(job)
-	r.Equal(string(jobdef.JobTypeContainerDiscovery), job.Type, "container scan must create a container_discovery job")
-}
-
-func TestStartScanContainerBadEndpoint(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-
-	_, err := f.svc.StartScan(t.Context(), f.org.UID, "container", "",
-		json.RawMessage(`{"hosts":["http://10.0.0.5:2375"]}`))
-	r.Error(err)
-
-	var de *scantypes.DiscoveryError
-	r.ErrorAs(err, &de)
-	r.Equal(scantypes.CodeInvalidParameters, de.Code)
-}
-
-func TestStartScanContainerGuardsDuplicate(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-
-	// Simulate a running container discovery job.
-	running := models.NewJob(&f.org.UID, string(jobdef.JobTypeContainerDiscovery))
-	running.Status = models.JobStatusRunning
-	r.NoError(f.dbSvc.CreateJob(t.Context(), running))
-
-	params := json.RawMessage(`{"hosts":["unix:///var/run/docker.sock"]}`)
-	_, err := f.svc.StartScan(t.Context(), f.org.UID, "container", "", params)
-	r.ErrorIs(err, discovery.ErrAlreadyRunning)
 }
 
 func TestPromoteChecksMultiple(t *testing.T) {
@@ -489,286 +277,6 @@ func TestDismissGroup(t *testing.T) {
 	r.Equal("192.168.1.41", remaining[0].GroupKey)
 }
 
-// newChildJob inserts a network_discovery child job carrying the given parent UID
-// and status, returning it.
-func (f *discoveryFixture) newChildJob(
-	t *testing.T, parentUID string, status models.JobStatus,
-) *models.Job {
-	t.Helper()
-
-	r := require.New(t)
-	ctx := t.Context()
-
-	job := models.NewJob(&f.org.UID, string(jobdef.JobTypeNetworkDiscovery))
-	job.Status = status
-	job.Config = models.JSONMap{
-		"cidrs":        []string{"10.0.0.0/24"},
-		"parentJobUid": parentUID,
-	}
-	r.NoError(f.dbSvc.CreateJob(ctx, job))
-
-	return job
-}
-
-func TestStartScanGuardsOnPendingChild(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	ctx := t.Context()
-
-	plan := models.NewJob(&f.org.UID, string(jobdef.JobTypeNetworkDiscoveryPlan))
-	plan.Status = models.JobStatusSuccess
-	r.NoError(f.dbSvc.CreateJob(ctx, plan))
-	f.newChildJob(t, plan.UID, models.JobStatusPending)
-
-	_, err := f.svc.StartScan(ctx, f.org.UID, "lan", "", json.RawMessage(`{"cidrs":["192.168.1.0/24"]}`))
-	r.ErrorIs(err, discovery.ErrAlreadyRunning)
-}
-
-func TestStartScanIgnoresStaleRunningChild(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	ctx := t.Context()
-
-	plan := models.NewJob(&f.org.UID, string(jobdef.JobTypeNetworkDiscoveryPlan))
-	plan.Status = models.JobStatusSuccess
-	r.NoError(f.dbSvc.CreateJob(ctx, plan))
-
-	child := f.newChildJob(t, plan.UID, models.JobStatusRunning)
-	stale := time.Now().Add(-2 * time.Hour)
-	_, err := f.dbSvc.DB().NewUpdate().
-		Model((*models.Job)(nil)).
-		Set("updated_at = ?", stale).
-		Where("uid = ?", child.UID).
-		Exec(ctx)
-	r.NoError(err)
-
-	job, err := f.svc.StartScan(ctx, f.org.UID, "lan", "", json.RawMessage(`{"cidrs":["192.168.1.0/24"]}`))
-	r.NoError(err, "a stale running child must not block a new scan")
-	r.NotNil(job)
-}
-
-// TestCancelScanDropsLiveChildren: cancel soft-deletes pending AND running
-// children. Deleting a running child is what un-blocks the already-running
-// guard immediately (a stopped scan previously kept the org blocked from
-// starting a new scan for the remaining chunk duration — ~1min measured — the
-// root cause of the flaky scan-start E2E) and what the worker's cancellation
-// watcher keys on to abort the chunk. A new scan must be accepted right after
-// the cancel, with no waiting.
-func TestCancelScanDropsLiveChildren(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	ctx := t.Context()
-
-	plan := models.NewJob(&f.org.UID, string(jobdef.JobTypeNetworkDiscoveryPlan))
-	plan.Status = models.JobStatusSuccess
-	r.NoError(f.dbSvc.CreateJob(ctx, plan))
-
-	pending := f.newChildJob(t, plan.UID, models.JobStatusPending)
-	running := f.newChildJob(t, plan.UID, models.JobStatusRunning)
-
-	// The live children block a new scan before the cancel…
-	_, err := f.svc.StartScan(ctx, f.org.UID, "lan", "", json.RawMessage(`{"cidrs":["192.168.1.0/24"]}`))
-	r.ErrorIs(err, discovery.ErrAlreadyRunning)
-
-	r.NoError(f.svc.CancelScan(ctx, f.org.UID, plan.UID))
-
-	var pendingJob models.Job
-	err = f.dbSvc.DB().NewSelect().Model(&pendingJob).Where("uid = ?", pending.UID).Scan(ctx)
-	r.NoError(err)
-	r.NotNil(pendingJob.DeletedAt, "pending child must be soft-deleted")
-
-	var runningJob models.Job
-	err = f.dbSvc.DB().NewSelect().Model(&runningJob).Where("uid = ?", running.UID).Scan(ctx)
-	r.NoError(err)
-	r.NotNil(runningJob.DeletedAt, "running child must be soft-deleted so the guard clears and the watcher aborts it")
-
-	// …and immediately after the cancel a new scan is accepted.
-	job, err := f.svc.StartScan(ctx, f.org.UID, "lan", "", json.RawMessage(`{"cidrs":["192.168.1.0/24"]}`))
-	r.NoError(err, "a new scan must start immediately after cancel")
-	r.NotNil(job)
-}
-
-func TestCancelScanUnknownScan(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-
-	err := f.svc.CancelScan(t.Context(), f.org.UID, "00000000-0000-0000-0000-000000000000")
-	r.ErrorIs(err, discovery.ErrScanNotFound)
-}
-
-func TestGetScanProgressFanOutAggregates(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	ctx := t.Context()
-
-	plan := models.NewJob(&f.org.UID, string(jobdef.JobTypeNetworkDiscoveryPlan))
-	plan.Status = models.JobStatusSuccess
-	plan.Output = models.JSONMap{"totalChunks": 4}
-	r.NoError(f.dbSvc.CreateJob(ctx, plan))
-
-	f.newChildJob(t, plan.UID, models.JobStatusSuccess)
-	f.newChildJob(t, plan.UID, models.JobStatusSuccess)
-	f.newChildJob(t, plan.UID, models.JobStatusRunning)
-	f.newChildJob(t, plan.UID, models.JobStatusPending)
-
-	// Two discovered checks across two groups rolled up under the plan.
-	f.insertCheck(t, plan.UID, "10.0.0.1", "c1", "tcp",
-		models.DiscoverySourceLAN, json.RawMessage(`{"host":"10.0.0.1","port":22}`))
-	f.insertCheck(t, plan.UID, "10.0.0.2", "c2", "tcp",
-		models.DiscoverySourceLAN, json.RawMessage(`{"host":"10.0.0.2","port":22}`))
-
-	prog, err := f.svc.GetScanProgress(ctx, f.org.UID, plan.UID)
-	r.NoError(err)
-	r.Equal(4, prog.TotalChunks)
-	r.Equal(2, prog.CompletedChunks)
-	r.Equal(1, prog.RunningChunks)
-	r.Equal(1, prog.PendingChunks)
-	r.Equal(0, prog.FailedChunks)
-	r.Equal(string(models.JobStatusRunning), prog.DerivedStatus)
-	r.Equal(2, prog.GroupCount)
-	r.Equal(2, prog.CheckCount)
-}
-
-func TestGetScanProgressNonChunkedSingleChunk(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	ctx := t.Context()
-
-	// A Freebox scan is a single, non-chunked job: progress reports totalChunks=1.
-	job := models.NewJob(&f.org.UID, string(jobdef.JobTypeFreeboxLanDiscovery))
-	job.Status = models.JobStatusSuccess
-	r.NoError(f.dbSvc.CreateJob(ctx, job))
-
-	f.insertCheck(t, job.UID, "192.0.2.10", "fb-icmp", "ping",
-		models.DiscoverySourceFreebox, json.RawMessage(`{"host":"192.0.2.10"}`))
-
-	prog, err := f.svc.GetScanProgress(ctx, f.org.UID, job.UID)
-	r.NoError(err)
-	r.Equal(1, prog.TotalChunks)
-	r.Equal(1, prog.CompletedChunks)
-	r.Equal(string(models.JobStatusSuccess), prog.DerivedStatus)
-	r.Equal(1, prog.GroupCount)
-	r.Equal(1, prog.CheckCount)
-}
-
-func TestUpsertDiscoveredChecksRescanUpdatesInPlace(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	ctx := t.Context()
-
-	jobUID := f.newScanJob(t)
-
-	rows := []disc.SuggestedCheck{
-		{
-			GroupKey: "192.168.1.50", GroupLabel: "192.168.1.50",
-			Name: "192.168.1.50 · TCP/22", Slug: "tcp-192-168-1-50-22", Type: "tcp",
-			Config: json.RawMessage(`{"host":"192.168.1.50","port":22}`),
-		},
-	}
-
-	db := f.dbSvc.DB()
-	r.NoError(disc.UpsertDiscoveredChecks(ctx, db, f.org.UID, jobUID, "", models.DiscoverySourceLAN, rows, nil))
-	r.NoError(disc.UpsertDiscoveredChecks(ctx, db, f.org.UID, jobUID, "", models.DiscoverySourceLAN, rows, nil))
-
-	all, err := f.svc.ListDiscoveredChecks(ctx, f.org.UID, &discovery.ListChecksOptions{})
-	r.NoError(err)
-	r.Len(all, 1, "re-scan of the same (org, source, group, slug) must update in place")
-}
-
-// countJobs counts the org's jobs (any type, any status).
-func (f *discoveryFixture) countJobs(t *testing.T) int {
-	t.Helper()
-
-	count, err := f.dbSvc.DB().NewSelect().TableExpr("jobs").
-		Where("organization_uid = ?", f.org.UID).Count(t.Context())
-	require.NoError(t, err)
-
-	return count
-}
-
-// On a SaaS-shaped service (enforcing egress guard, docker blocked) `lan` and
-// `container` scans are refused with DISCOVERY_NOT_AVAILABLE and no job is
-// created. The self-hosted service (permissive guard) is the control: it still
-// creates the plan job and the container job.
-func TestStartScanRefusedUnderEgressPolicy(t *testing.T) {
-	t.Parallel()
-
-	scans := []struct {
-		typ     string
-		params  string
-		jobType string
-	}{
-		{typ: "lan", params: `{"cidrs":["10.0.0.0/24"]}`, jobType: string(jobdef.JobTypeNetworkDiscoveryPlan)},
-		{typ: "lan", params: `{"cidrs":["169.254.169.254/32"]}`, jobType: string(jobdef.JobTypeNetworkDiscoveryPlan)},
-		{
-			typ: "container", params: `{"hosts":["unix:///var/run/docker.sock"]}`,
-			jobType: string(jobdef.JobTypeContainerDiscovery),
-		},
-		{
-			typ: "container", params: `{"hosts":["tcp://10.0.0.5:2375"]}`,
-			jobType: string(jobdef.JobTypeContainerDiscovery),
-		},
-	}
-
-	for _, sc := range scans {
-		t.Run(sc.typ+" "+sc.params, func(t *testing.T) {
-			t.Parallel()
-
-			r := require.New(t)
-
-			saas := newDiscoveryFixtureWith(t, egress.New(false), true)
-			job, err := saas.svc.StartScan(t.Context(), saas.org.UID, sc.typ, "", json.RawMessage(sc.params))
-			r.Nil(job)
-
-			var de *scantypes.DiscoveryError
-			r.ErrorAs(err, &de)
-			r.Equal(scantypes.CodeNotAvailable, de.Code)
-			r.Zero(saas.countJobs(t), "a refused scan must create no job")
-
-			selfHosted := newDiscoveryFixtureWith(t, egress.New(true), false)
-			job, err = selfHosted.svc.StartScan(t.Context(), selfHosted.org.UID, sc.typ, "", json.RawMessage(sc.params))
-			r.NoError(err)
-			r.Equal(sc.jobType, job.Type)
-			r.Equal(1, selfHosted.countJobs(t))
-		})
-	}
-}
-
-// AvailableTypes hides the types the deployment refuses.
-func TestAvailableTypesHidesRefusedTypes(t *testing.T) {
-	t.Parallel()
-
-	typesOf := func(f *discoveryFixture) []string {
-		defs := f.svc.AvailableTypes()
-		out := make([]string, 0, len(defs))
-
-		for _, d := range defs {
-			out = append(out, d.Type())
-		}
-
-		return out
-	}
-
-	r := require.New(t)
-	r.Equal([]string{"freebox", "kubernetes"}, typesOf(newDiscoveryFixtureWith(t, egress.New(false), true)))
-	r.Equal([]string{"container", "freebox", "kubernetes"}, typesOf(newDiscoveryFixtureWith(t, egress.New(false), false)))
-	r.Equal([]string{"container", "freebox", "kubernetes", "lan"}, typesOf(newDiscoveryFixture(t)))
-}
-
 // insertRegionCheck inserts a discovered check found from the given region.
 func (f *discoveryFixture) insertRegionCheck(t *testing.T, jobUID, group, slug, region string) string {
 	t.Helper()
@@ -792,37 +300,6 @@ func (f *discoveryFixture) setRegions(t *testing.T, slugs ...string) {
 	}
 
 	require.NoError(t, regions.NewService(f.dbSvc).SetOrgCustomRegions(t.Context(), f.org.UID, defs))
-}
-
-func TestUpsertDiscoveredChecksRegionIdentity(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	f := newDiscoveryFixture(t)
-	ctx := t.Context()
-	db := f.dbSvc.DB()
-	jobUID := f.newScanJob(t)
-
-	rows := []disc.SuggestedCheck{{
-		GroupKey: "10.0.0.5", GroupLabel: "10.0.0.5", Name: "10.0.0.5 · TCP/22", Slug: "tcp-10-0-0-5-22",
-		Type: "tcp", Config: json.RawMessage(`{"host":"10.0.0.5","port":22}`),
-	}}
-
-	for _, region := range []string{"", "@dc1", "", "@dc1"} {
-		r.NoError(disc.UpsertDiscoveredChecks(ctx, db, f.org.UID, jobUID, region, models.DiscoverySourceLAN, rows, nil))
-	}
-
-	all, err := f.svc.ListDiscoveredChecks(ctx, f.org.UID, &discovery.ListChecksOptions{})
-	r.NoError(err)
-	r.Len(all, 2, "same IP from the server and from @dc1 is two rows, re-scans update in place")
-
-	got := map[string]bool{}
-	for _, row := range all {
-		got[row.Region] = true
-	}
-
-	r.True(got[""])
-	r.True(got["@dc1"])
 }
 
 func TestPromoteChecksRegion(t *testing.T) {
