@@ -44,8 +44,8 @@ func (h *Handler) List(writer http.ResponseWriter, req *http.Request) error {
 	query := req.URL.Query()
 
 	resp, err := h.svc.List(req.Context(), httpx.Param(req, "org"), ListRequest{
-		ScopeType: query.Get("scopeType"),
-		ScopeUID:  query.Get("scopeUid"),
+		ScopeType:   query.Get("scopeType"),
+		ScopeUID:    query.Get("scopeUid"),
 		Kind:        query.Get("kind"),
 		Status:      query.Get("status"),
 		Unvalidated: query.Get("unvalidated") == "true",
