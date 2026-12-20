@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
 
@@ -30,7 +31,21 @@ var (
 	ErrConflict             = errors.New("the entry was changed meanwhile, reload it")
 	ErrOrgAdminRequired     = errors.New("only an admin edits the organization's knowledge")
 	ErrForbidden            = teamaccess.ErrForbidden
+	// ErrAgentForbidden refuses an AI agent anything but writing notes and
+	// editing or archiving its own (spec 2026-12-11-12).
+	ErrAgentForbidden = errors.New("an AI agent may only write notes, and edit or archive the notes it wrote")
+	// ErrAgentRateLimited refuses an agent note over the daily limit of a scope.
+	ErrAgentRateLimited = fmt.Errorf("AI agents wrote %d notes on this scope in the last 24 hours, the limit",
+		knowledge.MaxAgentNotesPerScopePerDay)
+	// ErrTooManyUnvalidated refuses an agent note while too many wait for a human.
+	ErrTooManyUnvalidated = fmt.Errorf("%d notes of AI agents wait for a human on this scope: "+
+		"validate or archive some first", knowledge.MaxUnvalidatedAgentNotesPerScope)
+	// ErrNotAgentNote refuses to validate an entry no agent wrote.
+	ErrNotAgentNote = errors.New("only a note an AI agent wrote is validated")
 )
+
+// kindMessage is the validation message of an unknown kind.
+const kindMessage = "must be context, note or runbook"
 
 // Service is the knowledge entries service.
 type Service struct {
@@ -44,22 +59,26 @@ func NewService(dbService db.Service) *Service {
 
 // EntryResponse is one entry as the API returns it.
 type EntryResponse struct {
-	UID         string         `json:"uid"`
-	ScopeType   string         `json:"scopeType"`
-	ScopeUID    string         `json:"scopeUid,omitempty"`
-	Kind        string         `json:"kind"`
-	Title       *string        `json:"title,omitempty"`
-	Body        string         `json:"body"`
-	Fields      map[string]any `json:"fields,omitempty"`
-	Status      string         `json:"status"`
-	AuthorType  string         `json:"authorType"`
-	AuthorUID   *string        `json:"authorUid,omitempty"`
-	AuthorName  string         `json:"authorName,omitempty"`
-	ValidatedAt *time.Time     `json:"validatedAt,omitempty"`
-	Version     int            `json:"version"`
-	CanEdit     bool           `json:"canEdit"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	UpdatedAt   time.Time      `json:"updatedAt"`
+	UID         string                   `json:"uid"`
+	ScopeType   string                   `json:"scopeType"`
+	ScopeUID    string                   `json:"scopeUid,omitempty"`
+	Kind        string                   `json:"kind"`
+	Title       *string                  `json:"title,omitempty"`
+	Body        string                   `json:"body"`
+	Fields      map[string]any           `json:"fields,omitempty"`
+	Trigger     *models.KnowledgeTrigger `json:"trigger,omitempty"`
+	Status      string                   `json:"status"`
+	AuthorType  string                   `json:"authorType"`
+	AuthorUID   *string                  `json:"authorUid,omitempty"`
+	AuthorName  string                   `json:"authorName,omitempty"`
+	ValidatedAt *time.Time               `json:"validatedAt,omitempty"`
+	ValidatedBy *string                  `json:"validatedBy,omitempty"`
+	// Unverified is set on a note an AI agent wrote that no human validated.
+	Unverified bool      `json:"unverified"`
+	Version    int       `json:"version"`
+	CanEdit    bool      `json:"canEdit"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 // ListResponse is the answer of the list endpoint. CanEdit and ReadOnlyReason
@@ -90,16 +109,22 @@ type ListRequest struct {
 	ScopeUID  string
 	Kind      string
 	Status    string
+	// Unvalidated keeps the active notes of AI agents no human validated.
+	Unvalidated bool
+	// IncidentUID keeps the notes AI agents wrote on the incident's check,
+	// its groups and the org while the incident was open.
+	IncidentUID string
 }
 
 // CreateRequest is the body of POST /knowledge.
 type CreateRequest struct {
-	ScopeType string         `json:"scopeType"`
-	ScopeUID  string         `json:"scopeUid"`
-	Kind      string         `json:"kind"`
-	Title     *string        `json:"title"`
-	Body      string         `json:"body"`
-	Fields    map[string]any `json:"fields"`
+	ScopeType string                   `json:"scopeType"`
+	ScopeUID  string                   `json:"scopeUid"`
+	Kind      string                   `json:"kind"`
+	Title     *string                  `json:"title"`
+	Body      string                   `json:"body"`
+	Fields    map[string]any           `json:"fields"`
+	Trigger   *models.KnowledgeTrigger `json:"trigger"`
 }
 
 // UpdateRequest is the body of PATCH /knowledge/:uid. Absent fields stay.
@@ -108,7 +133,9 @@ type UpdateRequest struct {
 	Title  *string         `json:"title"`
 	Body   *string         `json:"body"`
 	Fields *map[string]any `json:"fields"`
-	Status *string         `json:"status"`
+	// Trigger replaces the trigger of a runbook when present.
+	Trigger *models.KnowledgeTrigger `json:"trigger"`
+	Status  *string                  `json:"status"`
 }
 
 // scope is a resolved scope of the organization.
@@ -185,7 +212,13 @@ func (s *Service) scopeOfEntry(ctx context.Context, entry *models.KnowledgeEntry
 const fieldKind = "kind"
 
 // editDenial is why the caller cannot write the scope, nil when they can.
+// An AI agent never edits a scope as a person does: its notes follow
+// agentDenial.
 func editDenial(ctx context.Context, target *scope) error {
+	if knowledge.AgentFromContext(ctx) != "" {
+		return ErrAgentForbidden
+	}
+
 	switch target.kind {
 	case knowledge.ScopeOrg:
 		if !knowledge.IsOrgEditor(ctx) {
@@ -233,10 +266,27 @@ func (s *Service) List(ctx context.Context, orgSlug string, req ListRequest) (*L
 
 	if req.Kind != "" {
 		if !models.KnowledgeKind(req.Kind).IsValid() {
-			return nil, &knowledge.ValidationError{Field: fieldKind, Message: "must be context or note"}
+			return nil, &knowledge.ValidationError{Field: fieldKind, Message: kindMessage}
 		}
 
 		filter.Kind = models.KnowledgeKind(req.Kind)
+	}
+
+	if req.Unvalidated || req.IncidentUID != "" {
+		filter.Kind = models.KnowledgeKindNote
+		filter.Status = models.KnowledgeStatusActive
+	}
+
+	var window *incidentWindow
+
+	if req.IncidentUID != "" {
+		found, errWindow := s.incidentWindow(ctx, org.UID, req.IncidentUID)
+		if errWindow != nil {
+			return nil, errWindow
+		}
+
+		window = found
+		filter.Scopes = found.scopes
 	}
 
 	if req.Status != "" {
@@ -256,10 +306,73 @@ func (s *Service) List(ctx context.Context, orgSlug string, req ListRequest) (*L
 	cache := newRenderCache()
 
 	for _, entry := range entries {
+		if req.Unvalidated && !entry.IsUnverifiedAgentNote() {
+			continue
+		}
+
+		if window != nil && !window.holds(entry) {
+			continue
+		}
+
 		resp.Data = append(resp.Data, s.toResponse(ctx, entry, cache))
 	}
 
 	return resp, nil
+}
+
+// incidentWindow is the scopes of an incident's check chain and the time it
+// was open.
+type incidentWindow struct {
+	scopes []models.KnowledgeScopeFilter
+	from   time.Time
+	until  *time.Time
+}
+
+func (w *incidentWindow) holds(entry *models.KnowledgeEntry) bool {
+	if entry.AuthorType != models.KnowledgeAuthorAgent || entry.CreatedAt.Before(w.from) {
+		return false
+	}
+
+	return w.until == nil || !entry.CreatedAt.After(*w.until)
+}
+
+func (s *Service) incidentWindow(ctx context.Context, orgUID, incidentUID string) (*incidentWindow, error) {
+	incident, err := s.db.GetIncident(ctx, orgUID, incidentUID)
+	if err != nil || incident == nil {
+		return nil, ErrIncidentNotFound
+	}
+
+	window := &incidentWindow{
+		scopes: []models.KnowledgeScopeFilter{{}},
+		from:   incident.StartedAt,
+		until:  incident.ResolvedAt,
+	}
+
+	if incident.CheckUID == "" {
+		return window, nil
+	}
+
+	check, err := s.db.GetCheck(ctx, orgUID, incident.CheckUID)
+	if err != nil || check == nil {
+		return window, nil //nolint:nilerr // A deleted check leaves the org's notes.
+	}
+
+	uid := check.UID
+	window.scopes = append(window.scopes, models.KnowledgeScopeFilter{CheckUID: &uid})
+
+	if check.CheckGroupUID != nil {
+		groups, errGroups := s.db.ListCheckGroups(ctx, orgUID)
+		if errGroups != nil {
+			return nil, fmt.Errorf("list check groups: %w", errGroups)
+		}
+
+		for _, group := range models.NewCheckGroupTree(groups).Ancestors(*check.CheckGroupUID) {
+			groupUID := group.UID
+			window.scopes = append(window.scopes, models.KnowledgeScopeFilter{CheckGroupUID: &groupUID})
+		}
+	}
+
+	return window, nil
 }
 
 // Get returns one entry.
@@ -299,7 +412,7 @@ func (s *Service) Create(ctx context.Context, orgSlug string, req *CreateRequest
 
 	kind := models.KnowledgeKind(req.Kind)
 	if !kind.IsValid() {
-		return nil, &knowledge.ValidationError{Field: fieldKind, Message: "must be context or note"}
+		return nil, &knowledge.ValidationError{Field: fieldKind, Message: kindMessage}
 	}
 
 	target, err := s.resolveScope(ctx, org.UID, req.ScopeType, req.ScopeUID)
@@ -307,8 +420,15 @@ func (s *Service) Create(ctx context.Context, orgSlug string, req *CreateRequest
 		return nil, err
 	}
 
-	if err := editDenial(ctx, target); err != nil {
-		return nil, err
+	agent := knowledge.AgentFromContext(ctx) != ""
+
+	switch {
+	case agent && kind != models.KnowledgeKindNote:
+		return nil, ErrAgentForbidden
+	case !agent:
+		if errDenial := editDenial(ctx, target); errDenial != nil {
+			return nil, errDenial
+		}
 	}
 
 	entry := models.NewKnowledgeEntry(org.UID, kind)
@@ -316,8 +436,27 @@ func (s *Service) Create(ctx context.Context, orgSlug string, req *CreateRequest
 	entry.CheckUID = target.filter.CheckUID
 	entry.AuthorUID = actorUID(ctx)
 
+	if agent {
+		entry.AuthorType = models.KnowledgeAuthorAgent
+	}
+
 	if err := applyContent(entry, normalizeTitle(req.Title), req.Body, req.Fields); err != nil {
 		return nil, err
+	}
+
+	if entry.Trigger, err = knowledge.NormalizeTrigger(kind, req.Trigger); err != nil {
+		return nil, err
+	}
+
+	if agent {
+		existing, errAgent := s.checkAgentRoom(ctx, org.UID, target, entry.Body)
+		if errAgent != nil || existing != nil {
+			if existing != nil {
+				return s.toResponse(ctx, existing, newRenderCache()), nil
+			}
+
+			return nil, errAgent
+		}
 	}
 
 	if err := s.checkRoom(ctx, org.UID, target, kind); err != nil {
@@ -352,6 +491,61 @@ func (s *Service) checkRoom(ctx context.Context, orgUID string, target *scope, k
 
 	if kind == models.KnowledgeKindNote && len(existing) >= knowledge.MaxNotesPerScope {
 		return ErrTooManyNotes
+	}
+
+	return nil
+}
+
+// checkAgentRoom returns the note an agent already wrote with this body on the
+// scope, or refuses a new one over the daily or unvalidated limits.
+func (s *Service) checkAgentRoom(
+	ctx context.Context, orgUID string, target *scope, body string,
+) (*models.KnowledgeEntry, error) {
+	notes, err := s.db.ListKnowledgeEntries(ctx, &models.KnowledgeFilter{
+		OrganizationUID: orgUID, Scopes: []models.KnowledgeScopeFilter{target.filter}, Kind: models.KnowledgeKindNote,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("count knowledge: %w", err)
+	}
+
+	dayAgo := time.Now().Add(-24 * time.Hour)
+	today, unvalidated := 0, 0
+
+	for _, note := range notes {
+		if note.Status == models.KnowledgeStatusActive && strings.TrimSpace(note.Body) == strings.TrimSpace(body) {
+			return note, nil
+		}
+
+		if note.AuthorType != models.KnowledgeAuthorAgent {
+			continue
+		}
+
+		if note.CreatedAt.After(dayAgo) {
+			today++
+		}
+
+		if note.Status == models.KnowledgeStatusActive && note.ValidatedAt == nil {
+			unvalidated++
+		}
+	}
+
+	switch {
+	case today >= knowledge.MaxAgentNotesPerScopePerDay:
+		return nil, ErrAgentRateLimited
+	case unvalidated >= knowledge.MaxUnvalidatedAgentNotesPerScope:
+		return nil, ErrTooManyUnvalidated
+	default:
+		return nil, nil //nolint:nilnil // Room, and no note to return.
+	}
+}
+
+// agentDenial is why the AI agent calling cannot change an entry, nil when it
+// wrote that note itself.
+func agentDenial(ctx context.Context, entry *models.KnowledgeEntry) error {
+	author := actorUID(ctx)
+	if entry.Kind != models.KnowledgeKindNote || entry.AuthorType != models.KnowledgeAuthorAgent ||
+		author == nil || entry.AuthorUID == nil || *entry.AuthorUID != *author {
+		return ErrAgentForbidden
 	}
 
 	return nil
@@ -400,8 +594,13 @@ func (s *Service) Update(ctx context.Context, orgSlug, uid string, req *UpdateRe
 		return nil, err
 	}
 
-	if err := s.authorizeEntry(ctx, prev); err != nil {
-		return nil, err
+	agent := knowledge.AgentFromContext(ctx) != ""
+	if agent {
+		if errAgent := agentDenial(ctx, prev); errAgent != nil {
+			return nil, errAgent
+		}
+	} else if errAuth := s.authorizeEntry(ctx, prev); errAuth != nil {
+		return nil, errAuth
 	}
 
 	next := *prev
@@ -421,6 +620,12 @@ func (s *Service) Update(ctx context.Context, orgSlug, uid string, req *UpdateRe
 
 	if err := applyContent(&next, title, body, fields); err != nil {
 		return nil, err
+	}
+
+	if req.Trigger != nil {
+		if next.Trigger, err = knowledge.NormalizeTrigger(next.Kind, req.Trigger); err != nil {
+			return nil, err
+		}
 	}
 
 	eventType := models.EventTypeKnowledgeUpdated
@@ -449,6 +654,17 @@ func (s *Service) Update(ctx context.Context, orgSlug, uid string, req *UpdateRe
 		next.AuthorUID = actorUID(ctx)
 	}
 
+	switch {
+	case agent && contentChanged:
+		// An agent's edit is its own note again, to be validated anew.
+		next.AuthorType = models.KnowledgeAuthorAgent
+		next.ValidatedAt, next.ValidatedBy = nil, nil
+	case !agent && contentChanged && prev.IsUnverifiedAgentNote():
+		// A person who edits an agent's note has read it: it is validated.
+		now := time.Now()
+		next.ValidatedAt, next.ValidatedBy = &now, actorUID(ctx)
+	}
+
 	next.UpdatedAt = time.Now()
 
 	if err := s.save(ctx, prev, &next); err != nil {
@@ -474,6 +690,10 @@ func (s *Service) save(ctx context.Context, prev, next *models.KnowledgeEntry) e
 
 func contentDiffers(prev, next *models.KnowledgeEntry) bool {
 	if prev.Body != next.Body || ptrString(prev.Title) != ptrString(next.Title) {
+		return true
+	}
+
+	if !reflect.DeepEqual(prev.Trigger, next.Trigger) {
 		return true
 	}
 
@@ -525,6 +745,154 @@ func (s *Service) Delete(ctx context.Context, orgSlug, uid string) error {
 	s.record(ctx, models.EventTypeKnowledgeDeleted, entry)
 
 	return nil
+}
+
+// Validate marks a note an AI agent wrote as read by a person who can edit
+// its scope (spec 2026-12-11-12).
+func (s *Service) Validate(ctx context.Context, orgSlug, uid string) (*EntryResponse, error) {
+	prev, err := s.load(ctx, orgSlug, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	if errAuth := s.authorizeEntry(ctx, prev); errAuth != nil {
+		return nil, errAuth
+	}
+
+	if prev.AuthorType != models.KnowledgeAuthorAgent {
+		return nil, ErrNotAgentNote
+	}
+
+	if prev.ValidatedAt != nil {
+		return s.toResponse(ctx, prev, newRenderCache()), nil
+	}
+
+	next := *prev
+	now := time.Now()
+	next.ValidatedAt, next.ValidatedBy = &now, actorUID(ctx)
+	next.UpdatedAt = now
+
+	if err := s.save(ctx, prev, &next); err != nil {
+		return nil, err
+	}
+
+	s.record(ctx, models.EventTypeKnowledgeValidated, &next)
+
+	return s.toResponse(ctx, &next, newRenderCache()), nil
+}
+
+// TriggerMatchRequest asks which checks of a scope a runbook trigger matches.
+type TriggerMatchRequest struct {
+	ScopeType string                   `json:"scopeType"`
+	ScopeUID  string                   `json:"scopeUid"`
+	Trigger   *models.KnowledgeTrigger `json:"trigger"`
+}
+
+// TriggerMatchCheck is one check a trigger matches.
+type TriggerMatchCheck struct {
+	UID  string `json:"uid"`
+	Name string `json:"name"`
+	Slug string `json:"slug,omitempty"`
+	Type string `json:"type"`
+}
+
+// TriggerMatchResponse lists the checks of the scope whose type and labels
+// match; the failure reason and the event are matched at incident time.
+type TriggerMatchResponse struct {
+	Data  []TriggerMatchCheck `json:"data"`
+	Total int                 `json:"total"`
+}
+
+// TriggerMatches lists the checks of a scope a runbook trigger matches today.
+func (s *Service) TriggerMatches(
+	ctx context.Context, orgSlug string, req *TriggerMatchRequest,
+) (*TriggerMatchResponse, error) {
+	org, err := s.org(ctx, orgSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	target, err := s.resolveScope(ctx, org.UID, req.ScopeType, req.ScopeUID)
+	if err != nil {
+		return nil, err
+	}
+
+	trigger, err := knowledge.NormalizeTrigger(models.KnowledgeKindRunbook, req.Trigger)
+	if err != nil {
+		return nil, err
+	}
+
+	checks, err := s.checksOfScope(ctx, org.UID, target)
+	if err != nil {
+		return nil, err
+	}
+
+	uids := make([]string, 0, len(checks))
+	for _, check := range checks {
+		uids = append(uids, check.UID)
+	}
+
+	labels, err := s.db.GetLabelsForChecks(ctx, uids)
+	if err != nil {
+		return nil, fmt.Errorf("get labels: %w", err)
+	}
+
+	resp := &TriggerMatchResponse{Data: []TriggerMatchCheck{}, Total: len(checks)}
+
+	for _, check := range checks {
+		if !knowledge.TriggerMatchesCheck(trigger, check.Type, knowledge.LabelStrings(labels[check.UID])) {
+			continue
+		}
+
+		match := TriggerMatchCheck{UID: check.UID, Type: check.Type, Name: ptrString(check.Name)}
+		match.Slug = ptrString(check.Slug)
+
+		if match.Name == "" {
+			match.Name = match.Slug
+		}
+
+		resp.Data = append(resp.Data, match)
+	}
+
+	return resp, nil
+}
+
+// checksOfScope lists the checks a scope covers: every check of the org, the
+// checks of a group and its sub-groups, or the check itself.
+func (s *Service) checksOfScope(ctx context.Context, orgUID string, target *scope) ([]*models.Check, error) {
+	if target.kind == knowledge.ScopeCheck {
+		check, err := s.db.GetCheck(ctx, orgUID, target.uid)
+		if err != nil {
+			return nil, fmt.Errorf("get check: %w", err)
+		}
+
+		return []*models.Check{check}, nil
+	}
+
+	checks, _, err := s.db.ListChecks(ctx, orgUID, &models.ListChecksFilter{})
+	if err != nil {
+		return nil, fmt.Errorf("list checks: %w", err)
+	}
+
+	if target.kind == knowledge.ScopeOrg {
+		return checks, nil
+	}
+
+	groups, err := s.db.ListCheckGroups(ctx, orgUID)
+	if err != nil {
+		return nil, fmt.Errorf("list check groups: %w", err)
+	}
+
+	tree := models.NewCheckGroupTree(groups)
+	out := make([]*models.Check, 0, len(checks))
+
+	for _, check := range checks {
+		if check.CheckGroupUID != nil && tree.IsInSubtree(target.uid, *check.CheckGroupUID) {
+			out = append(out, check)
+		}
+	}
+
+	return out, nil
 }
 
 // Versions lists the versions of an entry, the current one first.
@@ -707,11 +1075,14 @@ func (s *Service) toResponse(
 		Title:       entry.Title,
 		Body:        entry.Body,
 		Fields:      entry.Fields,
+		Trigger:     entry.Trigger,
 		Status:      string(entry.Status),
 		AuthorType:  string(entry.AuthorType),
 		AuthorUID:   entry.AuthorUID,
 		AuthorName:  s.userName(ctx, entry.AuthorUID, cache),
 		ValidatedAt: entry.ValidatedAt,
+		ValidatedBy: entry.ValidatedBy,
+		Unverified:  entry.IsUnverifiedAgentNote(),
 		Version:     entry.Version,
 		CanEdit:     canEdit,
 		CreatedAt:   entry.CreatedAt,

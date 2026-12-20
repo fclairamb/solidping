@@ -1517,6 +1517,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgKnowledge.DELETE("/:uid", knowledgeHandler.Delete)
 	orgKnowledge.GET("/:uid/versions", knowledgeHandler.Versions)
 	orgKnowledge.POST("/:uid/revert", knowledgeHandler.Revert)
+	// Spec 2026-12-11-12: a person who can edit the scope validates a note an
+	// AI agent wrote; the runbook editor previews which checks a trigger matches.
+	orgKnowledge.POST("/:uid/validate", knowledgeHandler.Validate)
+	orgKnowledge.POST("/trigger-matches", knowledgeHandler.TriggerMatches)
 	orgChecks.GET("/:check/context", knowledgeHandler.CheckContext)
 
 	// Check-channel binding routes (authentication required). Same alias

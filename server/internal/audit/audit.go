@@ -56,6 +56,9 @@ const (
 	// impersonation token (spec 2026-09-29-03). Present on every event written
 	// while such a token is in use; absent otherwise.
 	PayloadKeyImpersonatedBy = "impersonated_by"
+	// PayloadKeyAgentIntegration names the AI agent (A2A) integration whose
+	// credential wrote the event (spec 2026-12-11-12), actor_type agent.
+	PayloadKeyAgentIntegration = "agent_integration_uid"
 	// PayloadKeyChangedFields lists the field names an update touched.
 	PayloadKeyChangedFields = "changed_fields"
 	// PayloadKeyChanges holds safe scalar old→new values for the non-sensitive
@@ -108,6 +111,10 @@ type Actor struct {
 	SourceIP string
 	// UserAgent is the raw User-Agent header.
 	UserAgent string
+	// AgentIntegrationUID names the AI agent (A2A) integration whose
+	// credential acts, with Type ActorTypeAgent (spec 2026-12-11-12). Every
+	// event carries it under PayloadKeyAgentIntegration.
+	AgentIntegrationUID string
 }
 
 type actorContextKey struct{}
@@ -351,6 +358,10 @@ func NewEvent(
 		}
 
 		event.Payload[PayloadKeyChatOrigin] = stamped
+	}
+
+	if actor.AgentIntegrationUID != "" {
+		event.Payload[PayloadKeyAgentIntegration] = actor.AgentIntegrationUID
 	}
 
 	StampImpersonation(ctx, event)

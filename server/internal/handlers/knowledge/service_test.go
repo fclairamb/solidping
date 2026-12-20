@@ -376,7 +376,7 @@ func TestListFiltersAndErrors(t *testing.T) {
 	r.NoError(err)
 	r.Len(notes.Data, 1)
 
-	for _, req := range []knowledge.ListRequest{{Kind: "runbook"}, {Status: "gone"}, {ScopeType: "host"}} {
+	for _, req := range []knowledge.ListRequest{{Kind: "playbook"}, {Status: "gone"}, {ScopeType: "host"}} {
 		_, err = s.svc.List(s.ctx, s.org.Slug, req)
 		r.ErrorIs(err, kn.ErrValidation, req)
 	}
@@ -389,7 +389,7 @@ func TestListFiltersAndErrors(t *testing.T) {
 	r.ErrorIs(err, knowledge.ErrOrganizationNotFound)
 
 	for _, req := range []*knowledge.CreateRequest{
-		{ScopeType: "org", Kind: "runbook", Body: "x"},
+		{ScopeType: "org", Kind: "playbook", Body: "x"},
 		{ScopeType: "org", Kind: "note", Body: "no title"},
 		{ScopeType: "org", Kind: "note", Title: strPtr("t"), Body: "-----BEGIN PRIVATE KEY-----"},
 		{ScopeType: "org", Kind: "note", Title: strPtr("t"), Body: "x", Fields: map[string]any{"owner": "a"}},

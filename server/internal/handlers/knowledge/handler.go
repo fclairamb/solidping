@@ -46,8 +46,10 @@ func (h *Handler) List(writer http.ResponseWriter, req *http.Request) error {
 	resp, err := h.svc.List(req.Context(), httpx.Param(req, "org"), ListRequest{
 		ScopeType: query.Get("scopeType"),
 		ScopeUID:  query.Get("scopeUid"),
-		Kind:      query.Get("kind"),
-		Status:    query.Get("status"),
+		Kind:        query.Get("kind"),
+		Status:      query.Get("status"),
+		Unvalidated: query.Get("unvalidated") == "true",
+		IncidentUID: query.Get("incidentUid"),
 	})
 	if err != nil {
 		return h.handleError(writer, req, err)
@@ -125,6 +127,33 @@ func (h *Handler) Versions(writer http.ResponseWriter, req *http.Request) error 
 	return h.WriteJSON(writer, http.StatusOK, map[string]any{"data": versions})
 }
 
+// Validate handles POST /orgs/:org/knowledge/:uid/validate.
+func (h *Handler) Validate(writer http.ResponseWriter, req *http.Request) error {
+	req = withEditor(req)
+
+	entry, err := h.svc.Validate(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid"))
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, entry)
+}
+
+// TriggerMatches handles POST /orgs/:org/knowledge/trigger-matches.
+func (h *Handler) TriggerMatches(writer http.ResponseWriter, req *http.Request) error {
+	var body TriggerMatchRequest
+	if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+		return h.invalidJSON(writer)
+	}
+
+	resp, err := h.svc.TriggerMatches(req.Context(), httpx.Param(req, "org"), &body)
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, resp)
+}
+
 // RevertRequest is the body of POST /knowledge/:uid/revert.
 type RevertRequest struct {
 	Version int `json:"version"`
@@ -195,6 +224,12 @@ func (h *Handler) handleError(writer http.ResponseWriter, req *http.Request, err
 		return h.WriteErrorErr(writer, req, http.StatusNotFound, base.ErrorCodeNotFound, err.Error(), err)
 	case errors.Is(err, ErrForbidden):
 		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
+	case errors.Is(err, ErrAgentForbidden), errors.Is(err, ErrNotAgentNote):
+		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden, err.Error(), err)
+	case errors.Is(err, ErrAgentRateLimited):
+		return h.WriteErrorErr(writer, req, http.StatusTooManyRequests, base.ErrorCodeRateLimited, err.Error(), err)
+	case errors.Is(err, ErrTooManyUnvalidated):
+		return h.WriteErrorErr(writer, req, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrOrgAdminRequired):
 		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden, err.Error(), err)
 	case errors.Is(err, ErrContextExists), errors.Is(err, ErrTooManyNotes), errors.Is(err, ErrConflict):
