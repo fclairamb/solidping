@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -112,7 +113,9 @@ func TestLANScan(t *testing.T) {
 	r.Len(findings.Items, 1)
 	r.Equal("127.0.0.1", findings.Items[0].Key)
 	r.Equal([]any{port}, findings.Items[0].Facts["openPorts"])
-	r.Positive(accepted.Load())
+	// The listener counts a connection after Accept returns, which may be
+	// after the probe that opened it has ended: wait for the count.
+	r.Eventually(func() bool { return accepted.Load() > 0 }, 5*time.Second, 5*time.Millisecond)
 
 	// Past the last chunk: nothing; a bad cursor or config: an error.
 	findings, err = checker.Discover(t.Context(), cfg, "1")
