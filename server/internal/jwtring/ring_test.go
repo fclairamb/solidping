@@ -479,3 +479,111 @@ func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paral
 
 	require.Equal(t, 1, active)
 }
+
+// faultyStore fails the write paths on demand.
+type faultyStore struct {
+	jwtring.Store
+	failCreate, failRotate, failDelete, failExpired bool
+	failListAfterDelete                              bool
+}
+
+var errFault = context.DeadlineExceeded
+
+func (f *faultyStore) CreateJWTSigningKey(ctx context.Context, key *models.JWTSigningKey) error {
+	if f.failCreate {
+		return errFault
+	}
+
+	return f.Store.CreateJWTSigningKey(ctx, key)
+}
+
+func (f *faultyStore) RotateJWTSigningKey(
+	ctx context.Context, next *models.JWTSigningKey, now, verifyUntil time.Time,
+) error {
+	if f.failRotate {
+		return errFault
+	}
+
+	return f.Store.RotateJWTSigningKey(ctx, next, now, verifyUntil)
+}
+
+func (f *faultyStore) DeleteJWTSigningKey(ctx context.Context, kid string) (bool, error) {
+	if f.failDelete {
+		return false, errFault
+	}
+
+	return f.Store.DeleteJWTSigningKey(ctx, kid)
+}
+
+func (f *faultyStore) DeleteExpiredJWTSigningKeys(ctx context.Context, now time.Time) (int, error) {
+	if f.failExpired {
+		return 0, errFault
+	}
+
+	deleted, err := f.Store.DeleteExpiredJWTSigningKeys(ctx, now)
+	if f.failListAfterDelete {
+		f.Store = &failingStore{Store: f.Store, failList: true}
+	}
+
+	return deleted, err
+}
+
+func TestWriteErrors(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	// Creating the first key fails.
+	store := &faultyStore{Store: newSQLite(t), failCreate: true}
+	ring := jwtring.New(store, retention)
+	r.Error(ring.Bootstrap(ctx, ""))
+
+	// Importing the legacy secret fails.
+	r.Error(ring.Bootstrap(ctx, "legacy-secret"))
+
+	// The lazy legacy import fails: the lookup stays unknown.
+	lazy := jwtring.New(store, retention)
+	lazy.SetLegacySource(func() string { return "legacy-secret" })
+
+	_, err := lazy.Lookup(ctx, "")
+	r.ErrorIs(err, jwtkeys.ErrUnknownKey)
+
+	// Rotation, revocation of the active key and the maintenance rotation fail.
+	store.failCreate = false
+	r.NoError(ring.Bootstrap(ctx, ""))
+
+	store.failRotate = true
+
+	infos, err := ring.List(ctx)
+	r.NoError(err)
+	r.Len(infos, 1)
+
+	r.Error(ring.Revoke(ctx, infos[0].KID))
+
+	_, _, err = ring.Maintain(ctx, time.Nanosecond)
+	r.Error(err)
+
+	// Revoking a retired key fails on the delete.
+	store.failRotate = false
+	_, err = ring.Rotate(ctx)
+	r.NoError(err)
+
+	store.failDelete = true
+	r.Error(ring.Revoke(ctx, infos[0].KID))
+
+	// The expiry sweep fails, then its reload fails.
+	store.failExpired = true
+	_, _, err = ring.Maintain(ctx, 0)
+	r.Error(err)
+
+	store.failExpired = false
+	store.failListAfterDelete = true
+
+	clock := &fakeClock{now: time.Now().UTC().Add(2 * retention)}
+	ring.SetClock(clock.Now)
+
+	_, deleted, err := ring.Maintain(ctx, 0)
+	r.Error(err)
+	r.Positive(deleted)
+}
