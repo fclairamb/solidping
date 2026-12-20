@@ -47,7 +47,7 @@ test.describe("Knowledge", () => {
         .getByTestId("knowledge-context-body")
         .fill("line one\nkey ghp_abcdefghijklmnopqrstuvwxyz0123456789");
       await page.getByTestId("knowledge-context-save").click();
-      await expect(page.getByText(/line 2/).first()).toBeVisible();
+      await expect(page.locator("[data-sonner-toaster]")).toContainText(/line 2/);
     });
 
     await test.step("the check's agent view carries it", async () => {
