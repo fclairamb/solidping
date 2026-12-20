@@ -131,6 +131,11 @@ func declareDiscovery(schema *jsonschema.Schema, checkType checkerdef.CheckType)
 		Type: "integer", Minimum: json.Number("1"), Maximum: json.Number("30"),
 		Description: "Complete listings in a row a thing may be missing from before it counts as gone.",
 	})
+	props.Set("schedule", &jsonschema.Schema{
+		Type: schemaTypeString, Enum: []any{checkerdef.DiscoverySchedulePeriodic, checkerdef.DiscoveryScheduleManual},
+		Description: "periodic lists once per period; manual lists only when asked, and then period and " +
+			"goneAfter are refused. Defaults to periodic.",
+	})
 
 	schema.Properties.Set(checkerdef.DiscoveryConfigKey, &jsonschema.Schema{
 		Type:                 "object",

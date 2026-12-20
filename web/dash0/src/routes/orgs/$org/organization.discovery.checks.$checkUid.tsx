@@ -20,6 +20,7 @@ import {
   useRegionLabel,
 } from "@/components/discovery/from-checks-card";
 import { useDiscoverNow } from "@/components/discovery/use-discover-now";
+import { ListingSchedule } from "@/components/discovery/listing-schedule";
 import { DISCOVERED_STATES, sumCounts } from "@/lib/discovery-from-checks";
 
 // The suggestions of a check (spec 2026-12-19-04): what a check with
@@ -77,6 +78,13 @@ function CheckSuggestionsPage() {
             </h1>
             {type && <CheckTypeBadge type={type} />}
           </div>
+          {check && (
+            <ListingSchedule
+              config={check.config}
+              className="text-sm text-muted-foreground"
+              data-testid="discovery-source-schedule"
+            />
+          )}
           {source ? (
             <ul className="space-y-1 text-sm" data-testid="discovery-source-regions">
               {source.regions.map((region) => (

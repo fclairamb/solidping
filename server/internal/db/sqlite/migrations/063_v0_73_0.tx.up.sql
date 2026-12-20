@@ -3,6 +3,7 @@
 -- Frozen once tagged, like every migration: a later change goes in 064.
 --
 --   SECTION: discovery-from-checks   discovered_checks identity and lifecycle, check_discovery_states, worker_tasks listing index
+--   SECTION: scans-removed            jobs of the six scan types, worker_tasks of kind discovery
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -175,3 +176,31 @@ create unique index if not exists worker_tasks_check_active_idx
 
 create unique index if not exists worker_tasks_check_discovery_active_idx
   on worker_tasks (check_uid, region) where status in ('pending', 'claimed') and kind = 'check_discovery';
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: scans-removed
+-- ==========================================================================
+-- The discovery scans are removed (spec 2026-12-19-05): listing checks
+-- replace them. A queued scan job of a type the server no longer knows would
+-- be claimed and released forever, and a LAN chunk of kind discovery would
+-- wait for an executor no agent runs: both are ended here, with a reason that
+-- names this version. The rows past scans found (discovered_checks) stay.
+update jobs
+   set status = 'failed',
+       output = json_object('error', 'discovery scans were removed in v0.73.0: list with a check instead (lan-scan, docker, kubernetes, freebox_line)'),
+       updated_at = current_timestamp
+ where type in ('network_discovery', 'network_discovery_plan', 'network_discovery_agent_plan',
+                'freebox_lan_discovery', 'container_discovery', 'kubernetes_discovery')
+   and status in ('pending', 'running');
+
+--bun:split
+
+update worker_tasks
+   set status = 'cancelled',
+       error_code = 'scans_removed_v0_73_0',
+       lease_until = null,
+       updated_at = current_timestamp
+ where kind = 'discovery'
+   and status in ('pending', 'claimed');

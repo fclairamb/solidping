@@ -8169,45 +8169,6 @@ export function useFreeboxPairingStatus(
   });
 }
 
-// Freebox LAN-discovery types and hooks. The endpoint surfaces hosts
-// currently visible to a paired Freebox so the operator can pre-fill
-// an ICMP check without typing an IP — see spec
-// `2026-05-24-08-freebox-lan-discovery.md`.
-
-export interface FreeboxLanHost {
-  id: string;
-  name: string;
-  ip: string;
-  hostType: string;
-  reachable: boolean;
-  lastSeen?: string;
-}
-
-export interface ListFreeboxLanHostsResponse {
-  data: FreeboxLanHost[];
-}
-
-// useFreeboxLanHosts polls the LAN-browser endpoint on demand. We do
-// not auto-refresh — the dashboard opens the picker, gets a snapshot,
-// and the user moves on. A manual refetch is one click away.
-export function useFreeboxLanHosts(
-  org: string,
-  connectionUid: string | undefined,
-  enabled: boolean,
-) {
-  return useQuery({
-    queryKey: ["freeboxLanHosts", org, connectionUid],
-    queryFn: async () => {
-      const response = await apiFetch<ListFreeboxLanHostsResponse>(
-        `/api/v1/orgs/${org}/integrations/freebox/${connectionUid}/lan-hosts`,
-      );
-      return response.data || [];
-    },
-    enabled: enabled && !!org && !!connectionUid,
-    staleTime: 30_000,
-  });
-}
-
 // CheckConnection is what GET /checks/$check/channels returns — a
 // flattened view of the bound channel (uid is the underlying channel
 // UID), not the join row. The TS-side name keeps "Connection" until
@@ -8884,45 +8845,7 @@ export function useDeleteStatusUpdate(org: string) {
 
 // ── Discovery ─────────────────────────────────────────────────────────────────
 
-export interface DiscoveryScan {
-  uid: string;
-  type: string;
-  status: string;
-  config: Record<string, unknown>;
-  scheduledAt: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// DiscoveryScanProgress is the uniform progress block returned alongside every
-// scan: chunk counts, an overall derived status, and the group/check roll-up
-// counts. Non-chunked scans report totalChunks=1.
-export interface DiscoveryScanProgress {
-  totalChunks: number;
-  completedChunks: number;
-  failedChunks: number;
-  runningChunks: number;
-  pendingChunks: number;
-  derivedStatus: "pending" | "running" | "success" | "failed";
-  groupCount: number;
-  checkCount: number;
-  /** Private region (@slug) an agent-run scan runs from; absent for the server. */
-  region?: string;
-  /** Error code of an agent-run scan's latest failed chunk. */
-  lastErrorCode?: string;
-}
-
 export type DiscoverySource = "lan" | "freebox" | "container" | "kubernetes";
-
-// DiscoveryType is a registered discovery type returned by GET /discovery/types,
-// driving the registry-aware type picker.
-export interface DiscoveryType {
-  type: string;
-  source: DiscoverySource;
-  /** False when the server may not run this type (lan under an enforcing
-   * egress policy): the scan then needs a private region. Absent = available. */
-  serverAvailable?: boolean;
-}
 
 // DiscoveredCheck is one suggested check produced by a scan. Rows are grouped for
 // display by groupKey; the stored unit is the check.
@@ -8979,7 +8902,11 @@ export interface DiscoverySourceRegion {
   region: string;
   lastStartedAt?: string;
   lastSucceededAt?: string;
-  /** no_capable_worker, list_failed, payload_rejected, inventory_full, not_supported. */
+  /**
+   * no_capable_worker, list_failed, payload_rejected, inventory_full,
+   * not_supported; for a LAN listing quota_exceeded, discovery_disabled,
+   * discovery_not_allowed, egress_refused; FREEBOX_NOT_GRANTED.
+   */
   error?: string;
   itemCount?: number;
   /** False when the last listing was partial. */
@@ -8990,7 +8917,14 @@ export interface DiscoverySourceRegion {
 
 /** A check with discovery on, and its listing state per region. */
 export interface DiscoverySourceInfo {
-  check: { uid: string; slug: string; name: string; type: string };
+  check: {
+    uid: string;
+    slug: string;
+    name: string;
+    type: string;
+    /** periodic, or manual: lists only on "Discover now" (spec 2026-12-19-05). */
+    schedule?: "periodic" | "manual";
+  };
   regions: DiscoverySourceRegion[];
 }
 
@@ -9000,15 +8934,6 @@ export interface DiscoveryRunOutcome {
   started: boolean;
   /** listing_active, no_capable_worker, not_due or discovery_off. */
   reason?: string;
-}
-
-// StartDiscoveryScanRequest is the generic scan-start body: a registered type
-// plus its type-specific parameters.
-export interface StartDiscoveryScanRequest {
-  type: string;
-  parameters: Record<string, unknown>;
-  /** Private region (@slug) to run a lan scan from; omitted = the server. */
-  region?: string;
 }
 
 // PromoteChecksRequest promotes one or more discovered checks into real checks.
@@ -9023,92 +8948,6 @@ export interface PromoteChecksRequest {
   relations?: Record<string, "autonomous">;
 }
 
-export function useDiscoveryTypes(org: string) {
-  return useQuery({
-    queryKey: ["discoveryTypes", org],
-    queryFn: () =>
-      apiFetch<{ data: DiscoveryType[] }>(
-        `/api/v1/orgs/${org}/discovery/types`,
-      ),
-    select: (res) => res?.data ?? [],
-  });
-}
-
-export function useStartDiscoveryScan(org: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (req: StartDiscoveryScanRequest) =>
-      apiFetch<{ data: DiscoveryScan; progress?: DiscoveryScanProgress }>(
-        `/api/v1/orgs/${org}/discovery/scans`,
-        {
-          method: "POST",
-          body: JSON.stringify(req),
-        },
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["discoveryScans", org] });
-    },
-  });
-}
-
-export function useListDiscoveryScans(org: string) {
-  return useQuery({
-    queryKey: ["discoveryScans", org],
-    queryFn: () =>
-      apiFetch<{ data: DiscoveryScan[] }>(
-        `/api/v1/orgs/${org}/discovery/scans`,
-      ),
-    select: (res) => res?.data ?? [],
-  });
-}
-
-// scanIsActive returns true while a scan (by its derived status, falling back to
-// the plan job's own status for legacy/standalone jobs) is still in flight.
-function scanIsActive(
-  scan?: DiscoveryScan,
-  progress?: DiscoveryScanProgress,
-): boolean {
-  const status = progress?.derivedStatus ?? scan?.status;
-  return status === "pending" || status === "running";
-}
-
-// useDiscoveryScan returns the plan job plus its derived fan-out progress block
-// (when present). It polls every 3s while the scan is active so the progress
-// indicator and host table update as chunks finish.
-export function useDiscoveryScan(org: string, jobUid: string) {
-  return useQuery({
-    queryKey: ["discoveryScan", org, jobUid],
-    queryFn: () =>
-      apiFetch<{ data: DiscoveryScan; progress?: DiscoveryScanProgress }>(
-        `/api/v1/orgs/${org}/discovery/scans/${jobUid}`,
-      ),
-    select: (res) => ({ scan: res?.data, progress: res?.progress }),
-    enabled: !!jobUid,
-    refetchInterval: (query) => {
-      const data = query.state.data;
-      return scanIsActive(data?.data, data?.progress) ? 3000 : false;
-    },
-  });
-}
-
-// useCancelScan stops a running fan-out scan: cancels the plan job (if pending)
-// and drops every pending child chunk. Running children finish naturally.
-export function useCancelScan(org: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (jobUid: string) =>
-      apiFetch<void>(`/api/v1/orgs/${org}/discovery/scans/${jobUid}/cancel`, {
-        method: "POST",
-      }),
-    onSuccess: (_data, jobUid) => {
-      queryClient.invalidateQueries({
-        queryKey: ["discoveryScan", org, jobUid],
-      });
-      queryClient.invalidateQueries({ queryKey: ["discoveryScans", org] });
-    },
-  });
-}
-
 // useListDiscoveredChecks returns the suggested checks for a scan (or org). The
 // frontend groups them by groupKey. While a fan-out scan is active, pass
 // pollWhileActive to stream rows in as chunks land.
@@ -9121,6 +8960,8 @@ export function useListDiscoveredChecks(
     source?: string;
     /** The rows a check found (admin only). */
     sourceCheckUid?: string;
+    /** Only the rows of past scans, found by no check (spec 2026-12-19-05). */
+    fromScans?: boolean;
     /** Comma-separated states; omitted = new, promoted and gone. */
     state?: string;
   },
@@ -9130,6 +8971,7 @@ export function useListDiscoveredChecks(
   const params = new URLSearchParams();
   if (opts?.jobUid) params.set("jobUid", opts.jobUid);
   if (opts?.sourceCheckUid) params.set("sourceCheckUid", opts.sourceCheckUid);
+  if (opts?.fromScans) params.set("fromScans", "true");
   if (opts?.state) params.set("state", opts.state);
   if (opts?.group) params.set("group", opts.group);
   if (opts?.promoted !== undefined)

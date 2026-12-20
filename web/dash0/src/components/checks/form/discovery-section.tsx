@@ -1,6 +1,7 @@
 // The Discovery section of the check form (spec 2026-12-19-04): whether the
 // check also lists what its target holds, how often, and after how many
-// listings a thing missing is gone. Shown for a type with `supportsDiscovery`
+// listings a thing missing is gone. "When" (spec 2026-12-19-05) makes it list
+// only when an admin asks: the period and "Gone after" are then hidden. Shown for a type with `supportsDiscovery`
 // (server-declared, like the tunnel selector). Only an admin changes it: a
 // caller below admin sees it read-only, and the form sends the stored value
 // back unchanged so the save passes the server's gate.
@@ -12,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Select,
   SelectContent,
@@ -28,6 +30,7 @@ import {
   discoveryRegionStatus,
   goneAfterMinutes,
   type DiscoveryFormSettings,
+  type DiscoverySchedule,
 } from "@/lib/discovery-from-checks";
 import { formatDuration } from "@/lib/maintenance-window-schedule";
 
@@ -60,6 +63,7 @@ export function DiscoverySection({
   const minutes = goneAfterMinutes(value.period, value.goneAfter);
   const regions = discoveryRegionStatus(autoPlacement ? [] : selectedRegions, availableRegions);
   const periodKnown = DISCOVERY_PERIODS.some((p) => p.value === value.period);
+  const manual = value.schedule === "manual";
 
   return (
     <div className="space-y-3 rounded-md border p-4" data-testid="check-discovery-section">
@@ -92,64 +96,97 @@ export function DiscoverySection({
 
       {value.enabled && (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="check-discovery-period">{t("discovery:form.period")}</Label>
-              <Select
-                value={value.period}
-                disabled={!canEdit}
-                onValueChange={(period) => onChange({ ...value, period })}
-              >
-                <SelectTrigger id="check-discovery-period" data-testid="check-discovery-period">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DISCOVERY_PERIODS.map((p) => (
-                    <SelectItem
-                      key={p.value}
-                      value={p.value}
-                      data-testid={`check-discovery-period-${p.value}`}
-                    >
-                      {t(`discovery:form.periods.${p.value}`)}
-                    </SelectItem>
-                  ))}
-                  {!periodKnown && (
-                    <SelectItem value={value.period} data-testid="check-discovery-period-custom">
-                      {value.period}
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="check-discovery-gone-after">{t("discovery:form.goneAfter")}</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="check-discovery-gone-after"
-                  type="number"
-                  min={MIN_GONE_AFTER}
-                  max={MAX_GONE_AFTER}
-                  className="w-20"
-                  value={value.goneAfter}
-                  disabled={!canEdit}
-                  onChange={(e) =>
-                    onChange({ ...value, goneAfter: clampGoneAfter(Number(e.target.value)) })
-                  }
-                  data-testid="check-discovery-gone-after"
-                />
-                <span className="text-sm text-muted-foreground">
-                  {t("discovery:form.goneAfterSuffix", { count: value.goneAfter })}
-                </span>
-              </div>
+          <div className="space-y-1.5">
+            <Label>{t("discovery:form.when")}</Label>
+            <div>
+              <SegmentedControl<DiscoverySchedule>
+                value={value.schedule}
+                onValueChange={(schedule) => {
+                  if (canEdit) onChange({ ...value, schedule });
+                }}
+                aria-label={t("discovery:form.when")}
+                data-testid="check-discovery-schedule"
+                options={[
+                  {
+                    value: "periodic",
+                    label: t("discovery:form.schedulePeriodic"),
+                    testId: "check-discovery-schedule-periodic",
+                  },
+                  {
+                    value: "manual",
+                    label: t("discovery:form.scheduleManual"),
+                    testId: "check-discovery-schedule-manual",
+                  },
+                ]}
+              />
             </div>
           </div>
-          {minutes !== null && (
-            <p className="text-xs text-muted-foreground" data-testid="check-discovery-gone-hint">
-              {t("discovery:form.goneHint", {
-                count: value.goneAfter,
-                duration: formatDuration(minutes * 60_000, durationT),
-              })}
+          {manual ? (
+            <p className="text-xs text-muted-foreground" data-testid="check-discovery-manual-hint">
+              {t("discovery:form.manualHint")}
             </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="check-discovery-period">{t("discovery:form.period")}</Label>
+                  <Select
+                    value={value.period}
+                    disabled={!canEdit}
+                    onValueChange={(period) => onChange({ ...value, period })}
+                  >
+                    <SelectTrigger id="check-discovery-period" data-testid="check-discovery-period">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DISCOVERY_PERIODS.map((p) => (
+                        <SelectItem
+                          key={p.value}
+                          value={p.value}
+                          data-testid={`check-discovery-period-${p.value}`}
+                        >
+                          {t(`discovery:form.periods.${p.value}`)}
+                        </SelectItem>
+                      ))}
+                      {!periodKnown && (
+                        <SelectItem value={value.period} data-testid="check-discovery-period-custom">
+                          {value.period}
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="check-discovery-gone-after">{t("discovery:form.goneAfter")}</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="check-discovery-gone-after"
+                      type="number"
+                      min={MIN_GONE_AFTER}
+                      max={MAX_GONE_AFTER}
+                      className="w-20"
+                      value={value.goneAfter}
+                      disabled={!canEdit}
+                      onChange={(e) =>
+                        onChange({ ...value, goneAfter: clampGoneAfter(Number(e.target.value)) })
+                      }
+                      data-testid="check-discovery-gone-after"
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      {t("discovery:form.goneAfterSuffix", { count: value.goneAfter })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              {minutes !== null && (
+                <p className="text-xs text-muted-foreground" data-testid="check-discovery-gone-hint">
+                  {t("discovery:form.goneHint", {
+                    count: value.goneAfter,
+                    duration: formatDuration(minutes * 60_000, durationT),
+                  })}
+                </p>
+              )}
+            </>
           )}
           <p className="text-xs text-muted-foreground" data-testid="check-discovery-where">
             {regions.privateRegions.length > 0

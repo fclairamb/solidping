@@ -105,6 +105,15 @@ const (
 	fallbackGoneAfter = 2
 )
 
+// Values of `discovery.schedule` (spec 2026-12-19-05).
+const (
+	// DiscoverySchedulePeriodic lists once per period, after an up result.
+	DiscoverySchedulePeriodic = "periodic"
+	// DiscoveryScheduleManual lists only on "Discover now". Such a listing
+	// counts no miss, so nothing it found is ever flagged gone.
+	DiscoveryScheduleManual = "manual"
+)
+
 // DiscoverySettings are the normalized discovery settings of a check.
 type DiscoverySettings struct {
 	// Present is true when the config carries the key at all.
@@ -117,6 +126,13 @@ type DiscoverySettings struct {
 	// GoneAfter is the number of complete listings in a row a thing may be
 	// missing from before it counts as gone. 0: the type's default.
 	GoneAfter int
+	// Schedule is DiscoverySchedulePeriodic or DiscoveryScheduleManual.
+	Schedule string
+}
+
+// Manual reports whether the check lists only on "Discover now".
+func (d DiscoverySettings) Manual() bool {
+	return d.Schedule == DiscoveryScheduleManual
 }
 
 // ErrInvalidDiscovery is the error of a malformed discovery key.
@@ -136,7 +152,9 @@ func DiscoverySettingsFrom(config map[string]any) (DiscoverySettings, error) {
 		return DiscoverySettings{}, fmt.Errorf("%w: must be an object", ErrInvalidDiscovery)
 	}
 
-	settings := DiscoverySettings{Present: true, Enabled: true, Period: DefaultDiscoveryPeriod}
+	settings := DiscoverySettings{
+		Present: true, Enabled: true, Period: DefaultDiscoveryPeriod, Schedule: DiscoverySchedulePeriodic,
+	}
 
 	for key, value := range obj {
 		var err error
@@ -148,6 +166,8 @@ func DiscoverySettingsFrom(config map[string]any) (DiscoverySettings, error) {
 			settings.Period, err = discoveryPeriod(value)
 		case "goneAfter":
 			settings.GoneAfter, err = discoveryGoneAfter(value)
+		case "schedule":
+			settings.Schedule, err = discoverySchedule(value)
 		default:
 			err = fmt.Errorf("%w: unknown field %q", ErrInvalidDiscovery, key)
 		}
@@ -157,7 +177,29 @@ func DiscoverySettingsFrom(config map[string]any) (DiscoverySettings, error) {
 		}
 	}
 
+	if settings.Manual() {
+		// A manual listing counts no miss: a period or a goneAfter would
+		// have no effect, and a stored value without effect misleads (A2).
+		for _, key := range []string{"period", "goneAfter"} {
+			if _, set := obj[key]; set {
+				return DiscoverySettings{}, fmt.Errorf(
+					"%w: %s cannot be set with schedule %q: a manual check lists only when asked and never flags "+
+						"anything gone", ErrInvalidDiscovery, key, DiscoveryScheduleManual)
+			}
+		}
+	}
+
 	return settings, nil
+}
+
+func discoverySchedule(value any) (string, error) {
+	text, ok := value.(string)
+	if !ok || (text != DiscoverySchedulePeriodic && text != DiscoveryScheduleManual) {
+		return "", fmt.Errorf("%w: schedule must be %q or %q", ErrInvalidDiscovery,
+			DiscoverySchedulePeriodic, DiscoveryScheduleManual)
+	}
+
+	return text, nil
 }
 
 func discoveryBool(value any) (bool, error) {
@@ -257,3 +299,45 @@ func ValidateDiscoveryConfig(checkType string, config map[string]any) error {
 
 	return nil
 }
+
+// ListingError is a listing that cannot run where it was sent, with the code
+// the listing state shows (spec 2026-12-19-05): an agent not allowed to scan,
+// a Freebox not paired. The worker side fails the listing with Code.
+type ListingError struct {
+	Code string
+	Err  error
+}
+
+// Error implements error.
+func (e *ListingError) Error() string {
+	return e.Code + ": " + e.Err.Error()
+}
+
+// Unwrap returns the cause.
+func (e *ListingError) Unwrap() error {
+	return e.Err
+}
+
+// NewListingError builds a coded listing error.
+func NewListingError(code string, err error) error {
+	return &ListingError{Code: code, Err: err}
+}
+
+// ListingErrorCode returns the code of a coded listing error, "" otherwise.
+func ListingErrorCode(err error) string {
+	var coded *ListingError
+	if errors.As(err, &coded) {
+		return coded.Code
+	}
+
+	return ""
+}
+
+// Codes of a ListingError, as the listing state stores them (the same values
+// as the models.ListingError* constants, pinned by a test).
+const (
+	ListingCodeDiscoveryDisabled = "discovery_disabled"
+	ListingCodeNotAllowed        = "discovery_not_allowed"
+	ListingCodeEgressRefused     = "egress_refused"
+	ListingCodeFreeboxNotGranted = "FREEBOX_NOT_GRANTED"
+)

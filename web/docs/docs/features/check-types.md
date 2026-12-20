@@ -5,7 +5,7 @@ title: Check Types
 
 # Check Types
 
-SolidPing supports **48 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
+SolidPing supports **49 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
 
 <!--
   Keep this number equal to the number of `###` sections above "Common Options"
@@ -1706,6 +1706,39 @@ services:
 ```
 
 With `docker run`, use `--group-add 988`.
+
+### LAN scan {#lan-scan}
+
+*Since v0.73.* A `lan-scan` check lists the hosts of a network range and the
+ports they have open, and suggests a check for each: a ping for a host that
+answers ICMP, an HTTP or TCP check for each port of a known service. It
+replaces the LAN discovery scans. A run probes nothing: it is up when the range
+can be scanned where the check runs, down with the reason otherwise. The
+listing is what probes the network, one chunk of 128 addresses per page, 64
+probes at a time, one second a probe. See [Discovery](./discovery.md).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `cidrs` | string[] | Yes | IPv4 CIDRs to list, up to 16,777,216 addresses in all |
+| `ports` | int[] | No | TCP ports probed on every host, at most 32. Default: the common service ports |
+| `discovery` | object | No | When and how the range is listed: see [Discovery](./discovery.md#discovery-settings) |
+
+```json
+{
+  "cidrs": ["192.168.1.0/24"],
+  "ports": [22, 80, 443],
+  "discovery": { "schedule": "periodic", "period": "1h" }
+}
+```
+
+On a [private location agent](./private-locations.md), a LAN listing runs only
+when the agent was started with `SP_AGENT_DISCOVERY_ENABLED=true` and the range
+is inside `SP_AGENT_DISCOVERY_CIDRS`. A check outside those limits is down,
+with the reason. Under an [egress policy](../configuration/egress-policy.md)
+that refuses private targets, the check is down too: the server does not scan
+networks. A host must be missed by 4 complete listings in a row before it
+counts as gone (`goneAfter`), since devices come and go. The checks promoted
+from a host are autonomous: the state of the scan says nothing about them.
 
 ### systemd unit {#systemd}
 

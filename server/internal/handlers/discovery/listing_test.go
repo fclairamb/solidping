@@ -126,7 +126,7 @@ func TestListChecksOfASource(t *testing.T) {
 	rec = f.doAdminRequest(t, f.router, http.MethodGet, base+"&state=bogus", nil)
 	r.Equal(http.StatusBadRequest, rec.Code)
 
-	rec = f.doUserRequest(t, f.router, http.MethodGet, base, nil)
+	rec = f.doUserRequest(t, f.router, http.MethodGet, base)
 	r.Equal(http.StatusForbidden, rec.Code)
 }
 
@@ -146,7 +146,7 @@ func TestDismissAndRestore(t *testing.T) {
 	r.NoError(f.dbSvc.DB().NewSelect().Model(stored).Where("uid = ?", uid).Scan(ctx))
 	r.Equal(models.DiscoveredStateDismissed, stored.State())
 
-	rec = f.doUserRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"), nil)
+	rec = f.doUserRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"))
 	r.Equal(http.StatusForbidden, rec.Code)
 
 	rec = f.doAdminRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/"+uid+"/restore"), nil)
@@ -166,7 +166,7 @@ func TestListSources(t *testing.T) {
 	r := require.New(t)
 	f := newListingFixture(t)
 
-	rec := f.doUserRequest(t, f.router, http.MethodGet, f.path("/discovery/sources"), nil)
+	rec := f.doUserRequest(t, f.router, http.MethodGet, f.path("/discovery/sources"))
 	r.Equal(http.StatusForbidden, rec.Code)
 
 	for _, query := range []string{"", "?checkUid=" + f.source.UID} {
@@ -179,6 +179,7 @@ func TestListSources(t *testing.T) {
 		r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
 		r.Len(resp.Data, 1)
 		r.Equal(f.source.UID, resp.Data[0].Check.UID)
+		r.Equal("periodic", resp.Data[0].Check.Schedule)
 		r.Len(resp.Data[0].Regions, 1)
 		r.Equal(map[string]int{"new": 1, "promoted": 1, "dismissed": 1, "gone": 1}, resp.Data[0].Regions[0].Counts)
 	}
@@ -191,7 +192,7 @@ func TestRunListing(t *testing.T) {
 	f := newListingFixture(t)
 	run := f.path("/checks/" + f.source.UID + "/discovery/run")
 
-	rec := f.doUserRequest(t, f.router, http.MethodPost, run, nil)
+	rec := f.doUserRequest(t, f.router, http.MethodPost, run)
 	r.Equal(http.StatusForbidden, rec.Code)
 
 	// A server that does not serve listings.
@@ -409,4 +410,42 @@ func TestPromoteARowListedFromACloudRegion(t *testing.T) {
 	promoted := new(models.DiscoveredCheck)
 	r.NoError(f.dbSvc.DB().NewSelect().Model(promoted).Where("uid = ?", cloud.UID).Scan(ctx))
 	r.NotNil(promoted.PromotedToCheckUID)
+}
+
+// The rows of past scans stay listed apart from the rows of checks, and can
+// still be promoted, after their job was ended by the v0.73.0 migration
+// (spec 2026-12-19-05, D3).
+func TestListChecksFromScans(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	f := newListingFixture(t)
+
+	jobUID := f.newScanJob(t)
+	_, err := f.dbSvc.DB().NewUpdate().TableExpr("jobs").Set("status = ?", "failed").
+		Where("uid = ?", jobUID).Exec(ctx)
+	r.NoError(err)
+
+	scanRow := f.insertCheck(t, jobUID, "10.0.0.9", "scan-host-ping", "ping",
+		models.DiscoverySourceLAN, json.RawMessage(`{"host":"10.0.0.9"}`))
+
+	rec := f.doAdminRequest(t, f.router, http.MethodGet, f.path("/discovery/checks?fromScans=true"), nil)
+	r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+
+	var resp listedResponse
+	r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
+	r.Len(resp.Data, 1, "only the row of the scan, none of the check's rows")
+	r.Equal(scanRow, resp.Data[0].UID)
+
+	// Positive control: without the filter the check's rows are listed too.
+	rec = f.doAdminRequest(t, f.router, http.MethodGet, f.path("/discovery/checks"), nil)
+	r.Equal(http.StatusOK, rec.Code)
+	resp = listedResponse{}
+	r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
+	r.Greater(len(resp.Data), 1)
+
+	rec = f.doAdminRequest(t, f.router, http.MethodPost, f.path("/discovery/checks/promote"),
+		discovery.PromoteRequest{UIDs: []string{scanRow}})
+	r.Equal(http.StatusCreated, rec.Code, rec.Body.String())
 }

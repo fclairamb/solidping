@@ -112,6 +112,7 @@ import { pluginModule } from "./plugin";
 import { systemdModule } from "./systemd";
 import { hostModule } from "./host";
 import { mqttListenModule } from "./mqtt-listen";
+import { lanScanModule } from "./lan-scan";
 
 // Widen a concrete `CheckTypeModule<S>` to the registry's `unknown` state type.
 // The form only ever pairs a module with the `configState` it produced, so the
@@ -152,6 +153,7 @@ const modules: CheckTypeModule[] = [
   entry(systemdModule),
   entry(hostModule),
   entry(freeboxLineModule),
+  entry(lanScanModule),
   entry(sslModule),
   entry(ntpModule),
   entry(rdpModule),

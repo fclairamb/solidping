@@ -540,34 +540,9 @@
     "vendor-status": "服务商状态页",
     "vendor-statusDescription": "当服务商的状态页（GitHub、Cloudflare、OpenAI…）报告服务中断时告警",
     "socks5": "SOCKS5",
-    "socks5Description": "检查 SOCKS5 代理的可用性（并可用作隧道）"
-  },
-  "freebox": {
-    "discover": "从 Freebox 发现",
-    "discoverTitle": "从 Freebox 发现主机",
-    "discoverDescription": "选择 Freebox 可见的主机，以预填 ICMP 监控项。",
-    "searchPlaceholder": "按名称或 IP 搜索…",
-    "loading": "加载主机中…",
-    "error": "无法从 Freebox 加载主机。",
-    "retry": "重试",
-    "noHosts": "此 Freebox 上没有可见主机。",
-    "noMatches": "没有与你的搜索匹配的主机。",
-    "reachable": "可达",
-    "unreachable": "不可达",
-    "cancel": "取消",
-    "useSelected": "使用选中的主机",
-    "hostType": {
-      "workstation": "台式机",
-      "laptop": "笔记本电脑",
-      "smartphone": "手机",
-      "tablet": "平板",
-      "nas": "NAS",
-      "printer": "打印机",
-      "player": "媒体播放器",
-      "ip_camera": "摄像头",
-      "router": "路由器",
-      "other": "设备"
-    }
+    "socks5Description": "检查 SOCKS5 代理的可用性（并可用作隧道）",
+    "lan-scan": "LAN 扫描",
+    "lan-scanDescription": "清点网络范围内的主机和开放端口，并为其建议检查"
   },
   "freeboxLine": {
     "connectionUid": "Freebox 连接",
@@ -1636,7 +1611,10 @@
       "noEligibleRegion": "没有任何云区域能自动运行此监控项（请检查区域池和各区域的能力），因此无法放置。",
       "regionNoICMP": "没有区域能运行此 ICMP 监控项：所有候选区域的 worker 都未报告 ICMP 能力（无法打开 ICMP 套接字）。请在容器中设置 net.ipv4.ping_group_range=\"0 2147483647\"。仅授予 NET_RAW 无效，因为镜像以非 root 用户运行。",
       "privateRegionAuto": "包含私有（@）区域的监控项不能使用自动放置——请先移除私有区域，或保持 placement \"pinned\"。"
-    }
+    },
+    "lanScanCidrsRequired": "至少需要一个网络范围",
+    "lanScanCidrInvalid": "每个范围必须是 IPv4 CIDR，例如 192.168.1.0/24",
+    "lanScanPortsInvalid": "端口为 1 到 65535 的数字，最多 32 个"
   },
   "health": {
     "format": "健康检查格式",
@@ -2220,5 +2198,11 @@
     "allowedHostsNotice": "此脚本需要密钥，但未声明允许的主机。请在分享前设置：添加模板的人可以看到其凭据可能发送到哪里，公开列出的模板也必须设置。",
     "allowedHostsNoneFound": "脚本中未找到主机。",
     "allowedHostsSet": "已设置允许的主机：{{hosts}}"
+  },
+  "lanScan": {
+    "cidrs": "网络范围",
+    "cidrsHelp": "CIDR 表示的 IPv4 范围，每行一个。检查从其私有位置的代理清点这些范围。",
+    "ports": "端口（可选）",
+    "portsHelp": "以逗号分隔。留空：常用端口（SSH、HTTP、HTTPS、数据库…）。"
   }
 }

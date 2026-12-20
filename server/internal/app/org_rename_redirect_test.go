@@ -425,7 +425,7 @@ func TestOrgScopedRoutesOutsideOrgGroupRedirect(t *testing.T) {
 		"/jobs/stats":                  "jobs admin",
 		"/admin/jobs":                  "jobs admin",
 		"/checks/export":               "config-as-code (admin)",
-		"/discovery/scans":             "discovery",
+		"/discovery/sources":           "discovery",
 		"/private-regions":             "private locations",
 		"/agent-enrollment-tokens":     "agent enrollment tokens",
 		"/entitlements":                "entitlements (service-signature chain)",
