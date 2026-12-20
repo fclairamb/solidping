@@ -153,12 +153,6 @@ func (s *Service) orgParameterRequiresTwoFactor(ctx context.Context, orgUID stri
 	return value, nil
 }
 
-// TwoFactorEnrollmentRequired reports whether the user must enroll a second
-// factor before using the org: it requires one and the user has none.
-func (s *Service) TwoFactorEnrollmentRequired(ctx context.Context, user *models.User, orgUID string) bool {
-	return s.twoFactorGate(ctx, user, orgUID, true) == twoFactorGateEnroll
-}
-
 // twoFactorGateOutcome is what the org's two-factor requirement makes of a
 // session.
 type twoFactorGateOutcome int

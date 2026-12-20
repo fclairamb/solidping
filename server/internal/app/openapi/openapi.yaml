@@ -1906,7 +1906,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LoginResponse"
-        "400":
+        "422":
           $ref: "#/components/responses/ValidationError"
         "401":
           description: >
