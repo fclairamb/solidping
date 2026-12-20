@@ -91,8 +91,8 @@
       "translatedHash": "sha256:11b2a627d036d2ec20f1ba8c9596630c7df837079c1d2a783e4382ece0ae592e"
     },
     "features/ai-agent-a2a.md": {
-      "sourceHash": "sha256:7a372fa27f5ecfd25ad0e2992cc619c82cfbbc5ca4305736abbb9e42f0a64026",
-      "translatedHash": "sha256:dbd8003ab3936d6734451c6a87b50534b5bf63a8a3aa66295916cab008c57ed7"
+      "sourceHash": "sha256:81ac328a780058c7a7e048aeb867c8cda8e7792040751d1bdf5b504dcb6f8ddf",
+      "translatedHash": "sha256:b8101591b197158ef12bcc7a0d3029817b7262b1c32492f60828a8b8000f114e"
     },
     "features/ai-authored-checks.md": {
       "sourceHash": "sha256:9fd6b4db40dcdcae506654e43d572b37454a40210c88bad9ac22feaaebea4576",
@@ -173,6 +173,10 @@
     "features/javascript-checks.md": {
       "sourceHash": "sha256:fb34bd5e40fa011f26a610d58aad7de875a54fe3bd15c69b8d8565f6d2a88641",
       "translatedHash": "sha256:407c290e0141547da85d49bdb66dff111e4fc6eeb4abe47d5aa951e3cc99ea86"
+    },
+    "features/knowledge.md": {
+      "sourceHash": "sha256:befb5c9238276c7bc7f25eb2ed843c2d8393965847f0c08abea0ebc17cb5286a",
+      "translatedHash": "sha256:e347116e0b6ff10f63cdfbcc6370fe6c032d3b709720743b737484c2185ec205"
     },
     "features/labels.md": {
       "sourceHash": "sha256:53a5ca3d6a92c9a804505b7c11e064e49193768f50f228d5c7131ce213ff69cd",
