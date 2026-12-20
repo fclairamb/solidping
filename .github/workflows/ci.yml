@@ -1295,6 +1295,9 @@ jobs:
           disown
         env:
           PORT: "4010"
+          # Its own public origin: WebAuthn checks the browser's origin against
+          # it, so a passkey ceremony on this worker needs it (spec 2026-12-20-02).
+          SP_BASE_URL: http://localhost:4010
           SP_RUNMODE: test
           SP_DB_RESET: "true"
           SP_DB_TYPE: postgres

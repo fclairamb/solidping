@@ -449,6 +449,17 @@ export const TWO_FACTOR_REQUIRED_CODE = "TWO_FACTOR_REQUIRED";
 export const TWO_FACTOR_ENROLL_REQUIRED = "required";
 
 /**
+ * The code the API returns (with HTTP 403) when the org requires two-factor
+ * authentication, the member's only second factor is a passkey, and this
+ * session was opened without it (spec 2026-12-20-02). It routes to the
+ * security page, which asks for the passkey.
+ */
+export const TWO_FACTOR_STEP_UP_REQUIRED_CODE = "TWO_FACTOR_STEP_UP_REQUIRED";
+
+/** The search value the security page reads to ask for the passkey. */
+export const TWO_FACTOR_STEP_UP = "step-up";
+
+/**
  * Where a member blocked by the org's two-factor requirement goes back to
  * once enrolled: an in-app org path under the app base path, anything else
  * (`//host`, `/\host`, a scheme, a control character) is dropped. It shares
@@ -466,7 +477,11 @@ export function safeReturnTo(value: string | null | undefined): string | undefin
  * redirectToPasswordChange it is idempotent: the many requests a page fires at
  * once while blocked all land here, and the page itself fires some.
  */
-export function redirectToTwoFactorEnrollment(org?: string | null, returnTo?: string): void {
+export function redirectToTwoFactorEnrollment(
+  org?: string | null,
+  returnTo?: string,
+  reason: string = TWO_FACTOR_ENROLL_REQUIRED,
+): void {
   const basepath = import.meta.env.VITE_BASE_URL || "";
   const { pathname, search } = window.location;
   const slug = org || extractOrgFromPath(pathname) || getStoredOrg();
@@ -475,7 +490,7 @@ export function redirectToTwoFactorEnrollment(org?: string | null, returnTo?: st
   const target = `${basepath}/orgs/${slug}/account/security`;
   if (pathname === target) return;
 
-  const params = new URLSearchParams({ enroll: TWO_FACTOR_ENROLL_REQUIRED });
+  const params = new URLSearchParams({ enroll: reason });
   const fromLogin = pathname.endsWith("/login")
     ? new URLSearchParams(search).get("returnTo")
     : pathname + search;
@@ -706,6 +721,12 @@ export async function handleResponse<T>(
     // send them to enrol, the one action that unblocks them.
     if (response.status === 403 && error.code === TWO_FACTOR_REQUIRED_CODE) {
       redirectToTwoFactorEnrollment();
+    }
+
+    // It does, and this session was opened without the member's passkey:
+    // send them to confirm it.
+    if (response.status === 403 && error.code === TWO_FACTOR_STEP_UP_REQUIRED_CODE) {
+      redirectToTwoFactorEnrollment(undefined, undefined, TWO_FACTOR_STEP_UP);
     }
 
     // A refused demo write is not a permission problem. Surface it, do not

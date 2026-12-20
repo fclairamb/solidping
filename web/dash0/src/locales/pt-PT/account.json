@@ -76,6 +76,11 @@
     "enrollRequired": {
       "message": "{{org}} exige autenticação de dois fatores. Configure uma aplicação autenticadora ou uma chave de acesso abaixo para continuar a utilizá-la.",
       "signOut": "Terminar sessão"
+    },
+    "stepUp": {
+      "message": "{{org}} exige autenticação de dois fatores, e esta sessão foi aberta sem a sua passkey. Confirme com a sua passkey para continuar a utilizá-la.",
+      "confirm": "Confirmar com a minha passkey",
+      "failed": "Não foi possível verificar a passkey. Tente novamente."
     }
   },
   "profile": {

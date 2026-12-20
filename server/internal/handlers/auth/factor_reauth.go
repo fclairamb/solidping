@@ -51,6 +51,12 @@ const (
 	// the sign-in, never the time of the refresh.
 	keySignedInAt = "signed_in_at"
 
+	// keySignedInMFA is the refresh-row property recording that the sign-in
+	// which opened the session proved a second factor (a passkey, or a TOTP or
+	// recovery code), spec 2026-12-20-02. Refresh copies it into every access
+	// token it mints (Claims.MFA). Absent means false.
+	keySignedInMFA = "signed_in_mfa"
+
 	// totpSetupPurpose signs the token Setup2FA hands out and Confirm2FA
 	// requires: the proof that the secret came from a re-authenticated setup.
 	totpSetupPurpose     = "totp-setup"
@@ -65,6 +71,57 @@ func callerAuthTime(ctx context.Context) int64 {
 	}
 
 	return 0
+}
+
+// sessionSignIn is what a session remembers of the sign-in that opened it:
+// when it happened (Claims.AuthTime) and whether it proved a second factor
+// (Claims.MFA). Refreshes, org switches and the other session-to-session mints
+// carry it over unchanged: they never upgrade it.
+type sessionSignIn struct {
+	at  int64
+	mfa bool
+}
+
+// freshSignIn is a primary sign-in happening now.
+func freshSignIn(mfa bool) sessionSignIn {
+	return sessionSignIn{at: time.Now().Unix(), mfa: mfa}
+}
+
+// callerSignIn is the sign-in carried by the request's session, zero when
+// there is none.
+func callerSignIn(ctx context.Context) sessionSignIn {
+	if claims, ok := ctx.Value(base.ContextKeyClaims).(*Claims); ok && claims != nil {
+		return sessionSignIn{at: claims.AuthTime, mfa: claims.MFA}
+	}
+
+	return sessionSignIn{}
+}
+
+// stampSignIn records the sign-in on a refresh row about to be persisted.
+func stampSignIn(row *models.UserToken, signIn sessionSignIn) {
+	stampSignedInAt(row, signIn.at)
+
+	if !signIn.mfa {
+		return
+	}
+
+	if row.Properties == nil {
+		row.Properties = models.JSONMap{}
+	}
+
+	row.Properties[keySignedInMFA] = true
+}
+
+// signInOf reads the sign-in recorded on a refresh row. Rows written before
+// the MFA property existed read as a sign-in without a second factor.
+func signInOf(row *models.UserToken) sessionSignIn {
+	if row == nil {
+		return sessionSignIn{}
+	}
+
+	mfa, _ := row.Properties[keySignedInMFA].(bool)
+
+	return sessionSignIn{at: signedInAtOf(row), mfa: mfa}
 }
 
 // callerIsImpersonation reports whether the request runs on an impersonation

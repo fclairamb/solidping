@@ -88,6 +88,9 @@ var patForbiddenRoutes = []demoAllowedRoute{
 	{http.MethodPost, ImpersonationPathPasskeyBegin},
 	{http.MethodPost, ImpersonationPathPasskeyFinish},
 	{http.MethodDelete, ImpersonationPatternPasskey},
+	// The passkey step-up mints a session (spec 2026-12-20-02).
+	{http.MethodPost, ImpersonationPathPasskeyStepUpBegin},
+	{http.MethodPost, ImpersonationPathPasskeyStepUpFinish},
 	// A super-admin route that changes another user's sign-in email.
 	{http.MethodPatch, ImpersonationPatternSystemUser},
 	// A device grant for any org of the owner.

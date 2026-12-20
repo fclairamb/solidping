@@ -20,6 +20,8 @@ import {
   getExpiresInSeconds,
   redirectToPasswordChange,
   redirectToTwoFactorEnrollment,
+  TWO_FACTOR_ENROLL_REQUIRED,
+  TWO_FACTOR_STEP_UP,
   setLoggingOut,
 } from "@/api/client";
 import { refreshAccessToken, refreshWithOutcome, shouldRefreshNow } from "@/lib/token-refresh";
@@ -110,8 +112,9 @@ export interface LoginResult {
   // caller must not navigate anywhere else.
   mustChangePassword?: boolean;
   // Set when the session was stored but the org requires a second factor the
-  // account does not have: applyLoginResponse already sent the browser to the
-  // enrolment page, so the caller must not navigate anywhere else.
+  // account does not have, or the passkey this session did not prove:
+  // applyLoginResponse already sent the browser to the security page, so the
+  // caller must not navigate anywhere else.
   twoFactorEnrollmentRequired?: boolean;
 }
 
@@ -148,6 +151,8 @@ export interface DeletedOrgSession {
     preferences?: UserPreferences;
     // See SessionUser.twoFactorEnrollmentRequired.
     twoFactorEnrollmentRequired?: boolean;
+    // See SessionUser.twoFactorStepUpRequired.
+    twoFactorStepUpRequired?: boolean;
   };
   organization?: SessionOrganization;
   organizations?: OrganizationSummary[];
@@ -277,6 +282,8 @@ interface AuthResponse {
     preferences?: UserPreferences;
     // See SessionUser.twoFactorEnrollmentRequired.
     twoFactorEnrollmentRequired?: boolean;
+    // See SessionUser.twoFactorStepUpRequired.
+    twoFactorStepUpRequired?: boolean;
   };
   organization?: SessionOrganization;
   organizations?: OrganizationSummary[];
@@ -310,6 +317,8 @@ interface MeResponse {
     preferences?: UserPreferences;
     // See SessionUser.twoFactorEnrollmentRequired.
     twoFactorEnrollmentRequired?: boolean;
+    // See SessionUser.twoFactorStepUpRequired.
+    twoFactorStepUpRequired?: boolean;
   };
   // Optional — a zero-org session (a user who belongs to no organization yet)
   // gets a 200 from /auth/me with no organization. Mirrors the sibling
@@ -349,6 +358,10 @@ interface SessionUser {
   // The org of this session requires two-factor authentication and the
   // account has none yet (spec 2026-12-13-10).
   twoFactorEnrollmentRequired?: boolean;
+  // The org of this session requires two-factor authentication, the account's
+  // only second factor is a passkey, and the session was opened without it
+  // (spec 2026-12-20-02).
+  twoFactorStepUpRequired?: boolean;
 }
 
 // Delays before retrying /auth/me on a cold page load. A returning visitor's
@@ -583,6 +596,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Same for an org that requires two-factor authentication: a restored
         // tab goes to the enrolment page rather than into a wall of 403s.
         redirectToTwoFactorEnrollment(data.organization?.slug);
+      } else if (data.user.twoFactorStepUpRequired) {
+        // A session opened without the member's passkey (spec 2026-12-20-02).
+        redirectToTwoFactorEnrollment(data.organization?.slug, undefined, TWO_FACTOR_STEP_UP);
       }
       setUser(toUser(data.user, data.impersonation ?? null));
       // Update org from server response. An org-less token clears it: a slug
@@ -672,9 +688,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // The org signed into requires a second factor this account lacks (spec
     // 2026-12-13-10): the session is stored, the browser goes to enrol.
-    if (data.user.twoFactorEnrollmentRequired) {
+    // A passkey-only member who signed in another way confirms the passkey
+    // there too (spec 2026-12-20-02).
+    if (data.user.twoFactorEnrollmentRequired || data.user.twoFactorStepUpRequired) {
       setOrganizations(data.organizations || []);
-      redirectToTwoFactorEnrollment(resolvedOrg);
+      redirectToTwoFactorEnrollment(
+        resolvedOrg,
+        undefined,
+        data.user.twoFactorEnrollmentRequired ? TWO_FACTOR_ENROLL_REQUIRED : TWO_FACTOR_STEP_UP,
+      );
       return {
         loginAction: "",
         organizations: data.organizations || [],

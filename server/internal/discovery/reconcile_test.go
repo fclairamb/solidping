@@ -46,7 +46,7 @@ func newReconcileFixture(t *testing.T) *reconcileFixture {
 
 	svc := checks.NewService(dbSvc, notifier.NewLocalEventNotifier(), creds, nil)
 
-	created, err := svc.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
+	created, err := svc.CreateCheck(checks.WithDiscoveryEditor(ctx, true), org.Slug, checks.CreateCheckRequest{
 		Type: "docker", Slug: "docker-host",
 		Config: map[string]any{
 			"host": "tcp://10.0.0.9:2375", "containerName": "acme-host", "discovery": map[string]any{},

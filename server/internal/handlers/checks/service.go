@@ -5772,6 +5772,14 @@ func (s *Service) CloneCheck(
 	// The clone's SHAPE is still checked, so a demo session cannot use clone
 	// as a side door around the type allowlist or the period floor by copying
 	// a seeded check the catalog is allowed to have but a visitor is not.
+	//
+	// A caller below admin gets a copy that does not list: a second listing
+	// is the admin's call (spec 2026-12-20-01).
+	if _, lists := clone.Config[checkerdef.DiscoveryConfigKey]; lists && !CanEditDiscovery(ctx) {
+		clone.Config = maps.Clone(clone.Config)
+		delete(clone.Config, checkerdef.DiscoveryConfigKey)
+	}
+
 	if validateErr := s.clonePrepare(ctx, org.UID, clone, req); validateErr != nil {
 		return CheckResponse{}, validateErr
 	}

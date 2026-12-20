@@ -153,7 +153,11 @@ func (h *Handler) ConvertAndApply(writer http.ResponseWriter, req *http.Request)
 		return h.writeConversionError(writer, req, err)
 	}
 
-	applyResult, err := h.svc.ApplyChecks(req.Context(), orgSlug, result.Document, checks.ApplyOptions{
+	// The route is admin-only: the caller may change discovery settings
+	// (spec 2026-12-20-01).
+	applyCtx := checks.WithDiscoveryEditor(req.Context(), true)
+
+	applyResult, err := h.svc.ApplyChecks(applyCtx, orgSlug, result.Document, checks.ApplyOptions{
 		DryRun: req.URL.Query().Get("dryRun") == queryTrue,
 	})
 	if err != nil {

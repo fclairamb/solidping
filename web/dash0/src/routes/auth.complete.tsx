@@ -119,7 +119,13 @@ function AuthCompletePage() {
         // Same funnel as a password login: stores the session, and sends a
         // flagged account straight to the forced password rotation.
         await applyLoginResponse({ ...data, user: data.user, accessToken: data.accessToken });
-        if (data.user.mustChangePassword || data.user.twoFactorEnrollmentRequired) return;
+        if (
+          data.user.mustChangePassword ||
+          data.user.twoFactorEnrollmentRequired ||
+          data.user.twoFactorStepUpRequired
+        ) {
+          return;
+        }
 
         // Refused by the org the login started from, but landed on one the
         // user belongs to: /no-org's request-sent alert never renders on this
