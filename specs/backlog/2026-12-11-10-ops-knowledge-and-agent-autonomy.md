@@ -1,5 +1,5 @@
 ---
-status: design agreed (Florent, 2026-12-11), reviewed 2026-12-20; phases 1 and 2 are in specs/todos, phases 3 and 4 wait here in specs/backlog for user feedback on the first two
+status: design agreed (Florent, 2026-12-11), reviewed 2026-12-20; phases 1 and 2 are implemented (specs/done/2026/12), phases 3 and 4 wait here in specs/backlog for user feedback on the first two
 ---
 
 # Ops knowledge shared by humans and AI agents, and how far an agent may act
@@ -258,10 +258,10 @@ knowledge body, never the command output beyond the truncated result.
 
 This document is the design. Each phase is its own spec and PR, in this order:
 
-1. [`2026-12-11-11-knowledge-context`](../todos/2026-12-11-11-knowledge-context.md): Context and Notes on
+1. [`2026-12-11-11-knowledge-context`](../done/2026/12/2026-12-11-11-knowledge-context.md): Context and Notes on
    the org, groups and checks, the effective context, MCP and A2A, the "What the agent sees"
    preview. Valuable without any agent.
-2. [`2026-12-11-12-runbooks-and-agent-notes`](../todos/2026-12-11-12-runbooks-and-agent-notes.md):
+2. [`2026-12-11-12-runbooks-and-agent-notes`](../done/2026/12/2026-12-11-12-runbooks-and-agent-notes.md):
    runbooks with triggers, the agent token kind, agent notes with the validation queue.
 3. [`2026-12-11-13-agent-autonomy-and-approvals`](2026-12-11-13-agent-autonomy-and-approvals.md):
    autonomy policy, approval broker, chat buttons, verification run, agent-first window.

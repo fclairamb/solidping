@@ -5,7 +5,7 @@ effort: high
 
 # Knowledge, phase 1: Context and Notes on the org, groups and checks, and what the agent sees
 
-Design and decisions: [`2026-12-11-10-ops-knowledge-and-agent-autonomy`](../backlog/2026-12-11-10-ops-knowledge-and-agent-autonomy.md)
+Design and decisions: [`2026-12-11-10-ops-knowledge-and-agent-autonomy`](../../../backlog/2026-12-11-10-ops-knowledge-and-agent-autonomy.md)
 (sections 1-3, 8, 9). This phase ships the knowledge humans write and the assembled context an
 agent (or a human on call) reads. No runbooks, no agent writes, no autonomy yet.
 
