@@ -9,29 +9,31 @@ import (
 // the demo guard's allowlist, so a trailing slash or a previous-slug redirect
 // cannot smuggle a request past the list.
 const (
-	ImpersonationPathSwitchOrg          = "/api/v1/auth/switch-org"
-	ImpersonationPathChangePassword     = "/api/v1/auth/change-password"
-	ImpersonationPathMe                 = "/api/v1/auth/me"
-	ImpersonationPathMeExport           = "/api/v1/auth/me/export"
-	ImpersonationPatternSystemUser      = "/api/v1/system/users/{uid}"
-	ImpersonationPath2FASetup           = "/api/v1/auth/2fa/setup"
-	ImpersonationPath2FAConfirm         = "/api/v1/auth/2fa/confirm"
-	ImpersonationPath2FA                = "/api/v1/auth/2fa"
-	ImpersonationPathTokenCurrent       = "/api/v1/auth/tokens/current"
-	ImpersonationPatternToken           = "/api/v1/auth/tokens/{tokenUid}"
-	ImpersonationPathPasskeyBegin       = "/api/v1/auth/passkeys/register/begin"
-	ImpersonationPathPasskeyFinish      = "/api/v1/auth/passkeys/register/finish"
-	ImpersonationPatternPasskey         = "/api/v1/auth/passkeys/{uid}"
-	ImpersonationPathDeviceConsent      = "/api/v1/auth/device/consent"
-	ImpersonationPathOrgs               = "/api/v1/orgs"
-	ImpersonationPathAcceptInvite       = "/api/v1/auth/accept-invite"
-	ImpersonationPatternOrgTokens       = "/api/v1/orgs/{org}/tokens"
-	ImpersonationPatternEnrollmentToken = "/api/v1/orgs/{org}/agent-enrollment-tokens"
-	ImpersonationPatternImpersonate     = "/api/v1/system/users/{uid}/impersonate"
-	ImpersonationPatternDiscordLink     = "/api/v1/orgs/{org}/users/me/discord/link-start"
-	ImpersonationPatternDiscordConnect  = "/api/v1/orgs/{org}/users/me/discord/connect"
-	ImpersonationPatternTelegramLink    = "/api/v1/orgs/{org}/users/me/telegram/link"
-	ImpersonationPatternDiscoveryRun    = "/api/v1/orgs/{org}/checks/{checkUid}/discovery/run"
+	ImpersonationPathSwitchOrg           = "/api/v1/auth/switch-org"
+	ImpersonationPathChangePassword      = "/api/v1/auth/change-password"
+	ImpersonationPathMe                  = "/api/v1/auth/me"
+	ImpersonationPathMeExport            = "/api/v1/auth/me/export"
+	ImpersonationPatternSystemUser       = "/api/v1/system/users/{uid}"
+	ImpersonationPath2FASetup            = "/api/v1/auth/2fa/setup"
+	ImpersonationPath2FAConfirm          = "/api/v1/auth/2fa/confirm"
+	ImpersonationPath2FA                 = "/api/v1/auth/2fa"
+	ImpersonationPathTokenCurrent        = "/api/v1/auth/tokens/current"
+	ImpersonationPatternToken            = "/api/v1/auth/tokens/{tokenUid}"
+	ImpersonationPathPasskeyBegin        = "/api/v1/auth/passkeys/register/begin"
+	ImpersonationPathPasskeyFinish       = "/api/v1/auth/passkeys/register/finish"
+	ImpersonationPatternPasskey          = "/api/v1/auth/passkeys/{uid}"
+	ImpersonationPathPasskeyStepUpBegin  = "/api/v1/auth/passkeys/step-up/begin"
+	ImpersonationPathPasskeyStepUpFinish = "/api/v1/auth/passkeys/step-up/finish"
+	ImpersonationPathDeviceConsent       = "/api/v1/auth/device/consent"
+	ImpersonationPathOrgs                = "/api/v1/orgs"
+	ImpersonationPathAcceptInvite        = "/api/v1/auth/accept-invite"
+	ImpersonationPatternOrgTokens        = "/api/v1/orgs/{org}/tokens"
+	ImpersonationPatternEnrollmentToken  = "/api/v1/orgs/{org}/agent-enrollment-tokens"
+	ImpersonationPatternImpersonate      = "/api/v1/system/users/{uid}/impersonate"
+	ImpersonationPatternDiscordLink      = "/api/v1/orgs/{org}/users/me/discord/link-start"
+	ImpersonationPatternDiscordConnect   = "/api/v1/orgs/{org}/users/me/discord/connect"
+	ImpersonationPatternTelegramLink     = "/api/v1/orgs/{org}/users/me/telegram/link"
+	ImpersonationPatternDiscoveryRun     = "/api/v1/orgs/{org}/checks/{checkUid}/discovery/run"
 	// The generic paging-contact routes (spec 2026-11-19-02): adding a
 	// contact, re-enabling a route, and the code round trip that makes a
 	// phone, WhatsApp or email contact pageable.
@@ -78,6 +80,9 @@ var impersonationForbiddenRoutes = []demoAllowedRoute{
 	{http.MethodPost, ImpersonationPathPasskeyBegin},
 	{http.MethodPost, ImpersonationPathPasskeyFinish},
 	{http.MethodDelete, ImpersonationPatternPasskey},
+	// The passkey step-up mints a session (spec 2026-12-20-02).
+	{http.MethodPost, ImpersonationPathPasskeyStepUpBegin},
+	{http.MethodPost, ImpersonationPathPasskeyStepUpFinish},
 	// The target's own sessions and tokens.
 	{http.MethodDelete, ImpersonationPathTokenCurrent},
 	{http.MethodDelete, ImpersonationPatternToken},

@@ -76,6 +76,11 @@
     "enrollRequired": {
       "message": "{{org}} verlangt die Zwei-Faktor-Authentifizierung. Richten Sie unten eine Authenticator-App oder einen Passkey ein, um sie weiter zu nutzen.",
       "signOut": "Abmelden"
+    },
+    "stepUp": {
+      "message": "{{org}} erfordert Zwei-Faktor-Authentifizierung, und diese Sitzung wurde ohne Ihren Passkey geöffnet. Bestätigen Sie mit Ihrem Passkey, um sie weiter zu nutzen.",
+      "confirm": "Mit meinem Passkey bestätigen",
+      "failed": "Der Passkey konnte nicht überprüft werden. Versuchen Sie es erneut."
     }
   },
   "profile": {

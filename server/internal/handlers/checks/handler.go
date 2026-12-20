@@ -175,7 +175,7 @@ func (h *Handler) validateDocument(
 		return h.WriteError(writer, http.StatusForbidden, base.ErrorCodeForbidden, msgPlanRequiresAdmin)
 	}
 
-	resp, err := h.svc.ValidateDocumentForOrg(req.Context(), orgSlug, doc, withPlan)
+	resp, err := h.svc.ValidateDocumentForOrg(h.discoveryCtx(req.Context(), req), orgSlug, doc, withPlan)
 	if err != nil {
 		if errors.Is(err, ErrOrganizationNotFound) {
 			return h.WriteErrorErr(
@@ -787,7 +787,7 @@ func (h *Handler) CloneCheck(writer http.ResponseWriter, req *http.Request) erro
 		})
 	}
 
-	check, err := h.svc.CloneCheck(req.Context(), orgSlug, identifier, &cloneReq)
+	check, err := h.svc.CloneCheck(h.discoveryCtx(req.Context(), req), orgSlug, identifier, &cloneReq)
 	if err != nil {
 		return h.handleCloneError(writer, req, err)
 	}
@@ -1399,8 +1399,8 @@ func (h *Handler) handleDeleteError(writer http.ResponseWriter, request *http.Re
 
 // handleCloneError handles errors from CloneCheck.
 func (h *Handler) handleCloneError(writer http.ResponseWriter, request *http.Request, err error) error {
-	if handled, templateErr := h.writeTemplateError(writer, request, err); handled {
-		return templateErr
+	if handled, accessErr := h.writeAccessError(writer, request, err); handled {
+		return accessErr
 	}
 
 	// A clone re-runs the config rules on the copied config (spec
@@ -1416,11 +1416,6 @@ func (h *Handler) handleCloneError(writer http.ResponseWriter, request *http.Req
 	}
 
 	switch {
-	case errors.Is(err, teamaccess.ErrForbidden):
-		return h.WriteErrorErr(
-			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
-	case errors.Is(err, ErrDemoReadOnly):
-		return h.writeDemoReadOnlyError(writer, request, err)
 	case isDemoFieldError(err):
 		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
 			{Name: demoFieldName(err), Message: err.Error()},

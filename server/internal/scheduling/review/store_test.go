@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/checkworker/scheduling"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
@@ -225,9 +226,10 @@ func TestInputsExcludesWhatMustNotMove(t *testing.T) {
 	}
 
 	inputs := review.Inputs(checks, jobs, now, review.DefaultCooldown)
-	r.Len(inputs, len(cases))
+	// A passive check (heartbeat) runs on no runner: it is no load at all.
+	r.Len(inputs, len(cases)-1)
 
-	for i, tc := range cases {
+	for i, tc := range cases[:len(cases)-1] {
 		r.Equal(tc.movable, inputs[i].Movable, tc.uid)
 		r.Equal(int(scheduling.JitterFor(tc.uid, tc.period)/time.Second), inputs[i].Jitter, tc.uid)
 	}
@@ -260,4 +262,124 @@ func TestWorkerCapacityIsKeptWhenNotReported(t *testing.T) {
 	r.NoError(err)
 	r.NoError(dbSvc.DB().NewSelect().Model(&w).Where("slug = 'wk-3'").Scan(ctx))
 	r.Equal(60, *w.PoolSize)
+}
+
+// TestRunSizesAgentRegion: an org agent's workers row has no region (the
+// column refuses the private `@` prefix), so the review takes the region of
+// its agent, and the pool the agent reported sizes its private region.
+func TestRunSizesAgentRegion(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+	dbSvc, org := newReviewDB(t)
+	now := time.Now().Truncate(time.Minute)
+
+	seedCrowd(ctx, t, dbSvc, org.UID, 10, now)
+
+	_, err := dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+		Set("region = ?", "@site").Where("1 = 1").Exec(ctx)
+	r.NoError(err)
+
+	agent := models.NewAgent(org.UID, "@site", "site-1", "ed", "x", "fp")
+	_, err = dbSvc.DB().NewInsert().Model(agent).Exec(ctx)
+	r.NoError(err)
+
+	_, err = dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		UID: agent.UID, Slug: agents.WorkerSlug(agent.UID), Name: "agent:site-1",
+		PoolSize: new(25), FastLaneReserved: new(5),
+	})
+	r.NoError(err)
+
+	report, err := review.Run(ctx, dbSvc.DB(), now, review.Options{})
+	r.NoError(err)
+	r.Len(report.Sizing, 1)
+	r.Equal("@site", report.Sizing[0].Region)
+	r.Equal(1, report.Sizing[0].Workers, "the agent serves its private region")
+	r.Equal(25, report.Sizing[0].Capacity)
+	r.NotEqual(review.VerdictUnknown, report.Sizing[0].Verdict, report.Sizing[0].Advice)
+}
+
+// TestRunKeepsPrivateRegionsOfTwoOrgsApart: a private region slug is
+// org-relative, so two orgs with an "@site" each get their own sizing row,
+// sized by their own agent only.
+func TestRunKeepsPrivateRegionsOfTwoOrgsApart(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+	dbSvc, org := newReviewDB(t)
+	other := models.NewOrganization("revother", "Other Org")
+	r.NoError(dbSvc.CreateOrganization(ctx, other))
+
+	now := time.Now().Truncate(time.Minute)
+
+	seedCrowd(ctx, t, dbSvc, org.UID, 6, now)
+	seedCrowd(ctx, t, dbSvc, other.UID, 6, now)
+
+	_, err := dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+		Set("region = ?", "@site").Where("1 = 1").Exec(ctx)
+	r.NoError(err)
+
+	for i, owner := range []*models.Organization{org, other} {
+		agent := models.NewAgent(owner.UID, "@site", fmt.Sprintf("site-%d", i),
+			fmt.Sprintf("ed%d", i), "x", fmt.Sprintf("fp%d", i))
+		_, err = dbSvc.DB().NewInsert().Model(agent).Exec(ctx)
+		r.NoError(err)
+
+		_, err = dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+			UID: agent.UID, Slug: agents.WorkerSlug(agent.UID), Name: agent.Name,
+			PoolSize: new(10 * (i + 1)), FastLaneReserved: new(2),
+		})
+		r.NoError(err)
+	}
+
+	report, err := review.Run(ctx, dbSvc.DB(), now, review.Options{})
+	r.NoError(err)
+	r.Len(report.Sizing, 2, "one row per organization")
+
+	capacity := map[string]int{}
+
+	for _, sizing := range report.Sizing {
+		r.Equal("@site", sizing.Region)
+		r.Equal(review.RegionKey(sizing.OrganizationUID, "@site"), sizing.Key)
+		r.Equal(1, sizing.Workers, "only the org's own agent serves its region")
+		capacity[sizing.Organization] = sizing.Capacity
+	}
+
+	r.Equal(map[string]int{"revorg": 10, "revother": 20}, capacity)
+}
+
+// TestRunIgnoresThePassiveEvaluator: a jobs node's passive evaluator has a
+// workers row but no runner pool. It must not make a region "unknown".
+func TestRunIgnoresThePassiveEvaluator(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+	dbSvc, org := newReviewDB(t)
+	now := time.Now().Truncate(time.Minute)
+
+	seedCrowd(ctx, t, dbSvc, org.UID, 5, now)
+
+	_, err := dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+		Set("region = NULL").Where("1 = 1").Exec(ctx)
+	r.NoError(err)
+
+	region := "eu"
+	_, err = dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		Slug: "wk-1", Name: "wk-1", Region: &region, PoolSize: new(25), FastLaneReserved: new(5),
+	})
+	r.NoError(err)
+
+	_, err = dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		Slug: models.PassiveWorkerSlugPrefix + "wk-1", Name: "jobs:wk-1",
+	})
+	r.NoError(err)
+
+	report, err := review.Run(ctx, dbSvc.DB(), now, review.Options{})
+	r.NoError(err)
+	r.Len(report.Sizing, 1)
+	r.Equal(1, report.Sizing[0].Workers, "the passive evaluator is no check worker")
+	r.NotEqual(review.VerdictUnknown, report.Sizing[0].Verdict, report.Sizing[0].Advice)
 }

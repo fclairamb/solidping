@@ -108,8 +108,8 @@ func LogSchedulingReview(ctx context.Context, jctx *jobdef.JobContext, report *r
 
 	for i := range report.Sizing {
 		sizing := &report.Sizing[i]
-		before := report.Plan.Before[sizing.Region]
-		after := report.Plan.After[sizing.Region]
+		before := report.Plan.Before[sizing.Key]
+		after := report.Plan.After[sizing.Key]
 		jctx.Logger.InfoContext(ctx, "Scheduling review: region",
 			"region", regionLabel(sizing.Region),
 			"peak_ratio_before", round2(before.PeakRatio),
@@ -147,7 +147,7 @@ func ExportSchedulingReview(report *review.Report) {
 
 		acc.capacity += float64(sizing.Capacity)
 		acc.peak = math.Max(acc.peak, sizing.PeakBusy)
-		acc.ratio = math.Max(acc.ratio, report.Plan.After[sizing.Region].PeakRatio)
+		acc.ratio = math.Max(acc.ratio, report.Plan.After[sizing.Key].PeakRatio)
 		acc.verdict = math.Max(acc.verdict, verdictValue(sizing.Verdict))
 	}
 

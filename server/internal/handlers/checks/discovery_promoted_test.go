@@ -48,7 +48,8 @@ func newPromotedFixtureOn(
 	r := require.New(t)
 	ctx := t.Context()
 
-	created, err := svc.CreateCheck(ctx, org.Slug, listingDockerReq("docker-host", map[string]any{}))
+	created, err := svc.CreateCheck(
+		checks.WithDiscoveryEditor(ctx, true), org.Slug, listingDockerReq("docker-host", map[string]any{}))
 	r.NoError(err)
 
 	source, err := dbSvc.GetCheck(ctx, org.UID, created.UID)

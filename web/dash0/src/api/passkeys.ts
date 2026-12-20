@@ -93,6 +93,27 @@ export async function finishPasskeyLogin(
   });
 }
 
+// The passkey step-up (spec 2026-12-20-02): an org requiring two-factor
+// authentication answers TWO_FACTOR_STEP_UP_REQUIRED to a session opened
+// without the member's passkey; these two calls replace it with one that
+// proved it.
+export async function beginPasskeyStepUp(): Promise<LoginBeginResponse> {
+  return apiFetch<LoginBeginResponse>("/api/v1/auth/passkeys/step-up/begin", {
+    method: "POST",
+    body: "{}",
+  });
+}
+
+export async function finishPasskeyStepUp(
+  session: string,
+  credential: unknown,
+): Promise<PasskeyLoginResponse> {
+  return apiFetch<PasskeyLoginResponse>("/api/v1/auth/passkeys/step-up/finish", {
+    method: "POST",
+    body: JSON.stringify({ session, credential }),
+  });
+}
+
 export async function listPasskeys(): Promise<PasskeyListResponse> {
   return apiFetch<PasskeyListResponse>("/api/v1/auth/passkeys");
 }

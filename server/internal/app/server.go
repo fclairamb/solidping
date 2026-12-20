@@ -937,6 +937,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	rootAuthProtected.DELETE("/tokens/:tokenUid", authHandler.RevokeToken)
 	rootAuthProtected.POST("/passkeys/register/begin", passkeyHandler.RegisterBegin)
 	rootAuthProtected.POST("/passkeys/register/finish", passkeyHandler.RegisterFinish)
+	// The passkey step-up of the org two-factor requirement (spec
+	// 2026-12-20-02): a session opened without the member's passkey proves it.
+	rootAuthProtected.POST("/passkeys/step-up/begin", passkeyHandler.StepUpBegin)
+	rootAuthProtected.POST("/passkeys/step-up/finish", passkeyHandler.StepUpFinish)
 	rootAuthProtected.GET("/passkeys", passkeyHandler.List)
 	rootAuthProtected.PATCH("/passkeys/:uid", passkeyHandler.Rename)
 	rootAuthProtected.DELETE("/passkeys/:uid", passkeyHandler.Delete)

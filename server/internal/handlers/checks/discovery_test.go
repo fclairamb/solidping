@@ -94,8 +94,12 @@ func TestDiscoveryAdminGate(t *testing.T) {
 	_, err = svc.UpdateCheck(user, org.Slug, listing.UID, &checks.UpdateCheckRequest{Config: &removed})
 	r.ErrorIs(err, checks.ErrDiscoveryAdminOnly)
 
-	// A system path (no mark) may change it.
+	// A context without a mark may not (spec 2026-12-20-01); a system path may.
 	_, err = svc.UpdateCheck(context.Background(), org.Slug, listing.UID, &checks.UpdateCheckRequest{Config: &changed})
+	r.ErrorIs(err, checks.ErrDiscoveryAdminOnly)
+
+	system := checks.WithDiscoverySystem(context.Background())
+	_, err = svc.UpdateCheck(system, org.Slug, listing.UID, &checks.UpdateCheckRequest{Config: &changed})
 	r.NoError(err)
 }
 
@@ -124,7 +128,7 @@ func TestDiscoveryStatesFollowTheCheck(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
-	ctx := t.Context()
+	ctx := checks.WithDiscoveryEditor(t.Context(), true)
 	svc, dbSvc, org := setupDiscoveryService(t)
 
 	check, err := svc.CreateCheck(ctx, org.Slug, listingDockerReq("source", map[string]any{}))
@@ -171,7 +175,8 @@ func TestDeleteDiscoverySource(t *testing.T) {
 	ctx := t.Context()
 	svc, dbSvc, org := setupDiscoveryService(t)
 
-	source, err := svc.CreateCheck(ctx, org.Slug, listingDockerReq("source", map[string]any{}))
+	source, err := svc.CreateCheck(
+		checks.WithDiscoveryEditor(ctx, true), org.Slug, listingDockerReq("source", map[string]any{}))
 	r.NoError(err)
 
 	promoted, err := svc.CreateCheck(ctx, org.Slug, listingDockerReq("promoted", nil))

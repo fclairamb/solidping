@@ -357,8 +357,8 @@ func (s *Service) mintOrgSession(
 	}
 
 	// Creating or joining an org is not a sign-in: keep the caller's.
-	authTime := callerAuthTime(ctx)
-	stampSignedInAt(refreshToken, authTime)
+	signIn := callerSignIn(ctx)
+	stampSignIn(refreshToken, signIn)
 
 	if createTokenErr := s.startSession(
 		ctx, sessionActor{UID: userUID}, org, refreshToken, role, AuthMethodOrgSession, authContext,
@@ -378,7 +378,7 @@ func (s *Service) mintOrgSession(
 		demo = u.Demo
 	}
 
-	accessToken, err := s.generateAccessToken(userUID, org.Slug, role, refreshToken.UID, demo, authTime)
+	accessToken, err := s.generateAccessToken(userUID, org.Slug, role, refreshToken.UID, demo, signIn)
 	if err != nil {
 		return nil, err
 	}

@@ -11,9 +11,16 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useCheck, type Check } from "@/api/hooks";
+import { buildCheckBadgeEmbed } from "@/lib/check-badge-embed";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
 import {
@@ -81,23 +88,28 @@ export function validateBadgeSearch(
     components,
     // Keep period/style undefined when they equal their defaults ("30d" / "flat")
     // so TanStack Router omits them from the URL.
-    period: validPeriods.includes(search.period as BadgePeriod) &&
+    period:
+      validPeriods.includes(search.period as BadgePeriod) &&
       search.period !== "30d"
-      ? (search.period as BadgePeriod)
-      : undefined,
-    style: validStyles.includes(search.style as BadgeStyle) &&
+        ? (search.period as BadgePeriod)
+        : undefined,
+    style:
+      validStyles.includes(search.style as BadgeStyle) &&
       search.style !== "flat"
-      ? (search.style as BadgeStyle)
-      : undefined,
-    label: typeof search.label === "string" && search.label
-      ? search.label
-      : undefined,
-    minWidth: !isNaN(rawMinWidth) && rawMinWidth >= 1 && rawMinWidth <= 800
-      ? rawMinWidth
-      : undefined,
-    width: !isNaN(rawWidth) && rawWidth >= 60 && rawWidth <= 800
-      ? rawWidth
-      : undefined,
+        ? (search.style as BadgeStyle)
+        : undefined,
+    label:
+      typeof search.label === "string" && search.label
+        ? search.label
+        : undefined,
+    minWidth:
+      !isNaN(rawMinWidth) && rawMinWidth >= 1 && rawMinWidth <= 800
+        ? rawMinWidth
+        : undefined,
+    width:
+      !isNaN(rawWidth) && rawWidth >= 60 && rawWidth <= 800
+        ? rawWidth
+        : undefined,
     // Keep preview undefined when it equals the default ("object") so
     // TanStack Router omits it from the URL.
     preview: search.preview === "img" ? "img" : undefined,
@@ -112,7 +124,9 @@ function parseComponentsString(raw: string): string[] {
 }
 
 function hasRowToken(tokens: string[]): boolean {
-  return tokens.includes("uptime-bar") || tokens.includes("response-time-graph");
+  return (
+    tokens.includes("uptime-bar") || tokens.includes("response-time-graph")
+  );
 }
 
 export const Route = createFileRoute("/orgs/$org/checks/$checkUid/badges")({
@@ -133,12 +147,36 @@ const badgeStyles: { value: BadgeStyle; labelKey: string }[] = [
 ];
 
 const componentDefs = [
-  { token: "status", labelKey: "components.status", descKey: "components.statusDescription" },
-  { token: "availability", labelKey: "components.availability", descKey: "components.availabilityDescription" },
-  { token: "duration", labelKey: "components.duration", descKey: "components.durationDescription" },
-  { token: "response-time", labelKey: "components.responseTime", descKey: "components.responseTimeDescription" },
-  { token: "uptime-bar", labelKey: "components.uptimeBar", descKey: "components.uptimeBarDescription" },
-  { token: "response-time-graph", labelKey: "components.responseTimeGraph", descKey: "components.responseTimeGraphDescription" },
+  {
+    token: "status",
+    labelKey: "components.status",
+    descKey: "components.statusDescription",
+  },
+  {
+    token: "availability",
+    labelKey: "components.availability",
+    descKey: "components.availabilityDescription",
+  },
+  {
+    token: "duration",
+    labelKey: "components.duration",
+    descKey: "components.durationDescription",
+  },
+  {
+    token: "response-time",
+    labelKey: "components.responseTime",
+    descKey: "components.responseTimeDescription",
+  },
+  {
+    token: "uptime-bar",
+    labelKey: "components.uptimeBar",
+    descKey: "components.uptimeBarDescription",
+  },
+  {
+    token: "response-time-graph",
+    labelKey: "components.responseTimeGraph",
+    descKey: "components.responseTimeGraphDescription",
+  },
 ] as const;
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -154,7 +192,11 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
   return (
     <Button variant="outline" size="sm" onClick={handleCopy}>
-      {copied ? <CheckIcon className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+      {copied ? (
+        <CheckIcon className="mr-1.5 h-3.5 w-3.5" />
+      ) : (
+        <Copy className="mr-1.5 h-3.5 w-3.5" />
+      )}
       {copied ? t("copied") : label}
     </Button>
   );
@@ -195,19 +237,20 @@ function BadgePreview({
   if (period !== "30d") params.set("period", period);
   if (style !== "flat") params.set("style", style);
   if (customLabel) params.set("label", customLabel);
-  if (!showRowControls && minWidth > 0) params.set("minWidth", String(minWidth));
-  if (showRowControls && width !== DEFAULT_WIDTH) params.set("width", String(width));
+  if (!showRowControls && minWidth > 0)
+    params.set("minWidth", String(minWidth));
+  if (showRowControls && width !== DEFAULT_WIDTH)
+    params.set("width", String(width));
   const query = params.toString();
 
   const badgePath = `/api/v1/orgs/${org}/checks/${identifier}/badges/${components}${query ? `?${query}` : ""}`;
   const badgeUrl = `${window.location.origin}${badgePath}`;
 
-  const markdownCode = `![${check.name || identifier} badge](${badgeUrl})`;
-  const htmlCode = `<img src="${badgeUrl}" alt="${check.name || identifier} badge" />`;
-  // Interactive HTML embed: the nested <img> is the no-SVG-object fallback.
-  const objectCode = `<object type="image/svg+xml" data="${badgeUrl}">
-  ${htmlCode}
-</object>`;
+  // The check name is escaped in each snippet (spec 2026-12-20-03).
+  const { markdownCode, htmlCode, objectCode } = buildCheckBadgeEmbed(
+    check.name || identifier,
+    badgeUrl,
+  );
 
   const downloadBadge = useCallback(
     async (downloadFormat: "svg" | "png") => {
@@ -251,7 +294,7 @@ function BadgePreview({
               URL.revokeObjectURL(url);
             },
             "image/png",
-            0.95
+            0.95,
           );
         };
         img.src = svgUrl;
@@ -259,7 +302,7 @@ function BadgePreview({
         toast.error(t("downloadFailed"));
       }
     },
-    [badgePath, identifier, components, t]
+    [badgePath, identifier, components, t],
   );
 
   const previewUrl = `${badgePath}${query ? "&" : "?"}t=${cacheBust}`;
@@ -282,7 +325,9 @@ function BadgePreview({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="object">{t("previewMode.object")}</SelectItem>
+                <SelectItem value="object">
+                  {t("previewMode.object")}
+                </SelectItem>
                 <SelectItem value="img">{t("previewMode.img")}</SelectItem>
               </SelectContent>
             </Select>
@@ -352,37 +397,57 @@ function BadgePreview({
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">{t("url")}</Label>
+              <Label className="text-xs text-muted-foreground">
+                {t("url")}
+              </Label>
               <CopyButton text={badgeUrl} label={t("url")} />
             </div>
-            <code data-testid="badge-embed-url" className="block rounded-md border bg-muted/50 p-3 text-xs break-all font-mono">
+            <code
+              data-testid="badge-embed-url"
+              className="block rounded-md border bg-muted/50 p-3 text-xs break-all font-mono"
+            >
               {badgeUrl}
             </code>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">{t("markdown")}</Label>
+              <Label className="text-xs text-muted-foreground">
+                {t("markdown")}
+              </Label>
               <CopyButton text={markdownCode} label={t("markdown")} />
             </div>
-            <code data-testid="badge-embed-markdown" className="block rounded-md border bg-muted/50 p-3 text-xs break-all font-mono">
+            <code
+              data-testid="badge-embed-markdown"
+              className="block rounded-md border bg-muted/50 p-3 text-xs break-all font-mono"
+            >
               {markdownCode}
             </code>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">{t("html")}</Label>
+              <Label className="text-xs text-muted-foreground">
+                {t("html")}
+              </Label>
               <CopyButton text={htmlCode} label={t("html")} />
             </div>
-            <code data-testid="badge-embed-html" className="block rounded-md border bg-muted/50 p-3 text-xs break-all font-mono">
+            <code
+              data-testid="badge-embed-html"
+              className="block rounded-md border bg-muted/50 p-3 text-xs break-all font-mono"
+            >
               {htmlCode}
             </code>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">{t("objectHtml")}</Label>
+              <Label className="text-xs text-muted-foreground">
+                {t("objectHtml")}
+              </Label>
               <CopyButton text={objectCode} label={t("objectHtml")} />
             </div>
-            <code data-testid="badge-embed-object" className="block rounded-md border bg-muted/50 p-3 text-xs break-all font-mono">
+            <code
+              data-testid="badge-embed-object"
+              className="block rounded-md border bg-muted/50 p-3 text-xs break-all font-mono"
+            >
               {objectCode}
             </code>
           </div>
@@ -527,7 +592,9 @@ function CheckBadgesPage() {
                         >
                           {t(labelKey)}
                         </label>
-                        <p className="text-xs text-muted-foreground">{t(descKey)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t(descKey)}
+                        </p>
                       </div>
                     </div>
                   );
@@ -540,7 +607,9 @@ function CheckBadgesPage() {
                 <Label>{t("period")}</Label>
                 <Select
                   value={period}
-                  onValueChange={(v) => updateSearch({ period: v as BadgePeriod })}
+                  onValueChange={(v) =>
+                    updateSearch({ period: v as BadgePeriod })
+                  }
                 >
                   <SelectTrigger data-testid="badge-period-select">
                     <SelectValue />
@@ -588,7 +657,8 @@ function CheckBadgesPage() {
                   onChange={(e) => setLocalWidth(e.target.value)}
                   onBlur={() => {
                     const n = Number(localWidth);
-                    if (!isNaN(n) && n >= 60 && n <= 800) updateSearch({ width: n });
+                    if (!isNaN(n) && n >= 60 && n <= 800)
+                      updateSearch({ width: n });
                     else setLocalWidth(String(width));
                   }}
                   onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
@@ -607,12 +677,15 @@ function CheckBadgesPage() {
                   onChange={(e) => setLocalMinWidth(e.target.value)}
                   onBlur={() => {
                     const n = Number(localMinWidth);
-                    if (!isNaN(n) && n >= 0 && n <= 800) updateSearch({ minWidth: n || undefined });
+                    if (!isNaN(n) && n >= 0 && n <= 800)
+                      updateSearch({ minWidth: n || undefined });
                     else setLocalMinWidth(String(minWidth));
                   }}
                   onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                 />
-                <p className="text-xs text-muted-foreground">{t("minWidthDescription")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("minWidthDescription")}
+                </p>
               </div>
             )}
 
@@ -645,7 +718,10 @@ function CheckBadgesPage() {
           ) : (
             <Card>
               <CardContent className="py-8">
-                <Skeleton className="h-48 w-full" data-testid="badge-preview-loading" />
+                <Skeleton
+                  className="h-48 w-full"
+                  data-testid="badge-preview-loading"
+                />
               </CardContent>
             </Card>
           )}

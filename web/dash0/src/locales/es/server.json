@@ -642,7 +642,7 @@
     },
     "advice": {
       "noWorker": "Ningún worker activo atiende esta región.",
-      "poolUnreported": "Un worker de esta región no ha informado del tamaño de su pool (agente desplegado o versión antigua), así que no se puede dar un veredicto.",
+      "poolUnreported": "Un worker de esta región no ha informado del tamaño de su pool (un worker o agente de una versión antigua), así que no se puede dar un veredicto.",
       "raisePool_one": "Sube SP_SERVER_CHECK_WORKER_NB a {{pool}} en el worker: su host tiene memoria suficiente.",
       "raisePool_other": "Sube SP_SERVER_CHECK_WORKER_NB a {{pool}} en cada uno de los {{count}} workers: sus hosts tienen memoria suficiente.",
       "addWorker": "Añade un worker, para unos {{runners}} ejecutores en total.",

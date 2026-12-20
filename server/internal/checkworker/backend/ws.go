@@ -198,6 +198,9 @@ type WSBackend struct {
 	upgradeTarget string
 	// runtimeInfo is reported with the version (spec 2026-12-01-05).
 	runtimeInfo RuntimeInfo
+	// pool is the worker's runner pool, given to Register and reported with
+	// the version (spec 2026-12-08-01). Nil until Register; guarded by mu.
+	pool *agents.PoolReport
 	// onConnected runs after every successful (re)connection.
 	onConnected func()
 
@@ -376,7 +379,9 @@ func (b *WSBackend) Identity() Identity {
 // Register satisfies WorkerBackend. The server registers the worker row during
 // the WS handshake; this just ensures a connection exists and returns the
 // server-assigned identity.
-func (b *WSBackend) Register(ctx context.Context, _ *models.Worker) (*models.Worker, error) {
+func (b *WSBackend) Register(ctx context.Context, worker *models.Worker) (*models.Worker, error) {
+	b.setPool(worker)
+
 	if err := b.ensureConn(ctx); err != nil {
 		return nil, err
 	}
@@ -394,6 +399,23 @@ func (b *WSBackend) Register(ctx context.Context, _ *models.Worker) (*models.Wor
 	}, nil
 }
 
+// setPool keeps the runner pool the worker registers with, so the claims
+// can report it: the server sizes the agent's region from it.
+func (b *WSBackend) setPool(worker *models.Worker) {
+	if worker == nil || worker.PoolSize == nil {
+		return
+	}
+
+	pool := &agents.PoolReport{Size: *worker.PoolSize, MaxPoolHint: worker.MaxPoolHint}
+	if worker.FastLaneReserved != nil {
+		pool.FastLaneReserved = *worker.FastLaneReserved
+	}
+
+	b.mu.Lock()
+	b.pool = pool
+	b.mu.Unlock()
+}
+
 // ReleaseStaleLeases is a no-op: the server frees a previous process's leases
 // itself, when this process connects with a new boot ID (spec 2026-11-14-03).
 func (b *WSBackend) ReleaseStaleLeases(context.Context, string, time.Time) (int, error) {
@@ -407,8 +429,9 @@ func (b *WSBackend) Heartbeat(_ context.Context, _ string, _ []string, _ string)
 	return nil
 }
 
-// ClaimJobs claims jobs over the WS transport (single limit — the lane
-// reservation is an in-process pool concern; the server orders cost-aware).
+// ClaimJobs claims jobs over the WS transport: fastLimit is every free runner,
+// slowLimit what the lane reservation leaves to slow checks, which the server
+// claims first, as for an in-process worker.
 // Sealed credentials are unsealed here with the agent's X25519 identity and
 // merged into the job config, in memory only; a blob this agent cannot decrypt
 // is reported as a clear job error and dropped from the batch.
@@ -417,10 +440,10 @@ func (b *WSBackend) ClaimJobs(
 	_ string,
 	_ *string,
 	fastLimit int,
-	_ int,
+	slowLimit int,
 	_ time.Duration,
 ) ([]*models.CheckJob, time.Duration, error) {
-	return b.claim(ctx, fastLimit, "")
+	return b.claim(ctx, fastLimit, &slowLimit, "")
 }
 
 // ClaimJobsForCheck is the agent express path: a claim pinned to one check.
@@ -431,7 +454,7 @@ func (b *WSBackend) ClaimJobsForCheck(
 	_ *string,
 	checkUID string,
 ) ([]*models.CheckJob, error) {
-	jobs, _, err := b.claim(ctx, 4, checkUID)
+	jobs, _, err := b.claim(ctx, 4, nil, checkUID)
 
 	return jobs, err
 }
@@ -440,7 +463,7 @@ func (b *WSBackend) ClaimJobsForCheck(
 // return is the server's next-eligible hint (0 when absent — e.g. an older
 // server that predates retryInMs).
 func (b *WSBackend) claim(
-	ctx context.Context, maxJobs int, checkUID string,
+	ctx context.Context, maxJobs int, maxSlowJobs *int, checkUID string,
 ) ([]*models.CheckJob, time.Duration, error) {
 	// The claim frame doubles as this agent's capability report: it is the only
 	// frame an idle-but-connected agent sends regularly, and Heartbeat below is
@@ -456,6 +479,7 @@ func (b *WSBackend) claim(
 	claim := &agents.ClientFrame{
 		Type:         agents.MsgTypeClaim,
 		MaxJobs:      maxJobs,
+		MaxSlowJobs:  maxSlowJobs,
 		CheckUID:     checkUID,
 		Capabilities: sendCaps,
 		Version:      sendVersion,
@@ -464,6 +488,10 @@ func (b *WSBackend) claim(
 	}
 	if sendVersion != "" {
 		b.addRuntimeInfo(claim)
+
+		b.mu.Lock()
+		claim.Pool = b.pool
+		b.mu.Unlock()
 	}
 
 	resp, err := b.request(ctx, claim)

@@ -191,10 +191,12 @@ func (s *Service) Impersonate(
 	s.recordImpersonationStarted(ctx, actor, target, org, role, expiresAt, authContext)
 
 	return &LoginResponse{
-		AccessToken:  accessToken,
-		ExpiresIn:    int(ImpersonationTTL.Seconds()),
-		TokenType:    tokenTypeBearer,
-		User:         s.sessionUserInfo(ctx, target, role, org),
+		AccessToken: accessToken,
+		ExpiresIn:   int(ImpersonationTTL.Seconds()),
+		TokenType:   tokenTypeBearer,
+		// An impersonation token is not an interactive sign-in: the step-up
+		// never applies to it (spec 2026-12-20-02).
+		User:         s.sessionUserInfo(ctx, target, role, org, true),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }

@@ -3,10 +3,12 @@ package review
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
 
+	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/scheduling"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -100,6 +102,10 @@ func Run(ctx context.Context, idb *bun.DB, now time.Time, opts Options) (*Report
 
 	report.Sizing = Size(inputs, plan.Profiles, plan.SlowProfiles, workers)
 
+	if err := nameOrganizations(ctx, idb, report.Sizing); err != nil {
+		return report, err
+	}
+
 	return report, nil
 }
 
@@ -141,7 +147,7 @@ func loadChecks(ctx context.Context, idb bun.IDB) ([]*models.Check, map[string][
 
 	err = idb.NewSelect().
 		Model(&rows).
-		Column("uid", "check_uid", "region", "period", "lane", "cost_ewma_ms", "delay_ewma_ms",
+		Column("uid", "organization_uid", "check_uid", "region", "period", "lane", "cost_ewma_ms", "delay_ewma_ms",
 			"scheduled_at", "effective_scheduled_at", "lease_worker_uid").
 		Scan(ctx)
 	if err != nil {
@@ -168,7 +174,9 @@ func Inputs(
 		period := time.Duration(check.Period)
 		periodSeconds := int(period / time.Second)
 
-		if periodSeconds <= 0 || len(jobs[check.UID]) == 0 {
+		// A passive check is evaluated by the jobs node, not run by a
+		// runner: it is no load for any region.
+		if periodSeconds <= 0 || len(jobs[check.UID]) == 0 || checkerdef.CheckType(check.Type).IsPassive() {
 			continue
 		}
 
@@ -193,7 +201,7 @@ func Inputs(
 
 			idx := scheduling.RegionIndex(job.Region, check.Regions)
 			input.Jobs = append(input.Jobs, JobInput{
-				Region:  region,
+				Region:  RegionKey(job.OrganizationUID, region),
 				Shift:   int(time.Duration(idx) * spread / time.Second),
 				CostMs:  job.CostEWMAMs,
 				DelayMs: job.DelayEWMAMs,
@@ -325,26 +333,42 @@ func rescheduleJob(
 	return n > 0, nil
 }
 
-// loadWorkers reads the workers seen since the given instant.
+// loadWorkers reads the workers seen since the given instant. An agent's row
+// carries no region for an org agent (the workers.region constraint refuses
+// the private `@` prefix), so an agent's row takes the region of its agent.
 func loadWorkers(ctx context.Context, idb bun.IDB, since time.Time) ([]WorkerCapacity, error) {
 	var rows []*models.Worker
 
 	err := idb.NewSelect().
 		Model(&rows).
-		Column("uid", "region", "pool_size", "fast_lane_reserved", "max_pool_hint").
+		Column("uid", "slug", "region", "pool_size", "fast_lane_reserved", "max_pool_hint").
 		Where("deleted_at IS NULL").
 		Where("last_active_at >= ?", since).
 		Scan(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("load workers: %worker", err)
+		return nil, fmt.Errorf("load workers: %w", err)
+	}
+
+	agentRegions, err := loadAgentRegions(ctx, idb)
+	if err != nil {
+		return nil, err
 	}
 
 	out := make([]WorkerCapacity, 0, len(rows))
 
 	for _, worker := range rows {
+		// A passive evaluator runs no check: it is not a region's capacity.
+		if strings.HasPrefix(worker.Slug, models.PassiveWorkerSlugPrefix) {
+			continue
+		}
+
 		region := ""
 		if worker.Region != nil {
 			region = *worker.Region
+		}
+
+		if agentRegion, ok := agentRegions[worker.Slug]; ok {
+			region = agentRegion
 		}
 
 		out = append(out, WorkerCapacity{
@@ -353,6 +377,65 @@ func loadWorkers(ctx context.Context, idb bun.IDB, since time.Time) ([]WorkerCap
 			FastLaneReserved: worker.FastLaneReserved,
 			MaxPoolHint:      worker.MaxPoolHint,
 		})
+	}
+
+	return out, nil
+}
+
+// nameOrganizations fills the organization slug of each private region.
+func nameOrganizations(ctx context.Context, idb bun.IDB, sizing []RegionSizing) error {
+	var uids []string
+
+	for i := range sizing {
+		if sizing[i].OrganizationUID != "" {
+			uids = append(uids, sizing[i].OrganizationUID)
+		}
+	}
+
+	if len(uids) == 0 {
+		return nil
+	}
+
+	var orgs []*models.Organization
+
+	err := idb.NewSelect().Model(&orgs).Column("uid", "slug").Where("uid IN (?)", bun.List(uids)).Scan(ctx)
+	if err != nil {
+		return fmt.Errorf("load organizations: %w", err)
+	}
+
+	slugs := make(map[string]string, len(orgs))
+	for _, org := range orgs {
+		slugs[org.UID] = org.Slug
+	}
+
+	for i := range sizing {
+		sizing[i].Organization = slugs[sizing[i].OrganizationUID]
+	}
+
+	return nil
+}
+
+// loadAgentRegions maps the workers slug of every agent to its region key.
+func loadAgentRegions(ctx context.Context, idb bun.IDB) (map[string]string, error) {
+	var rows []*models.Agent
+
+	err := idb.NewSelect().
+		Model(&rows).
+		Column("uid", "organization_uid", "region").
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load agents: %w", err)
+	}
+
+	out := make(map[string]string, len(rows))
+	for _, agent := range rows {
+		orgUID := ""
+		if agent.OrganizationUID != nil {
+			orgUID = *agent.OrganizationUID
+		}
+
+		out[agents.WorkerSlug(agent.UID)] = RegionKey(orgUID, agent.Region)
 	}
 
 	return out, nil

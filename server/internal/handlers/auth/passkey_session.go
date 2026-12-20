@@ -24,6 +24,9 @@ type passkeySessionPurpose string
 const (
 	passkeySessionPurposeRegister passkeySessionPurpose = "passkey-register"
 	passkeySessionPurposeLogin    passkeySessionPurpose = "passkey-login"
+	// passkeySessionPurposeStepUp seals the challenge of the passkey step-up
+	// (spec 2026-12-20-02), bound to the signed-in user.
+	passkeySessionPurposeStepUp passkeySessionPurpose = "passkey-step-up"
 )
 
 // passkeySessionClaims is the payload of the sealed JWT. We embed the

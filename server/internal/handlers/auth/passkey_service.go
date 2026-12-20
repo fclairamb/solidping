@@ -444,11 +444,25 @@ func (s *PasskeyService) FinishLogin(
 		return nil, err
 	}
 
-	// Look up the row by credential ID so we can write back sign_count
-	// + last_used_at.
+	if err = s.recordPasskeyUse(ctx, credential); err != nil {
+		return nil, err
+	}
+
+	resolvedOrg, role, loginAction, orgSummaries, err := s.authSvc.resolveOrgPreference(ctx, orgPreference, user)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.authSvc.completeLogin(
+		ctx, user, resolvedOrg, role, loginAction, orgSummaries, AuthMethodPasskey, authContext)
+}
+
+// recordPasskeyUse writes back sign_count, last_used_at and the backup state
+// of the passkey an assertion was just verified with.
+func (s *PasskeyService) recordPasskeyUse(ctx context.Context, credential *webauthn.Credential) error {
 	row, err := s.dbSvc.GetUserPasskeyByCredentialID(ctx, credential.ID)
 	if err != nil {
-		return nil, fmt.Errorf("%w: row lookup: %w", ErrPasskeyVerificationFailed, err)
+		return fmt.Errorf("%w: row lookup: %w", ErrPasskeyVerificationFailed, err)
 	}
 
 	now := time.Now()
@@ -463,13 +477,7 @@ func (s *PasskeyService) FinishLogin(
 		slog.WarnContext(ctx, "failed to write passkey sign_count", "err", updateErr, "passkeyUID", row.UID)
 	}
 
-	resolvedOrg, role, loginAction, orgSummaries, err := s.authSvc.resolveOrgPreference(ctx, orgPreference, user)
-	if err != nil {
-		return nil, err
-	}
-
-	return s.authSvc.completeLogin(
-		ctx, user, resolvedOrg, role, loginAction, orgSummaries, AuthMethodPasskey, authContext)
+	return nil
 }
 
 // resolveAndVerifyAssertion handles both the "email known up-front"

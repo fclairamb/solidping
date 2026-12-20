@@ -187,13 +187,15 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 	// Org-wide two-factor requirement (spec 2026-12-13-10). Same choke point
 	// as the rotation gate, but org-scoped: a member without a second factor
 	// keeps full access to the orgs that do not require one. The org is the
-	// :org path param, else the one the credential is bound to.
+	// :org path param, else the one the credential is bound to. A session
+	// opened without the member's passkey (their only factor) is asked for it
+	// (spec 2026-12-20-02).
 	ctx := auth.WithTwoFactorMemo(req.Context())
-	if !auth.IsTwoFactorEnrollmentExempt(req.Method, req.URL.Path) &&
-		m.authService.TwoFactorEnrollmentRequiredForSlug(ctx, user, requestOrgSlug(req, claims)) {
-		return nil, &authFailure{
-			status: http.StatusForbidden, code: base.ErrorCodeTwoFactorRequired,
-			message: auth.TwoFactorRequiredMessage,
+	if !auth.IsTwoFactorEnrollmentExempt(req.Method, req.URL.Path) {
+		if refusal := m.authService.TwoFactorGateForSlug(ctx, user, claims, requestOrgSlug(req, claims)); refusal != nil {
+			return nil, &authFailure{
+				status: http.StatusForbidden, code: refusal.Code, message: refusal.Message,
+			}
 		}
 	}
 
@@ -445,10 +447,10 @@ func (m *AuthMiddleware) RequireMCPAuth(next httpx.HandlerFunc) httpx.HandlerFun
 
 		// The org-wide two-factor requirement (spec 2026-12-13-10), through
 		// the same predicates as RequireAuth. MCP has no :org in its path: the
-		// org is the one the credential is bound to.
-		if m.authService.TwoFactorEnrollmentRequiredForSlug(req.Context(), user, claims.OrgSlug) {
-			return m.WriteError(writer, http.StatusForbidden,
-				base.ErrorCodeTwoFactorRequired, auth.TwoFactorRequiredMessage)
+		// org is the one the credential is bound to. An MCP credential is not an
+		// interactive sign-in, so only the enrollment half applies to it.
+		if refusal := m.authService.TwoFactorGateForSlug(req.Context(), user, claims, claims.OrgSlug); refusal != nil {
+			return m.WriteError(writer, http.StatusForbidden, refusal.Code, refusal.Message)
 		}
 
 		// Impersonation is a dashboard feature (spec 2026-09-29-03). MCP is a

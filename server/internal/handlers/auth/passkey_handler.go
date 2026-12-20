@@ -10,6 +10,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpx"
 )
 
+// msgSessionAndCredentialRequired answers a finish call missing either field.
+const msgSessionAndCredentialRequired = "session and credential are required"
+
 // PasskeyHandler exposes the passkey HTTP endpoints. It's a sibling of
 // Handler — both share the same base.HandlerBase machinery and live on
 // the same auth route prefix. We keep them separate so service.go stays
@@ -109,7 +112,7 @@ func (h *PasskeyHandler) RegisterFinish(writer http.ResponseWriter, req *http.Re
 
 	if body.Session == "" || len(body.Credential) == 0 {
 		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
-			{Name: fieldBody, Message: "session and credential are required"},
+			{Name: fieldBody, Message: msgSessionAndCredentialRequired},
 		})
 	}
 
@@ -149,7 +152,7 @@ func (h *PasskeyHandler) LoginFinish(writer http.ResponseWriter, req *http.Reque
 
 	if body.Session == "" || len(body.Credential) == 0 {
 		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
-			{Name: fieldBody, Message: "session and credential are required"},
+			{Name: fieldBody, Message: msgSessionAndCredentialRequired},
 		})
 	}
 
@@ -159,6 +162,58 @@ func (h *PasskeyHandler) LoginFinish(writer http.ResponseWriter, req *http.Reque
 	}
 
 	resp, err := h.svc.FinishLogin(req.Context(), body.Session, body.Credential, body.Org, authContext)
+	if err != nil {
+		return h.translatePasskeyError(writer, req, err)
+	}
+
+	setAccessTokenCookie(writer, req, resp.AccessToken, resp.ExpiresIn)
+
+	return h.WriteJSON(writer, http.StatusOK, resp)
+}
+
+// StepUpBegin handles POST /api/v1/auth/passkeys/step-up/begin: the passkey
+// challenge of the signed-in user (spec 2026-12-20-02).
+func (h *PasskeyHandler) StepUpBegin(writer http.ResponseWriter, req *http.Request) error {
+	claims, ok := getClaimsFromContext(req)
+	if !ok {
+		return h.WriteError(writer, http.StatusUnauthorized, base.ErrorCodeUnauthorized, "Authentication required")
+	}
+
+	resp, err := h.svc.BeginStepUp(req.Context(), claims.UserUID)
+	if err != nil {
+		return h.translatePasskeyError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, resp)
+}
+
+// StepUpFinish handles POST /api/v1/auth/passkeys/step-up/finish: it verifies
+// the assertion and answers a login response whose session proved the passkey.
+func (h *PasskeyHandler) StepUpFinish(writer http.ResponseWriter, req *http.Request) error {
+	claims, ok := getClaimsFromContext(req)
+	if !ok {
+		return h.WriteError(writer, http.StatusUnauthorized, base.ErrorCodeUnauthorized, "Authentication required")
+	}
+
+	body, err := readPasskeyFinishLogin(req.Body)
+	if err != nil {
+		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
+			{Name: fieldBody, Message: msgInvalidJSON},
+		})
+	}
+
+	if body.Session == "" || len(body.Credential) == 0 {
+		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
+			{Name: fieldBody, Message: msgSessionAndCredentialRequired},
+		})
+	}
+
+	authContext := Context{
+		UserAgent:  req.Header.Get("User-Agent"),
+		RemoteAddr: base.ExtractRemoteAddr(req),
+	}
+
+	resp, err := h.svc.FinishStepUp(req.Context(), claims, body.Session, body.Credential, authContext)
 	if err != nil {
 		return h.translatePasskeyError(writer, req, err)
 	}

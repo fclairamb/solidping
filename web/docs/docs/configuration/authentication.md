@@ -738,6 +738,14 @@ What a member without a second factor sees:
 - Personal access tokens and OAuth (MCP) tokens of such a member are refused on that organization too. Agent, heartbeat and status-page tokens are not user credentials and keep working.
 - A sign-in through an identity provider (OIDC, SAML, LDAP, OAuth) still needs a SolidPing second factor: the identity provider's own MFA is not trusted for this yet.
 
+What a member whose only second factor is a passkey sees (since v0.73.0):
+
+- Having a passkey is not enough: the session must prove it. A sign-in with the passkey does. A sign-in with the password, LDAP or an identity provider does not, so the member is asked for the passkey before reaching the organization: the dashboard opens the account security page with a **Confirm with my passkey** button, then goes back to where they were.
+- Until then, the organization's endpoints answer `403` with code `TWO_FACTOR_STEP_UP_REQUIRED`, and `GET /auth/me` carries `twoFactorStepUpRequired: true`. `POST /auth/passkeys/step-up/begin` and `/finish` verify the passkey of the signed-in user and answer a new session that proved it; the previous one is signed out. Each step-up challenge works once.
+- Refreshing a session or switching organization keeps what its sign-in proved: it never turns a password session into one that proved a second factor.
+- Members with an authenticator app are asked for its code at every sign-in, so their sessions always prove it.
+- Personal access tokens and OAuth (MCP) tokens are not interactive sign-ins: they keep working for a member who has a passkey, as before.
+
 Self-hosters can require it in every organization of the instance:
 
 ```yaml
