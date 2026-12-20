@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
@@ -8,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -245,4 +247,27 @@ func TestServeFailsOnBrokenDatabase(t *testing.T) {
 	t.Setenv("SP_DB_DIR", file+"/sub")
 
 	require.Error(t, serve(context.Background(), nil))
+}
+
+func TestRotateMasterKeyCommandGenerate(t *testing.T) {
+	isolateEnv(t)
+
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "encryption.key")
+
+	oldKey := make([]byte, 32)
+	_, err := rand.Read(oldKey)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, []byte(base64.StdEncoding.EncodeToString(oldKey)+"\n"), 0o600))
+
+	t.Setenv("SP_ENCRYPTION_MASTER_KEY_FILE", path)
+	t.Setenv("SP_ENCRYPTION_GENERATE_KEY", "true")
+
+	var out bytes.Buffer
+
+	root := &cli.Command{Writer: &out, Flags: []cli.Flag{&cli.BoolFlag{Name: "generate"}}}
+	require.NoError(t, root.Set("generate", "true"))
+	require.NoError(t, rotateMasterKey(ctx, root))
+	require.Contains(t, out.String(), "old master key")
+	require.FileExists(t, path+".previous")
 }

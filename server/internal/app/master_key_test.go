@@ -464,3 +464,34 @@ func TestEnsureGeneratedMasterKeyHintsPreviousFile(t *testing.T) {
 	r.ErrorIs(err, errKeyFileLost)
 	r.Contains(err.Error(), "interrupted rotation")
 }
+
+// TestMasterKeyClosedDatabase covers the error returns when the database is gone.
+func TestMasterKeyClosedDatabase(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	r := require.New(t)
+
+	fix := newRotationFixture(ctx, t)
+	srv := fix.server(t, fix.oldKey)
+	r.NoError(fix.raw.Close())
+
+	r.Error(srv.checkMasterKeys(ctx))
+
+	_, err := srv.maybeRewrapMasterKey(ctx, true)
+	r.Error(err)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/mgmt/encryption", http.NoBody)
+	r.Error(srv.getEncryption(rec, req))
+
+	cfg := &config.Config{}
+	cfg.Encryption.MasterKey = b64Key(fix.newKey)
+	cfg.Encryption.MasterKeyPrevious = b64Key(fix.oldKey)
+
+	_, err = RotateMasterKey(ctx, cfg, fix.raw, false, false)
+	r.Error(err)
+
+	_, err = RotateMasterKey(ctx, cfg, fix.raw, false, true)
+	r.Error(err)
+}
