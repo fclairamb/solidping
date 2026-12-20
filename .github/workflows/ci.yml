@@ -2238,7 +2238,7 @@ jobs:
           echo "${{ secrets.K8XP_KUBECONFIG }}" | base64 -d > ~/.kube/config
 
           # Update the image in the deployment
-          ./kubectl set image deployment/solidping backend=ghcr.io/${{ env.IMAGE_NAME }}:${IMAGE_TAG} -n solidping-dev --context=k8xp
+          ./kubectl set image deployment/solidping backend=ghcr.io/fclairamb/solidping:${IMAGE_TAG} -n solidping-dev --context=k8xp
 
           # Wait for rollout to complete
           ./kubectl rollout status deployment/solidping -n solidping-dev --context=k8xp --timeout=5m
