@@ -84,7 +84,17 @@ func NewParamStore(database OrgParameterDB) ParamStore {
 
 // LoadDEK reads the wrapped DEK envelope from the parameters table.
 func (s ParamStore) LoadDEK(ctx context.Context, orgUID string) ([]byte, bool, error) {
-	value, found, err := s.Load(ctx, orgUID, OrgDEKParameterKey)
+	return s.loadKey(ctx, orgUID, OrgDEKParameterKey)
+}
+
+// LoadPreviousDEK reads the previous wrapped DEK, present while a data key
+// rotation is unfinished.
+func (s ParamStore) LoadPreviousDEK(ctx context.Context, orgUID string) ([]byte, bool, error) {
+	return s.loadKey(ctx, orgUID, OrgDEKPreviousParameterKey)
+}
+
+func (s ParamStore) loadKey(ctx context.Context, orgUID, key string) ([]byte, bool, error) {
+	value, found, err := s.Load(ctx, orgUID, key)
 	if err != nil {
 		return nil, false, fmt.Errorf("get org dek: %w", err)
 	}

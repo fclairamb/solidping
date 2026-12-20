@@ -60,7 +60,10 @@ func (r *Rewrapper) rows(ctx context.Context, db bun.IDB) ([]Row, error) {
 
 	err := db.NewSelect().
 		Model(&params).
-		Where("key IN (?)", bun.List([]string{credentials.OrgDEKParameterKey, credentials.SystemDEKParameterKey})).
+		Where("key IN (?)", bun.List([]string{
+			credentials.OrgDEKParameterKey, credentials.OrgDEKPreviousParameterKey,
+			credentials.SystemDEKParameterKey, credentials.SystemDEKPreviousParameterKey,
+		})).
 		Where("deleted_at IS NULL").
 		Order("uid ASC").
 		Scan(ctx)
@@ -77,7 +80,7 @@ func (r *Rewrapper) rows(ctx context.Context, db bun.IDB) ([]Row, error) {
 		}
 
 		// An org row under the system key name (or the reverse) is not a data key.
-		if (param.Key == credentials.SystemDEKParameterKey) != (param.OrganizationUID == nil) {
+		if credentials.IsSystemDEKKey(param.Key) != (param.OrganizationUID == nil) {
 			continue
 		}
 

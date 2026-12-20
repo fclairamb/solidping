@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"time"
 )
 
 // Envelope format identifiers. Keep the version field so future rotations
@@ -37,6 +38,7 @@ var (
 	ErrInvalidKey       = errors.New("master key must decode to exactly 32 bytes")
 	ErrUnknownAlgorithm = errors.New("unknown envelope algorithm")
 	ErrUnknownVersion   = errors.New("unknown envelope version")
+	ErrBadNonce         = errors.New("malformed envelope nonce")
 	ErrDEKNotLoaded     = errors.New("org DEK not loaded after ensure")
 	ErrDEKBadType       = errors.New("org DEK has unexpected type in cache")
 	// ErrOrgKeyUnavailable marks every failure to obtain the ORG's key, as
@@ -62,7 +64,10 @@ type envelopeJSON struct {
 	// KID is the fingerprint of the master key that wrapped a data key. Only a
 	// wrapped DEK carries it; absent, the envelope was wrapped by whichever
 	// loaded key opens it.
-	KID   string `json:"kid,omitempty"`
+	KID string `json:"kid,omitempty"`
+	// DKID is the id of the data key that sealed a value (spec 2026-12-20-04).
+	// Absent on envelopes written before data key rotation existed.
+	DKID  string `json:"dkid,omitempty"`
 	Nonce string `json:"nonce"`
 	CT    string `json:"ct"`
 }
@@ -98,7 +103,29 @@ type service struct {
 	kek      []byte // current master key
 	ring     *KeyRing
 	store    DEKStore
-	dekCache sync.Map // map[orgUID][]byte
+	dekCache sync.Map // map[orgUID]*cachedDEK
+	now      func() time.Time
+}
+
+// dekCacheTTL bounds how long a process trusts a cached data key set. A data key
+// rotation (spec 2026-12-20-04) runs in another process: past this delay every
+// process has reloaded the new key, so the rotation can drop the previous one.
+const dekCacheTTL = time.Minute
+
+// DEKCacheTTL is how long a process keeps a data key set before reloading it.
+const DEKCacheTTL = dekCacheTTL
+
+// cachedDEK is a data key set held in memory.
+type cachedDEK struct {
+	set      *DEKSet
+	loadedAt time.Time
+}
+
+// PreviousDEKStore is the optional part of a DEKStore that reads the previous
+// data key of a scope (set only while a data key rotation is unfinished).
+type PreviousDEKStore interface {
+	// LoadPreviousDEK returns the previous wrapped DEK envelope, or (nil, false).
+	LoadPreviousDEK(ctx context.Context, orgUID string) ([]byte, bool, error)
 }
 
 // NewService builds a credentials service. masterKey is the raw 32-byte KEK;
@@ -119,7 +146,7 @@ func newServiceWithRing(ring *KeyRing, store DEKStore) *service {
 		ring = &KeyRing{}
 	}
 
-	return &service{kek: ring.current, ring: ring, store: store}
+	return &service{kek: ring.current, ring: ring, store: store, now: time.Now}
 }
 
 // newService is NewService with the concrete type, for callers inside the package.
@@ -172,36 +199,41 @@ func (s *service) DEKCacheLen() int {
 	return count
 }
 
-// EnsureOrgKey loads (or generates and persists) the per-org DEK. Cached on
-// success.
+// EnsureOrgKey loads (or generates and persists) the per-org data keys. Cached
+// on success; a cached set older than dekCacheTTL is reloaded (and kept as is if
+// the store cannot be read).
 func (s *service) EnsureOrgKey(ctx context.Context, orgUID string) error {
 	if !s.Enabled() {
 		return ErrDisabled
 	}
 
-	if _, ok := s.dekCache.Load(orgUID); ok {
+	if _, ok := s.freshDEK(orgUID); ok {
 		return nil
 	}
 
 	wrapped, found, err := s.store.LoadDEK(ctx, orgUID)
 	if err != nil {
+		if _, stale := s.dekCache.Load(orgUID); stale {
+			return nil
+		}
+
 		return fmt.Errorf("%w: load org DEK: %w", ErrOrgKeyUnavailable, err)
 	}
 
 	if found {
-		dek, _, dekErr := s.ring.Unwrap(wrapped)
-		if dekErr != nil {
-			return fmt.Errorf("%w: unwrap org DEK: %w", ErrOrgKeyUnavailable, dekErr)
+		set, loadErr := s.openStoredSet(ctx, orgUID, wrapped)
+		if loadErr != nil {
+			return loadErr
 		}
 
-		s.dekCache.Store(orgUID, dek)
+		s.storeDEK(orgUID, set)
 
 		return nil
 	}
 
-	dek := make([]byte, 32)
-	if _, randErr := io.ReadFull(rand.Reader, dek); randErr != nil {
-		return fmt.Errorf("%w: generate org DEK: %w", ErrOrgKeyUnavailable, randErr)
+	dek, genErr := generateDEK()
+	if genErr != nil {
+		return fmt.Errorf("%w: generate org DEK: %w", ErrOrgKeyUnavailable, genErr)
 	}
 
 	wrappedEnvelope, err := s.ring.Wrap(dek)
@@ -217,9 +249,82 @@ func (s *service) EnsureOrgKey(ctx context.Context, orgUID string) error {
 		return err
 	}
 
-	s.dekCache.Store(orgUID, dek)
+	s.storeDEK(orgUID, NewDEKSet(dek, nil))
 
 	return nil
+}
+
+func generateDEK() ([]byte, error) {
+	dek := make([]byte, 32)
+	if _, err := io.ReadFull(rand.Reader, dek); err != nil {
+		return nil, fmt.Errorf("read random: %w", err)
+	}
+
+	return dek, nil
+}
+
+// openStoredSet unwraps the current data key and, when a rotation is
+// unfinished, the previous one.
+func (s *service) openStoredSet(ctx context.Context, orgUID string, wrapped []byte) (*DEKSet, error) {
+	dek, _, err := s.ring.Unwrap(wrapped)
+	if err != nil {
+		return nil, fmt.Errorf("%w: unwrap org DEK: %w", ErrOrgKeyUnavailable, err)
+	}
+
+	prevStore, ok := s.store.(PreviousDEKStore)
+	if !ok {
+		return NewDEKSet(dek, nil), nil
+	}
+
+	prevWrapped, found, err := prevStore.LoadPreviousDEK(ctx, orgUID)
+	if err != nil {
+		return nil, fmt.Errorf("%w: load previous org DEK: %w", ErrOrgKeyUnavailable, err)
+	}
+
+	if !found {
+		return NewDEKSet(dek, nil), nil
+	}
+
+	prev, _, err := s.ring.Unwrap(prevWrapped)
+	if err != nil {
+		return nil, fmt.Errorf("%w: unwrap previous org DEK: %w", ErrOrgKeyUnavailable, err)
+	}
+
+	return NewDEKSet(dek, prev), nil
+}
+
+func (s *service) storeDEK(orgUID string, set *DEKSet) {
+	s.dekCache.Store(orgUID, &cachedDEK{set: set, loadedAt: s.now()})
+}
+
+// freshDEK returns the cached set when it is younger than dekCacheTTL.
+func (s *service) freshDEK(orgUID string) (*DEKSet, bool) {
+	raw, ok := s.dekCache.Load(orgUID)
+	if !ok {
+		return nil, false
+	}
+
+	cached, typed := raw.(*cachedDEK)
+	if !typed || s.now().Sub(cached.loadedAt) >= dekCacheTTL {
+		return nil, false
+	}
+
+	return cached.set, true
+}
+
+// cachedSet returns the cached set whatever its age.
+func (s *service) cachedSet(orgUID string) (*DEKSet, error) {
+	raw, ok := s.dekCache.Load(orgUID)
+	if !ok {
+		return nil, fmt.Errorf("%w: %s", ErrDEKNotLoaded, orgUID)
+	}
+
+	cached, typed := raw.(*cachedDEK)
+	if !typed {
+		return nil, ErrDEKBadType
+	}
+
+	return cached.set, nil
 }
 
 // verifyStoredDEK reloads a just-written DEK through the store and unwraps it
@@ -264,14 +369,9 @@ func (s *service) EncryptForOrg(ctx context.Context, orgUID string, plaintext ma
 		return "", err
 	}
 
-	dekRaw, ok := s.dekCache.Load(orgUID)
-	if !ok {
-		return "", fmt.Errorf("%w: %s", ErrDEKNotLoaded, orgUID)
-	}
-
-	dek, dekOk := dekRaw.([]byte)
-	if !dekOk {
-		return "", ErrDEKBadType
+	set, err := s.cachedSet(orgUID)
+	if err != nil {
+		return "", err
 	}
 
 	body, err := json.Marshal(plaintext)
@@ -279,7 +379,7 @@ func (s *service) EncryptForOrg(ctx context.Context, orgUID string, plaintext ma
 		return "", fmt.Errorf("marshal plaintext: %w", err)
 	}
 
-	envelope, err := s.encryptWith(dek, body)
+	envelope, err := set.seal(body)
 	if err != nil {
 		return "", err
 	}
@@ -349,12 +449,12 @@ func (s *service) reloadOrgKey(ctx context.Context, orgUID string) error {
 		return fmt.Errorf("%w: org DEK row is gone", ErrOrgKeyUnavailable)
 	}
 
-	dek, _, err := s.ring.Unwrap(wrapped)
+	set, err := s.openStoredSet(ctx, orgUID, wrapped)
 	if err != nil {
-		return fmt.Errorf("%w: unwrap org DEK: %w", ErrOrgKeyUnavailable, err)
+		return err
 	}
 
-	s.dekCache.Store(orgUID, dek)
+	s.storeDEK(orgUID, set)
 
 	return nil
 }
@@ -368,17 +468,12 @@ func (s *service) openWithOrgKey(ctx context.Context, orgUID, envelope string) (
 		return nil, false, err
 	}
 
-	dekRaw, ok := s.dekCache.Load(orgUID)
-	if !ok {
-		return nil, false, fmt.Errorf("%w: %s", ErrDEKNotLoaded, orgUID)
+	set, err := s.cachedSet(orgUID)
+	if err != nil {
+		return nil, false, err
 	}
 
-	dek, dekOk := dekRaw.([]byte)
-	if !dekOk {
-		return nil, false, ErrDEKBadType
-	}
-
-	plain, err := s.decryptWith(dek, []byte(envelope))
+	plain, err := set.open([]byte(envelope))
 	if err != nil {
 		return nil, true, err
 	}
@@ -401,6 +496,11 @@ func jsonUnmarshal(raw []byte, out any) error {
 // encryptEnvelope seals plaintext under key; kid, when set, names the master
 // key in the envelope.
 func encryptEnvelope(key, plaintext []byte, kid string) ([]byte, error) {
+	return encryptEnvelopeDKID(key, plaintext, kid, "")
+}
+
+// encryptEnvelopeDKID is encryptEnvelope that also stamps the data key id.
+func encryptEnvelopeDKID(key, plaintext []byte, kid, dkid string) ([]byte, error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, fmt.Errorf("new cipher: %w", err)
@@ -422,6 +522,7 @@ func encryptEnvelope(key, plaintext []byte, kid string) ([]byte, error) {
 		Version: envelopeVersion,
 		Alg:     envelopeAlg,
 		KID:     kid,
+		DKID:    dkid,
 		Nonce:   base64.StdEncoding.EncodeToString(nonce),
 		CT:      base64.StdEncoding.EncodeToString(cipherText),
 	}
@@ -461,6 +562,10 @@ func decryptEnvelope(key, raw []byte) ([]byte, error) {
 	gcm, err := cipher.NewGCM(block)
 	if err != nil {
 		return nil, fmt.Errorf("new gcm: %w", err)
+	}
+
+	if len(nonce) != gcm.NonceSize() {
+		return nil, fmt.Errorf("%w: nonce is %d bytes", ErrBadNonce, len(nonce))
 	}
 
 	plain, err := gcm.Open(nil, nonce, cipherText, nil)
