@@ -49,7 +49,14 @@ verdicts:
 | Needs more capacity | The busiest second uses more than 70 % of the runners, or the slow checks use more than 70 % of the runners left to them. A high start delay alone does not count: more runners would not shorten it | Raise `SP_SERVER_CHECK_WORKER_NB` if the host has the memory for it, otherwise add a worker |
 | Over-sized | The region has more than twice the recommended runners | Lower `SP_SERVER_CHECK_WORKER_NB` to the suggested value, or remove a worker when the others can carry the load alone |
 | Right-sized | Neither of the above | Nothing |
-| Unknown | No live worker serves the region, or one did not report its pool (a deported agent or an older version) | Check the region's workers |
+| Unknown | No live worker serves the region, or one did not report its pool (a worker or an agent of an older version) | Check the region's workers |
+
+A private location is sized the same way: its agents report their pool
+(`SP_SERVER_CHECK_WORKER_NB` and `SP_SCHEDULING_FAST_LANE_RESERVED` of the
+agent) when they connect, and they keep the fast-check reserve the same way a
+server's worker does. A private location belongs to one organization, so the
+capacity page shows it with its organization, and two organizations with a
+location of the same name get a row each.
 
 SolidPing never changes the pool or the number of workers by itself: the pool
 is read at start, and the number of workers belongs to whatever runs them.

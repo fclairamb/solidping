@@ -15490,9 +15490,20 @@ components:
     SchedulingRegionSizing:
       type: object
       properties:
+        key:
+          type: string
+          description: >-
+            Unique key of the row: the region, followed by "#" and the
+            organization UID for a private region.
         region:
           type: string
           description: Job region; empty for region-less jobs.
+        organizationUid:
+          type: string
+          description: Organization of a private region; absent for a shared region.
+        organization:
+          type: string
+          description: Slug of the organization of a private region; absent for a shared region.
         workers:
           type: integer
         capacity:
@@ -15572,6 +15583,9 @@ components:
               region:
                 type: string
                 description: Job region; empty for region-less jobs.
+              organization:
+                type: string
+                description: Slug of the organization of a private region; absent for a shared region.
               verdict:
                 type: string
                 enum: [add, remove, ok, unknown]

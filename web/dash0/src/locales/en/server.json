@@ -642,7 +642,7 @@
     },
     "advice": {
       "noWorker": "No live worker serves this region.",
-      "poolUnreported": "A worker of this region did not report its pool size (a deported agent or an older version), so no verdict can be given.",
+      "poolUnreported": "A worker of this region did not report its pool size (a worker or agent of an older version), so no verdict can be given.",
       "raisePool_one": "Raise SP_SERVER_CHECK_WORKER_NB to {{pool}} on the worker: its host has the memory for it.",
       "raisePool_other": "Raise SP_SERVER_CHECK_WORKER_NB to {{pool}} on each of the {{count}} workers: their hosts have the memory for it.",
       "addWorker": "Add a worker, for about {{runners}} runners in total.",

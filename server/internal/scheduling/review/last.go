@@ -21,10 +21,12 @@ type StateStore interface {
 
 // LastRegion is the verdict of one region at the last daily review.
 type LastRegion struct {
-	Region     string     `json:"region"`
-	Verdict    Verdict    `json:"verdict"`
-	AdviceCode AdviceCode `json:"adviceCode"`
-	Advice     string     `json:"advice"`
+	Region string `json:"region"`
+	// Organization is the slug of a private region's organization.
+	Organization string     `json:"organization,omitempty"`
+	Verdict      Verdict    `json:"verdict"`
+	AdviceCode   AdviceCode `json:"adviceCode"`
+	Advice       string     `json:"advice"`
 }
 
 // Last is the outcome of the last daily review.
@@ -40,10 +42,11 @@ func SaveLast(ctx context.Context, store StateStore, report *Report) error {
 	for i := range report.Sizing {
 		sizing := &report.Sizing[i]
 		last.Regions = append(last.Regions, LastRegion{
-			Region:     sizing.Region,
-			Verdict:    sizing.Verdict,
-			AdviceCode: sizing.AdviceCode,
-			Advice:     sizing.Advice,
+			Region:       sizing.Region,
+			Organization: sizing.Organization,
+			Verdict:      sizing.Verdict,
+			AdviceCode:   sizing.AdviceCode,
+			Advice:       sizing.Advice,
 		})
 	}
 

@@ -22,6 +22,7 @@ import {
   WARN_UTILIZATION,
   adviceText,
   axisTicks,
+  capacityRegionId,
   capacityRegionLabel,
   formatSecondOfHour,
   peakUtilization,
@@ -110,9 +111,10 @@ function CapacityPage() {
       ) : (
         sizing.map((region) => (
           <RegionCard
-            key={region.region}
+            key={region.key ?? region.region}
             sizing={region}
             regions={regionsData?.regions}
+            org={org}
           />
         ))
       )}
@@ -123,14 +125,16 @@ function CapacityPage() {
 function RegionCard({
   sizing,
   regions,
+  org,
 }: {
   sizing: RegionCapacity;
   regions: RegionDefinition[] | undefined;
+  org: string;
 }) {
   const { t } = useTranslation(["server"]);
   const utilization = peakUtilization(sizing);
   const slowUtilization = slowPeakUtilization(sizing);
-  const slug = sizing.region === "" ? "any" : sizing.region;
+  const slug = capacityRegionId(sizing);
 
   const stats = [
     { key: "workers", label: t("server:capacity.workers"), value: String(sizing.workers) },
@@ -169,7 +173,9 @@ function RegionCard({
     <Card data-testid={`capacity-region-${slug}`}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>{capacityRegionLabel(t, regions, sizing.region)}</CardTitle>
+          <CardTitle>
+            {capacityRegionLabel(t, regions, sizing.region, sizing.organization, org)}
+          </CardTitle>
           <Badge
             variant={statusVariant(capacityStatus(sizing))}
             data-testid={`capacity-verdict-${slug}`}

@@ -41,7 +41,7 @@ const (
 	// passiveWorkerSlugPrefix / passiveWorkerNamePrefix name the jobs node's
 	// workers row: `jobs-<node slug>` / `jobs:<node name>`. Distinct from the
 	// check worker's own row, so a node running both roles keeps two.
-	passiveWorkerSlugPrefix = "jobs-"
+	passiveWorkerSlugPrefix = models.PassiveWorkerSlugPrefix
 	passiveWorkerNamePrefix = "jobs:"
 
 	// passiveWorkerSlugMaxLen mirrors config.WorkerSlugPattern's 21-character
