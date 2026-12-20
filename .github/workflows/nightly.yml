@@ -328,6 +328,15 @@ jobs:
           echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
           docker buildx imagetools create -t docker.io/fclairamb/solidping:nightly "$IMAGE"
 
+      # Keeps ghcr.io/fclairamb/solidping receiving every tag once the repository
+      # belongs to the solidping organization (packages do not follow a transfer).
+      - name: Mirror to the legacy ghcr.io path
+        uses: ./.github/actions/ghcr-legacy-mirror
+        with:
+          tags: ${{ env.IMAGE }}
+          legacy-image: ghcr.io/fclairamb/solidping
+          token: ${{ secrets.GHCR_LEGACY_TOKEN || secrets.GITHUB_TOKEN }}
+
       - name: Smoke test the nightly image
         run: |
           set -euo pipefail
