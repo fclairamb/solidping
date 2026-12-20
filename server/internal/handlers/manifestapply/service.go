@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
+	knowledgehandlers "github.com/fclairamb/solidping/server/internal/handlers/knowledge"
 	"github.com/fclairamb/solidping/server/internal/handlers/maintenancewindows"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
 	"github.com/fclairamb/solidping/server/internal/secretref"
@@ -54,6 +55,7 @@ type Service struct {
 	integrations *integrations.Service
 	windows      *maintenancewindows.Service
 	pages        *statuspages.Service
+	knowledge    *knowledgehandlers.Service
 }
 
 // NewService builds the orchestrator over the existing per-kind services.
@@ -64,6 +66,7 @@ func NewService(
 	return &Service{
 		db: dbService, checks: checksSvc, integrations: integrationsSvc,
 		windows: windowsSvc, pages: pagesSvc,
+		knowledge: knowledgehandlers.NewService(dbService),
 	}
 }
 
@@ -169,6 +172,11 @@ func (s *Service) Apply(
 		return nil, err
 	}
 
+	knowPlan, err := s.planKnowledge(ctx, org, doc)
+	if err != nil {
+		return nil, err
+	}
+
 	// Checks: always a dry run first when something else rides along, so the
 	// deletion cap covers every kind and a refusal happens before any write.
 	var checksRes *checks.ApplyResult
@@ -217,7 +225,8 @@ func (s *Service) Apply(
 	}
 
 	// Pages before windows: a window can be published on a page this manifest creates.
-	for _, plan := range []*kindPlan{chanPlan, pagePlan, winPlan} {
+	// Knowledge last: a check this manifest creates must exist first.
+	for _, plan := range []*kindPlan{chanPlan, pagePlan, winPlan, knowPlan} {
 		s.runUpserts(ctx, result, plan, opts.DryRun)
 	}
 

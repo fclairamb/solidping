@@ -2862,7 +2862,11 @@ paths:
         (checks, channels, maintenance windows, status pages); cross-references
         are by check slug. Ownership of non-check rows is the `managedBy`
         column (the manifest name); `prune=true` deletes only rows owned by the
-        manifest, under one deletion cap across all kinds. Admin only.
+        manifest, under one deletion cap across all kinds. A check's
+        `knowledge` block and the `groups` array (`slug` of an existing check
+        group plus its `knowledge` block) carry the context and notes of
+        the Knowledge feature; they are upserted by scope, kind and note title, and an
+        entry absent from the manifest is left alone. Admin only.
       operationId: applyManifest
       security:
         - bearerAuth: []
@@ -2918,7 +2922,8 @@ paths:
       summary: Export every kind as one manifest
       description: >-
         The v2 export document with `checks`, `channels`, `maintenanceWindows`
-        and `statusPages`, a starting point for `sp apply`. Channel secrets are
+        and `statusPages`, a starting point for `sp apply`, with the knowledge
+        of each check (`knowledge`) and check group (`groups`). Channel secrets are
         never exported (`secrets: stripped`). Admin only.
       operationId: exportManifest
       security:
