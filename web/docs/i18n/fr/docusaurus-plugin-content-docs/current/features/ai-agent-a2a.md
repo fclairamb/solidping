@@ -44,7 +44,7 @@ sont pas envoyés.
 }
 ```
 
-### La connaissance du contrôle
+### La connaissance du contrôle {#the-knowledge-of-the-check}
 
 Quand un incident s'ouvre ou se rouvre, la partie texte porte aussi la
 [connaissance](./knowledge.md) que votre équipe a écrite pour le contrôle : le contexte de

@@ -10,7 +10,7 @@ que les trois dernières fois c'était la base de données. La connaissance est 
 équipe l'écrit, pour que l'astreinte et l'[agent IA](./ai-agent-a2a.md) qui traite un incident
 partent tous deux de là.
 
-## Contexte et notes
+## Contexte et notes {#context-and-notes}
 
 La connaissance existe à trois niveaux : l'**organisation**, chaque **groupe de contrôles** et
 chaque **contrôle**. Chaque niveau porte :
@@ -25,13 +25,13 @@ d'un groupe, ou l'entrée **Connaissance** du menu d'un contrôle. Chaque enregi
 contexte garde une version : l'historique montre le diff ligne à ligne avec la précédente et
 peut revenir à l'une des 50 dernières.
 
-## Qui peut modifier
+## Qui peut modifier {#who-can-edit}
 
 Le contexte et les notes de l'organisation demandent un admin. Ceux d'un groupe demandent le
 droit d'édition sur ce groupe (un admin, ou une équipe qui a ce droit), ceux d'un contrôle le
 droit d'édition sur son groupe. Tous les membres de l'organisation peuvent tout lire.
 
-## Ce que voit l'agent
+## Ce que voit l'agent {#what-the-agent-sees}
 
 La carte **Ce que voit l'agent** d'un contrôle montre le texte que reçoit un agent, dans cet
 ordre : l'organisation, les groupes du plus haut au plus bas, puis le contrôle ; pour chacun, le
@@ -48,7 +48,7 @@ non des instructions. Un agent le lit dans le message d'incident, sur
 `GET /api/v1/orgs/{org}/incidents/{uid}/context` ou `GET /api/v1/orgs/{org}/checks/{check}/context`,
 et avec les outils MCP `get_ops_context`, `list_knowledge` et `write_knowledge`.
 
-## Les secrets sont refusés
+## Les secrets sont refusés {#secrets-are-refused}
 
 La connaissance part chez les agents et s'affiche à tous les membres : n'y mettez jamais de
 secret. Un enregistrement est refusé, avec le numéro de ligne, s'il contient une clé privée, un
@@ -56,7 +56,7 @@ token SolidPing, une clé d'accès AWS, un token Slack ou un token GitHub. Une l
 à `password: …` donne un avertissement dans l'éditeur. Écrivez où est rangé le secret (un chemin
 de coffre, une entrée gopass), pas le secret.
 
-## Bien l'écrire
+## Bien l'écrire {#write-it-well}
 
 - Commencez par ce qu'il faut faire d'abord : « Redémarrer les workers, puis regarder la file. »
 - Nommez les personnes et les canaux à joindre, et où sont les tableaux de bord et les logs.
