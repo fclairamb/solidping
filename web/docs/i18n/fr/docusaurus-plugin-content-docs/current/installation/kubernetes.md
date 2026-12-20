@@ -262,7 +262,7 @@ helm install solidping oci://ghcr.io/fclairamb/charts/solidping \
 Pour utiliser un PostgreSQL existant à la place, mettez sa chaîne de connexion dans un
 Secret sous la clé `url` et définissez `database.type=postgres` et
 `database.existingSecret=<nom du secret>`. Toutes les valeurs sont dans le
-[`values.yaml`](https://github.com/fclairamb/solidping/blob/main/deploy/helm/solidping/values.yaml)
+[`values.yaml`](https://github.com/solidping/solidping/blob/main/deploy/helm/solidping/values.yaml)
 du chart.
 
 ## PostgreSQL sur Kubernetes {#postgresql-on-kubernetes}

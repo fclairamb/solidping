@@ -185,7 +185,7 @@ func TestReleaseVersionAndAssets(t *testing.T) {
 	require.False(t, ValidAsset("solidping-darwin-arm64.gz"))
 	require.False(t, ValidAsset("solidping-linux-amd64"))
 	require.False(t, ValidAsset("../x"))
-	require.Equal(t, "https://github.com/fclairamb/solidping/releases/download/v1.2.3/solidping-checksums.txt",
+	require.Equal(t, "https://github.com/solidping/solidping/releases/download/v1.2.3/solidping-checksums.txt",
 		ReleaseAssetURL("1.2.3", ChecksumsAsset))
 }
 

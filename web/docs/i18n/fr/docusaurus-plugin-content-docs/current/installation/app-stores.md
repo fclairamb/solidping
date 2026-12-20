@@ -7,7 +7,7 @@ title: App stores et plateformes en un clic
 
 SolidPing est référencé dans les catalogues d'applications de plusieurs systèmes NAS,
 distributions de serveurs domestiques et panneaux d'auto-hébergement. Chaque référencement exécute
-la même image publiée (`ghcr.io/fclairamb/solidping`, également miroir sous `fclairamb/solidping`
+la même image publiée (`ghcr.io/fclairamb/solidping`, également miroir sous `solidping/solidping`
 sur Docker Hub) avec SQLite sur un volume persistant, donc ce que dit le
 [guide Docker](./docker.md) à propos de la configuration, des mises à niveau et des contrôles
 navigateur s'applique à tous.

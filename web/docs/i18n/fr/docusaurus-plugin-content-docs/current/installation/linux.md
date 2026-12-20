@@ -59,7 +59,7 @@ Téléchargez la dernière version depuis GitHub :
 
 ```bash
 # Download the latest release
-curl -L -o solidping-linux-amd64.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-linux-amd64.gz
+curl -L -o solidping-linux-amd64.gz https://github.com/solidping/solidping/releases/latest/download/solidping-linux-amd64.gz
 
 # Decompress and make it executable
 gunzip -c solidping-linux-amd64.gz > solidping
@@ -72,7 +72,7 @@ sudo install -o root -m 0755 solidping /usr/local/bin/
 Pour les systèmes ARM64 :
 
 ```bash
-curl -L -o solidping-linux-arm64.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-linux-arm64.gz
+curl -L -o solidping-linux-arm64.gz https://github.com/solidping/solidping/releases/latest/download/solidping-linux-arm64.gz
 gunzip -c solidping-linux-arm64.gz > solidping
 chmod +x solidping
 ```
@@ -88,7 +88,7 @@ le `gunzip -c` ci-dessus laisse ce fichier en place, donc cela fonctionne que vo
 l'exécutiez avant ou après la décompression :
 
 ```bash
-curl -L -o solidping-checksums.txt https://github.com/fclairamb/solidping/releases/latest/download/solidping-checksums.txt
+curl -L -o solidping-checksums.txt https://github.com/solidping/solidping/releases/latest/download/solidping-checksums.txt
 sha256sum -c --ignore-missing solidping-checksums.txt
 ```
 
@@ -99,7 +99,7 @@ plateforme que vous avez récupéré.
 ## Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine {#debian-ubuntu-fedora-rhel-opensuse-alpine}
 
 SolidPing publie des dépôts de paquets signés sur `pkg.solidping.io`
-([fclairamb/solidping-packages](https://github.com/fclairamb/solidping-packages)),
+([solidping/packages](https://github.com/solidping/packages)),
 pour amd64, arm64 et riscv64. Les métadonnées APT et RPM sont signées avec la clé
 `9426 5728 EAFC A6B5 DF73  EC44 4C41 56A6 E8CD FEA4`.
 
@@ -178,7 +178,7 @@ le système.
 Sur Arch Linux et ses dérivées (CachyOS, EndeavourOS, Manjaro, Arch Linux ARM),
 installez le paquet `solidping-bin` depuis le dépôt pacman de SolidPing à
 `pkg.solidping.io/arch`
-([fclairamb/solidping-packages](https://github.com/fclairamb/solidping-packages)). Il
+([solidping/packages](https://github.com/solidping/packages)). Il
 embarque le binaire de version, une unité systemd et un utilisateur système
 `solidping`, pour `x86_64`, `aarch64` et `riscv64`. Les paquets et la base du dépôt
 sont signés.
@@ -522,7 +522,7 @@ error="connection refused"` une fois la période de confirmation passée. Défin
 sudo solidping service stop
 
 # Download new version
-curl -L -o /tmp/solidping.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-linux-amd64.gz
+curl -L -o /tmp/solidping.gz https://github.com/solidping/solidping/releases/latest/download/solidping-linux-amd64.gz
 gunzip -c /tmp/solidping.gz > /tmp/solidping
 chmod +x /tmp/solidping
 

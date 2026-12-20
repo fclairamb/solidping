@@ -90,6 +90,6 @@ x-casaos:
   release_notes:
     en_US: "<three bullets from CHANGELOG.md for this version — fill in at PR-to-upstream time>"
   website: https://www.solidping.io
-  repo: https://github.com/fclairamb/solidping
-  support: https://github.com/fclairamb/solidping/issues
+  repo: https://github.com/solidping/solidping
+  support: https://github.com/solidping/solidping/issues
   docs: https://docs.solidping.io/

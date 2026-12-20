@@ -148,5 +148,5 @@ l'API normale de contrôles, donc tout ce que vous pouvez exporter en données
 structurées peut être scripté directement contre
 [`POST /api/v1/orgs/:org/checks`](/api). Si vous souhaitez un importeur de
 première classe pour un autre outil,
-[ouvrez une issue](https://github.com/fclairamb/solidping/issues) avec un export
+[ouvrez une issue](https://github.com/solidping/solidping/issues) avec un export
 d'exemple — cet exemple constitue l'essentiel du travail.

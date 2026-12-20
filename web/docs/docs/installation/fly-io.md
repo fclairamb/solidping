@@ -22,7 +22,7 @@ to use Postgres instead.
 You need the [flyctl CLI](https://fly.io/docs/flyctl/install/) and a Fly account.
 
 Create an empty directory with this `fly.toml` (also in the repository as
-[`deploy/fly/server/fly.toml`](https://github.com/fclairamb/solidping/blob/main/deploy/fly/server/fly.toml)).
+[`deploy/fly/server/fly.toml`](https://github.com/solidping/solidping/blob/main/deploy/fly/server/fly.toml)).
 Set `app` to a unique name and `SP_BASE_URL` to `https://<app>.fly.dev`:
 
 ```toml

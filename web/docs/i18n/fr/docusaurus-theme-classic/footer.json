@@ -37,15 +37,15 @@
   },
   "link.item.label.GitHub Discussions": {
     "message": "Discussions GitHub",
-    "description": "The label of footer link with label=GitHub Discussions linking to https://github.com/fclairamb/solidping/discussions"
+    "description": "The label of footer link with label=GitHub Discussions linking to https://github.com/solidping/solidping/discussions"
   },
   "link.item.label.GitHub Issues": {
     "message": "Tickets GitHub",
-    "description": "The label of footer link with label=GitHub Issues linking to https://github.com/fclairamb/solidping/issues"
+    "description": "The label of footer link with label=GitHub Issues linking to https://github.com/solidping/solidping/issues"
   },
   "link.item.label.Source code": {
     "message": "Code source",
-    "description": "The label of footer link with label=Source code linking to https://github.com/fclairamb/solidping"
+    "description": "The label of footer link with label=Source code linking to https://github.com/solidping/solidping"
   },
   "link.item.label.Website": {
     "message": "Site web",

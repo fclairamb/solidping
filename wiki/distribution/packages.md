@@ -4,7 +4,7 @@ Goal (2026-12-02): the install matrix of [age](https://github.com/filosottile/ag
 
 | Channel | Install | Repository | Updates |
 |---|---|---|---|
-| Debian, Ubuntu | `apt install solidping` after adding the repo | [solidping-packages](https://github.com/fclairamb/solidping-packages), served at `pkg.solidping.io/deb` | Renovate bumps `versions.env`, CI builds, tests installs and publishes |
+| Debian, Ubuntu | `apt install solidping` after adding the repo | [solidping-packages](https://github.com/solidping/packages), served at `pkg.solidping.io/deb` | Renovate bumps `versions.env`, CI builds, tests installs and publishes |
 | Fedora, RHEL, Rocky, Alma | `dnf install solidping` | same, `pkg.solidping.io/rpm` | same |
 | openSUSE | `zypper install solidping` | same, `pkg.solidping.io/rpm` | same |
 | Alpine | `apk add solidping` | same, `pkg.solidping.io/apk` | same |

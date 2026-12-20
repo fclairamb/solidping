@@ -60,7 +60,7 @@ Adaptez `/DATA/AppData/solidping/data` à l'endroit où CasaOS met les données 
 applications sur votre installation (la version du magasin substitue `$AppID`
 automatiquement ; un compose tapé à la main a besoin d'un vrai chemin). Le fichier
 complet dont ceci est généré se trouve à
-[`deploy/casaos/solidping/docker-compose.yml`](https://github.com/fclairamb/solidping/blob/main/deploy/casaos/solidping/docker-compose.yml)
+[`deploy/casaos/solidping/docker-compose.yml`](https://github.com/solidping/solidping/blob/main/deploy/casaos/solidping/docker-compose.yml)
 dans le dépôt SolidPing, à côté de l'icône et des captures d'écran utilisées dans la
 fiche du magasin.
 

@@ -141,5 +141,5 @@ server. Failing that, the importers are thin converters onto the normal check
 API, so anything you can export as structured data can be scripted against
 [`POST /api/v1/orgs/:org/checks`](/api) directly. If you would like a
 first-class importer for another tool,
-[open an issue](https://github.com/fclairamb/solidping/issues) with a sample
+[open an issue](https://github.com/solidping/solidping/issues) with a sample
 export — that sample is most of the work.

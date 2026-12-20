@@ -23,7 +23,7 @@ d'incidents). Aucun service de base de données séparé à gérer — voir
 
 1. Dans Coolify, créez une nouvelle ressource et choisissez **Docker Compose Empty**.
 2. Collez le fichier compose ci-dessous. Il est conservé dans le dépôt SolidPing à
-   [`deploy/coolify/solidping.yaml`](https://github.com/fclairamb/solidping/blob/main/deploy/coolify/solidping.yaml) —
+   [`deploy/coolify/solidping.yaml`](https://github.com/solidping/solidping/blob/main/deploy/coolify/solidping.yaml) —
    importez-le depuis là plutôt que de le retaper, pour que votre déploiement ne puisse pas
    diverger de ce qui est testé en CI.
 

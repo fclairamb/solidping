@@ -20,7 +20,7 @@ const (
 		"read incidents and results, and manage status pages and maintenance windows."
 	serverCardHomepage      = "https://www.solidping.io"
 	serverCardDocumentation = "https://docs.solidping.io/"
-	serverCardRepository    = "https://github.com/fclairamb/solidping"
+	serverCardRepository    = "https://github.com/solidping/solidping"
 	serverCardLicense       = "AGPL-3.0"
 	serverCardIconPath      = "/d/logo.png"
 	serverCardConfigNote    = "No configuration is needed. Sign-in is OAuth 2.1 (dynamic client " +

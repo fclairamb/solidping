@@ -25,7 +25,7 @@ fi
 if [[ -z "$checksums" ]]; then
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
-  gh release download "v$version" --repo fclairamb/solidping -p solidping-checksums.txt -D "$tmp"
+  gh release download "v$version" --repo solidping/solidping -p solidping-checksums.txt -D "$tmp"
   checksums="$tmp/solidping-checksums.txt"
 fi
 
@@ -51,7 +51,7 @@ sha() { sha256sum "$1" | cut -d' ' -f1; }
 service_sum="$(sha "$pkg/solidping.service")"
 sysusers_sum="$(sha "$pkg/solidping.sysusers")"
 
-url=https://github.com/fclairamb/solidping
+url=https://github.com/solidping/solidping
 desc='Distributed, self-hostable uptime monitoring (prebuilt binary)'
 
 {

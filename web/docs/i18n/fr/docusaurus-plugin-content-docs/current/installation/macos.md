@@ -42,11 +42,11 @@ Chaque version publie un binaire compressé pour chaque architecture :
 
 ```bash
 # Apple Silicon (M1 and later)
-curl -L -o solidping-darwin-arm64.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-darwin-arm64.gz
+curl -L -o solidping-darwin-arm64.gz https://github.com/solidping/solidping/releases/latest/download/solidping-darwin-arm64.gz
 gunzip -c solidping-darwin-arm64.gz > solidping
 
 # Intel
-curl -L -o solidping-darwin-amd64.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-darwin-amd64.gz
+curl -L -o solidping-darwin-amd64.gz https://github.com/solidping/solidping/releases/latest/download/solidping-darwin-amd64.gz
 gunzip -c solidping-darwin-amd64.gz > solidping
 
 chmod +x solidping
@@ -72,7 +72,7 @@ Vérifiez le fichier `.gz` téléchargé contre `solidping-checksums.txt`. macOS
 fournit `shasum` plutôt que `sha256sum` :
 
 ```bash
-curl -L -o solidping-checksums.txt https://github.com/fclairamb/solidping/releases/latest/download/solidping-checksums.txt
+curl -L -o solidping-checksums.txt https://github.com/solidping/solidping/releases/latest/download/solidping-checksums.txt
 shasum -a 256 -c --ignore-missing solidping-checksums.txt
 ```
 
@@ -243,7 +243,7 @@ Remplacez le binaire sur place : le service pointe vers son chemin absolu.
 
 ```bash
 sudo solidping service stop
-curl -L https://github.com/fclairamb/solidping/releases/latest/download/solidping-darwin-arm64.gz | gunzip > solidping
+curl -L https://github.com/solidping/solidping/releases/latest/download/solidping-darwin-arm64.gz | gunzip > solidping
 chmod +x solidping
 sudo install -o root -m 0755 solidping /usr/local/bin/solidping
 sudo solidping service start

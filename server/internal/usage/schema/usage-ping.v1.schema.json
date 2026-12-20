@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/fclairamb/solidping/main/server/internal/usage/schema/usage-ping.v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/solidping/solidping/main/server/internal/usage/schema/usage-ping.v1.schema.json",
   "title": "SolidPing usage ping, schemaVersion 1",
   "description": "The anonymous payload a SolidPing install sends once a day. It never carries anything a user typed. Objects are closed: a field that is not listed here is not sent.",
   "type": "object",

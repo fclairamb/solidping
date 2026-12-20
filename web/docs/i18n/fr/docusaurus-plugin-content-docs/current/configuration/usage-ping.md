@@ -127,9 +127,9 @@ quittent l'instance.
 ## JSON Schema {#json-schema}
 
 La charge utile est décrite par un
-[JSON Schema](https://github.com/fclairamb/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.schema.json),
+[JSON Schema](https://github.com/solidping/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.schema.json),
 avec un
-[exemple](https://github.com/fclairamb/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.sample.json)
+[exemple](https://github.com/solidping/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.sample.json)
 qui le valide. Ses objets sont fermés : un champ absent du schéma n'est pas envoyé.
 Un test construit un vrai rapport et le valide contre le schéma, donc les deux ne
 peuvent pas diverger.
@@ -137,7 +137,7 @@ peuvent pas diverger.
 ## Ce que fait le récepteur {#what-the-receiver-does}
 
 Le récepteur est open source :
-[github.com/fclairamb/install-pings](https://github.com/fclairamb/install-pings).
+[github.com/solidping/install-pings](https://github.com/solidping/install-pings).
 Il hache l'adresse IP de l'émetteur avec une clé qui change chaque jour et ne stocke
 jamais l'adresse elle-même.
 

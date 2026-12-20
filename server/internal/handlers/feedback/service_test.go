@@ -47,14 +47,14 @@ func TestHTTPPoster_RequestShape(t *testing.T) {
 	}
 	err := poster.CreateIssue(
 		context.Background(),
-		"fclairamb/solidping",
+		"solidping/solidping",
 		"abc123",
 		"Bug report: x",
 		"body",
 		[]string{"in-app-report"},
 	)
 	r.NoError(err)
-	r.Equal("/repos/fclairamb/solidping/issues", gotPath)
+	r.Equal("/repos/solidping/solidping/issues", gotPath)
 	r.Equal("Bearer abc123", gotAuth)
 	r.Equal("application/vnd.github+json", gotAccept)
 	r.Equal("2022-11-28", gotAPIVer)
@@ -80,7 +80,7 @@ func TestHTTPPoster_FailureStatus(t *testing.T) {
 	}
 	err := poster.CreateIssue(
 		context.Background(),
-		"fclairamb/solidping",
+		"solidping/solidping",
 		"abc123",
 		"t",
 		"b",

@@ -244,7 +244,7 @@ docker compose up -d
 | `X.Y.Z` (p. ex. `0.68.0`) | Une publication exacte, jamais déplacé |
 | `nightly` | Construit depuis `main` chaque nuit, pour tester ce qui vient ensuite. Pas pour la production |
 
-Les mêmes tags sont publiés sur Docker Hub (`fclairamb/solidping`).
+Les mêmes tags sont publiés sur Docker Hub (`solidping/solidping`).
 
 ## Contrôles navigateur (Chrome headless) {#browser-checks}
 

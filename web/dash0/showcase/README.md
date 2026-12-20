@@ -362,7 +362,7 @@ To refresh it after `make showcase`:
    `https://github.com/user-attachments/assets/<uuid>` URL.
 3. **Post the comment.** An upload that is never posted stays private to the
    uploader: the URL 404s for everyone else, and the README player is broken for
-   every visitor but you. [Issue #396](https://github.com/fclairamb/solidping/issues/396)
+   every visitor but you. [Issue #396](https://github.com/solidping/solidping/issues/396)
    exists to hold these — post there and leave it closed.
 4. Paste the URL into `README.md`, on **its own line with a blank line either
    side**. Inside the centred `<div>` is fine; GitHub renders it as a player

@@ -4,7 +4,7 @@ info:
   description: Multi-protocol monitoring and health checking API
   version: "0.1"
   contact:
-    name: Florent Clairambault - https://github.com/fclairamb/solidping/issues
+    name: Florent Clairambault - https://github.com/solidping/solidping/issues
   license:
     name: AGPL-3.0
     url: https://www.gnu.org/licenses/agpl-3.0.html

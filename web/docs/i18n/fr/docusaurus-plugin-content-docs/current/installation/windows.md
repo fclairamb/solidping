@@ -47,7 +47,7 @@ publication GitHub.
 
 Téléchargez la dernière version Windows depuis GitHub :
 
-1. Allez sur la page des [publications SolidPing](https://github.com/fclairamb/solidping/releases)
+1. Allez sur la page des [publications SolidPing](https://github.com/solidping/solidping/releases)
 2. Téléchargez `solidping-windows-amd64.zip`
 3. Extrayez-le dans `C:\Program Files\SolidPing` — l'archive contient un unique
    `solidping.exe`, déjà nommé
@@ -56,7 +56,7 @@ Ou utilisez PowerShell, depuis une invite administrateur :
 
 ```powershell
 # Download the latest release
-Invoke-WebRequest -Uri "https://github.com/fclairamb/solidping/releases/latest/download/solidping-windows-amd64.zip" -OutFile "solidping-windows-amd64.zip"
+Invoke-WebRequest -Uri "https://github.com/solidping/solidping/releases/latest/download/solidping-windows-amd64.zip" -OutFile "solidping-windows-amd64.zip"
 
 # Extract it (produces C:\Program Files\SolidPing\solidping.exe)
 Expand-Archive -Path "solidping-windows-amd64.zip" -DestinationPath "C:\Program Files\SolidPing"
@@ -77,7 +77,7 @@ lui-même — avant de l'extraire, de sorte que la vérification porte exactemen
 sur ce que GitHub a servi :
 
 ```powershell
-Invoke-WebRequest -Uri "https://github.com/fclairamb/solidping/releases/latest/download/solidping-checksums.txt" -OutFile "solidping-checksums.txt"
+Invoke-WebRequest -Uri "https://github.com/solidping/solidping/releases/latest/download/solidping-checksums.txt" -OutFile "solidping-checksums.txt"
 
 # The checksums file lists the sha256 for each platform's archive — find the
 # solidping-windows-amd64.zip line and compare it to the hash below.
@@ -309,7 +309,7 @@ service pointe vers son chemin absolu.
 
 ```powershell
 solidping service stop
-Invoke-WebRequest -Uri "https://github.com/fclairamb/solidping/releases/latest/download/solidping-windows-amd64.zip" -OutFile "solidping-windows-amd64.zip"
+Invoke-WebRequest -Uri "https://github.com/solidping/solidping/releases/latest/download/solidping-windows-amd64.zip" -OutFile "solidping-windows-amd64.zip"
 Expand-Archive -Path "solidping-windows-amd64.zip" -DestinationPath "C:\Program Files\SolidPing" -Force
 solidping service start
 ```

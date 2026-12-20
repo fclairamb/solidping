@@ -5,9 +5,9 @@ type: application
 version: 0.1.0
 appVersion: "0.36.0"
 home: https://solidping.io
-icon: https://raw.githubusercontent.com/fclairamb/solidping/main/res/logo_256.png
+icon: https://raw.githubusercontent.com/solidping/solidping/main/res/logo_256.png
 sources:
-  - https://github.com/fclairamb/solidping
+  - https://github.com/solidping/solidping
 keywords:
   - monitoring
   - uptime

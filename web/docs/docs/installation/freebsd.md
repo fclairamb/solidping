@@ -14,7 +14,7 @@ works out of the box.
 
 ```sh
 # Pick your architecture: freebsd-amd64 or freebsd-arm64
-fetch -o solidping.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-freebsd-amd64.gz
+fetch -o solidping.gz https://github.com/solidping/solidping/releases/latest/download/solidping-freebsd-amd64.gz
 gunzip -c solidping.gz > solidping
 install -o root -m 0755 solidping /usr/local/bin/
 solidping version

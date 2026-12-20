@@ -1,8 +1,8 @@
 # Contributing to SolidPing
 
 The most useful contribution is an idea, a use case or a bug report. Open an
-[issue](https://github.com/fclairamb/solidping/issues) or a
-[discussion](https://github.com/fclairamb/solidping/discussions) and say what
+[issue](https://github.com/solidping/solidping/issues) or a
+[discussion](https://github.com/solidping/solidping/discussions) and say what
 you were trying to do and what got in the way.
 
 ## Ideas before code

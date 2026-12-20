@@ -19,7 +19,7 @@ fois, puis le script simple s'exécute.
 Cette page documente la surface d'API réelle du runtime — chaque global qu'un script peut appeler,
 ce qu'il renvoie, et où sont ses limites — avec des exemples complets et testés pour les flux
 ci-dessus. Chaque exemple encadré de cette page est extrait et compilé par un test Go
-([`docs_examples_test.go`](https://github.com/fclairamb/solidping/blob/main/server/internal/checkers/checkjs/docs_examples_test.go))
+([`docs_examples_test.go`](https://github.com/solidping/solidping/blob/main/server/internal/checkers/checkjs/docs_examples_test.go))
 qui fait échouer le build en cas d'erreur de syntaxe, et ceux marqués `test:` dans la source sont
 de plus **exécutés** contre un véritable fixture HTTP et vérifiés sur leur résultat — donc un
 exemple de cette page n'est jamais une capture d'écran de code qui fonctionnait autrefois.
@@ -891,7 +891,7 @@ script qui dépense 18 appels en HTTP a deux connexions restantes. C'est le comp
 
 Chaque exemple ci-dessous est copiable-collable et se termine par un `return`. Ceux marqués
 « (tested) » sont exécutés par
-[`docs_examples_test.go`](https://github.com/fclairamb/solidping/blob/main/server/internal/checkers/checkjs/docs_examples_test.go)
+[`docs_examples_test.go`](https://github.com/solidping/solidping/blob/main/server/internal/checkers/checkjs/docs_examples_test.go)
 contre un véritable fixture `httptest` à chaque build — le commentaire juste avant le bloc est ce
 qui indique au test quel fixture et quelle assertion exécuter.
 
