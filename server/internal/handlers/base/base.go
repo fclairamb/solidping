@@ -138,6 +138,13 @@ const (
 	// (spec 2026-12-13-10). Like PASSWORD_CHANGE_REQUIRED it is not FORBIDDEN:
 	// the client routes the user to the enrolment page, which stays reachable.
 	ErrorCodeTwoFactorRequired ErrorCode = "TWO_FACTOR_REQUIRED"
+	// ErrorCodeTwoFactorStepUpRequired accompanies the 403 a member who has a
+	// passkey but no authenticator app gets on an organization that requires
+	// two-factor authentication, when the session was opened without a second
+	// factor (a password, LDAP or federated sign-in). The client asks for the
+	// passkey (POST /auth/passkeys/step-up/begin and /finish), which mints a
+	// session that proved one (spec 2026-12-20-02).
+	ErrorCodeTwoFactorStepUpRequired ErrorCode = "TWO_FACTOR_STEP_UP_REQUIRED"
 	// ErrorCodeTwoFactorRequiredForActor is the 409 an admin gets when turning
 	// on the org's two-factor requirement without a second factor of their own:
 	// they would lock themselves out.

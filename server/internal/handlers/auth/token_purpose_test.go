@@ -154,7 +154,7 @@ func TestValidateTokenRefusesNonBearerTokens(t *testing.T) {
 		}, false},
 		{"access token", func(t *testing.T) string {
 			t.Helper()
-			tok, err := f.svc.generateAccessToken(uid, "acme", string(models.MemberRoleAdmin), "", false, 0)
+			tok, err := f.svc.generateAccessToken(uid, "acme", string(models.MemberRoleAdmin), "", false, sessionSignIn{})
 			require.NoError(t, err)
 
 			return tok
@@ -213,7 +213,7 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 	register, err := f.pkSvc.BeginRegistration(signedInCtxFor(ctx, f.user.UID), f.user.UID, nil)
 	r.NoError(err)
 
-	access, err := f.svc.generateAccessToken(f.user.UID, "acme", string(models.MemberRoleAdmin), "", false, 0)
+	access, err := f.svc.generateAccessToken(f.user.UID, "acme", string(models.MemberRoleAdmin), "", false, sessionSignIn{})
 	r.NoError(err)
 
 	// Positive controls: each verifier accepts its own token.

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/handlers/base"
 )
 
 // TwoFactorRequiredMessage is the human half of every TWO_FACTOR_REQUIRED
@@ -16,6 +17,13 @@ import (
 const TwoFactorRequiredMessage = "This organization requires two-factor authentication. " +
 	"Set up an authenticator app or a passkey on the dashboard's account security page " +
 	"(or POST /api/v1/auth/2fa/setup), then retry."
+
+// TwoFactorStepUpMessage is the human half of every TWO_FACTOR_STEP_UP_REQUIRED
+// response (spec 2026-12-20-02): the account has a passkey, but this session
+// was opened without it.
+const TwoFactorStepUpMessage = "This organization requires two-factor authentication " +
+	"and this session was opened without one. Confirm with your passkey " +
+	"(POST /api/v1/auth/passkeys/step-up/begin, then /finish), or sign in with it, then retry."
 
 // PasskeyLister is the slice of db.Service HasSecondFactor needs.
 type PasskeyLister interface {
@@ -148,27 +156,104 @@ func (s *Service) orgParameterRequiresTwoFactor(ctx context.Context, orgUID stri
 // TwoFactorEnrollmentRequired reports whether the user must enroll a second
 // factor before using the org: it requires one and the user has none.
 func (s *Service) TwoFactorEnrollmentRequired(ctx context.Context, user *models.User, orgUID string) bool {
-	if user == nil || user.TOTPEnabled {
-		return false
-	}
-
-	return s.OrgRequiresTwoFactor(ctx, orgUID) && !s.HasSecondFactor(ctx, user)
+	return s.twoFactorGate(ctx, user, orgUID, true) == twoFactorGateEnroll
 }
 
-// TwoFactorEnrollmentRequiredForSlug is TwoFactorEnrollmentRequired for an org
-// named by its slug. An unknown slug answers false: the org middleware behind
-// the gate answers the 404 / 403 it deserves.
-func (s *Service) TwoFactorEnrollmentRequiredForSlug(ctx context.Context, user *models.User, orgSlug string) bool {
+// twoFactorGateOutcome is what the org's two-factor requirement makes of a
+// session.
+type twoFactorGateOutcome int
+
+const (
+	// twoFactorGateOpen lets the session in.
+	twoFactorGateOpen twoFactorGateOutcome = iota
+	// twoFactorGateEnroll: the user has no second factor at all.
+	twoFactorGateEnroll
+	// twoFactorGateStepUp: the user's only second factor is a passkey and the
+	// session did not prove it.
+	twoFactorGateStepUp
+)
+
+// twoFactorGate applies the org's two-factor requirement to a session of the
+// user. sessionMFA is whether the session proved a second factor at sign-in
+// (Claims.MFA), or is a credential the step-up does not apply to (see
+// Claims.sessionProvedSecondFactor).
+//
+// A TOTP user is open: every sign-in of theirs is challenged for the code
+// (spec 2026-12-20-02), so a session they hold proved it, or was opened before
+// they enrolled it, from a session the gate already let in.
+func (s *Service) twoFactorGate(
+	ctx context.Context, user *models.User, orgUID string, sessionMFA bool,
+) twoFactorGateOutcome {
+	if user == nil || user.TOTPEnabled || !s.OrgRequiresTwoFactor(ctx, orgUID) {
+		return twoFactorGateOpen
+	}
+
+	if !s.HasSecondFactor(ctx, user) {
+		return twoFactorGateEnroll
+	}
+
+	if !sessionMFA {
+		return twoFactorGateStepUp
+	}
+
+	return twoFactorGateOpen
+}
+
+// TwoFactorRefusal is the 403 the org's two-factor requirement answers.
+type TwoFactorRefusal struct {
+	Code    base.ErrorCode
+	Message string
+}
+
+// TwoFactorGateForSlug applies the two-factor requirement of the org named by
+// its slug to a request made with claims by user. nil lets it in. An unknown
+// slug lets it in: the org middleware behind the gate answers the 404 / 403 it
+// deserves.
+//
+// Two refusals: TWO_FACTOR_REQUIRED when the user has no second factor, and
+// TWO_FACTOR_STEP_UP_REQUIRED when the user's only one is a passkey that the
+// interactive session did not prove (spec 2026-12-20-02).
+func (s *Service) TwoFactorGateForSlug(
+	ctx context.Context, user *models.User, claims *Claims, orgSlug string,
+) *TwoFactorRefusal {
 	if user == nil || user.TOTPEnabled || orgSlug == "" {
-		return false
+		return nil
 	}
 
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil || org == nil {
+		return nil
+	}
+
+	switch s.twoFactorGate(ctx, user, org.UID, claims.sessionProvedSecondFactor()) {
+	case twoFactorGateEnroll:
+		return &TwoFactorRefusal{Code: base.ErrorCodeTwoFactorRequired, Message: TwoFactorRequiredMessage}
+	case twoFactorGateStepUp:
+		return &TwoFactorRefusal{Code: base.ErrorCodeTwoFactorStepUpRequired, Message: TwoFactorStepUpMessage}
+	case twoFactorGateOpen:
+	}
+
+	return nil
+}
+
+// sessionProvedSecondFactor reports whether these claims satisfy the session
+// half of the org two-factor requirement: the interactive sign-in that opened
+// the session proved a second factor (Claims.MFA).
+//
+// Personal access tokens, MCP (OAuth) and evidence tokens and impersonation
+// tokens are not interactive sign-ins: they keep the rule of spec
+// 2026-12-13-10 (allowed when the user has a second factor), so they answer
+// true. Missing claims answer false: the gate fails closed.
+func (c *Claims) sessionProvedSecondFactor() bool {
+	if c == nil {
 		return false
 	}
 
-	return s.TwoFactorEnrollmentRequired(ctx, user, org.UID)
+	if c.IsPAT() || c.IsNarrowCredential() || c.IsImpersonation() {
+		return true
+	}
+
+	return c.MFA
 }
 
 // Paths a member blocked by the two-factor requirement may still reach,
@@ -188,6 +273,10 @@ const (
 	PathSwitchOrg = "/api/v1/auth/switch-org"
 	// PathRevokeCurrentToken signs the current session out.
 	PathRevokeCurrentToken = "/api/v1/auth/tokens/current"
+	// PathPasskeyStepUpBegin starts the passkey step-up (spec 2026-12-20-02).
+	PathPasskeyStepUpBegin = "/api/v1/auth/passkeys/step-up/begin"
+	// PathPasskeyStepUpFinish finishes it and mints a session that proved it.
+	PathPasskeyStepUpFinish = "/api/v1/auth/passkeys/step-up/finish"
 )
 
 // twoFactorExemptRoutes is the complete allowlist of the two-factor gate,
@@ -200,6 +289,8 @@ const (
 //   - change-password: a user flagged for both must be able to do both.
 //   - switch-org: a member of several orgs keeps using the ones that do not
 //     require 2FA (listing them is part of /auth/me).
+//   - the passkey step-up: the way out for a passkey-only member whose
+//     session was opened without the passkey (spec 2026-12-20-02).
 //
 //nolint:gochecknoglobals // Effectively a constant table; Go has no const slices.
 var twoFactorExemptRoutes = []rotationExemptRoute{
@@ -213,6 +304,8 @@ var twoFactorExemptRoutes = []rotationExemptRoute{
 	{http.MethodGet, PathPasskeys},
 	{http.MethodPost, PathChangePassword},
 	{http.MethodPost, PathSwitchOrg},
+	{http.MethodPost, PathPasskeyStepUpBegin},
+	{http.MethodPost, PathPasskeyStepUpFinish},
 }
 
 // IsTwoFactorEnrollmentExempt reports whether the request may proceed although

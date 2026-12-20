@@ -246,7 +246,7 @@ func faultScenarios(t *testing.T, w *faultWorld) map[string]func(arm func()) {
 			arm()
 			_, _ = w.svc.GetOrgSettings(w.ctx, slug)
 			_, _ = w.svc.UpdateOrgSettings(actorCtx, slug, UpdateOrgSettingsRequest{RequireTwoFactor: &on})
-			_ = w.svc.TwoFactorEnrollmentRequiredForSlug(w.ctx, other, slug)
+			_ = w.svc.TwoFactorGateForSlug(w.ctx, other, &Claims{}, slug)
 			_, _ = w.svc.UpdateOrgSettings(actorCtx, slug, UpdateOrgSettingsRequest{RequireTwoFactor: &off})
 		},
 		"two-factor": func(arm func()) {

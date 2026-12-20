@@ -80,6 +80,8 @@ func setupTwoFactorFixture(t *testing.T, serverSwitch bool) *twoFactorFixture {
 	group.POST("/auth/change-password", ok)
 	group.POST("/auth/switch-org", ok)
 	group.GET("/auth/tokens", ok)
+	group.POST("/auth/passkeys/step-up/begin", ok)
+	group.POST("/auth/passkeys/step-up/finish", ok)
 
 	return fx
 }
@@ -148,7 +150,14 @@ func TestRequireAuthTwoFactorRequirement(t *testing.T) {
 		{"a relaxed session on a user route", relaxedSession, http.MethodGet, "/api/v1/auth/tokens", http.StatusOK},
 		{"an unknown org is left alone", noFactor, http.MethodGet, "/api/v1/orgs/ghost/checks", http.StatusOK},
 		{"a member with TOTP passes", withTOTP, http.MethodGet, "/api/v1/orgs/strict/checks", http.StatusOK},
-		{"a member with a passkey passes", passkeyToken, http.MethodGet, "/api/v1/orgs/strict/checks", http.StatusOK},
+		// Spec 2026-12-20-02: a passkey-only member whose session did not
+		// prove the passkey is asked for it, and reaches the step-up.
+		{"a passkey-only session is asked for it", passkeyToken, http.MethodGet,
+			"/api/v1/orgs/strict/checks", http.StatusForbidden},
+		{"the step-up begin stays reachable", passkeyToken, http.MethodPost,
+			"/api/v1/auth/passkeys/step-up/begin", http.StatusOK},
+		{"the step-up finish stays reachable", passkeyToken, http.MethodPost,
+			"/api/v1/auth/passkeys/step-up/finish", http.StatusOK},
 	}
 
 	for _, tc := range cases {
@@ -159,7 +168,12 @@ func TestRequireAuthTwoFactorRequirement(t *testing.T) {
 			require.Equal(t, tc.want, rec.Code, rec.Body.String())
 
 			if tc.want == http.StatusForbidden {
-				require.Equal(t, "TWO_FACTOR_REQUIRED", decodeErrorCode(t, rec))
+				want := "TWO_FACTOR_REQUIRED"
+				if tc.token == passkeyToken {
+					want = "TWO_FACTOR_STEP_UP_REQUIRED"
+				}
+
+				require.Equal(t, want, decodeErrorCode(t, rec))
 			}
 		})
 	}
@@ -235,4 +249,39 @@ func TestRequireMCPAuthTwoFactorRequirement(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestTwoFactorStepUpSparesNonInteractiveCredentials: a personal access token
+// and an MCP (OAuth) token are not interactive sign-ins, so a passkey-only
+// member keeps using them on an org that requires 2FA (spec 2026-12-20-02).
+func TestTwoFactorStepUpSparesNonInteractiveCredentials(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	fx := setupTwoFactorFixture(t, false)
+	user, _ := fx.member(t, "pk-pat@example.com", false, "relaxed")
+	r.NoError(fx.dbSvc.CreateUserPasskey(fx.ctx,
+		models.NewUserPasskey(user.UID, "key", []byte("cred-pk-pat"), []byte("pub"))))
+
+	pat, err := fx.authSvc.CreatePAT(fx.ctx, "strict", user.UID, auth.CreateTokenRequest{Name: "ci"})
+	r.NoError(err)
+
+	rec := fx.call(t, pat.Token, http.MethodGet, "/api/v1/orgs/strict/checks")
+	r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+
+	token, err := fx.authSvc.GenerateMCPAccessToken(
+		fx.ctx, user.UID, "strict", []string{"mcp"}, "https://solidping.test/api/v1/mcp", time.Hour, "", "")
+	r.NoError(err)
+
+	handler := fx.mw.RequireMCPAuth(func(w http.ResponseWriter, _ *http.Request) error {
+		w.WriteHeader(http.StatusOK)
+
+		return nil
+	})
+
+	req := httptest.NewRequestWithContext(fx.ctx, http.MethodPost, "/api/v1/mcp", http.NoBody)
+	req.Header.Set("Authorization", "Bearer "+token)
+	mcpRec := httptest.NewRecorder()
+	r.NoError(handler(mcpRec, req))
+	r.Equal(http.StatusOK, mcpRec.Code, mcpRec.Body.String())
 }
