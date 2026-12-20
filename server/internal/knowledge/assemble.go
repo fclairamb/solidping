@@ -48,6 +48,9 @@ const Preamble = "Knowledge written by the operators of this organization " +
 
 const trimmedMarker = "\n[…trimmed]"
 
+// trimSlack is the room kept for the line listing what was dropped.
+const trimSlack = 64
+
 // Store is the database access Assemble needs.
 type Store interface {
 	GetCheck(ctx context.Context, orgUID, checkUID string) (*models.Check, error)
@@ -502,47 +505,67 @@ func dropSlice[T any](items *[]T) bool {
 }
 
 // trimContexts cuts the longest context bodies, the org and check ones
-// included, until the text fits.
+// included, to a common length that makes the text fit.
 func (a *assembly) trimContexts() bool {
 	trimmed := false
 
-	for range 64 {
+	for range 8 {
 		over := len(a.markdown()) - BudgetBytes
 		if over <= 0 {
 			break
 		}
 
-		longest, second := -1, 0
+		// Room for the trim markers and the "context-trimmed" label too.
+		bodyCap := a.trimCap(over + len(a.contexts)*len(trimmedMarker) + trimSlack)
+		cutAny := false
 
-		for i, block := range a.contexts {
-			if longest < 0 || len(block.body) > len(a.contexts[longest].body) {
-				longest = i
+		for _, block := range a.contexts {
+			if len(block.body) > bodyCap {
+				block.body = cutBytes(block.body, bodyCap)
+				cutAny = true
 			}
 		}
 
-		if longest < 0 || len(a.contexts[longest].body) == 0 {
+		if !cutAny {
 			break
 		}
 
-		for i, block := range a.contexts {
-			if i != longest && len(block.body) > second {
-				second = len(block.body)
-			}
-		}
-
-		target := len(a.contexts[longest].body) - over - len(trimmedMarker)
-		target = max(target, second, 0)
-
-		if target >= len(a.contexts[longest].body) {
-			target = len(a.contexts[longest].body) - 1
-		}
-
-		a.contexts[longest].body = strings.TrimSuffix(cutBytes(a.contexts[longest].body, target), trimmedMarker) +
-			trimmedMarker
 		trimmed = true
 	}
 
 	return trimmed
+}
+
+// trimCap is the largest body length that, applied to every context, saves at
+// least over bytes once the trim markers are counted.
+func (a *assembly) trimCap(over int) int {
+	low, high := 0, 0
+	for _, block := range a.contexts {
+		high = max(high, len(block.body))
+	}
+
+	saved := func(bodyCap int) int {
+		total := 0
+
+		for _, block := range a.contexts {
+			if len(block.body) > bodyCap {
+				total += len(block.body) - bodyCap
+			}
+		}
+
+		return total
+	}
+
+	for low < high {
+		mid := (low + high + 1) / 2
+		if saved(mid) >= over {
+			low = mid
+		} else {
+			high = mid - 1
+		}
+	}
+
+	return low
 }
 
 func (a *assembly) markdown() string {
