@@ -173,6 +173,12 @@ func (h *Handler) invalidJSON(writer http.ResponseWriter) error {
 	})
 }
 
+// teamForbiddenMessage answers a member who may not write a group or check
+// scope (spec 2026-12-08-03).
+const teamForbiddenMessage = "Your teams do not give you the edit right on this. " +
+	"A team writes the knowledge of the groups it is linked to, their sub-groups and their checks; " +
+	"anything else needs the user role."
+
 func (h *Handler) handleError(writer http.ResponseWriter, req *http.Request, err error) error {
 	var validation *knowledge.ValidationError
 
@@ -187,7 +193,9 @@ func (h *Handler) handleError(writer http.ResponseWriter, req *http.Request, err
 	case errors.Is(err, ErrScopeNotFound), errors.Is(err, ErrEntryNotFound),
 		errors.Is(err, ErrIncidentNotFound), errors.Is(err, ErrVersionNotFound):
 		return h.WriteErrorErr(writer, req, http.StatusNotFound, base.ErrorCodeNotFound, err.Error(), err)
-	case errors.Is(err, ErrForbidden), errors.Is(err, ErrOrgAdminRequired):
+	case errors.Is(err, ErrForbidden):
+		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
+	case errors.Is(err, ErrOrgAdminRequired):
 		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden, err.Error(), err)
 	case errors.Is(err, ErrContextExists), errors.Is(err, ErrTooManyNotes), errors.Is(err, ErrConflict):
 		return h.WriteErrorErr(writer, req, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
