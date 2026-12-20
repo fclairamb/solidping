@@ -5,6 +5,8 @@ import (
 	"context"
 	"time"
 
+	otellog "go.opentelemetry.io/otel/log"
+
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -13,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/integrations/sms"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/realtime"
 	"github.com/fclairamb/solidping/server/internal/support"
@@ -77,6 +80,11 @@ type Registry struct {
 	// Credentials encrypts/decrypts secret JSON keys at rest. Always
 	// non-nil; .Enabled() reports whether a master key is configured.
 	Credentials credentials.Service
+	// JobSecrets seals the credential-bearing values of a queued job (the
+	// one-time links of the auth emails) and opens them when the job runs
+	// (spec 2026-12-18-14). Nil in tests that build a bare Registry: the email
+	// job then opens plaintext envelopes only.
+	JobSecrets *credentials.JobSecrets
 	// Entitlements gates per-org limits (MaxUsers / MaxChecksPerMinute).
 	// Always non-nil after server bootstrap; safe to call regardless of
 	// deployment mode (callers honor nil caps as "unlimited").
@@ -109,6 +117,14 @@ type Registry struct {
 	// tests that never page a phone.
 	SMS *sms.Resolver
 
+	// MaintenanceResolver is the process-wide maintenance-window resolver
+	// (issue #1615). Every incidents.Service built from this Registry shares
+	// it, and the maintenance-window write paths invalidate it, so a window
+	// create/edit/delete reaches every ingest path on the NEXT result instead
+	// of up to maintenance.CacheTTL later. Nil in tests: consumers then fall
+	// back to the per-service resolver incidents.NewService builds.
+	MaintenanceResolver *maintenance.Resolver
+
 	// Support is the instance support inbox (spec 2026-08-22-02): capture of
 	// inbound human messages our bots cannot parse, and the retention sweep
 	// over them. Nil-guarded by every consumer.
@@ -138,6 +154,11 @@ type Registry struct {
 	// bare Registry — every consumer treats nil as "no policy" (allow
 	// everything), matching a nil *egress.Guard's own contract.
 	EgressGuard *egress.Guard
+
+	// AuditLogs is the logger provider of the server-wide OTLP audit stream
+	// (spec 2026-12-16-07 §2), never attached to slog. Nil when
+	// SP_OTEL_AUDIT_ENABLED is off: the OTLP system stream then waits.
+	AuditLogs AuditLogProvider
 
 	// AIRepair runs the drift-only repair of AI-authored js checks (spec
 	// 2026-10-03-07), the ai_repair job's body. Nil when no AI provider is
@@ -182,4 +203,11 @@ type CheckDeleter interface {
 // NewRegistry creates a new services registry.
 func NewRegistry() *Registry {
 	return &Registry{}
+}
+
+// AuditLogProvider is the audit logger provider of otelsetup: an
+// *sdklog.LoggerProvider whose ForceFlush returns the export error.
+type AuditLogProvider interface {
+	Logger(name string, options ...otellog.LoggerOption) otellog.Logger
+	ForceFlush(ctx context.Context) error
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
@@ -91,8 +92,17 @@ func ensureGeneratedMasterKey(ctx context.Context, cfg *config.EncryptionConfig,
 
 // masterKeyEverUsed reports whether a DEK wrapped by a master key is stored,
 // system-wide or for any organization.
+//
+// It runs before the migrations: PostgreSQL only migrates in Initialize, after
+// NewServer. On a fresh database the parameters table does not exist yet, so
+// nothing can be stored under a master key: that is "never used", not a failed
+// boot (issue #1364).
 func masterKeyEverUsed(ctx context.Context, database encryptionKeyDB) (bool, error) {
 	param, err := database.GetSystemParameter(ctx, credentials.SystemDEKParameterKey)
+	if isMissingTable(err) {
+		return false, nil
+	}
+
 	if err != nil {
 		return false, fmt.Errorf("look up system dek: %w", err)
 	}
@@ -107,4 +117,12 @@ func masterKeyEverUsed(ctx context.Context, database encryptionKeyDB) (bool, err
 	}
 
 	return len(params) > 0, nil
+}
+
+// isMissingTable reports whether err says the queried table does not exist,
+// which is what an unmigrated database answers.
+func isMissingTable(err error) bool {
+	fault := dbfault.Describe(err)
+
+	return fault != nil && fault.Reason == "undefined_table"
 }

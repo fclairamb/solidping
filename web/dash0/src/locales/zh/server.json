@@ -10,6 +10,7 @@
     "authentication": "认证",
     "hashing": "密码哈希",
     "performance": "性能",
+    "capacity": "容量",
     "agents": "代理",
     "aggregation": "聚合",
     "slack": "Slack",
@@ -19,7 +20,16 @@
     "users": "用户",
     "notifications": "通知",
     "activation": "上手进度",
-    "usage": "使用情况"
+    "usage": "使用情况",
+    "regions": "区域",
+    "auditStreams": "审计流"
+  },
+  "tabGroups": {
+    "general": "常规",
+    "security": "安全",
+    "integrations": "集成",
+    "runtime": "运行",
+    "business": "业务"
   },
   "aggregation": {
     "title": "聚合",
@@ -314,7 +324,6 @@
       "connection": "状态：",
       "connected": "已连接",
       "disconnected": "未连接",
-      "teams": "已连接 {{count}} 个工作区",
       "teams_other": "已连接 {{count}} 个工作区",
       "lastConnected": "上次连接：",
       "lastError": "上次错误：",
@@ -330,6 +339,8 @@
     "statusOffHelp": "未配置项目 API 密钥，因此不会采集任何数据，浏览器也不会加载分析代码。",
     "enabled": "启用分析",
     "enabledHelp": "总开关。仅开启此项不会启用任何功能，还需要项目 API 密钥。",
+    "requireConsent": "征求访客同意",
+    "requireConsentHelp": "显示同意横幅，访客接受后才加载产品分析。关闭后默认加载：用户仍可在个人资料中退出，并遵守 Do Not Track / Global Privacy Control。面向欧盟的公开服务请保持开启。",
     "projectApiKey": "项目 API 密钥",
     "projectApiKeyPlaceholder": "phc_...",
     "projectApiKeyHelp": "公开的 PostHog 浏览器密钥。它会被有意发送到仪表盘。留空则保持分析完全禁用。",
@@ -362,7 +373,6 @@
       "connection": "连接",
       "connected": "已连接",
       "disconnected": "未连接",
-      "guilds_one": "{{count}} 个服务器",
       "guilds_other": "{{count}} 个服务器",
       "lastConnected": "上次连接",
       "lastError": "上次错误",
@@ -520,7 +530,8 @@
     "events": {
       "supportMessage": "新的用户支持消息",
       "userRegistered": "新用户注册",
-      "smsDestinationProbing": "可疑短信发送"
+      "smsDestinationProbing": "可疑短信发送",
+      "auditStreamFailing": "服务器级审计流投递失败"
     },
     "noRoutes": "没有通知方式，此管理员必须先添加一种方式才能收到投递",
     "noRoutesSelf": "没有通知方式，请在你的通知页面设置一个",
@@ -529,7 +540,6 @@
     "notSuperAdmin": "已不再是超级管理员，投递时跳过",
     "superAdminOnly": "只有超级管理员可以成为接收人：通知可能引用客户的支持消息，而只有超级管理员才能打开。",
     "sendTest": "给我发送测试",
-    "testDelivered_one": "测试通知已通过 {{count}} 种通知方式投递。",
     "testDelivered_other": "测试通知已通过 {{count}} 种通知方式投递。",
     "testUndeliverable": "未投递任何内容。请确认你至少有一个已启用的通知方式。"
   },
@@ -589,5 +599,117 @@
       "copy": "复制内容"
     },
     "loadError": "无法加载使用情况上报详情。"
+  },
+  "capacity": {
+    "title": "Worker 容量",
+    "description": "显示每个区域的检查 worker 是否跟得上负载。这是每日调度评审的即时估算：不会更改任何内容。页面每分钟刷新一次。",
+    "docs": "为什么容量规划很重要",
+    "summary_other": "已评审 {{count}} 个检查，其中 {{movable}} 个可移动。下一次每日评审将移动 {{moves}} 个以分散负载。",
+    "lastReview": "上次每日评审：{{date}}。",
+    "noLastReview": "尚未运行过每日评审。",
+    "empty": "暂无可评审的已启用检查。",
+    "anyRegion": "任意区域",
+    "workers": "Worker 数",
+    "runners": "执行槽",
+    "fastLaneHint_other": "其中 {{count}} 个预留给快速检查",
+    "avgBusy": "平均占用执行槽",
+    "peakBusy": "峰值占用执行槽",
+    "ofRunners": "占执行槽的 {{percent}} %",
+    "delayP95": "启动延迟（p95）",
+    "ms": "{{value}} 毫秒",
+    "recommended": "建议执行槽数",
+    "utilization": "执行槽的峰值使用率",
+    "slowUtilization_other": "慢速检查可用的 {{count}} 个执行槽的峰值使用率",
+    "warnAt": "超过 {{percent}} % 时告警",
+    "runnersValue": "{{value}} 个执行槽",
+    "overHour": "一小时内的负载",
+    "overHourHelp": "每分钟最繁忙的一秒，以占用的执行槽计。虚线表示执行槽总数：柱子超过虚线说明有检查在等待启动。超过执行槽 70 % 的柱子以告警色显示。",
+    "minuteLoad": "第 {{minute}} 分钟：{{load}} 个执行槽",
+    "busiestSeconds": "最繁忙的秒",
+    "busiestSecondsHelp": "一小时中同时启动检查最多的秒。每日评审会把检查从这些秒移开。",
+    "secondLoad": "{{second}}：{{load}} 个执行槽",
+    "verdict": {
+      "add": "容量不足",
+      "oversized": "容量过剩",
+      "ok": "容量合适",
+      "unknown": "未知"
+    },
+    "advice": {
+      "noWorker": "没有在线的 worker 服务此区域。",
+      "poolUnreported": "此区域有 worker 未上报其池大小（外部代理或旧版本），因此无法给出结论。",
+      "raisePool_other": "在全部 {{count}} 个 worker 上将 SP_SERVER_CHECK_WORKER_NB 提高到 {{pool}}：它们的主机内存足够。",
+      "addWorker": "增加一个 worker，总共约 {{runners}} 个执行槽。",
+      "removeWorker": "可以移除一个 worker：其余 worker 保留 {{remaining}} 个执行槽，需求为 {{needed}} 个。",
+      "lowerPool": "worker 能承载当前负载且有富余：每个 worker 上的 SP_SERVER_CHECK_WORKER_NB 可以降到 {{pool}}。空闲执行槽几乎没有开销，因此这一步可选。",
+      "ok": "worker 能够承载当前负载，无需操作。"
+    },
+    "banner": {
+      "titleAdd": "检查 worker 容量不足",
+      "titleRemove": "检查 worker 容量有富余",
+      "regionAdd": "{{region}}：需要更多执行槽",
+      "regionRemove": "{{region}}：可以移除一个 worker",
+      "open": "查看 worker 容量",
+      "dismiss": "隐藏至下一次每日评审"
+    }
+  },
+  "regions": {
+    "title": "区域",
+    "description": "此服务器的所有云区域：由什么提供服务（工作节点和系统代理）、什么依赖它们，以及新监控项的默认区域。",
+    "managedByEnvTitle": "由 SP_REGIONS 设置",
+    "managedByEnv": "此服务器每次启动时都会根据环境变量 SP_REGIONS 重写区域列表。此处的更改在下次重启前有效：请修改 SP_REGIONS 以保留它们。",
+    "defaults": "没有自己默认设置的组织，其新监控项从以下区域运行：{{regions}}。",
+    "defaultsAll": "没有自己默认设置的组织，其新监控项从所有区域运行。",
+    "region": "区域",
+    "status": "状态",
+    "workers": "工作节点",
+    "workersCount": "{{live}} 个在线，{{awake}} 个活跃",
+    "lastSeen": "上次在线",
+    "checks": "监控",
+    "jobs": "任务",
+    "jobsOverdue": "{{jobs}}（{{overdue}} 个延迟）",
+    "never": "从未",
+    "defaultBadge": "默认",
+    "undeclared": "不在列表中",
+    "statuses": {
+      "online": "在线",
+      "asleep": "休眠",
+      "offline": "离线",
+      "idle": "未使用"
+    },
+    "agentsHint": "每个工作节点和系统代理，及其版本和最后一次连接：",
+    "edit": {
+      "button": "编辑区域",
+      "title": "编辑区域",
+      "description": "提供给所有组织的云区域，以及新监控项默认运行的区域。",
+      "back": "返回区域",
+      "emoji": "表情",
+      "name": "名称",
+      "slug": "Slug",
+      "slugLocked": "监控项、任务和工作节点使用此 slug：不能更改。",
+      "default": "默认",
+      "remove": "删除区域",
+      "add": "添加区域",
+      "defaultsHint": "默认区域适用于没有自己默认设置的组织。不勾选任何区域表示所有区域。",
+      "removeHint": "仍被监控项、任务或在线工作节点使用的区域不能删除：请先迁移它们。",
+      "saved": "区域已保存",
+      "problems": {
+        "noRegions": "请至少保留一个区域。",
+        "invalidSlug": "slug 由小写字母、数字、'.'、'_' 和 '-' 组成，并以字母或数字开头。",
+        "duplicateSlug": "两个区域的 slug 相同。"
+      }
+    }
+  },
+  "auditStreams": {
+    "description": "服务器级审计流会把所有组织的审计事件发送到运维方的收集器。它们通过环境变量配置；本页显示其状态。",
+    "emptyTitle": "未配置服务器级审计流。",
+    "emptyHelp": "设置 SP_OTEL_AUDIT_ENABLED 或 SP_AUDIT_SYSLOG_HOST，即可将所有组织的审计事件发送到同一个收集器。",
+    "docsLink": "如何配置",
+    "sinks": {
+      "otlp": "OpenTelemetry（OTLP 日志）",
+      "syslog": "Syslog"
+    },
+    "retry": "立即重试",
+    "retryQueued": "将在几秒钟后重新尝试投递。",
+    "actionFailed": "操作失败。"
   }
 }

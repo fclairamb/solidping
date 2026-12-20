@@ -73,7 +73,7 @@ func (s *NtfySender) Send(ctx context.Context, jctx *jobdef.JobContext, payload 
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("sending ntfy notification: %w", err)
+		return fmt.Errorf("sending ntfy notification: %w", httpclientpool.RedactURLError(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 

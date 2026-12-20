@@ -19,8 +19,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TimeAgo } from "@/components/ui/time-ago";
 import { useAuth } from "@/contexts/AuthContext";
-import { hasEnabledReportSchedule } from "@/lib/onboarding-checklist";
-import { buildWeeklyReportWandPayload } from "@/lib/onboarding-wand";
+import {
+  buildWeeklyReportWandPayload,
+  hasEnabledReportSchedule,
+} from "@/lib/onboarding-wand";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -97,7 +99,7 @@ function ReportSchedulesIndexPage() {
         icon={Mail}
         title={t("reports.title")}
         description={t("reports.subtitle")}
-        docsHref="/docs/features/slos#uptime-reports"
+        docsHref="https://docs.solidping.io/features/slos#uptime-reports"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {showWand && (

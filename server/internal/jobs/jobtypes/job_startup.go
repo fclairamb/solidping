@@ -47,6 +47,9 @@ func (d *StartupJobDefinition) CreateJobRun(config json.RawMessage) (jobdef.JobR
 // StartupJobRun is an executable startup job instance.
 type StartupJobRun struct {
 	config StartupJobConfig
+
+	// capabilityReport replaces egressreport.Current in tests.
+	capabilityReport func(ctx context.Context) []string
 }
 
 // Run executes the startup job.
@@ -212,6 +215,12 @@ func (r *StartupJobRun) ensureGlobalSweeps(ctx context.Context, jctx *jobdef.Job
 	if err := r.ensureDegradedEvalJob(ctx, jctx); err != nil {
 		return err
 	}
+
+	// Audit streams, every 30 s (spec 2026-12-16-02).
+	r.ensureGlobalJob(ctx, jctx, jobdef.JobTypeAuditStreamSweep)
+
+	// Server-wide audit streams follow the configuration (spec 2026-12-16-07).
+	reconcileSystemAuditStreams(ctx, jctx)
 
 	// Check freshness, every minute (spec 2026-09-25-02).
 	if err := r.ensureGlobalSweep(ctx, jctx, jobdef.JobTypeCheckFreshnessSweep, "check freshness sweep"); err != nil {
@@ -420,7 +429,7 @@ func (r *StartupJobRun) ensureDefaultOrganization(ctx context.Context, jctx *job
 
 	log.DebugContext(ctx, "Created owner membership for default organization", "memberUID", membership.UID)
 
-	// Load sample checks if SP_RUN_MODE is not set to "test"
+	// Load sample checks (none with SP_SAMPLE_CHECKS=false)
 	if err := r.loadSampleChecks(ctx, jctx, defaultOrg.UID); err != nil {
 		return fmt.Errorf("failed to load sample checks: %w", err)
 	}
@@ -492,8 +501,6 @@ func (r *StartupJobRun) loadSampleChecks(ctx context.Context, jctx *jobdef.JobCo
 		}
 	}
 
-	log.DebugContext(ctx, "Loading sample checks")
-
 	// Determine sample type based on run mode
 	var sampleType checkerdef.ListSampleOptionType
 	switch runMode {
@@ -505,6 +512,22 @@ func (r *StartupJobRun) loadSampleChecks(ctx context.Context, jctx *jobdef.JobCo
 		sampleType = checkerdef.Default
 	}
 
+	// SP_SAMPLE_CHECKS=false: start with an empty organization. Normal mode
+	// only, the test and demo seeds are what the E2E suite and the demo run on.
+	// The org is still marked as seeded, so turning the variable back on later
+	// does not add the samples to an instance that is already in use.
+	if sampleType == checkerdef.Default && !jctx.AppConfig.SampleChecks() {
+		log.InfoContext(ctx, "Sample checks disabled by "+config.EnvSampleChecks+", skipping", "org_uid", orgUID)
+
+		if err := jctx.DBService.SetOrgParameter(ctx, orgUID, paramKey, true, false); err != nil {
+			return fmt.Errorf("failed to set samples.loaded parameter: %w", err)
+		}
+
+		return nil
+	}
+
+	log.DebugContext(ctx, "Loading sample checks")
+
 	baseURL := os.Getenv("SP_SERVER_BASE_URL")
 	if baseURL == "" {
 		baseURL = "http://localhost:4000"
@@ -512,12 +535,15 @@ func (r *StartupJobRun) loadSampleChecks(ctx context.Context, jctx *jobdef.JobCo
 
 	opts := &checkerdef.ListSampleOptions{Type: sampleType, BaseURL: baseURL}
 
+	// A Default seed this server cannot run is not created (#1513).
+	available := r.seedCapabilities(ctx, jctx, sampleType)
+
 	// Load samples from all checkers
 	checkTypes := checkerdef.ListCheckTypes(opts)
 	sampleCount := 0
 
 	for _, checkType := range checkTypes {
-		count, loadErr := r.loadSamplesForChecker(ctx, jctx, orgUID, checkType, opts)
+		count, loadErr := r.loadSamplesForChecker(ctx, jctx, orgUID, checkType, opts, available)
 		if loadErr != nil {
 			return loadErr
 		}
@@ -542,6 +568,7 @@ func (r *StartupJobRun) loadSamplesForChecker(
 	orgUID string,
 	checkType checkerdef.CheckType,
 	opts *checkerdef.ListSampleOptions,
+	available []string,
 ) (int, error) {
 	log := jctx.Logger
 
@@ -565,9 +592,23 @@ func (r *StartupJobRun) loadSamplesForChecker(
 
 	count := 0
 
+	// Only a normal-mode first boot marks its seeds as samples (spec
+	// 2026-12-16-21): the test and demo seeds keep their ordinary behavior.
+	var sampleState *string
+	if opts != nil && opts.Type == checkerdef.Default {
+		pending := models.SampleStatePending
+		sampleState = &pending
+	}
+
 	seeds := checkerdef.SamplesToSeed(opts, samples)
 	for i := range seeds {
-		if err := r.createSampleCheck(ctx, jctx, orgUID, checkType, checker, seeds[i]); err != nil {
+		if missing := missingSeedCapability(checkType, &seeds[i], available); missing != "" {
+			logSkippedSeed(ctx, jctx, &seeds[i], missing)
+
+			continue
+		}
+
+		if err := r.createSampleCheck(ctx, jctx, orgUID, checkType, checker, seeds[i], sampleState); err != nil {
 			return count, err
 		}
 
@@ -585,6 +626,7 @@ func (r *StartupJobRun) createSampleCheck(
 	checkType checkerdef.CheckType,
 	checker checkerdef.Checker,
 	sample checkerdef.CheckSpec,
+	sampleState *string,
 ) error {
 	log := jctx.Logger
 
@@ -599,6 +641,7 @@ func (r *StartupJobRun) createSampleCheck(
 	// each run starts a Chrome, against a placeholder site that cannot pass.
 	check.Enabled = !sample.NeedsBrowser
 	check.Period = timeutils.Duration(sample.Period)
+	check.SampleState = sampleState
 
 	// Validate the sample config
 	if validationErr := checker.Validate(&sample); validationErr != nil {
@@ -651,7 +694,10 @@ func newCheckCreatedEvent(orgUID string, check *models.Check, source string) *mo
 	return event
 }
 
-// ensureAggregationJobs provisions aggregation jobs for all organizations.
+// ensureAggregationJobs gives every organization without a pending or running
+// aggregation job a fresh one. An org whose chain is alive is left alone: see
+// createMissingAggregationJobs for why a server start must not create a job
+// next to a run in progress on another node.
 func (r *StartupJobRun) ensureAggregationJobs(ctx context.Context, jctx *jobdef.JobContext) error {
 	log := jctx.Logger
 
@@ -661,26 +707,14 @@ func (r *StartupJobRun) ensureAggregationJobs(ctx context.Context, jctx *jobdef.
 		return nil
 	}
 
-	log.DebugContext(ctx, "Ensuring aggregation jobs exist for all organizations")
-
-	// List all organizations
 	orgs, err := jctx.DBService.ListOrganizations(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to list organizations: %w", err)
 	}
 
-	log.DebugContext(ctx, "Found organizations", "count", len(orgs))
+	log.DebugContext(ctx, "Ensuring aggregation jobs exist for all organizations", "count", len(orgs))
 
-	// Create aggregation job for each organization
-	for _, org := range orgs {
-		_, err := jctx.Services.Jobs.CreateJob(ctx, org.UID, string(jobdef.JobTypeAggregation), nil, nil)
-		if err != nil {
-			// Log error but continue with other organizations
-			log.WarnContext(ctx, "Failed to create aggregation job (non-fatal)", "org_uid", org.UID, "error", err)
-		} else {
-			log.DebugContext(ctx, "Ensured aggregation job exists", "org_uid", org.UID)
-		}
-	}
+	createMissingAggregationJobs(ctx, jctx, orgs)
 
 	return nil
 }
@@ -994,7 +1028,7 @@ func (r *StartupJobRun) ensureUsageJob(ctx context.Context, jctx *jobdef.JobCont
 
 	log.InfoContext(ctx, "Anonymous usage ping is on: one daily JSON of counts, versions and host facts, never user data",
 		"nextPingAt", next.UTC().Format(time.RFC3339),
-		"docs", "https://docs.solidping.io/configuration/usage-ping",
+		"docs", config.DocsSiteURL+"configuration/usage-ping",
 		"optOut", config.EnvUsageOptOut+"=true")
 }
 

@@ -22,7 +22,7 @@ place (they carry the `solidping-managed=pingdom` label).
 
 | Pingdom | SolidPing |
 |---|---|
-| HTTP / HTTPS | `http` check (URL, port, expected and forbidden text, request headers, POST data) |
+| HTTP / HTTPS | `http` check (URL, port, expected and forbidden text, request headers, POST data; credential-looking headers such as `Authorization` land in the encrypted secret-headers field) |
 | HTTP custom | `http` check on the URL, with a warning |
 | TCP, UDP | `tcp`, `udp` (send and expect strings) |
 | Ping | `icmp` |

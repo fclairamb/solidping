@@ -11,6 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/internal/integrations/twilio"
 	"github.com/fclairamb/solidping/server/internal/webpush"
 )
 
@@ -338,6 +339,9 @@ func (h *Handler) handleVerifyError(writer http.ResponseWriter, request *http.Re
 	case errors.Is(err, ErrSMSDestinationNotAllowed):
 		return h.WriteError(writer, http.StatusUnprocessableEntity, base.ErrorCodeValidationError,
 			ErrSMSDestinationNotAllowed.Error())
+	case errors.Is(err, ErrSMSDestinationRefused):
+		return h.WriteError(writer, http.StatusUnprocessableEntity, base.ErrorCodeValidationError,
+			ErrSMSDestinationRefused.Error())
 	case errors.Is(err, ErrResendTooSoon), errors.Is(err, ErrTooManyAttempts),
 		errors.Is(err, ErrSMSInstanceCapReached):
 		return h.WriteError(writer, http.StatusTooManyRequests, base.ErrorCodeValidationError,
@@ -372,6 +376,11 @@ func (h *Handler) TestRoute(writer http.ResponseWriter, req *http.Request) error
 		if errors.Is(err, ErrSMSInstanceCapReached) {
 			return h.WriteError(writer, http.StatusTooManyRequests, base.ErrorCodeValidationError,
 				"test failed: "+ErrSMSInstanceCapReached.Error())
+		}
+
+		if errors.Is(err, twilio.ErrDestinationRefused) {
+			return h.WriteError(writer, http.StatusUnprocessableEntity, base.ErrorCodeValidationError,
+				"test failed: "+ErrSMSDestinationRefused.Error())
 		}
 
 		if errors.Is(err, ErrSMSDestinationNotAllowed) {

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -101,6 +102,80 @@ func TestSeededDefaultSamplesTargetPublicIPv4Hosts(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// isPublicResolver reports whether host names a public DNS resolver. Home
+// networks commonly block or hijack them (Pi-hole, AdGuard Home, router
+// and captive portal answers), so a seed on them is red on a fresh install
+// (#1513).
+func isPublicResolver(host string) bool {
+	return slices.Contains([]string{
+		"1.1.1.1", "1.0.0.1", "one.one.one.one", "cloudflare-dns.com",
+		"8.8.8.8", "8.8.4.4", "dns.google",
+		"9.9.9.9", "dns.quad9.net",
+	}, host)
+}
+
+func TestSeededDefaultSamplesAvoidPublicResolvers(t *testing.T) {
+	t.Parallel()
+
+	for _, seeds := range seededDefaultSamples() {
+		for i := range seeds {
+			seed := seeds[i]
+
+			t.Run(seed.Slug, func(t *testing.T) {
+				t.Parallel()
+				r := require.New(t)
+
+				for _, value := range configStrings(t, seed.Config) {
+					requireNotPublicResolver(r, value)
+				}
+			})
+		}
+	}
+}
+
+// requireNotPublicResolver fails when value names a public DNS resolver, as a
+// whole string, a URL host or a host:port.
+func requireNotPublicResolver(r *require.Assertions, value string) {
+	hosts := []string{value}
+
+	if parsed, err := url.Parse(value); err == nil && parsed.Host != "" {
+		hosts = append(hosts, parsed.Hostname())
+	}
+
+	if host, _, err := net.SplitHostPort(value); err == nil {
+		hosts = append(hosts, host)
+	}
+
+	for _, host := range hosts {
+		host = strings.TrimSuffix(strings.ToLower(strings.Trim(host, "[]")), ".")
+		r.False(isPublicResolver(host), "seed targets a public DNS resolver: %q", value)
+	}
+}
+
+// TestPublicResolverGuard proves the guard above is not vacuous.
+func TestPublicResolverGuard(t *testing.T) {
+	t.Parallel()
+
+	for _, bad := range []string{
+		"1.1.1.1",
+		"https://one.one.one.one",
+		"https://dns.google/resolve?name=example.com&type=A",
+		"8.8.8.8:53",
+		"DNS.Quad9.net.",
+		"https://cloudflare-dns.com/dns-query",
+	} {
+		mock := &failureRecorder{}
+		requireNotPublicResolver(require.New(mock), bad)
+		require.True(t, mock.failed, "%q should be rejected", bad)
+	}
+
+	for _, good := range []string{"solidping.io", "https://www.solidping.io", "cloudflare.com", "github.com:443"} {
+		mock := &failureRecorder{}
+		requireNotPublicResolver(require.New(mock), good)
+		require.False(t, mock.failed, "%q should be accepted", good)
 	}
 }
 

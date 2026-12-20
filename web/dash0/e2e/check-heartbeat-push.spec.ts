@@ -138,7 +138,7 @@ test.describe("Heartbeat push transports", () => {
     await expect(docsLink).toBeVisible();
     await expect(docsLink).toHaveAttribute(
       "href",
-      "/docs/features/embedded-push#a-minimal-arduino--esp-sketch",
+      "https://docs.solidping.io/features/embedded-push#a-minimal-arduino--esp-sketch",
     );
 
     // The rotate-token nudge is a consequence of the toggle, so it must not be

@@ -1,0 +1,51 @@
+{
+  "confirm": {
+    "subject": "Confirme a subscrição das atualizações de {page}",
+    "preheader": "Confirme o seu endereço de e-mail para começar a receber as atualizações de {page}.",
+    "heading": "Confirme a subscrição",
+    "intro": "Recebemos um pedido para receber as atualizações de estado de <strong>{page}</strong>. Confirme o seu endereço de e-mail para começar a receber as notificações.",
+    "button": "Confirmar subscrição",
+    "ignore": "Se não fez este pedido, pode ignorar este e-mail sem problema.",
+    "textIntro": "Recebemos um pedido para receber as atualizações de estado. Confirme o seu endereço de e-mail:"
+  },
+  "update": {
+    "subject": "{page}: {title}",
+    "kind": {
+      "incidentOpened": "Novo incidente",
+      "update": "Atualização de estado",
+      "resolved": "Resolvido",
+      "maintenance": "Manutenção programada"
+    },
+    "viewStatusPage": "Ver a página de estado",
+    "moreInfo": "Mais informações",
+    "reason": "Recebe este e-mail porque subscreveu as atualizações de {page}.",
+    "components": "Componentes afetados",
+    "componentChange": "{name}: {from} → {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "Operacional",
+      "degraded_performance": "Desempenho degradado",
+      "partial_outage": "Indisponibilidade parcial",
+      "major_outage": "Indisponibilidade grave"
+    }
+  },
+  "landing": {
+    "confirmed": {
+      "title": "Subscrição confirmada",
+      "body": "A partir de agora receberá as atualizações de {page}."
+    },
+    "unsubscribed": {
+      "title": "Subscrição cancelada",
+      "body": "Deixará de receber as atualizações de {page}."
+    },
+    "expired": {
+      "title": "Link expirado",
+      "body": "Este link já não é válido. É possível que já tenha sido utilizado."
+    },
+    "failed": {
+      "title": "Ocorreu um erro",
+      "body": "Tente novamente mais tarde."
+    },
+    "back": "Voltar à página de estado"
+  }
+}

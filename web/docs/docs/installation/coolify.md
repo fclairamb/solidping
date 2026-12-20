@@ -26,7 +26,7 @@ manage — see [Switch to Postgres](#switch-to-postgres) below if you outgrow it
    what's tested in CI.
 
    ```yaml
-   # documentation: https://solidping.io/docs/installation/coolify
+   # documentation: https://docs.solidping.io/installation/coolify
    # slogan: Uptime monitoring, alerting and status pages, self-hosted in one container.
    # category: monitoring
    # tags: monitoring,uptime,status-page,alerting,ssl,cron
@@ -35,7 +35,7 @@ manage — see [Switch to Postgres](#switch-to-postgres) below if you outgrow it
 
    services:
      solidping:
-       image: ghcr.io/fclairamb/solidping:0.67
+       image: ghcr.io/fclairamb/solidping:0.72
        environment:
          - SERVICE_URL_SOLIDPING_4000
        volumes:

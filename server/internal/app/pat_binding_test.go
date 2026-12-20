@@ -193,6 +193,30 @@ func TestPATCannotLeaveItsOrg(t *testing.T) {
 	r.True(env.twoFACounterExists())
 }
 
+// TestPATCannotExportAccount is the regression for finding BF2: the account
+// export lists the owner's contacts, provider ids and attribution of every
+// org, so a PAT bound to one org gets 403 PAT_FORBIDDEN, while a dashboard
+// session still downloads it and the PAT still reads /auth/me.
+func TestPATCannotExportAccount(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	env := newPATBindingEnv(t)
+
+	status, body := env.do(http.MethodGet, "/api/v1/auth/me/export", env.pat, "")
+	r.Equal(http.StatusForbidden, status, body)
+	r.Equal(string(base.ErrorCodePATForbidden), body["code"])
+
+	status, body = env.do(http.MethodGet, "/api/v1/auth/me/export", env.session, "")
+	r.Equal(http.StatusOK, status, body)
+	profile, _ := body["profile"].(map[string]any)
+	r.Equal("alice@acme.com", profile["email"])
+	orgs, _ := body["organizations"].([]any)
+	r.Len(orgs, 2)
+
+	status, body = env.do(http.MethodGet, "/api/v1/auth/me", env.pat, "")
+	r.Equal(http.StatusOK, status, body)
+}
+
 // TestPATDenylistNamesRealRoutes keeps the denylist honest: every entry must
 // be a registered route, or a renamed endpoint would silently fall out of the
 // guard.

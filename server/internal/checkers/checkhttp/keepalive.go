@@ -172,8 +172,11 @@ func (k *keepAliveProbe) reused() bool {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 
+	// A fresh pool transport has no connection to reuse, whatever the trace
+	// says: quic-go's HTTP/3 transport reports a first dial as reused when the
+	// handshake completes before the request looks at it (a fast loopback).
 	if k.firstConnSeen {
-		return k.firstConnReused
+		return k.pool.Existing && k.firstConnReused
 	}
 
 	// HTTP/3: no GotConn, so judge by whether a dial preceded the response.

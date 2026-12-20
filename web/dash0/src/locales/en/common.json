@@ -78,6 +78,8 @@
     "mattermost": "Mattermost",
     "ntfy": "ntfy",
     "gotify": "Gotify",
+    "waha": "WAHA",
+    "mqtt": "MQTT",
     "matrix": "Matrix",
     "zulip": "Zulip",
     "pagerduty": "PagerDuty",
@@ -87,7 +89,9 @@
     "webhook": "Webhook",
     "telegram": "Telegram",
     "telegram-bot": "Telegram (bot)",
-    "a2a": "AI agent (A2A)"
+    "a2a": "AI agent (A2A)",
+    "otlp-logs": "OpenTelemetry (OTLP logs)",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {
@@ -96,7 +100,7 @@
       "cta": "Notification settings"
     },
     "title": "My alerts",
-    "description": "Incidents you were paged for, in reverse chronological order.",
+    "description": "Every time SolidPing paged you for an incident, and whether it reached you. To change how you are paged, open Notification settings.",
     "cardTitle": "Notifications",
     "cardDescription": "Every time you were paged for an incident.",
     "columns": {
@@ -239,6 +243,7 @@
     "resetFilters": "Clear search, then reset filters",
     "leaveEmptyForm": "Leave a new check form left empty",
     "newCheck": "New check",
+    "stepPreview": "Next / previous check (split view)",
     "submitForm": "Submit the form",
     "help": "Show this help",
     "esc": "Esc"
@@ -255,5 +260,19 @@
     "wrappers": {
       "android": "Android app"
     }
+  },
+  "analyticsConsent": {
+    "title": "Help us improve SolidPing?",
+    "body": "With your permission, we measure how the dashboard is used and record anonymised session replays, with what you type masked. This sets analytics cookies. Refusing changes nothing in the dashboard.",
+    "policy": "Cookie policy",
+    "refuse": "Refuse",
+    "accept": "Accept",
+    "settingsTitle": "Product analytics",
+    "settingsDescription": "Usage measurement and session replays of the dashboard, with typed values masked. You can change your answer at any time.",
+    "stateGranted": "Allowed",
+    "stateDenied": "Not allowed",
+    "stateBrowser": "Off: your browser sends Do Not Track or Global Privacy Control.",
+    "allow": "Allow analytics",
+    "withdraw": "Turn off analytics"
   }
 }

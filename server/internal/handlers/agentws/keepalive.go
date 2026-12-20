@@ -174,10 +174,37 @@ func (k *keepalive) probeFailed(sentSeq, nowSeq uint64) bool {
 // probeResult is one keepalive probe outcome handed from the pinger to the
 // loop.
 type probeResult struct {
-	// err is nil when the probe was answered.
+	// err is nil when the probe was answered, or when none was needed
+	// (skipped).
 	err error
 	// sentSeq is the sensor sequence when the probe was sent.
 	sentSeq uint64
+	// skipped reports that no ping went out: the connection is idle-aware and
+	// the agent was heard from within the window. The loop treats it as an
+	// answered probe (refreshes last_seen_at, re-checks revocation).
+	skipped bool
+}
+
+// pingerSchedule is when the pinger probes.
+type pingerSchedule struct {
+	// interval is the probe cadence (legacy), or the idle window.
+	interval time.Duration
+	// idleAware probes only after interval of silence from the agent, instead
+	// of every interval whatever the traffic. Set when the agent set an idle
+	// window (agentcrypto.ParamMaxIdleSeconds): its own frames then keep the
+	// link observed, and an idle agent sends one claim per window and gets no
+	// ping at all.
+	idleAware bool
+}
+
+// withMaxIdle switches the schedule to the agent's idle window. 0 (none set)
+// keeps the legacy fixed cadence.
+func (s pingerSchedule) withMaxIdle(maxIdle time.Duration) pingerSchedule {
+	if maxIdle <= 0 {
+		return s
+	}
+
+	return pingerSchedule{interval: maxIdle, idleAware: true}
 }
 
 // pingWriteBudget bounds how long one probe may take as a whole: writing the
@@ -193,11 +220,17 @@ const pingWriteBudget = 5 * time.Second
 // errPongTimeout reports a probe whose pong did not arrive within interval/2.
 var errPongTimeout = errors.New("keepalive probe unanswered within half an interval")
 
-// runPinger probes the peer every interval, OUTSIDE the event loop: Ping must
-// never occupy the goroutine that drains frames, and a silent-but-healthy
-// agent (nothing to claim, nothing to submit) still needs a probe to be
-// observable at all. Each outcome is handed to the loop with the sensor
-// sequence at send time.
+// runPinger probes the peer, OUTSIDE the event loop: Ping must never occupy
+// the goroutine that drains frames, and a silent-but-healthy agent (nothing
+// to claim, nothing to submit) still needs a probe to be observable at all.
+// Each outcome is handed to the loop with the sensor sequence at send time.
+//
+// On the legacy schedule it probes every interval. On an idle-aware one it
+// wakes when the agent has been silent for interval and probes only then: a
+// wake that finds the agent heard from within the window reports a skipped
+// probe and sleeps until that observation is interval old. A schedule received
+// on schedules replaces the current one at once (the agent changed its idle
+// window); nil keeps the first one for the whole connection.
 //
 // A probe is unanswered when no pong arrives within interval/2, but its ping
 // keeps running on its own goroutine with pingWriteBudget (see there): the
@@ -205,19 +238,48 @@ var errPongTimeout = errors.New("keepalive probe unanswered within half an inter
 // arrives later is still observed by the sensor. In-flight pings are bounded
 // by pingWriteBudget/interval + 1.
 func runPinger(
-	ctx context.Context, conn *websocket.Conn, sensor *liveness, interval time.Duration, probes chan<- probeResult,
+	ctx context.Context, conn *websocket.Conn, sensor *liveness, schedule pingerSchedule,
+	schedules <-chan pingerSchedule, probes chan<- probeResult,
 ) {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
+	interval := schedule.interval
+
+	timer := time.NewTimer(interval)
+	defer timer.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case next := <-schedules:
+			// Restart the wait on the new schedule: the next wake re-checks
+			// the silence against the new window.
+			schedule, interval = next, next.interval
+
+			timer.Stop()
+			timer.Reset(interval)
+
+			continue
+		case <-timer.C:
 		}
 
-		sentSeq := sensor.snapshot().seq
+		snap := sensor.snapshot()
+
+		if schedule.idleAware && snap.lastAge < interval {
+			// Heard from within the window: nothing to probe yet. Wake when
+			// that observation turns interval old.
+			timer.Reset(interval - snap.lastAge)
+
+			if !sendProbe(ctx, probes, probeResult{sentSeq: snap.seq, skipped: true}) {
+				return
+			}
+
+			continue
+		}
+
+		// The next probe is one interval after this one is sent, as with a
+		// ticker; an idle-aware wake then re-checks for silence first.
+		timer.Reset(interval)
+
 		answered := make(chan error, 1)
 
 		go func() {
@@ -232,11 +294,19 @@ func runPinger(
 			return
 		}
 
-		select {
-		case probes <- probeResult{err: err, sentSeq: sentSeq}:
-		case <-ctx.Done():
+		if !sendProbe(ctx, probes, probeResult{err: err, sentSeq: snap.seq}) {
 			return
 		}
+	}
+}
+
+// sendProbe hands one outcome to the loop; false once ctx is done.
+func sendProbe(ctx context.Context, probes chan<- probeResult, probe probeResult) bool {
+	select {
+	case probes <- probe:
+		return true
+	case <-ctx.Done():
+		return false
 	}
 }
 

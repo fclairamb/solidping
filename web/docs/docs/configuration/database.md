@@ -14,13 +14,11 @@ SolidPing supports multiple database backends. PostgreSQL is recommended for pro
 | `postgres` | External PostgreSQL | Production, multi-instance |
 | `sqlite` | SQLite file database | Single instance, simple deployments |
 | `sqlite-memory` | In-memory SQLite | Testing only |
-| `postgres-embedded` | Embedded PostgreSQL | Testing only |
 
-:::note `postgres-embedded` connection ceiling
-The embedded PostgreSQL server starts with `max_connections=10` (3 reserved for
-superusers), and SolidPing bounds its own client pool to 5 connections against it.
-Both numbers are fixed and not configurable via `SP_DB_MAX_OPEN_CONNS` or similar —
-this mode is sized for tests and light local use, not for meaningful concurrent load.
+:::note `postgres-embedded` was removed
+Earlier versions also accepted `postgres-embedded`, a PostgreSQL that SolidPing
+downloaded and ran itself. It was sized for tests only and is gone: the server now
+refuses to start with it. Use `sqlite`, or an external `postgres`.
 :::
 
 ## PostgreSQL (Recommended)
@@ -92,6 +90,14 @@ in transaction-pooling mode is not supported** — use session pooling or point
 SolidPing at PostgreSQL directly. With transaction pooling, live updates and
 instant job pickup degrade to polling.
 :::
+
+### Read timeout
+
+A query that waits longer than `SP_DB_READ_TIMEOUT` (default `10s`) for Postgres to answer is killed at the socket. The API then answers **503 `SERVICE_BUSY`** with a `Retry-After` header instead of a 500, and the request is not reported as an exception. Raise it if your database legitimately needs longer on large tables:
+
+```bash
+SP_DB_READ_TIMEOUT=30s
+```
 
 ### PostgreSQL Setup
 

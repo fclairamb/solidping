@@ -19,6 +19,7 @@ func applyDeviceAuthResolution(query *bun.UpdateQuery, res *models.DeviceAuthRes
 	query.Set("organization_uid = ?", nullableString(res.OrganizationUID))
 	query.Set("token_uid = ?", nullableString(res.TokenUID))
 	query.Set("token_value = ?", nullableString(res.TokenValue))
+	query.Set("auth_code_hash = ?", nullableString(res.AuthCodeHash))
 }
 
 // nullableString maps "" to a nil *string so bun writes SQL NULL.
@@ -33,8 +34,17 @@ func nullableString(value string) *string {
 // CreateDeviceAuthRequest inserts a new pending device-authorization request.
 // A unique-violation on user_code is surfaced to the caller, which regenerates
 // and retries.
+//
+// The device code is stored as its SHA-256 hex digest (issue 1637): the caller's
+// req keeps the plaintext so the start response can return it. The caller's
+// struct is never mutated. Rows written by nodes running the previous version
+// may still hold the plaintext device code until their TTL expires; lookups
+// accept both forms.
 func (s *Service) CreateDeviceAuthRequest(ctx context.Context, req *models.DeviceAuthRequest) error {
-	if _, err := s.db.NewInsert().Model(req).Exec(ctx); err != nil {
+	stored := *req
+	stored.DeviceCode = models.HashDeviceAuthCode(req.DeviceCode)
+
+	if _, err := s.db.NewInsert().Model(&stored).Exec(ctx); err != nil {
 		return fmt.Errorf("create device auth request: %w", err)
 	}
 
@@ -60,14 +70,16 @@ func (s *Service) GetDeviceAuthRequestByUserCode(
 }
 
 // GetDeviceAuthRequestByDeviceCode looks up a live request by the client's
-// device code.
+// device code. The column stores the SHA-256 of the code (issue 1637), but
+// rows written by nodes running the previous version may still hold the
+// plaintext until their TTL expires, so both forms match.
 func (s *Service) GetDeviceAuthRequestByDeviceCode(
 	ctx context.Context, deviceCode string,
 ) (*models.DeviceAuthRequest, error) {
 	req := new(models.DeviceAuthRequest)
 
 	err := s.db.NewSelect().Model(req).
-		Where("device_code = ?", deviceCode).
+		Where("device_code = ? OR device_code = ?", models.HashDeviceAuthCode(deviceCode), deviceCode).
 		Where("expires_at > ?", time.Now()).
 		Scan(ctx)
 	if err != nil {

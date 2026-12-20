@@ -18,6 +18,12 @@ Get a status page. Auth: required
 ### PATCH /api/v1/orgs/:org/status-pages/:statusPageUid
 Update a status page. Auth: required
 
+`refreshIntervalSeconds` (create, update, read and the public page payload) is how often the
+public page refreshes itself: one of `0` (off), `15`, `30` (default), `60`, `300`; anything else
+is a 422 validation error on `refreshIntervalSeconds`. The page, summary and publications reads
+send a `Cache-Control` max-age equal to the interval clamped to 15-60 s (60 s when off), so a short
+interval really shows fresher data. CLI: `--refresh-interval`; manifests: `refreshIntervalSeconds`.
+
 ### DELETE /api/v1/orgs/:org/status-pages/:statusPageUid
 Delete a status page. Auth: required
 

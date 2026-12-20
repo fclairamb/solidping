@@ -548,7 +548,7 @@ func (f agentFilter) skips(agentUID string) bool {
 func (s *Server) pickAgent(
 	ctx context.Context, orgUID string, privateRegions, keyFingerprints, wantCaps []string, filter agentFilter,
 ) (agentPick, error) {
-	cutoff := regions.LivenessCutoff(s.now())
+	now := s.now()
 
 	known, err := sealing.KnownRegionRecipients(ctx, s.db, orgUID)
 	if err != nil {
@@ -564,7 +564,7 @@ func (s *Server) pickAgent(
 		}
 
 		for _, agent := range agents {
-			if filter.skips(agent.UID) || !regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
+			if filter.skips(agent.UID) || !regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 				continue
 			}
 

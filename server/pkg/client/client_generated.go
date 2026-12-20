@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -80,6 +81,72 @@ const (
 func (e AICheckGenerationFailedCode) Valid() bool {
 	switch e {
 	case AICheckGenerationFailedCodeAIGENERATIONFAILED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccessReviewRowRole.
+const (
+	AccessReviewRowRoleAdmin  AccessReviewRowRole = "admin"
+	AccessReviewRowRoleOwner  AccessReviewRowRole = "owner"
+	AccessReviewRowRoleUser   AccessReviewRowRole = "user"
+	AccessReviewRowRoleViewer AccessReviewRowRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the AccessReviewRowRole enum.
+func (e AccessReviewRowRole) Valid() bool {
+	switch e {
+	case AccessReviewRowRoleAdmin:
+		return true
+	case AccessReviewRowRoleOwner:
+		return true
+	case AccessReviewRowRoleUser:
+		return true
+	case AccessReviewRowRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccessReviewRowSignInMethods.
+const (
+	AccessReviewRowSignInMethodsDiscord   AccessReviewRowSignInMethods = "discord"
+	AccessReviewRowSignInMethodsGithub    AccessReviewRowSignInMethods = "github"
+	AccessReviewRowSignInMethodsGitlab    AccessReviewRowSignInMethods = "gitlab"
+	AccessReviewRowSignInMethodsGoogle    AccessReviewRowSignInMethods = "google"
+	AccessReviewRowSignInMethodsLdap      AccessReviewRowSignInMethods = "ldap"
+	AccessReviewRowSignInMethodsMicrosoft AccessReviewRowSignInMethods = "microsoft"
+	AccessReviewRowSignInMethodsOidc      AccessReviewRowSignInMethods = "oidc"
+	AccessReviewRowSignInMethodsPasskey   AccessReviewRowSignInMethods = "passkey"
+	AccessReviewRowSignInMethodsPassword  AccessReviewRowSignInMethods = "password"
+	AccessReviewRowSignInMethodsSaml      AccessReviewRowSignInMethods = "saml"
+)
+
+// Valid indicates whether the value is a known member of the AccessReviewRowSignInMethods enum.
+func (e AccessReviewRowSignInMethods) Valid() bool {
+	switch e {
+	case AccessReviewRowSignInMethodsDiscord:
+		return true
+	case AccessReviewRowSignInMethodsGithub:
+		return true
+	case AccessReviewRowSignInMethodsGitlab:
+		return true
+	case AccessReviewRowSignInMethodsGoogle:
+		return true
+	case AccessReviewRowSignInMethodsLdap:
+		return true
+	case AccessReviewRowSignInMethodsMicrosoft:
+		return true
+	case AccessReviewRowSignInMethodsOidc:
+		return true
+	case AccessReviewRowSignInMethodsPasskey:
+		return true
+	case AccessReviewRowSignInMethodsPassword:
+		return true
+	case AccessReviewRowSignInMethodsSaml:
 		return true
 	default:
 		return false
@@ -341,12 +408,76 @@ func (e ApproveMembershipRequestRequestRole) Valid() bool {
 	}
 }
 
+// Defines values for AuditStreamStatusPausedReason.
+const (
+	AuditStreamStatusPausedReasonIntegrationDisabled  AuditStreamStatusPausedReason = "integration_disabled"
+	AuditStreamStatusPausedReasonTypeDisabledOnServer AuditStreamStatusPausedReason = "type_disabled_on_server"
+)
+
+// Valid indicates whether the value is a known member of the AuditStreamStatusPausedReason enum.
+func (e AuditStreamStatusPausedReason) Valid() bool {
+	switch e {
+	case AuditStreamStatusPausedReasonIntegrationDisabled:
+		return true
+	case AuditStreamStatusPausedReasonTypeDisabledOnServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditStreamStatusState.
+const (
+	AuditStreamStatusStateActive   AuditStreamStatusState = "active"
+	AuditStreamStatusStateFailing  AuditStreamStatusState = "failing"
+	AuditStreamStatusStatePaused   AuditStreamStatusState = "paused"
+	AuditStreamStatusStateStopping AuditStreamStatusState = "stopping"
+)
+
+// Valid indicates whether the value is a known member of the AuditStreamStatusState enum.
+func (e AuditStreamStatusState) Valid() bool {
+	switch e {
+	case AuditStreamStatusStateActive:
+		return true
+	case AuditStreamStatusStateFailing:
+		return true
+	case AuditStreamStatusStatePaused:
+		return true
+	case AuditStreamStatusStateStopping:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditStreamStatusStopReason.
+const (
+	AuditStreamStatusStopReasonDisabled            AuditStreamStatusStopReason = "disabled"
+	AuditStreamStatusStopReasonIntegrationDeleted  AuditStreamStatusStopReason = "integration_deleted"
+	AuditStreamStatusStopReasonIntegrationDisabled AuditStreamStatusStopReason = "integration_disabled"
+)
+
+// Valid indicates whether the value is a known member of the AuditStreamStatusStopReason enum.
+func (e AuditStreamStatusStopReason) Valid() bool {
+	switch e {
+	case AuditStreamStatusStopReasonDisabled:
+		return true
+	case AuditStreamStatusStopReasonIntegrationDeleted:
+		return true
+	case AuditStreamStatusStopReasonIntegrationDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AvailabilityBucketStatus.
 const (
-	AvailabilityBucketStatusDegraded AvailabilityBucketStatus = "degraded"
-	AvailabilityBucketStatusDown     AvailabilityBucketStatus = "down"
-	AvailabilityBucketStatusNoData   AvailabilityBucketStatus = "noData"
-	AvailabilityBucketStatusUp       AvailabilityBucketStatus = "up"
+	AvailabilityBucketStatusDegraded    AvailabilityBucketStatus = "degraded"
+	AvailabilityBucketStatusDown        AvailabilityBucketStatus = "down"
+	AvailabilityBucketStatusMaintenance AvailabilityBucketStatus = "maintenance"
+	AvailabilityBucketStatusNoData      AvailabilityBucketStatus = "noData"
+	AvailabilityBucketStatusUp          AvailabilityBucketStatus = "up"
 )
 
 // Valid indicates whether the value is a known member of the AvailabilityBucketStatus enum.
@@ -355,6 +486,8 @@ func (e AvailabilityBucketStatus) Valid() bool {
 	case AvailabilityBucketStatusDegraded:
 		return true
 	case AvailabilityBucketStatusDown:
+		return true
+	case AvailabilityBucketStatusMaintenance:
 		return true
 	case AvailabilityBucketStatusNoData:
 		return true
@@ -377,6 +510,24 @@ func (e BulkCheckChangesPlacement) Valid() bool {
 	case BulkCheckChangesPlacementAuto:
 		return true
 	case BulkCheckChangesPlacementPinned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChannelLastDeliveryErrorSource.
+const (
+	ChannelLastDeliveryErrorSourceAuditStream  ChannelLastDeliveryErrorSource = "audit_stream"
+	ChannelLastDeliveryErrorSourceNotification ChannelLastDeliveryErrorSource = "notification"
+)
+
+// Valid indicates whether the value is a known member of the ChannelLastDeliveryErrorSource enum.
+func (e ChannelLastDeliveryErrorSource) Valid() bool {
+	switch e {
+	case ChannelLastDeliveryErrorSourceAuditStream:
+		return true
+	case ChannelLastDeliveryErrorSourceNotification:
 		return true
 	default:
 		return false
@@ -446,6 +597,27 @@ func (e CheckPlacement) Valid() bool {
 	case CheckPlacementAuto:
 		return true
 	case CheckPlacementPinned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CheckSampleState.
+const (
+	CheckSampleStateOk          CheckSampleState = "ok"
+	CheckSampleStatePending     CheckSampleState = "pending"
+	CheckSampleStateUnavailable CheckSampleState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the CheckSampleState enum.
+func (e CheckSampleState) Valid() bool {
+	switch e {
+	case CheckSampleStateOk:
+		return true
+	case CheckSampleStatePending:
+		return true
+	case CheckSampleStateUnavailable:
 		return true
 	default:
 		return false
@@ -532,9 +704,11 @@ const (
 	CheckTypeJs              CheckType = "js"
 	CheckTypeKafka           CheckType = "kafka"
 	CheckTypeKubernetes      CheckType = "kubernetes"
+	CheckTypeLanScan         CheckType = "lan-scan"
 	CheckTypeMinecraft       CheckType = "minecraft"
 	CheckTypeMongodb         CheckType = "mongodb"
 	CheckTypeMqtt            CheckType = "mqtt"
+	CheckTypeMqttListen      CheckType = "mqtt-listen"
 	CheckTypeMssql           CheckType = "mssql"
 	CheckTypeMysql           CheckType = "mysql"
 	CheckTypeNtp             CheckType = "ntp"
@@ -607,11 +781,15 @@ func (e CheckType) Valid() bool {
 		return true
 	case CheckTypeKubernetes:
 		return true
+	case CheckTypeLanScan:
+		return true
 	case CheckTypeMinecraft:
 		return true
 	case CheckTypeMongodb:
 		return true
 	case CheckTypeMqtt:
+		return true
+	case CheckTypeMqttListen:
 		return true
 	case CheckTypeMssql:
 		return true
@@ -668,6 +846,27 @@ func (e CheckType) Valid() bool {
 	}
 }
 
+// Defines values for CheckDiscoveryRelation.
+const (
+	CheckDiscoveryRelationAutonomous CheckDiscoveryRelation = "autonomous"
+	CheckDiscoveryRelationDepends    CheckDiscoveryRelation = "depends"
+	CheckDiscoveryRelationThrough    CheckDiscoveryRelation = "through"
+)
+
+// Valid indicates whether the value is a known member of the CheckDiscoveryRelation enum.
+func (e CheckDiscoveryRelation) Valid() bool {
+	switch e {
+	case CheckDiscoveryRelationAutonomous:
+		return true
+	case CheckDiscoveryRelationDepends:
+		return true
+	case CheckDiscoveryRelationThrough:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CheckGroupStatus.
 const (
 	CheckGroupStatusCreated    CheckGroupStatus = "created"
@@ -695,6 +894,24 @@ func (e CheckGroupStatus) Valid() bool {
 	case CheckGroupStatusValidating:
 		return true
 	case CheckGroupStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CheckGroupTeamAccess.
+const (
+	CheckGroupTeamAccessEdit CheckGroupTeamAccess = "edit"
+	CheckGroupTeamAccessView CheckGroupTeamAccess = "view"
+)
+
+// Valid indicates whether the value is a known member of the CheckGroupTeamAccess enum.
+func (e CheckGroupTeamAccess) Valid() bool {
+	switch e {
+	case CheckGroupTeamAccessEdit:
+		return true
+	case CheckGroupTeamAccessView:
 		return true
 	default:
 		return false
@@ -773,6 +990,27 @@ func (e CheckListItemPlacement) Valid() bool {
 	case CheckListItemPlacementAuto:
 		return true
 	case CheckListItemPlacementPinned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CheckListItemSampleState.
+const (
+	CheckListItemSampleStateOk          CheckListItemSampleState = "ok"
+	CheckListItemSampleStatePending     CheckListItemSampleState = "pending"
+	CheckListItemSampleStateUnavailable CheckListItemSampleState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the CheckListItemSampleState enum.
+func (e CheckListItemSampleState) Valid() bool {
+	switch e {
+	case CheckListItemSampleStateOk:
+		return true
+	case CheckListItemSampleStatePending:
+		return true
+	case CheckListItemSampleStateUnavailable:
 		return true
 	default:
 		return false
@@ -859,9 +1097,11 @@ const (
 	CheckListItemTypeJs              CheckListItemType = "js"
 	CheckListItemTypeKafka           CheckListItemType = "kafka"
 	CheckListItemTypeKubernetes      CheckListItemType = "kubernetes"
+	CheckListItemTypeLanScan         CheckListItemType = "lan-scan"
 	CheckListItemTypeMinecraft       CheckListItemType = "minecraft"
 	CheckListItemTypeMongodb         CheckListItemType = "mongodb"
 	CheckListItemTypeMqtt            CheckListItemType = "mqtt"
+	CheckListItemTypeMqttListen      CheckListItemType = "mqtt-listen"
 	CheckListItemTypeMssql           CheckListItemType = "mssql"
 	CheckListItemTypeMysql           CheckListItemType = "mysql"
 	CheckListItemTypeNtp             CheckListItemType = "ntp"
@@ -934,11 +1174,15 @@ func (e CheckListItemType) Valid() bool {
 		return true
 	case CheckListItemTypeKubernetes:
 		return true
+	case CheckListItemTypeLanScan:
+		return true
 	case CheckListItemTypeMinecraft:
 		return true
 	case CheckListItemTypeMongodb:
 		return true
 	case CheckListItemTypeMqtt:
+		return true
+	case CheckListItemTypeMqttListen:
 		return true
 	case CheckListItemTypeMssql:
 		return true
@@ -1133,6 +1377,210 @@ func (e CrawlReportKind) Valid() bool {
 	}
 }
 
+// Defines values for CreateCheckFromTemplateRequestPlacement.
+const (
+	CreateCheckFromTemplateRequestPlacementAuto   CreateCheckFromTemplateRequestPlacement = "auto"
+	CreateCheckFromTemplateRequestPlacementPinned CreateCheckFromTemplateRequestPlacement = "pinned"
+)
+
+// Valid indicates whether the value is a known member of the CreateCheckFromTemplateRequestPlacement enum.
+func (e CreateCheckFromTemplateRequestPlacement) Valid() bool {
+	switch e {
+	case CreateCheckFromTemplateRequestPlacementAuto:
+		return true
+	case CreateCheckFromTemplateRequestPlacementPinned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateCheckFromTemplateRequestTracerouteOnFailure.
+const (
+	CreateCheckFromTemplateRequestTracerouteOnFailureInherit CreateCheckFromTemplateRequestTracerouteOnFailure = "inherit"
+	CreateCheckFromTemplateRequestTracerouteOnFailureOff     CreateCheckFromTemplateRequestTracerouteOnFailure = "off"
+	CreateCheckFromTemplateRequestTracerouteOnFailureOn      CreateCheckFromTemplateRequestTracerouteOnFailure = "on"
+)
+
+// Valid indicates whether the value is a known member of the CreateCheckFromTemplateRequestTracerouteOnFailure enum.
+func (e CreateCheckFromTemplateRequestTracerouteOnFailure) Valid() bool {
+	switch e {
+	case CreateCheckFromTemplateRequestTracerouteOnFailureInherit:
+		return true
+	case CreateCheckFromTemplateRequestTracerouteOnFailureOff:
+		return true
+	case CreateCheckFromTemplateRequestTracerouteOnFailureOn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateCheckFromTemplateRequestType.
+const (
+	CreateCheckFromTemplateRequestTypeA2s             CreateCheckFromTemplateRequestType = "a2s"
+	CreateCheckFromTemplateRequestTypeBrowser         CreateCheckFromTemplateRequestType = "browser"
+	CreateCheckFromTemplateRequestTypeClickhouse      CreateCheckFromTemplateRequestType = "clickhouse"
+	CreateCheckFromTemplateRequestTypeCrawl           CreateCheckFromTemplateRequestType = "crawl"
+	CreateCheckFromTemplateRequestTypeDns             CreateCheckFromTemplateRequestType = "dns"
+	CreateCheckFromTemplateRequestTypeDnsbl           CreateCheckFromTemplateRequestType = "dnsbl"
+	CreateCheckFromTemplateRequestTypeDocker          CreateCheckFromTemplateRequestType = "docker"
+	CreateCheckFromTemplateRequestTypeDomain          CreateCheckFromTemplateRequestType = "domain"
+	CreateCheckFromTemplateRequestTypeEmail           CreateCheckFromTemplateRequestType = "email"
+	CreateCheckFromTemplateRequestTypeFreeboxLine     CreateCheckFromTemplateRequestType = "freebox_line"
+	CreateCheckFromTemplateRequestTypeFtp             CreateCheckFromTemplateRequestType = "ftp"
+	CreateCheckFromTemplateRequestTypeGrpc            CreateCheckFromTemplateRequestType = "grpc"
+	CreateCheckFromTemplateRequestTypeHealth          CreateCheckFromTemplateRequestType = "health"
+	CreateCheckFromTemplateRequestTypeHeartbeat       CreateCheckFromTemplateRequestType = "heartbeat"
+	CreateCheckFromTemplateRequestTypeHost            CreateCheckFromTemplateRequestType = "host"
+	CreateCheckFromTemplateRequestTypeHttp            CreateCheckFromTemplateRequestType = "http"
+	CreateCheckFromTemplateRequestTypeIcmp            CreateCheckFromTemplateRequestType = "icmp"
+	CreateCheckFromTemplateRequestTypeImap            CreateCheckFromTemplateRequestType = "imap"
+	CreateCheckFromTemplateRequestTypeJs              CreateCheckFromTemplateRequestType = "js"
+	CreateCheckFromTemplateRequestTypeKafka           CreateCheckFromTemplateRequestType = "kafka"
+	CreateCheckFromTemplateRequestTypeKubernetes      CreateCheckFromTemplateRequestType = "kubernetes"
+	CreateCheckFromTemplateRequestTypeLanScan         CreateCheckFromTemplateRequestType = "lan-scan"
+	CreateCheckFromTemplateRequestTypeMinecraft       CreateCheckFromTemplateRequestType = "minecraft"
+	CreateCheckFromTemplateRequestTypeMongodb         CreateCheckFromTemplateRequestType = "mongodb"
+	CreateCheckFromTemplateRequestTypeMqtt            CreateCheckFromTemplateRequestType = "mqtt"
+	CreateCheckFromTemplateRequestTypeMqttListen      CreateCheckFromTemplateRequestType = "mqtt-listen"
+	CreateCheckFromTemplateRequestTypeMssql           CreateCheckFromTemplateRequestType = "mssql"
+	CreateCheckFromTemplateRequestTypeMysql           CreateCheckFromTemplateRequestType = "mysql"
+	CreateCheckFromTemplateRequestTypeNtp             CreateCheckFromTemplateRequestType = "ntp"
+	CreateCheckFromTemplateRequestTypeOracle          CreateCheckFromTemplateRequestType = "oracle"
+	CreateCheckFromTemplateRequestTypePop3            CreateCheckFromTemplateRequestType = "pop3"
+	CreateCheckFromTemplateRequestTypePostgresql      CreateCheckFromTemplateRequestType = "postgresql"
+	CreateCheckFromTemplateRequestTypePrivateLocation CreateCheckFromTemplateRequestType = "private-location"
+	CreateCheckFromTemplateRequestTypePrometheus      CreateCheckFromTemplateRequestType = "prometheus"
+	CreateCheckFromTemplateRequestTypeRabbitmq        CreateCheckFromTemplateRequestType = "rabbitmq"
+	CreateCheckFromTemplateRequestTypeRdp             CreateCheckFromTemplateRequestType = "rdp"
+	CreateCheckFromTemplateRequestTypeRedis           CreateCheckFromTemplateRequestType = "redis"
+	CreateCheckFromTemplateRequestTypeSftp            CreateCheckFromTemplateRequestType = "sftp"
+	CreateCheckFromTemplateRequestTypeSip             CreateCheckFromTemplateRequestType = "sip"
+	CreateCheckFromTemplateRequestTypeSleep           CreateCheckFromTemplateRequestType = "sleep"
+	CreateCheckFromTemplateRequestTypeSmtp            CreateCheckFromTemplateRequestType = "smtp"
+	CreateCheckFromTemplateRequestTypeSnmp            CreateCheckFromTemplateRequestType = "snmp"
+	CreateCheckFromTemplateRequestTypeSocks5          CreateCheckFromTemplateRequestType = "socks5"
+	CreateCheckFromTemplateRequestTypeSsh             CreateCheckFromTemplateRequestType = "ssh"
+	CreateCheckFromTemplateRequestTypeSsl             CreateCheckFromTemplateRequestType = "ssl"
+	CreateCheckFromTemplateRequestTypeSystemd         CreateCheckFromTemplateRequestType = "systemd"
+	CreateCheckFromTemplateRequestTypeTcp             CreateCheckFromTemplateRequestType = "tcp"
+	CreateCheckFromTemplateRequestTypeUdp             CreateCheckFromTemplateRequestType = "udp"
+	CreateCheckFromTemplateRequestTypeVendorStatus    CreateCheckFromTemplateRequestType = "vendor-status"
+	CreateCheckFromTemplateRequestTypeVnc             CreateCheckFromTemplateRequestType = "vnc"
+	CreateCheckFromTemplateRequestTypeWebsocket       CreateCheckFromTemplateRequestType = "websocket"
+)
+
+// Valid indicates whether the value is a known member of the CreateCheckFromTemplateRequestType enum.
+func (e CreateCheckFromTemplateRequestType) Valid() bool {
+	switch e {
+	case CreateCheckFromTemplateRequestTypeA2s:
+		return true
+	case CreateCheckFromTemplateRequestTypeBrowser:
+		return true
+	case CreateCheckFromTemplateRequestTypeClickhouse:
+		return true
+	case CreateCheckFromTemplateRequestTypeCrawl:
+		return true
+	case CreateCheckFromTemplateRequestTypeDns:
+		return true
+	case CreateCheckFromTemplateRequestTypeDnsbl:
+		return true
+	case CreateCheckFromTemplateRequestTypeDocker:
+		return true
+	case CreateCheckFromTemplateRequestTypeDomain:
+		return true
+	case CreateCheckFromTemplateRequestTypeEmail:
+		return true
+	case CreateCheckFromTemplateRequestTypeFreeboxLine:
+		return true
+	case CreateCheckFromTemplateRequestTypeFtp:
+		return true
+	case CreateCheckFromTemplateRequestTypeGrpc:
+		return true
+	case CreateCheckFromTemplateRequestTypeHealth:
+		return true
+	case CreateCheckFromTemplateRequestTypeHeartbeat:
+		return true
+	case CreateCheckFromTemplateRequestTypeHost:
+		return true
+	case CreateCheckFromTemplateRequestTypeHttp:
+		return true
+	case CreateCheckFromTemplateRequestTypeIcmp:
+		return true
+	case CreateCheckFromTemplateRequestTypeImap:
+		return true
+	case CreateCheckFromTemplateRequestTypeJs:
+		return true
+	case CreateCheckFromTemplateRequestTypeKafka:
+		return true
+	case CreateCheckFromTemplateRequestTypeKubernetes:
+		return true
+	case CreateCheckFromTemplateRequestTypeLanScan:
+		return true
+	case CreateCheckFromTemplateRequestTypeMinecraft:
+		return true
+	case CreateCheckFromTemplateRequestTypeMongodb:
+		return true
+	case CreateCheckFromTemplateRequestTypeMqtt:
+		return true
+	case CreateCheckFromTemplateRequestTypeMqttListen:
+		return true
+	case CreateCheckFromTemplateRequestTypeMssql:
+		return true
+	case CreateCheckFromTemplateRequestTypeMysql:
+		return true
+	case CreateCheckFromTemplateRequestTypeNtp:
+		return true
+	case CreateCheckFromTemplateRequestTypeOracle:
+		return true
+	case CreateCheckFromTemplateRequestTypePop3:
+		return true
+	case CreateCheckFromTemplateRequestTypePostgresql:
+		return true
+	case CreateCheckFromTemplateRequestTypePrivateLocation:
+		return true
+	case CreateCheckFromTemplateRequestTypePrometheus:
+		return true
+	case CreateCheckFromTemplateRequestTypeRabbitmq:
+		return true
+	case CreateCheckFromTemplateRequestTypeRdp:
+		return true
+	case CreateCheckFromTemplateRequestTypeRedis:
+		return true
+	case CreateCheckFromTemplateRequestTypeSftp:
+		return true
+	case CreateCheckFromTemplateRequestTypeSip:
+		return true
+	case CreateCheckFromTemplateRequestTypeSleep:
+		return true
+	case CreateCheckFromTemplateRequestTypeSmtp:
+		return true
+	case CreateCheckFromTemplateRequestTypeSnmp:
+		return true
+	case CreateCheckFromTemplateRequestTypeSocks5:
+		return true
+	case CreateCheckFromTemplateRequestTypeSsh:
+		return true
+	case CreateCheckFromTemplateRequestTypeSsl:
+		return true
+	case CreateCheckFromTemplateRequestTypeSystemd:
+		return true
+	case CreateCheckFromTemplateRequestTypeTcp:
+		return true
+	case CreateCheckFromTemplateRequestTypeUdp:
+		return true
+	case CreateCheckFromTemplateRequestTypeVendorStatus:
+		return true
+	case CreateCheckFromTemplateRequestTypeVnc:
+		return true
+	case CreateCheckFromTemplateRequestTypeWebsocket:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateCheckRequestPlacement.
 const (
 	CreateCheckRequestPlacementAuto   CreateCheckRequestPlacement = "auto"
@@ -1195,9 +1643,11 @@ const (
 	CreateCheckRequestTypeJs              CreateCheckRequestType = "js"
 	CreateCheckRequestTypeKafka           CreateCheckRequestType = "kafka"
 	CreateCheckRequestTypeKubernetes      CreateCheckRequestType = "kubernetes"
+	CreateCheckRequestTypeLanScan         CreateCheckRequestType = "lan-scan"
 	CreateCheckRequestTypeMinecraft       CreateCheckRequestType = "minecraft"
 	CreateCheckRequestTypeMongodb         CreateCheckRequestType = "mongodb"
 	CreateCheckRequestTypeMqtt            CreateCheckRequestType = "mqtt"
+	CreateCheckRequestTypeMqttListen      CreateCheckRequestType = "mqtt-listen"
 	CreateCheckRequestTypeMssql           CreateCheckRequestType = "mssql"
 	CreateCheckRequestTypeMysql           CreateCheckRequestType = "mysql"
 	CreateCheckRequestTypeNtp             CreateCheckRequestType = "ntp"
@@ -1270,11 +1720,15 @@ func (e CreateCheckRequestType) Valid() bool {
 		return true
 	case CreateCheckRequestTypeKubernetes:
 		return true
+	case CreateCheckRequestTypeLanScan:
+		return true
 	case CreateCheckRequestTypeMinecraft:
 		return true
 	case CreateCheckRequestTypeMongodb:
 		return true
 	case CreateCheckRequestTypeMqtt:
+		return true
+	case CreateCheckRequestTypeMqttListen:
 		return true
 	case CreateCheckRequestTypeMssql:
 		return true
@@ -1559,6 +2013,27 @@ func (e CreateStatusPageRequestVisibility) Valid() bool {
 	}
 }
 
+// Defines values for CreateTokenRequestScopes.
+const (
+	CreateTokenRequestScopesEvidenceRead CreateTokenRequestScopes = "evidence:read"
+	CreateTokenRequestScopesMcp          CreateTokenRequestScopes = "mcp"
+	CreateTokenRequestScopesMcpRead      CreateTokenRequestScopes = "mcp:read"
+)
+
+// Valid indicates whether the value is a known member of the CreateTokenRequestScopes enum.
+func (e CreateTokenRequestScopes) Valid() bool {
+	switch e {
+	case CreateTokenRequestScopesEvidenceRead:
+		return true
+	case CreateTokenRequestScopesMcp:
+		return true
+	case CreateTokenRequestScopesMcpRead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeclareIncidentRequestSeverity.
 const (
 	DeclareIncidentRequestSeverityCritical DeclareIncidentRequestSeverity = "critical"
@@ -1693,6 +2168,7 @@ const (
 	DeviceTokenErrorErrorAccessDenied         DeviceTokenErrorError = "access_denied"
 	DeviceTokenErrorErrorAuthorizationPending DeviceTokenErrorError = "authorization_pending"
 	DeviceTokenErrorErrorExpiredToken         DeviceTokenErrorError = "expired_token"
+	DeviceTokenErrorErrorInvalidGrant         DeviceTokenErrorError = "invalid_grant"
 	DeviceTokenErrorErrorInvalidRequest       DeviceTokenErrorError = "invalid_request"
 	DeviceTokenErrorErrorSlowDown             DeviceTokenErrorError = "slow_down"
 	DeviceTokenErrorErrorUnsupportedGrantType DeviceTokenErrorError = "unsupported_grant_type"
@@ -1707,6 +2183,8 @@ func (e DeviceTokenErrorError) Valid() bool {
 		return true
 	case DeviceTokenErrorErrorExpiredToken:
 		return true
+	case DeviceTokenErrorErrorInvalidGrant:
+		return true
 	case DeviceTokenErrorErrorInvalidRequest:
 		return true
 	case DeviceTokenErrorErrorSlowDown:
@@ -1720,12 +2198,15 @@ func (e DeviceTokenErrorError) Valid() bool {
 
 // Defines values for DeviceTokenRequestGrantType.
 const (
+	DeviceTokenRequestGrantTypeAuthorizationCode                     DeviceTokenRequestGrantType = "authorization_code"
 	DeviceTokenRequestGrantTypeUrnIetfParamsOauthGrantTypeDeviceCode DeviceTokenRequestGrantType = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
 // Valid indicates whether the value is a known member of the DeviceTokenRequestGrantType enum.
 func (e DeviceTokenRequestGrantType) Valid() bool {
 	switch e {
+	case DeviceTokenRequestGrantTypeAuthorizationCode:
+		return true
 	case DeviceTokenRequestGrantTypeUrnIetfParamsOauthGrantTypeDeviceCode:
 		return true
 	default:
@@ -1748,24 +2229,63 @@ func (e DeviceTokenResponseTokenType) Valid() bool {
 	}
 }
 
-// Defines values for DiscoveryScanProgressDerivedStatus.
+// Defines values for DiscoveredCheckRelation.
 const (
-	DiscoveryScanProgressDerivedStatusFailed  DiscoveryScanProgressDerivedStatus = "failed"
-	DiscoveryScanProgressDerivedStatusPending DiscoveryScanProgressDerivedStatus = "pending"
-	DiscoveryScanProgressDerivedStatusRunning DiscoveryScanProgressDerivedStatus = "running"
-	DiscoveryScanProgressDerivedStatusSuccess DiscoveryScanProgressDerivedStatus = "success"
+	DiscoveredCheckRelationAutonomous DiscoveredCheckRelation = "autonomous"
+	DiscoveredCheckRelationDepends    DiscoveredCheckRelation = "depends"
+	DiscoveredCheckRelationThrough    DiscoveredCheckRelation = "through"
 )
 
-// Valid indicates whether the value is a known member of the DiscoveryScanProgressDerivedStatus enum.
-func (e DiscoveryScanProgressDerivedStatus) Valid() bool {
+// Valid indicates whether the value is a known member of the DiscoveredCheckRelation enum.
+func (e DiscoveredCheckRelation) Valid() bool {
 	switch e {
-	case DiscoveryScanProgressDerivedStatusFailed:
+	case DiscoveredCheckRelationAutonomous:
 		return true
-	case DiscoveryScanProgressDerivedStatusPending:
+	case DiscoveredCheckRelationDepends:
 		return true
-	case DiscoveryScanProgressDerivedStatusRunning:
+	case DiscoveredCheckRelationThrough:
 		return true
-	case DiscoveryScanProgressDerivedStatusSuccess:
+	default:
+		return false
+	}
+}
+
+// Defines values for DiscoveredCheckState.
+const (
+	DiscoveredCheckStateDismissed DiscoveredCheckState = "dismissed"
+	DiscoveredCheckStateGone      DiscoveredCheckState = "gone"
+	DiscoveredCheckStateNew       DiscoveredCheckState = "new"
+	DiscoveredCheckStatePromoted  DiscoveredCheckState = "promoted"
+)
+
+// Valid indicates whether the value is a known member of the DiscoveredCheckState enum.
+func (e DiscoveredCheckState) Valid() bool {
+	switch e {
+	case DiscoveredCheckStateDismissed:
+		return true
+	case DiscoveredCheckStateGone:
+		return true
+	case DiscoveredCheckStateNew:
+		return true
+	case DiscoveredCheckStatePromoted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DiscoverySourceCheckSchedule.
+const (
+	DiscoverySourceCheckScheduleManual   DiscoverySourceCheckSchedule = "manual"
+	DiscoverySourceCheckSchedulePeriodic DiscoverySourceCheckSchedule = "periodic"
+)
+
+// Valid indicates whether the value is a known member of the DiscoverySourceCheckSchedule enum.
+func (e DiscoverySourceCheckSchedule) Valid() bool {
+	switch e {
+	case DiscoverySourceCheckScheduleManual:
+		return true
+	case DiscoverySourceCheckSchedulePeriodic:
 		return true
 	default:
 		return false
@@ -1804,6 +2324,7 @@ const (
 	ErrorCodeCHECKHASACTIVEINCIDENTS ErrorCode = "CHECK_HAS_ACTIVE_INCIDENTS"
 	ErrorCodeCHECKNOTFOUND           ErrorCode = "CHECK_NOT_FOUND"
 	ErrorCodeCONFLICT                ErrorCode = "CONFLICT"
+	ErrorCodeEVIDENCETOKENFORBIDDEN  ErrorCode = "EVIDENCE_TOKEN_FORBIDDEN"
 	ErrorCodeFORBIDDEN               ErrorCode = "FORBIDDEN"
 	ErrorCodeINTERNALERROR           ErrorCode = "INTERNAL_ERROR"
 	ErrorCodeINVALIDCREDENTIALS      ErrorCode = "INVALID_CREDENTIALS"
@@ -1814,6 +2335,9 @@ const (
 	ErrorCodeNOTFOUND                ErrorCode = "NOT_FOUND"
 	ErrorCodeNOTOKEN                 ErrorCode = "NO_TOKEN"
 	ErrorCodeORGANIZATIONNOTFOUND    ErrorCode = "ORGANIZATION_NOT_FOUND"
+	ErrorCodeTEMPLATECANNOTRUN       ErrorCode = "TEMPLATE_CANNOT_RUN"
+	ErrorCodeTEMPLATEHASLINKEDCHECKS ErrorCode = "TEMPLATE_HAS_LINKED_CHECKS"
+	ErrorCodeTEMPLATESHARINGDISABLED ErrorCode = "TEMPLATE_SHARING_DISABLED"
 	ErrorCodeTOKENNOTFOUND           ErrorCode = "TOKEN_NOT_FOUND"
 	ErrorCodeUNAUTHORIZED            ErrorCode = "UNAUTHORIZED"
 	ErrorCodeUSERNOTFOUND            ErrorCode = "USER_NOT_FOUND"
@@ -1828,6 +2352,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeCHECKNOTFOUND:
 		return true
 	case ErrorCodeCONFLICT:
+		return true
+	case ErrorCodeEVIDENCETOKENFORBIDDEN:
 		return true
 	case ErrorCodeFORBIDDEN:
 		return true
@@ -1848,6 +2374,12 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNOTOKEN:
 		return true
 	case ErrorCodeORGANIZATIONNOTFOUND:
+		return true
+	case ErrorCodeTEMPLATECANNOTRUN:
+		return true
+	case ErrorCodeTEMPLATEHASLINKEDCHECKS:
+		return true
+	case ErrorCodeTEMPLATESHARINGDISABLED:
 		return true
 	case ErrorCodeTOKENNOTFOUND:
 		return true
@@ -1910,6 +2442,63 @@ func (e EventFeedCreateRequestEventTypes) Valid() bool {
 	case EventFeedCreateRequestEventTypesMaintenanceWindow:
 		return true
 	case EventFeedCreateRequestEventTypesStatusUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceChangeRowKind.
+const (
+	EvidenceChangeRowKindCheckVersion      EvidenceChangeRowKind = "check_version"
+	EvidenceChangeRowKindMaintenanceWindow EvidenceChangeRowKind = "maintenance_window"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceChangeRowKind enum.
+func (e EvidenceChangeRowKind) Valid() bool {
+	switch e {
+	case EvidenceChangeRowKindCheckVersion:
+		return true
+	case EvidenceChangeRowKindMaintenanceWindow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceIncidentRowState.
+const (
+	EvidenceIncidentRowStateActive   EvidenceIncidentRowState = "active"
+	EvidenceIncidentRowStateResolved EvidenceIncidentRowState = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceIncidentRowState enum.
+func (e EvidenceIncidentRowState) Valid() bool {
+	switch e {
+	case EvidenceIncidentRowStateActive:
+		return true
+	case EvidenceIncidentRowStateResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceInventoryRowRouting.
+const (
+	EvidenceInventoryRowRoutingChannelOnly EvidenceInventoryRowRouting = "channel_only"
+	EvidenceInventoryRowRoutingNone        EvidenceInventoryRowRouting = "none"
+	EvidenceInventoryRowRoutingPaged       EvidenceInventoryRowRouting = "paged"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceInventoryRowRouting enum.
+func (e EvidenceInventoryRowRouting) Valid() bool {
+	switch e {
+	case EvidenceInventoryRowRoutingChannelOnly:
+		return true
+	case EvidenceInventoryRowRoutingNone:
+		return true
+	case EvidenceInventoryRowRoutingPaged:
 		return true
 	default:
 		return false
@@ -2429,6 +3018,48 @@ func (e LastResultListItemStatus) Valid() bool {
 	}
 }
 
+// Defines values for LastSchedulingReviewRegionsVerdict.
+const (
+	LastSchedulingReviewRegionsVerdictAdd     LastSchedulingReviewRegionsVerdict = "add"
+	LastSchedulingReviewRegionsVerdictOk      LastSchedulingReviewRegionsVerdict = "ok"
+	LastSchedulingReviewRegionsVerdictRemove  LastSchedulingReviewRegionsVerdict = "remove"
+	LastSchedulingReviewRegionsVerdictUnknown LastSchedulingReviewRegionsVerdict = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the LastSchedulingReviewRegionsVerdict enum.
+func (e LastSchedulingReviewRegionsVerdict) Valid() bool {
+	switch e {
+	case LastSchedulingReviewRegionsVerdictAdd:
+		return true
+	case LastSchedulingReviewRegionsVerdictOk:
+		return true
+	case LastSchedulingReviewRegionsVerdictRemove:
+		return true
+	case LastSchedulingReviewRegionsVerdictUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LinkedCheckState.
+const (
+	LinkedCheckStateBehind   LinkedCheckState = "behind"
+	LinkedCheckStateUpToDate LinkedCheckState = "upToDate"
+)
+
+// Valid indicates whether the value is a known member of the LinkedCheckState enum.
+func (e LinkedCheckState) Valid() bool {
+	switch e {
+	case LinkedCheckStateBehind:
+		return true
+	case LinkedCheckStateUpToDate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LoginResponseLoginAction.
 const (
 	LoginResponseLoginActionEmpty       LoginResponseLoginAction = ""
@@ -2543,6 +3174,129 @@ func (e MemorySampleMode) Valid() bool {
 	}
 }
 
+// Defines values for MonitoringCoverageCheckPolicySource.
+const (
+	MonitoringCoverageCheckPolicySourceCheck      MonitoringCoverageCheckPolicySource = "check"
+	MonitoringCoverageCheckPolicySourceEmpty      MonitoringCoverageCheckPolicySource = ""
+	MonitoringCoverageCheckPolicySourceGroup      MonitoringCoverageCheckPolicySource = "group"
+	MonitoringCoverageCheckPolicySourceOrgDefault MonitoringCoverageCheckPolicySource = "org_default"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageCheckPolicySource enum.
+func (e MonitoringCoverageCheckPolicySource) Valid() bool {
+	switch e {
+	case MonitoringCoverageCheckPolicySourceCheck:
+		return true
+	case MonitoringCoverageCheckPolicySourceEmpty:
+		return true
+	case MonitoringCoverageCheckPolicySourceGroup:
+		return true
+	case MonitoringCoverageCheckPolicySourceOrgDefault:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringCoverageCheckReason.
+const (
+	MonitoringCoverageCheckReasonNoPolicy              MonitoringCoverageCheckReason = "no_policy"
+	MonitoringCoverageCheckReasonPolicyReachesNoPerson MonitoringCoverageCheckReason = "policy_reaches_no_person"
+	MonitoringCoverageCheckReasonPolicyReachesNobody   MonitoringCoverageCheckReason = "policy_reaches_nobody"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageCheckReason enum.
+func (e MonitoringCoverageCheckReason) Valid() bool {
+	switch e {
+	case MonitoringCoverageCheckReasonNoPolicy:
+		return true
+	case MonitoringCoverageCheckReasonPolicyReachesNoPerson:
+		return true
+	case MonitoringCoverageCheckReasonPolicyReachesNobody:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringCoverageCheckRouting.
+const (
+	MonitoringCoverageCheckRoutingChannelOnly MonitoringCoverageCheckRouting = "channel_only"
+	MonitoringCoverageCheckRoutingNone        MonitoringCoverageCheckRouting = "none"
+	MonitoringCoverageCheckRoutingPaged       MonitoringCoverageCheckRouting = "paged"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageCheckRouting enum.
+func (e MonitoringCoverageCheckRouting) Valid() bool {
+	switch e {
+	case MonitoringCoverageCheckRoutingChannelOnly:
+		return true
+	case MonitoringCoverageCheckRoutingNone:
+		return true
+	case MonitoringCoverageCheckRoutingPaged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringCoverageGapKind.
+const (
+	MonitoringCoverageGapKindEmptyStep           MonitoringCoverageGapKind = "empty_step"
+	MonitoringCoverageGapKindIntegrationOff      MonitoringCoverageGapKind = "integration_off"
+	MonitoringCoverageGapKindNoSteps             MonitoringCoverageGapKind = "no_steps"
+	MonitoringCoverageGapKindScheduleEmpty       MonitoringCoverageGapKind = "schedule_empty"
+	MonitoringCoverageGapKindScheduleGone        MonitoringCoverageGapKind = "schedule_gone"
+	MonitoringCoverageGapKindScheduleNotStarted  MonitoringCoverageGapKind = "schedule_not_started"
+	MonitoringCoverageGapKindSeveritySkipsPeople MonitoringCoverageGapKind = "severity_skips_people"
+	MonitoringCoverageGapKindUserGone            MonitoringCoverageGapKind = "user_gone"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageGapKind enum.
+func (e MonitoringCoverageGapKind) Valid() bool {
+	switch e {
+	case MonitoringCoverageGapKindEmptyStep:
+		return true
+	case MonitoringCoverageGapKindIntegrationOff:
+		return true
+	case MonitoringCoverageGapKindNoSteps:
+		return true
+	case MonitoringCoverageGapKindScheduleEmpty:
+		return true
+	case MonitoringCoverageGapKindScheduleGone:
+		return true
+	case MonitoringCoverageGapKindScheduleNotStarted:
+		return true
+	case MonitoringCoverageGapKindSeveritySkipsPeople:
+		return true
+	case MonitoringCoverageGapKindUserGone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringCoverageMemberCoveredBy.
+const (
+	MonitoringCoverageMemberCoveredByNone       MonitoringCoverageMemberCoveredBy = "none"
+	MonitoringCoverageMemberCoveredByOrgDefault MonitoringCoverageMemberCoveredBy = "org_default"
+	MonitoringCoverageMemberCoveredBySomeChecks MonitoringCoverageMemberCoveredBy = "some_checks"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageMemberCoveredBy enum.
+func (e MonitoringCoverageMemberCoveredBy) Valid() bool {
+	switch e {
+	case MonitoringCoverageMemberCoveredByNone:
+		return true
+	case MonitoringCoverageMemberCoveredByOrgDefault:
+		return true
+	case MonitoringCoverageMemberCoveredBySomeChecks:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotificationPagingCoverageCoveredBy.
 const (
 	NotificationPagingCoverageCoveredByNone       NotificationPagingCoverageCoveredBy = "none"
@@ -2600,6 +3354,24 @@ func (e OrgResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for OrgSettingsResponseAuditRetentionSource.
+const (
+	OrgSettingsResponseAuditRetentionSourceOrganization OrgSettingsResponseAuditRetentionSource = "organization"
+	OrgSettingsResponseAuditRetentionSourceServer       OrgSettingsResponseAuditRetentionSource = "server"
+)
+
+// Valid indicates whether the value is a known member of the OrgSettingsResponseAuditRetentionSource enum.
+func (e OrgSettingsResponseAuditRetentionSource) Valid() bool {
+	switch e {
+	case OrgSettingsResponseAuditRetentionSourceOrganization:
+		return true
+	case OrgSettingsResponseAuditRetentionSourceServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OrganizationMemberSummaryRole.
 const (
 	OrganizationMemberSummaryRoleAdmin  OrganizationMemberSummaryRole = "admin"
@@ -2618,6 +3390,66 @@ func (e OrganizationMemberSummaryRole) Valid() bool {
 	case OrganizationMemberSummaryRoleUser:
 		return true
 	case OrganizationMemberSummaryRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrivateRegionCapabilities.
+const (
+	PrivateRegionCapabilitiesNo      PrivateRegionCapabilities = "no"
+	PrivateRegionCapabilitiesUnknown PrivateRegionCapabilities = "unknown"
+	PrivateRegionCapabilitiesYes     PrivateRegionCapabilities = "yes"
+)
+
+// Valid indicates whether the value is a known member of the PrivateRegionCapabilities enum.
+func (e PrivateRegionCapabilities) Valid() bool {
+	switch e {
+	case PrivateRegionCapabilitiesNo:
+		return true
+	case PrivateRegionCapabilitiesUnknown:
+		return true
+	case PrivateRegionCapabilitiesYes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrivateRegionState.
+const (
+	PrivateRegionStateDegraded PrivateRegionState = "degraded"
+	PrivateRegionStateEmpty    PrivateRegionState = "empty"
+	PrivateRegionStateOffline  PrivateRegionState = "offline"
+	PrivateRegionStateOnline   PrivateRegionState = "online"
+)
+
+// Valid indicates whether the value is a known member of the PrivateRegionState enum.
+func (e PrivateRegionState) Valid() bool {
+	switch e {
+	case PrivateRegionStateDegraded:
+		return true
+	case PrivateRegionStateEmpty:
+		return true
+	case PrivateRegionStateOffline:
+		return true
+	case PrivateRegionStateOnline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PromoteChecksRequestRelations.
+const (
+	PromoteChecksRequestRelationsAutonomous PromoteChecksRequestRelations = "autonomous"
+)
+
+// Valid indicates whether the value is a known member of the PromoteChecksRequestRelations enum.
+func (e PromoteChecksRequestRelations) Valid() bool {
+	switch e {
+	case PromoteChecksRequestRelationsAutonomous:
 		return true
 	default:
 		return false
@@ -3023,6 +3855,39 @@ func (e SLOStatusRowState) Valid() bool {
 	}
 }
 
+// Defines values for SchedulingAdviceCode.
+const (
+	SchedulingAdviceCodeAddWorker      SchedulingAdviceCode = "add_worker"
+	SchedulingAdviceCodeLowerPool      SchedulingAdviceCode = "lower_pool"
+	SchedulingAdviceCodeNoWorker       SchedulingAdviceCode = "no_worker"
+	SchedulingAdviceCodeOk             SchedulingAdviceCode = "ok"
+	SchedulingAdviceCodePoolUnreported SchedulingAdviceCode = "pool_unreported"
+	SchedulingAdviceCodeRaisePool      SchedulingAdviceCode = "raise_pool"
+	SchedulingAdviceCodeRemoveWorker   SchedulingAdviceCode = "remove_worker"
+)
+
+// Valid indicates whether the value is a known member of the SchedulingAdviceCode enum.
+func (e SchedulingAdviceCode) Valid() bool {
+	switch e {
+	case SchedulingAdviceCodeAddWorker:
+		return true
+	case SchedulingAdviceCodeLowerPool:
+		return true
+	case SchedulingAdviceCodeNoWorker:
+		return true
+	case SchedulingAdviceCodeOk:
+		return true
+	case SchedulingAdviceCodePoolUnreported:
+		return true
+	case SchedulingAdviceCodeRaisePool:
+		return true
+	case SchedulingAdviceCodeRemoveWorker:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SchedulingRegionSizingVerdict.
 const (
 	SchedulingRegionSizingVerdictAdd     SchedulingRegionSizingVerdict = "add"
@@ -3041,6 +3906,39 @@ func (e SchedulingRegionSizingVerdict) Valid() bool {
 	case SchedulingRegionSizingVerdictRemove:
 		return true
 	case SchedulingRegionSizingVerdictUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetTeamLinkRequestAccess.
+const (
+	SetTeamLinkRequestAccessEdit SetTeamLinkRequestAccess = "edit"
+	SetTeamLinkRequestAccessView SetTeamLinkRequestAccess = "view"
+)
+
+// Valid indicates whether the value is a known member of the SetTeamLinkRequestAccess enum.
+func (e SetTeamLinkRequestAccess) Valid() bool {
+	switch e {
+	case SetTeamLinkRequestAccessEdit:
+		return true
+	case SetTeamLinkRequestAccessView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetTeamLinkRequestEntityType.
+const (
+	SetTeamLinkRequestEntityTypeCheckGroup SetTeamLinkRequestEntityType = "check_group"
+)
+
+// Valid indicates whether the value is a known member of the SetTeamLinkRequestEntityType enum.
+func (e SetTeamLinkRequestEntityType) Valid() bool {
+	switch e {
+	case SetTeamLinkRequestEntityTypeCheckGroup:
 		return true
 	default:
 		return false
@@ -3425,6 +4323,147 @@ func (e SupportThreadStatus) Valid() bool {
 	}
 }
 
+// Defines values for TeamLinkAccess.
+const (
+	TeamLinkAccessEdit TeamLinkAccess = "edit"
+	TeamLinkAccessView TeamLinkAccess = "view"
+)
+
+// Valid indicates whether the value is a known member of the TeamLinkAccess enum.
+func (e TeamLinkAccess) Valid() bool {
+	switch e {
+	case TeamLinkAccessEdit:
+		return true
+	case TeamLinkAccessView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TeamLinkEntityType.
+const (
+	TeamLinkEntityTypeCheckGroup TeamLinkEntityType = "check_group"
+)
+
+// Valid indicates whether the value is a known member of the TeamLinkEntityType enum.
+func (e TeamLinkEntityType) Valid() bool {
+	switch e {
+	case TeamLinkEntityTypeCheckGroup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplatePropagationEntryAction.
+const (
+	TemplatePropagationEntryActionFailed      TemplatePropagationEntryAction = "failed"
+	TemplatePropagationEntryActionNeedsReview TemplatePropagationEntryAction = "needsReview"
+	TemplatePropagationEntryActionNone        TemplatePropagationEntryAction = "none"
+	TemplatePropagationEntryActionSkipped     TemplatePropagationEntryAction = "skipped"
+	TemplatePropagationEntryActionUpdate      TemplatePropagationEntryAction = "update"
+	TemplatePropagationEntryActionUpdated     TemplatePropagationEntryAction = "updated"
+)
+
+// Valid indicates whether the value is a known member of the TemplatePropagationEntryAction enum.
+func (e TemplatePropagationEntryAction) Valid() bool {
+	switch e {
+	case TemplatePropagationEntryActionFailed:
+		return true
+	case TemplatePropagationEntryActionNeedsReview:
+		return true
+	case TemplatePropagationEntryActionNone:
+		return true
+	case TemplatePropagationEntryActionSkipped:
+		return true
+	case TemplatePropagationEntryActionUpdate:
+		return true
+	case TemplatePropagationEntryActionUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplatePropagationEntryReason.
+const (
+	TemplatePropagationEntryReasonBaseNotFound TemplatePropagationEntryReason = "baseNotFound"
+	TemplatePropagationEntryReasonNoAccess     TemplatePropagationEntryReason = "noAccess"
+	TemplatePropagationEntryReasonNotSelected  TemplatePropagationEntryReason = "notSelected"
+)
+
+// Valid indicates whether the value is a known member of the TemplatePropagationEntryReason enum.
+func (e TemplatePropagationEntryReason) Valid() bool {
+	switch e {
+	case TemplatePropagationEntryReasonBaseNotFound:
+		return true
+	case TemplatePropagationEntryReasonNoAccess:
+		return true
+	case TemplatePropagationEntryReasonNotSelected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplatePropagationEntryState.
+const (
+	TemplatePropagationEntryStateBehind   TemplatePropagationEntryState = "behind"
+	TemplatePropagationEntryStateUpToDate TemplatePropagationEntryState = "upToDate"
+)
+
+// Valid indicates whether the value is a known member of the TemplatePropagationEntryState enum.
+func (e TemplatePropagationEntryState) Valid() bool {
+	switch e {
+	case TemplatePropagationEntryStateBehind:
+		return true
+	case TemplatePropagationEntryStateUpToDate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateSourceInfoKind.
+const (
+	TemplateSourceInfoKindLinked TemplateSourceInfoKind = "linked"
+	TemplateSourceInfoKindSource TemplateSourceInfoKind = "source"
+)
+
+// Valid indicates whether the value is a known member of the TemplateSourceInfoKind enum.
+func (e TemplateSourceInfoKind) Valid() bool {
+	switch e {
+	case TemplateSourceInfoKindLinked:
+		return true
+	case TemplateSourceInfoKindSource:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateSourceInfoState.
+const (
+	TemplateSourceInfoStateBehind   TemplateSourceInfoState = "behind"
+	TemplateSourceInfoStateOrphan   TemplateSourceInfoState = "orphan"
+	TemplateSourceInfoStateUpToDate TemplateSourceInfoState = "upToDate"
+)
+
+// Valid indicates whether the value is a known member of the TemplateSourceInfoState enum.
+func (e TemplateSourceInfoState) Valid() bool {
+	switch e {
+	case TemplateSourceInfoStateBehind:
+		return true
+	case TemplateSourceInfoStateOrphan:
+		return true
+	case TemplateSourceInfoStateUpToDate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ToolRunRequestOptionsRecord.
 const (
 	ToolRunRequestOptionsRecordA     ToolRunRequestOptionsRecord = "A"
@@ -3754,9 +4793,11 @@ const (
 	UpsertCheckRequestTypeJs              UpsertCheckRequestType = "js"
 	UpsertCheckRequestTypeKafka           UpsertCheckRequestType = "kafka"
 	UpsertCheckRequestTypeKubernetes      UpsertCheckRequestType = "kubernetes"
+	UpsertCheckRequestTypeLanScan         UpsertCheckRequestType = "lan-scan"
 	UpsertCheckRequestTypeMinecraft       UpsertCheckRequestType = "minecraft"
 	UpsertCheckRequestTypeMongodb         UpsertCheckRequestType = "mongodb"
 	UpsertCheckRequestTypeMqtt            UpsertCheckRequestType = "mqtt"
+	UpsertCheckRequestTypeMqttListen      UpsertCheckRequestType = "mqtt-listen"
 	UpsertCheckRequestTypeMssql           UpsertCheckRequestType = "mssql"
 	UpsertCheckRequestTypeMysql           UpsertCheckRequestType = "mysql"
 	UpsertCheckRequestTypeNtp             UpsertCheckRequestType = "ntp"
@@ -3829,11 +4870,15 @@ func (e UpsertCheckRequestType) Valid() bool {
 		return true
 	case UpsertCheckRequestTypeKubernetes:
 		return true
+	case UpsertCheckRequestTypeLanScan:
+		return true
 	case UpsertCheckRequestTypeMinecraft:
 		return true
 	case UpsertCheckRequestTypeMongodb:
 		return true
 	case UpsertCheckRequestTypeMqtt:
+		return true
+	case UpsertCheckRequestTypeMqttListen:
 		return true
 	case UpsertCheckRequestTypeMssql:
 		return true
@@ -3937,11 +4982,14 @@ func (e UserPreferencesGlanceRows) Valid() bool {
 
 // Defines values for UserPreferencesLocale.
 const (
-	UserPreferencesLocaleDe UserPreferencesLocale = "de"
-	UserPreferencesLocaleEn UserPreferencesLocale = "en"
-	UserPreferencesLocaleEs UserPreferencesLocale = "es"
-	UserPreferencesLocaleFr UserPreferencesLocale = "fr"
-	UserPreferencesLocaleZh UserPreferencesLocale = "zh"
+	UserPreferencesLocaleDe   UserPreferencesLocale = "de"
+	UserPreferencesLocaleEn   UserPreferencesLocale = "en"
+	UserPreferencesLocaleEs   UserPreferencesLocale = "es"
+	UserPreferencesLocaleFr   UserPreferencesLocale = "fr"
+	UserPreferencesLocalePtBR UserPreferencesLocale = "pt-BR"
+	UserPreferencesLocalePtPT UserPreferencesLocale = "pt-PT"
+	UserPreferencesLocaleRu   UserPreferencesLocale = "ru"
+	UserPreferencesLocaleZh   UserPreferencesLocale = "zh"
 )
 
 // Valid indicates whether the value is a known member of the UserPreferencesLocale enum.
@@ -3954,6 +5002,12 @@ func (e UserPreferencesLocale) Valid() bool {
 	case UserPreferencesLocaleEs:
 		return true
 	case UserPreferencesLocaleFr:
+		return true
+	case UserPreferencesLocalePtBR:
+		return true
+	case UserPreferencesLocalePtPT:
+		return true
+	case UserPreferencesLocaleRu:
 		return true
 	case UserPreferencesLocaleZh:
 		return true
@@ -4115,6 +5169,24 @@ func (e DownloadAgentReleaseParamsAsset) Valid() bool {
 	}
 }
 
+// Defines values for GetAccessReviewParamsFormat.
+const (
+	GetAccessReviewParamsFormatCsv  GetAccessReviewParamsFormat = "csv"
+	GetAccessReviewParamsFormatJson GetAccessReviewParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetAccessReviewParamsFormat enum.
+func (e GetAccessReviewParamsFormat) Valid() bool {
+	switch e {
+	case GetAccessReviewParamsFormatCsv:
+		return true
+	case GetAccessReviewParamsFormatJson:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RotateAgentSealingKey202JSONResponseBodyStatus.
 const (
 	RotateAgentSealingKey202JSONResponseBodyStatusRequested RotateAgentSealingKey202JSONResponseBodyStatus = "requested"
@@ -4132,6 +5204,7 @@ func (e RotateAgentSealingKey202JSONResponseBodyStatus) Valid() bool {
 
 // Defines values for BulkDeleteChecks200JSONResponseBodySkippedCode.
 const (
+	BulkDeleteChecks200JSONResponseBodySkippedCodeBrokerInUse BulkDeleteChecks200JSONResponseBodySkippedCode = "broker_in_use"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeError       BulkDeleteChecks200JSONResponseBodySkippedCode = "error"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeInternal    BulkDeleteChecks200JSONResponseBodySkippedCode = "internal"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeManaged     BulkDeleteChecks200JSONResponseBodySkippedCode = "managed"
@@ -4143,6 +5216,8 @@ const (
 // Valid indicates whether the value is a known member of the BulkDeleteChecks200JSONResponseBodySkippedCode enum.
 func (e BulkDeleteChecks200JSONResponseBodySkippedCode) Valid() bool {
 	switch e {
+	case BulkDeleteChecks200JSONResponseBodySkippedCodeBrokerInUse:
+		return true
 	case BulkDeleteChecks200JSONResponseBodySkippedCodeError:
 		return true
 	case BulkDeleteChecks200JSONResponseBodySkippedCodeInternal:
@@ -4181,8 +5256,63 @@ func (e ListChecksParamsInternal) Valid() bool {
 	}
 }
 
+// Defines values for ListChecksParamsSample.
+const (
+	ListChecksParamsSampleFalse ListChecksParamsSample = "false"
+	ListChecksParamsSampleTrue  ListChecksParamsSample = "true"
+)
+
+// Valid indicates whether the value is a known member of the ListChecksParamsSample enum.
+func (e ListChecksParamsSample) Valid() bool {
+	switch e {
+	case ListChecksParamsSampleFalse:
+		return true
+	case ListChecksParamsSampleTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListChecksParamsGoneFromSource.
+const (
+	ListChecksParamsGoneFromSourceFalse ListChecksParamsGoneFromSource = "false"
+	ListChecksParamsGoneFromSourceTrue  ListChecksParamsGoneFromSource = "true"
+)
+
+// Valid indicates whether the value is a known member of the ListChecksParamsGoneFromSource enum.
+func (e ListChecksParamsGoneFromSource) Valid() bool {
+	switch e {
+	case ListChecksParamsGoneFromSourceFalse:
+		return true
+	case ListChecksParamsGoneFromSourceTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListChecksParamsTemplate.
+const (
+	ListChecksParamsTemplateFalse ListChecksParamsTemplate = "false"
+	ListChecksParamsTemplateTrue  ListChecksParamsTemplate = "true"
+)
+
+// Valid indicates whether the value is a known member of the ListChecksParamsTemplate enum.
+func (e ListChecksParamsTemplate) Valid() bool {
+	switch e {
+	case ListChecksParamsTemplateFalse:
+		return true
+	case ListChecksParamsTemplateTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListChecksParamsSort.
 const (
+	ListChecksParamsSortAttention  ListChecksParamsSort = "attention"
 	ListChecksParamsSortGroup      ListChecksParamsSort = "group"
 	ListChecksParamsSortTargetHost ListChecksParamsSort = "targetHost"
 )
@@ -4190,6 +5320,8 @@ const (
 // Valid indicates whether the value is a known member of the ListChecksParamsSort enum.
 func (e ListChecksParamsSort) Valid() bool {
 	switch e {
+	case ListChecksParamsSortAttention:
+		return true
 	case ListChecksParamsSortGroup:
 		return true
 	case ListChecksParamsSortTargetHost:
@@ -4331,6 +5463,45 @@ func (e ListCheckEventsParamsOrder) Valid() bool {
 	}
 }
 
+// Defines values for PropagateTemplateParamsDryRun.
+const (
+	PropagateTemplateParamsDryRunFalse PropagateTemplateParamsDryRun = "false"
+	PropagateTemplateParamsDryRunTrue  PropagateTemplateParamsDryRun = "true"
+)
+
+// Valid indicates whether the value is a known member of the PropagateTemplateParamsDryRun enum.
+func (e PropagateTemplateParamsDryRun) Valid() bool {
+	switch e {
+	case PropagateTemplateParamsDryRunFalse:
+		return true
+	case PropagateTemplateParamsDryRunTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetTemplateVisibilityJSONBodyVisibility.
+const (
+	SetTemplateVisibilityJSONBodyVisibilityLink    SetTemplateVisibilityJSONBodyVisibility = "link"
+	SetTemplateVisibilityJSONBodyVisibilityListed  SetTemplateVisibilityJSONBodyVisibility = "listed"
+	SetTemplateVisibilityJSONBodyVisibilityPrivate SetTemplateVisibilityJSONBodyVisibility = "private"
+)
+
+// Valid indicates whether the value is a known member of the SetTemplateVisibilityJSONBodyVisibility enum.
+func (e SetTemplateVisibilityJSONBodyVisibility) Valid() bool {
+	switch e {
+	case SetTemplateVisibilityJSONBodyVisibilityLink:
+		return true
+	case SetTemplateVisibilityJSONBodyVisibilityListed:
+		return true
+	case SetTemplateVisibilityJSONBodyVisibilityPrivate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetBadgeParamsStyle.
 const (
 	GetBadgeParamsStyleFlat       GetBadgeParamsStyle = "flat"
@@ -4373,6 +5544,24 @@ func (e GetBadgeParamsFormat) Valid() bool {
 	}
 }
 
+// Defines values for GetOrgDependencyGraphParamsFormat.
+const (
+	GetOrgDependencyGraphParamsFormatJson    GetOrgDependencyGraphParamsFormat = "json"
+	GetOrgDependencyGraphParamsFormatMermaid GetOrgDependencyGraphParamsFormat = "mermaid"
+)
+
+// Valid indicates whether the value is a known member of the GetOrgDependencyGraphParamsFormat enum.
+func (e GetOrgDependencyGraphParamsFormat) Valid() bool {
+	switch e {
+	case GetOrgDependencyGraphParamsFormatJson:
+		return true
+	case GetOrgDependencyGraphParamsFormatMermaid:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListEventsParamsOrder.
 const (
 	ListEventsParamsOrderAsc  ListEventsParamsOrder = "asc"
@@ -4385,6 +5574,24 @@ func (e ListEventsParamsOrder) Valid() bool {
 	case ListEventsParamsOrderAsc:
 		return true
 	case ListEventsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportEventsParamsFormat.
+const (
+	ExportEventsParamsFormatCsv    ExportEventsParamsFormat = "csv"
+	ExportEventsParamsFormatNdjson ExportEventsParamsFormat = "ndjson"
+)
+
+// Valid indicates whether the value is a known member of the ExportEventsParamsFormat enum.
+func (e ExportEventsParamsFormat) Valid() bool {
+	switch e {
+	case ExportEventsParamsFormatCsv:
+		return true
+	case ExportEventsParamsFormatNdjson:
 		return true
 	default:
 		return false
@@ -4472,6 +5679,63 @@ func (e ListOrgMembershipRequestsParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for GetMonitoringCoverageParamsSection.
+const (
+	GetMonitoringCoverageParamsSectionChecks         GetMonitoringCoverageParamsSection = "checks"
+	GetMonitoringCoverageParamsSectionDisabledChecks GetMonitoringCoverageParamsSection = "disabledChecks"
+	GetMonitoringCoverageParamsSectionMembers        GetMonitoringCoverageParamsSection = "members"
+	GetMonitoringCoverageParamsSectionPolicies       GetMonitoringCoverageParamsSection = "policies"
+)
+
+// Valid indicates whether the value is a known member of the GetMonitoringCoverageParamsSection enum.
+func (e GetMonitoringCoverageParamsSection) Valid() bool {
+	switch e {
+	case GetMonitoringCoverageParamsSectionChecks:
+		return true
+	case GetMonitoringCoverageParamsSectionDisabledChecks:
+		return true
+	case GetMonitoringCoverageParamsSectionMembers:
+		return true
+	case GetMonitoringCoverageParamsSectionPolicies:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetMonitoringCoverageParamsFormat.
+const (
+	GetMonitoringCoverageParamsFormatCsv  GetMonitoringCoverageParamsFormat = "csv"
+	GetMonitoringCoverageParamsFormatJson GetMonitoringCoverageParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetMonitoringCoverageParamsFormat enum.
+func (e GetMonitoringCoverageParamsFormat) Valid() bool {
+	switch e {
+	case GetMonitoringCoverageParamsFormatCsv:
+		return true
+	case GetMonitoringCoverageParamsFormatJson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeletePrivateRegion200JSONResponseBodyStatus.
+const (
+	DeletePrivateRegion200JSONResponseBodyStatusDeleted DeletePrivateRegion200JSONResponseBodyStatus = "deleted"
+)
+
+// Valid indicates whether the value is a known member of the DeletePrivateRegion200JSONResponseBodyStatus enum.
+func (e DeletePrivateRegion200JSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case DeletePrivateRegion200JSONResponseBodyStatusDeleted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSealingRecipients200JSONResponseBodyBrowserSealingMode.
 const (
 	ListSealingRecipients200JSONResponseBodyBrowserSealingModeOptional ListSealingRecipients200JSONResponseBodyBrowserSealingMode = "optional"
@@ -4526,6 +5790,21 @@ func (e ListStatusPageIncidentsParamsState) Valid() bool {
 	case ListStatusPageIncidentsParamsStateMonitoring:
 		return true
 	case ListStatusPageIncidentsParamsStateResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveTeamLinkParamsEntityType.
+const (
+	RemoveTeamLinkParamsEntityTypeCheckGroup RemoveTeamLinkParamsEntityType = "check_group"
+)
+
+// Valid indicates whether the value is a known member of the RemoveTeamLinkParamsEntityType enum.
+func (e RemoveTeamLinkParamsEntityType) Valid() bool {
+	switch e {
+	case RemoveTeamLinkParamsEntityTypeCheckGroup:
 		return true
 	default:
 		return false
@@ -4643,6 +5922,42 @@ func (e ListSupportThreadsParamsChannel) Valid() bool {
 	}
 }
 
+// Defines values for ListSystemAuditStreams200JSONResponseBodyDataSink.
+const (
+	ListSystemAuditStreams200JSONResponseBodyDataSinkOtlp   ListSystemAuditStreams200JSONResponseBodyDataSink = "otlp"
+	ListSystemAuditStreams200JSONResponseBodyDataSinkSyslog ListSystemAuditStreams200JSONResponseBodyDataSink = "syslog"
+)
+
+// Valid indicates whether the value is a known member of the ListSystemAuditStreams200JSONResponseBodyDataSink enum.
+func (e ListSystemAuditStreams200JSONResponseBodyDataSink) Valid() bool {
+	switch e {
+	case ListSystemAuditStreams200JSONResponseBodyDataSinkOtlp:
+		return true
+	case ListSystemAuditStreams200JSONResponseBodyDataSinkSyslog:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RetrySystemAuditStreamParamsSink.
+const (
+	RetrySystemAuditStreamParamsSinkOtlp   RetrySystemAuditStreamParamsSink = "otlp"
+	RetrySystemAuditStreamParamsSinkSyslog RetrySystemAuditStreamParamsSink = "syslog"
+)
+
+// Valid indicates whether the value is a known member of the RetrySystemAuditStreamParamsSink enum.
+func (e RetrySystemAuditStreamParamsSink) Valid() bool {
+	switch e {
+	case RetrySystemAuditStreamParamsSinkOtlp:
+		return true
+	case RetrySystemAuditStreamParamsSinkSyslog:
+		return true
+	default:
+		return false
+	}
+}
+
 // AICheckContract defines model for AICheckContract.
 type AICheckContract struct {
 	Contract []string `json:"contract"`
@@ -4751,6 +6066,61 @@ type AcceptInviteRequest struct {
 
 	// Token Invitation token from the emailed link
 	Token string `json:"token"`
+}
+
+// AccessReviewCredentials defines model for AccessReviewCredentials.
+type AccessReviewCredentials struct {
+	Active     int        `json:"active"`
+	LastUsedAt *time.Time `json:"lastUsedAt"`
+}
+
+// AccessReviewLast defines model for AccessReviewLast.
+type AccessReviewLast struct {
+	CompletedAt time.Time            `json:"completedAt"`
+	CompletedBy *AccessReviewUserRef `json:"completedBy"`
+}
+
+// AccessReviewResponse defines model for AccessReviewResponse.
+type AccessReviewResponse struct {
+	Data        []AccessReviewRow `json:"data"`
+	GeneratedAt time.Time         `json:"generatedAt"`
+	LastReview  *AccessReviewLast `json:"lastReview"`
+}
+
+// AccessReviewRow defines model for AccessReviewRow.
+type AccessReviewRow struct {
+	Email        string                  `json:"email"`
+	InvitedBy    *AccessReviewUserRef    `json:"invitedBy"`
+	JoinedAt     time.Time               `json:"joinedAt"`
+	LastActiveAt *time.Time              `json:"lastActiveAt"`
+	LastSignInAt *time.Time              `json:"lastSignInAt"`
+	Name         string                  `json:"name"`
+	OauthGrants  AccessReviewCredentials `json:"oauthGrants"`
+	Role         AccessReviewRowRole     `json:"role"`
+
+	// RoleSource Who granted the role (`oidc_group`), null for a local grant.
+	RoleSource    *string                        `json:"roleSource"`
+	SignInMethods []AccessReviewRowSignInMethods `json:"signInMethods"`
+	Tokens        AccessReviewCredentials        `json:"tokens"`
+	TwoFactor     struct {
+		Enabled  bool `json:"enabled"`
+		Passkeys int  `json:"passkeys"`
+		Totp     bool `json:"totp"`
+	} `json:"twoFactor"`
+	UserCreatedAt time.Time `json:"userCreatedAt"`
+	UserUid       string    `json:"userUid"`
+}
+
+// AccessReviewRowRole defines model for AccessReviewRow.Role.
+type AccessReviewRowRole string
+
+// AccessReviewRowSignInMethods defines model for AccessReviewRow.SignInMethods.
+type AccessReviewRowSignInMethods string
+
+// AccessReviewUserRef defines model for AccessReviewUserRef.
+type AccessReviewUserRef struct {
+	Email string `json:"email"`
+	Uid   string `json:"uid"`
 }
 
 // ActivationFunnelResponse defines model for ActivationFunnelResponse.
@@ -5108,6 +6478,58 @@ type ApproveMembershipRequestRequest struct {
 // ApproveMembershipRequestRequestRole Role to grant the new member (default `user`). `viewer` is read-only and enforced as such: every state-changing request is refused with 403 FORBIDDEN — a viewer reads everything and changes nothing, except their own notification settings and their own API tokens.
 type ApproveMembershipRequestRequestRole string
 
+// AuditStream The audit stream of the integration, when it has one.
+type AuditStream struct {
+	Categories []string `json:"categories"`
+	Enabled    bool     `json:"enabled"`
+
+	// Status Delivery state, present while the stream is enabled.
+	Status *AuditStreamStatus `json:"status,omitempty"`
+}
+
+// AuditStreamRequest The audit stream of an integration (webhook only). Omitted on a PATCH: untouched. `categories` omitted on enable: the default set.
+type AuditStreamRequest struct {
+	// Categories Event families to stream (auth, member, integration, escalation_policy, oncall_schedule, status_page, maintenance_window, team, config, org, agent, private_region, check, incident, statuspage, status_update, region, discovery). Never empty when enabled.
+	Categories *[]string `json:"categories,omitempty"`
+	Enabled    *bool     `json:"enabled,omitempty"`
+}
+
+// AuditStreamStatus Delivery state, present while the stream is enabled.
+type AuditStreamStatus struct {
+	ConsecutiveFailures int        `json:"consecutiveFailures"`
+	FailingSince        *time.Time `json:"failingSince,omitempty"`
+	LastError           *struct {
+		At             time.Time `json:"at"`
+		Error          string    `json:"error"`
+		EventType      *string   `json:"eventType,omitempty"`
+		EventUid       *string   `json:"eventUid,omitempty"`
+		HttpStatusCode *int      `json:"httpStatusCode,omitempty"`
+	} `json:"lastError,omitempty"`
+
+	// LastEventAt Time of the last delivered event
+	LastEventAt   *time.Time `json:"lastEventAt,omitempty"`
+	LastSuccessAt *time.Time `json:"lastSuccessAt,omitempty"`
+	NextAttemptAt time.Time  `json:"nextAttemptAt"`
+
+	// OldestPendingAt Detail endpoint only.
+	OldestPendingAt *time.Time                     `json:"oldestPendingAt,omitempty"`
+	PausedReason    *AuditStreamStatusPausedReason `json:"pausedReason,omitempty"`
+
+	// PendingCount Events waiting after the cursor, capped at 1000. Detail endpoint only.
+	PendingCount *int                         `json:"pendingCount,omitempty"`
+	State        AuditStreamStatusState       `json:"state"`
+	StopReason   *AuditStreamStatusStopReason `json:"stopReason,omitempty"`
+}
+
+// AuditStreamStatusPausedReason defines model for AuditStreamStatus.PausedReason.
+type AuditStreamStatusPausedReason string
+
+// AuditStreamStatusState defines model for AuditStreamStatus.State.
+type AuditStreamStatusState string
+
+// AuditStreamStatusStopReason defines model for AuditStreamStatus.StopReason.
+type AuditStreamStatusStopReason string
+
 // AuthProvider defines model for AuthProvider.
 type AuthProvider struct {
 	Name *string `json:"name,omitempty"`
@@ -5137,13 +6559,19 @@ type AvailabilityBucket struct {
 	// HasData False when the cell has no countable probes (then availabilityPct is null).
 	HasData bool `json:"hasData"`
 
+	// MaintenanceChecks Probes of the cell recorded during an active maintenance window. Omitted when zero or when the organization does not exclude maintenance; then totalChecks / successfulChecks / availabilityPct already leave them out.
+	MaintenanceChecks *int `json:"maintenanceChecks,omitempty"`
+
+	// MaintenanceFailures How many of `maintenanceChecks` failed. Omitted when zero.
+	MaintenanceFailures *int `json:"maintenanceFailures,omitempty"`
+
 	// PeriodEnd End of the cell (exclusive).
 	PeriodEnd time.Time `json:"periodEnd"`
 
 	// PeriodStart Start of the cell (inclusive).
 	PeriodStart time.Time `json:"periodStart"`
 
-	// Status The shared availability colour vocabulary — the same classifier the public status page and the badge uptime bar use, including the small-bucket guard (a cell with exactly one failed sample is never "down").
+	// Status The shared availability colour vocabulary — the same classifier the public status page and the badge uptime bar use, including the small-bucket guard (a cell with exactly one failed sample is never "down"). `maintenance` is a cell measured only during an active maintenance window, or that failed only during it, while the organization excludes maintenance (`availabilityExcludeMaintenance`).
 	Status AvailabilityBucketStatus `json:"status"`
 
 	// SuccessfulChecks Probes counted as up (up + warning).
@@ -5153,7 +6581,7 @@ type AvailabilityBucket struct {
 	TotalChecks int `json:"totalChecks"`
 }
 
-// AvailabilityBucketStatus The shared availability colour vocabulary — the same classifier the public status page and the badge uptime bar use, including the small-bucket guard (a cell with exactly one failed sample is never "down").
+// AvailabilityBucketStatus The shared availability colour vocabulary — the same classifier the public status page and the badge uptime bar use, including the small-bucket guard (a cell with exactly one failed sample is never "down"). `maintenance` is a cell measured only during an active maintenance window, or that failed only during it, while the organization excludes maintenance (`availabilityExcludeMaintenance`).
 type AvailabilityBucketStatus string
 
 // AvailabilityPeriod defines model for AvailabilityPeriod.
@@ -5202,6 +6630,9 @@ type AvailabilityPeriod struct {
 
 // AvailabilitySettings Customizes the green/amber/red availability thresholds rendered on a status page's bars. Omitted fields fall back to the platform defaults (thresholdUp 99.9, thresholdDegraded 99.0).
 type AvailabilitySettings struct {
+	// ExcludeMaintenance Leave the probes recorded during an active maintenance window out of the page's availability bars and percentages. A bar that failed only during maintenance, or was measured only during it, renders "maintenance". Default true.
+	ExcludeMaintenance *bool `json:"excludeMaintenance,omitempty"`
+
 	// ThresholdDegraded Amber floor — pct >= this (and < thresholdUp) renders "degraded"; below it renders "down", subject to the small-bucket calibration guard (a single failed sample never renders down). Default 99.0.
 	ThresholdDegraded *float64 `json:"thresholdDegraded,omitempty"`
 
@@ -5228,6 +6659,9 @@ type BulkCheckChanges struct {
 	RegionPool                *[]string                  `json:"regionPool,omitempty"`
 	Regions                   *[]string                  `json:"regions,omitempty"`
 	ResolveOpenIncidents      *bool                      `json:"resolveOpenIncidents,omitempty"`
+
+	// Sample `false` keeps the samples as ordinary checks. `true` is refused.
+	Sample *bool `json:"sample,omitempty"`
 }
 
 // BulkCheckChangesPlacement defines model for BulkCheckChanges.Placement.
@@ -5249,7 +6683,7 @@ type BulkCreateStatusPageResourcesResponse struct {
 
 // ChangePasswordRequest defines model for ChangePasswordRequest.
 type ChangePasswordRequest struct {
-	// CurrentPassword The password currently on the account. Required unless the account has no password yet (SSO-only sign-up), in which case it is ignored.
+	// CurrentPassword The password currently on the account. Required unless the account has no password yet (SSO-only sign-up), in which case it is ignored, or the account is in a forced rotation (`mustChangePassword`) and the session signed in within the last 10 minutes, in which case it may be omitted (if sent, it is still checked).
 	CurrentPassword *string `json:"currentPassword,omitempty"`
 
 	// Email Optional. Accepted only while the caller's `mustChangeEmail` is true; must not be the default admin address. Omit it to change only the password.
@@ -5261,9 +6695,11 @@ type ChangePasswordRequest struct {
 
 // Channel defines model for Channel.
 type Channel struct {
-	CreatedAt time.Time `json:"createdAt"`
-	Enabled   bool      `json:"enabled"`
-	IsDefault bool      `json:"isDefault"`
+	// AuditStream The audit stream of the integration, when it has one.
+	AuditStream *AuditStream `json:"auditStream,omitempty"`
+	CreatedAt   time.Time    `json:"createdAt"`
+	Enabled     bool         `json:"enabled"`
+	IsDefault   bool         `json:"isDefault"`
 
 	// LastDeliveryError Latest failed notification delivery through this channel, not
 	// followed by a later success. Omitted when the last delivery
@@ -5275,11 +6711,20 @@ type Channel struct {
 
 		// HttpStatusCode HTTP status returned by the target, when there was one
 		HttpStatusCode *int `json:"httpStatusCode,omitempty"`
+
+		// Source What failed: an incident notification, or the audit stream of the integration. The more recent of the two is reported.
+		Source *ChannelLastDeliveryErrorSource `json:"source,omitempty"`
 	} `json:"lastDeliveryError"`
 
 	// ManagedBy Name of the `sp apply` manifest that owns this channel.
 	ManagedBy *string `json:"managedBy,omitempty"`
-	Name      string  `json:"name"`
+
+	// Masked True when credential settings were masked because the caller is not an org admin: webhook URLs (`settings.webhook_url` of discord, googlechat, mattermost, msteams and slack-webhook, `settings.url` of webhook) keep only their scheme and host (`https://hooks.slack.com/…`), and webhook header values and signing secrets become `…`. Absent for admins, owners and super admins, who get the stored values.
+	Masked *bool  `json:"masked,omitempty"`
+	Name   string `json:"name"`
+
+	// SecretHeaderNames Names of the webhook or otlp-logs headers sealed at rest (`settings.secretHeaders`), sorted. Their values are never returned.
+	SecretHeaderNames *[]string `json:"secretHeaderNames,omitempty"`
 
 	// Settings Public (non-secret) settings for the channel
 	Settings *map[string]any `json:"settings,omitempty"`
@@ -5290,11 +6735,14 @@ type Channel struct {
 	// Slug Optional per-organization-unique manifest key set by `sp apply`.
 	Slug *string `json:"slug,omitempty"`
 
-	// Type Channel type (slack, discord, webhook, email, ...)
+	// Type Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
 	Type      string             `json:"type"`
 	Uid       openapi_types.UUID `json:"uid"`
 	UpdatedAt time.Time          `json:"updatedAt"`
 }
+
+// ChannelLastDeliveryErrorSource What failed: an incident notification, or the audit stream of the integration. The more recent of the two is reported.
+type ChannelLastDeliveryErrorSource string
 
 // ChannelListResponse defines model for ChannelListResponse.
 type ChannelListResponse struct {
@@ -5326,10 +6774,13 @@ type ChannelTestResultCode string
 
 // Check defines model for Check.
 type Check struct {
+	// CanEdit Whether the caller may edit the check: true for the user role and above, and for a viewer whose team has the edit right on the check's group or one of its parents. Absent where the answer does not depend on the caller (bulk and import responses).
+	CanEdit *bool `json:"canEdit,omitempty"`
+
 	// CheckGroupUid Group this check belongs to, or null.
 	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid"`
 
-	// Config Check-specific configuration; the fields accepted depend on `type`. HTTP checks additionally accept `verifySsl` (boolean, default true — set false to skip TLS certificate verification), `followRedirects` (boolean, default true — set false to stop at the first response instead of following redirects), `redirectHostPolicy` (string, default "any" — "same-host" refuses any followed redirect hop whose host differs from the previous hop's, failing the check instead of following it; an unknown value is a VALIDATION_ERROR), `expectedFinalUrl` (string — absolute http(s) URL the redirect chain must end on, compared after lowercasing scheme and host, dropping default ports and the fragment, and making an empty path "/"; path and query are exact. A mismatch fails the check with the actual URL in `final_url`. Rejected with `followRedirects: false`, or with `redirectHostPolicy` "same-host" and a host different from `url`), `httpVersion` (string, default "1.1" and omitted at default — "2" forces HTTP/2, h2 over TLS or h2c with prior knowledge over http://; "3" forces HTTP/3 over QUIC with no TCP fallback; a response over another version fails the check; any other value, and "3" on a check with `tunnelCheckUid`, is a VALIDATION_ERROR; results record the negotiated protocol as `http_protocol` and the Alt-Svc header as `alt_svc`), `headerAssertions` (assertion tree over response headers; a leaf's `path` is the header name, operators eq, neq, contains, not_contains, regex, exists, not_exists) and `capture_failure_response` (boolean, default false — when true a FAILING execution keeps what the probe received: status line, redacted response headers and a 16 KiB-capped body, stored on the incident it opens as `details.failureResponse`. Opt-in because a response body can contain PII; never exposed on a status page) and `reuseConnections` (boolean, default false — when true the probe keeps its connection open between executions instead of opening a fresh one, after re-resolving the host; the connection is replaced at least every 10 minutes and after any failed probe. Only for GET and HEAD, not with `unix_socket` or an SSH tunnel, and only with a period of at most 90s). See wiki/conventions/checker-config.md for the full per-type field reference.
+	// Config Check-specific configuration; the fields accepted depend on `type`. HTTP checks additionally accept `verifySsl` (boolean, default true — set false to skip TLS certificate verification), `followRedirects` (boolean, default true — set false to stop at the first response instead of following redirects), `redirectHostPolicy` (string, default "any" — "same-host" refuses any followed redirect hop whose host differs from the previous hop's, failing the check instead of following it; an unknown value is a VALIDATION_ERROR), `expectedFinalUrl` (string — absolute http(s) URL the redirect chain must end on, compared after lowercasing scheme and host, dropping default ports and the fragment, and making an empty path "/"; path and query are exact. A mismatch fails the check with the actual URL in `final_url`. Rejected with `followRedirects: false`, or with `redirectHostPolicy` "same-host" and a host different from `url`), `httpVersion` (string, default "1.1" and omitted at default — "2" forces HTTP/2, h2 over TLS or h2c with prior knowledge over http://; "3" forces HTTP/3 over QUIC with no TCP fallback; a response over another version fails the check; any other value, and "3" on a check with `tunnelCheckUid`, is a VALIDATION_ERROR; results record the negotiated protocol as `http_protocol` and the Alt-Svc header as `alt_svc`), `headerAssertions` (assertion tree over response headers; a leaf's `path` is the header name, operators eq, neq, contains, not_contains, regex, exists, not_exists) and `capture_failure_response` (boolean, default false — when true a FAILING execution keeps what the probe received: status line, redacted response headers and a 16 KiB-capped body, stored on the incident it opens as `details.failureResponse`. Opt-in because a response body can contain PII; never exposed on a status page) and `reuseConnections` (boolean, default false — when true the probe keeps its connection open between executions instead of opening a fresh one, after re-resolving the host; the connection is replaced at least every 10 minutes and after any failed probe. Only for GET and HEAD, not with `unix_socket` or an SSH tunnel, and only with a period of at most 90s). SSL checks accept `requirePostQuantum` (boolean, default false — when true the result is `warning` instead of `up` if the TLS handshake does not negotiate a post-quantum key exchange such as X25519MLKEM768; the output always reports `keyExchange` and `postQuantum`) and `requirePostQuantumCertificate` (boolean, default false — same, when a presented certificate is not signed with ML-DSA; no public CA issues such certificates yet). See wiki/conventions/checker-config.md for the full per-type field reference.
 	Config    *map[string]any `json:"config,omitempty"`
 	CreatedAt *time.Time      `json:"createdAt,omitempty"`
 
@@ -5350,6 +6801,12 @@ type Check struct {
 
 	// Description Optional documentation describing what this check monitors
 	Description *string `json:"description,omitempty"`
+
+	// DisabledAt When the check was last disabled. Omitted while it is enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+
+	// Discovery Where a check promoted from a listing comes from, and how it stands with its source. On the single-check route, and on the list with `with=discovery`. Absent on a check no live discovered row points to.
+	Discovery *CheckDiscovery `json:"discovery,omitempty"`
 
 	// EffectiveFailQuorum What failQuorum resolves to for the check's current regions: how many of them must be failing, for the confirmation period, before the check is down. Omitted for passive checks (no regions).
 	EffectiveFailQuorum *int  `json:"effectiveFailQuorum,omitempty"`
@@ -5442,6 +6899,12 @@ type Check struct {
 	// Example: 3600
 	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds"`
 
+	// Sample True for a check the server seeded as a sample at first boot; omitted for an ordinary check.
+	Sample *bool `json:"sample,omitempty"`
+
+	// SampleState Omitted for an ordinary check. `pending`: seeded, has not had a successful run on this server yet; its failures open no incident and do not count in the organization's availability. `ok`: has worked at least once, an ordinary check from then on. `unavailable`: never worked within 10 minutes of its first failure, so the server paused it (`enabled: false`) and recorded a `check.sample_unavailable` event with the error.
+	SampleState *CheckSampleState `json:"sampleState,omitempty"`
+
 	// Scheduling Read-only scheduling telemetry, derived from the check's per-region scheduler jobs (max across regions). Present only on the check DETAIL response (GET by uid/slug) — never on list responses — and omitted until the check's first run produces a cost signal.
 	Scheduling *CheckScheduling `json:"scheduling,omitempty"`
 
@@ -5461,6 +6924,12 @@ type Check struct {
 	// TargetHost Derived, read-time-only host this check probes: the config's `host` field when present, else the hostname parsed from `url`, else `target`; null when none apply (e.g. heartbeat/email passive checks). Not stored — renaming a host in a check's config moves it to a different value on the next read. Use `?sort=targetHost` on the list endpoint to order checks by it.
 	TargetHost *string `json:"targetHost"`
 
+	// Template Set on a check template: a read-only projection of its `solidping-template` label.
+	Template *TemplateInfo `json:"template,omitempty"`
+
+	// TemplateSource Set on a check made from a template: a read-only projection of its reserved template labels.
+	TemplateSource *TemplateSourceInfo `json:"templateSource,omitempty"`
+
 	// TracerouteOnFailure Per-check path-trace policy. When a network-reachability failure (connect timeout, refusal, ICMP loss, TLS handshake stall) opens or reopens an incident for this check, an MTR-style traceroute is captured and attached. `inherit` defers to the organization default (itself on unless an admin turned it off); `on` and `off` decide for this check. Application-level failures (HTTP 5xx, keyword mismatch, certificate expiry) never trigger a trace, whatever this is set to.
 	TracerouteOnFailure *CheckTracerouteOnFailure `json:"tracerouteOnFailure,omitempty"`
 
@@ -5478,6 +6947,9 @@ type CheckLastStatusChangeStatus string
 
 // CheckPlacement Placement intent. `pinned`: `regions` is an explicit list and never moves — if its region goes dark the check goes `stale`. `auto`: the scheduler places the check on `regionCount` healthy regions (candidates: the org default regions, then the system default regions, then every other declared region, filtered by `regionPool` and the regions' capabilities) and moves it off a region that goes dark. Private locations are pinned-only.
 type CheckPlacement string
+
+// CheckSampleState Omitted for an ordinary check. `pending`: seeded, has not had a successful run on this server yet; its failures open no incident and do not count in the organization's availability. `ok`: has worked at least once, an ordinary check from then on. `unavailable`: never worked within 10 minutes of its first failure, so the server paused it (`enabled: false`) and recorded a `check.sample_unavailable` event with the error.
+type CheckSampleState string
 
 // CheckStatus The derived check status, which respects the confirmation and recovery periods: "validating" is a failure seen but not yet confirmed, "warning" is up with something to report, and "stale" ("No data") means the newest real result, across every region, is older than max(3 × period, 5 min) — the check has stopped being measured, whatever the cause. Stale is neither up nor down: it never opens, resolves or notifies an incident.
 type CheckStatus string
@@ -5561,6 +7033,36 @@ type CheckConfigSchemaRef struct {
 	Ref string `json:"ref"`
 }
 
+// CheckDiscovery Where a check promoted from a listing comes from, and how it stands with its source. On the single-check route, and on the list with `with=discovery`. Absent on a check no live discovered row points to.
+type CheckDiscovery struct {
+	// GoneAt Set once the thing missed `discovery.goneAfter` listings in a row: the check is gone from its source. It keeps running. Cleared when the thing is listed again.
+	GoneAt *time.Time `json:"goneAt"`
+
+	// HandEdited The owned fields (`name`, `config.<key>`) a person changed on the check: discovery leaves them alone.
+	HandEdited []string `json:"handEdited"`
+
+	// LastSeenAt The last listing that held the thing.
+	LastSeenAt *time.Time `json:"lastSeenAt"`
+
+	// MissingSince The first complete listing that did not hold it.
+	MissingSince *time.Time `json:"missingSince"`
+
+	// ReconcileError Why discovery could not update the check: the validation message of the refused update, or "managed" for a check under config-as-code.
+	ReconcileError *string `json:"reconcileError"`
+
+	// Relation What promotion applied towards the source check.
+	Relation CheckDiscoveryRelation `json:"relation"`
+
+	// SourceCheckUid The check whose listing found the thing.
+	SourceCheckUid openapi_types.UUID `json:"sourceCheckUid"`
+
+	// SourceRegion The region of the listing, empty for the server.
+	SourceRegion string `json:"sourceRegion"`
+}
+
+// CheckDiscoveryRelation What promotion applied towards the source check.
+type CheckDiscoveryRelation string
+
 // CheckFieldChange One field an update would change, rendered as strings (JSON for anything structured). Secret-bearing values and any value containing a ${env:}/${param:} reference are masked as "***" — a plan is printed in CI logs and pasted into tickets. A generated ${var:} value is not a secret and is shown as is.
 type CheckFieldChange struct {
 	Field string `json:"field"`
@@ -5570,6 +7072,10 @@ type CheckFieldChange struct {
 
 // CheckGroup defines model for CheckGroup.
 type CheckGroup struct {
+	// CanEdit Whether the caller may edit the group: true for the user role and above, and for a viewer whose team has the edit right on it or on one of its parents.
+	CanEdit *bool `json:"canEdit,omitempty"`
+
+	// CheckCount Number of checks directly in this group, sub-groups excluded.
 	CheckCount  int       `json:"checkCount"`
 	CreatedAt   time.Time `json:"createdAt"`
 	Description *string   `json:"description,omitempty"`
@@ -5577,21 +7083,24 @@ type CheckGroup struct {
 	// EscalationPolicyUid Group-level escalation policy that member checks inherit when they have no policy of their own. Null = no group policy.
 	EscalationPolicyUid *openapi_types.UUID `json:"escalationPolicyUid"`
 
-	// MemberStatusCounts Count of enabled member checks per status (wire status name -> count), omitting statuses with zero members.
+	// MemberStatusCounts Count of enabled checks of the group and its sub-groups per status (wire status name -> count), omitting statuses with zero members.
 	//
 	// Example: {"down":1,"up":3}
 	MemberStatusCounts *map[string]int `json:"memberStatusCounts,omitempty"`
 	Name               string          `json:"name"`
-	Slug               string          `json:"slug"`
-	SortOrder          int             `json:"sortOrder"`
 
-	// Status Derived, read-time rollup of the group's enabled member checks, worst-of down > validating > warning > stale > up: "down" if all considered members are down, "degraded" if some (not all) are down, "validating" if none are down but at least one is validating, "warning" if none are down/validating but at least one is warning, "stale" if otherwise at least one member has no recent data (an all-stale group reads stale), "up" if at least one is up, otherwise "created" (no considered members, or only just-created ones). Never stored — recomputed on every read.
+	// ParentUid Parent group. Absent for a top-level group. Groups nest up to 3 levels, and anything that targets a group (filters, maintenance windows, status page sections, declared incidents, escalation policy inheritance) covers its sub-groups too.
+	ParentUid *openapi_types.UUID `json:"parentUid,omitempty"`
+	Slug      string              `json:"slug"`
+	SortOrder int                 `json:"sortOrder"`
+
+	// Status Derived, read-time rollup of the enabled checks of the group and its sub-groups, worst-of down > validating > warning > stale > up: "down" if all considered members are down, "degraded" if some (not all) are down, "validating" if none are down but at least one is validating, "warning" if none are down/validating but at least one is warning, "stale" if otherwise at least one member has no recent data (an all-stale group reads stale), "up" if at least one is up, otherwise "created" (no considered members, or only just-created ones). Never stored — recomputed on every read.
 	Status    CheckGroupStatus   `json:"status"`
 	Uid       openapi_types.UUID `json:"uid"`
 	UpdatedAt time.Time          `json:"updatedAt"`
 }
 
-// CheckGroupStatus Derived, read-time rollup of the group's enabled member checks, worst-of down > validating > warning > stale > up: "down" if all considered members are down, "degraded" if some (not all) are down, "validating" if none are down but at least one is validating, "warning" if none are down/validating but at least one is warning, "stale" if otherwise at least one member has no recent data (an all-stale group reads stale), "up" if at least one is up, otherwise "created" (no considered members, or only just-created ones). Never stored — recomputed on every read.
+// CheckGroupStatus Derived, read-time rollup of the enabled checks of the group and its sub-groups, worst-of down > validating > warning > stale > up: "down" if all considered members are down, "degraded" if some (not all) are down, "validating" if none are down but at least one is validating, "warning" if none are down/validating but at least one is warning, "stale" if otherwise at least one member has no recent data (an all-stale group reads stale), "up" if at least one is up, otherwise "created" (no considered members, or only just-created ones). Never stored — recomputed on every read.
 type CheckGroupStatus string
 
 // CheckGroupListResponse defines model for CheckGroupListResponse.
@@ -5614,6 +7123,29 @@ type CheckGroupSlugSuggestion struct {
 // CheckGroupSlugSuggestionRequest defines model for CheckGroupSlugSuggestionRequest.
 type CheckGroupSlugSuggestionRequest struct {
 	Name string `json:"name"`
+}
+
+// CheckGroupTeam defines model for CheckGroupTeam.
+type CheckGroupTeam struct {
+	Access CheckGroupTeamAccess `json:"access"`
+
+	// InheritedFrom The parent group the right comes from. Absent for a team linked to this group.
+	InheritedFrom *struct {
+		Name *string             `json:"name,omitempty"`
+		Slug *string             `json:"slug,omitempty"`
+		Uid  *openapi_types.UUID `json:"uid,omitempty"`
+	} `json:"inheritedFrom,omitempty"`
+	TeamName string             `json:"teamName"`
+	TeamSlug string             `json:"teamSlug"`
+	TeamUid  openapi_types.UUID `json:"teamUid"`
+}
+
+// CheckGroupTeamAccess defines model for CheckGroupTeam.Access.
+type CheckGroupTeamAccess string
+
+// CheckGroupTeamListResponse defines model for CheckGroupTeamListResponse.
+type CheckGroupTeamListResponse struct {
+	Data []CheckGroupTeam `json:"data"`
 }
 
 // CheckJobListResponse defines model for CheckJobListResponse.
@@ -5652,10 +7184,13 @@ type CheckJobViewState string
 
 // CheckListItem A check as it appears on the list endpoint (GET /checks) — identical to Check except lastResult is the slim LastResultListItem shape and scheduling is never present (detail-only, see CheckScheduling).
 type CheckListItem struct {
+	// CanEdit Whether the caller may edit the check: true for the user role and above, and for a viewer whose team has the edit right on the check's group or one of its parents. Absent where the answer does not depend on the caller (bulk and import responses).
+	CanEdit *bool `json:"canEdit,omitempty"`
+
 	// CheckGroupUid Group this check belongs to, or null.
 	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid"`
 
-	// Config Check-specific configuration; the fields accepted depend on `type`. HTTP checks additionally accept `verifySsl` (boolean, default true — set false to skip TLS certificate verification), `followRedirects` (boolean, default true — set false to stop at the first response instead of following redirects), `redirectHostPolicy` (string, default "any" — "same-host" refuses any followed redirect hop whose host differs from the previous hop's, failing the check instead of following it; an unknown value is a VALIDATION_ERROR), `expectedFinalUrl` (string — absolute http(s) URL the redirect chain must end on, compared after lowercasing scheme and host, dropping default ports and the fragment, and making an empty path "/"; path and query are exact. A mismatch fails the check with the actual URL in `final_url`. Rejected with `followRedirects: false`, or with `redirectHostPolicy` "same-host" and a host different from `url`), `httpVersion` (string, default "1.1" and omitted at default — "2" forces HTTP/2, h2 over TLS or h2c with prior knowledge over http://; "3" forces HTTP/3 over QUIC with no TCP fallback; a response over another version fails the check; any other value, and "3" on a check with `tunnelCheckUid`, is a VALIDATION_ERROR; results record the negotiated protocol as `http_protocol` and the Alt-Svc header as `alt_svc`), `headerAssertions` (assertion tree over response headers; a leaf's `path` is the header name, operators eq, neq, contains, not_contains, regex, exists, not_exists) and `capture_failure_response` (boolean, default false — when true a FAILING execution keeps what the probe received: status line, redacted response headers and a 16 KiB-capped body, stored on the incident it opens as `details.failureResponse`. Opt-in because a response body can contain PII; never exposed on a status page) and `reuseConnections` (boolean, default false — when true the probe keeps its connection open between executions instead of opening a fresh one, after re-resolving the host; the connection is replaced at least every 10 minutes and after any failed probe. Only for GET and HEAD, not with `unix_socket` or an SSH tunnel, and only with a period of at most 90s). See wiki/conventions/checker-config.md for the full per-type field reference.
+	// Config Check-specific configuration; the fields accepted depend on `type`. HTTP checks additionally accept `verifySsl` (boolean, default true — set false to skip TLS certificate verification), `followRedirects` (boolean, default true — set false to stop at the first response instead of following redirects), `redirectHostPolicy` (string, default "any" — "same-host" refuses any followed redirect hop whose host differs from the previous hop's, failing the check instead of following it; an unknown value is a VALIDATION_ERROR), `expectedFinalUrl` (string — absolute http(s) URL the redirect chain must end on, compared after lowercasing scheme and host, dropping default ports and the fragment, and making an empty path "/"; path and query are exact. A mismatch fails the check with the actual URL in `final_url`. Rejected with `followRedirects: false`, or with `redirectHostPolicy` "same-host" and a host different from `url`), `httpVersion` (string, default "1.1" and omitted at default — "2" forces HTTP/2, h2 over TLS or h2c with prior knowledge over http://; "3" forces HTTP/3 over QUIC with no TCP fallback; a response over another version fails the check; any other value, and "3" on a check with `tunnelCheckUid`, is a VALIDATION_ERROR; results record the negotiated protocol as `http_protocol` and the Alt-Svc header as `alt_svc`), `headerAssertions` (assertion tree over response headers; a leaf's `path` is the header name, operators eq, neq, contains, not_contains, regex, exists, not_exists) and `capture_failure_response` (boolean, default false — when true a FAILING execution keeps what the probe received: status line, redacted response headers and a 16 KiB-capped body, stored on the incident it opens as `details.failureResponse`. Opt-in because a response body can contain PII; never exposed on a status page) and `reuseConnections` (boolean, default false — when true the probe keeps its connection open between executions instead of opening a fresh one, after re-resolving the host; the connection is replaced at least every 10 minutes and after any failed probe. Only for GET and HEAD, not with `unix_socket` or an SSH tunnel, and only with a period of at most 90s). SSL checks accept `requirePostQuantum` (boolean, default false — when true the result is `warning` instead of `up` if the TLS handshake does not negotiate a post-quantum key exchange such as X25519MLKEM768; the output always reports `keyExchange` and `postQuantum`) and `requirePostQuantumCertificate` (boolean, default false — same, when a presented certificate is not signed with ML-DSA; no public CA issues such certificates yet). See wiki/conventions/checker-config.md for the full per-type field reference.
 	Config    *map[string]any `json:"config,omitempty"`
 	CreatedAt *time.Time      `json:"createdAt,omitempty"`
 
@@ -5676,6 +7211,12 @@ type CheckListItem struct {
 
 	// Description Optional documentation describing what this check monitors
 	Description *string `json:"description,omitempty"`
+
+	// DisabledAt When the check was last disabled. Omitted while it is enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+
+	// Discovery Where a check promoted from a listing comes from, and how it stands with its source. On the single-check route, and on the list with `with=discovery`. Absent on a check no live discovered row points to.
+	Discovery *CheckDiscovery `json:"discovery,omitempty"`
 
 	// EffectiveFailQuorum What failQuorum resolves to for the check's current regions: how many of them must be failing, for the confirmation period, before the check is down. Omitted for passive checks (no regions).
 	EffectiveFailQuorum *int  `json:"effectiveFailQuorum,omitempty"`
@@ -5768,6 +7309,12 @@ type CheckListItem struct {
 	// Example: 3600
 	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds"`
 
+	// Sample True for a check the server seeded as a sample at first boot; omitted for an ordinary check.
+	Sample *bool `json:"sample,omitempty"`
+
+	// SampleState Omitted for an ordinary check. `pending`: seeded, has not had a successful run on this server yet; its failures open no incident and do not count in the organization's availability. `ok`: has worked at least once, an ordinary check from then on. `unavailable`: never worked within 10 minutes of its first failure, so the server paused it (`enabled: false`) and recorded a `check.sample_unavailable` event with the error.
+	SampleState *CheckListItemSampleState `json:"sampleState,omitempty"`
+
 	// Scheduling Read-only scheduling telemetry, derived from the check's per-region scheduler jobs (max across regions). Present only on the check DETAIL response (GET by uid/slug) — never on list responses — and omitted until the check's first run produces a cost signal.
 	Scheduling *CheckScheduling `json:"scheduling,omitempty"`
 
@@ -5787,6 +7334,12 @@ type CheckListItem struct {
 	// TargetHost Derived, read-time-only host this check probes: the config's `host` field when present, else the hostname parsed from `url`, else `target`; null when none apply (e.g. heartbeat/email passive checks). Not stored — renaming a host in a check's config moves it to a different value on the next read. Use `?sort=targetHost` on the list endpoint to order checks by it.
 	TargetHost *string `json:"targetHost"`
 
+	// Template Set on a check template: a read-only projection of its `solidping-template` label.
+	Template *TemplateInfo `json:"template,omitempty"`
+
+	// TemplateSource Set on a check made from a template: a read-only projection of its reserved template labels.
+	TemplateSource *TemplateSourceInfo `json:"templateSource,omitempty"`
+
 	// TracerouteOnFailure Per-check path-trace policy. When a network-reachability failure (connect timeout, refusal, ICMP loss, TLS handshake stall) opens or reopens an incident for this check, an MTR-style traceroute is captured and attached. `inherit` defers to the organization default (itself on unless an admin turned it off); `on` and `off` decide for this check. Application-level failures (HTTP 5xx, keyword mismatch, certificate expiry) never trigger a trace, whatever this is set to.
 	TracerouteOnFailure *CheckListItemTracerouteOnFailure `json:"tracerouteOnFailure,omitempty"`
 
@@ -5804,6 +7357,9 @@ type CheckListItemLastStatusChangeStatus string
 
 // CheckListItemPlacement Placement intent. `pinned`: `regions` is an explicit list and never moves — if its region goes dark the check goes `stale`. `auto`: the scheduler places the check on `regionCount` healthy regions (candidates: the org default regions, then the system default regions, then every other declared region, filtered by `regionPool` and the regions' capabilities) and moves it off a region that goes dark. Private locations are pinned-only.
 type CheckListItemPlacement string
+
+// CheckListItemSampleState Omitted for an ordinary check. `pending`: seeded, has not had a successful run on this server yet; its failures open no incident and do not count in the organization's availability. `ok`: has worked at least once, an ordinary check from then on. `unavailable`: never worked within 10 minutes of its first failure, so the server paused it (`enabled: false`) and recorded a `check.sample_unavailable` event with the error.
+type CheckListItemSampleState string
 
 // CheckListItemStatus The derived check status, which respects the confirmation and recovery periods: "validating" is a failure seen but not yet confirmed, "warning" is up with something to report, and "stale" ("No data") means the newest real result, across every region, is older than max(3 × period, 5 min) — the check has stopped being measured, whatever the cause. Stale is neither up nor down: it never opens, resolves or notifies an incident.
 type CheckListItemStatus string
@@ -5948,6 +7504,11 @@ type CheckStats struct {
 	// OldestEnabledCheckCreatedAt Creation time of the oldest enabled check, null when there is none. Drives the one-time GitHub star prompt.
 	OldestEnabledCheckCreatedAt *time.Time `json:"oldestEnabledCheckCreatedAt"`
 
+	// Samples Checks seeded as samples at first boot (any sample state), same scope as `total`.
+	//
+	// Example: 0
+	Samples *int `json:"samples,omitempty"`
+
 	// Total Every in-scope check — enabled plus disabled.
 	//
 	// Example: 262
@@ -5957,7 +7518,10 @@ type CheckStats struct {
 // CheckTypeInfo defines model for CheckTypeInfo.
 type CheckTypeInfo struct {
 	// Advisory Message for an otherwise-enabled type whose availability still depends on something the org must satisfy — e.g. on a SaaS deployment, docker only runs when pinned to one of the org's private locations. Absent when there is nothing to say.
-	Advisory             *string `json:"advisory,omitempty"`
+	Advisory *string `json:"advisory,omitempty"`
+
+	// DefaultGoneAfter Default of `discovery.goneAfter` for the type. Absent on a type without discovery.
+	DefaultGoneAfter     *int    `json:"defaultGoneAfter,omitempty"`
 	DefaultPeriodSeconds *int    `json:"defaultPeriodSeconds,omitempty"`
 	Description          string  `json:"description"`
 	DisabledReason       *string `json:"disabledReason,omitempty"`
@@ -5974,6 +7538,9 @@ type CheckTypeInfo struct {
 
 	// SecretFields Top-level config keys this type stores encrypted. Their values are never returned by a read, so a client must not echo them back when it preserves config keys its own form does not model.
 	SecretFields *[]string `json:"secretFields,omitempty"`
+
+	// SupportsDiscovery The type lists what its target holds (a docker check lists its containers) and accepts the `discovery` config key.
+	SupportsDiscovery *bool `json:"supportsDiscovery,omitempty"`
 
 	// SupportsIpVersion The type honours the shared `ipVersion` key (auto/ipv4/ipv6).
 	SupportsIpVersion *bool `json:"supportsIpVersion,omitempty"`
@@ -6193,14 +7760,125 @@ type CrawlReportListResponse struct {
 
 // CreateChannelRequest defines model for CreateChannelRequest.
 type CreateChannelRequest struct {
-	Enabled   *bool           `json:"enabled,omitempty"`
-	IsDefault *bool           `json:"isDefault,omitempty"`
-	Name      string          `json:"name"`
-	Settings  *map[string]any `json:"settings,omitempty"`
+	// AuditStream The audit stream of an integration (webhook only). Omitted on a PATCH: untouched. `categories` omitted on enable: the default set.
+	AuditStream *AuditStreamRequest `json:"auditStream,omitempty"`
+	Enabled     *bool               `json:"enabled,omitempty"`
+	IsDefault   *bool               `json:"isDefault,omitempty"`
+	Name        string              `json:"name"`
+	Settings    *map[string]any     `json:"settings,omitempty"`
 
-	// Type Channel type (slack, discord, webhook, email, ...)
+	// Type Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
 	Type string `json:"type"`
 }
+
+// CreateCheckFromTemplateRequest defines model for CreateCheckFromTemplateRequest.
+type CreateCheckFromTemplateRequest struct {
+	// CheckGroupUid Group to place this check in.
+	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid,omitempty"`
+
+	// Config Check-specific configuration (e.g., url, port, timeout). HTTP checks additionally accept `verifySsl` and `followRedirects` (both booleans, default true), `httpVersion` ("1.1", "2" or "3"), `capture_failure_response` and `reuseConnections` (booleans, default false) — see the Check schema above for details.
+	Config map[string]any `json:"config"`
+
+	// DegradedEnabled Whether degraded detection runs on this check. When false, degraded detection is not evaluated for this check. New checks are on; every check that predates the feature is off. Turning it off resolves the check's open degraded incident, if any.
+	DegradedEnabled *bool `json:"degradedEnabled,omitempty"`
+
+	// DegradedFailures Degraded detection, failure rule: fires when this many of the last `degradedFailuresWindow` countable probes failed. 0 = off. Omit to store no value at all, which means "use the default" and keeps the check tracking that default if it ever changes. Rejected with `VALIDATION_ERROR` when it exceeds the EFFECTIVE window — the window in this same request if you sent one, the default of 60 otherwise — because "70 of 60" can never fire.
+	DegradedFailures *int `json:"degradedFailures,omitempty"`
+
+	// DegradedFailuresWindow Window of the failure rule, counted in countable probes (not seconds). Omit to store no value at all, which means "use the default". Rejected with `VALIDATION_ERROR` when it falls below the EFFECTIVE `degradedFailures` (this request's value if sent, the default of 5 otherwise); send both together to move the pair.
+	DegradedFailuresWindow *int `json:"degradedFailuresWindow,omitempty"`
+
+	// DegradedSlow Degraded detection, slow rule: fires when this many of the last `degradedSlowWindow` successful probes took longer than `slowThresholdMs`. 0 = off. Omit to store no value at all, which means "use the default". Rejected with `VALIDATION_ERROR` when it exceeds the EFFECTIVE `degradedSlowWindow` (this request's value if sent, the default of 6 otherwise).
+	DegradedSlow *int `json:"degradedSlow,omitempty"`
+
+	// DegradedSlowWindow Window of the slow rule, counted in countable probes. Omit to store no value at all, which means "use the default". Rejected with `VALIDATION_ERROR` when it falls below the EFFECTIVE `degradedSlow` (this request's value if sent, the default of 3 otherwise).
+	DegradedSlowWindow *int `json:"degradedSlowWindow,omitempty"`
+
+	// Description Optional documentation about the check
+	Description *string `json:"description,omitempty"`
+
+	// Document The resolved document of a template from a URL or a pasted one. The check gets `solidping-template-source`: `<host>/<org>/<slug>` for a template served by another instance, the URL when it fits in 200 characters, its origin otherwise, `document` for a pasted one.
+	Document any   `json:"document,omitempty"`
+	Enabled  *bool `json:"enabled,omitempty"`
+
+	// EscalationPolicyUid Escalation policy to assign to this check. Omit or empty to inherit (group → org default → none). A zero-step policy makes the check explicitly silent.
+	EscalationPolicyUid *openapi_types.UUID `json:"escalationPolicyUid,omitempty"`
+
+	// FailQuorum Multi-region quorum: how many of the check's regions must be failing, for the confirmation period, before the check is down and an incident opens. `default` is all regions for one or two regions and a majority for three or more; `all` keeps the per-result rule (any passing region resets the confirmation); `majority` is floor(N/2)+1; a whole number (1-100, clamped to the region count) is that many regions. Fewer failing regions than the quorum is a regional issue: the check reads `warning` and no incident opens. Accepted as a JSON string or number; a count is returned as a number. Ignored for passive checks, which have no regions.
+	//
+	// Example: majority
+	FailQuorum *FailQuorum `json:"failQuorum,omitempty"`
+
+	// FlapBackoffFactor Each flap multiplies the required recovery time by this factor. 1 = off (constant recovery).
+	FlapBackoffFactor *int `json:"flapBackoffFactor,omitempty"`
+
+	// FlappingWindowSeconds Flapping (adaptive recovery) window in seconds. Outages within this rolling window accumulate the recovery backoff. 0 = off.
+	FlappingWindowSeconds *int `json:"flappingWindowSeconds,omitempty"`
+
+	// Hash The hash returned by the resolve; required with `document`.
+	Hash *string `json:"hash,omitempty"`
+
+	// Labels Key-value pairs for organizing checks
+	//
+	// Example: {"app":"api","env":"prod"}
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// Linked Keep the check in sync with the template. Defaults to true for a template of the caller's organization, false otherwise. Refused for a template of an organization the caller does not belong to, and for a document.
+	Linked *bool `json:"linked,omitempty"`
+
+	// MaxRecoveryMultiplier Cap: required recovery never exceeds this multiple of the base recovery period (also hard-capped at 30 minutes).
+	MaxRecoveryMultiplier *int `json:"maxRecoveryMultiplier,omitempty"`
+
+	// Name Check name (auto-generated from URL if not provided)
+	Name   *string `json:"name,omitempty"`
+	Period *string `json:"period,omitempty"`
+
+	// Placement `pinned` or `auto`. Omitted: an explicit `regions` list means pinned; otherwise the check is placed automatically (unless the organization's own `default_regions` names a private location, which keeps the pinned default). `auto` with a non-empty `regions` is rejected.
+	Placement *CreateCheckFromTemplateRequestPlacement `json:"placement,omitempty"`
+
+	// RegionCount Automatic placement: how many regions run the check. Default 2, capped by the number of eligible regions and by the organization's checks-per-minute limit — the response carries a `PLACEMENT_REGION_COUNT_REDUCED` warning when it was reduced. Implies `auto`.
+	RegionCount *int `json:"regionCount,omitempty"`
+
+	// RegionPool Automatic placement: restrict the candidates to these cloud region slugs (empty = any). Private (`@`) regions are refused. Implies `auto`.
+	RegionPool *[]string `json:"regionPool,omitempty"`
+
+	// RegionSpread Optional inter-region scheduling offset (e.g., "00:00:20"). Null (or omitted) uses the default of period ÷ region count. Must satisfy 0 <= regionSpread < period.
+	RegionSpread *string `json:"regionSpread"`
+
+	// Regions Explicit region slugs. A non-empty list pins the check to exactly these regions (placement `pinned`), as before. Omit to let the check be placed automatically.
+	Regions *[]string `json:"regions,omitempty"`
+
+	// ReminderIntervalSeconds Re-notify the check's channels every this many seconds while an incident stays open and unacknowledged (`incident.reminder`). `null` inherits the organization default, `0` turns reminders off, otherwise 900 to 86400 (15 minutes to 24 hours). Any other value is a `VALIDATION_ERROR`. Omit or send `null` to inherit the organization default.
+	//
+	// Example: 3600
+	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds"`
+
+	// SlowThresholdMs Response time above which a successful probe counts as slow, in milliseconds. 0 = the slow rule is off. There is no auto-baselining; around 2x the observed p95 is the usual starting point.
+	SlowThresholdMs *int `json:"slowThresholdMs,omitempty"`
+
+	// Slug URL-friendly identifier (auto-generated from URL if not provided)
+	Slug *string `json:"slug,omitempty"`
+
+	// Template The template, as `<org>/<slug>`, or the URL it was resolved from. Required unless `document` is given.
+	//
+	// Example: acme/keycloak-login
+	Template *string `json:"template,omitempty"`
+
+	// TracerouteOnFailure Per-check path-trace policy (see the Check schema). `inherit` puts the check back under the organization default. Omit to leave unchanged.
+	TracerouteOnFailure *CreateCheckFromTemplateRequestTracerouteOnFailure `json:"tracerouteOnFailure,omitempty"`
+
+	// Type Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
+	Type *CreateCheckFromTemplateRequestType `json:"type,omitempty"`
+}
+
+// CreateCheckFromTemplateRequestPlacement `pinned` or `auto`. Omitted: an explicit `regions` list means pinned; otherwise the check is placed automatically (unless the organization's own `default_regions` names a private location, which keeps the pinned default). `auto` with a non-empty `regions` is rejected.
+type CreateCheckFromTemplateRequestPlacement string
+
+// CreateCheckFromTemplateRequestTracerouteOnFailure Per-check path-trace policy (see the Check schema). `inherit` puts the check back under the organization default. Omit to leave unchanged.
+type CreateCheckFromTemplateRequestTracerouteOnFailure string
+
+// CreateCheckFromTemplateRequestType Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
+type CreateCheckFromTemplateRequestType string
 
 // CreateCheckGroupRequest defines model for CreateCheckGroupRequest.
 type CreateCheckGroupRequest struct {
@@ -6209,6 +7887,9 @@ type CreateCheckGroupRequest struct {
 	// EscalationPolicyUid Group-level escalation policy member checks inherit.
 	EscalationPolicyUid *openapi_types.UUID `json:"escalationPolicyUid,omitempty"`
 	Name                string              `json:"name"`
+
+	// ParentUid Creates the group under another group, given by UID or slug. The result must not exceed 3 levels.
+	ParentUid *string `json:"parentUid,omitempty"`
 
 	// Slug 3-100 characters: a lowercase letter, then lowercase letters, digits or
 	// hyphens. Leave it out to have it derived from the name (with a -2, -3, ...
@@ -6347,7 +8028,7 @@ type CreateIncidentPublicationRequest struct {
 	// Title Customer-facing title. Never paste probe output into it.
 	Title string `json:"title"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -6456,6 +8137,18 @@ type CreateOrgRequest struct {
 	SlugBase *string `json:"slugBase,omitempty"`
 }
 
+// CreatePrivateRegionRequest defines model for CreatePrivateRegionRequest.
+type CreatePrivateRegionRequest struct {
+	// Emoji Defaults to 🏠.
+	Emoji *string `json:"emoji,omitempty"`
+
+	// Name Display name. Defaults to the slug.
+	Name *string `json:"name,omitempty"`
+
+	// Slug Lowercase letters, digits and hyphens. Cannot change later.
+	Slug string `json:"slug"`
+}
+
 // CreateReportScheduleRequest defines model for CreateReportScheduleRequest.
 type CreateReportScheduleRequest struct {
 	CheckGroupUids *[]string                             `json:"checkGroupUids,omitempty"`
@@ -6558,6 +8251,9 @@ type CreateStatusPageRequest struct {
 	// PublishDegraded Whether DEGRADED incidents auto-publish to this page. False everywhere by default: a page that announces outages has not thereby agreed to announce "7 of the last 60 probes failed, currently up".
 	PublishDegraded *bool `json:"publishDegraded,omitempty"`
 
+	// RefreshIntervalSeconds How often the public page refreshes itself, in seconds (default 30). 0 turns the automatic refresh off (TV mode keeps polling). Any other value than 0, 15, 30, 60 or 300 is a VALIDATION_ERROR. The page, summary and publications reads send a Cache-Control max-age of the interval, clamped to 15-60 s.
+	RefreshIntervalSeconds *int `json:"refreshIntervalSeconds,omitempty"`
+
 	// Settings Per-page display customization. Typed rather than a free-form map; unknown keys are rejected on write (VALIDATION_ERROR).
 	Settings         *StatusPageSettings `json:"settings,omitempty"`
 	ShowAvailability *bool               `json:"showAvailability,omitempty"`
@@ -6621,7 +8317,7 @@ type CreateStatusUpdateRequest struct {
 	StatusPageUid openapi_types.UUID  `json:"statusPageUid"`
 	Title         string              `json:"title"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -6633,11 +8329,26 @@ type CreateSupportMessageRequest struct {
 	Body string `json:"body"`
 }
 
+// CreateTeamRequest defines model for CreateTeamRequest.
+type CreateTeamRequest struct {
+	Description *string `json:"description,omitempty"`
+	Name        string  `json:"name"`
+
+	// Slug Generated from the name when absent.
+	Slug *string `json:"slug,omitempty"`
+}
+
 // CreateTokenRequest defines model for CreateTokenRequest.
 type CreateTokenRequest struct {
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 	Name      string     `json:"name"`
+
+	// Scopes Empty for a full-access token (the owner's role). `mcp` or `mcp:read` for a token valid on the MCP endpoint only. `evidence:read`, alone, for a read-only evidence token: it reaches the evidence API only (403 EVIDENCE_TOKEN_FORBIDDEN elsewhere), only an org admin or owner may create one (403 FORBIDDEN), and it works while its creator is an admin of the organization. Any other value, or `evidence:read` with another scope, is 400 VALIDATION_ERROR.
+	Scopes *[]CreateTokenRequestScopes `json:"scopes,omitempty"`
 }
+
+// CreateTokenRequestScopes defines model for CreateTokenRequest.Scopes.
+type CreateTokenRequestScopes string
 
 // CreateTokenResponse defines model for CreateTokenResponse.
 type CreateTokenResponse struct {
@@ -6757,11 +8468,17 @@ type DependencyWarningCode string
 
 // DeviceAuthorizationRequest defines model for DeviceAuthorizationRequest.
 type DeviceAuthorizationRequest struct {
-	// ClientId Accepted for OAuth compatibility and ignored
+	// ClientId Ignored. In redirect mode, an informational name of the app (solidping-chrome): the redirect URI decides whether the app is a registered one.
 	ClientId *string `json:"clientId,omitempty"`
 
 	// ClientName Label shown to the approving user on the consent page
 	ClientName *string `json:"clientName,omitempty"`
+
+	// CodeChallenge PKCE S256 challenge (base64url, 43 characters) of the redirect mode
+	CodeChallenge *string `json:"codeChallenge,omitempty"`
+
+	// RedirectUri Redirect mode (since v0.71): the redirect URI of a browser extension (https://<extension-id>.chromiumapp.org/, or https://<sha1>.extensions.allizom.org/ in Firefox) or one registered for a first-party app. The approval sends a one-time code there, and the request is no longer delivered by polling. Requires codeChallenge.
+	RedirectUri *string `json:"redirectUri,omitempty"`
 }
 
 // DeviceAuthorizationResponse defines model for DeviceAuthorizationResponse.
@@ -6772,6 +8489,9 @@ type DeviceAuthorizationResponse struct {
 
 	// Interval Minimum seconds between polls; polling faster earns slow_down
 	Interval int `json:"interval"`
+
+	// RedirectUri Redirect mode only (since v0.71): the redirect URI of the request, telling the client the server took the mode.
+	RedirectUri *string `json:"redirect_uri,omitempty"`
 
 	// UserCode Short human-typed code, displayed as XXXX-XXXX
 	UserCode                string `json:"user_code"`
@@ -6785,6 +8505,15 @@ type DeviceConsentInfo struct {
 	ApproverIp *string   `json:"approverIp,omitempty"`
 	ClientName string    `json:"clientName"`
 	ExpiresAt  time.Time `json:"expiresAt"`
+
+	// ExtensionId Redirect mode, unverified app: the ID of the browser extension that will receive the code.
+	ExtensionId *string `json:"extensionId,omitempty"`
+
+	// RedirectMode True for a request of a first-party app (redirect mode): the decision answer carries redirectTo.
+	RedirectMode *bool `json:"redirectMode,omitempty"`
+
+	// RedirectVerified Redirect mode: true when the redirect URI is a registered one, so clientName is the server's name for the app. Otherwise clientName is self-declared.
+	RedirectVerified *bool `json:"redirectVerified,omitempty"`
 
 	// RequestedAt When the device-authorization request was opened.
 	RequestedAt time.Time `json:"requestedAt"`
@@ -6813,6 +8542,9 @@ type DeviceConsentRequest struct {
 // DeviceConsentResponse defines model for DeviceConsentResponse.
 type DeviceConsentResponse struct {
 	Approved *bool `json:"approved,omitempty"`
+
+	// RedirectTo Redirect mode only: where the consent page sends the browser, with the one-time code (or error=access_denied) and state.
+	RedirectTo *string `json:"redirectTo,omitempty"`
 }
 
 // DeviceTokenError defines model for DeviceTokenError.
@@ -6826,9 +8558,15 @@ type DeviceTokenErrorError string
 
 // DeviceTokenRequest defines model for DeviceTokenRequest.
 type DeviceTokenRequest struct {
-	ClientId   *string                     `json:"client_id,omitempty"`
-	DeviceCode string                      `json:"device_code"`
-	GrantType  DeviceTokenRequestGrantType `json:"grant_type"`
+	ClientId *string `json:"client_id,omitempty"`
+
+	// Code One-time code received on the redirect URI (grant_type authorization_code)
+	Code *string `json:"code,omitempty"`
+
+	// CodeVerifier PKCE verifier of the codeChallenge (grant_type authorization_code)
+	CodeVerifier *string                     `json:"code_verifier,omitempty"`
+	DeviceCode   string                      `json:"device_code"`
+	GrantType    DeviceTokenRequestGrantType `json:"grant_type"`
 }
 
 // DeviceTokenRequestGrantType defines model for DeviceTokenRequest.GrantType.
@@ -6869,6 +8607,10 @@ type DiscordLinkResponse struct {
 type DiscoveredCheck struct {
 	Config       *map[string]any `json:"config,omitempty"`
 	DiscoveredAt *time.Time      `json:"discoveredAt,omitempty"`
+	DismissedAt  *time.Time      `json:"dismissedAt,omitempty"`
+
+	// GoneAt Set on a promoted row whose thing missed `discovery.goneAfter` listings.
+	GoneAt *time.Time `json:"goneAt,omitempty"`
 
 	// GroupKey Stable grouping identity (IP, container ID, workload uid)
 	GroupKey *string `json:"groupKey,omitempty"`
@@ -6876,79 +8618,78 @@ type DiscoveredCheck struct {
 	// GroupLabel Display label (hostname-or-IP, container name, "ns/name")
 	GroupLabel *string `json:"groupLabel,omitempty"`
 
+	// ItemKey Stable key of the suggested check inside its group (docker, port:8080/tcp). With the group, the identity of the row whatever its state.
+	ItemKey *string `json:"itemKey,omitempty"`
+
 	// JobUid The scan UID (plan UID for chunked scans)
-	JobUid *string `json:"jobUid,omitempty"`
+	JobUid     *string    `json:"jobUid,omitempty"`
+	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
 
 	// Metadata Denormalized group-display hints (identical across a group's rows)
-	Metadata           *map[string]any `json:"metadata,omitempty"`
-	Name               *string         `json:"name,omitempty"`
-	OrganizationUid    *string         `json:"organizationUid,omitempty"`
-	PromotedToCheckUid *string         `json:"promotedToCheckUid"`
+	Metadata *map[string]any `json:"metadata,omitempty"`
+
+	// MissedListings Complete listings in a row that did not hold the thing.
+	MissedListings *int `json:"missedListings,omitempty"`
+
+	// MissingSince First complete listing that did not hold the thing.
+	MissingSince       *time.Time `json:"missingSince,omitempty"`
+	Name               *string    `json:"name,omitempty"`
+	OrganizationUid    *string    `json:"organizationUid,omitempty"`
+	PromotedToCheckUid *string    `json:"promotedToCheckUid"`
 
 	// Region Private region (@slug) of the scan that found the row; omitted when the server found it. Promotion pins the created check to it.
 	Region *string `json:"region,omitempty"`
-	Slug   *string `json:"slug,omitempty"`
+
+	// Relation What promotion applies towards the source check. Absent for a row found by a scan.
+	Relation *DiscoveredCheckRelation `json:"relation,omitempty"`
+	Slug     *string                  `json:"slug,omitempty"`
 
 	// Source Example: lan
 	Source *string `json:"source,omitempty"`
+
+	// SourceCheckUid The check that listed the thing. Absent for a row found by a scan.
+	SourceCheckUid *string               `json:"sourceCheckUid,omitempty"`
+	State          *DiscoveredCheckState `json:"state,omitempty"`
 
 	// Type Check type (http|tcp|icmp|docker|kubernetes…)
 	Type *string `json:"type,omitempty"`
 	Uid  *string `json:"uid,omitempty"`
 }
 
-// DiscoveryScan A discovery scan job. Its UID is the scan UID.
-type DiscoveryScan struct {
-	Config      *map[string]any `json:"config,omitempty"`
-	CreatedAt   *time.Time      `json:"createdAt,omitempty"`
-	ScheduledAt *time.Time      `json:"scheduledAt,omitempty"`
-	Status      *string         `json:"status,omitempty"`
+// DiscoveredCheckRelation What promotion applies towards the source check. Absent for a row found by a scan.
+type DiscoveredCheckRelation string
 
-	// Type The underlying job type (e.g. network_discovery_plan, freebox_lan_discovery)
-	Type      *string    `json:"type,omitempty"`
-	Uid       *string    `json:"uid,omitempty"`
-	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+// DiscoveredCheckState defines model for DiscoveredCheck.State.
+type DiscoveredCheckState string
+
+// DiscoverySource defines model for DiscoverySource.
+type DiscoverySource struct {
+	Check *struct {
+		Name *string `json:"name,omitempty"`
+
+		// Schedule periodic lists once per period after an up result; manual lists only on Discover now, and never flags anything gone
+		Schedule *DiscoverySourceCheckSchedule `json:"schedule,omitempty"`
+		Slug     *string                       `json:"slug,omitempty"`
+		Type     *string                       `json:"type,omitempty"`
+		Uid      *string                       `json:"uid,omitempty"`
+	} `json:"check,omitempty"`
+	Regions *[]struct {
+		Complete *bool `json:"complete,omitempty"`
+
+		// Counts Rows by state (new, promoted, dismissed, gone)
+		Counts *map[string]int `json:"counts,omitempty"`
+
+		// Error Why the last attempt recorded nothing or only a part (no_capable_worker, list_failed, payload_rejected, inventory_full, quota_exceeded, discovery_disabled, discovery_not_allowed, egress_refused, FREEBOX_NOT_GRANTED)
+		Error           *string    `json:"error,omitempty"`
+		ItemCount       *int       `json:"itemCount,omitempty"`
+		LastStartedAt   *time.Time `json:"lastStartedAt,omitempty"`
+		LastSucceededAt *time.Time `json:"lastSucceededAt,omitempty"`
+		Region          *string    `json:"region,omitempty"`
+	} `json:"regions,omitempty"`
 }
 
-// DiscoveryScanProgress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-type DiscoveryScanProgress struct {
-	// CheckCount Total suggested-check count rolled up under the scan
-	CheckCount      *int                                `json:"checkCount,omitempty"`
-	CompletedChunks *int                                `json:"completedChunks,omitempty"`
-	DerivedStatus   *DiscoveryScanProgressDerivedStatus `json:"derivedStatus,omitempty"`
-	FailedChunks    *int                                `json:"failedChunks,omitempty"`
-
-	// GroupCount Distinct group_key count rolled up under the scan
-	GroupCount *int `json:"groupCount,omitempty"`
-
-	// LastErrorCode Error code of the agent-run scan's latest failed chunk
-	LastErrorCode *string `json:"lastErrorCode,omitempty"`
-	PendingChunks *int    `json:"pendingChunks,omitempty"`
-
-	// Region Private region an agent-run scan runs from
-	Region        *string `json:"region,omitempty"`
-	RunningChunks *int    `json:"runningChunks,omitempty"`
-	TotalChunks   *int    `json:"totalChunks,omitempty"`
-}
-
-// DiscoveryScanProgressDerivedStatus defines model for DiscoveryScanProgress.DerivedStatus.
-type DiscoveryScanProgressDerivedStatus string
-
-// DiscoveryType A registered discovery type that can drive a scan.
-type DiscoveryType struct {
-	// ServerAvailable False when the server itself may not run this type (lan under an enforcing egress policy): a scan then needs a private region.
-	ServerAvailable *bool `json:"serverAvailable,omitempty"`
-
-	// Source The discovery source rows from this type carry
-	//
-	// Example: lan
-	Source *string `json:"source,omitempty"`
-
-	// Type User-facing discovery type id
-	//
-	// Example: lan
-	Type *string `json:"type,omitempty"`
-}
+// DiscoverySourceCheckSchedule periodic lists once per period after an up result; manual lists only on Discover now, and never flags anything gone
+type DiscoverySourceCheckSchedule string
 
 // DnsRecord defines model for DnsRecord.
 type DnsRecord struct {
@@ -7303,6 +9044,172 @@ type EventListResponse struct {
 	Pagination *CursorPagination `json:"pagination,omitempty"`
 }
 
+// EvidenceAvailabilityResponse defines model for EvidenceAvailabilityResponse.
+type EvidenceAvailabilityResponse struct {
+	Data *[]struct {
+		AvailabilityPercent *float32 `json:"availabilityPercent"`
+		DownAllPeriod       *bool    `json:"downAllPeriod,omitempty"`
+		HasData             *bool    `json:"hasData,omitempty"`
+		Name                *string  `json:"name,omitempty"`
+		Uid                 *string  `json:"uid,omitempty"`
+	} `json:"data,omitempty"`
+	GeneratedAt *time.Time      `json:"generatedAt,omitempty"`
+	Period      *EvidencePeriod `json:"period,omitempty"`
+	Slos        *[]struct {
+		AttainmentPercent      *float32 `json:"attainmentPercent"`
+		BudgetRemainingSeconds *int64   `json:"budgetRemainingSeconds,omitempty"`
+		HasData                *bool    `json:"hasData,omitempty"`
+		Name                   *string  `json:"name,omitempty"`
+		State                  *string  `json:"state,omitempty"`
+		TargetPercent          *float32 `json:"targetPercent,omitempty"`
+		Uid                    *string  `json:"uid,omitempty"`
+	} `json:"slos,omitempty"`
+}
+
+// EvidenceChangeRow defines model for EvidenceChangeRow.
+type EvidenceChangeRow struct {
+	Actor    *string                `json:"actor,omitempty"`
+	Check    *string                `json:"check,omitempty"`
+	CheckUid *string                `json:"checkUid,omitempty"`
+	End      *time.Time             `json:"end"`
+	Kind     *EvidenceChangeRowKind `json:"kind,omitempty"`
+	Origin   *string                `json:"origin,omitempty"`
+	Scope    *string                `json:"scope,omitempty"`
+	Status   *string                `json:"status,omitempty"`
+	Time     *time.Time             `json:"time,omitempty"`
+	Title    *string                `json:"title,omitempty"`
+	Version  *int                   `json:"version"`
+}
+
+// EvidenceChangeRowKind defines model for EvidenceChangeRow.Kind.
+type EvidenceChangeRowKind string
+
+// EvidenceChangesResponse defines model for EvidenceChangesResponse.
+type EvidenceChangesResponse struct {
+	Data        *[]EvidenceChangeRow `json:"data,omitempty"`
+	GeneratedAt *time.Time           `json:"generatedAt,omitempty"`
+	Period      *EvidencePeriod      `json:"period,omitempty"`
+}
+
+// EvidenceIncidentRow defines model for EvidenceIncidentRow.
+type EvidenceIncidentRow struct {
+	AcknowledgedAt           *time.Time                `json:"acknowledgedAt"`
+	AcknowledgedBy           *string                   `json:"acknowledgedBy,omitempty"`
+	Check                    *string                   `json:"check,omitempty"`
+	CheckUid                 *string                   `json:"checkUid,omitempty"`
+	DurationSeconds          *int64                    `json:"durationSeconds"`
+	HasPostmortem            *bool                     `json:"hasPostmortem,omitempty"`
+	Number                   *int64                    `json:"number,omitempty"`
+	OpenedAt                 *time.Time                `json:"openedAt,omitempty"`
+	ResolvedAt               *time.Time                `json:"resolvedAt"`
+	ResolvedBy               *string                   `json:"resolvedBy,omitempty"`
+	Severity                 *string                   `json:"severity,omitempty"`
+	State                    *EvidenceIncidentRowState `json:"state,omitempty"`
+	TimeToAcknowledgeSeconds *int64                    `json:"timeToAcknowledgeSeconds"`
+	TimeToResolveSeconds     *int64                    `json:"timeToResolveSeconds"`
+	Uid                      *string                   `json:"uid,omitempty"`
+}
+
+// EvidenceIncidentRowState defines model for EvidenceIncidentRow.State.
+type EvidenceIncidentRowState string
+
+// EvidenceIncidentsResponse defines model for EvidenceIncidentsResponse.
+type EvidenceIncidentsResponse struct {
+	Data        *[]EvidenceIncidentRow `json:"data,omitempty"`
+	GeneratedAt *time.Time             `json:"generatedAt,omitempty"`
+	Pagination  *struct {
+		// Cursor Cursor of the next page, absent on the last one
+		Cursor *string `json:"cursor,omitempty"`
+		Size   *int    `json:"size,omitempty"`
+	} `json:"pagination,omitempty"`
+	Period *EvidencePeriod `json:"period,omitempty"`
+
+	// Summary The whole period, whatever the page
+	Summary *struct {
+		AckRate           *float32                  `json:"ackRate,omitempty"`
+		AcknowledgedCount *int                      `json:"acknowledgedCount,omitempty"`
+		ByResolution      *map[string]any           `json:"byResolution,omitempty"`
+		IncidentCount     *int                      `json:"incidentCount,omitempty"`
+		PagedCount        *int                      `json:"pagedCount,omitempty"`
+		TimeToAcknowledge *IncidentInsightsDuration `json:"timeToAcknowledge,omitempty"`
+		TimeToResolve     *IncidentInsightsDuration `json:"timeToResolve,omitempty"`
+	} `json:"summary,omitempty"`
+}
+
+// EvidenceIndex defines model for EvidenceIndex.
+type EvidenceIndex struct {
+	AuditRetention *struct {
+		Days        *int       `json:"days,omitempty"`
+		Horizon     *time.Time `json:"horizon"`
+		KeptForever *bool      `json:"keptForever,omitempty"`
+		Source      *string    `json:"source,omitempty"`
+	} `json:"auditRetention,omitempty"`
+	GeneratedAt  *time.Time `json:"generatedAt,omitempty"`
+	Organization *struct {
+		Name *string `json:"name,omitempty"`
+		Slug *string `json:"slug,omitempty"`
+		Uid  *string `json:"uid,omitempty"`
+	} `json:"organization,omitempty"`
+	Resources *[]struct {
+		Description *string `json:"description,omitempty"`
+		Name        *string `json:"name,omitempty"`
+		Url         *string `json:"url,omitempty"`
+	} `json:"resources,omitempty"`
+	SolidpingVersion *string `json:"solidpingVersion,omitempty"`
+}
+
+// EvidenceInventoryResponse defines model for EvidenceInventoryResponse.
+type EvidenceInventoryResponse struct {
+	Data        *[]EvidenceInventoryRow `json:"data,omitempty"`
+	GeneratedAt *time.Time              `json:"generatedAt,omitempty"`
+}
+
+// EvidenceInventoryRow defines model for EvidenceInventoryRow.
+type EvidenceInventoryRow struct {
+	Channels         *[]string `json:"channels,omitempty"`
+	Enabled          *bool     `json:"enabled,omitempty"`
+	EscalationPolicy *string   `json:"escalationPolicy,omitempty"`
+	IntervalSeconds  *int64    `json:"intervalSeconds,omitempty"`
+	Labels           *[]struct {
+		Key   *string `json:"key,omitempty"`
+		Value *string `json:"value,omitempty"`
+	} `json:"labels,omitempty"`
+	Name         *string   `json:"name,omitempty"`
+	PolicySource *string   `json:"policySource,omitempty"`
+	Regions      *[]string `json:"regions,omitempty"`
+
+	// Routing Effective routing of an enabled check
+	Routing *EvidenceInventoryRowRouting `json:"routing,omitempty"`
+
+	// Target Sanitized target, never the configuration
+	Target *string `json:"target,omitempty"`
+	Type   *string `json:"type,omitempty"`
+	Uid    *string `json:"uid,omitempty"`
+}
+
+// EvidenceInventoryRowRouting Effective routing of an enabled check
+type EvidenceInventoryRowRouting string
+
+// EvidencePeriod defines model for EvidencePeriod.
+type EvidencePeriod struct {
+	From     *time.Time `json:"from,omitempty"`
+	Timezone *string    `json:"timezone,omitempty"`
+	To       *time.Time `json:"to,omitempty"`
+}
+
+// EvidenceTokensResponse defines model for EvidenceTokensResponse.
+type EvidenceTokensResponse struct {
+	Data *[]struct {
+		CreatedAt  *time.Time `json:"createdAt,omitempty"`
+		ExpiresAt  *time.Time `json:"expiresAt"`
+		LastUsedAt *time.Time `json:"lastUsedAt"`
+		Name       *string    `json:"name,omitempty"`
+		OwnerEmail *string    `json:"ownerEmail,omitempty"`
+		OwnerUid   *string    `json:"ownerUid,omitempty"`
+		Uid        *string    `json:"uid,omitempty"`
+	} `json:"data,omitempty"`
+}
+
 // ExportedDependency defines model for ExportedDependency.
 type ExportedDependency struct {
 	Description *string                 `json:"description,omitempty"`
@@ -7378,6 +9285,9 @@ type GetOrgResultResponse struct {
 	// DurationP95Ms 95th-percentile duration in milliseconds, from the stored aggregate (with=durationP95Ms). Populated on aggregated rollup rows (hour/day/month); absent on raw rows, which don't store it.
 	DurationP95Ms *float32 `json:"durationP95Ms,omitempty"`
 
+	// FailureReason One-line cause of a failed raw result (with=failureReason): the output error, else its message, else "HTTP <status_code>", else a status fallback (Timed out / Error / Down). Whitespace collapsed, capped at ~300 characters. Absent on rollup rows and non-failing rows; never includes the rest of the output blob.
+	FailureReason *string `json:"failureReason,omitempty"`
+
 	// Fallback Present when the requested raw result UID had already been rolled up into an aggregation; describes the substitution.
 	Fallback *ResultFallbackInfo `json:"fallback,omitempty"`
 
@@ -7387,7 +9297,7 @@ type GetOrgResultResponse struct {
 	// NextUid Next-newer result in the same series. Omitted when this is the newest result in scope.
 	NextUid *openapi_types.UUID `json:"nextUid,omitempty"`
 
-	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (/docs/features/check-types#heartbeat).
+	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (https://docs.solidping.io/features/check-types#heartbeat).
 	Output      *map[string]any `json:"output,omitempty"`
 	PeriodEnd   *time.Time      `json:"periodEnd,omitempty"`
 	PeriodStart *time.Time      `json:"periodStart,omitempty"`
@@ -7667,7 +9577,7 @@ type IncidentPublication struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -7907,6 +9817,29 @@ type LastResultListItem struct {
 // LastResultListItemStatus Result status, mirroring every value `resultStatusString` can return: `up` and `warning` both count as available (`warning` is "up, but something to report"), `degraded` only appears on aggregated rollup rows, `down`/`timeout`/`error` are genuine failures, `created` is an attempt that has not been executed yet, and `unknown` covers a missing or unrecognised raw status. `abandoned` is server-minted by the abandoned-result reaper when nothing was ever reported for an attempt (a worker crashed, restarted, or lost its lease). It is terminal but is excluded from every availability calculation, so it must be rendered as a neutral "not counted" state, never as a failure.
 type LastResultListItemStatus string
 
+// LastSchedulingReview The region verdicts of the last daily scheduling review.
+type LastSchedulingReview struct {
+	At      *time.Time `json:"at,omitempty"`
+	Regions *[]struct {
+		Advice *string `json:"advice,omitempty"`
+
+		// AdviceCode The advice of a region as a code, for a client to word it.
+		AdviceCode *SchedulingAdviceCode `json:"adviceCode,omitempty"`
+
+		// Region Job region; empty for region-less jobs.
+		Region  *string                             `json:"region,omitempty"`
+		Verdict *LastSchedulingReviewRegionsVerdict `json:"verdict,omitempty"`
+	} `json:"regions,omitempty"`
+}
+
+// LastSchedulingReviewRegionsVerdict defines model for LastSchedulingReview.Regions.Verdict.
+type LastSchedulingReviewRegionsVerdict string
+
+// LastSchedulingReviewResponse defines model for LastSchedulingReviewResponse.
+type LastSchedulingReviewResponse struct {
+	Data *LastSchedulingReview `json:"data"`
+}
+
 // LimitsConcurrency Concurrency section of the limits response.
 type LimitsConcurrency struct {
 	// CallerInFlight In-flight requests for the caller. Present only when concurrency limiting is enabled.
@@ -7938,6 +9871,34 @@ type LimitsResponse struct {
 
 	// RateLimit Rate-limit section of the limits response.
 	RateLimit LimitsRateLimit `json:"rateLimit"`
+}
+
+// LinkedCheck defines model for LinkedCheck.
+type LinkedCheck struct {
+	Name *string `json:"name,omitempty"`
+
+	// Organization The slug of the check's organization.
+	Organization *string           `json:"organization,omitempty"`
+	Slug         *string           `json:"slug,omitempty"`
+	State        *LinkedCheckState `json:"state,omitempty"`
+	Uid          *string           `json:"uid,omitempty"`
+}
+
+// LinkedCheckState defines model for LinkedCheck.State.
+type LinkedCheckState string
+
+// LinkedChecksResponse defines model for LinkedChecksResponse.
+type LinkedChecksResponse struct {
+	Data *[]LinkedCheck `json:"data,omitempty"`
+
+	// Hash The template's current hash.
+	Hash *string `json:"hash,omitempty"`
+
+	// HiddenCount Linked checks in organizations the caller is not a member of.
+	HiddenCount *int `json:"hiddenCount,omitempty"`
+
+	// Template Example: acme/keycloak-login
+	Template *string `json:"template,omitempty"`
 }
 
 // LocalizedText Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
@@ -8352,6 +10313,145 @@ type MessageResponse struct {
 	Message *string `json:"message,omitempty"`
 }
 
+// MonitoringCoverageCheck defines model for MonitoringCoverageCheck.
+type MonitoringCoverageCheck struct {
+	// Channels Names of the check's channels
+	Channels   []string `json:"channels"`
+	CheckUid   string   `json:"checkUid"`
+	Name       string   `json:"name"`
+	PolicyName *string  `json:"policyName,omitempty"`
+
+	// PolicySource Where the effective policy comes from (same precedence as incidents); empty when none
+	PolicySource MonitoringCoverageCheckPolicySource `json:"policySource"`
+	PolicyUid    *string                             `json:"policyUid,omitempty"`
+
+	// Reason Why the check is not paged
+	Reason  *MonitoringCoverageCheckReason `json:"reason,omitempty"`
+	Routing MonitoringCoverageCheckRouting `json:"routing"`
+	Type    string                         `json:"type"`
+}
+
+// MonitoringCoverageCheckPolicySource Where the effective policy comes from (same precedence as incidents); empty when none
+type MonitoringCoverageCheckPolicySource string
+
+// MonitoringCoverageCheckReason Why the check is not paged
+type MonitoringCoverageCheckReason string
+
+// MonitoringCoverageCheckRouting defines model for MonitoringCoverageCheck.Routing.
+type MonitoringCoverageCheckRouting string
+
+// MonitoringCoverageDisabledCheck defines model for MonitoringCoverageDisabledCheck.
+type MonitoringCoverageDisabledCheck struct {
+	CheckUid          string `json:"checkUid"`
+	CurrentlyDisabled bool   `json:"currentlyDisabled"`
+
+	// DisabledSeconds Seconds disabled inside the period
+	DisabledSeconds int64 `json:"disabledSeconds"`
+
+	// HistoryStartsAt The oldest kept version when `historyTruncated`; the time before it is not counted
+	HistoryStartsAt  *time.Time `json:"historyStartsAt,omitempty"`
+	HistoryTruncated bool       `json:"historyTruncated"`
+	Intervals        []struct {
+		// DisabledBy Email of the author, or the change origin when there is no user
+		DisabledBy string `json:"disabledBy"`
+		EnabledBy  string `json:"enabledBy"`
+
+		// From Clipped to the period start when the check was disabled earlier
+		From                time.Time `json:"from"`
+		StartedBeforePeriod *bool     `json:"startedBeforePeriod,omitempty"`
+
+		// To Null when still disabled at the end of the period
+		To *time.Time `json:"to"`
+	} `json:"intervals"`
+	Name  string  `json:"name"`
+	Notes *string `json:"notes,omitempty"`
+}
+
+// MonitoringCoverageGap defines model for MonitoringCoverageGap.
+type MonitoringCoverageGap struct {
+	Detail string                    `json:"detail"`
+	Kind   MonitoringCoverageGapKind `json:"kind"`
+
+	// Step 1-based step number; 0 for a policy-wide gap
+	Step int `json:"step"`
+}
+
+// MonitoringCoverageGapKind defines model for MonitoringCoverageGap.Kind.
+type MonitoringCoverageGapKind string
+
+// MonitoringCoverageMember defines model for MonitoringCoverageMember.
+type MonitoringCoverageMember struct {
+	Channels          []MemberChannelCoverage           `json:"channels"`
+	CoveredBy         MonitoringCoverageMemberCoveredBy `json:"coveredBy"`
+	Email             string                            `json:"email"`
+	EmailFallbackOnly bool                              `json:"emailFallbackOnly"`
+
+	// HasUnusedMethods Unreached, with a working personal channel besides email
+	HasUnusedMethods bool    `json:"hasUnusedMethods"`
+	Name             *string `json:"name,omitempty"`
+	Role             string  `json:"role"`
+
+	// Unreached No live escalation policy pages this member
+	Unreached bool   `json:"unreached"`
+	UserUid   string `json:"userUid"`
+}
+
+// MonitoringCoverageMemberCoveredBy defines model for MonitoringCoverageMember.CoveredBy.
+type MonitoringCoverageMemberCoveredBy string
+
+// MonitoringCoveragePeriod defines model for MonitoringCoveragePeriod.
+type MonitoringCoveragePeriod struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
+}
+
+// MonitoringCoveragePolicy defines model for MonitoringCoveragePolicy.
+type MonitoringCoveragePolicy struct {
+	Gaps      []MonitoringCoverageGap `json:"gaps"`
+	Name      string                  `json:"name"`
+	PolicyUid string                  `json:"policyUid"`
+
+	// ReachesAnyone At least one step reaches a person or an enabled integration
+	ReachesAnyone bool `json:"reachesAnyone"`
+
+	// ReachesPerson At least one step reaches a live member
+	ReachesPerson bool `json:"reachesPerson"`
+	Unused        bool `json:"unused"`
+	UsedBy        struct {
+		Checks     int  `json:"checks"`
+		Groups     int  `json:"groups"`
+		OrgDefault bool `json:"orgDefault"`
+	} `json:"usedBy"`
+}
+
+// MonitoringCoverageReport Without `section`, every list is present. `checks`, `policies` and `members` are a snapshot taken at `generatedAt`; `disabledChecks` covers `period`.
+type MonitoringCoverageReport struct {
+	Checks         *[]MonitoringCoverageCheck         `json:"checks,omitempty"`
+	DisabledChecks *[]MonitoringCoverageDisabledCheck `json:"disabledChecks,omitempty"`
+	GeneratedAt    time.Time                          `json:"generatedAt"`
+	Members        *[]MonitoringCoverageMember        `json:"members,omitempty"`
+	Period         MonitoringCoveragePeriod           `json:"period"`
+	Policies       *[]MonitoringCoveragePolicy        `json:"policies,omitempty"`
+	Summary        MonitoringCoverageSummary          `json:"summary"`
+}
+
+// MonitoringCoverageSummary defines model for MonitoringCoverageSummary.
+type MonitoringCoverageSummary struct {
+	Checks                 int `json:"checks"`
+	ChecksChannelOnly      int `json:"checksChannelOnly"`
+	ChecksDisabledInPeriod int `json:"checksDisabledInPeriod"`
+	ChecksPaged            int `json:"checksPaged"`
+
+	// ChecksUnrouted Enabled checks whose incidents alert nobody (`routing` = `none`)
+	ChecksUnrouted         int   `json:"checksUnrouted"`
+	DisabledSecondsTotal   int64 `json:"disabledSecondsTotal"`
+	Members                int   `json:"members"`
+	MembersUnreached       int   `json:"membersUnreached"`
+	Policies               int   `json:"policies"`
+	PoliciesReachingNobody int   `json:"policiesReachingNobody"`
+	PoliciesWithGaps       int   `json:"policiesWithGaps"`
+}
+
 // Notification A single notification delivery audit row.
 type Notification struct {
 	ChannelType *string                 `json:"channelType,omitempty"`
@@ -8470,6 +10570,26 @@ type NotificationUser struct {
 	Uid  *string `json:"uid,omitempty"`
 }
 
+// OnboardingProgress defines model for OnboardingProgress.
+type OnboardingProgress struct {
+	// DoneCount How many steps are done.
+	DoneCount int `json:"doneCount"`
+
+	// Steps The steps, in display order.
+	Steps []OnboardingStep `json:"steps"`
+
+	// TotalCount How many steps there are.
+	TotalCount int `json:"totalCount"`
+}
+
+// OnboardingStep defines model for OnboardingStep.
+type OnboardingStep struct {
+	Done bool `json:"done"`
+
+	// Id Step id (`check`, `alerts`, `report`, `statusPage`, `team`). An open list: ignore an id you do not know.
+	Id string `json:"id"`
+}
+
 // OncallIcalFeedResponse defines model for OncallIcalFeedResponse.
 type OncallIcalFeedResponse struct {
 	Secret string `json:"secret"`
@@ -8538,6 +10658,15 @@ type OncallUserRef struct {
 	Email string             `json:"email"`
 	Name  string             `json:"name"`
 	Uid   openapi_types.UUID `json:"uid"`
+}
+
+// OrgDefaultRegions defines model for OrgDefaultRegions.
+type OrgDefaultRegions struct {
+	// Inherited The system default regions, else every cloud region.
+	Inherited []string `json:"inherited"`
+
+	// Regions The organization's own default regions, empty when it inherits.
+	Regions []string `json:"regions"`
 }
 
 // OrgDependencyGraphResponse defines model for OrgDependencyGraphResponse.
@@ -8650,10 +10779,13 @@ type OrgResult struct {
 	// DurationP95Ms 95th-percentile duration in milliseconds, from the stored aggregate (with=durationP95Ms). Populated on aggregated rollup rows (hour/day/month); absent on raw rows, which don't store it.
 	DurationP95Ms *float32 `json:"durationP95Ms,omitempty"`
 
+	// FailureReason One-line cause of a failed raw result (with=failureReason): the output error, else its message, else "HTTP <status_code>", else a status fallback (Timed out / Error / Down). Whitespace collapsed, capped at ~300 characters. Absent on rollup rows and non-failing rows; never includes the rest of the output blob.
+	FailureReason *string `json:"failureReason,omitempty"`
+
 	// Metrics Performance metrics (with=metrics). HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain. Checks with `reuseConnections` also record connection_reused (1 when the probe rode a connection an earlier probe opened, so connect_time_ms and tls_time_ms are absent, 0 otherwise).
 	Metrics *map[string]any `json:"metrics,omitempty"`
 
-	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (/docs/features/check-types#heartbeat).
+	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (https://docs.solidping.io/features/check-types#heartbeat).
 	Output      *map[string]any `json:"output,omitempty"`
 	PeriodEnd   *time.Time      `json:"periodEnd,omitempty"`
 	PeriodStart *time.Time      `json:"periodStart,omitempty"`
@@ -8683,11 +10815,35 @@ type OrgResultListResponse struct {
 
 // OrgSettingsResponse defines model for OrgSettingsResponse.
 type OrgSettingsResponse struct {
+	// AuditRetentionDays The effective audit log retention of the organization, in days. 0 when the server keeps every audit event for ever.
+	//
+	// Example: 730
+	AuditRetentionDays *int `json:"auditRetentionDays,omitempty"`
+
+	// AuditRetentionDefaultDays The server window (`SP_AUDIT_RETENTION_DAYS`), 0 for ever.
+	//
+	// Example: 365
+	AuditRetentionDefaultDays *int `json:"auditRetentionDefaultDays,omitempty"`
+
+	// AuditRetentionMaxDays The highest retention an owner may set (`SP_AUDIT_RETENTION_MAX_DAYS`, 1095 by default). Equal to the server window when nothing can be raised.
+	//
+	// Example: 1095
+	AuditRetentionMaxDays *int `json:"auditRetentionMaxDays,omitempty"`
+
+	// AuditRetentionSource `organization` when an owner raised the retention, `server` when the server window applies.
+	AuditRetentionSource *OrgSettingsResponseAuditRetentionSource `json:"auditRetentionSource,omitempty"`
+
+	// AvailabilityExcludeMaintenance Whether the organization's availability figures leave probes recorded during an active maintenance window out: the dashboard (glance strips, the 24h / 7d / 30d tiles, the check page strip and table), the availability API, badges and the uptime report email. True when the organization has never set it. Status pages and SLOs keep their own setting.
+	AvailabilityExcludeMaintenance bool `json:"availabilityExcludeMaintenance"`
+
 	// DefaultEscalationPolicyUid Org-wide fallback escalation policy for checks that resolve to no policy of their own (check → group → org default → none). Omitted when unset (legacy behavior).
 	DefaultEscalationPolicyUid *openapi_types.UUID `json:"defaultEscalationPolicyUid"`
 
 	// InheritingCheckCount How many live checks currently resolve to no policy of their own — the blast radius of setting or changing the org default.
 	InheritingCheckCount int `json:"inheritingCheckCount"`
+
+	// MembersWithoutTwoFactor How many members have no second factor: those the requirement blocks, or would block once turned on.
+	MembersWithoutTwoFactor *int `json:"membersWithoutTwoFactor,omitempty"`
 
 	// RegistrationEmailPattern Auto-join email regex; empty when unset
 	RegistrationEmailPattern string `json:"registrationEmailPattern"`
@@ -8696,6 +10852,12 @@ type OrgSettingsResponse struct {
 	//
 	// Example: 0
 	ReminderIntervalSeconds int `json:"reminderIntervalSeconds"`
+
+	// RequireTwoFactor Whether every member must have a second factor (an authenticator app or a passkey) to use the organization. A member without one gets 403 `TWO_FACTOR_REQUIRED` on the organization's endpoints until they set one up. True when the server-wide `auth.require_two_factor` switch enforces it.
+	RequireTwoFactor *bool `json:"requireTwoFactor,omitempty"`
+
+	// RequireTwoFactorEnforcedByServer True when the server-wide `auth.require_two_factor` switch (`SP_AUTH_REQUIRE_TWO_FACTOR`) enforces two-factor authentication in every organization: `requireTwoFactor` cannot be turned off.
+	RequireTwoFactorEnforcedByServer *bool `json:"requireTwoFactorEnforcedByServer,omitempty"`
 
 	// SessionMaxDurationSeconds Org-level session max duration override in seconds; omitted when inherited
 	SessionMaxDurationSeconds *int `json:"sessionMaxDurationSeconds,omitempty"`
@@ -8706,6 +10868,9 @@ type OrgSettingsResponse struct {
 	// TracerouteOnFailure Organization default for path-trace-on-failure. Applies to every check whose own `tracerouteOnFailure` is `inherit`. True when the organization has never set it.
 	TracerouteOnFailure bool `json:"tracerouteOnFailure"`
 }
+
+// OrgSettingsResponseAuditRetentionSource `organization` when an owner raised the retention, `server` when the server window applies.
+type OrgSettingsResponseAuditRetentionSource string
 
 // OrganizationMemberSummary defines model for OrganizationMemberSummary.
 type OrganizationMemberSummary struct {
@@ -8737,6 +10902,12 @@ type PasskeyRegisterBeginRequest struct {
 	CurrentPassword *string `json:"currentPassword,omitempty"`
 }
 
+// PastIncidentsSettings Past-incidents history section of a status page (the collapsed "Show past incidents" block). Replaced as a whole on update; null resets it.
+type PastIncidentsSettings struct {
+	// Hidden Hide that section on the public page. The public incidents endpoint, feeds and TV-mode resolved tiles keep answering. Default false.
+	Hidden *bool `json:"hidden,omitempty"`
+}
+
 // PerCheckDependenciesResponse defines model for PerCheckDependenciesResponse.
 type PerCheckDependenciesResponse struct {
 	Data *struct {
@@ -8763,6 +10934,46 @@ type PeriodIncidents struct {
 	TotalDowntimeSeconds *int64 `json:"totalDowntimeSeconds,omitempty"`
 }
 
+// PrivateRegion defines model for PrivateRegion.
+type PrivateRegion struct {
+	// AgentCount Active agents serving this region.
+	AgentCount int `json:"agentCount"`
+
+	// Capabilities What the live agents of the region can do, e.g. `ipv6`.
+	Capabilities *map[string]PrivateRegionCapabilities `json:"capabilities,omitempty"`
+	Emoji        string                                `json:"emoji"`
+
+	// LivenessMonitor The check watching this region, when it has one.
+	LivenessMonitor *struct {
+		Enabled *bool               `json:"enabled,omitempty"`
+		Slug    *string             `json:"slug,omitempty"`
+		Status  *string             `json:"status,omitempty"`
+		Uid     *openapi_types.UUID `json:"uid,omitempty"`
+	} `json:"livenessMonitor,omitempty"`
+
+	// LivenessMonitorOff The organization turned the liveness monitor off (deleted or disabled it).
+	LivenessMonitorOff bool   `json:"livenessMonitorOff"`
+	Name               string `json:"name"`
+
+	// OnlineAgentCount Active agents seen within the liveness window.
+	OnlineAgentCount int `json:"onlineAgentCount"`
+
+	// Region The fully-qualified region string stored on checks.
+	Region string `json:"region"`
+
+	// Slug Identifier of the region in the organization. Checks target it as `@<slug>`.
+	Slug string `json:"slug"`
+
+	// State online (every active agent online), degraded (some), offline (none) or empty (no active agent).
+	State PrivateRegionState `json:"state"`
+}
+
+// PrivateRegionCapabilities defines model for PrivateRegion.Capabilities.
+type PrivateRegionCapabilities string
+
+// PrivateRegionState online (every active agent online), degraded (some), offline (none) or empty (no active agent).
+type PrivateRegionState string
+
 // PromoteChecksRequest defines model for PromoteChecksRequest.
 type PromoteChecksRequest struct {
 	// Overrides Optional adjustments applied to every created check
@@ -8773,8 +10984,20 @@ type PromoteChecksRequest struct {
 		Period *string `json:"period,omitempty"`
 	} `json:"overrides,omitempty"`
 
+	// Relations Per row uid, the relation to apply instead of the row's own. Only "autonomous" over a "depends" row.
+	Relations *map[string]PromoteChecksRequestRelations `json:"relations,omitempty"`
+
 	// Uids The discovered-check UIDs to promote (a group's UIDs promote the whole group)
 	Uids []string `json:"uids"`
+}
+
+// PromoteChecksRequestRelations defines model for PromoteChecksRequest.Relations.
+type PromoteChecksRequestRelations string
+
+// PropagateTemplateRequest defines model for PropagateTemplateRequest.
+type PropagateTemplateRequest struct {
+	// CheckUids The checks to update. Default: every check whose action is `update`. A `needsReview` check is updated only when listed.
+	CheckUids *[]string `json:"checkUids,omitempty"`
 }
 
 // PublicComponentImpact defines model for PublicComponentImpact.
@@ -8864,7 +11087,7 @@ type PublicIncident struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -8897,7 +11120,7 @@ type PublicIncidentUpdate struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -9023,7 +11246,7 @@ type PublicationUpdate struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -9045,6 +11268,12 @@ type PublishIncidentRequest struct {
 
 // PublishIncidentRequestSeverity defines model for PublishIncidentRequest.Severity.
 type PublishIncidentRequestSeverity string
+
+// RecentUpdatesSettings Recent updates timeline of a status page (including its "Show older updates" control). Replaced as a whole on update; null resets it.
+type RecentUpdatesSettings struct {
+	// Hidden Hide the timeline on the public page and omit recentUpdates from the public payload (even with include=updates). RSS/Atom feeds and subscriber digests keep delivering updates. Default false.
+	Hidden *bool `json:"hidden,omitempty"`
+}
 
 // RefreshRequest defines model for RefreshRequest.
 type RefreshRequest struct {
@@ -9131,6 +11360,9 @@ type RegionHealthReport struct {
 
 // RegionHealthRow defines model for RegionHealthRow.
 type RegionHealthRow struct {
+	// AwakeWorkers Subset of `liveWorkers` seen within the base liveness window (5 minutes), whatever idle window they declared. The difference is workers asleep within their declared `maxIdleSeconds` (a dozing phone agent): the region is not dark, but nothing runs its jobs until one wakes up.
+	AwakeWorkers int `json:"awakeWorkers"`
+
 	// ChecksReferencing Distinct, non-deleted checks whose `regions` array names this slug (for a private region, only the owning org's checks).
 	ChecksReferencing int `json:"checksReferencing"`
 
@@ -9532,6 +11764,16 @@ type SLOWindow struct {
 	Start *time.Time `json:"start,omitempty"`
 }
 
+// SaveAsTemplateRequest Optional overrides of the template. Default name `<name> (template)`, default slug `<slug>-template`.
+type SaveAsTemplateRequest struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Slug        *string `json:"slug,omitempty"`
+}
+
+// SchedulingAdviceCode The advice of a region as a code, for a client to word it.
+type SchedulingAdviceCode string
+
 // SchedulingLoadStats defines model for SchedulingLoadStats.
 type SchedulingLoadStats struct {
 	CrowdedSeconds *int     `json:"crowdedSeconds,omitempty"`
@@ -9543,18 +11785,45 @@ type SchedulingLoadStats struct {
 
 // SchedulingRegionSizing defines model for SchedulingRegionSizing.
 type SchedulingRegionSizing struct {
-	Advice              *string  `json:"advice,omitempty"`
-	AvgBusy             *float32 `json:"avgBusy,omitempty"`
-	Capacity            *int     `json:"capacity,omitempty"`
-	DelayP95Ms          *float32 `json:"delayP95Ms,omitempty"`
-	FastLaneReserved    *int     `json:"fastLaneReserved,omitempty"`
-	PeakBusy            *float32 `json:"peakBusy,omitempty"`
-	RecommendedCapacity *int     `json:"recommendedCapacity,omitempty"`
+	Advice *string `json:"advice,omitempty"`
+
+	// AdviceCode The advice of a region as a code, for a client to word it.
+	AdviceCode *SchedulingAdviceCode `json:"adviceCode,omitempty"`
+	AvgBusy    *float32              `json:"avgBusy,omitempty"`
+
+	// BusiestSeconds The most loaded seconds of the hour, busiest first.
+	BusiestSeconds *[]struct {
+		// Load Busy runners during that second.
+		Load *float32 `json:"load,omitempty"`
+
+		// Second Second of the hour, 0 to 3599.
+		Second *int `json:"second,omitempty"`
+	} `json:"busiestSeconds,omitempty"`
+	Capacity *int `json:"capacity,omitempty"`
+
+	// CapacityWithoutLargest Runners left once the largest worker is gone (adviceCode remove_worker).
+	CapacityWithoutLargest *int     `json:"capacityWithoutLargest,omitempty"`
+	DelayP95Ms             *float32 `json:"delayP95Ms,omitempty"`
+	FastLaneReserved       *int     `json:"fastLaneReserved,omitempty"`
+
+	// MinutePeaks The busiest second of each minute of the hour (60 values).
+	MinutePeaks *[]float32 `json:"minutePeaks,omitempty"`
+
+	// NeededWithoutLargest Runners still needed once the largest worker is gone (adviceCode remove_worker).
+	NeededWithoutLargest *int     `json:"neededWithoutLargest,omitempty"`
+	PeakBusy             *float32 `json:"peakBusy,omitempty"`
+
+	// PoolPerWorker Pool each worker should get (adviceCode raise_pool or lower_pool).
+	PoolPerWorker       *int `json:"poolPerWorker,omitempty"`
+	RecommendedCapacity *int `json:"recommendedCapacity,omitempty"`
 
 	// Region Job region; empty for region-less jobs.
-	Region  *string                        `json:"region,omitempty"`
-	Verdict *SchedulingRegionSizingVerdict `json:"verdict,omitempty"`
-	Workers *int                           `json:"workers,omitempty"`
+	Region *string `json:"region,omitempty"`
+
+	// SlowPeakBusy Busiest second of the slow-lane checks alone, which may not use the fastLaneReserved runners.
+	SlowPeakBusy *float32                       `json:"slowPeakBusy,omitempty"`
+	Verdict      *SchedulingRegionSizingVerdict `json:"verdict,omitempty"`
+	Workers      *int                           `json:"workers,omitempty"`
 }
 
 // SchedulingRegionSizingVerdict defines model for SchedulingRegionSizing.Verdict.
@@ -9641,6 +11910,21 @@ type SetSystemParameterRequest struct {
 	Value any `json:"value,omitempty"`
 }
 
+// SetTeamLinkRequest defines model for SetTeamLinkRequest.
+type SetTeamLinkRequest struct {
+	Access     SetTeamLinkRequestAccess     `json:"access"`
+	EntityType SetTeamLinkRequestEntityType `json:"entityType"`
+
+	// EntityUid UID or slug of the entity.
+	EntityUid string `json:"entityUid"`
+}
+
+// SetTeamLinkRequestAccess defines model for SetTeamLinkRequest.Access.
+type SetTeamLinkRequestAccess string
+
+// SetTeamLinkRequestEntityType defines model for SetTeamLinkRequest.EntityType.
+type SetTeamLinkRequestEntityType string
+
 // Setup2FARequest defines model for Setup2FARequest.
 type Setup2FARequest struct {
 	// CurrentPassword The password currently on the account. Required unless the account has no password (it then needs a sign-in within the last 10 minutes).
@@ -9674,27 +11958,6 @@ type Severity struct {
 // SeverityListResponse defines model for SeverityListResponse.
 type SeverityListResponse struct {
 	Data *[]Severity `json:"data,omitempty"`
-}
-
-// StartDiscoveryScanRequest defines model for StartDiscoveryScanRequest.
-type StartDiscoveryScanRequest struct {
-	// Parameters Type-specific parameters. LAN -> {cidrs, ports?, concurrency?, timeout?};
-	// Freebox -> {channelUid}; Container -> {hosts, timeout?};
-	// Kubernetes -> {clusterUid, namespaces?, timeout?}.
-	//
-	//
-	// Example: {"cidrs":["192.168.1.0/24"]}
-	Parameters *map[string]any `json:"parameters,omitempty"`
-
-	// Region lan only. A private region of the organization (@slug) whose agents run the scan instead of the server.
-	//
-	// Example: @dc1
-	Region *string `json:"region,omitempty"`
-
-	// Type A registered discovery type (see /discovery/types)
-	//
-	// Example: lan
-	Type string `json:"type"`
 }
 
 // StatusCounts Tallies the page's resources per overallStatus category.
@@ -9808,7 +12071,10 @@ type StatusPage struct {
 	// PublishDegraded Whether DEGRADED incidents auto-publish to this page. False everywhere by default: a page that announces outages has not thereby agreed to announce "7 of the last 60 probes failed, currently up".
 	PublishDegraded *bool                 `json:"publishDegraded,omitempty"`
 	RecentUpdates   *[]StatusUpdatePublic `json:"recentUpdates,omitempty"`
-	Sections        *[]StatusPageSection  `json:"sections,omitempty"`
+
+	// RefreshIntervalSeconds How often the public page refreshes itself, in seconds (default 30). 0 turns the automatic refresh off (TV mode keeps polling). Any other value than 0, 15, 30, 60 or 300 is a VALIDATION_ERROR. The page, summary and publications reads send a Cache-Control max-age of the interval, clamped to 15-60 s.
+	RefreshIntervalSeconds *int                 `json:"refreshIntervalSeconds,omitempty"`
+	Sections               *[]StatusPageSection `json:"sections,omitempty"`
 
 	// Settings Per-page display customization. Typed rather than a free-form map; unknown keys are rejected on write (VALIDATION_ERROR).
 	Settings         *StatusPageSettings `json:"settings,omitempty"`
@@ -10007,6 +12273,12 @@ type StatusPageSettings struct {
 	// Availability Customizes the green/amber/red availability thresholds rendered on a status page's bars. Omitted fields fall back to the platform defaults (thresholdUp 99.9, thresholdDegraded 99.0).
 	Availability *AvailabilitySettings `json:"availability,omitempty"`
 
+	// PastIncidents Past-incidents history section of a status page (the collapsed "Show past incidents" block). Replaced as a whole on update; null resets it.
+	PastIncidents *PastIncidentsSettings `json:"pastIncidents,omitempty"`
+
+	// RecentUpdates Recent updates timeline of a status page (including its "Show older updates" control). Replaced as a whole on update; null resets it.
+	RecentUpdates *RecentUpdatesSettings `json:"recentUpdates,omitempty"`
+
 	// Subscriptions Visitor subscription widget of a status page (email double opt-in and RSS/Atom link). Replaced as a whole on update; null resets it.
 	Subscriptions *SubscriptionsSettings `json:"subscriptions,omitempty"`
 
@@ -10118,7 +12390,7 @@ type StatusUpdate struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -10148,7 +12420,7 @@ type StatusUpdatePublic struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -10274,6 +12546,62 @@ type SystemParameterListResponse struct {
 	Data *[]SystemParameter `json:"data,omitempty"`
 }
 
+// SystemRegionConfig defines model for SystemRegionConfig.
+type SystemRegionConfig struct {
+	DefaultRegions []string `json:"defaultRegions"`
+
+	// ManagedByEnv SP_REGIONS is set and rewrites the list at every boot.
+	ManagedByEnv *bool `json:"managedByEnv,omitempty"`
+	Regions      []struct {
+		Emoji *string `json:"emoji,omitempty"`
+		Name  *string `json:"name,omitempty"`
+		Slug  string  `json:"slug"`
+	} `json:"regions"`
+}
+
+// Team A named list of members of the organization, linked to entities with a right (spec 2026-12-08-03).
+type Team struct {
+	CreatedAt   time.Time          `json:"createdAt"`
+	Description *string            `json:"description,omitempty"`
+	Links       []TeamLink         `json:"links"`
+	Members     []TeamMember       `json:"members"`
+	Name        string             `json:"name"`
+	Slug        string             `json:"slug"`
+	Uid         openapi_types.UUID `json:"uid"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
+}
+
+// TeamLink defines model for TeamLink.
+type TeamLink struct {
+	Access     TeamLinkAccess     `json:"access"`
+	CreatedAt  time.Time          `json:"createdAt"`
+	EntityName *string            `json:"entityName,omitempty"`
+	EntitySlug *string            `json:"entitySlug,omitempty"`
+	EntityType TeamLinkEntityType `json:"entityType"`
+	EntityUid  openapi_types.UUID `json:"entityUid"`
+	Uid        openapi_types.UUID `json:"uid"`
+	UpdatedAt  time.Time          `json:"updatedAt"`
+}
+
+// TeamLinkAccess defines model for TeamLink.Access.
+type TeamLinkAccess string
+
+// TeamLinkEntityType defines model for TeamLink.EntityType.
+type TeamLinkEntityType string
+
+// TeamListResponse defines model for TeamListResponse.
+type TeamListResponse struct {
+	Data []Team `json:"data"`
+}
+
+// TeamMember defines model for TeamMember.
+type TeamMember struct {
+	CreatedAt time.Time          `json:"createdAt"`
+	Email     string             `json:"email"`
+	Name      *string            `json:"name,omitempty"`
+	UserUid   openapi_types.UUID `json:"userUid"`
+}
+
 // TelegramLinkRequest defines model for TelegramLinkRequest.
 type TelegramLinkRequest struct {
 	// CurrentPassword The password currently on the account. Required when Sign in with Telegram is on, unless the account has no password (it then needs a sign-in within the last 10 minutes). Ignored otherwise.
@@ -10290,6 +12618,120 @@ type TelegramLinkResponse struct {
 	// Example: https://t.me/solidping_bot?start=Zm9vYmFyYmF6
 	Url string `json:"url"`
 }
+
+// TemplateChange defines model for TemplateChange.
+type TemplateChange struct {
+	// From JSON of the check's value, "" when absent; secret references masked.
+	From *string `json:"from,omitempty"`
+
+	// Path Example: config.env.REALM
+	Path *string `json:"path,omitempty"`
+	To   *string `json:"to,omitempty"`
+}
+
+// TemplateConflict defines model for TemplateConflict.
+type TemplateConflict struct {
+	// Ours The check's value, kept.
+	Ours *string `json:"ours,omitempty"`
+	Path *string `json:"path,omitempty"`
+
+	// Theirs The template's value.
+	Theirs *string `json:"theirs,omitempty"`
+}
+
+// TemplateDocument An export document (version 2) holding one check, plus a `template` object.
+type TemplateDocument struct {
+	Checks               *[]map[string]any     `json:"checks,omitempty"`
+	Template             *TemplateDocumentMeta `json:"template,omitempty"`
+	Version              *int                  `json:"version,omitempty"`
+	AdditionalProperties map[string]any        `json:"-"`
+}
+
+// TemplateDocumentMeta defines model for TemplateDocumentMeta.
+type TemplateDocumentMeta struct {
+	Description *string `json:"description,omitempty"`
+
+	// ExpectedSecrets Example: ["config.secrets.PASSWORD"]
+	ExpectedSecrets *[]string `json:"expectedSecrets,omitempty"`
+
+	// Hash The TemplateHash of the template's type, config and period.
+	Hash string  `json:"hash"`
+	Name *string `json:"name,omitempty"`
+
+	// Ref Example: acme/keycloak-login
+	Ref *string `json:"ref,omitempty"`
+
+	// Type Set on the entries of the public list.
+	Type      *string    `json:"type,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+}
+
+// TemplateInfo Set on a check template: a read-only projection of its `solidping-template` label.
+type TemplateInfo struct {
+	// ExpectedSecrets The secrets a check made from the template has to provide: a declared secret field (`password`) or an entry of a map secret (`secrets.PASSWORD`).
+	ExpectedSecrets *[]string `json:"expectedSecrets,omitempty"`
+
+	// Visibility Example: private
+	Visibility *string `json:"visibility,omitempty"`
+}
+
+// TemplatePropagationEntry defines model for TemplatePropagationEntry.
+type TemplatePropagationEntry struct {
+	// Action Plan: `update`, `none` (up to date), `needsReview`, `skipped`. After an apply: `updated`, `failed`, or the plan's action for a check left alone.
+	Action    *TemplatePropagationEntryAction `json:"action,omitempty"`
+	Changes   *[]TemplateChange               `json:"changes,omitempty"`
+	Conflicts *[]TemplateConflict             `json:"conflicts,omitempty"`
+
+	// Error The validation message of a `failed` check.
+	Error        *string                         `json:"error,omitempty"`
+	Name         *string                         `json:"name,omitempty"`
+	Organization *string                         `json:"organization,omitempty"`
+	Reason       *TemplatePropagationEntryReason `json:"reason,omitempty"`
+	Slug         *string                         `json:"slug,omitempty"`
+	State        *TemplatePropagationEntryState  `json:"state,omitempty"`
+	Uid          *string                         `json:"uid,omitempty"`
+}
+
+// TemplatePropagationEntryAction Plan: `update`, `none` (up to date), `needsReview`, `skipped`. After an apply: `updated`, `failed`, or the plan's action for a check left alone.
+type TemplatePropagationEntryAction string
+
+// TemplatePropagationEntryReason defines model for TemplatePropagationEntry.Reason.
+type TemplatePropagationEntryReason string
+
+// TemplatePropagationEntryState defines model for TemplatePropagationEntry.State.
+type TemplatePropagationEntryState string
+
+// TemplatePropagationResult defines model for TemplatePropagationResult.
+type TemplatePropagationResult struct {
+	Checks *[]TemplatePropagationEntry `json:"checks,omitempty"`
+	DryRun *bool                       `json:"dryRun,omitempty"`
+	Failed *int                        `json:"failed,omitempty"`
+	Hash   *string                     `json:"hash,omitempty"`
+
+	// HiddenCount Linked checks in organizations the caller is not a member of, skipped.
+	HiddenCount *int    `json:"hiddenCount,omitempty"`
+	Template    *string `json:"template,omitempty"`
+	Updated     *int    `json:"updated,omitempty"`
+}
+
+// TemplateSourceInfo Set on a check made from a template: a read-only projection of its reserved template labels.
+type TemplateSourceInfo struct {
+	// Hash The template hash at creation (64 hex characters).
+	Hash *string                 `json:"hash,omitempty"`
+	Kind *TemplateSourceInfoKind `json:"kind,omitempty"`
+
+	// Ref Example: acme/keycloak-login
+	Ref *string `json:"ref,omitempty"`
+
+	// State On a linked check read alone: `upToDate`, `behind` the template, or `orphan` when the template no longer exists.
+	State *TemplateSourceInfoState `json:"state,omitempty"`
+}
+
+// TemplateSourceInfoKind defines model for TemplateSourceInfo.Kind.
+type TemplateSourceInfoKind string
+
+// TemplateSourceInfoState On a linked check read alone: `upToDate`, `behind` the template, or `orphan` when the template no longer exists.
+type TemplateSourceInfoState string
 
 // TestEmailRequest defines model for TestEmailRequest.
 type TestEmailRequest struct {
@@ -10343,8 +12785,11 @@ type Token struct {
 	Name       *string    `json:"name,omitempty"`
 
 	// OrgSlug Organization slug the token belongs to
-	OrgSlug *string             `json:"orgSlug,omitempty"`
-	Uid     *openapi_types.UUID `json:"uid,omitempty"`
+	OrgSlug *string `json:"orgSlug,omitempty"`
+
+	// Scopes Scopes of a PAT, absent on a full-access token
+	Scopes *[]string           `json:"scopes,omitempty"`
+	Uid    *openapi_types.UUID `json:"uid,omitempty"`
 }
 
 // TokenListResponse defines model for TokenListResponse.
@@ -10410,17 +12855,19 @@ type TranslationEntry struct {
 	Title string  `json:"title"`
 }
 
-// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 //
 // Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
 type Translations map[string]TranslationEntry
 
 // UpdateChannelRequest defines model for UpdateChannelRequest.
 type UpdateChannelRequest struct {
-	Enabled   *bool           `json:"enabled,omitempty"`
-	IsDefault *bool           `json:"isDefault,omitempty"`
-	Name      *string         `json:"name,omitempty"`
-	Settings  *map[string]any `json:"settings,omitempty"`
+	// AuditStream The audit stream of an integration (webhook only). Omitted on a PATCH: untouched. `categories` omitted on enable: the default set.
+	AuditStream *AuditStreamRequest `json:"auditStream,omitempty"`
+	Enabled     *bool               `json:"enabled,omitempty"`
+	IsDefault   *bool               `json:"isDefault,omitempty"`
+	Name        *string             `json:"name,omitempty"`
+	Settings    *map[string]any     `json:"settings,omitempty"`
 }
 
 // UpdateCheckGroupRequest defines model for UpdateCheckGroupRequest.
@@ -10430,8 +12877,11 @@ type UpdateCheckGroupRequest struct {
 	// EscalationPolicyUid A UID sets the group policy; an empty string clears it; omit to leave unchanged.
 	EscalationPolicyUid *string `json:"escalationPolicyUid,omitempty"`
 	Name                *string `json:"name,omitempty"`
-	Slug                *string `json:"slug,omitempty"`
-	SortOrder           *int    `json:"sortOrder,omitempty"`
+
+	// ParentUid Moves the group with its sub-groups: a group UID or slug puts it under that group, an empty string moves it to the top level, omit to leave unchanged. A move under itself or one of its sub-groups, or one that would exceed 3 levels, is a 400 VALIDATION_ERROR.
+	ParentUid *string `json:"parentUid,omitempty"`
+	Slug      *string `json:"slug,omitempty"`
+	SortOrder *int    `json:"sortOrder,omitempty"`
 }
 
 // UpdateCheckRequest defines model for UpdateCheckRequest.
@@ -10457,7 +12907,9 @@ type UpdateCheckRequest struct {
 
 	// Description Optional documentation about the check
 	Description *string `json:"description,omitempty"`
-	Enabled     *bool   `json:"enabled,omitempty"`
+
+	// Enabled Enabling a sample the server paused (`sampleState: unavailable`) sets it back to `pending` for a new 10-minute grace period.
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// EscalationPolicyUid Escalation policy for this check. A UID assigns it; an empty string clears it (inherit group → org default → none); omit to leave unchanged. A zero-step policy makes the check explicitly silent.
 	EscalationPolicyUid *string `json:"escalationPolicyUid,omitempty"`
@@ -10503,6 +12955,9 @@ type UpdateCheckRequest struct {
 
 	// ResolveOpenIncidents Close the check's open incidents (outage and degraded) in the same request, with resolution type `check_disabled`, so they do not stay open on a check that no longer runs. Only valid together with `enabled: false`; otherwise a `VALIDATION_ERROR`. Defaults to false: incidents stay open.
 	ResolveOpenIncidents *bool `json:"resolveOpenIncidents,omitempty"`
+
+	// Sample `false` keeps a first-boot sample: it becomes an ordinary check (no-op on a check that is not a sample). `true` is a `VALIDATION_ERROR` on field `sample`: a check cannot be turned into a sample. Changing the stored config of a sample has the same effect as `false`; a rename does not.
+	Sample *bool `json:"sample,omitempty"`
 
 	// SlowThresholdMs Response time above which a successful probe counts as slow, in milliseconds. 0 = the slow rule is off. There is no auto-baselining; around 2x the observed p95 is the usual starting point. Omit to leave unchanged.
 	SlowThresholdMs *int    `json:"slowThresholdMs,omitempty"`
@@ -10610,6 +13065,14 @@ type UpdateOrgProfileRequest struct {
 
 // UpdateOrgSettingsRequest defines model for UpdateOrgSettingsRequest.
 type UpdateOrgSettingsRequest struct {
+	// AuditRetentionDays Owners only: keeps the organization's audit events longer than the server window. 0 removes the organization value (back to the server window); otherwise above the server window and at most the server maximum, else 400 `VALIDATION_ERROR` naming the allowed range. A request carrying it from an admin who is not an owner is refused with 403 and changes nothing. Lowering it makes older events eligible at the next daily sweep, which cannot be undone. Recorded as `org.audit_retention.changed`. Omit to leave unchanged.
+	//
+	// Example: 730
+	AuditRetentionDays *int `json:"auditRetentionDays,omitempty"`
+
+	// AvailabilityExcludeMaintenance Sets whether the dashboard availability surfaces leave planned maintenance probes out. Omit to leave unchanged.
+	AvailabilityExcludeMaintenance *bool `json:"availabilityExcludeMaintenance,omitempty"`
+
 	// DefaultEscalationPolicyUid A UID sets the org default escalation policy (must be a policy in this org); an empty string clears it; omit to leave unchanged.
 	DefaultEscalationPolicyUid *string `json:"defaultEscalationPolicyUid,omitempty"`
 
@@ -10620,6 +13083,9 @@ type UpdateOrgSettingsRequest struct {
 	//
 	// Example: 3600
 	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds,omitempty"`
+
+	// RequireTwoFactor Turns the organization's two-factor requirement on or off. Turning it on is refused with 409 `TWO_FACTOR_REQUIRED_FOR_ACTOR` when the caller has no second factor themselves, and emails every member who has none. Turning it off is refused with 409 `TWO_FACTOR_ENFORCED_BY_SERVER` while the server-wide switch enforces it. Omit to leave unchanged.
+	RequireTwoFactor *bool `json:"requireTwoFactor,omitempty"`
 
 	// SessionMaxDurationSeconds Session max duration override in seconds; <=0 clears the override
 	SessionMaxDurationSeconds *int `json:"sessionMaxDurationSeconds,omitempty"`
@@ -10638,12 +13104,13 @@ type UpdatePreferencesRequest struct {
 	// Example: 7d
 	DashboardWindow *string `json:"dashboardWindow,omitempty"`
 
-	// GlanceRows 10, 25, 50 or 100; 0 resets to the default. Any other value is refused with 400 VALIDATION_ERROR.
+	// GlanceRows Deprecated: no longer used by the dashboard. Still accepted: 10, 25, 50 or 100; 0 resets to the default. Any other value is refused with 400 VALIDATION_ERROR.
 	//
 	// Example: 25
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	GlanceRows *int `json:"glanceRows,omitempty"`
 
-	// Locale en, fr, de, es or zh. A full BCP 47 tag (fr-FR) is stored as its language.
+	// Locale en, fr, de, es, zh, ru, pt-BR or pt-PT. A full BCP 47 tag (fr-FR) is stored as its language; Portuguese has two variants and a bare pt (or pt-AO) resolves to pt-PT.
 	//
 	// Example: fr
 	Locale *string `json:"locale,omitempty"`
@@ -10652,6 +13119,12 @@ type UpdatePreferencesRequest struct {
 	//
 	// Example: Europe/Paris
 	Timezone *string `json:"timezone,omitempty"`
+}
+
+// UpdatePrivateRegionRequest defines model for UpdatePrivateRegionRequest.
+type UpdatePrivateRegionRequest struct {
+	Emoji *string `json:"emoji,omitempty"`
+	Name  *string `json:"name,omitempty"`
 }
 
 // UpdateProfileRequest defines model for UpdateProfileRequest.
@@ -10736,6 +13209,9 @@ type UpdateStatusPageRequest struct {
 	// PublishDegraded Whether DEGRADED incidents auto-publish to this page. False everywhere by default: a page that announces outages has not thereby agreed to announce "7 of the last 60 probes failed, currently up".
 	PublishDegraded *bool `json:"publishDegraded,omitempty"`
 
+	// RefreshIntervalSeconds How often the public page refreshes itself, in seconds (default 30). 0 turns the automatic refresh off (TV mode keeps polling). Any other value than 0, 15, 30, 60 or 300 is a VALIDATION_ERROR. The page, summary and publications reads send a Cache-Control max-age of the interval, clamped to 15-60 s.
+	RefreshIntervalSeconds *int `json:"refreshIntervalSeconds,omitempty"`
+
 	// Settings Per-page display customization. Typed rather than a free-form map; unknown keys are rejected on write (VALIDATION_ERROR).
 	Settings         *StatusPageSettings                `json:"settings,omitempty"`
 	ShowAvailability *bool                              `json:"showAvailability,omitempty"`
@@ -10814,6 +13290,14 @@ type UpdateSupportThreadRequest struct {
 
 // UpdateSupportThreadRequestStatus defines model for UpdateSupportThreadRequest.Status.
 type UpdateSupportThreadRequestStatus string
+
+// UpdateTeamRequest defines model for UpdateTeamRequest.
+type UpdateTeamRequest struct {
+	// Description An empty string clears it.
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Slug        *string `json:"slug,omitempty"`
+}
 
 // UpsertCheckRequest defines model for UpsertCheckRequest.
 type UpsertCheckRequest struct {
@@ -10902,9 +13386,10 @@ type UserPreferences struct {
 	// Example: 7d
 	DashboardWindow *UserPreferencesDashboardWindow `json:"dashboardWindow,omitempty"`
 
-	// GlanceRows Number of checks the dashboard's "Checks at a glance" card shows. Omitted when not set, which means 10.
+	// GlanceRows Deprecated: no longer used by the dashboard, which now lists every check. Still stored and returned. Number of checks the former "Checks at a glance" card showed. Omitted when not set.
 	//
 	// Example: 25
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	GlanceRows *UserPreferencesGlanceRows `json:"glanceRows,omitempty"`
 
 	// Locale Language of the user's emails. Omitted when not set.
@@ -10921,9 +13406,11 @@ type UserPreferences struct {
 // Example: 7d
 type UserPreferencesDashboardWindow string
 
-// UserPreferencesGlanceRows Number of checks the dashboard's "Checks at a glance" card shows. Omitted when not set, which means 10.
+// UserPreferencesGlanceRows Deprecated: no longer used by the dashboard, which now lists every check. Still stored and returned. Number of checks the former "Checks at a glance" card showed. Omitted when not set.
 //
 // Example: 25
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type UserPreferencesGlanceRows int
 
 // UserPreferencesLocale Language of the user's emails. Omitted when not set.
@@ -10942,9 +13429,12 @@ type UserSummary struct {
 	Name               *string `json:"name,omitempty"`
 
 	// Preferences What the user picked: the language and timezone of their emails, and dashboard settings that follow them across browsers. Present on /auth/me and every login response, `{}` when nothing is set (emails then use English and UTC, the dashboard its defaults).
-	Preferences *UserPreferences    `json:"preferences,omitempty"`
-	Role        *UserSummaryRole    `json:"role,omitempty"`
-	Uid         *openapi_types.UUID `json:"uid,omitempty"`
+	Preferences *UserPreferences `json:"preferences,omitempty"`
+	Role        *UserSummaryRole `json:"role,omitempty"`
+
+	// TwoFactorEnrollmentRequired True when the organization of this session requires two-factor authentication and the account has no second factor yet. The session reaches only GET /auth/me, POST /auth/logout, the TOTP setup and passkey registration endpoints, POST /auth/change-password and POST /auth/switch-org; the organization's other endpoints answer 403 with code TWO_FACTOR_REQUIRED. Omitted when false.
+	TwoFactorEnrollmentRequired *bool               `json:"twoFactorEnrollmentRequired,omitempty"`
+	Uid                         *openapi_types.UUID `json:"uid,omitempty"`
 }
 
 // UserSummaryRole defines model for UserSummary.Role.
@@ -10995,7 +13485,7 @@ type ValidateCheckResponse struct {
 	// Valid False exactly when `fields` is non-empty. Warnings never make a configuration invalid.
 	Valid bool `json:"valid"`
 
-	// Warnings Advisory, per-field notes that do NOT make the configuration invalid — `valid` stays true and the write path accepts it. `REGION_NO_IPV6` / `REGION_NO_BROWSER` report a region whose live workers advertise no IPv6 egress or no headless Chrome; those are deliberately warnings and never rejections, because the advertised capability lags reality and the run-time probe is the authority. `ORG_RATE_OVER_LIMIT` on the `period` field reports that the proposed period/regions would put the organization's scheduled checks-per-minute demand over its `maxChecksPerMinute` cap, so some executions would be skipped; it never blocks, precisely because an over-limit organization has to be able to edit its way back under the cap. Passive check types (heartbeat, email) are exempt from it.
+	// Warnings Advisory, per-field notes that do NOT make the configuration invalid — `valid` stays true and the write path accepts it. `REGION_NO_IPV6` / `REGION_NO_BROWSER` report a region whose live workers advertise no IPv6 egress or no headless Chrome; those are deliberately warnings and never rejections, because the advertised capability lags reality and the run-time probe is the authority. `ORG_RATE_OVER_LIMIT` on the `period` field reports that the proposed period/regions would put the organization's scheduled checks-per-minute demand over its `maxChecksPerMinute` cap, so some executions would be skipped; it never blocks, precisely because an over-limit organization has to be able to edit its way back under the cap. Passive check types (heartbeat, email, mqtt-listen) are exempt from it. `LISTEN_PERIOD_TIGHT` on the `period` field of an `mqtt-listen` check reports a period shorter than three periods of its broker check: messages are recorded when the broker check runs, so a tight period alerts on one late run.
 	Warnings *[]ValidationErrorField `json:"warnings,omitempty"`
 }
 
@@ -11112,6 +13602,15 @@ type EscalationPolicyUidPath = openapi_types.UUID
 // EventFeedUidPath defines model for EventFeedUidPath.
 type EventFeedUidPath = openapi_types.UUID
 
+// EvidenceFrom defines model for EvidenceFrom.
+type EvidenceFrom = string
+
+// EvidenceTimezone defines model for EvidenceTimezone.
+type EvidenceTimezone = string
+
+// EvidenceTo defines model for EvidenceTo.
+type EvidenceTo = string
+
 // FileUidPath defines model for FileUidPath.
 type FileUidPath = openapi_types.UUID
 
@@ -11187,6 +13686,9 @@ type OrgPath = string
 // ParameterKeyPath defines model for ParameterKeyPath.
 type ParameterKeyPath = string
 
+// PrivateRegionSlugPath defines model for PrivateRegionSlugPath.
+type PrivateRegionSlugPath = string
+
 // PublicationUidPath defines model for PublicationUidPath.
 type PublicationUidPath = openapi_types.UUID
 
@@ -11204,9 +13706,6 @@ type SLOAlertPolicyUidPath = openapi_types.UUID
 
 // SLOUidPath defines model for SLOUidPath.
 type SLOUidPath = string
-
-// ScanJobUidPath defines model for ScanJobUidPath.
-type ScanJobUidPath = openapi_types.UUID
 
 // SectionUidPath defines model for SectionUidPath.
 type SectionUidPath = string
@@ -11277,6 +13776,12 @@ type GetDeviceConsentParams struct {
 	UserCode string `form:"userCode" json:"userCode"`
 }
 
+// DeleteMeJSONBody defines body for DeleteMe for application/json ContentType.
+type DeleteMeJSONBody struct {
+	// Email The account's email, typed again to confirm.
+	Email string `json:"email"`
+}
+
 // TelegramCallbackParams defines parameters for TelegramCallback.
 type TelegramCallbackParams struct {
 	State string `form:"state" json:"state"`
@@ -11301,10 +13806,35 @@ type ListAllTokensParams struct {
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
 }
 
+// ListSharedTemplatesParams defines parameters for ListSharedTemplates.
+type ListSharedTemplatesParams struct {
+	// Q Matches the name, slug or description (case-insensitive).
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Type Only this check type.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// Limit At most this many (default 50, at most 200).
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListCheckTypeSamplesParams defines parameters for ListCheckTypeSamples.
 type ListCheckTypeSamplesParams struct {
 	// Type Filter samples to a single check type
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
+}
+
+// GetAccessReviewParams defines parameters for GetAccessReview.
+type GetAccessReviewParams struct {
+	Format *GetAccessReviewParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetAccessReviewParamsFormat defines parameters for GetAccessReview.
+type GetAccessReviewParamsFormat string
+
+// CompleteAccessReviewJSONBody defines body for CompleteAccessReview for application/json ContentType.
+type CompleteAccessReviewJSONBody struct {
+	Note *string `json:"note,omitempty"`
 }
 
 // ListAdminJobsParams defines parameters for ListAdminJobs.
@@ -11373,6 +13903,15 @@ type ListCheckJobsParams struct {
 	Offset *JobOffsetQuery `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// ResolveTemplateJSONBody defines body for ResolveTemplate for application/json ContentType.
+type ResolveTemplateJSONBody struct {
+	// Document A template document, or a string holding one.
+	Document any `json:"document,omitempty"`
+
+	// Source Example: https://solidping.io/api/v1/orgs/acme/check-templates/keycloak-login
+	Source *string `json:"source,omitempty"`
+}
+
 // BulkDeleteChecksJSONBody defines body for BulkDeleteChecks for application/json ContentType.
 type BulkDeleteChecksJSONBody struct {
 	CheckUids []string `json:"checkUids"`
@@ -11390,21 +13929,39 @@ type ListChecksParams struct {
 	// Type Filter by check types (comma-separated, e.g. `http,tcp`). At most 50 values; more answers 400 VALIDATION_ERROR.
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
 
-	// With Comma-separated list of additional data to include: "last_result" (the check's newest raw result) and "last_status_change" (when the derived check status last changed — served from the check row itself, so it costs no extra query and is omitted for checks that have never transitioned).
+	// With Comma-separated list of additional data to include: "last_result" (the check's newest raw result), "last_status_change" (when the derived check status last changed — served from the check row itself, so it costs no extra query and is omitted for checks that have never transitioned) and "discovery" (where a check promoted from a listing comes from, and how it stands with its source).
 	With *string `form:"with,omitempty" json:"with,omitempty"`
 
-	// Status Filter by derived check status. Comma-separated tokens from created, up, down, validating, degraded, warning and stale (e.g. "down,stale"). `stale` ("No data") is a check whose newest real result is older than max(3 × period, 5 min). An unknown token is a 400 validation error.
+	// Status Filter by derived check status. Comma-separated tokens from created, up, down, validating, degraded, warning, stale and disabled (e.g. "down,stale"). The live tokens only match enabled checks; `disabled` matches paused checks (`enabled = false`) whatever their last status. Tokens are OR-ed. `stale` ("No data") is a check whose newest real result is older than max(3 × period, 5 min). An unknown token is a 400 validation error.
 	Status *string `form:"status,omitempty" json:"status,omitempty"`
 
 	// Internal Filter by internal status. "false" (default) shows only non-internal checks, "true" shows only internal checks, "all" shows all checks.
 	Internal *ListChecksParamsInternal `form:"internal,omitempty" json:"internal,omitempty"`
 
-	// Sort Opt-in ordering. "group" orders by group sortOrder ascending with ungrouped checks last, then created_at descending within a bucket — matching the dashboard's display order. "targetHost" orders by the derived targetHost ascending (case-sensitive, byte/codepoint order — e.g. "Zebra.example.com" sorts before "api.example.com"), checks with no targetHost last, then name ascending as a tiebreaker — lets a by-host view paginate consistently server-side. Omitted keeps the default created_at descending ordering. Any other value is a validation error.
+	// Sample Filter on the first-boot sample marker: "true" lists only the checks the server seeded as samples, "false" only the others. Absent lists both; any other value is a `VALIDATION_ERROR`.
+	Sample *ListChecksParamsSample `form:"sample,omitempty" json:"sample,omitempty"`
+
+	// GoneFromSource "true" keeps the checks promoted from a thing that is gone from the source check that listed it (it missed `discovery.goneAfter` listings in a row). Such a check keeps running. Absent or "false" does not filter; any other value is a `VALIDATION_ERROR`.
+	GoneFromSource *ListChecksParamsGoneFromSource `form:"goneFromSource,omitempty" json:"goneFromSource,omitempty"`
+
+	// Template "true" lists the check templates only. Absent or "false" leaves the templates out: a template never runs and is not a monitored check. Any other value is a `VALIDATION_ERROR`.
+	Template *ListChecksParamsTemplate `form:"template,omitempty" json:"template,omitempty"`
+
+	// Sort Opt-in ordering. "group" orders by group sortOrder ascending with ungrouped checks last, then created_at descending within a bucket — matching the dashboard's display order. "targetHost" orders by the derived targetHost ascending (case-sensitive, byte/codepoint order — e.g. "Zebra.example.com" sorts before "api.example.com"), checks with no targetHost last, then name ascending as a tiebreaker — lets a by-host view paginate consistently server-side. "attention" is the dashboard order, in three buckets: first the enabled checks whose status is neither up nor created, most recent status change first (checks without one last); then the other enabled checks; then the disabled checks, whatever their stored status. The last two buckets are ordered by name (else slug) without case, and uid breaks every tie. The order moves while a client pages: a check that changes status between two requests changes bucket, so a page can repeat a row or skip one; remove duplicates by uid and reload the pages to catch up. Every filter applies with every sort, and a cursor only works with the sort that produced it. Omitted keeps the default created_at descending ordering. Any other value is a validation error.
 	Sort *ListChecksParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 }
 
 // ListChecksParamsInternal defines parameters for ListChecks.
 type ListChecksParamsInternal string
+
+// ListChecksParamsSample defines parameters for ListChecks.
+type ListChecksParamsSample string
+
+// ListChecksParamsGoneFromSource defines parameters for ListChecks.
+type ListChecksParamsGoneFromSource string
+
+// ListChecksParamsTemplate defines parameters for ListChecks.
+type ListChecksParamsTemplate string
 
 // ListChecksParamsSort defines parameters for ListChecks.
 type ListChecksParamsSort string
@@ -11454,18 +14011,41 @@ type SwitchChecksToAutoPlacementJSONBody struct {
 // SwitchChecksToAutoPlacement200JSONResponseBodySkippedReason defines model for SwitchChecksToAutoPlacement200JSONResponseBody.Skipped.Reason.
 type SwitchChecksToAutoPlacement200JSONResponseBodySkippedReason string
 
+// SuggestJSAllowedHostsJSONBody defines body for SuggestJSAllowedHosts for application/json ContentType.
+type SuggestJSAllowedHostsJSONBody struct {
+	Env    *map[string]string `json:"env,omitempty"`
+	Script string             `json:"script"`
+}
+
 // GetCheckStatsParams defines parameters for GetCheckStats.
 type GetCheckStatsParams struct {
 	// With Comma-separated parts to return: "counts" (`total`, `enabled`, `disabled`, `byStatus`, `down`, `hardDown`, `oldestEnabledCheckCreatedAt`) and "availability" (`availability24h`, `availability7d`, `availability30d`). Absent or empty: every part. Any other token is a 422 validation error.
 	With *string `form:"with,omitempty" json:"with,omitempty"`
+
+	// Q Search on the check name and slug, as on the list endpoint.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Status Filter by derived check status, as on the list endpoint (comma-separated: created, up, down, validating, degraded, warning, stale, disabled). An unknown token is a 400 validation error.
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
+
+	// Type Filter by check types (comma-separated), as on the list endpoint. At most 50 values; more answers 400 VALIDATION_ERROR.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// CheckGroupUid Keep the checks of this group and of its sub-groups; `none` keeps the ungrouped checks. As on the list endpoint.
+	CheckGroupUid *string `form:"checkGroupUid,omitempty" json:"checkGroupUid,omitempty"`
+
+	// Labels Filter by labels (format key1:value1,key2:value2 for AND logic), as on the list endpoint. At most 20 pairs; more answers 400 VALIDATION_ERROR.
+	Labels *string `form:"labels,omitempty" json:"labels,omitempty"`
 }
 
 // CheckTestRunJSONBody defines body for CheckTestRun for application/json ContentType.
 type CheckTestRunJSONBody struct {
 	Config struct {
-		Env     *map[string]string `json:"env,omitempty"`
-		Script  string             `json:"script"`
-		Secrets *map[string]string `json:"secrets,omitempty"`
+		// AllowedHosts Holds the run to these hosts, as the saved check would be: host names, `*.acme.com` wildcards and `env:KEY` entries (the host of the URL in `env.KEY`). A call to another host fails the run.
+		AllowedHosts *[]string          `json:"allowedHosts,omitempty"`
+		Env          *map[string]string `json:"env,omitempty"`
+		Script       string             `json:"script"`
+		Secrets      *map[string]string `json:"secrets,omitempty"`
 
 		// Timeout A Go duration, at most 30s (the default).
 		Timeout *string `json:"timeout,omitempty"`
@@ -11506,6 +14086,12 @@ type GetCheckParams struct {
 	With *string `form:"with,omitempty" json:"with,omitempty"`
 }
 
+// RunCheckDiscoveryJSONBody defines body for RunCheckDiscovery for application/json ContentType.
+type RunCheckDiscoveryJSONBody struct {
+	// Region Only this region of the check ("" for a check without a region)
+	Region *string `json:"region,omitempty"`
+}
+
 // ListCheckEventsParams defines parameters for ListCheckEvents.
 type ListCheckEventsParams struct {
 	// Cursor Opaque keyset cursor; pass the previous response's `pagination.cursor` back verbatim. A cursor that cannot be parsed starts from the first page. With `order=asc` it means "strictly after this row" and the response always carries a cursor for its last row, even on the last page (an empty page returns the cursor it was given), so a consumer stores it and resumes from it later.
@@ -11535,6 +14121,23 @@ type ListCheckScreenshotsParams struct {
 	// Limit How many captures to return (values above 20 are clamped).
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// PropagateTemplateParams defines parameters for PropagateTemplate.
+type PropagateTemplateParams struct {
+	// DryRun "true" returns the plan and writes nothing.
+	DryRun *PropagateTemplateParamsDryRun `form:"dryRun,omitempty" json:"dryRun,omitempty"`
+}
+
+// PropagateTemplateParamsDryRun defines parameters for PropagateTemplate.
+type PropagateTemplateParamsDryRun string
+
+// SetTemplateVisibilityJSONBody defines body for SetTemplateVisibility for application/json ContentType.
+type SetTemplateVisibilityJSONBody struct {
+	Visibility SetTemplateVisibilityJSONBodyVisibility `json:"visibility"`
+}
+
+// SetTemplateVisibilityJSONBodyVisibility defines model for SetTemplateVisibilityJSONBody.Visibility.
+type SetTemplateVisibilityJSONBodyVisibility string
 
 // ListCheckVersionsParams defines parameters for ListCheckVersions.
 type ListCheckVersionsParams struct {
@@ -11600,7 +14203,16 @@ type GetOrgResultParams struct {
 type GetOrgDependencyGraphParams struct {
 	// IncludeIsolated When true, checks with no dependency edges are included as edge-less nodes. Default false.
 	IncludeIsolated *bool `form:"includeIsolated,omitempty" json:"includeIsolated,omitempty"`
+
+	// Format Response format. `json` (default) or `mermaid` (a Mermaid flowchart as `text/plain`).
+	Format *GetOrgDependencyGraphParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Status With `format=mermaid`, adds Mermaid classes for down, degraded, open-incident and disabled checks. Default false: pasted text is a snapshot, and a status in it goes stale.
+	Status *bool `form:"status,omitempty" json:"status,omitempty"`
 }
+
+// GetOrgDependencyGraphParamsFormat defines parameters for GetOrgDependencyGraph.
+type GetOrgDependencyGraphParamsFormat string
 
 // DismissDiscoveredGroupParams defines parameters for DismissDiscoveredGroup.
 type DismissDiscoveredGroupParams struct {
@@ -11616,7 +14228,7 @@ type DismissDiscoveredGroupParams struct {
 
 // ListDiscoveredChecksParams defines parameters for ListDiscoveredChecks.
 type ListDiscoveredChecksParams struct {
-	// JobUid Filter to one scan's checks
+	// JobUid Filter to the checks of one past scan (scans were removed in v0.73.0; their rows stay)
 	JobUid *string `form:"jobUid,omitempty" json:"jobUid,omitempty"`
 
 	// Group Narrow to one group (groupKey)
@@ -11627,6 +14239,21 @@ type ListDiscoveredChecksParams struct {
 
 	// Promoted Filter by promotion state
 	Promoted *bool `form:"promoted,omitempty" json:"promoted,omitempty"`
+
+	// SourceCheckUid The rows a check with discovery on found. Admin only.
+	SourceCheckUid *string `form:"sourceCheckUid,omitempty" json:"sourceCheckUid,omitempty"`
+
+	// FromScans When true, only the rows of past scans (found by no check). Discovery scans were removed in v0.73.0; their rows stay promotable and dismissable.
+	FromScans *bool `form:"fromScans,omitempty" json:"fromScans,omitempty"`
+
+	// State Comma-separated states to return (new, promoted, dismissed, gone). Default new,promoted,gone, so a dismissed row stays hidden.
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+}
+
+// ListDiscoverySourcesParams defines parameters for ListDiscoverySources.
+type ListDiscoverySourcesParams struct {
+	// CheckUid Only this check
+	CheckUid *string `form:"checkUid,omitempty" json:"checkUid,omitempty"`
 }
 
 // GetEntitlementsParams defines parameters for GetEntitlements.
@@ -11688,6 +14315,90 @@ type ListEventsParams struct {
 
 // ListEventsParamsOrder defines parameters for ListEvents.
 type ListEventsParamsOrder string
+
+// ExportEventsParams defines parameters for ExportEvents.
+type ExportEventsParams struct {
+	// Format Output format (required unless the Accept header names one)
+	Format *ExportEventsParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Since Start of the period (RFC 3339)
+	Since time.Time `form:"since" json:"since"`
+
+	// Until End of the period (RFC 3339), defaults to now
+	Until *time.Time `form:"until,omitempty" json:"until,omitempty"`
+
+	// Type Filter by category (comma-separated family prefixes)
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// EventType Filter by event type (comma-separated)
+	EventType    *string `form:"eventType,omitempty" json:"eventType,omitempty"`
+	ActorUserUid *string `form:"actorUserUid,omitempty" json:"actorUserUid,omitempty"`
+	TargetType   *string `form:"targetType,omitempty" json:"targetType,omitempty"`
+	TargetUid    *string `form:"targetUid,omitempty" json:"targetUid,omitempty"`
+
+	// Target Target UID or part of its name
+	Target *string `form:"target,omitempty" json:"target,omitempty"`
+
+	// SourceIp Filter by client address (admins and owners only)
+	SourceIp *string `form:"sourceIp,omitempty" json:"sourceIp,omitempty"`
+}
+
+// ExportEventsParamsFormat defines parameters for ExportEvents.
+type ExportEventsParamsFormat string
+
+// GetEvidencePackParams defines parameters for GetEvidencePack.
+type GetEvidencePackParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From string `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now
+	To string `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates and labels the period (default UTC)
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
+
+// GetEvidenceAvailabilityParams defines parameters for GetEvidenceAvailability.
+type GetEvidenceAvailabilityParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
+
+// GetEvidenceChangesParams defines parameters for GetEvidenceChanges.
+type GetEvidenceChangesParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
+
+// GetEvidenceIncidentsParams defines parameters for GetEvidenceIncidents.
+type GetEvidenceIncidentsParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+
+	// Limit Page size, default 100, at most 1000
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `pagination.cursor` of the previous page
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
 
 // ListFilesParams defines parameters for ListFiles.
 type ListFilesParams struct {
@@ -11861,6 +14572,30 @@ type ListOrgMembershipRequestsParams struct {
 // ListOrgMembershipRequestsParamsStatus defines parameters for ListOrgMembershipRequests.
 type ListOrgMembershipRequestsParamsStatus string
 
+// GetMonitoringCoverageParams defines parameters for GetMonitoringCoverage.
+type GetMonitoringCoverageParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive. Default 90 days before `to`
+	From *string `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now. Default now
+	To *string `form:"to,omitempty" json:"to,omitempty"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty"`
+
+	// Section Return only this list (with the period and the summary)
+	Section *GetMonitoringCoverageParamsSection `form:"section,omitempty" json:"section,omitempty"`
+
+	// Format `json` (default) or `csv`: the `coverage.csv` of the evidence pack (`section` is ignored)
+	Format *GetMonitoringCoverageParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetMonitoringCoverageParamsSection defines parameters for GetMonitoringCoverage.
+type GetMonitoringCoverageParamsSection string
+
+// GetMonitoringCoverageParamsFormat defines parameters for GetMonitoringCoverage.
+type GetMonitoringCoverageParamsFormat string
+
 // ListNotificationsParams defines parameters for ListNotifications.
 type ListNotificationsParams struct {
 	// ConnectionUid Connection (channel) UID to filter by
@@ -11886,6 +14621,14 @@ type PreviewOncallScheduleParams struct {
 
 	// Days Window length in days (1-365, default 14)
 	Days *int `form:"days,omitempty" json:"days,omitempty"`
+}
+
+// DeletePrivateRegion200JSONResponseBodyStatus defines model for DeletePrivateRegion200JSONResponseBody.Status.
+type DeletePrivateRegion200JSONResponseBodyStatus string
+
+// SetOrgDefaultRegionsJSONBody defines body for SetOrgDefaultRegions for application/json ContentType.
+type SetOrgDefaultRegionsJSONBody struct {
+	Regions []string `json:"regions"`
 }
 
 // TestReportScheduleJSONBody defines body for TestReportSchedule for application/json ContentType.
@@ -11926,7 +14669,7 @@ type ListOrgResultsParams struct {
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	Size *int `form:"size,omitempty" json:"size,omitempty"`
 
-	// With Comma-separated optional fields to include. durationAvgMs and durationP95Ms and durationP50Ms are populated on aggregated rollup rows (hour/day/month) from the stored duration_avg/duration_p95/ duration_p50 columns; all are absent on raw rows, which don't store them. durationP50Ms is also absent on rollups that predate the column.
+	// With Comma-separated optional fields to include. durationAvgMs and durationP95Ms and durationP50Ms are populated on aggregated rollup rows (hour/day/month) from the stored duration_avg/duration_p95/ duration_p50 columns; all are absent on raw rows, which don't store them. durationP50Ms is also absent on rollups that predate the column. failureReason is a one-line cause of a failed raw result (derived from the output error, else its message, else "HTTP <status_code>", else the status); absent on rollups and non-failing rows.
 	With *string `form:"with,omitempty" json:"with,omitempty"`
 }
 
@@ -11999,6 +14742,9 @@ type ListStatusUpdatesParams struct {
 	// Offset Result offset
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
+
+// RemoveTeamLinkParamsEntityType defines parameters for RemoveTeamLink.
+type RemoveTeamLinkParamsEntityType string
 
 // ListOrgTokensParams defines parameters for ListOrgTokens.
 type ListOrgTokensParams struct {
@@ -12119,6 +14865,12 @@ type ListSupportMessagesParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListSystemAuditStreams200JSONResponseBodyDataSink defines model for ListSystemAuditStreams200JSONResponseBody.Data.Sink.
+type ListSystemAuditStreams200JSONResponseBodyDataSink string
+
+// RetrySystemAuditStreamParamsSink defines parameters for RetrySystemAuditStream.
+type RetrySystemAuditStreamParamsSink string
+
 // ListSystemCheckJobsParams defines parameters for ListSystemCheckJobs.
 type ListSystemCheckJobsParams struct {
 	// Limit Maximum number of rows to return (1-200)
@@ -12208,6 +14960,9 @@ type LoginJSONRequestBody = LoginRequest
 // LogoutJSONRequestBody defines body for Logout for application/json ContentType.
 type LogoutJSONRequestBody = LogoutRequest
 
+// DeleteMeJSONRequestBody defines body for DeleteMe for application/json ContentType.
+type DeleteMeJSONRequestBody DeleteMeJSONBody
+
 // UpdateMeJSONRequestBody defines body for UpdateMe for application/json ContentType.
 type UpdateMeJSONRequestBody = UpdateProfileRequest
 
@@ -12241,6 +14996,9 @@ type DeleteOrgJSONRequestBody = DeleteOrgRequest
 // UpdateOrgProfileJSONRequestBody defines body for UpdateOrgProfile for application/json ContentType.
 type UpdateOrgProfileJSONRequestBody = UpdateOrgProfileRequest
 
+// CompleteAccessReviewJSONRequestBody defines body for CompleteAccessReview for application/json ContentType.
+type CompleteAccessReviewJSONRequestBody CompleteAccessReviewJSONBody
+
 // ApplyManifestJSONRequestBody defines body for ApplyManifest for application/json ContentType.
 type ApplyManifestJSONRequestBody = ApplyManifestJSONBody
 
@@ -12258,6 +15016,9 @@ type SuggestCheckGroupSlugJSONRequestBody = CheckGroupSlugSuggestionRequest
 
 // UpdateCheckGroupJSONRequestBody defines body for UpdateCheckGroup for application/json ContentType.
 type UpdateCheckGroupJSONRequestBody = UpdateCheckGroupRequest
+
+// ResolveTemplateJSONRequestBody defines body for ResolveTemplate for application/json ContentType.
+type ResolveTemplateJSONRequestBody ResolveTemplateJSONBody
 
 // BulkDeleteChecksJSONRequestBody defines body for BulkDeleteChecks for application/json ContentType.
 type BulkDeleteChecksJSONRequestBody BulkDeleteChecksJSONBody
@@ -12278,6 +15039,12 @@ type AiCheckGenerateJSONRequestBody AiCheckGenerateJSONBody
 //
 // Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type SwitchChecksToAutoPlacementJSONRequestBody SwitchChecksToAutoPlacementJSONBody
+
+// CreateCheckFromTemplateJSONRequestBody defines body for CreateCheckFromTemplate for application/json ContentType.
+type CreateCheckFromTemplateJSONRequestBody = CreateCheckFromTemplateRequest
+
+// SuggestJSAllowedHostsJSONRequestBody defines body for SuggestJSAllowedHosts for application/json ContentType.
+type SuggestJSAllowedHostsJSONRequestBody SuggestJSAllowedHostsJSONBody
 
 // CheckTestRunJSONRequestBody defines body for CheckTestRun for application/json ContentType.
 type CheckTestRunJSONRequestBody CheckTestRunJSONBody
@@ -12302,6 +15069,18 @@ type UpdateCheckJSONRequestBody = UpdateCheckRequest
 // CloneCheckJSONRequestBody defines body for CloneCheck for application/json ContentType.
 type CloneCheckJSONRequestBody = CloneCheckRequest
 
+// RunCheckDiscoveryJSONRequestBody defines body for RunCheckDiscovery for application/json ContentType.
+type RunCheckDiscoveryJSONRequestBody RunCheckDiscoveryJSONBody
+
+// SaveCheckAsTemplateJSONRequestBody defines body for SaveCheckAsTemplate for application/json ContentType.
+type SaveCheckAsTemplateJSONRequestBody = SaveAsTemplateRequest
+
+// PropagateTemplateJSONRequestBody defines body for PropagateTemplate for application/json ContentType.
+type PropagateTemplateJSONRequestBody = PropagateTemplateRequest
+
+// SetTemplateVisibilityJSONRequestBody defines body for SetTemplateVisibility for application/json ContentType.
+type SetTemplateVisibilityJSONRequestBody SetTemplateVisibilityJSONBody
+
 // SetCheckChannelsJSONRequestBody defines body for SetCheckChannels for application/json ContentType.
 type SetCheckChannelsJSONRequestBody = SetCheckChannelsRequest
 
@@ -12316,9 +15095,6 @@ type UpsertCheckJSONRequestBody = UpsertCheckRequest
 
 // PromoteDiscoveredChecksJSONRequestBody defines body for PromoteDiscoveredChecks for application/json ContentType.
 type PromoteDiscoveredChecksJSONRequestBody = PromoteChecksRequest
-
-// StartDiscoveryScanJSONRequestBody defines body for StartDiscoveryScan for application/json ContentType.
-type StartDiscoveryScanJSONRequestBody = StartDiscoveryScanRequest
 
 // PatchEntitlementsJSONRequestBody defines body for PatchEntitlements for application/json ContentType.
 type PatchEntitlementsJSONRequestBody = SetEntitlementsRequest
@@ -12410,6 +15186,15 @@ type CreateOncallOverrideJSONRequestBody = CreateOncallOverrideRequest
 // SetOrgParameterJSONRequestBody defines body for SetOrgParameter for application/json ContentType.
 type SetOrgParameterJSONRequestBody = SetOrgParameterRequest
 
+// CreatePrivateRegionJSONRequestBody defines body for CreatePrivateRegion for application/json ContentType.
+type CreatePrivateRegionJSONRequestBody = CreatePrivateRegionRequest
+
+// UpdatePrivateRegionJSONRequestBody defines body for UpdatePrivateRegion for application/json ContentType.
+type UpdatePrivateRegionJSONRequestBody = UpdatePrivateRegionRequest
+
+// SetOrgDefaultRegionsJSONRequestBody defines body for SetOrgDefaultRegions for application/json ContentType.
+type SetOrgDefaultRegionsJSONRequestBody SetOrgDefaultRegionsJSONBody
+
 // CreateReportScheduleJSONRequestBody defines body for CreateReportSchedule for application/json ContentType.
 type CreateReportScheduleJSONRequestBody = CreateReportScheduleRequest
 
@@ -12485,6 +15270,15 @@ type CreateStatusUpdateJSONRequestBody = CreateStatusUpdateRequest
 // UpdateStatusUpdateJSONRequestBody defines body for UpdateStatusUpdate for application/json ContentType.
 type UpdateStatusUpdateJSONRequestBody = UpdateStatusUpdateRequest
 
+// CreateTeamJSONRequestBody defines body for CreateTeam for application/json ContentType.
+type CreateTeamJSONRequestBody = CreateTeamRequest
+
+// UpdateTeamJSONRequestBody defines body for UpdateTeam for application/json ContentType.
+type UpdateTeamJSONRequestBody = UpdateTeamRequest
+
+// SetTeamLinkJSONRequestBody defines body for SetTeamLink for application/json ContentType.
+type SetTeamLinkJSONRequestBody = SetTeamLinkRequest
+
 // CreateTokenJSONRequestBody defines body for CreateToken for application/json ContentType.
 type CreateTokenJSONRequestBody = CreateTokenRequest
 
@@ -12521,6 +15315,9 @@ type SetAdminEntitlementsJSONRequestBody = SetEntitlementsRequest
 // SetSystemParameterJSONRequestBody defines body for SetSystemParameter for application/json ContentType.
 type SetSystemParameterJSONRequestBody = SetSystemParameterRequest
 
+// SetSystemRegionsJSONRequestBody defines body for SetSystemRegions for application/json ContentType.
+type SetSystemRegionsJSONRequestBody = SystemRegionConfig
+
 // MigrateRegionJSONRequestBody defines body for MigrateRegion for application/json ContentType.
 type MigrateRegionJSONRequestBody = RegionMigrationRequest
 
@@ -12535,6 +15332,104 @@ type ImpersonateUserJSONRequestBody ImpersonateUserJSONBody
 
 // RunToolJSONRequestBody defines body for RunTool for application/json ContentType.
 type RunToolJSONRequestBody = ToolRunRequest
+
+// Getter for additional properties for TemplateDocument. Returns the specified
+// element and whether it was found
+func (a TemplateDocument) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for TemplateDocument
+func (a *TemplateDocument) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for TemplateDocument to handle AdditionalProperties
+func (a *TemplateDocument) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["checks"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Checks)
+		if err != nil {
+			return fmt.Errorf("error reading 'checks': %w", err)
+		}
+		delete(object, "checks")
+	}
+
+	if raw, found := object["template"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Template)
+		if err != nil {
+			return fmt.Errorf("error reading 'template': %w", err)
+		}
+		delete(object, "template")
+	}
+
+	if raw, found := object["version"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Version)
+		if err != nil {
+			return fmt.Errorf("error reading 'version': %w", err)
+		}
+		delete(object, "version")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for TemplateDocument to handle AdditionalProperties
+func (a TemplateDocument) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Checks != nil {
+		object["checks"], err = runtime.JSONMarshal(a.Checks)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'checks': %w", err)
+		}
+	}
+
+	if a.Template != nil {
+		object["template"], err = runtime.JSONMarshal(a.Template)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'template': %w", err)
+		}
+	}
+
+	if a.Version != nil {
+		object["version"], err = runtime.JSONMarshal(a.Version)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'version': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // AsFailQuorum0 returns the union data inside the FailQuorum as a FailQuorum0
 func (t FailQuorum) AsFailQuorum0() (FailQuorum0, error) {
@@ -12857,6 +15752,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/mgmt/scheduling/review (the `GetSchedulingReview` operationId).
 	GetSchedulingReview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetLastSchedulingReview Last daily scheduling review
+	//
+	// The region sizing verdicts of the last daily scheduling review, as the job stored them. Runs nothing, so it is cheap to poll. `data` is null until a daily review has run. Super-admin guarded.
+	//
+	// Corresponds with GET /api/mgmt/scheduling/review/last (the `GetLastSchedulingReview` operationId).
+	GetLastSchedulingReview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetVersion Get system version
 	//
 	// Corresponds with GET /api/mgmt/version (the `GetVersion` operationId).
@@ -12937,7 +15839,7 @@ type ClientInterface interface {
 
 	// ChangePasswordWithBody Change (or set) the authenticated user's password
 	//
-	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -12946,7 +15848,7 @@ type ClientInterface interface {
 
 	// ChangePassword Change (or set) the authenticated user's password
 	//
-	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -13002,12 +15904,16 @@ type ClientInterface interface {
 
 	// PollDeviceTokenWithBody Poll for the device authorization result (RFC 8628 token endpoint)
 	//
+	// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /api/v1/auth/device/token (the `PollDeviceToken` operationId).
 	PollDeviceTokenWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PollDeviceToken Poll for the device authorization result (RFC 8628 token endpoint)
+	//
+	// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -13085,6 +15991,48 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/auth/logout (the `Logout` operationId).
 	Logout(ctx context.Context, body LogoutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteMeWithBody Delete the authenticated user's account
+	//
+	// Deletes the caller's own account (GDPR right to erasure). The body
+	// re-types the account's email to confirm. In one transaction the
+	// notification contacts, identity-provider links, passkeys, tokens and
+	// memberships are deleted, and the account's email, name, avatar,
+	// password hash, 2FA material, preferences and signup attribution are
+	// erased. Every session ends. Incidents and audit events that name the
+	// user keep pointing at the now anonymous account.
+	//
+	// Refusals: `400 VALIDATION_ERROR` when the email does not match,
+	// `409 CONFLICT` while the user is the only owner of an organization
+	// (the message names them: delete them or make someone else owner
+	// first), `403` for a personal access token, an impersonation token or
+	// the shared demo account.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with DELETE /api/v1/auth/me (the `DeleteMe` operationId).
+	DeleteMeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteMe Delete the authenticated user's account
+	//
+	// Deletes the caller's own account (GDPR right to erasure). The body
+	// re-types the account's email to confirm. In one transaction the
+	// notification contacts, identity-provider links, passkeys, tokens and
+	// memberships are deleted, and the account's email, name, avatar,
+	// password hash, 2FA material, preferences and signup attribution are
+	// erased. Every session ends. Incidents and audit events that name the
+	// user keep pointing at the now anonymous account.
+	//
+	// Refusals: `400 VALIDATION_ERROR` when the email does not match,
+	// `409 CONFLICT` while the user is the only owner of an organization
+	// (the message names them: delete them or make someone else owner
+	// first), `403` for a personal access token, an impersonation token or
+	// the shared demo account.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with DELETE /api/v1/auth/me (the `DeleteMe` operationId).
+	DeleteMe(ctx context.Context, body DeleteMeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetCurrentUser Get current user info
 	//
 	// Corresponds with GET /api/v1/auth/me (the `GetCurrentUser` operationId).
@@ -13110,8 +16058,8 @@ type ClientInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-	// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
+	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
 	// Nothing is written when any field is refused.
@@ -13141,8 +16089,8 @@ type ClientInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-	// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
+	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
 	// Nothing is written when any field is refused.
@@ -13151,6 +16099,22 @@ type ClientInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/auth/me (the `UpdateMe` operationId).
 	UpdateMe(ctx context.Context, body UpdateMeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportMe Download the authenticated user's personal data
+	//
+	// Returns the personal data held about the caller as JSON, served as a
+	// file download (GDPR rights of access and portability): profile,
+	// organizations and roles, notification contacts, linked identity
+	// providers, passkeys, tokens and their dates, preferences and signup
+	// attribution. Never includes a secret: no password hash, 2FA seed,
+	// recovery code, passkey public key or token value. The data of an
+	// organization (checks, incidents...) is exported by the organization.
+	// The export spans every organization of the account, so a personal
+	// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+	// session token.
+	//
+	// Corresponds with GET /api/v1/auth/me/export (the `ExportMe` operationId).
+	ExportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListMyMembershipRequests List the caller's own membership requests
 	//
@@ -13330,6 +16294,13 @@ type ClientInterface interface {
 	// Corresponds with DELETE /api/v1/auth/tokens/{tokenUid} (the `RevokeToken` operationId).
 	RevokeToken(ctx context.Context, tokenUid TokenUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSharedTemplates List the listed check templates of this instance
+	//
+	// No auth. The templates set to `listed`. 404 when the operator turned sharing off. CORS open, `Cache-Control: public, max-age=60`.
+	//
+	// Corresponds with GET /api/v1/check-templates (the `ListSharedTemplates` operationId).
+	ListSharedTemplates(ctx context.Context, params *ListSharedTemplatesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListCheckTypes List check types with server-level activation status
 	//
 	// Corresponds with GET /api/v1/check-types (the `ListCheckTypes` operationId).
@@ -13472,6 +16443,31 @@ type ClientInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org} (the `UpdateOrgProfile` operationId).
 	UpdateOrgProfile(ctx context.Context, org OrgPath, body UpdateOrgProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetAccessReview Access review report
+	//
+	// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+	GetAccessReview(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteAccessReviewWithBody Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteAccessReview Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReview(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListAdminJobs List background jobs (admin)
 	//
 	// Admin-gated list of background jobs for the org, most-recent first.
@@ -13552,6 +16548,8 @@ type ClientInterface interface {
 
 	// DeleteChannel Delete a notification channel
 	//
+	// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
 	DeleteChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -13581,6 +16579,27 @@ type ClientInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 	UpdateChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, body UpdateChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RetryAuditStream Retry the audit stream now
+	//
+	// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry (the `RetryAuditStream` operationId).
+	RetryAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SkipAuditStream Skip the backlog of the audit stream
+	//
+	// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip (the `SkipAuditStream` operationId).
+	SkipAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TestAuditStream Send a synthetic audit event through the audit stream
+	//
+	// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/test (the `TestAuditStream` operationId).
+	TestAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RotateChannelSecret Rotate a webhook channel's signing secret
 	//
@@ -13639,6 +16658,8 @@ type ClientInterface interface {
 
 	// DeleteCheckGroup Delete a check group
 	//
+	// Deletes the group. Its direct member checks are first removed from the group (they become ungrouped), then the group is soft-deleted. Sub-groups move up to the deleted group's parent, and open declared incidents targeting the group are detached.
+	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/check-groups/{uid} (the `DeleteCheckGroup` operationId).
 	DeleteCheckGroup(ctx context.Context, org OrgPath, uid CheckGroupUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -13661,6 +16682,13 @@ type ClientInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org}/check-groups/{uid} (the `UpdateCheckGroup` operationId).
 	UpdateCheckGroup(ctx context.Context, org OrgPath, uid CheckGroupUidPath, body UpdateCheckGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListCheckGroupTeams List the teams with a right on a check group
+	//
+	// The teams linked to the group, then the ones it inherits from its parents, nearest first. A team with the edit right on a group edits it, its sub-groups and their checks. Readable by every member.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/check-groups/{uid}/teams (the `ListCheckGroupTeams` operationId).
+	ListCheckGroupTeams(ctx context.Context, org OrgPath, uid CheckGroupUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListCheckJobs List check-schedule jobs (admin)
 	//
 	// Admin-gated list of the check_jobs scheduler rows. Encrypted secret values are never returned.
@@ -13672,6 +16700,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/check-jobs/{uid} (the `GetCheckJob` operationId).
 	GetCheckJob(ctx context.Context, org OrgPath, uid CheckJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ResolveTemplateWithBody Read a check template for review
+	//
+	// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+	ResolveTemplateWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ResolveTemplate Read a check template for review
+	//
+	// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+	ResolveTemplate(ctx context.Context, org OrgPath, body ResolveTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSharedTemplate Read a shared check template
+	//
+	// No auth. A template set to `link` or `listed`, as an export document holding that one check (`secrets: stripped`, no labels, group, regions, placement, channels or dependencies) plus a `template` object. Any other check, a `private` template, and everything when the operator turned sharing off answer the same 404. CORS open, `Cache-Control: public, max-age=60`.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/check-templates/{slug} (the `GetSharedTemplate` operationId).
+	GetSharedTemplate(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetOrgCheckConfigSchema Get a check type's config JSON Schema, org plugin types included
 	//
@@ -13686,7 +16739,7 @@ type ClientInterface interface {
 
 	// BulkDeleteChecksWithBody Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -13695,7 +16748,7 @@ type ClientInterface interface {
 
 	// BulkDeleteChecks Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -13797,11 +16850,47 @@ type ClientInterface interface {
 	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	SwitchChecksToAutoPlacement(ctx context.Context, org OrgPath, body SwitchChecksToAutoPlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CreateCheckFromTemplateWithBody Create a check from a template
+	//
+	// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+	CreateCheckFromTemplateWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateCheckFromTemplate Create a check from a template
+	//
+	// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+	CreateCheckFromTemplate(ctx context.Context, org OrgPath, body CreateCheckFromTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SuggestJSAllowedHostsWithBody Propose the allowed hosts of a js script
+	//
+	// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+	SuggestJSAllowedHostsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SuggestJSAllowedHosts Propose the allowed hosts of a js script
+	//
+	// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+	SuggestJSAllowedHosts(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetCheckStats Aggregate check counters for an organization
 	//
-	// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+	// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 	//
-	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 	//
 	// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 	//
@@ -13877,6 +16966,8 @@ type ClientInterface interface {
 
 	// GetCheck Get check details
 	//
+	// A check promoted from a listing always carries its `discovery` object here: where it comes from, whether it is gone from its source, and the fields a person changed.
+	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid} (the `GetCheck` operationId).
 	GetCheck(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *GetCheckParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -13918,6 +17009,28 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/crawl-reports (the `ListCheckCrawlReports` operationId).
 	ListCheckCrawlReports(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RunCheckDiscoveryWithBody List what a check's target holds now
+	//
+	// Admin only. "Discover now": starts a listing in every region of the
+	// check, or in the one named, whatever the discovery period. Such a
+	// listing refreshes what is seen and counts no miss.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+	RunCheckDiscoveryWithBody(ctx context.Context, org OrgPath, checkUid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RunCheckDiscovery List what a check's target holds now
+	//
+	// Admin only. "Discover now": starts a listing in every region of the
+	// check, or in the one named, whatever the discovery period. Such a
+	// listing refreshes what is seen and counts no miss.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+	RunCheckDiscovery(ctx context.Context, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListCheckEvents List events for a check
 	//
@@ -13972,6 +17085,81 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/screenshots/capture (the `CaptureCheckScreenshot` operationId).
 	CaptureCheckScreenshot(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveCheckAsTemplateWithBody Save a check as a template
+	//
+	// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+	SaveCheckAsTemplateWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveCheckAsTemplate Save a check as a template
+	//
+	// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+	SaveCheckAsTemplate(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DetachTemplateLink Detach a check from its template
+	//
+	// Turns `solidping-template-linked` into `solidping-template-source` with the same value: the check is a copy from then on and no update of the template reaches it. The hash label stays. 409 when the check is not linked to a template.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link (the `DetachTemplateLink` operationId).
+	DetachTemplateLink(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DownloadTemplateDocument Download a check template as a file
+	//
+	// The template as a template document (the shape of the public read), for any member of its organization, whatever its visibility, with `Content-Disposition: attachment; filename="<slug>.template.json"`. Served from anywhere over https, the file is a template address for `POST /check-templates/resolve` on any instance.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/document (the `DownloadTemplateDocument` operationId).
+	DownloadTemplateDocument(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListTemplateLinkedChecks List the checks linked to a template
+	//
+	// The checks that carry `solidping-template-linked` pointing at this template, in the organizations the caller is a member of, each with its state: `upToDate` when its `solidping-template-hash` equals the template's current hash, `behind` otherwise. `hiddenCount` counts the linked checks in organizations the caller is not a member of; nothing else is said about them. 404 when the check is not a template.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/linked (the `ListTemplateLinkedChecks` operationId).
+	ListTemplateLinkedChecks(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PropagateTemplateWithBody Update the checks linked to a template
+	//
+	// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+	PropagateTemplateWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PropagateTemplate Update the checks linked to a template
+	//
+	// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+	PropagateTemplate(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetTemplateVisibilityWithBody Set who can read a check template
+	//
+	// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+	SetTemplateVisibilityWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetTemplateVisibility Set who can read a check template
+	//
+	// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+	SetTemplateVisibility(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListCheckVersions List a check's versions
 	//
@@ -14134,6 +17322,10 @@ type ClientInterface interface {
 	//
 	// Returns every check (node) and every dependency edge in the organization.
 	//
+	// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+	// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+	// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
+	//
 	// Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
 	GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -14155,7 +17347,10 @@ type ClientInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// found gets a hard dependency on that check when its relation is
+	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -14166,7 +17361,10 @@ type ClientInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// found gets a hard dependency on that check when its relation is
+	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -14175,80 +17373,24 @@ type ClientInterface interface {
 
 	// DismissDiscoveredCheck Dismiss a single discovered check
 	//
+	// Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
+	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/discovery/checks/{uid} (the `DismissDiscoveredCheck` operationId).
 	DismissDiscoveredCheck(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListDiscoveryScans List discovery scans
+	// RestoreDiscoveredCheck Restore a dismissed discovered check
 	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/scans (the `ListDiscoveryScans` operationId).
-	ListDiscoveryScans(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Admin only. Clears the dismissal, so the row is suggested again.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/discovery/checks/{uid}/restore (the `RestoreDiscoveredCheck` operationId).
+	RestoreDiscoveredCheck(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// StartDiscoveryScanWithBody Start a discovery scan
+	// ListDiscoverySources List the checks with discovery on
 	//
-	// Admin only. The generic body is `{type, parameters}`; the discovery-type
-	// registry validates the parameters and resolves the job to enqueue. For LAN,
-	// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-	// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-	// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-	// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-	// stored Kubernetes cluster connection (empty `namespaces` scans every
-	// visible namespace).
+	// Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
 	//
-	// A `lan` scan may carry a top-level `region` (one of the organization's
-	// private regions, `@slug`): the region's agents run it, never the
-	// server. It needs an admin membership of the organization (no super
-	// admin bypass, refused under impersonation), a live agent of that
-	// region whose operator enabled discovery, at most 32 ports, and room in
-	// the organization's daily agent address quota.
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-	StartDiscoveryScanWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// StartDiscoveryScan Start a discovery scan
-	//
-	// Admin only. The generic body is `{type, parameters}`; the discovery-type
-	// registry validates the parameters and resolves the job to enqueue. For LAN,
-	// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-	// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-	// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-	// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-	// stored Kubernetes cluster connection (empty `namespaces` scans every
-	// visible namespace).
-	//
-	// A `lan` scan may carry a top-level `region` (one of the organization's
-	// private regions, `@slug`): the region's agents run it, never the
-	// server. It needs an admin membership of the organization (no super
-	// admin bypass, refused under impersonation), a live agent of that
-	// region whose operator enabled discovery, at most 32 ports, and room in
-	// the organization's daily agent address quota.
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-	StartDiscoveryScan(ctx context.Context, org OrgPath, body StartDiscoveryScanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetDiscoveryScan Get a discovery scan with progress
-	//
-	// Returns the scan job plus a uniform progress block for every scan type (chunked scans roll up their children; non-chunked scans report totalChunks=1).
-	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/scans/{jobUid} (the `GetDiscoveryScan` operationId).
-	GetDiscoveryScan(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// CancelDiscoveryScan Cancel a discovery scan
-	//
-	// Admin only. Cancels the scan and drops every pending fan-out child chunk. Children already running finish naturally.
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans/{jobUid}/cancel (the `CancelDiscoveryScan` operationId).
-	CancelDiscoveryScan(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// ListDiscoveryTypes List registered discovery types
-	//
-	// Returns the discovery types (lan, freebox, …) available to drive a scan, so a client can build its type picker without hard-coding the set.
-	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/types (the `ListDiscoveryTypes` operationId).
-	ListDiscoveryTypes(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with GET /api/v1/orgs/{org}/discovery/sources (the `ListDiscoverySources` operationId).
+	ListDiscoverySources(ctx context.Context, org OrgPath, params *ListDiscoverySourcesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListEmailSuppressions List email suppressions
 	//
@@ -14416,6 +17558,62 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 	ListEvents(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportEvents Export the audit log
+	//
+	// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+	ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceIndex Evidence API index
+	//
+	// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+	GetEvidenceIndex(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidencePack Download the evidence pack of a period
+	//
+	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+	GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceAvailability Evidence API, availability and SLO attainment of a period
+	//
+	// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+	GetEvidenceAvailability(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceChanges Evidence API, changes of a period
+	//
+	// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+	GetEvidenceChanges(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceIncidents Evidence API, incidents of a period
+	//
+	// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+	GetEvidenceIncidents(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceInventory Evidence API, check inventory
+	//
+	// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+	GetEvidenceInventory(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListEvidenceTokens List the organization's evidence tokens
+	//
+	// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+	ListEvidenceTokens(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ExportManifest Export every kind as one manifest
 	//
@@ -14659,6 +17857,27 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 	ResolveA2AAgentCard(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RetryAuditStreamViaIntegrations Retry the audit stream now
+	//
+	// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry (the `RetryAuditStreamViaIntegrations` operationId).
+	RetryAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SkipAuditStreamViaIntegrations Skip the backlog of the audit stream
+	//
+	// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip (the `SkipAuditStreamViaIntegrations` operationId).
+	SkipAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TestAuditStreamViaIntegrations Send a synthetic audit event through the audit stream
+	//
+	// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test (the `TestAuditStreamViaIntegrations` operationId).
+	TestAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListIntegrationIdentities List member identity mappings for an integration
 	//
@@ -14989,6 +18208,13 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/orgs/{org}/membership-requests/{uid}/reject (the `RejectMembershipRequest` operationId).
 	RejectMembershipRequest(ctx context.Context, org OrgPath, uid MembershipRequestUidPath, body RejectMembershipRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetMonitoringCoverage Monitoring coverage report
+	//
+	// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
+	GetMonitoringCoverage(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListNotifications List notification deliveries by connection
 	//
 	// Lists notification delivery audit rows for the org, filtered by a connection (channel). `connectionUid` is required.
@@ -15088,6 +18314,17 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/on-call-schedules/{uid}/preview (the `PreviewOncallSchedule` operationId).
 	PreviewOncallSchedule(ctx context.Context, org OrgPath, uid OncallScheduleUidPath, params *PreviewOncallScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetOnboardingProgress Get the getting-started guide progress
+	//
+	// How far the organization is through the getting-started guide. Every step is derived from the resources that exist; nothing is stored per step. Any member may read it, viewer included.
+	//
+	// Steps, in display order: `check` (at least one check of the organization's own: not deleted, not internal, and not a sample seeded at first boot; a sample kept with `sample: false` or edited counts), `alerts` (an enabled integration that can notify; a data source such as Freebox or Kubernetes does not count), `report` (an enabled report schedule), `statusPage` (a status page) and `team` (more than one member, or a pending invitation). Pending invitations only count when the caller is admin or above, the role that may list them.
+	//
+	// The list of step ids is open: a client must ignore an id it does not know.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/onboarding (the `GetOnboardingProgress` operationId).
+	GetOnboardingProgress(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListOrgParameters List organization parameters
 	//
 	// Returns the organization's own parameters — the values a config-as-code manifest references as `${param:KEY}`. Secret parameters are listed without their value; there is no endpoint that returns one. Admin only.
@@ -15127,10 +18364,85 @@ type ClientInterface interface {
 	// Corresponds with PUT /api/v1/orgs/{org}/parameters/{key} (the `SetOrgParameter` operationId).
 	SetOrgParameter(ctx context.Context, org OrgPath, key ParameterKeyPath, body SetOrgParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListPrivateRegions List the private regions of the organization
+	//
+	// Org admin only. Every private region (private location) of the organization, with the agents that serve it and its state. Checks target a private region as `@<slug>` in their regions.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/private-regions (the `ListPrivateRegions` operationId).
+	ListPrivateRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePrivateRegionWithBody Create a private region
+	//
+	// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+	CreatePrivateRegionWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePrivateRegion Create a private region
+	//
+	// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+	CreatePrivateRegion(ctx context.Context, org OrgPath, body CreatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeletePrivateRegion Delete a private region
+	//
+	// Org admin only. Deletes the private region and its region key.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/private-regions/{slug} (the `DeletePrivateRegion` operationId).
+	DeletePrivateRegion(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePrivateRegionWithBody Rename a private region
+	//
+	// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+	UpdatePrivateRegionWithBody(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePrivateRegion Rename a private region
+	//
+	// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+	UpdatePrivateRegion(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListRegions List regions available to an organization
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/regions (the `ListRegions` operationId).
 	ListRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOrgDefaultRegions Get an organization's default regions
+	//
+	// `regions` is the organization's own default list (empty when it inherits), `inherited` what applies without one: the system default regions, else every cloud region. A check created without regions runs from the first non-empty of the two. Org admins only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/regions/defaults (the `GetOrgDefaultRegions` operationId).
+	GetOrgDefaultRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetOrgDefaultRegionsWithBody Set an organization's default regions
+	//
+	// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+	SetOrgDefaultRegionsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetOrgDefaultRegions Set an organization's default regions
+	//
+	// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+	SetOrgDefaultRegions(ctx context.Context, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListReportSchedules List scheduled uptime reports
 	//
@@ -15707,6 +19019,102 @@ type ClientInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org}/status-updates/{uid} (the `UpdateStatusUpdate` operationId).
 	UpdateStatusUpdate(ctx context.Context, org OrgPath, uid StatusUpdateUidPath, body UpdateStatusUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListTeams List teams
+	//
+	// The teams of the organization, with their members and their rights. Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/teams (the `ListTeams` operationId).
+	ListTeams(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateTeamWithBody Create a team
+	//
+	// Creates an empty team. Without a slug, one is generated from the name. Admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/teams (the `CreateTeam` operationId).
+	CreateTeamWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateTeam Create a team
+	//
+	// Creates an empty team. Without a slug, one is generated from the name. Admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/teams (the `CreateTeam` operationId).
+	CreateTeam(ctx context.Context, org OrgPath, body CreateTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteTeam Delete a team
+	//
+	// Deletes the team, its members and its links. The rights it gave end at once. Admin only.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team} (the `DeleteTeam` operationId).
+	DeleteTeam(ctx context.Context, org OrgPath, team string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetTeam Get a team
+	//
+	// Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/teams/{team} (the `GetTeam` operationId).
+	GetTeam(ctx context.Context, org OrgPath, team string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateTeamWithBody Update a team
+	//
+	// Renames a team, changes its slug or its description. Admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/teams/{team} (the `UpdateTeam` operationId).
+	UpdateTeamWithBody(ctx context.Context, org OrgPath, team string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateTeam Update a team
+	//
+	// Renames a team, changes its slug or its description. Admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/teams/{team} (the `UpdateTeam` operationId).
+	UpdateTeam(ctx context.Context, org OrgPath, team string, body UpdateTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetTeamLinkWithBody Give a team a right on an entity
+	//
+	// Creates the link, or changes the right of the existing one. Today the entity is a check group (UID or slug). The edit right lets members of the team edit the group, its sub-groups and their checks, on top of their role: a link only adds rights. The view right changes nothing until the guest role exists. Admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/links (the `SetTeamLink` operationId).
+	SetTeamLinkWithBody(ctx context.Context, org OrgPath, team string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetTeamLink Give a team a right on an entity
+	//
+	// Creates the link, or changes the right of the existing one. Today the entity is a check group (UID or slug). The edit right lets members of the team edit the group, its sub-groups and their checks, on top of their role: a link only adds rights. The view right changes nothing until the guest role exists. Admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/links (the `SetTeamLink` operationId).
+	SetTeamLink(ctx context.Context, org OrgPath, team string, body SetTeamLinkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RemoveTeamLink Remove a team's right on an entity
+	//
+	// Admin only.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team}/links/{entityType}/{entityUid} (the `RemoveTeamLink` operationId).
+	RemoveTeamLink(ctx context.Context, org OrgPath, team string, entityType RemoveTeamLinkParamsEntityType, entityUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RemoveTeamMember Remove a member from a team
+	//
+	// Admin only.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team}/members/{userUid} (the `RemoveTeamMember` operationId).
+	RemoveTeamMember(ctx context.Context, org OrgPath, team string, userUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddTeamMember Add a member to a team
+	//
+	// Adds a member of the organization to the team. Adding a member twice changes nothing. Admin only.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/members/{userUid} (the `AddTeamMember` operationId).
+	AddTeamMember(ctx context.Context, org OrgPath, team string, userUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListOrgTokens List user's tokens for an organization
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/tokens (the `ListOrgTokens` operationId).
@@ -15965,6 +19373,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/incidents (the `ViewPublicStatusPageIncidents` operationId).
 	ViewPublicStatusPageIncidents(ctx context.Context, org OrgPath, slug string, params *ViewPublicStatusPageIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// StatusPageManifest Web app manifest of a status page
+	//
+	// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+	//
+	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+	StatusPageManifest(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ViewStatusPageSummary Lightweight status summary for a status page
 	//
 	// Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -16068,6 +19483,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/system/activation (the `GetActivationFunnel` operationId).
 	GetActivationFunnel(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListSystemAuditStreams List the server-wide audit streams
+	//
+	// One item per server-wide audit stream enabled by the environment (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its categories and its delivery state. No secret and no certificate content. Super-admin only.
+	//
+	// Corresponds with GET /api/v1/system/audit-streams (the `ListSystemAuditStreams` operationId).
+	ListSystemAuditStreams(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RetrySystemAuditStream Retry a server-wide audit stream now
+	//
+	// Makes the stream due now instead of at its backoff. Super-admin only; 404 when no server-wide stream of that sink is enabled.
+	//
+	// Corresponds with POST /api/v1/system/audit-streams/{sink}/retry (the `RetrySystemAuditStream` operationId).
+	RetrySystemAuditStream(ctx context.Context, sink RetrySystemAuditStreamParamsSink, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListSystemCheckJobs List check-schedule jobs (all orgs)
 	//
@@ -16254,6 +19683,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /api/v1/system/parameters/{key} (the `SetSystemParameter` operationId).
 	SetSystemParameter(ctx context.Context, key string, body SetSystemParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSystemRegions Get the cloud region list and the system default regions
+	//
+	// The declared cloud regions (the `regions` system parameter) and the system default regions, which new checks of an organization without default regions of its own run from (empty means every region). `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites the list from it at every boot. Super-admin only.
+	//
+	// Corresponds with GET /api/v1/system/regions (the `GetSystemRegions` operationId).
+	GetSystemRegions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSystemRegionsWithBody Replace the cloud region list and the system default regions
+	//
+	// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+	SetSystemRegionsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSystemRegions Replace the cloud region list and the system default regions
+	//
+	// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+	SetSystemRegions(ctx context.Context, body SetSystemRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetRegionHealth Ghost-region detection report
 	//
@@ -16539,6 +19993,23 @@ func (c *Client) GetSchedulingReview(ctx context.Context, reqEditors ...RequestE
 	return c.Client.Do(req)
 }
 
+// GetLastSchedulingReview Last daily scheduling review
+//
+// The region sizing verdicts of the last daily scheduling review, as the job stored them. Runs nothing, so it is cheap to poll. `data` is null until a daily review has run. Super-admin guarded.
+//
+// Corresponds with GET /api/mgmt/scheduling/review/last (the `GetLastSchedulingReview` operationId).
+func (c *Client) GetLastSchedulingReview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLastSchedulingReviewRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetVersion Get system version
 //
 // Corresponds with GET /api/mgmt/version (the `GetVersion` operationId).
@@ -16699,7 +20170,7 @@ func (c *Client) AcceptInvite(ctx context.Context, body AcceptInviteJSONRequestB
 
 // ChangePasswordWithBody Change (or set) the authenticated user's password
 //
-// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 //
 // Takes any type of body and a specified content type.
 //
@@ -16718,7 +20189,7 @@ func (c *Client) ChangePasswordWithBody(ctx context.Context, contentType string,
 
 // ChangePassword Change (or set) the authenticated user's password
 //
-// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -16854,6 +20325,8 @@ func (c *Client) RespondToDeviceConsent(ctx context.Context, body RespondToDevic
 
 // PollDeviceTokenWithBody Poll for the device authorization result (RFC 8628 token endpoint)
 //
+// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /api/v1/auth/device/token (the `PollDeviceToken` operationId).
@@ -16870,6 +20343,8 @@ func (c *Client) PollDeviceTokenWithBody(ctx context.Context, contentType string
 }
 
 // PollDeviceToken Poll for the device authorization result (RFC 8628 token endpoint)
+//
+// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -17027,6 +20502,68 @@ func (c *Client) Logout(ctx context.Context, body LogoutJSONRequestBody, reqEdit
 	return c.Client.Do(req)
 }
 
+// DeleteMeWithBody Delete the authenticated user's account
+//
+// Deletes the caller's own account (GDPR right to erasure). The body
+// re-types the account's email to confirm. In one transaction the
+// notification contacts, identity-provider links, passkeys, tokens and
+// memberships are deleted, and the account's email, name, avatar,
+// password hash, 2FA material, preferences and signup attribution are
+// erased. Every session ends. Incidents and audit events that name the
+// user keep pointing at the now anonymous account.
+//
+// Refusals: `400 VALIDATION_ERROR` when the email does not match,
+// `409 CONFLICT` while the user is the only owner of an organization
+// (the message names them: delete them or make someone else owner
+// first), `403` for a personal access token, an impersonation token or
+// the shared demo account.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with DELETE /api/v1/auth/me (the `DeleteMe` operationId).
+func (c *Client) DeleteMeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteMe Delete the authenticated user's account
+//
+// Deletes the caller's own account (GDPR right to erasure). The body
+// re-types the account's email to confirm. In one transaction the
+// notification contacts, identity-provider links, passkeys, tokens and
+// memberships are deleted, and the account's email, name, avatar,
+// password hash, 2FA material, preferences and signup attribution are
+// erased. Every session ends. Incidents and audit events that name the
+// user keep pointing at the now anonymous account.
+//
+// Refusals: `400 VALIDATION_ERROR` when the email does not match,
+// `409 CONFLICT` while the user is the only owner of an organization
+// (the message names them: delete them or make someone else owner
+// first), `403` for a personal access token, an impersonation token or
+// the shared demo account.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with DELETE /api/v1/auth/me (the `DeleteMe` operationId).
+func (c *Client) DeleteMe(ctx context.Context, body DeleteMeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMeRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetCurrentUser Get current user info
 //
 // Corresponds with GET /api/v1/auth/me (the `GetCurrentUser` operationId).
@@ -17062,8 +20599,8 @@ func (c *Client) GetCurrentUser(ctx context.Context, reqEditors ...RequestEditor
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
+// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
 // Nothing is written when any field is refused.
@@ -17103,8 +20640,8 @@ func (c *Client) UpdateMeWithBody(ctx context.Context, contentType string, body 
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
+// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
 // Nothing is written when any field is refused.
@@ -17114,6 +20651,32 @@ func (c *Client) UpdateMeWithBody(ctx context.Context, contentType string, body 
 // Corresponds with PATCH /api/v1/auth/me (the `UpdateMe` operationId).
 func (c *Client) UpdateMe(ctx context.Context, body UpdateMeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMeRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportMe Download the authenticated user's personal data
+//
+// Returns the personal data held about the caller as JSON, served as a
+// file download (GDPR rights of access and portability): profile,
+// organizations and roles, notification contacts, linked identity
+// providers, passkeys, tokens and their dates, preferences and signup
+// attribution. Never includes a secret: no password hash, 2FA seed,
+// recovery code, passkey public key or token value. The data of an
+// organization (checks, incidents...) is exported by the organization.
+// The export spans every organization of the account, so a personal
+// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+// session token.
+//
+// Corresponds with GET /api/v1/auth/me/export (the `ExportMe` operationId).
+func (c *Client) ExportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportMeRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -17512,6 +21075,23 @@ func (c *Client) RevokeToken(ctx context.Context, tokenUid TokenUidPath, reqEdit
 	return c.Client.Do(req)
 }
 
+// ListSharedTemplates List the listed check templates of this instance
+//
+// No auth. The templates set to `listed`. 404 when the operator turned sharing off. CORS open, `Cache-Control: public, max-age=60`.
+//
+// Corresponds with GET /api/v1/check-templates (the `ListSharedTemplates` operationId).
+func (c *Client) ListSharedTemplates(ctx context.Context, params *ListSharedTemplatesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSharedTemplatesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListCheckTypes List check types with server-level activation status
 //
 // Corresponds with GET /api/v1/check-types (the `ListCheckTypes` operationId).
@@ -17784,6 +21364,61 @@ func (c *Client) UpdateOrgProfile(ctx context.Context, org OrgPath, body UpdateO
 	return c.Client.Do(req)
 }
 
+// GetAccessReview Access review report
+//
+// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+func (c *Client) GetAccessReview(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAccessReviewRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompleteAccessReviewWithBody Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *Client) CompleteAccessReviewWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteAccessReviewRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompleteAccessReview Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *Client) CompleteAccessReview(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteAccessReviewRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListAdminJobs List background jobs (admin)
 //
 // Admin-gated list of background jobs for the org, most-recent first.
@@ -17964,6 +21599,8 @@ func (c *Client) CreateChannel(ctx context.Context, org OrgPath, body CreateChan
 
 // DeleteChannel Delete a notification channel
 //
+// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+//
 // Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
 func (c *Client) DeleteChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteChannelRequest(c.Server, org, uid)
@@ -18024,6 +21661,57 @@ func (c *Client) UpdateChannelWithBody(ctx context.Context, org OrgPath, uid Cha
 // Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 func (c *Client) UpdateChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, body UpdateChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateChannelRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RetryAuditStream Retry the audit stream now
+//
+// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry (the `RetryAuditStream` operationId).
+func (c *Client) RetryAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRetryAuditStreamRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SkipAuditStream Skip the backlog of the audit stream
+//
+// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip (the `SkipAuditStream` operationId).
+func (c *Client) SkipAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSkipAuditStreamRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// TestAuditStream Send a synthetic audit event through the audit stream
+//
+// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/test (the `TestAuditStream` operationId).
+func (c *Client) TestAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTestAuditStreamRequest(c.Server, org, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -18161,6 +21849,8 @@ func (c *Client) SuggestCheckGroupSlug(ctx context.Context, org OrgPath, body Su
 
 // DeleteCheckGroup Delete a check group
 //
+// Deletes the group. Its direct member checks are first removed from the group (they become ungrouped), then the group is soft-deleted. Sub-groups move up to the deleted group's parent, and open declared incidents targeting the group are detached.
+//
 // Corresponds with DELETE /api/v1/orgs/{org}/check-groups/{uid} (the `DeleteCheckGroup` operationId).
 func (c *Client) DeleteCheckGroup(ctx context.Context, org OrgPath, uid CheckGroupUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteCheckGroupRequest(c.Server, org, uid)
@@ -18223,6 +21913,23 @@ func (c *Client) UpdateCheckGroup(ctx context.Context, org OrgPath, uid CheckGro
 	return c.Client.Do(req)
 }
 
+// ListCheckGroupTeams List the teams with a right on a check group
+//
+// The teams linked to the group, then the ones it inherits from its parents, nearest first. A team with the edit right on a group edits it, its sub-groups and their checks. Readable by every member.
+//
+// Corresponds with GET /api/v1/orgs/{org}/check-groups/{uid}/teams (the `ListCheckGroupTeams` operationId).
+func (c *Client) ListCheckGroupTeams(ctx context.Context, org OrgPath, uid CheckGroupUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListCheckGroupTeamsRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListCheckJobs List check-schedule jobs (admin)
 //
 // Admin-gated list of the check_jobs scheduler rows. Encrypted secret values are never returned.
@@ -18245,6 +21952,61 @@ func (c *Client) ListCheckJobs(ctx context.Context, org OrgPath, params *ListChe
 // Corresponds with GET /api/v1/orgs/{org}/check-jobs/{uid} (the `GetCheckJob` operationId).
 func (c *Client) GetCheckJob(ctx context.Context, org OrgPath, uid CheckJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCheckJobRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ResolveTemplateWithBody Read a check template for review
+//
+// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+func (c *Client) ResolveTemplateWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResolveTemplateRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ResolveTemplate Read a check template for review
+//
+// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+func (c *Client) ResolveTemplate(ctx context.Context, org OrgPath, body ResolveTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResolveTemplateRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSharedTemplate Read a shared check template
+//
+// No auth. A template set to `link` or `listed`, as an export document holding that one check (`secrets: stripped`, no labels, group, regions, placement, channels or dependencies) plus a `template` object. Any other check, a `private` template, and everything when the operator turned sharing off answer the same 404. CORS open, `Cache-Control: public, max-age=60`.
+//
+// Corresponds with GET /api/v1/orgs/{org}/check-templates/{slug} (the `GetSharedTemplate` operationId).
+func (c *Client) GetSharedTemplate(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSharedTemplateRequest(c.Server, org, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -18278,7 +22040,7 @@ func (c *Client) GetOrgCheckConfigSchema(ctx context.Context, org OrgPath, pType
 
 // BulkDeleteChecksWithBody Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes any type of body and a specified content type.
 //
@@ -18297,7 +22059,7 @@ func (c *Client) BulkDeleteChecksWithBody(ctx context.Context, org OrgPath, cont
 
 // BulkDeleteChecks Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -18517,11 +22279,87 @@ func (c *Client) SwitchChecksToAutoPlacement(ctx context.Context, org OrgPath, b
 	return c.Client.Do(req)
 }
 
+// CreateCheckFromTemplateWithBody Create a check from a template
+//
+// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+func (c *Client) CreateCheckFromTemplateWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateCheckFromTemplateRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateCheckFromTemplate Create a check from a template
+//
+// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+func (c *Client) CreateCheckFromTemplate(ctx context.Context, org OrgPath, body CreateCheckFromTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateCheckFromTemplateRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SuggestJSAllowedHostsWithBody Propose the allowed hosts of a js script
+//
+// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+func (c *Client) SuggestJSAllowedHostsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSuggestJSAllowedHostsRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SuggestJSAllowedHosts Propose the allowed hosts of a js script
+//
+// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+func (c *Client) SuggestJSAllowedHosts(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSuggestJSAllowedHostsRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetCheckStats Aggregate check counters for an organization
 //
-// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 //
-// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 //
 // The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 //
@@ -18677,6 +22515,8 @@ func (c *Client) DeleteCheck(ctx context.Context, org OrgPath, checkUid CheckUid
 
 // GetCheck Get check details
 //
+// A check promoted from a listing always carries its `discovery` object here: where it comes from, whether it is gone from its source, and the fields a person changed.
+//
 // Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid} (the `GetCheck` operationId).
 func (c *Client) GetCheck(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *GetCheckParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCheckRequest(c.Server, org, checkUid, params)
@@ -18769,6 +22609,48 @@ func (c *Client) CloneCheck(ctx context.Context, org OrgPath, checkUid CheckUidP
 // Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/crawl-reports (the `ListCheckCrawlReports` operationId).
 func (c *Client) ListCheckCrawlReports(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListCheckCrawlReportsRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RunCheckDiscoveryWithBody List what a check's target holds now
+//
+// Admin only. "Discover now": starts a listing in every region of the
+// check, or in the one named, whatever the discovery period. Such a
+// listing refreshes what is seen and counts no miss.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+func (c *Client) RunCheckDiscoveryWithBody(ctx context.Context, org OrgPath, checkUid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRunCheckDiscoveryRequestWithBody(c.Server, org, checkUid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RunCheckDiscovery List what a check's target holds now
+//
+// Admin only. "Discover now": starts a listing in every region of the
+// check, or in the one named, whatever the discovery period. Such a
+// listing refreshes what is seen and counts no miss.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+func (c *Client) RunCheckDiscovery(ctx context.Context, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRunCheckDiscoveryRequest(c.Server, org, checkUid, body)
 	if err != nil {
 		return nil, err
 	}
@@ -18903,6 +22785,171 @@ func (c *Client) ListCheckScreenshots(ctx context.Context, org OrgPath, checkUid
 // Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/screenshots/capture (the `CaptureCheckScreenshot` operationId).
 func (c *Client) CaptureCheckScreenshot(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCaptureCheckScreenshotRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveCheckAsTemplateWithBody Save a check as a template
+//
+// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+func (c *Client) SaveCheckAsTemplateWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveCheckAsTemplateRequestWithBody(c.Server, org, checkUid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveCheckAsTemplate Save a check as a template
+//
+// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+func (c *Client) SaveCheckAsTemplate(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveCheckAsTemplateRequest(c.Server, org, checkUid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DetachTemplateLink Detach a check from its template
+//
+// Turns `solidping-template-linked` into `solidping-template-source` with the same value: the check is a copy from then on and no update of the template reaches it. The hash label stays. 409 when the check is not linked to a template.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link (the `DetachTemplateLink` operationId).
+func (c *Client) DetachTemplateLink(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDetachTemplateLinkRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadTemplateDocument Download a check template as a file
+//
+// The template as a template document (the shape of the public read), for any member of its organization, whatever its visibility, with `Content-Disposition: attachment; filename="<slug>.template.json"`. Served from anywhere over https, the file is a template address for `POST /check-templates/resolve` on any instance.
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/document (the `DownloadTemplateDocument` operationId).
+func (c *Client) DownloadTemplateDocument(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadTemplateDocumentRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListTemplateLinkedChecks List the checks linked to a template
+//
+// The checks that carry `solidping-template-linked` pointing at this template, in the organizations the caller is a member of, each with its state: `upToDate` when its `solidping-template-hash` equals the template's current hash, `behind` otherwise. `hiddenCount` counts the linked checks in organizations the caller is not a member of; nothing else is said about them. 404 when the check is not a template.
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/linked (the `ListTemplateLinkedChecks` operationId).
+func (c *Client) ListTemplateLinkedChecks(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTemplateLinkedChecksRequest(c.Server, org, checkUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PropagateTemplateWithBody Update the checks linked to a template
+//
+// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+func (c *Client) PropagateTemplateWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPropagateTemplateRequestWithBody(c.Server, org, checkUid, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PropagateTemplate Update the checks linked to a template
+//
+// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+func (c *Client) PropagateTemplate(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPropagateTemplateRequest(c.Server, org, checkUid, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetTemplateVisibilityWithBody Set who can read a check template
+//
+// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+func (c *Client) SetTemplateVisibilityWithBody(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetTemplateVisibilityRequestWithBody(c.Server, org, checkUid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetTemplateVisibility Set who can read a check template
+//
+// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+func (c *Client) SetTemplateVisibility(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetTemplateVisibilityRequest(c.Server, org, checkUid, body)
 	if err != nil {
 		return nil, err
 	}
@@ -19304,6 +23351,10 @@ func (c *Client) UpsertCheck(ctx context.Context, org OrgPath, slug string, body
 //
 // Returns every check (node) and every dependency edge in the organization.
 //
+// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
+//
 // Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
 func (c *Client) GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetOrgDependencyGraphRequest(c.Server, org, params)
@@ -19355,7 +23406,10 @@ func (c *Client) ListDiscoveredChecks(ctx context.Context, org OrgPath, params *
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// found gets a hard dependency on that check when its relation is
+// `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
 // Takes any type of body and a specified content type.
 //
@@ -19376,7 +23430,10 @@ func (c *Client) PromoteDiscoveredChecksWithBody(ctx context.Context, org OrgPat
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// found gets a hard dependency on that check when its relation is
+// `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -19395,6 +23452,8 @@ func (c *Client) PromoteDiscoveredChecks(ctx context.Context, org OrgPath, body 
 
 // DismissDiscoveredCheck Dismiss a single discovered check
 //
+// Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
+//
 // Corresponds with DELETE /api/v1/orgs/{org}/discovery/checks/{uid} (the `DismissDiscoveredCheck` operationId).
 func (c *Client) DismissDiscoveredCheck(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDismissDiscoveredCheckRequest(c.Server, org, uid)
@@ -19408,11 +23467,13 @@ func (c *Client) DismissDiscoveredCheck(ctx context.Context, org OrgPath, uid st
 	return c.Client.Do(req)
 }
 
-// ListDiscoveryScans List discovery scans
+// RestoreDiscoveredCheck Restore a dismissed discovered check
 //
-// Corresponds with GET /api/v1/orgs/{org}/discovery/scans (the `ListDiscoveryScans` operationId).
-func (c *Client) ListDiscoveryScans(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListDiscoveryScansRequest(c.Server, org)
+// Admin only. Clears the dismissal, so the row is suggested again.
+//
+// Corresponds with POST /api/v1/orgs/{org}/discovery/checks/{uid}/restore (the `RestoreDiscoveredCheck` operationId).
+func (c *Client) RestoreDiscoveredCheck(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestoreDiscoveredCheckRequest(c.Server, org, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -19423,113 +23484,13 @@ func (c *Client) ListDiscoveryScans(ctx context.Context, org OrgPath, reqEditors
 	return c.Client.Do(req)
 }
 
-// StartDiscoveryScanWithBody Start a discovery scan
+// ListDiscoverySources List the checks with discovery on
 //
-// Admin only. The generic body is `{type, parameters}`; the discovery-type
-// registry validates the parameters and resolves the job to enqueue. For LAN,
-// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-// stored Kubernetes cluster connection (empty `namespaces` scans every
-// visible namespace).
+// Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
 //
-// A `lan` scan may carry a top-level `region` (one of the organization's
-// private regions, `@slug`): the region's agents run it, never the
-// server. It needs an admin membership of the organization (no super
-// admin bypass, refused under impersonation), a live agent of that
-// region whose operator enabled discovery, at most 32 ports, and room in
-// the organization's daily agent address quota.
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-func (c *Client) StartDiscoveryScanWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewStartDiscoveryScanRequestWithBody(c.Server, org, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// StartDiscoveryScan Start a discovery scan
-//
-// Admin only. The generic body is `{type, parameters}`; the discovery-type
-// registry validates the parameters and resolves the job to enqueue. For LAN,
-// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-// stored Kubernetes cluster connection (empty `namespaces` scans every
-// visible namespace).
-//
-// A `lan` scan may carry a top-level `region` (one of the organization's
-// private regions, `@slug`): the region's agents run it, never the
-// server. It needs an admin membership of the organization (no super
-// admin bypass, refused under impersonation), a live agent of that
-// region whose operator enabled discovery, at most 32 ports, and room in
-// the organization's daily agent address quota.
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-func (c *Client) StartDiscoveryScan(ctx context.Context, org OrgPath, body StartDiscoveryScanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewStartDiscoveryScanRequest(c.Server, org, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// GetDiscoveryScan Get a discovery scan with progress
-//
-// Returns the scan job plus a uniform progress block for every scan type (chunked scans roll up their children; non-chunked scans report totalChunks=1).
-//
-// Corresponds with GET /api/v1/orgs/{org}/discovery/scans/{jobUid} (the `GetDiscoveryScan` operationId).
-func (c *Client) GetDiscoveryScan(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetDiscoveryScanRequest(c.Server, org, jobUid)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CancelDiscoveryScan Cancel a discovery scan
-//
-// Admin only. Cancels the scan and drops every pending fan-out child chunk. Children already running finish naturally.
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans/{jobUid}/cancel (the `CancelDiscoveryScan` operationId).
-func (c *Client) CancelDiscoveryScan(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCancelDiscoveryScanRequest(c.Server, org, jobUid)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// ListDiscoveryTypes List registered discovery types
-//
-// Returns the discovery types (lan, freebox, …) available to drive a scan, so a client can build its type picker without hard-coding the set.
-//
-// Corresponds with GET /api/v1/orgs/{org}/discovery/types (the `ListDiscoveryTypes` operationId).
-func (c *Client) ListDiscoveryTypes(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListDiscoveryTypesRequest(c.Server, org)
+// Corresponds with GET /api/v1/orgs/{org}/discovery/sources (the `ListDiscoverySources` operationId).
+func (c *Client) ListDiscoverySources(ctx context.Context, org OrgPath, params *ListDiscoverySourcesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDiscoverySourcesRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -19907,6 +23868,142 @@ func (c *Client) RotateEventFeed(ctx context.Context, org OrgPath, uid EventFeed
 // Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 func (c *Client) ListEvents(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListEventsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportEvents Export the audit log
+//
+// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+//
+// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+func (c *Client) ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportEventsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceIndex Evidence API index
+//
+// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+func (c *Client) GetEvidenceIndex(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceIndexRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidencePack Download the evidence pack of a period
+//
+// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+func (c *Client) GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidencePackRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceAvailability Evidence API, availability and SLO attainment of a period
+//
+// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+func (c *Client) GetEvidenceAvailability(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceAvailabilityRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceChanges Evidence API, changes of a period
+//
+// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+func (c *Client) GetEvidenceChanges(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceChangesRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceIncidents Evidence API, incidents of a period
+//
+// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+func (c *Client) GetEvidenceIncidents(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceIncidentsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceInventory Evidence API, check inventory
+//
+// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+func (c *Client) GetEvidenceInventory(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceInventoryRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListEvidenceTokens List the organization's evidence tokens
+//
+// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+func (c *Client) ListEvidenceTokens(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListEvidenceTokensRequest(c.Server, org)
 	if err != nil {
 		return nil, err
 	}
@@ -20500,6 +24597,57 @@ func (c *Client) ResolveA2AAgentCardWithBody(ctx context.Context, org OrgPath, c
 // Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 func (c *Client) ResolveA2AAgentCard(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResolveA2AAgentCardRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RetryAuditStreamViaIntegrations Retry the audit stream now
+//
+// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry (the `RetryAuditStreamViaIntegrations` operationId).
+func (c *Client) RetryAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRetryAuditStreamViaIntegrationsRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SkipAuditStreamViaIntegrations Skip the backlog of the audit stream
+//
+// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip (the `SkipAuditStreamViaIntegrations` operationId).
+func (c *Client) SkipAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSkipAuditStreamViaIntegrationsRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// TestAuditStreamViaIntegrations Send a synthetic audit event through the audit stream
+//
+// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test (the `TestAuditStreamViaIntegrations` operationId).
+func (c *Client) TestAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTestAuditStreamViaIntegrationsRequest(c.Server, org, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -21289,6 +25437,23 @@ func (c *Client) RejectMembershipRequest(ctx context.Context, org OrgPath, uid M
 	return c.Client.Do(req)
 }
 
+// GetMonitoringCoverage Monitoring coverage report
+//
+// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
+func (c *Client) GetMonitoringCoverage(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMonitoringCoverageRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListNotifications List notification deliveries by connection
 //
 // Lists notification delivery audit rows for the org, filtered by a connection (channel). `connectionUid` is required.
@@ -21558,6 +25723,27 @@ func (c *Client) PreviewOncallSchedule(ctx context.Context, org OrgPath, uid Onc
 	return c.Client.Do(req)
 }
 
+// GetOnboardingProgress Get the getting-started guide progress
+//
+// How far the organization is through the getting-started guide. Every step is derived from the resources that exist; nothing is stored per step. Any member may read it, viewer included.
+//
+// Steps, in display order: `check` (at least one check of the organization's own: not deleted, not internal, and not a sample seeded at first boot; a sample kept with `sample: false` or edited counts), `alerts` (an enabled integration that can notify; a data source such as Freebox or Kubernetes does not count), `report` (an enabled report schedule), `statusPage` (a status page) and `team` (more than one member, or a pending invitation). Pending invitations only count when the caller is admin or above, the role that may list them.
+//
+// The list of step ids is open: a client must ignore an id it does not know.
+//
+// Corresponds with GET /api/v1/orgs/{org}/onboarding (the `GetOnboardingProgress` operationId).
+func (c *Client) GetOnboardingProgress(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOnboardingProgressRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListOrgParameters List organization parameters
 //
 // Returns the organization's own parameters — the values a config-as-code manifest references as `${param:KEY}`. Secret parameters are listed without their value; there is no endpoint that returns one. Admin only.
@@ -21647,11 +25833,176 @@ func (c *Client) SetOrgParameter(ctx context.Context, org OrgPath, key Parameter
 	return c.Client.Do(req)
 }
 
+// ListPrivateRegions List the private regions of the organization
+//
+// Org admin only. Every private region (private location) of the organization, with the agents that serve it and its state. Checks target a private region as `@<slug>` in their regions.
+//
+// Corresponds with GET /api/v1/orgs/{org}/private-regions (the `ListPrivateRegions` operationId).
+func (c *Client) ListPrivateRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPrivateRegionsRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePrivateRegionWithBody Create a private region
+//
+// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+func (c *Client) CreatePrivateRegionWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePrivateRegionRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePrivateRegion Create a private region
+//
+// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+func (c *Client) CreatePrivateRegion(ctx context.Context, org OrgPath, body CreatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePrivateRegionRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeletePrivateRegion Delete a private region
+//
+// Org admin only. Deletes the private region and its region key.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/private-regions/{slug} (the `DeletePrivateRegion` operationId).
+func (c *Client) DeletePrivateRegion(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeletePrivateRegionRequest(c.Server, org, slug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePrivateRegionWithBody Rename a private region
+//
+// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+func (c *Client) UpdatePrivateRegionWithBody(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePrivateRegionRequestWithBody(c.Server, org, slug, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePrivateRegion Rename a private region
+//
+// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+func (c *Client) UpdatePrivateRegion(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePrivateRegionRequest(c.Server, org, slug, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListRegions List regions available to an organization
 //
 // Corresponds with GET /api/v1/orgs/{org}/regions (the `ListRegions` operationId).
 func (c *Client) ListRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListRegionsRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetOrgDefaultRegions Get an organization's default regions
+//
+// `regions` is the organization's own default list (empty when it inherits), `inherited` what applies without one: the system default regions, else every cloud region. A check created without regions runs from the first non-empty of the two. Org admins only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/regions/defaults (the `GetOrgDefaultRegions` operationId).
+func (c *Client) GetOrgDefaultRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrgDefaultRegionsRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetOrgDefaultRegionsWithBody Set an organization's default regions
+//
+// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+func (c *Client) SetOrgDefaultRegionsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetOrgDefaultRegionsRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetOrgDefaultRegions Set an organization's default regions
+//
+// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+func (c *Client) SetOrgDefaultRegions(ctx context.Context, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetOrgDefaultRegionsRequest(c.Server, org, body)
 	if err != nil {
 		return nil, err
 	}
@@ -23087,6 +27438,222 @@ func (c *Client) UpdateStatusUpdate(ctx context.Context, org OrgPath, uid Status
 	return c.Client.Do(req)
 }
 
+// ListTeams List teams
+//
+// The teams of the organization, with their members and their rights. Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/teams (the `ListTeams` operationId).
+func (c *Client) ListTeams(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTeamsRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateTeamWithBody Create a team
+//
+// Creates an empty team. Without a slug, one is generated from the name. Admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/teams (the `CreateTeam` operationId).
+func (c *Client) CreateTeamWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateTeamRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateTeam Create a team
+//
+// Creates an empty team. Without a slug, one is generated from the name. Admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/teams (the `CreateTeam` operationId).
+func (c *Client) CreateTeam(ctx context.Context, org OrgPath, body CreateTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateTeamRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteTeam Delete a team
+//
+// Deletes the team, its members and its links. The rights it gave end at once. Admin only.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team} (the `DeleteTeam` operationId).
+func (c *Client) DeleteTeam(ctx context.Context, org OrgPath, team string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteTeamRequest(c.Server, org, team)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetTeam Get a team
+//
+// Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/teams/{team} (the `GetTeam` operationId).
+func (c *Client) GetTeam(ctx context.Context, org OrgPath, team string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTeamRequest(c.Server, org, team)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateTeamWithBody Update a team
+//
+// Renames a team, changes its slug or its description. Admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/teams/{team} (the `UpdateTeam` operationId).
+func (c *Client) UpdateTeamWithBody(ctx context.Context, org OrgPath, team string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateTeamRequestWithBody(c.Server, org, team, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateTeam Update a team
+//
+// Renames a team, changes its slug or its description. Admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/teams/{team} (the `UpdateTeam` operationId).
+func (c *Client) UpdateTeam(ctx context.Context, org OrgPath, team string, body UpdateTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateTeamRequest(c.Server, org, team, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetTeamLinkWithBody Give a team a right on an entity
+//
+// Creates the link, or changes the right of the existing one. Today the entity is a check group (UID or slug). The edit right lets members of the team edit the group, its sub-groups and their checks, on top of their role: a link only adds rights. The view right changes nothing until the guest role exists. Admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/links (the `SetTeamLink` operationId).
+func (c *Client) SetTeamLinkWithBody(ctx context.Context, org OrgPath, team string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetTeamLinkRequestWithBody(c.Server, org, team, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetTeamLink Give a team a right on an entity
+//
+// Creates the link, or changes the right of the existing one. Today the entity is a check group (UID or slug). The edit right lets members of the team edit the group, its sub-groups and their checks, on top of their role: a link only adds rights. The view right changes nothing until the guest role exists. Admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/links (the `SetTeamLink` operationId).
+func (c *Client) SetTeamLink(ctx context.Context, org OrgPath, team string, body SetTeamLinkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetTeamLinkRequest(c.Server, org, team, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RemoveTeamLink Remove a team's right on an entity
+//
+// Admin only.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team}/links/{entityType}/{entityUid} (the `RemoveTeamLink` operationId).
+func (c *Client) RemoveTeamLink(ctx context.Context, org OrgPath, team string, entityType RemoveTeamLinkParamsEntityType, entityUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveTeamLinkRequest(c.Server, org, team, entityType, entityUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RemoveTeamMember Remove a member from a team
+//
+// Admin only.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team}/members/{userUid} (the `RemoveTeamMember` operationId).
+func (c *Client) RemoveTeamMember(ctx context.Context, org OrgPath, team string, userUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveTeamMemberRequest(c.Server, org, team, userUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddTeamMember Add a member to a team
+//
+// Adds a member of the organization to the team. Adding a member twice changes nothing. Admin only.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/members/{userUid} (the `AddTeamMember` operationId).
+func (c *Client) AddTeamMember(ctx context.Context, org OrgPath, team string, userUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddTeamMemberRequest(c.Server, org, team, userUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListOrgTokens List user's tokens for an organization
 //
 // Corresponds with GET /api/v1/orgs/{org}/tokens (the `ListOrgTokens` operationId).
@@ -23605,6 +28172,23 @@ func (c *Client) ViewPublicStatusPageIncidents(ctx context.Context, org OrgPath,
 	return c.Client.Do(req)
 }
 
+// StatusPageManifest Web app manifest of a status page
+//
+// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+//
+// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+func (c *Client) StatusPageManifest(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStatusPageManifestRequest(c.Server, org, slug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ViewStatusPageSummary Lightweight status summary for a status page
 //
 // Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -23819,6 +28403,40 @@ func (c *Client) ResendSupportMessage(ctx context.Context, uid string, messageUi
 // Corresponds with GET /api/v1/system/activation (the `GetActivationFunnel` operationId).
 func (c *Client) GetActivationFunnel(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetActivationFunnelRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListSystemAuditStreams List the server-wide audit streams
+//
+// One item per server-wide audit stream enabled by the environment (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its categories and its delivery state. No secret and no certificate content. Super-admin only.
+//
+// Corresponds with GET /api/v1/system/audit-streams (the `ListSystemAuditStreams` operationId).
+func (c *Client) ListSystemAuditStreams(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSystemAuditStreamsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RetrySystemAuditStream Retry a server-wide audit stream now
+//
+// Makes the stream due now instead of at its backoff. Super-admin only; 404 when no server-wide stream of that sink is enabled.
+//
+// Corresponds with POST /api/v1/system/audit-streams/{sink}/retry (the `RetrySystemAuditStream` operationId).
+func (c *Client) RetrySystemAuditStream(ctx context.Context, sink RetrySystemAuditStreamParamsSink, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRetrySystemAuditStreamRequest(c.Server, sink)
 	if err != nil {
 		return nil, err
 	}
@@ -24215,6 +28833,61 @@ func (c *Client) SetSystemParameterWithBody(ctx context.Context, key string, con
 // Corresponds with PUT /api/v1/system/parameters/{key} (the `SetSystemParameter` operationId).
 func (c *Client) SetSystemParameter(ctx context.Context, key string, body SetSystemParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetSystemParameterRequest(c.Server, key, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSystemRegions Get the cloud region list and the system default regions
+//
+// The declared cloud regions (the `regions` system parameter) and the system default regions, which new checks of an organization without default regions of its own run from (empty means every region). `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites the list from it at every boot. Super-admin only.
+//
+// Corresponds with GET /api/v1/system/regions (the `GetSystemRegions` operationId).
+func (c *Client) GetSystemRegions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSystemRegionsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSystemRegionsWithBody Replace the cloud region list and the system default regions
+//
+// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+func (c *Client) SetSystemRegionsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSystemRegionsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSystemRegions Replace the cloud region list and the system default regions
+//
+// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+func (c *Client) SetSystemRegions(ctx context.Context, body SetSystemRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSystemRegionsRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24757,6 +29430,33 @@ func NewGetSchedulingReviewRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := "/api/mgmt/scheduling/review"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetLastSchedulingReviewRequest constructs an http.Request for the GetLastSchedulingReview method
+func NewGetLastSchedulingReviewRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/mgmt/scheduling/review/last"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -25366,6 +30066,46 @@ func NewLogoutRequestWithBody(server string, contentType string, body io.Reader)
 	return req, nil
 }
 
+// NewDeleteMeRequest calls the generic DeleteMe builder with application/json body
+func NewDeleteMeRequest(server string, body DeleteMeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDeleteMeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewDeleteMeRequestWithBody constructs an http.Request for the DeleteMe method, with any body, and a specified content type
+func NewDeleteMeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/auth/me"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetCurrentUserRequest constructs an http.Request for the GetCurrentUser method
 func NewGetCurrentUserRequest(server string) (*http.Request, error) {
 	var err error
@@ -25429,6 +30169,33 @@ func NewUpdateMeRequestWithBody(server string, contentType string, body io.Reade
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewExportMeRequest constructs an http.Request for the ExportMe method
+func NewExportMeRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/auth/me/export"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -26017,6 +30784,84 @@ func NewRevokeTokenRequest(server string, tokenUid TokenUidPath) (*http.Request,
 	return req, nil
 }
 
+// NewListSharedTemplatesRequest constructs an http.Request for the ListSharedTemplates method
+func NewListSharedTemplatesRequest(server string, params *ListSharedTemplatesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/check-templates"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListCheckTypesRequest constructs an http.Request for the ListCheckTypes method
 func NewListCheckTypesRequest(server string) (*http.Request, error) {
 	var err error
@@ -26372,6 +31217,114 @@ func NewUpdateOrgProfileRequestWithBody(server string, org OrgPath, contentType 
 	}
 
 	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAccessReviewRequest constructs an http.Request for the GetAccessReview method
+func NewGetAccessReviewRequest(server string, org OrgPath, params *GetAccessReviewParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/access-review"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCompleteAccessReviewRequest calls the generic CompleteAccessReview builder with application/json body
+func NewCompleteAccessReviewRequest(server string, org OrgPath, body CompleteAccessReviewJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCompleteAccessReviewRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCompleteAccessReviewRequestWithBody constructs an http.Request for the CompleteAccessReview method, with any body, and a specified content type
+func NewCompleteAccessReviewRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/access-review/complete"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -27040,6 +31993,129 @@ func NewUpdateChannelRequestWithBody(server string, org OrgPath, uid ChannelUidP
 	return req, nil
 }
 
+// NewRetryAuditStreamRequest constructs an http.Request for the RetryAuditStream method
+func NewRetryAuditStreamRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/audit-stream/retry"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSkipAuditStreamRequest constructs an http.Request for the SkipAuditStream method
+func NewSkipAuditStreamRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/audit-stream/skip"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTestAuditStreamRequest constructs an http.Request for the TestAuditStream method
+func NewTestAuditStreamRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/audit-stream/test"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRotateChannelSecretRequest constructs an http.Request for the RotateChannelSecret method
 func NewRotateChannelSecretRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
 	var err error
@@ -27386,6 +32462,47 @@ func NewUpdateCheckGroupRequestWithBody(server string, org OrgPath, uid CheckGro
 	return req, nil
 }
 
+// NewListCheckGroupTeamsRequest constructs an http.Request for the ListCheckGroupTeams method
+func NewListCheckGroupTeamsRequest(server string, org OrgPath, uid CheckGroupUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/check-groups/" + pathParam1 + "/teams"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListCheckJobsRequest constructs an http.Request for the ListCheckJobs method
 func NewListCheckJobsRequest(server string, org OrgPath, params *ListCheckJobsParams) (*http.Request, error) {
 	var err error
@@ -27483,6 +32600,94 @@ func NewGetCheckJobRequest(server string, org OrgPath, uid CheckJobUidPath) (*ht
 	}
 
 	operationPath := "/api/v1/orgs/" + pathParam0 + "/check-jobs/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewResolveTemplateRequest calls the generic ResolveTemplate builder with application/json body
+func NewResolveTemplateRequest(server string, org OrgPath, body ResolveTemplateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewResolveTemplateRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewResolveTemplateRequestWithBody constructs an http.Request for the ResolveTemplate method, with any body, and a specified content type
+func NewResolveTemplateRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/check-templates/resolve"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSharedTemplateRequest constructs an http.Request for the GetSharedTemplate method
+func NewGetSharedTemplateRequest(server string, org OrgPath, slug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/check-templates/" + pathParam1
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -27674,6 +32879,42 @@ func NewListChecksRequest(server string, org OrgPath, params *ListChecksParams) 
 		if params.Internal != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "internal", *params.Internal, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sample != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sample", *params.Sample, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.GoneFromSource != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "goneFromSource", *params.GoneFromSource, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Template != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "template", *params.Template, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -27944,6 +33185,100 @@ func NewSwitchChecksToAutoPlacementRequestWithBody(server string, org OrgPath, c
 	return req, nil
 }
 
+// NewCreateCheckFromTemplateRequest calls the generic CreateCheckFromTemplate builder with application/json body
+func NewCreateCheckFromTemplateRequest(server string, org OrgPath, body CreateCheckFromTemplateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateCheckFromTemplateRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCreateCheckFromTemplateRequestWithBody constructs an http.Request for the CreateCheckFromTemplate method, with any body, and a specified content type
+func NewCreateCheckFromTemplateRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/from-template"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSuggestJSAllowedHostsRequest calls the generic SuggestJSAllowedHosts builder with application/json body
+func NewSuggestJSAllowedHostsRequest(server string, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSuggestJSAllowedHostsRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewSuggestJSAllowedHostsRequestWithBody constructs an http.Request for the SuggestJSAllowedHosts method, with any body, and a specified content type
+func NewSuggestJSAllowedHostsRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/js/allowed-hosts"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetCheckStatsRequest constructs an http.Request for the GetCheckStats method
 func NewGetCheckStatsRequest(server string, org OrgPath, params *GetCheckStatsParams) (*http.Request, error) {
 	var err error
@@ -27982,6 +33317,66 @@ func NewGetCheckStatsRequest(server string, org OrgPath, params *GetCheckStatsPa
 		if params.With != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "with", *params.With, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CheckGroupUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "checkGroupUid", *params.CheckGroupUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Labels != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "labels", *params.Labels, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -28431,6 +33826,60 @@ func NewListCheckCrawlReportsRequest(server string, org OrgPath, checkUid CheckU
 	return req, nil
 }
 
+// NewRunCheckDiscoveryRequest calls the generic RunCheckDiscovery builder with application/json body
+func NewRunCheckDiscoveryRequest(server string, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRunCheckDiscoveryRequestWithBody(server, org, checkUid, "application/json", bodyReader)
+}
+
+// NewRunCheckDiscoveryRequestWithBody constructs an http.Request for the RunCheckDiscovery method, with any body, and a specified content type
+func NewRunCheckDiscoveryRequestWithBody(server string, org OrgPath, checkUid string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/discovery/run"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListCheckEventsRequest constructs an http.Request for the ListCheckEvents method
 func NewListCheckEventsRequest(server string, org OrgPath, checkUid CheckUidPath, params *ListCheckEventsParams) (*http.Request, error) {
 	var err error
@@ -28868,6 +34317,318 @@ func NewCaptureCheckScreenshotRequest(server string, org OrgPath, checkUid Check
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSaveCheckAsTemplateRequest calls the generic SaveCheckAsTemplate builder with application/json body
+func NewSaveCheckAsTemplateRequest(server string, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSaveCheckAsTemplateRequestWithBody(server, org, checkUid, "application/json", bodyReader)
+}
+
+// NewSaveCheckAsTemplateRequestWithBody constructs an http.Request for the SaveCheckAsTemplate method, with any body, and a specified content type
+func NewSaveCheckAsTemplateRequestWithBody(server string, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDetachTemplateLinkRequest constructs an http.Request for the DetachTemplateLink method
+func NewDetachTemplateLinkRequest(server string, org OrgPath, checkUid CheckUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template-link"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDownloadTemplateDocumentRequest constructs an http.Request for the DownloadTemplateDocument method
+func NewDownloadTemplateDocumentRequest(server string, org OrgPath, checkUid CheckUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template/document"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListTemplateLinkedChecksRequest constructs an http.Request for the ListTemplateLinkedChecks method
+func NewListTemplateLinkedChecksRequest(server string, org OrgPath, checkUid CheckUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template/linked"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPropagateTemplateRequest calls the generic PropagateTemplate builder with application/json body
+func NewPropagateTemplateRequest(server string, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPropagateTemplateRequestWithBody(server, org, checkUid, params, "application/json", bodyReader)
+}
+
+// NewPropagateTemplateRequestWithBody constructs an http.Request for the PropagateTemplate method, with any body, and a specified content type
+func NewPropagateTemplateRequestWithBody(server string, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template/propagate"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dryRun", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetTemplateVisibilityRequest calls the generic SetTemplateVisibility builder with application/json body
+func NewSetTemplateVisibilityRequest(server string, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetTemplateVisibilityRequestWithBody(server, org, checkUid, "application/json", bodyReader)
+}
+
+// NewSetTemplateVisibilityRequestWithBody constructs an http.Request for the SetTemplateVisibility method, with any body, and a specified content type
+func NewSetTemplateVisibilityRequestWithBody(server string, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/template/visibility"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -30049,6 +35810,30 @@ func NewGetOrgDependencyGraphRequest(server string, org OrgPath, params *GetOrgD
 
 		}
 
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -30227,6 +36012,42 @@ func NewListDiscoveredChecksRequest(server string, org OrgPath, params *ListDisc
 
 		}
 
+		if params.SourceCheckUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceCheckUid", *params.SourceCheckUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FromScans != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fromScans", *params.FromScans, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.State != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", *params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -30329,89 +36150,8 @@ func NewDismissDiscoveredCheckRequest(server string, org OrgPath, uid string) (*
 	return req, nil
 }
 
-// NewListDiscoveryScansRequest constructs an http.Request for the ListDiscoveryScans method
-func NewListDiscoveryScansRequest(server string, org OrgPath) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/scans"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewStartDiscoveryScanRequest calls the generic StartDiscoveryScan builder with application/json body
-func NewStartDiscoveryScanRequest(server string, org OrgPath, body StartDiscoveryScanJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := runtime.JSONMarshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewStartDiscoveryScanRequestWithBody(server, org, "application/json", bodyReader)
-}
-
-// NewStartDiscoveryScanRequestWithBody constructs an http.Request for the StartDiscoveryScan method, with any body, and a specified content type
-func NewStartDiscoveryScanRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/scans"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
-// NewGetDiscoveryScanRequest constructs an http.Request for the GetDiscoveryScan method
-func NewGetDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUidPath) (*http.Request, error) {
+// NewRestoreDiscoveredCheckRequest constructs an http.Request for the RestoreDiscoveredCheck method
+func NewRestoreDiscoveredCheckRequest(server string, org OrgPath, uid string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -30423,7 +36163,7 @@ func NewGetDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUidPat
 
 	var pathParam1 string
 
-	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "jobUid", jobUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
 	if err != nil {
 		return nil, err
 	}
@@ -30433,48 +36173,7 @@ func NewGetDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUidPat
 		return nil, err
 	}
 
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/scans/" + pathParam1
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewCancelDiscoveryScanRequest constructs an http.Request for the CancelDiscoveryScan method
-func NewCancelDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUidPath) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	var pathParam1 string
-
-	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "jobUid", jobUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/scans/" + pathParam1 + "/cancel"
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/checks/" + pathParam1 + "/restore"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -30492,8 +36191,8 @@ func NewCancelDiscoveryScanRequest(server string, org OrgPath, jobUid ScanJobUid
 	return req, nil
 }
 
-// NewListDiscoveryTypesRequest constructs an http.Request for the ListDiscoveryTypes method
-func NewListDiscoveryTypesRequest(server string, org OrgPath) (*http.Request, error) {
+// NewListDiscoverySourcesRequest constructs an http.Request for the ListDiscoverySources method
+func NewListDiscoverySourcesRequest(server string, org OrgPath, params *ListDiscoverySourcesParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -30508,7 +36207,7 @@ func NewListDiscoveryTypesRequest(server string, org OrgPath) (*http.Request, er
 		return nil, err
 	}
 
-	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/types"
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/discovery/sources"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -30516,6 +36215,33 @@ func NewListDiscoveryTypesRequest(server string, org OrgPath) (*http.Request, er
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.CheckUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "checkUid", *params.CheckUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -31404,6 +37130,605 @@ func NewListEventsRequest(server string, org OrgPath, params *ListEventsParams) 
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewExportEventsRequest constructs an http.Request for the ExportEvents method
+func NewExportEventsRequest(server string, org OrgPath, params *ExportEventsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/events/export"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "since", params.Since, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Until != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "until", *params.Until, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.EventType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "eventType", *params.EventType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActorUserUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "actorUserUid", *params.ActorUserUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "targetType", *params.TargetType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "targetUid", *params.TargetUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Target != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target", *params.Target, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SourceIp != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceIp", *params.SourceIp, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceIndexRequest constructs an http.Request for the GetEvidenceIndex method
+func NewGetEvidenceIndexRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidencePackRequest constructs an http.Request for the GetEvidencePack method
+func NewGetEvidencePackRequest(server string, org OrgPath, params *GetEvidencePackParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence-pack"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceAvailabilityRequest constructs an http.Request for the GetEvidenceAvailability method
+func NewGetEvidenceAvailabilityRequest(server string, org OrgPath, params *GetEvidenceAvailabilityParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/availability"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceChangesRequest constructs an http.Request for the GetEvidenceChanges method
+func NewGetEvidenceChangesRequest(server string, org OrgPath, params *GetEvidenceChangesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/changes"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceIncidentsRequest constructs an http.Request for the GetEvidenceIncidents method
+func NewGetEvidenceIncidentsRequest(server string, org OrgPath, params *GetEvidenceIncidentsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/incidents"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceInventoryRequest constructs an http.Request for the GetEvidenceInventory method
+func NewGetEvidenceInventoryRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/inventory"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListEvidenceTokensRequest constructs an http.Request for the ListEvidenceTokens method
+func NewListEvidenceTokensRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -32902,6 +39227,129 @@ func NewResolveA2AAgentCardRequestWithBody(server string, org OrgPath, contentTy
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRetryAuditStreamViaIntegrationsRequest constructs an http.Request for the RetryAuditStreamViaIntegrations method
+func NewRetryAuditStreamViaIntegrationsRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/audit-stream/retry"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSkipAuditStreamViaIntegrationsRequest constructs an http.Request for the SkipAuditStreamViaIntegrations method
+func NewSkipAuditStreamViaIntegrationsRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/audit-stream/skip"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTestAuditStreamViaIntegrationsRequest constructs an http.Request for the TestAuditStreamViaIntegrations method
+func NewTestAuditStreamViaIntegrationsRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/audit-stream/test"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -34645,6 +41093,115 @@ func NewRejectMembershipRequestRequestWithBody(server string, org OrgPath, uid M
 	return req, nil
 }
 
+// NewGetMonitoringCoverageRequest constructs an http.Request for the GetMonitoringCoverage method
+func NewGetMonitoringCoverageRequest(server string, org OrgPath, params *GetMonitoringCoverageParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/monitoring-coverage"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Section != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "section", *params.Section, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListNotificationsRequest constructs an http.Request for the ListNotifications method
 func NewListNotificationsRequest(server string, org OrgPath, params *ListNotificationsParams) (*http.Request, error) {
 	var err error
@@ -35357,6 +41914,40 @@ func NewPreviewOncallScheduleRequest(server string, org OrgPath, uid OncallSched
 	return req, nil
 }
 
+// NewGetOnboardingProgressRequest constructs an http.Request for the GetOnboardingProgress method
+func NewGetOnboardingProgressRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/onboarding"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListOrgParametersRequest constructs an http.Request for the ListOrgParameters method
 func NewListOrgParametersRequest(server string, org OrgPath) (*http.Request, error) {
 	var err error
@@ -35527,6 +42118,182 @@ func NewSetOrgParameterRequestWithBody(server string, org OrgPath, key Parameter
 	return req, nil
 }
 
+// NewListPrivateRegionsRequest constructs an http.Request for the ListPrivateRegions method
+func NewListPrivateRegionsRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/private-regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePrivateRegionRequest calls the generic CreatePrivateRegion builder with application/json body
+func NewCreatePrivateRegionRequest(server string, org OrgPath, body CreatePrivateRegionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePrivateRegionRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCreatePrivateRegionRequestWithBody constructs an http.Request for the CreatePrivateRegion method, with any body, and a specified content type
+func NewCreatePrivateRegionRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/private-regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeletePrivateRegionRequest constructs an http.Request for the DeletePrivateRegion method
+func NewDeletePrivateRegionRequest(server string, org OrgPath, slug PrivateRegionSlugPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/private-regions/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdatePrivateRegionRequest calls the generic UpdatePrivateRegion builder with application/json body
+func NewUpdatePrivateRegionRequest(server string, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdatePrivateRegionRequestWithBody(server, org, slug, "application/json", bodyReader)
+}
+
+// NewUpdatePrivateRegionRequestWithBody constructs an http.Request for the UpdatePrivateRegion method, with any body, and a specified content type
+func NewUpdatePrivateRegionRequestWithBody(server string, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/private-regions/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListRegionsRequest constructs an http.Request for the ListRegions method
 func NewListRegionsRequest(server string, org OrgPath) (*http.Request, error) {
 	var err error
@@ -35557,6 +42324,87 @@ func NewListRegionsRequest(server string, org OrgPath) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewGetOrgDefaultRegionsRequest constructs an http.Request for the GetOrgDefaultRegions method
+func NewGetOrgDefaultRegionsRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/regions/defaults"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetOrgDefaultRegionsRequest calls the generic SetOrgDefaultRegions builder with application/json body
+func NewSetOrgDefaultRegionsRequest(server string, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetOrgDefaultRegionsRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewSetOrgDefaultRegionsRequestWithBody constructs an http.Request for the SetOrgDefaultRegions method, with any body, and a specified content type
+func NewSetOrgDefaultRegionsRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/regions/defaults"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -38796,6 +45644,428 @@ func NewUpdateStatusUpdateRequestWithBody(server string, org OrgPath, uid Status
 	return req, nil
 }
 
+// NewListTeamsRequest constructs an http.Request for the ListTeams method
+func NewListTeamsRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateTeamRequest calls the generic CreateTeam builder with application/json body
+func NewCreateTeamRequest(server string, org OrgPath, body CreateTeamJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateTeamRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCreateTeamRequestWithBody constructs an http.Request for the CreateTeam method, with any body, and a specified content type
+func NewCreateTeamRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteTeamRequest constructs an http.Request for the DeleteTeam method
+func NewDeleteTeamRequest(server string, org OrgPath, team string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "team", team, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetTeamRequest constructs an http.Request for the GetTeam method
+func NewGetTeamRequest(server string, org OrgPath, team string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "team", team, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateTeamRequest calls the generic UpdateTeam builder with application/json body
+func NewUpdateTeamRequest(server string, org OrgPath, team string, body UpdateTeamJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateTeamRequestWithBody(server, org, team, "application/json", bodyReader)
+}
+
+// NewUpdateTeamRequestWithBody constructs an http.Request for the UpdateTeam method, with any body, and a specified content type
+func NewUpdateTeamRequestWithBody(server string, org OrgPath, team string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "team", team, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetTeamLinkRequest calls the generic SetTeamLink builder with application/json body
+func NewSetTeamLinkRequest(server string, org OrgPath, team string, body SetTeamLinkJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetTeamLinkRequestWithBody(server, org, team, "application/json", bodyReader)
+}
+
+// NewSetTeamLinkRequestWithBody constructs an http.Request for the SetTeamLink method, with any body, and a specified content type
+func NewSetTeamLinkRequestWithBody(server string, org OrgPath, team string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "team", team, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams/" + pathParam1 + "/links"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRemoveTeamLinkRequest constructs an http.Request for the RemoveTeamLink method
+func NewRemoveTeamLinkRequest(server string, org OrgPath, team string, entityType RemoveTeamLinkParamsEntityType, entityUid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "team", team, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "entityType", entityType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam3 string
+
+	pathParam3, err = runtime.StyleParamWithOptions("simple", false, "entityUid", entityUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams/" + pathParam1 + "/links/" + pathParam2 + "/" + pathParam3
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRemoveTeamMemberRequest constructs an http.Request for the RemoveTeamMember method
+func NewRemoveTeamMemberRequest(server string, org OrgPath, team string, userUid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "team", team, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "userUid", userUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams/" + pathParam1 + "/members/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAddTeamMemberRequest constructs an http.Request for the AddTeamMember method
+func NewAddTeamMemberRequest(server string, org OrgPath, team string, userUid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "team", team, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "userUid", userUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/teams/" + pathParam1 + "/members/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListOrgTokensRequest constructs an http.Request for the ListOrgTokens method
 func NewListOrgTokensRequest(server string, org OrgPath, params *ListOrgTokensParams) (*http.Request, error) {
 	var err error
@@ -39913,6 +47183,47 @@ func NewViewPublicStatusPageIncidentsRequest(server string, org OrgPath, slug st
 	return req, nil
 }
 
+// NewStatusPageManifestRequest constructs an http.Request for the StatusPageManifest method
+func NewStatusPageManifestRequest(server string, org OrgPath, slug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/status-pages/" + pathParam0 + "/" + pathParam1 + "/manifest.webmanifest"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewViewStatusPageSummaryRequest constructs an http.Request for the ViewStatusPageSummary method
 func NewViewStatusPageSummaryRequest(server string, org OrgPath, slug string, params *ViewStatusPageSummaryParams) (*http.Request, error) {
 	var err error
@@ -40375,6 +47686,67 @@ func NewGetActivationFunnelRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListSystemAuditStreamsRequest constructs an http.Request for the ListSystemAuditStreams method
+func NewListSystemAuditStreamsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/audit-streams"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRetrySystemAuditStreamRequest constructs an http.Request for the RetrySystemAuditStream method
+func NewRetrySystemAuditStreamRequest(server string, sink RetrySystemAuditStreamParamsSink) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sink", sink, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/audit-streams/" + pathParam0 + "/retry"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -41164,6 +48536,73 @@ func NewSetSystemParameterRequestWithBody(server string, key string, contentType
 	return req, nil
 }
 
+// NewGetSystemRegionsRequest constructs an http.Request for the GetSystemRegions method
+func NewGetSystemRegionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetSystemRegionsRequest calls the generic SetSystemRegions builder with application/json body
+func NewSetSystemRegionsRequest(server string, body SetSystemRegionsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetSystemRegionsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetSystemRegionsRequestWithBody constructs an http.Request for the SetSystemRegions method, with any body, and a specified content type
+func NewSetSystemRegionsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetRegionHealthRequest constructs an http.Request for the GetRegionHealth method
 func NewGetRegionHealthRequest(server string) (*http.Request, error) {
 	var err error
@@ -41685,6 +49124,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/mgmt/scheduling/review (the `GetSchedulingReview` operationId).
 	GetSchedulingReviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSchedulingReviewResult, error)
 
+	// GetLastSchedulingReviewWithResponse Last daily scheduling review
+	//
+	// The region sizing verdicts of the last daily scheduling review, as the job stored them. Runs nothing, so it is cheap to poll. `data` is null until a daily review has run. Super-admin guarded.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/mgmt/scheduling/review/last (the `GetLastSchedulingReview` operationId).
+	GetLastSchedulingReviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetLastSchedulingReviewResult, error)
+
 	// GetVersionWithResponse Get system version
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -41769,7 +49217,7 @@ type ClientWithResponsesInterface interface {
 
 	// ChangePasswordWithBodyWithResponse Change (or set) the authenticated user's password
 	//
-	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -41778,7 +49226,7 @@ type ClientWithResponsesInterface interface {
 
 	// ChangePasswordWithResponse Change (or set) the authenticated user's password
 	//
-	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -41836,12 +49284,16 @@ type ClientWithResponsesInterface interface {
 
 	// PollDeviceTokenWithBodyWithResponse Poll for the device authorization result (RFC 8628 token endpoint)
 	//
+	// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/auth/device/token (the `PollDeviceToken` operationId).
 	PollDeviceTokenWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PollDeviceTokenResult, error)
 
 	// PollDeviceTokenWithResponse Poll for the device authorization result (RFC 8628 token endpoint)
+	//
+	// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -41921,6 +49373,48 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/auth/logout (the `Logout` operationId).
 	LogoutWithResponse(ctx context.Context, body LogoutJSONRequestBody, reqEditors ...RequestEditorFn) (*LogoutResult, error)
 
+	// DeleteMeWithBodyWithResponse Delete the authenticated user's account
+	//
+	// Deletes the caller's own account (GDPR right to erasure). The body
+	// re-types the account's email to confirm. In one transaction the
+	// notification contacts, identity-provider links, passkeys, tokens and
+	// memberships are deleted, and the account's email, name, avatar,
+	// password hash, 2FA material, preferences and signup attribution are
+	// erased. Every session ends. Incidents and audit events that name the
+	// user keep pointing at the now anonymous account.
+	//
+	// Refusals: `400 VALIDATION_ERROR` when the email does not match,
+	// `409 CONFLICT` while the user is the only owner of an organization
+	// (the message names them: delete them or make someone else owner
+	// first), `403` for a personal access token, an impersonation token or
+	// the shared demo account.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/auth/me (the `DeleteMe` operationId).
+	DeleteMeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteMeResult, error)
+
+	// DeleteMeWithResponse Delete the authenticated user's account
+	//
+	// Deletes the caller's own account (GDPR right to erasure). The body
+	// re-types the account's email to confirm. In one transaction the
+	// notification contacts, identity-provider links, passkeys, tokens and
+	// memberships are deleted, and the account's email, name, avatar,
+	// password hash, 2FA material, preferences and signup attribution are
+	// erased. Every session ends. Incidents and audit events that name the
+	// user keep pointing at the now anonymous account.
+	//
+	// Refusals: `400 VALIDATION_ERROR` when the email does not match,
+	// `409 CONFLICT` while the user is the only owner of an organization
+	// (the message names them: delete them or make someone else owner
+	// first), `403` for a personal access token, an impersonation token or
+	// the shared demo account.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/auth/me (the `DeleteMe` operationId).
+	DeleteMeWithResponse(ctx context.Context, body DeleteMeJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteMeResult, error)
+
 	// GetCurrentUserWithResponse Get current user info
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -41948,8 +49442,8 @@ type ClientWithResponsesInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-	// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
+	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
 	// Nothing is written when any field is refused.
@@ -41979,8 +49473,8 @@ type ClientWithResponsesInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-	// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
+	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
 	// Nothing is written when any field is refused.
@@ -41989,6 +49483,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/auth/me (the `UpdateMe` operationId).
 	UpdateMeWithResponse(ctx context.Context, body UpdateMeJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMeResult, error)
+
+	// ExportMeWithResponse Download the authenticated user's personal data
+	//
+	// Returns the personal data held about the caller as JSON, served as a
+	// file download (GDPR rights of access and portability): profile,
+	// organizations and roles, notification contacts, linked identity
+	// providers, passkeys, tokens and their dates, preferences and signup
+	// attribution. Never includes a secret: no password hash, 2FA seed,
+	// recovery code, passkey public key or token value. The data of an
+	// organization (checks, incidents...) is exported by the organization.
+	// The export spans every organization of the account, so a personal
+	// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+	// session token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/auth/me/export (the `ExportMe` operationId).
+	ExportMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ExportMeResult, error)
 
 	// ListMyMembershipRequestsWithResponse List the caller's own membership requests
 	//
@@ -42182,6 +49694,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with DELETE /api/v1/auth/tokens/{tokenUid} (the `RevokeToken` operationId).
 	RevokeTokenWithResponse(ctx context.Context, tokenUid TokenUidPath, reqEditors ...RequestEditorFn) (*RevokeTokenResult, error)
 
+	// ListSharedTemplatesWithResponse List the listed check templates of this instance
+	//
+	// No auth. The templates set to `listed`. 404 when the operator turned sharing off. CORS open, `Cache-Control: public, max-age=60`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/check-templates (the `ListSharedTemplates` operationId).
+	ListSharedTemplatesWithResponse(ctx context.Context, params *ListSharedTemplatesParams, reqEditors ...RequestEditorFn) (*ListSharedTemplatesResult, error)
+
 	// ListCheckTypesWithResponse List check types with server-level activation status
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -42338,6 +49859,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org} (the `UpdateOrgProfile` operationId).
 	UpdateOrgProfileWithResponse(ctx context.Context, org OrgPath, body UpdateOrgProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateOrgProfileResult, error)
 
+	// GetAccessReviewWithResponse Access review report
+	//
+	// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+	GetAccessReviewWithResponse(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*GetAccessReviewResult, error)
+
+	// CompleteAccessReviewWithBodyWithResponse Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error)
+
+	// CompleteAccessReviewWithResponse Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithResponse(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error)
+
 	// ListAdminJobsWithResponse List background jobs (admin)
 	//
 	// Admin-gated list of background jobs for the org, most-recent first.
@@ -42430,6 +49978,8 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteChannelWithResponse Delete a notification channel
 	//
+	// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
@@ -42463,6 +50013,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 	UpdateChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, body UpdateChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateChannelResult, error)
+
+	// RetryAuditStreamWithResponse Retry the audit stream now
+	//
+	// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry (the `RetryAuditStream` operationId).
+	RetryAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*RetryAuditStreamResult, error)
+
+	// SkipAuditStreamWithResponse Skip the backlog of the audit stream
+	//
+	// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip (the `SkipAuditStream` operationId).
+	SkipAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*SkipAuditStreamResult, error)
+
+	// TestAuditStreamWithResponse Send a synthetic audit event through the audit stream
+	//
+	// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/test (the `TestAuditStream` operationId).
+	TestAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*TestAuditStreamResult, error)
 
 	// RotateChannelSecretWithResponse Rotate a webhook channel's signing secret
 	//
@@ -42527,6 +50104,8 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteCheckGroupWithResponse Delete a check group
 	//
+	// Deletes the group. Its direct member checks are first removed from the group (they become ungrouped), then the group is soft-deleted. Sub-groups move up to the deleted group's parent, and open declared incidents targeting the group are detached.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/check-groups/{uid} (the `DeleteCheckGroup` operationId).
@@ -42553,6 +50132,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org}/check-groups/{uid} (the `UpdateCheckGroup` operationId).
 	UpdateCheckGroupWithResponse(ctx context.Context, org OrgPath, uid CheckGroupUidPath, body UpdateCheckGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateCheckGroupResult, error)
 
+	// ListCheckGroupTeamsWithResponse List the teams with a right on a check group
+	//
+	// The teams linked to the group, then the ones it inherits from its parents, nearest first. A team with the edit right on a group edits it, its sub-groups and their checks. Readable by every member.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/check-groups/{uid}/teams (the `ListCheckGroupTeams` operationId).
+	ListCheckGroupTeamsWithResponse(ctx context.Context, org OrgPath, uid CheckGroupUidPath, reqEditors ...RequestEditorFn) (*ListCheckGroupTeamsResult, error)
+
 	// ListCheckJobsWithResponse List check-schedule jobs (admin)
 	//
 	// Admin-gated list of the check_jobs scheduler rows. Encrypted secret values are never returned.
@@ -42569,6 +50157,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/check-jobs/{uid} (the `GetCheckJob` operationId).
 	GetCheckJobWithResponse(ctx context.Context, org OrgPath, uid CheckJobUidPath, reqEditors ...RequestEditorFn) (*GetCheckJobResult, error)
 
+	// ResolveTemplateWithBodyWithResponse Read a check template for review
+	//
+	// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+	ResolveTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ResolveTemplateResult, error)
+
+	// ResolveTemplateWithResponse Read a check template for review
+	//
+	// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+	ResolveTemplateWithResponse(ctx context.Context, org OrgPath, body ResolveTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*ResolveTemplateResult, error)
+
+	// GetSharedTemplateWithResponse Read a shared check template
+	//
+	// No auth. A template set to `link` or `listed`, as an export document holding that one check (`secrets: stripped`, no labels, group, regions, placement, channels or dependencies) plus a `template` object. Any other check, a `private` template, and everything when the operator turned sharing off answer the same 404. CORS open, `Cache-Control: public, max-age=60`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/check-templates/{slug} (the `GetSharedTemplate` operationId).
+	GetSharedTemplateWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*GetSharedTemplateResult, error)
+
 	// GetOrgCheckConfigSchemaWithResponse Get a check type's config JSON Schema, org plugin types included
 	//
 	// Same document as `GET /api/v1/checks/schema/{type}`, plus the plugin
@@ -42584,7 +50199,7 @@ type ClientWithResponsesInterface interface {
 
 	// BulkDeleteChecksWithBodyWithResponse Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -42593,7 +50208,7 @@ type ClientWithResponsesInterface interface {
 
 	// BulkDeleteChecksWithResponse Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -42697,11 +50312,47 @@ type ClientWithResponsesInterface interface {
 	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	SwitchChecksToAutoPlacementWithResponse(ctx context.Context, org OrgPath, body SwitchChecksToAutoPlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*SwitchChecksToAutoPlacementResult, error)
 
+	// CreateCheckFromTemplateWithBodyWithResponse Create a check from a template
+	//
+	// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+	CreateCheckFromTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateCheckFromTemplateResult, error)
+
+	// CreateCheckFromTemplateWithResponse Create a check from a template
+	//
+	// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+	CreateCheckFromTemplateWithResponse(ctx context.Context, org OrgPath, body CreateCheckFromTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCheckFromTemplateResult, error)
+
+	// SuggestJSAllowedHostsWithBodyWithResponse Propose the allowed hosts of a js script
+	//
+	// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+	SuggestJSAllowedHostsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error)
+
+	// SuggestJSAllowedHostsWithResponse Propose the allowed hosts of a js script
+	//
+	// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+	SuggestJSAllowedHostsWithResponse(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error)
+
 	// GetCheckStatsWithResponse Aggregate check counters for an organization
 	//
-	// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+	// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 	//
-	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 	//
 	// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 	//
@@ -42781,6 +50432,8 @@ type ClientWithResponsesInterface interface {
 
 	// GetCheckWithResponse Get check details
 	//
+	// A check promoted from a listing always carries its `discovery` object here: where it comes from, whether it is gone from its source, and the fields a person changed.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid} (the `GetCheck` operationId).
@@ -42826,6 +50479,28 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/crawl-reports (the `ListCheckCrawlReports` operationId).
 	ListCheckCrawlReportsWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*ListCheckCrawlReportsResult, error)
+
+	// RunCheckDiscoveryWithBodyWithResponse List what a check's target holds now
+	//
+	// Admin only. "Discover now": starts a listing in every region of the
+	// check, or in the one named, whatever the discovery period. Such a
+	// listing refreshes what is seen and counts no miss.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+	RunCheckDiscoveryWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RunCheckDiscoveryResult, error)
+
+	// RunCheckDiscoveryWithResponse List what a check's target holds now
+	//
+	// Admin only. "Discover now": starts a listing in every region of the
+	// check, or in the one named, whatever the discovery period. Such a
+	// listing refreshes what is seen and counts no miss.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+	RunCheckDiscoveryWithResponse(ctx context.Context, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*RunCheckDiscoveryResult, error)
 
 	// ListCheckEventsWithResponse List events for a check
 	//
@@ -42896,6 +50571,87 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/screenshots/capture (the `CaptureCheckScreenshot` operationId).
 	CaptureCheckScreenshotWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*CaptureCheckScreenshotResult, error)
+
+	// SaveCheckAsTemplateWithBodyWithResponse Save a check as a template
+	//
+	// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+	SaveCheckAsTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveCheckAsTemplateResult, error)
+
+	// SaveCheckAsTemplateWithResponse Save a check as a template
+	//
+	// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+	SaveCheckAsTemplateWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveCheckAsTemplateResult, error)
+
+	// DetachTemplateLinkWithResponse Detach a check from its template
+	//
+	// Turns `solidping-template-linked` into `solidping-template-source` with the same value: the check is a copy from then on and no update of the template reaches it. The hash label stays. 409 when the check is not linked to a template.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link (the `DetachTemplateLink` operationId).
+	DetachTemplateLinkWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*DetachTemplateLinkResult, error)
+
+	// DownloadTemplateDocumentWithResponse Download a check template as a file
+	//
+	// The template as a template document (the shape of the public read), for any member of its organization, whatever its visibility, with `Content-Disposition: attachment; filename="<slug>.template.json"`. Served from anywhere over https, the file is a template address for `POST /check-templates/resolve` on any instance.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/document (the `DownloadTemplateDocument` operationId).
+	DownloadTemplateDocumentWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*DownloadTemplateDocumentResult, error)
+
+	// ListTemplateLinkedChecksWithResponse List the checks linked to a template
+	//
+	// The checks that carry `solidping-template-linked` pointing at this template, in the organizations the caller is a member of, each with its state: `upToDate` when its `solidping-template-hash` equals the template's current hash, `behind` otherwise. `hiddenCount` counts the linked checks in organizations the caller is not a member of; nothing else is said about them. 404 when the check is not a template.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/linked (the `ListTemplateLinkedChecks` operationId).
+	ListTemplateLinkedChecksWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*ListTemplateLinkedChecksResult, error)
+
+	// PropagateTemplateWithBodyWithResponse Update the checks linked to a template
+	//
+	// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+	PropagateTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PropagateTemplateResult, error)
+
+	// PropagateTemplateWithResponse Update the checks linked to a template
+	//
+	// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+	PropagateTemplateWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*PropagateTemplateResult, error)
+
+	// SetTemplateVisibilityWithBodyWithResponse Set who can read a check template
+	//
+	// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+	SetTemplateVisibilityWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetTemplateVisibilityResult, error)
+
+	// SetTemplateVisibilityWithResponse Set who can read a check template
+	//
+	// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+	SetTemplateVisibilityWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*SetTemplateVisibilityResult, error)
 
 	// ListCheckVersionsWithResponse List a check's versions
 	//
@@ -43088,6 +50844,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns every check (node) and every dependency edge in the organization.
 	//
+	// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+	// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+	// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
@@ -43115,7 +50875,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// found gets a hard dependency on that check when its relation is
+	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -43126,7 +50889,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// found gets a hard dependency on that check when its relation is
+	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -43135,90 +50901,30 @@ type ClientWithResponsesInterface interface {
 
 	// DismissDiscoveredCheckWithResponse Dismiss a single discovered check
 	//
+	// Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/discovery/checks/{uid} (the `DismissDiscoveredCheck` operationId).
 	DismissDiscoveredCheckWithResponse(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*DismissDiscoveredCheckResult, error)
 
-	// ListDiscoveryScansWithResponse List discovery scans
+	// RestoreDiscoveredCheckWithResponse Restore a dismissed discovered check
+	//
+	// Admin only. Clears the dismissal, so the row is suggested again.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/scans (the `ListDiscoveryScans` operationId).
-	ListDiscoveryScansWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListDiscoveryScansResult, error)
+	// Corresponds with POST /api/v1/orgs/{org}/discovery/checks/{uid}/restore (the `RestoreDiscoveredCheck` operationId).
+	RestoreDiscoveredCheckWithResponse(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*RestoreDiscoveredCheckResult, error)
 
-	// StartDiscoveryScanWithBodyWithResponse Start a discovery scan
+	// ListDiscoverySourcesWithResponse List the checks with discovery on
 	//
-	// Admin only. The generic body is `{type, parameters}`; the discovery-type
-	// registry validates the parameters and resolves the job to enqueue. For LAN,
-	// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-	// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-	// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-	// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-	// stored Kubernetes cluster connection (empty `namespaces` scans every
-	// visible namespace).
-	//
-	// A `lan` scan may carry a top-level `region` (one of the organization's
-	// private regions, `@slug`): the region's agents run it, never the
-	// server. It needs an admin membership of the organization (no super
-	// admin bypass, refused under impersonation), a live agent of that
-	// region whose operator enabled discovery, at most 32 ports, and room in
-	// the organization's daily agent address quota.
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-	StartDiscoveryScanWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartDiscoveryScanResult, error)
-
-	// StartDiscoveryScanWithResponse Start a discovery scan
-	//
-	// Admin only. The generic body is `{type, parameters}`; the discovery-type
-	// registry validates the parameters and resolves the job to enqueue. For LAN,
-	// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-	// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-	// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-	// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-	// stored Kubernetes cluster connection (empty `namespaces` scans every
-	// visible namespace).
-	//
-	// A `lan` scan may carry a top-level `region` (one of the organization's
-	// private regions, `@slug`): the region's agents run it, never the
-	// server. It needs an admin membership of the organization (no super
-	// admin bypass, refused under impersonation), a live agent of that
-	// region whose operator enabled discovery, at most 32 ports, and room in
-	// the organization's daily agent address quota.
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-	StartDiscoveryScanWithResponse(ctx context.Context, org OrgPath, body StartDiscoveryScanJSONRequestBody, reqEditors ...RequestEditorFn) (*StartDiscoveryScanResult, error)
-
-	// GetDiscoveryScanWithResponse Get a discovery scan with progress
-	//
-	// Returns the scan job plus a uniform progress block for every scan type (chunked scans roll up their children; non-chunked scans report totalChunks=1).
+	// Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/scans/{jobUid} (the `GetDiscoveryScan` operationId).
-	GetDiscoveryScanWithResponse(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*GetDiscoveryScanResult, error)
-
-	// CancelDiscoveryScanWithResponse Cancel a discovery scan
-	//
-	// Admin only. Cancels the scan and drops every pending fan-out child chunk. Children already running finish naturally.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /api/v1/orgs/{org}/discovery/scans/{jobUid}/cancel (the `CancelDiscoveryScan` operationId).
-	CancelDiscoveryScanWithResponse(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*CancelDiscoveryScanResult, error)
-
-	// ListDiscoveryTypesWithResponse List registered discovery types
-	//
-	// Returns the discovery types (lan, freebox, …) available to drive a scan, so a client can build its type picker without hard-coding the set.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with GET /api/v1/orgs/{org}/discovery/types (the `ListDiscoveryTypes` operationId).
-	ListDiscoveryTypesWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListDiscoveryTypesResult, error)
+	// Corresponds with GET /api/v1/orgs/{org}/discovery/sources (the `ListDiscoverySources` operationId).
+	ListDiscoverySourcesWithResponse(ctx context.Context, org OrgPath, params *ListDiscoverySourcesParams, reqEditors ...RequestEditorFn) (*ListDiscoverySourcesResult, error)
 
 	// ListEmailSuppressionsWithResponse List email suppressions
 	//
@@ -43408,6 +51114,78 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 	ListEventsWithResponse(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*ListEventsResult, error)
+
+	// ExportEventsWithResponse Export the audit log
+	//
+	// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+	ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error)
+
+	// GetEvidenceIndexWithResponse Evidence API index
+	//
+	// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+	GetEvidenceIndexWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceIndexResult, error)
+
+	// GetEvidencePackWithResponse Download the evidence pack of a period
+	//
+	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+	GetEvidencePackWithResponse(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*GetEvidencePackResult, error)
+
+	// GetEvidenceAvailabilityWithResponse Evidence API, availability and SLO attainment of a period
+	//
+	// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+	GetEvidenceAvailabilityWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*GetEvidenceAvailabilityResult, error)
+
+	// GetEvidenceChangesWithResponse Evidence API, changes of a period
+	//
+	// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+	GetEvidenceChangesWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*GetEvidenceChangesResult, error)
+
+	// GetEvidenceIncidentsWithResponse Evidence API, incidents of a period
+	//
+	// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+	GetEvidenceIncidentsWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*GetEvidenceIncidentsResult, error)
+
+	// GetEvidenceInventoryWithResponse Evidence API, check inventory
+	//
+	// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+	GetEvidenceInventoryWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceInventoryResult, error)
+
+	// ListEvidenceTokensWithResponse List the organization's evidence tokens
+	//
+	// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+	ListEvidenceTokensWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListEvidenceTokensResult, error)
 
 	// ExportManifestWithResponse Export every kind as one manifest
 	//
@@ -43685,6 +51463,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 	ResolveA2AAgentCardWithResponse(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*ResolveA2AAgentCardResult, error)
+
+	// RetryAuditStreamViaIntegrationsWithResponse Retry the audit stream now
+	//
+	// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry (the `RetryAuditStreamViaIntegrations` operationId).
+	RetryAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*RetryAuditStreamViaIntegrationsResult, error)
+
+	// SkipAuditStreamViaIntegrationsWithResponse Skip the backlog of the audit stream
+	//
+	// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip (the `SkipAuditStreamViaIntegrations` operationId).
+	SkipAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*SkipAuditStreamViaIntegrationsResult, error)
+
+	// TestAuditStreamViaIntegrationsWithResponse Send a synthetic audit event through the audit stream
+	//
+	// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test (the `TestAuditStreamViaIntegrations` operationId).
+	TestAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*TestAuditStreamViaIntegrationsResult, error)
 
 	// ListIntegrationIdentitiesWithResponse List member identity mappings for an integration
 	//
@@ -44059,6 +51864,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/orgs/{org}/membership-requests/{uid}/reject (the `RejectMembershipRequest` operationId).
 	RejectMembershipRequestWithResponse(ctx context.Context, org OrgPath, uid MembershipRequestUidPath, body RejectMembershipRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*RejectMembershipRequestResult, error)
 
+	// GetMonitoringCoverageWithResponse Monitoring coverage report
+	//
+	// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
+	GetMonitoringCoverageWithResponse(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*GetMonitoringCoverageResult, error)
+
 	// ListNotificationsWithResponse List notification deliveries by connection
 	//
 	// Lists notification delivery audit rows for the org, filtered by a connection (channel). `connectionUid` is required.
@@ -44180,6 +51994,19 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/on-call-schedules/{uid}/preview (the `PreviewOncallSchedule` operationId).
 	PreviewOncallScheduleWithResponse(ctx context.Context, org OrgPath, uid OncallScheduleUidPath, params *PreviewOncallScheduleParams, reqEditors ...RequestEditorFn) (*PreviewOncallScheduleResult, error)
 
+	// GetOnboardingProgressWithResponse Get the getting-started guide progress
+	//
+	// How far the organization is through the getting-started guide. Every step is derived from the resources that exist; nothing is stored per step. Any member may read it, viewer included.
+	//
+	// Steps, in display order: `check` (at least one check of the organization's own: not deleted, not internal, and not a sample seeded at first boot; a sample kept with `sample: false` or edited counts), `alerts` (an enabled integration that can notify; a data source such as Freebox or Kubernetes does not count), `report` (an enabled report schedule), `statusPage` (a status page) and `team` (more than one member, or a pending invitation). Pending invitations only count when the caller is admin or above, the role that may list them.
+	//
+	// The list of step ids is open: a client must ignore an id it does not know.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/onboarding (the `GetOnboardingProgress` operationId).
+	GetOnboardingProgressWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOnboardingProgressResult, error)
+
 	// ListOrgParametersWithResponse List organization parameters
 	//
 	// Returns the organization's own parameters — the values a config-as-code manifest references as `${param:KEY}`. Secret parameters are listed without their value; there is no endpoint that returns one. Admin only.
@@ -44225,12 +52052,93 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /api/v1/orgs/{org}/parameters/{key} (the `SetOrgParameter` operationId).
 	SetOrgParameterWithResponse(ctx context.Context, org OrgPath, key ParameterKeyPath, body SetOrgParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*SetOrgParameterResult, error)
 
+	// ListPrivateRegionsWithResponse List the private regions of the organization
+	//
+	// Org admin only. Every private region (private location) of the organization, with the agents that serve it and its state. Checks target a private region as `@<slug>` in their regions.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/private-regions (the `ListPrivateRegions` operationId).
+	ListPrivateRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListPrivateRegionsResult, error)
+
+	// CreatePrivateRegionWithBodyWithResponse Create a private region
+	//
+	// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+	CreatePrivateRegionWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePrivateRegionResult, error)
+
+	// CreatePrivateRegionWithResponse Create a private region
+	//
+	// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+	CreatePrivateRegionWithResponse(ctx context.Context, org OrgPath, body CreatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePrivateRegionResult, error)
+
+	// DeletePrivateRegionWithResponse Delete a private region
+	//
+	// Org admin only. Deletes the private region and its region key.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/private-regions/{slug} (the `DeletePrivateRegion` operationId).
+	DeletePrivateRegionWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, reqEditors ...RequestEditorFn) (*DeletePrivateRegionResult, error)
+
+	// UpdatePrivateRegionWithBodyWithResponse Rename a private region
+	//
+	// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+	UpdatePrivateRegionWithBodyWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePrivateRegionResult, error)
+
+	// UpdatePrivateRegionWithResponse Rename a private region
+	//
+	// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+	UpdatePrivateRegionWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePrivateRegionResult, error)
+
 	// ListRegionsWithResponse List regions available to an organization
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/regions (the `ListRegions` operationId).
 	ListRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListRegionsResult, error)
+
+	// GetOrgDefaultRegionsWithResponse Get an organization's default regions
+	//
+	// `regions` is the organization's own default list (empty when it inherits), `inherited` what applies without one: the system default regions, else every cloud region. A check created without regions runs from the first non-empty of the two. Org admins only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/regions/defaults (the `GetOrgDefaultRegions` operationId).
+	GetOrgDefaultRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOrgDefaultRegionsResult, error)
+
+	// SetOrgDefaultRegionsWithBodyWithResponse Set an organization's default regions
+	//
+	// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+	SetOrgDefaultRegionsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetOrgDefaultRegionsResult, error)
+
+	// SetOrgDefaultRegionsWithResponse Set an organization's default regions
+	//
+	// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+	SetOrgDefaultRegionsWithResponse(ctx context.Context, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetOrgDefaultRegionsResult, error)
 
 	// ListReportSchedulesWithResponse List scheduled uptime reports
 	//
@@ -44877,6 +52785,114 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org}/status-updates/{uid} (the `UpdateStatusUpdate` operationId).
 	UpdateStatusUpdateWithResponse(ctx context.Context, org OrgPath, uid StatusUpdateUidPath, body UpdateStatusUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateStatusUpdateResult, error)
 
+	// ListTeamsWithResponse List teams
+	//
+	// The teams of the organization, with their members and their rights. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/teams (the `ListTeams` operationId).
+	ListTeamsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListTeamsResult, error)
+
+	// CreateTeamWithBodyWithResponse Create a team
+	//
+	// Creates an empty team. Without a slug, one is generated from the name. Admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/teams (the `CreateTeam` operationId).
+	CreateTeamWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateTeamResult, error)
+
+	// CreateTeamWithResponse Create a team
+	//
+	// Creates an empty team. Without a slug, one is generated from the name. Admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/teams (the `CreateTeam` operationId).
+	CreateTeamWithResponse(ctx context.Context, org OrgPath, body CreateTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateTeamResult, error)
+
+	// DeleteTeamWithResponse Delete a team
+	//
+	// Deletes the team, its members and its links. The rights it gave end at once. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team} (the `DeleteTeam` operationId).
+	DeleteTeamWithResponse(ctx context.Context, org OrgPath, team string, reqEditors ...RequestEditorFn) (*DeleteTeamResult, error)
+
+	// GetTeamWithResponse Get a team
+	//
+	// Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/teams/{team} (the `GetTeam` operationId).
+	GetTeamWithResponse(ctx context.Context, org OrgPath, team string, reqEditors ...RequestEditorFn) (*GetTeamResult, error)
+
+	// UpdateTeamWithBodyWithResponse Update a team
+	//
+	// Renames a team, changes its slug or its description. Admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/teams/{team} (the `UpdateTeam` operationId).
+	UpdateTeamWithBodyWithResponse(ctx context.Context, org OrgPath, team string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateTeamResult, error)
+
+	// UpdateTeamWithResponse Update a team
+	//
+	// Renames a team, changes its slug or its description. Admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/teams/{team} (the `UpdateTeam` operationId).
+	UpdateTeamWithResponse(ctx context.Context, org OrgPath, team string, body UpdateTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateTeamResult, error)
+
+	// SetTeamLinkWithBodyWithResponse Give a team a right on an entity
+	//
+	// Creates the link, or changes the right of the existing one. Today the entity is a check group (UID or slug). The edit right lets members of the team edit the group, its sub-groups and their checks, on top of their role: a link only adds rights. The view right changes nothing until the guest role exists. Admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/links (the `SetTeamLink` operationId).
+	SetTeamLinkWithBodyWithResponse(ctx context.Context, org OrgPath, team string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetTeamLinkResult, error)
+
+	// SetTeamLinkWithResponse Give a team a right on an entity
+	//
+	// Creates the link, or changes the right of the existing one. Today the entity is a check group (UID or slug). The edit right lets members of the team edit the group, its sub-groups and their checks, on top of their role: a link only adds rights. The view right changes nothing until the guest role exists. Admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/links (the `SetTeamLink` operationId).
+	SetTeamLinkWithResponse(ctx context.Context, org OrgPath, team string, body SetTeamLinkJSONRequestBody, reqEditors ...RequestEditorFn) (*SetTeamLinkResult, error)
+
+	// RemoveTeamLinkWithResponse Remove a team's right on an entity
+	//
+	// Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team}/links/{entityType}/{entityUid} (the `RemoveTeamLink` operationId).
+	RemoveTeamLinkWithResponse(ctx context.Context, org OrgPath, team string, entityType RemoveTeamLinkParamsEntityType, entityUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveTeamLinkResult, error)
+
+	// RemoveTeamMemberWithResponse Remove a member from a team
+	//
+	// Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team}/members/{userUid} (the `RemoveTeamMember` operationId).
+	RemoveTeamMemberWithResponse(ctx context.Context, org OrgPath, team string, userUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveTeamMemberResult, error)
+
+	// AddTeamMemberWithResponse Add a member to a team
+	//
+	// Adds a member of the organization to the team. Adding a member twice changes nothing. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/members/{userUid} (the `AddTeamMember` operationId).
+	AddTeamMemberWithResponse(ctx context.Context, org OrgPath, team string, userUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*AddTeamMemberResult, error)
+
 	// ListOrgTokensWithResponse List user's tokens for an organization
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -45159,6 +53175,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/incidents (the `ViewPublicStatusPageIncidents` operationId).
 	ViewPublicStatusPageIncidentsWithResponse(ctx context.Context, org OrgPath, slug string, params *ViewPublicStatusPageIncidentsParams, reqEditors ...RequestEditorFn) (*ViewPublicStatusPageIncidentsResult, error)
 
+	// StatusPageManifestWithResponse Web app manifest of a status page
+	//
+	// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+	StatusPageManifestWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*StatusPageManifestResult, error)
+
 	// ViewStatusPageSummaryWithResponse Lightweight status summary for a status page
 	//
 	// Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -45274,6 +53299,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/system/activation (the `GetActivationFunnel` operationId).
 	GetActivationFunnelWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetActivationFunnelResult, error)
+
+	// ListSystemAuditStreamsWithResponse List the server-wide audit streams
+	//
+	// One item per server-wide audit stream enabled by the environment (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its categories and its delivery state. No secret and no certificate content. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/audit-streams (the `ListSystemAuditStreams` operationId).
+	ListSystemAuditStreamsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSystemAuditStreamsResult, error)
+
+	// RetrySystemAuditStreamWithResponse Retry a server-wide audit stream now
+	//
+	// Makes the stream due now instead of at its backoff. Super-admin only; 404 when no server-wide stream of that sink is enabled.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/audit-streams/{sink}/retry (the `RetrySystemAuditStream` operationId).
+	RetrySystemAuditStreamWithResponse(ctx context.Context, sink RetrySystemAuditStreamParamsSink, reqEditors ...RequestEditorFn) (*RetrySystemAuditStreamResult, error)
 
 	// ListSystemCheckJobsWithResponse List check-schedule jobs (all orgs)
 	//
@@ -45494,6 +53537,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /api/v1/system/parameters/{key} (the `SetSystemParameter` operationId).
 	SetSystemParameterWithResponse(ctx context.Context, key string, body SetSystemParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSystemParameterResult, error)
+
+	// GetSystemRegionsWithResponse Get the cloud region list and the system default regions
+	//
+	// The declared cloud regions (the `regions` system parameter) and the system default regions, which new checks of an organization without default regions of its own run from (empty means every region). `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites the list from it at every boot. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/regions (the `GetSystemRegions` operationId).
+	GetSystemRegionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSystemRegionsResult, error)
+
+	// SetSystemRegionsWithBodyWithResponse Replace the cloud region list and the system default regions
+	//
+	// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+	SetSystemRegionsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSystemRegionsResult, error)
+
+	// SetSystemRegionsWithResponse Replace the cloud region list and the system default regions
+	//
+	// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+	SetSystemRegionsWithResponse(ctx context.Context, body SetSystemRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSystemRegionsResult, error)
 
 	// GetRegionHealthWithResponse Ghost-region detection report
 	//
@@ -45962,6 +54032,61 @@ func (r GetSchedulingReviewResult) ContentType() string {
 	return ""
 }
 
+type GetLastSchedulingReviewResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LastSchedulingReviewResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetLastSchedulingReviewResult) GetJSON200() *LastSchedulingReviewResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetLastSchedulingReviewResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetLastSchedulingReviewResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetLastSchedulingReviewResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLastSchedulingReviewResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLastSchedulingReviewResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetLastSchedulingReviewResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetVersionResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -46394,6 +54519,8 @@ type StartDeviceAuthorizationResult struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *DeviceAuthorizationResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *DeviceTokenError
 	// JSON422 the response for an HTTP 422 `application/json` response
 	JSON422 *ValidationError
 }
@@ -46401,6 +54528,11 @@ type StartDeviceAuthorizationResult struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r StartDeviceAuthorizationResult) GetJSON200() *DeviceAuthorizationResponse {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r StartDeviceAuthorizationResult) GetJSON400() *DeviceTokenError {
+	return r.JSON400
 }
 
 // GetJSON422 returns the response for an HTTP 422 `application/json` response
@@ -46773,6 +54905,68 @@ func (r LogoutResult) ContentType() string {
 	return ""
 }
 
+type DeleteMeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteMeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteMeResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteMeResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r DeleteMeResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteMeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteMeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteMeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteMeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetCurrentUserResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -46884,6 +55078,61 @@ func (r UpdateMeResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateMeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExportMeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *map[string]any
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ExportMeResult) GetJSON200() *map[string]any {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExportMeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ExportMeResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ExportMeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExportMeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExportMeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExportMeResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -47577,6 +55826,65 @@ func (r RevokeTokenResult) ContentType() string {
 	return ""
 }
 
+type ListSharedTemplatesResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []TemplateDocumentMeta `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSharedTemplatesResult) GetJSON200() *struct {
+	Data []TemplateDocumentMeta `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListSharedTemplatesResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListSharedTemplatesResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSharedTemplatesResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSharedTemplatesResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSharedTemplatesResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSharedTemplatesResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListCheckTypesResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -48079,6 +56387,148 @@ func (r UpdateOrgProfileResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateOrgProfileResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetAccessReviewResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccessReviewResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAccessReviewResult) GetJSON200() *AccessReviewResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetAccessReviewResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetAccessReviewResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAccessReviewResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetAccessReviewResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAccessReviewResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAccessReviewResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAccessReviewResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAccessReviewResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CompleteAccessReviewResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		LastReview AccessReviewLast `json:"lastReview"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON201() *struct {
+	LastReview AccessReviewLast `json:"lastReview"`
+} {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r CompleteAccessReviewResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CompleteAccessReviewResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CompleteAccessReviewResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CompleteAccessReviewResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -48593,6 +57043,8 @@ type DeleteChannelResult struct {
 	JSON403 *Forbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -48608,6 +57060,11 @@ func (r DeleteChannelResult) GetJSON403() *Forbidden {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r DeleteChannelResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteChannelResult) GetJSON409() *Conflict {
+	return r.JSON409
 }
 
 // GetBody returns the raw response body bytes
@@ -48757,6 +57214,199 @@ func (r UpdateChannelResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateChannelResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RetryAuditStreamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RetryAuditStreamResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RetryAuditStreamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RetryAuditStreamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RetryAuditStreamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RetryAuditStreamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RetryAuditStreamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RetryAuditStreamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RetryAuditStreamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SkipAuditStreamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SkipAuditStreamResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SkipAuditStreamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SkipAuditStreamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SkipAuditStreamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SkipAuditStreamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SkipAuditStreamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SkipAuditStreamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SkipAuditStreamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type TestAuditStreamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ChannelTestResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r TestAuditStreamResult) GetJSON200() *ChannelTestResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r TestAuditStreamResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r TestAuditStreamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r TestAuditStreamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r TestAuditStreamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r TestAuditStreamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r TestAuditStreamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TestAuditStreamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TestAuditStreamResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -49231,6 +57881,61 @@ func (r UpdateCheckGroupResult) ContentType() string {
 	return ""
 }
 
+type ListCheckGroupTeamsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CheckGroupTeamListResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListCheckGroupTeamsResult) GetJSON200() *CheckGroupTeamListResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListCheckGroupTeamsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListCheckGroupTeamsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListCheckGroupTeamsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListCheckGroupTeamsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListCheckGroupTeamsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListCheckGroupTeamsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListCheckJobsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -49328,6 +58033,124 @@ func (r GetCheckJobResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetCheckJobResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ResolveTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Document An export document (version 2) holding one check, plus a `template` object.
+		Document TemplateDocument     `json:"document"`
+		Template TemplateDocumentMeta `json:"template"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ResolveTemplateResult) GetJSON200() *struct {
+	// Document An export document (version 2) holding one check, plus a `template` object.
+	Document TemplateDocument     `json:"document"`
+	Template TemplateDocumentMeta `json:"template"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ResolveTemplateResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ResolveTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ResolveTemplateResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r ResolveTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ResolveTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResolveTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ResolveTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSharedTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TemplateDocument
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSharedTemplateResult) GetJSON200() *TemplateDocument {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetSharedTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSharedTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSharedTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSharedTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSharedTemplateResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -49876,11 +58699,141 @@ func (r SwitchChecksToAutoPlacementResult) ContentType() string {
 	return ""
 }
 
+type CreateCheckFromTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Check
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON402 the response for an HTTP 402 `application/json` response
+	JSON402 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON201() *Check {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON402 returns the response for an HTTP 402 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON402() *Error {
+	return r.JSON402
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateCheckFromTemplateResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateCheckFromTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateCheckFromTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateCheckFromTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateCheckFromTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SuggestJSAllowedHostsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		AllowedHosts []string `json:"allowedHosts"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SuggestJSAllowedHostsResult) GetJSON200() *struct {
+	AllowedHosts []string `json:"allowedHosts"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SuggestJSAllowedHostsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SuggestJSAllowedHostsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r SuggestJSAllowedHostsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SuggestJSAllowedHostsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SuggestJSAllowedHostsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SuggestJSAllowedHostsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetCheckStatsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *CheckStats
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON422 the response for an HTTP 422 `application/json` response
@@ -49890,6 +58843,11 @@ type GetCheckStatsResult struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetCheckStatsResult) GetJSON200() *CheckStats {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetCheckStatsResult) GetJSON400() *ValidationError {
+	return r.JSON400
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -50420,6 +59378,89 @@ func (r ListCheckCrawlReportsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListCheckCrawlReportsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RunCheckDiscoveryResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data *[]struct {
+			// Reason Why no listing started (listing_active, no_capable_worker)
+			Reason  *string `json:"reason,omitempty"`
+			Region  *string `json:"region,omitempty"`
+			Started *bool   `json:"started,omitempty"`
+		} `json:"data,omitempty"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON202() *struct {
+	Data *[]struct {
+		// Reason Why no listing started (listing_active, no_capable_worker)
+		Reason  *string `json:"reason,omitempty"`
+		Region  *string `json:"region,omitempty"`
+		Started *bool   `json:"started,omitempty"`
+	} `json:"data,omitempty"`
+} {
+	return r.JSON202
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r RunCheckDiscoveryResult) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r RunCheckDiscoveryResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RunCheckDiscoveryResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RunCheckDiscoveryResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RunCheckDiscoveryResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -50972,6 +60013,378 @@ func (r CaptureCheckScreenshotResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CaptureCheckScreenshotResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SaveCheckAsTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Check
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON201() *Check {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SaveCheckAsTemplateResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SaveCheckAsTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SaveCheckAsTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SaveCheckAsTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SaveCheckAsTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DetachTemplateLinkResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Check
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DetachTemplateLinkResult) GetJSON200() *Check {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DetachTemplateLinkResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DetachTemplateLinkResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r DetachTemplateLinkResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DetachTemplateLinkResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DetachTemplateLinkResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DetachTemplateLinkResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DownloadTemplateDocumentResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TemplateDocument
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DownloadTemplateDocumentResult) GetJSON200() *TemplateDocument {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DownloadTemplateDocumentResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DownloadTemplateDocumentResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadTemplateDocumentResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadTemplateDocumentResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadTemplateDocumentResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadTemplateDocumentResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListTemplateLinkedChecksResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LinkedChecksResponse
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListTemplateLinkedChecksResult) GetJSON200() *LinkedChecksResponse {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListTemplateLinkedChecksResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListTemplateLinkedChecksResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTemplateLinkedChecksResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTemplateLinkedChecksResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListTemplateLinkedChecksResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PropagateTemplateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TemplatePropagationResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PropagateTemplateResult) GetJSON200() *TemplatePropagationResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PropagateTemplateResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PropagateTemplateResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PropagateTemplateResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r PropagateTemplateResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r PropagateTemplateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PropagateTemplateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PropagateTemplateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PropagateTemplateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetTemplateVisibilityResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Check
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON200() *Check {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetTemplateVisibilityResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetTemplateVisibilityResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetTemplateVisibilityResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetTemplateVisibilityResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetTemplateVisibilityResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -52007,6 +61420,8 @@ type UpsertCheckResult struct {
 	JSON200 *Check
 	// JSON201 the response for an HTTP 201 `application/json` response
 	JSON201 *Check
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
 	// JSON422 the response for an HTTP 422 `application/json` response
 	JSON422 *ValidationError
 }
@@ -52019,6 +61434,11 @@ func (r UpsertCheckResult) GetJSON200() *Check {
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
 func (r UpsertCheckResult) GetJSON201() *Check {
 	return r.JSON201
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpsertCheckResult) GetJSON409() *Error {
+	return r.JSON409
 }
 
 // GetJSON422 returns the response for an HTTP 422 `application/json` response
@@ -52064,6 +61484,8 @@ type GetOrgDependencyGraphResult struct {
 	JSON401 *Unauthorized
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -52079,6 +61501,11 @@ func (r GetOrgDependencyGraphResult) GetJSON401() *Unauthorized {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r GetOrgDependencyGraphResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetOrgDependencyGraphResult) GetJSON422() *ValidationError {
+	return r.JSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -52216,6 +61643,8 @@ type PromoteDiscoveredChecksResult struct {
 	JSON404 *NotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
@@ -52238,6 +61667,11 @@ func (r PromoteDiscoveredChecksResult) GetJSON404() *NotFound {
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
 func (r PromoteDiscoveredChecksResult) GetJSON409() *Error {
 	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r PromoteDiscoveredChecksResult) GetJSON422() *Error {
+	return r.JSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -52317,117 +61751,52 @@ func (r DismissDiscoveredCheckResult) ContentType() string {
 	return ""
 }
 
-type ListDiscoveryScansResult struct {
+type RestoreDiscoveredCheckResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
-		Data *[]DiscoveryScan `json:"data,omitempty"`
+		// Data One suggested check produced by a scan. Grouped for display by groupKey.
+		Data *DiscoveredCheck `json:"data,omitempty"`
 	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListDiscoveryScansResult) GetJSON200() *struct {
-	Data *[]DiscoveryScan `json:"data,omitempty"`
+func (r RestoreDiscoveredCheckResult) GetJSON200() *struct {
+	// Data One suggested check produced by a scan. Grouped for display by groupKey.
+	Data *DiscoveredCheck `json:"data,omitempty"`
 } {
 	return r.JSON200
 }
 
-// GetBody returns the raw response body bytes
-func (r ListDiscoveryScansResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r ListDiscoveryScansResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ListDiscoveryScansResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListDiscoveryScansResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type StartDiscoveryScanResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *struct {
-		// Data A discovery scan job. Its UID is the scan UID.
-		Data *DiscoveryScan `json:"data,omitempty"`
-
-		// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-		Progress *DiscoveryScanProgress `json:"progress,omitempty"`
-	}
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *Error
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Forbidden
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *Error
-	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Error
-	// JSON422 the response for an HTTP 422 `application/json` response
-	JSON422 *Error
-}
-
-// GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON201() *struct {
-	// Data A discovery scan job. Its UID is the scan UID.
-	Data *DiscoveryScan `json:"data,omitempty"`
-
-	// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-	Progress *DiscoveryScanProgress `json:"progress,omitempty"`
-} {
-	return r.JSON201
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON400() *Error {
-	return r.JSON400
-}
-
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON403() *Forbidden {
+func (r RestoreDiscoveredCheckResult) GetJSON403() *Forbidden {
 	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON404() *Error {
+func (r RestoreDiscoveredCheckResult) GetJSON404() *NotFound {
 	return r.JSON404
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON409() *Error {
+func (r RestoreDiscoveredCheckResult) GetJSON409() *Error {
 	return r.JSON409
 }
 
-// GetJSON422 returns the response for an HTTP 422 `application/json` response
-func (r StartDiscoveryScanResult) GetJSON422() *Error {
-	return r.JSON422
-}
-
 // GetBody returns the raw response body bytes
-func (r StartDiscoveryScanResult) GetBody() []byte {
+func (r RestoreDiscoveredCheckResult) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r StartDiscoveryScanResult) Status() string {
+func (r RestoreDiscoveredCheckResult) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -52435,7 +61804,7 @@ func (r StartDiscoveryScanResult) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r StartDiscoveryScanResult) StatusCode() int {
+func (r RestoreDiscoveredCheckResult) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -52443,99 +61812,43 @@ func (r StartDiscoveryScanResult) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r StartDiscoveryScanResult) ContentType() string {
+func (r RestoreDiscoveredCheckResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
 	return ""
 }
 
-type GetDiscoveryScanResult struct {
+type ListDiscoverySourcesResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
-		// Data A discovery scan job. Its UID is the scan UID.
-		Data *DiscoveryScan `json:"data,omitempty"`
-
-		// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-		Progress *DiscoveryScanProgress `json:"progress,omitempty"`
+		Data *[]DiscoverySource `json:"data,omitempty"`
 	}
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *NotFound
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetDiscoveryScanResult) GetJSON200() *struct {
-	// Data A discovery scan job. Its UID is the scan UID.
-	Data *DiscoveryScan `json:"data,omitempty"`
-
-	// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-	Progress *DiscoveryScanProgress `json:"progress,omitempty"`
+func (r ListDiscoverySourcesResult) GetJSON200() *struct {
+	Data *[]DiscoverySource `json:"data,omitempty"`
 } {
 	return r.JSON200
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r GetDiscoveryScanResult) GetJSON404() *NotFound {
-	return r.JSON404
-}
-
-// GetBody returns the raw response body bytes
-func (r GetDiscoveryScanResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetDiscoveryScanResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetDiscoveryScanResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetDiscoveryScanResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type CancelDiscoveryScanResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Forbidden
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *NotFound
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r CancelDiscoveryScanResult) GetJSON403() *Forbidden {
+func (r ListDiscoverySourcesResult) GetJSON403() *Forbidden {
 	return r.JSON403
 }
 
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r CancelDiscoveryScanResult) GetJSON404() *NotFound {
-	return r.JSON404
-}
-
 // GetBody returns the raw response body bytes
-func (r CancelDiscoveryScanResult) GetBody() []byte {
+func (r ListDiscoverySourcesResult) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r CancelDiscoveryScanResult) Status() string {
+func (r ListDiscoverySourcesResult) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -52543,7 +61856,7 @@ func (r CancelDiscoveryScanResult) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r CancelDiscoveryScanResult) StatusCode() int {
+func (r ListDiscoverySourcesResult) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -52551,52 +61864,7 @@ func (r CancelDiscoveryScanResult) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r CancelDiscoveryScanResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type ListDiscoveryTypesResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *struct {
-		Data *[]DiscoveryType `json:"data,omitempty"`
-	}
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListDiscoveryTypesResult) GetJSON200() *struct {
-	Data *[]DiscoveryType `json:"data,omitempty"`
-} {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r ListDiscoveryTypesResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r ListDiscoveryTypesResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ListDiscoveryTypesResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListDiscoveryTypesResult) ContentType() string {
+func (r ListDiscoverySourcesResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -53568,6 +62836,516 @@ func (r ListEventsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListEventsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExportEventsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExportEventsResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExportEventsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExportEventsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ExportEventsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExportEventsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExportEventsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExportEventsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceIndexResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceIndex
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON200() *EvidenceIndex {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceIndexResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceIndexResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceIndexResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceIndexResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidencePackResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidencePackResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidencePackResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidencePackResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidencePackResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidencePackResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidencePackResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidencePackResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidencePackResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceAvailabilityResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceAvailabilityResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON200() *EvidenceAvailabilityResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceAvailabilityResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceAvailabilityResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceAvailabilityResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceAvailabilityResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceChangesResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceChangesResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON200() *EvidenceChangesResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceChangesResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceChangesResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceChangesResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceChangesResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceIncidentsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceIncidentsResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON200() *EvidenceIncidentsResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceIncidentsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceIncidentsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceIncidentsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceIncidentsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceInventoryResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceInventoryResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON200() *EvidenceInventoryResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceInventoryResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceInventoryResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceInventoryResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceInventoryResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListEvidenceTokensResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceTokensResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON200() *EvidenceTokensResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListEvidenceTokensResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListEvidenceTokensResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListEvidenceTokensResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListEvidenceTokensResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -55179,6 +64957,199 @@ func (r ResolveA2AAgentCardResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ResolveA2AAgentCardResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RetryAuditStreamViaIntegrationsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RetryAuditStreamViaIntegrationsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RetryAuditStreamViaIntegrationsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RetryAuditStreamViaIntegrationsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RetryAuditStreamViaIntegrationsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RetryAuditStreamViaIntegrationsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RetryAuditStreamViaIntegrationsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RetryAuditStreamViaIntegrationsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RetryAuditStreamViaIntegrationsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SkipAuditStreamViaIntegrationsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SkipAuditStreamViaIntegrationsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SkipAuditStreamViaIntegrationsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SkipAuditStreamViaIntegrationsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SkipAuditStreamViaIntegrationsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SkipAuditStreamViaIntegrationsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SkipAuditStreamViaIntegrationsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SkipAuditStreamViaIntegrationsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SkipAuditStreamViaIntegrationsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type TestAuditStreamViaIntegrationsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ChannelTestResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON200() *ChannelTestResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r TestAuditStreamViaIntegrationsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r TestAuditStreamViaIntegrationsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TestAuditStreamViaIntegrationsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TestAuditStreamViaIntegrationsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -57181,6 +67152,75 @@ func (r RejectMembershipRequestResult) ContentType() string {
 	return ""
 }
 
+type GetMonitoringCoverageResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MonitoringCoverageReport
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON200() *MonitoringCoverageReport {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMonitoringCoverageResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMonitoringCoverageResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMonitoringCoverageResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMonitoringCoverageResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListNotificationsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -57972,6 +68012,68 @@ func (r PreviewOncallScheduleResult) ContentType() string {
 	return ""
 }
 
+type GetOnboardingProgressResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OnboardingProgress
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOnboardingProgressResult) GetJSON200() *OnboardingProgress {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetOnboardingProgressResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetOnboardingProgressResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetOnboardingProgressResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOnboardingProgressResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOnboardingProgressResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOnboardingProgressResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOnboardingProgressResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListOrgParametersResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -58220,6 +68322,283 @@ func (r SetOrgParameterResult) ContentType() string {
 	return ""
 }
 
+type ListPrivateRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []PrivateRegion `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPrivateRegionsResult) GetJSON200() *struct {
+	Data []PrivateRegion `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListPrivateRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListPrivateRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListPrivateRegionsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPrivateRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPrivateRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPrivateRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPrivateRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePrivateRegionResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *PrivateRegion
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON201() *PrivateRegion {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePrivateRegionResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePrivateRegionResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePrivateRegionResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePrivateRegionResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeletePrivateRegionResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Status *DeletePrivateRegion200JSONResponseBodyStatus `json:"status,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeletePrivateRegionResult) GetJSON200() *struct {
+	Status *DeletePrivateRegion200JSONResponseBodyStatus `json:"status,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeletePrivateRegionResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeletePrivateRegionResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeletePrivateRegionResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DeletePrivateRegionResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeletePrivateRegionResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeletePrivateRegionResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeletePrivateRegionResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdatePrivateRegionResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PrivateRegion
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON200() *PrivateRegion {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdatePrivateRegionResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdatePrivateRegionResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdatePrivateRegionResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdatePrivateRegionResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListRegionsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -58269,6 +68648,123 @@ func (r ListRegionsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetOrgDefaultRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OrgDefaultRegions
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOrgDefaultRegionsResult) GetJSON200() *OrgDefaultRegions {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetOrgDefaultRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetOrgDefaultRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOrgDefaultRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOrgDefaultRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOrgDefaultRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOrgDefaultRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetOrgDefaultRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OrgDefaultRegions
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetOrgDefaultRegionsResult) GetJSON200() *OrgDefaultRegions {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetOrgDefaultRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetOrgDefaultRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetOrgDefaultRegionsResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetOrgDefaultRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetOrgDefaultRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetOrgDefaultRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetOrgDefaultRegionsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -58846,6 +69342,8 @@ type UpdateOrgSettingsResult struct {
 	JSON403 *Forbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -58871,6 +69369,11 @@ func (r UpdateOrgSettingsResult) GetJSON403() *Forbidden {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r UpdateOrgSettingsResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateOrgSettingsResult) GetJSON409() *Conflict {
+	return r.JSON409
 }
 
 // GetBody returns the raw response body bytes
@@ -61760,6 +72263,571 @@ func (r UpdateStatusUpdateResult) ContentType() string {
 	return ""
 }
 
+type ListTeamsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TeamListResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListTeamsResult) GetJSON200() *TeamListResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListTeamsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListTeamsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListTeamsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListTeamsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTeamsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTeamsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListTeamsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateTeamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Team
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateTeamResult) GetJSON201() *Team {
+	return r.JSON201
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateTeamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateTeamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateTeamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateTeamResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateTeamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateTeamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateTeamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateTeamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteTeamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteTeamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteTeamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteTeamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteTeamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteTeamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteTeamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteTeamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetTeamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Team
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetTeamResult) GetJSON200() *Team {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetTeamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetTeamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetTeamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetTeamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetTeamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetTeamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetTeamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateTeamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Team
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateTeamResult) GetJSON200() *Team {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateTeamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateTeamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateTeamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r UpdateTeamResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateTeamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateTeamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateTeamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateTeamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetTeamLinkResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Team
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetTeamLinkResult) GetJSON200() *Team {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetTeamLinkResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetTeamLinkResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetTeamLinkResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetTeamLinkResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetTeamLinkResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetTeamLinkResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetTeamLinkResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetTeamLinkResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RemoveTeamLinkResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RemoveTeamLinkResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RemoveTeamLinkResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RemoveTeamLinkResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RemoveTeamLinkResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RemoveTeamLinkResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RemoveTeamLinkResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RemoveTeamLinkResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RemoveTeamMemberResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RemoveTeamMemberResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RemoveTeamMemberResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RemoveTeamMemberResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RemoveTeamMemberResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RemoveTeamMemberResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RemoveTeamMemberResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RemoveTeamMemberResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AddTeamMemberResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Team
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AddTeamMemberResult) GetJSON200() *Team {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AddTeamMemberResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AddTeamMemberResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r AddTeamMemberResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r AddTeamMemberResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r AddTeamMemberResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AddTeamMemberResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AddTeamMemberResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AddTeamMemberResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListOrgTokensResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -62826,6 +73894,87 @@ func (r ViewPublicStatusPageIncidentsResult) ContentType() string {
 	return ""
 }
 
+type StatusPageManifestResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationmanifestJSON200 the response for an HTTP 200 `application/manifest+json` response
+	ApplicationmanifestJSON200 *struct {
+		BackgroundColor *string `json:"background_color,omitempty"`
+		Description     *string `json:"description,omitempty"`
+		Display         *string `json:"display,omitempty"`
+		Icons           *[]struct {
+			Purpose *string `json:"purpose,omitempty"`
+			Sizes   *string `json:"sizes,omitempty"`
+			Src     *string `json:"src,omitempty"`
+			Type    *string `json:"type,omitempty"`
+		} `json:"icons,omitempty"`
+		Name       *string `json:"name,omitempty"`
+		ShortName  *string `json:"short_name,omitempty"`
+		ThemeColor *string `json:"theme_color,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *StatusPageLocked
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetApplicationmanifestJSON200 returns the response for an HTTP 200 `application/manifest+json` response
+func (r StatusPageManifestResult) GetApplicationmanifestJSON200() *struct {
+	BackgroundColor *string `json:"background_color,omitempty"`
+	Description     *string `json:"description,omitempty"`
+	Display         *string `json:"display,omitempty"`
+	Icons           *[]struct {
+		Purpose *string `json:"purpose,omitempty"`
+		Sizes   *string `json:"sizes,omitempty"`
+		Src     *string `json:"src,omitempty"`
+		Type    *string `json:"type,omitempty"`
+	} `json:"icons,omitempty"`
+	Name       *string `json:"name,omitempty"`
+	ShortName  *string `json:"short_name,omitempty"`
+	ThemeColor *string `json:"theme_color,omitempty"`
+} {
+	return r.ApplicationmanifestJSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r StatusPageManifestResult) GetJSON401() *StatusPageLocked {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r StatusPageManifestResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r StatusPageManifestResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r StatusPageManifestResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StatusPageManifestResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r StatusPageManifestResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ViewStatusPageSummaryResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -63413,6 +74562,132 @@ func (r GetActivationFunnelResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetActivationFunnelResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListSystemAuditStreamsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []struct {
+			Categories []string                                          `json:"categories"`
+			Sink       ListSystemAuditStreams200JSONResponseBodyDataSink `json:"sink"`
+
+			// Status Delivery state, present while the stream is enabled.
+			Status AuditStreamStatus `json:"status"`
+		} `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSystemAuditStreamsResult) GetJSON200() *struct {
+	Data []struct {
+		Categories []string                                          `json:"categories"`
+		Sink       ListSystemAuditStreams200JSONResponseBodyDataSink `json:"sink"`
+
+		// Status Delivery state, present while the stream is enabled.
+		Status AuditStreamStatus `json:"status"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSystemAuditStreamsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListSystemAuditStreamsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSystemAuditStreamsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSystemAuditStreamsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSystemAuditStreamsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSystemAuditStreamsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RetrySystemAuditStreamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RetrySystemAuditStreamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RetrySystemAuditStreamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RetrySystemAuditStreamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RetrySystemAuditStreamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RetrySystemAuditStreamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RetrySystemAuditStreamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RetrySystemAuditStreamResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -64490,6 +75765,130 @@ func (r SetSystemParameterResult) ContentType() string {
 	return ""
 }
 
+type GetSystemRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SystemRegionConfig
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSystemRegionsResult) GetJSON200() *SystemRegionConfig {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetSystemRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSystemRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSystemRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSystemRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSystemRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSystemRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetSystemRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SystemRegionConfig
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetSystemRegionsResult) GetJSON200() *SystemRegionConfig {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetSystemRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetSystemRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SetSystemRegionsResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetSystemRegionsResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetSystemRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetSystemRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetSystemRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetSystemRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetRegionHealthResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -65231,6 +76630,21 @@ func (c *ClientWithResponses) GetSchedulingReviewWithResponse(ctx context.Contex
 	return ParseGetSchedulingReviewResult(rsp)
 }
 
+// GetLastSchedulingReviewWithResponse Last daily scheduling review
+//
+// The region sizing verdicts of the last daily scheduling review, as the job stored them. Runs nothing, so it is cheap to poll. `data` is null until a daily review has run. Super-admin guarded.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/mgmt/scheduling/review/last (the `GetLastSchedulingReview` operationId).
+func (c *ClientWithResponses) GetLastSchedulingReviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetLastSchedulingReviewResult, error) {
+	rsp, err := c.GetLastSchedulingReview(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLastSchedulingReviewResult(rsp)
+}
+
 // GetVersionWithResponse Get system version
 //
 // Returns a wrapper object for the known response body format(s).
@@ -65363,7 +76777,7 @@ func (c *ClientWithResponses) AcceptInviteWithResponse(ctx context.Context, body
 
 // ChangePasswordWithBodyWithResponse Change (or set) the authenticated user's password
 //
-// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -65378,7 +76792,7 @@ func (c *ClientWithResponses) ChangePasswordWithBodyWithResponse(ctx context.Con
 
 // ChangePasswordWithResponse Change (or set) the authenticated user's password
 //
-// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
+// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -65484,6 +76898,8 @@ func (c *ClientWithResponses) RespondToDeviceConsentWithResponse(ctx context.Con
 
 // PollDeviceTokenWithBodyWithResponse Poll for the device authorization result (RFC 8628 token endpoint)
 //
+// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /api/v1/auth/device/token (the `PollDeviceToken` operationId).
@@ -65496,6 +76912,8 @@ func (c *ClientWithResponses) PollDeviceTokenWithBodyWithResponse(ctx context.Co
 }
 
 // PollDeviceTokenWithResponse Poll for the device authorization result (RFC 8628 token endpoint)
+//
+// With grant_type urn:ietf:params:oauth:grant-type:device_code, polls a classic request. With grant_type authorization_code, exchanges the one-time code a redirect-mode request received on its redirect URI, with the PKCE verifier (since v0.71).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -65623,6 +77041,60 @@ func (c *ClientWithResponses) LogoutWithResponse(ctx context.Context, body Logou
 	return ParseLogoutResult(rsp)
 }
 
+// DeleteMeWithBodyWithResponse Delete the authenticated user's account
+//
+// Deletes the caller's own account (GDPR right to erasure). The body
+// re-types the account's email to confirm. In one transaction the
+// notification contacts, identity-provider links, passkeys, tokens and
+// memberships are deleted, and the account's email, name, avatar,
+// password hash, 2FA material, preferences and signup attribution are
+// erased. Every session ends. Incidents and audit events that name the
+// user keep pointing at the now anonymous account.
+//
+// Refusals: `400 VALIDATION_ERROR` when the email does not match,
+// `409 CONFLICT` while the user is the only owner of an organization
+// (the message names them: delete them or make someone else owner
+// first), `403` for a personal access token, an impersonation token or
+// the shared demo account.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/auth/me (the `DeleteMe` operationId).
+func (c *ClientWithResponses) DeleteMeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteMeResult, error) {
+	rsp, err := c.DeleteMeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMeResult(rsp)
+}
+
+// DeleteMeWithResponse Delete the authenticated user's account
+//
+// Deletes the caller's own account (GDPR right to erasure). The body
+// re-types the account's email to confirm. In one transaction the
+// notification contacts, identity-provider links, passkeys, tokens and
+// memberships are deleted, and the account's email, name, avatar,
+// password hash, 2FA material, preferences and signup attribution are
+// erased. Every session ends. Incidents and audit events that name the
+// user keep pointing at the now anonymous account.
+//
+// Refusals: `400 VALIDATION_ERROR` when the email does not match,
+// `409 CONFLICT` while the user is the only owner of an organization
+// (the message names them: delete them or make someone else owner
+// first), `403` for a personal access token, an impersonation token or
+// the shared demo account.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/auth/me (the `DeleteMe` operationId).
+func (c *ClientWithResponses) DeleteMeWithResponse(ctx context.Context, body DeleteMeJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteMeResult, error) {
+	rsp, err := c.DeleteMe(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMeResult(rsp)
+}
+
 // GetCurrentUserWithResponse Get current user info
 //
 // Returns a wrapper object for the known response body format(s).
@@ -65656,8 +77128,8 @@ func (c *ClientWithResponses) GetCurrentUserWithResponse(ctx context.Context, re
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
+// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
 // Nothing is written when any field is refused.
@@ -65693,8 +77165,8 @@ func (c *ClientWithResponses) UpdateMeWithBodyWithResponse(ctx context.Context, 
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
+// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
 // Nothing is written when any field is refused.
@@ -65708,6 +77180,30 @@ func (c *ClientWithResponses) UpdateMeWithResponse(ctx context.Context, body Upd
 		return nil, err
 	}
 	return ParseUpdateMeResult(rsp)
+}
+
+// ExportMeWithResponse Download the authenticated user's personal data
+//
+// Returns the personal data held about the caller as JSON, served as a
+// file download (GDPR rights of access and portability): profile,
+// organizations and roles, notification contacts, linked identity
+// providers, passkeys, tokens and their dates, preferences and signup
+// attribution. Never includes a secret: no password hash, 2FA seed,
+// recovery code, passkey public key or token value. The data of an
+// organization (checks, incidents...) is exported by the organization.
+// The export spans every organization of the account, so a personal
+// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+// session token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/auth/me/export (the `ExportMe` operationId).
+func (c *ClientWithResponses) ExportMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ExportMeResult, error) {
+	rsp, err := c.ExportMe(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportMeResult(rsp)
 }
 
 // ListMyMembershipRequestsWithResponse List the caller's own membership requests
@@ -66028,6 +77524,21 @@ func (c *ClientWithResponses) RevokeTokenWithResponse(ctx context.Context, token
 	return ParseRevokeTokenResult(rsp)
 }
 
+// ListSharedTemplatesWithResponse List the listed check templates of this instance
+//
+// No auth. The templates set to `listed`. 404 when the operator turned sharing off. CORS open, `Cache-Control: public, max-age=60`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/check-templates (the `ListSharedTemplates` operationId).
+func (c *ClientWithResponses) ListSharedTemplatesWithResponse(ctx context.Context, params *ListSharedTemplatesParams, reqEditors ...RequestEditorFn) (*ListSharedTemplatesResult, error) {
+	rsp, err := c.ListSharedTemplates(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSharedTemplatesResult(rsp)
+}
+
 // ListCheckTypesWithResponse List check types with server-level activation status
 //
 // Returns a wrapper object for the known response body format(s).
@@ -66262,6 +77773,51 @@ func (c *ClientWithResponses) UpdateOrgProfileWithResponse(ctx context.Context, 
 	return ParseUpdateOrgProfileResult(rsp)
 }
 
+// GetAccessReviewWithResponse Access review report
+//
+// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+func (c *ClientWithResponses) GetAccessReviewWithResponse(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*GetAccessReviewResult, error) {
+	rsp, err := c.GetAccessReview(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAccessReviewResult(rsp)
+}
+
+// CompleteAccessReviewWithBodyWithResponse Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *ClientWithResponses) CompleteAccessReviewWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error) {
+	rsp, err := c.CompleteAccessReviewWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteAccessReviewResult(rsp)
+}
+
+// CompleteAccessReviewWithResponse Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *ClientWithResponses) CompleteAccessReviewWithResponse(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error) {
+	rsp, err := c.CompleteAccessReview(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteAccessReviewResult(rsp)
+}
+
 // ListAdminJobsWithResponse List background jobs (admin)
 //
 // Admin-gated list of background jobs for the org, most-recent first.
@@ -66414,6 +77970,8 @@ func (c *ClientWithResponses) CreateChannelWithResponse(ctx context.Context, org
 
 // DeleteChannelWithResponse Delete a notification channel
 //
+// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
@@ -66470,6 +78028,51 @@ func (c *ClientWithResponses) UpdateChannelWithResponse(ctx context.Context, org
 		return nil, err
 	}
 	return ParseUpdateChannelResult(rsp)
+}
+
+// RetryAuditStreamWithResponse Retry the audit stream now
+//
+// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry (the `RetryAuditStream` operationId).
+func (c *ClientWithResponses) RetryAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*RetryAuditStreamResult, error) {
+	rsp, err := c.RetryAuditStream(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRetryAuditStreamResult(rsp)
+}
+
+// SkipAuditStreamWithResponse Skip the backlog of the audit stream
+//
+// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip (the `SkipAuditStream` operationId).
+func (c *ClientWithResponses) SkipAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*SkipAuditStreamResult, error) {
+	rsp, err := c.SkipAuditStream(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSkipAuditStreamResult(rsp)
+}
+
+// TestAuditStreamWithResponse Send a synthetic audit event through the audit stream
+//
+// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/test (the `TestAuditStream` operationId).
+func (c *ClientWithResponses) TestAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*TestAuditStreamResult, error) {
+	rsp, err := c.TestAuditStream(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTestAuditStreamResult(rsp)
 }
 
 // RotateChannelSecretWithResponse Rotate a webhook channel's signing secret
@@ -66577,6 +78180,8 @@ func (c *ClientWithResponses) SuggestCheckGroupSlugWithResponse(ctx context.Cont
 
 // DeleteCheckGroupWithResponse Delete a check group
 //
+// Deletes the group. Its direct member checks are first removed from the group (they become ungrouped), then the group is soft-deleted. Sub-groups move up to the deleted group's parent, and open declared incidents targeting the group are detached.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /api/v1/orgs/{org}/check-groups/{uid} (the `DeleteCheckGroup` operationId).
@@ -66627,6 +78232,21 @@ func (c *ClientWithResponses) UpdateCheckGroupWithResponse(ctx context.Context, 
 	return ParseUpdateCheckGroupResult(rsp)
 }
 
+// ListCheckGroupTeamsWithResponse List the teams with a right on a check group
+//
+// The teams linked to the group, then the ones it inherits from its parents, nearest first. A team with the edit right on a group edits it, its sub-groups and their checks. Readable by every member.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/check-groups/{uid}/teams (the `ListCheckGroupTeams` operationId).
+func (c *ClientWithResponses) ListCheckGroupTeamsWithResponse(ctx context.Context, org OrgPath, uid CheckGroupUidPath, reqEditors ...RequestEditorFn) (*ListCheckGroupTeamsResult, error) {
+	rsp, err := c.ListCheckGroupTeams(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListCheckGroupTeamsResult(rsp)
+}
+
 // ListCheckJobsWithResponse List check-schedule jobs (admin)
 //
 // Admin-gated list of the check_jobs scheduler rows. Encrypted secret values are never returned.
@@ -66655,6 +78275,51 @@ func (c *ClientWithResponses) GetCheckJobWithResponse(ctx context.Context, org O
 	return ParseGetCheckJobResult(rsp)
 }
 
+// ResolveTemplateWithBodyWithResponse Read a check template for review
+//
+// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+func (c *ClientWithResponses) ResolveTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ResolveTemplateResult, error) {
+	rsp, err := c.ResolveTemplateWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResolveTemplateResult(rsp)
+}
+
+// ResolveTemplateWithResponse Read a check template for review
+//
+// Reads a template and creates nothing. `source` is `<org>/<slug>` (a template of this instance the caller is a member of, or one shared by link) or an https URL, fetched by the server: the host is checked by the egress policy before the request and on every redirect (3 at most), 10 s, 256 KiB, JSON or YAML, exactly one check. `document` is a pasted document (an object, or a string holding JSON or YAML), for an instance without outbound access; `ref` is then empty. `hash` is the TemplateHash computed here, never read from the document. Unknown fields in a document are refused. Same role as creating a check.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-templates/resolve (the `ResolveTemplate` operationId).
+func (c *ClientWithResponses) ResolveTemplateWithResponse(ctx context.Context, org OrgPath, body ResolveTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*ResolveTemplateResult, error) {
+	rsp, err := c.ResolveTemplate(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResolveTemplateResult(rsp)
+}
+
+// GetSharedTemplateWithResponse Read a shared check template
+//
+// No auth. A template set to `link` or `listed`, as an export document holding that one check (`secrets: stripped`, no labels, group, regions, placement, channels or dependencies) plus a `template` object. Any other check, a `private` template, and everything when the operator turned sharing off answer the same 404. CORS open, `Cache-Control: public, max-age=60`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/check-templates/{slug} (the `GetSharedTemplate` operationId).
+func (c *ClientWithResponses) GetSharedTemplateWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*GetSharedTemplateResult, error) {
+	rsp, err := c.GetSharedTemplate(ctx, org, slug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSharedTemplateResult(rsp)
+}
+
 // GetOrgCheckConfigSchemaWithResponse Get a check type's config JSON Schema, org plugin types included
 //
 // Same document as `GET /api/v1/checks/schema/{type}`, plus the plugin
@@ -66676,7 +78341,7 @@ func (c *ClientWithResponses) GetOrgCheckConfigSchemaWithResponse(ctx context.Co
 
 // BulkDeleteChecksWithBodyWithResponse Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -66691,7 +78356,7 @@ func (c *ClientWithResponses) BulkDeleteChecksWithBodyWithResponse(ctx context.C
 
 // BulkDeleteChecksWithResponse Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -66866,11 +78531,71 @@ func (c *ClientWithResponses) SwitchChecksToAutoPlacementWithResponse(ctx contex
 	return ParseSwitchChecksToAutoPlacementResult(rsp)
 }
 
+// CreateCheckFromTemplateWithBodyWithResponse Create a check from a template
+//
+// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+func (c *ClientWithResponses) CreateCheckFromTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateCheckFromTemplateResult, error) {
+	rsp, err := c.CreateCheckFromTemplateWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateCheckFromTemplateResult(rsp)
+}
+
+// CreateCheckFromTemplateWithResponse Create a check from a template
+//
+// Creates a check from the template `template`: `<org>/<slug>` on this instance (a template of an organization the caller is a member of, or one shared by link, which is copied, never linked), or an https URL with the `document` and `hash` returned by `POST /check-templates/resolve`. The server recomputes the hash of the document it receives, refuses a mismatch, and does not fetch it again; without `template`, a `document` is a pasted one. A template that does not exist and one the caller cannot read both answer 404. Type and period come from the template; `config` is merged over the template's config (objects key by key, scalars and arrays replaced), so the body carries what differs: the target, the `env` values, the secrets. The other fields are the create fields, with the same validation, quota and rules. The server writes the labels `solidping-template-linked` (when `linked`, the default for a template of the caller's own organization) or `solidping-template-source`, and `solidping-template-hash`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/from-template (the `CreateCheckFromTemplate` operationId).
+func (c *ClientWithResponses) CreateCheckFromTemplateWithResponse(ctx context.Context, org OrgPath, body CreateCheckFromTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCheckFromTemplateResult, error) {
+	rsp, err := c.CreateCheckFromTemplate(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateCheckFromTemplateResult(rsp)
+}
+
+// SuggestJSAllowedHostsWithBodyWithResponse Propose the allowed hosts of a js script
+//
+// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+func (c *ClientWithResponses) SuggestJSAllowedHostsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error) {
+	rsp, err := c.SuggestJSAllowedHostsWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSuggestJSAllowedHostsResult(rsp)
+}
+
+// SuggestJSAllowedHostsWithResponse Propose the allowed hosts of a js script
+//
+// Lists the hosts a js script contacts (URL literals, literal socket hosts, and the hosts of the env values it reads) as an `allowedHosts` proposal. A host that is the host of an env value is given as `env:KEY`. Nothing runs.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
+func (c *ClientWithResponses) SuggestJSAllowedHostsWithResponse(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error) {
+	rsp, err := c.SuggestJSAllowedHosts(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSuggestJSAllowedHostsResult(rsp)
+}
+
 // GetCheckStatsWithResponse Aggregate check counters for an organization
 //
-// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
+// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
 //
-// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead. With a filter, the counters are computed on every request and the availability is cached for 5 minutes per filter.
 //
 // The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 //
@@ -66998,6 +78723,8 @@ func (c *ClientWithResponses) DeleteCheckWithResponse(ctx context.Context, org O
 
 // GetCheckWithResponse Get check details
 //
+// A check promoted from a listing always carries its `discovery` object here: where it comes from, whether it is gone from its source, and the fields a person changed.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid} (the `GetCheck` operationId).
@@ -67078,6 +78805,40 @@ func (c *ClientWithResponses) ListCheckCrawlReportsWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParseListCheckCrawlReportsResult(rsp)
+}
+
+// RunCheckDiscoveryWithBodyWithResponse List what a check's target holds now
+//
+// Admin only. "Discover now": starts a listing in every region of the
+// check, or in the one named, whatever the discovery period. Such a
+// listing refreshes what is seen and counts no miss.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+func (c *ClientWithResponses) RunCheckDiscoveryWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RunCheckDiscoveryResult, error) {
+	rsp, err := c.RunCheckDiscoveryWithBody(ctx, org, checkUid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRunCheckDiscoveryResult(rsp)
+}
+
+// RunCheckDiscoveryWithResponse List what a check's target holds now
+//
+// Admin only. "Discover now": starts a listing in every region of the
+// check, or in the one named, whatever the discovery period. Such a
+// listing refreshes what is seen and counts no miss.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/discovery/run (the `RunCheckDiscovery` operationId).
+func (c *ClientWithResponses) RunCheckDiscoveryWithResponse(ctx context.Context, org OrgPath, checkUid string, body RunCheckDiscoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*RunCheckDiscoveryResult, error) {
+	rsp, err := c.RunCheckDiscovery(ctx, org, checkUid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRunCheckDiscoveryResult(rsp)
 }
 
 // ListCheckEventsWithResponse List events for a check
@@ -67196,6 +78957,141 @@ func (c *ClientWithResponses) CaptureCheckScreenshotWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseCaptureCheckScreenshotResult(rsp)
+}
+
+// SaveCheckAsTemplateWithBodyWithResponse Save a check as a template
+//
+// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+func (c *ClientWithResponses) SaveCheckAsTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveCheckAsTemplateResult, error) {
+	rsp, err := c.SaveCheckAsTemplateWithBody(ctx, org, checkUid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveCheckAsTemplateResult(rsp)
+}
+
+// SaveCheckAsTemplateWithResponse Save a check as a template
+//
+// Creates a template from the check: a copy with no secret (declared secrets are emptied, a JavaScript check keeps the keys of its `secrets` map with empty values), disabled, labelled `solidping-template: private`. Connections are not copied. The source check is not touched and keeps running. Refused for a template (409), an internal check, a passive check whose config the server mints (heartbeat, inbound email) and a browser-sealed check (400). A template never runs.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template (the `SaveCheckAsTemplate` operationId).
+func (c *ClientWithResponses) SaveCheckAsTemplateWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SaveCheckAsTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveCheckAsTemplateResult, error) {
+	rsp, err := c.SaveCheckAsTemplate(ctx, org, checkUid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveCheckAsTemplateResult(rsp)
+}
+
+// DetachTemplateLinkWithResponse Detach a check from its template
+//
+// Turns `solidping-template-linked` into `solidping-template-source` with the same value: the check is a copy from then on and no update of the template reaches it. The hash label stays. 409 when the check is not linked to a template.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link (the `DetachTemplateLink` operationId).
+func (c *ClientWithResponses) DetachTemplateLinkWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*DetachTemplateLinkResult, error) {
+	rsp, err := c.DetachTemplateLink(ctx, org, checkUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDetachTemplateLinkResult(rsp)
+}
+
+// DownloadTemplateDocumentWithResponse Download a check template as a file
+//
+// The template as a template document (the shape of the public read), for any member of its organization, whatever its visibility, with `Content-Disposition: attachment; filename="<slug>.template.json"`. Served from anywhere over https, the file is a template address for `POST /check-templates/resolve` on any instance.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/document (the `DownloadTemplateDocument` operationId).
+func (c *ClientWithResponses) DownloadTemplateDocumentWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*DownloadTemplateDocumentResult, error) {
+	rsp, err := c.DownloadTemplateDocument(ctx, org, checkUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadTemplateDocumentResult(rsp)
+}
+
+// ListTemplateLinkedChecksWithResponse List the checks linked to a template
+//
+// The checks that carry `solidping-template-linked` pointing at this template, in the organizations the caller is a member of, each with its state: `upToDate` when its `solidping-template-hash` equals the template's current hash, `behind` otherwise. `hiddenCount` counts the linked checks in organizations the caller is not a member of; nothing else is said about them. 404 when the check is not a template.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/template/linked (the `ListTemplateLinkedChecks` operationId).
+func (c *ClientWithResponses) ListTemplateLinkedChecksWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, reqEditors ...RequestEditorFn) (*ListTemplateLinkedChecksResult, error) {
+	rsp, err := c.ListTemplateLinkedChecks(ctx, org, checkUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTemplateLinkedChecksResult(rsp)
+}
+
+// PropagateTemplateWithBodyWithResponse Update the checks linked to a template
+//
+// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+func (c *ClientWithResponses) PropagateTemplateWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PropagateTemplateResult, error) {
+	rsp, err := c.PropagateTemplateWithBody(ctx, org, checkUid, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePropagateTemplateResult(rsp)
+}
+
+// PropagateTemplateWithResponse Update the checks linked to a template
+//
+// Plans (`?dryRun=true`) or applies the update of the checks linked to the template. A template owns its type, config and period; everything else belongs to each check. Each check gets a three-way merge per config path: what the template changed since the check was last updated from it is taken, unless the check changed the same path to another value (a conflict: the check keeps its value). Secrets are never touched. A check whose base version cannot be found is `needsReview`: it is updated only when listed in `checkUids`, taking the template's value everywhere but its target fields and, for a JavaScript check, the `env` entries it already has. A check is updated only when the caller may edit it in its own organization (`skipped`, reason `noAccess`, otherwise). Each update goes through the normal update path and records a version with origin `apply` and reason `updated from template <org>/<slug>`; a check whose merged config is invalid comes back `failed` and the others still apply. Safe to repeat: an up to date check is `none`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate (the `PropagateTemplate` operationId).
+func (c *ClientWithResponses) PropagateTemplateWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *PropagateTemplateParams, body PropagateTemplateJSONRequestBody, reqEditors ...RequestEditorFn) (*PropagateTemplateResult, error) {
+	rsp, err := c.PropagateTemplate(ctx, org, checkUid, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePropagateTemplateResult(rsp)
+}
+
+// SetTemplateVisibilityWithBodyWithResponse Set who can read a check template
+//
+// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+func (c *ClientWithResponses) SetTemplateVisibilityWithBodyWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetTemplateVisibilityResult, error) {
+	rsp, err := c.SetTemplateVisibilityWithBody(ctx, org, checkUid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetTemplateVisibilityResult(rsp)
+}
+
+// SetTemplateVisibilityWithResponse Set who can read a check template
+//
+// `private` (members of its organization), `link` (anyone with its address, without signing in, listed nowhere) or `listed` (as `link`, and returned by `GET /api/v1/check-templates`). Organization admin; `listed` needs a super admin (403 otherwise). Refused on a check that is not a template (409), in a demo session, and when the operator turned sharing off (403 `TEMPLATE_SHARING_DISABLED`), except to go back to `private`. Each change writes a `check.template_visibility_changed` event with the old and the new value. Going back to `private` takes effect at once; it does not recall the copies already made.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/checks/{checkUid}/template/visibility (the `SetTemplateVisibility` operationId).
+func (c *ClientWithResponses) SetTemplateVisibilityWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, body SetTemplateVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*SetTemplateVisibilityResult, error) {
+	rsp, err := c.SetTemplateVisibility(ctx, org, checkUid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetTemplateVisibilityResult(rsp)
 }
 
 // ListCheckVersionsWithResponse List a check's versions
@@ -67527,6 +79423,10 @@ func (c *ClientWithResponses) UpsertCheckWithResponse(ctx context.Context, org O
 //
 // Returns every check (node) and every dependency edge in the organization.
 //
+// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
@@ -67572,7 +79472,10 @@ func (c *ClientWithResponses) ListDiscoveredChecksWithResponse(ctx context.Conte
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// found gets a hard dependency on that check when its relation is
+// `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -67589,7 +79492,10 @@ func (c *ClientWithResponses) PromoteDiscoveredChecksWithBodyWithResponse(ctx co
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`.
+// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
+// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// found gets a hard dependency on that check when its relation is
+// `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -67604,6 +79510,8 @@ func (c *ClientWithResponses) PromoteDiscoveredChecksWithResponse(ctx context.Co
 
 // DismissDiscoveredCheckWithResponse Dismiss a single discovered check
 //
+// Admin only. The row stays, dismissed, so the next scan or listing does not suggest it again; restore brings it back.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /api/v1/orgs/{org}/discovery/checks/{uid} (the `DismissDiscoveredCheck` operationId).
@@ -67615,120 +79523,34 @@ func (c *ClientWithResponses) DismissDiscoveredCheckWithResponse(ctx context.Con
 	return ParseDismissDiscoveredCheckResult(rsp)
 }
 
-// ListDiscoveryScansWithResponse List discovery scans
+// RestoreDiscoveredCheckWithResponse Restore a dismissed discovered check
+//
+// Admin only. Clears the dismissal, so the row is suggested again.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /api/v1/orgs/{org}/discovery/scans (the `ListDiscoveryScans` operationId).
-func (c *ClientWithResponses) ListDiscoveryScansWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListDiscoveryScansResult, error) {
-	rsp, err := c.ListDiscoveryScans(ctx, org, reqEditors...)
+// Corresponds with POST /api/v1/orgs/{org}/discovery/checks/{uid}/restore (the `RestoreDiscoveredCheck` operationId).
+func (c *ClientWithResponses) RestoreDiscoveredCheckWithResponse(ctx context.Context, org OrgPath, uid string, reqEditors ...RequestEditorFn) (*RestoreDiscoveredCheckResult, error) {
+	rsp, err := c.RestoreDiscoveredCheck(ctx, org, uid, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseListDiscoveryScansResult(rsp)
+	return ParseRestoreDiscoveredCheckResult(rsp)
 }
 
-// StartDiscoveryScanWithBodyWithResponse Start a discovery scan
+// ListDiscoverySourcesWithResponse List the checks with discovery on
 //
-// Admin only. The generic body is `{type, parameters}`; the discovery-type
-// registry validates the parameters and resolves the job to enqueue. For LAN,
-// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-// stored Kubernetes cluster connection (empty `namespaces` scans every
-// visible namespace).
-//
-// A `lan` scan may carry a top-level `region` (one of the organization's
-// private regions, `@slug`): the region's agents run it, never the
-// server. It needs an admin membership of the organization (no super
-// admin bypass, refused under impersonation), a live agent of that
-// region whose operator enabled discovery, at most 32 ports, and room in
-// the organization's daily agent address quota.
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-func (c *ClientWithResponses) StartDiscoveryScanWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartDiscoveryScanResult, error) {
-	rsp, err := c.StartDiscoveryScanWithBody(ctx, org, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseStartDiscoveryScanResult(rsp)
-}
-
-// StartDiscoveryScanWithResponse Start a discovery scan
-//
-// Admin only. The generic body is `{type, parameters}`; the discovery-type
-// registry validates the parameters and resolves the job to enqueue. For LAN,
-// parameters are `{cidrs, ports?, concurrency?, timeout?}`; for Freebox,
-// `{channelUid}`; for Container, `{hosts, timeout?}` where each host is a
-// Docker-compatible endpoint (`unix://` or `tcp://`); for Kubernetes,
-// `{clusterUid, namespaces?, timeout?}` where `clusterUid` references a
-// stored Kubernetes cluster connection (empty `namespaces` scans every
-// visible namespace).
-//
-// A `lan` scan may carry a top-level `region` (one of the organization's
-// private regions, `@slug`): the region's agents run it, never the
-// server. It needs an admin membership of the organization (no super
-// admin bypass, refused under impersonation), a live agent of that
-// region whose operator enabled discovery, at most 32 ports, and room in
-// the organization's daily agent address quota.
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans (the `StartDiscoveryScan` operationId).
-func (c *ClientWithResponses) StartDiscoveryScanWithResponse(ctx context.Context, org OrgPath, body StartDiscoveryScanJSONRequestBody, reqEditors ...RequestEditorFn) (*StartDiscoveryScanResult, error) {
-	rsp, err := c.StartDiscoveryScan(ctx, org, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseStartDiscoveryScanResult(rsp)
-}
-
-// GetDiscoveryScanWithResponse Get a discovery scan with progress
-//
-// Returns the scan job plus a uniform progress block for every scan type (chunked scans roll up their children; non-chunked scans report totalChunks=1).
+// Admin only. Each check with discovery on, its listing state per region and the count of its rows by state.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /api/v1/orgs/{org}/discovery/scans/{jobUid} (the `GetDiscoveryScan` operationId).
-func (c *ClientWithResponses) GetDiscoveryScanWithResponse(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*GetDiscoveryScanResult, error) {
-	rsp, err := c.GetDiscoveryScan(ctx, org, jobUid, reqEditors...)
+// Corresponds with GET /api/v1/orgs/{org}/discovery/sources (the `ListDiscoverySources` operationId).
+func (c *ClientWithResponses) ListDiscoverySourcesWithResponse(ctx context.Context, org OrgPath, params *ListDiscoverySourcesParams, reqEditors ...RequestEditorFn) (*ListDiscoverySourcesResult, error) {
+	rsp, err := c.ListDiscoverySources(ctx, org, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseGetDiscoveryScanResult(rsp)
-}
-
-// CancelDiscoveryScanWithResponse Cancel a discovery scan
-//
-// Admin only. Cancels the scan and drops every pending fan-out child chunk. Children already running finish naturally.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /api/v1/orgs/{org}/discovery/scans/{jobUid}/cancel (the `CancelDiscoveryScan` operationId).
-func (c *ClientWithResponses) CancelDiscoveryScanWithResponse(ctx context.Context, org OrgPath, jobUid ScanJobUidPath, reqEditors ...RequestEditorFn) (*CancelDiscoveryScanResult, error) {
-	rsp, err := c.CancelDiscoveryScan(ctx, org, jobUid, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCancelDiscoveryScanResult(rsp)
-}
-
-// ListDiscoveryTypesWithResponse List registered discovery types
-//
-// Returns the discovery types (lan, freebox, …) available to drive a scan, so a client can build its type picker without hard-coding the set.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with GET /api/v1/orgs/{org}/discovery/types (the `ListDiscoveryTypes` operationId).
-func (c *ClientWithResponses) ListDiscoveryTypesWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListDiscoveryTypesResult, error) {
-	rsp, err := c.ListDiscoveryTypes(ctx, org, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseListDiscoveryTypesResult(rsp)
+	return ParseListDiscoverySourcesResult(rsp)
 }
 
 // ListEmailSuppressionsWithResponse List email suppressions
@@ -68044,6 +79866,126 @@ func (c *ClientWithResponses) ListEventsWithResponse(ctx context.Context, org Or
 		return nil, err
 	}
 	return ParseListEventsResult(rsp)
+}
+
+// ExportEventsWithResponse Export the audit log
+//
+// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+func (c *ClientWithResponses) ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error) {
+	rsp, err := c.ExportEvents(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportEventsResult(rsp)
+}
+
+// GetEvidenceIndexWithResponse Evidence API index
+//
+// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+func (c *ClientWithResponses) GetEvidenceIndexWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceIndexResult, error) {
+	rsp, err := c.GetEvidenceIndex(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceIndexResult(rsp)
+}
+
+// GetEvidencePackWithResponse Download the evidence pack of a period
+//
+// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+func (c *ClientWithResponses) GetEvidencePackWithResponse(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*GetEvidencePackResult, error) {
+	rsp, err := c.GetEvidencePack(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidencePackResult(rsp)
+}
+
+// GetEvidenceAvailabilityWithResponse Evidence API, availability and SLO attainment of a period
+//
+// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+func (c *ClientWithResponses) GetEvidenceAvailabilityWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*GetEvidenceAvailabilityResult, error) {
+	rsp, err := c.GetEvidenceAvailability(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceAvailabilityResult(rsp)
+}
+
+// GetEvidenceChangesWithResponse Evidence API, changes of a period
+//
+// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+func (c *ClientWithResponses) GetEvidenceChangesWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*GetEvidenceChangesResult, error) {
+	rsp, err := c.GetEvidenceChanges(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceChangesResult(rsp)
+}
+
+// GetEvidenceIncidentsWithResponse Evidence API, incidents of a period
+//
+// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+func (c *ClientWithResponses) GetEvidenceIncidentsWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*GetEvidenceIncidentsResult, error) {
+	rsp, err := c.GetEvidenceIncidents(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceIncidentsResult(rsp)
+}
+
+// GetEvidenceInventoryWithResponse Evidence API, check inventory
+//
+// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+func (c *ClientWithResponses) GetEvidenceInventoryWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceInventoryResult, error) {
+	rsp, err := c.GetEvidenceInventory(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceInventoryResult(rsp)
+}
+
+// ListEvidenceTokensWithResponse List the organization's evidence tokens
+//
+// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+func (c *ClientWithResponses) ListEvidenceTokensWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListEvidenceTokensResult, error) {
+	rsp, err := c.ListEvidenceTokens(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListEvidenceTokensResult(rsp)
 }
 
 // ExportManifestWithResponse Export every kind as one manifest
@@ -68531,6 +80473,51 @@ func (c *ClientWithResponses) ResolveA2AAgentCardWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseResolveA2AAgentCardResult(rsp)
+}
+
+// RetryAuditStreamViaIntegrationsWithResponse Retry the audit stream now
+//
+// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry (the `RetryAuditStreamViaIntegrations` operationId).
+func (c *ClientWithResponses) RetryAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*RetryAuditStreamViaIntegrationsResult, error) {
+	rsp, err := c.RetryAuditStreamViaIntegrations(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRetryAuditStreamViaIntegrationsResult(rsp)
+}
+
+// SkipAuditStreamViaIntegrationsWithResponse Skip the backlog of the audit stream
+//
+// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip (the `SkipAuditStreamViaIntegrations` operationId).
+func (c *ClientWithResponses) SkipAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*SkipAuditStreamViaIntegrationsResult, error) {
+	rsp, err := c.SkipAuditStreamViaIntegrations(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSkipAuditStreamViaIntegrationsResult(rsp)
+}
+
+// TestAuditStreamViaIntegrationsWithResponse Send a synthetic audit event through the audit stream
+//
+// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test (the `TestAuditStreamViaIntegrations` operationId).
+func (c *ClientWithResponses) TestAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*TestAuditStreamViaIntegrationsResult, error) {
+	rsp, err := c.TestAuditStreamViaIntegrations(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTestAuditStreamViaIntegrationsResult(rsp)
 }
 
 // ListIntegrationIdentitiesWithResponse List member identity mappings for an integration
@@ -69176,6 +81163,21 @@ func (c *ClientWithResponses) RejectMembershipRequestWithResponse(ctx context.Co
 	return ParseRejectMembershipRequestResult(rsp)
 }
 
+// GetMonitoringCoverageWithResponse Monitoring coverage report
+//
+// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
+func (c *ClientWithResponses) GetMonitoringCoverageWithResponse(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*GetMonitoringCoverageResult, error) {
+	rsp, err := c.GetMonitoringCoverage(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMonitoringCoverageResult(rsp)
+}
+
 // ListNotificationsWithResponse List notification deliveries by connection
 //
 // Lists notification delivery audit rows for the org, filtered by a connection (channel). `connectionUid` is required.
@@ -69399,6 +81401,25 @@ func (c *ClientWithResponses) PreviewOncallScheduleWithResponse(ctx context.Cont
 	return ParsePreviewOncallScheduleResult(rsp)
 }
 
+// GetOnboardingProgressWithResponse Get the getting-started guide progress
+//
+// How far the organization is through the getting-started guide. Every step is derived from the resources that exist; nothing is stored per step. Any member may read it, viewer included.
+//
+// Steps, in display order: `check` (at least one check of the organization's own: not deleted, not internal, and not a sample seeded at first boot; a sample kept with `sample: false` or edited counts), `alerts` (an enabled integration that can notify; a data source such as Freebox or Kubernetes does not count), `report` (an enabled report schedule), `statusPage` (a status page) and `team` (more than one member, or a pending invitation). Pending invitations only count when the caller is admin or above, the role that may list them.
+//
+// The list of step ids is open: a client must ignore an id it does not know.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/onboarding (the `GetOnboardingProgress` operationId).
+func (c *ClientWithResponses) GetOnboardingProgressWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOnboardingProgressResult, error) {
+	rsp, err := c.GetOnboardingProgress(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOnboardingProgressResult(rsp)
+}
+
 // ListOrgParametersWithResponse List organization parameters
 //
 // Returns the organization's own parameters — the values a config-as-code manifest references as `${param:KEY}`. Secret parameters are listed without their value; there is no endpoint that returns one. Admin only.
@@ -69474,6 +81495,96 @@ func (c *ClientWithResponses) SetOrgParameterWithResponse(ctx context.Context, o
 	return ParseSetOrgParameterResult(rsp)
 }
 
+// ListPrivateRegionsWithResponse List the private regions of the organization
+//
+// Org admin only. Every private region (private location) of the organization, with the agents that serve it and its state. Checks target a private region as `@<slug>` in their regions.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/private-regions (the `ListPrivateRegions` operationId).
+func (c *ClientWithResponses) ListPrivateRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListPrivateRegionsResult, error) {
+	rsp, err := c.ListPrivateRegions(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPrivateRegionsResult(rsp)
+}
+
+// CreatePrivateRegionWithBodyWithResponse Create a private region
+//
+// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+func (c *ClientWithResponses) CreatePrivateRegionWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePrivateRegionResult, error) {
+	rsp, err := c.CreatePrivateRegionWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePrivateRegionResult(rsp)
+}
+
+// CreatePrivateRegionWithResponse Create a private region
+//
+// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+func (c *ClientWithResponses) CreatePrivateRegionWithResponse(ctx context.Context, org OrgPath, body CreatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePrivateRegionResult, error) {
+	rsp, err := c.CreatePrivateRegion(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePrivateRegionResult(rsp)
+}
+
+// DeletePrivateRegionWithResponse Delete a private region
+//
+// Org admin only. Deletes the private region and its region key.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/private-regions/{slug} (the `DeletePrivateRegion` operationId).
+func (c *ClientWithResponses) DeletePrivateRegionWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, reqEditors ...RequestEditorFn) (*DeletePrivateRegionResult, error) {
+	rsp, err := c.DeletePrivateRegion(ctx, org, slug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeletePrivateRegionResult(rsp)
+}
+
+// UpdatePrivateRegionWithBodyWithResponse Rename a private region
+//
+// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+func (c *ClientWithResponses) UpdatePrivateRegionWithBodyWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePrivateRegionResult, error) {
+	rsp, err := c.UpdatePrivateRegionWithBody(ctx, org, slug, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePrivateRegionResult(rsp)
+}
+
+// UpdatePrivateRegionWithResponse Rename a private region
+//
+// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+func (c *ClientWithResponses) UpdatePrivateRegionWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePrivateRegionResult, error) {
+	rsp, err := c.UpdatePrivateRegion(ctx, org, slug, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePrivateRegionResult(rsp)
+}
+
 // ListRegionsWithResponse List regions available to an organization
 //
 // Returns a wrapper object for the known response body format(s).
@@ -69485,6 +81596,51 @@ func (c *ClientWithResponses) ListRegionsWithResponse(ctx context.Context, org O
 		return nil, err
 	}
 	return ParseListRegionsResult(rsp)
+}
+
+// GetOrgDefaultRegionsWithResponse Get an organization's default regions
+//
+// `regions` is the organization's own default list (empty when it inherits), `inherited` what applies without one: the system default regions, else every cloud region. A check created without regions runs from the first non-empty of the two. Org admins only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/regions/defaults (the `GetOrgDefaultRegions` operationId).
+func (c *ClientWithResponses) GetOrgDefaultRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOrgDefaultRegionsResult, error) {
+	rsp, err := c.GetOrgDefaultRegions(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOrgDefaultRegionsResult(rsp)
+}
+
+// SetOrgDefaultRegionsWithBodyWithResponse Set an organization's default regions
+//
+// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+func (c *ClientWithResponses) SetOrgDefaultRegionsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetOrgDefaultRegionsResult, error) {
+	rsp, err := c.SetOrgDefaultRegionsWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetOrgDefaultRegionsResult(rsp)
+}
+
+// SetOrgDefaultRegionsWithResponse Set an organization's default regions
+//
+// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+func (c *ClientWithResponses) SetOrgDefaultRegionsWithResponse(ctx context.Context, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetOrgDefaultRegionsResult, error) {
+	rsp, err := c.SetOrgDefaultRegions(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetOrgDefaultRegionsResult(rsp)
 }
 
 // ListReportSchedulesWithResponse List scheduled uptime reports
@@ -70642,6 +82798,186 @@ func (c *ClientWithResponses) UpdateStatusUpdateWithResponse(ctx context.Context
 	return ParseUpdateStatusUpdateResult(rsp)
 }
 
+// ListTeamsWithResponse List teams
+//
+// The teams of the organization, with their members and their rights. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/teams (the `ListTeams` operationId).
+func (c *ClientWithResponses) ListTeamsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListTeamsResult, error) {
+	rsp, err := c.ListTeams(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTeamsResult(rsp)
+}
+
+// CreateTeamWithBodyWithResponse Create a team
+//
+// Creates an empty team. Without a slug, one is generated from the name. Admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/teams (the `CreateTeam` operationId).
+func (c *ClientWithResponses) CreateTeamWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateTeamResult, error) {
+	rsp, err := c.CreateTeamWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateTeamResult(rsp)
+}
+
+// CreateTeamWithResponse Create a team
+//
+// Creates an empty team. Without a slug, one is generated from the name. Admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/teams (the `CreateTeam` operationId).
+func (c *ClientWithResponses) CreateTeamWithResponse(ctx context.Context, org OrgPath, body CreateTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateTeamResult, error) {
+	rsp, err := c.CreateTeam(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateTeamResult(rsp)
+}
+
+// DeleteTeamWithResponse Delete a team
+//
+// Deletes the team, its members and its links. The rights it gave end at once. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team} (the `DeleteTeam` operationId).
+func (c *ClientWithResponses) DeleteTeamWithResponse(ctx context.Context, org OrgPath, team string, reqEditors ...RequestEditorFn) (*DeleteTeamResult, error) {
+	rsp, err := c.DeleteTeam(ctx, org, team, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteTeamResult(rsp)
+}
+
+// GetTeamWithResponse Get a team
+//
+// Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/teams/{team} (the `GetTeam` operationId).
+func (c *ClientWithResponses) GetTeamWithResponse(ctx context.Context, org OrgPath, team string, reqEditors ...RequestEditorFn) (*GetTeamResult, error) {
+	rsp, err := c.GetTeam(ctx, org, team, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTeamResult(rsp)
+}
+
+// UpdateTeamWithBodyWithResponse Update a team
+//
+// Renames a team, changes its slug or its description. Admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/teams/{team} (the `UpdateTeam` operationId).
+func (c *ClientWithResponses) UpdateTeamWithBodyWithResponse(ctx context.Context, org OrgPath, team string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateTeamResult, error) {
+	rsp, err := c.UpdateTeamWithBody(ctx, org, team, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateTeamResult(rsp)
+}
+
+// UpdateTeamWithResponse Update a team
+//
+// Renames a team, changes its slug or its description. Admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/teams/{team} (the `UpdateTeam` operationId).
+func (c *ClientWithResponses) UpdateTeamWithResponse(ctx context.Context, org OrgPath, team string, body UpdateTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateTeamResult, error) {
+	rsp, err := c.UpdateTeam(ctx, org, team, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateTeamResult(rsp)
+}
+
+// SetTeamLinkWithBodyWithResponse Give a team a right on an entity
+//
+// Creates the link, or changes the right of the existing one. Today the entity is a check group (UID or slug). The edit right lets members of the team edit the group, its sub-groups and their checks, on top of their role: a link only adds rights. The view right changes nothing until the guest role exists. Admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/links (the `SetTeamLink` operationId).
+func (c *ClientWithResponses) SetTeamLinkWithBodyWithResponse(ctx context.Context, org OrgPath, team string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetTeamLinkResult, error) {
+	rsp, err := c.SetTeamLinkWithBody(ctx, org, team, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetTeamLinkResult(rsp)
+}
+
+// SetTeamLinkWithResponse Give a team a right on an entity
+//
+// Creates the link, or changes the right of the existing one. Today the entity is a check group (UID or slug). The edit right lets members of the team edit the group, its sub-groups and their checks, on top of their role: a link only adds rights. The view right changes nothing until the guest role exists. Admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/links (the `SetTeamLink` operationId).
+func (c *ClientWithResponses) SetTeamLinkWithResponse(ctx context.Context, org OrgPath, team string, body SetTeamLinkJSONRequestBody, reqEditors ...RequestEditorFn) (*SetTeamLinkResult, error) {
+	rsp, err := c.SetTeamLink(ctx, org, team, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetTeamLinkResult(rsp)
+}
+
+// RemoveTeamLinkWithResponse Remove a team's right on an entity
+//
+// Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team}/links/{entityType}/{entityUid} (the `RemoveTeamLink` operationId).
+func (c *ClientWithResponses) RemoveTeamLinkWithResponse(ctx context.Context, org OrgPath, team string, entityType RemoveTeamLinkParamsEntityType, entityUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveTeamLinkResult, error) {
+	rsp, err := c.RemoveTeamLink(ctx, org, team, entityType, entityUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRemoveTeamLinkResult(rsp)
+}
+
+// RemoveTeamMemberWithResponse Remove a member from a team
+//
+// Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/teams/{team}/members/{userUid} (the `RemoveTeamMember` operationId).
+func (c *ClientWithResponses) RemoveTeamMemberWithResponse(ctx context.Context, org OrgPath, team string, userUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveTeamMemberResult, error) {
+	rsp, err := c.RemoveTeamMember(ctx, org, team, userUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRemoveTeamMemberResult(rsp)
+}
+
+// AddTeamMemberWithResponse Add a member to a team
+//
+// Adds a member of the organization to the team. Adding a member twice changes nothing. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/teams/{team}/members/{userUid} (the `AddTeamMember` operationId).
+func (c *ClientWithResponses) AddTeamMemberWithResponse(ctx context.Context, org OrgPath, team string, userUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*AddTeamMemberResult, error) {
+	rsp, err := c.AddTeamMember(ctx, org, team, userUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddTeamMemberResult(rsp)
+}
+
 // ListOrgTokensWithResponse List user's tokens for an organization
 //
 // Returns a wrapper object for the known response body format(s).
@@ -71080,6 +83416,21 @@ func (c *ClientWithResponses) ViewPublicStatusPageIncidentsWithResponse(ctx cont
 	return ParseViewPublicStatusPageIncidentsResult(rsp)
 }
 
+// StatusPageManifestWithResponse Web app manifest of a status page
+//
+// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+func (c *ClientWithResponses) StatusPageManifestWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*StatusPageManifestResult, error) {
+	rsp, err := c.StatusPageManifest(ctx, org, slug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStatusPageManifestResult(rsp)
+}
+
 // ViewStatusPageSummaryWithResponse Lightweight status summary for a status page
 //
 // Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -71266,6 +83617,36 @@ func (c *ClientWithResponses) GetActivationFunnelWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseGetActivationFunnelResult(rsp)
+}
+
+// ListSystemAuditStreamsWithResponse List the server-wide audit streams
+//
+// One item per server-wide audit stream enabled by the environment (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its categories and its delivery state. No secret and no certificate content. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/audit-streams (the `ListSystemAuditStreams` operationId).
+func (c *ClientWithResponses) ListSystemAuditStreamsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSystemAuditStreamsResult, error) {
+	rsp, err := c.ListSystemAuditStreams(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSystemAuditStreamsResult(rsp)
+}
+
+// RetrySystemAuditStreamWithResponse Retry a server-wide audit stream now
+//
+// Makes the stream due now instead of at its backoff. Super-admin only; 404 when no server-wide stream of that sink is enabled.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/audit-streams/{sink}/retry (the `RetrySystemAuditStream` operationId).
+func (c *ClientWithResponses) RetrySystemAuditStreamWithResponse(ctx context.Context, sink RetrySystemAuditStreamParamsSink, reqEditors ...RequestEditorFn) (*RetrySystemAuditStreamResult, error) {
+	rsp, err := c.RetrySystemAuditStream(ctx, sink, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRetrySystemAuditStreamResult(rsp)
 }
 
 // ListSystemCheckJobsWithResponse List check-schedule jobs (all orgs)
@@ -71612,6 +83993,51 @@ func (c *ClientWithResponses) SetSystemParameterWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseSetSystemParameterResult(rsp)
+}
+
+// GetSystemRegionsWithResponse Get the cloud region list and the system default regions
+//
+// The declared cloud regions (the `regions` system parameter) and the system default regions, which new checks of an organization without default regions of its own run from (empty means every region). `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites the list from it at every boot. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/regions (the `GetSystemRegions` operationId).
+func (c *ClientWithResponses) GetSystemRegionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSystemRegionsResult, error) {
+	rsp, err := c.GetSystemRegions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSystemRegionsResult(rsp)
+}
+
+// SetSystemRegionsWithBodyWithResponse Replace the cloud region list and the system default regions
+//
+// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+func (c *ClientWithResponses) SetSystemRegionsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSystemRegionsResult, error) {
+	rsp, err := c.SetSystemRegionsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSystemRegionsResult(rsp)
+}
+
+// SetSystemRegionsWithResponse Replace the cloud region list and the system default regions
+//
+// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+func (c *ClientWithResponses) SetSystemRegionsWithResponse(ctx context.Context, body SetSystemRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSystemRegionsResult, error) {
+	rsp, err := c.SetSystemRegions(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSystemRegionsResult(rsp)
 }
 
 // GetRegionHealthWithResponse Ghost-region detection report
@@ -72101,6 +84527,46 @@ func ParseGetSchedulingReviewResult(rsp *http.Response) (*GetSchedulingReviewRes
 	return response, nil
 }
 
+// ParseGetLastSchedulingReviewResult parses an HTTP response from a GetLastSchedulingReviewWithResponse call
+func ParseGetLastSchedulingReviewResult(rsp *http.Response) (*GetLastSchedulingReviewResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLastSchedulingReviewResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LastSchedulingReviewResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetVersionResult parses an HTTP response from a GetVersionWithResponse call
 func ParseGetVersionResult(rsp *http.Response) (*GetVersionResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -72456,6 +84922,13 @@ func ParseStartDeviceAuthorizationResult(rsp *http.Response) (*StartDeviceAuthor
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest DeviceTokenError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest ValidationError
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -72705,6 +85178,56 @@ func ParseLogoutResult(rsp *http.Response) (*LogoutResult, error) {
 	return response, nil
 }
 
+// ParseDeleteMeResult parses an HTTP response from a DeleteMeWithResponse call
+func ParseDeleteMeResult(rsp *http.Response) (*DeleteMeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteMeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetCurrentUserResult parses an HTTP response from a GetCurrentUserWithResponse call
 func ParseGetCurrentUserResult(rsp *http.Response) (*GetCurrentUserResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -72786,6 +85309,46 @@ func ParseUpdateMeResult(rsp *http.Response) (*UpdateMeResult, error) {
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExportMeResult parses an HTTP response from a ExportMeWithResponse call
+func ParseExportMeResult(rsp *http.Response) (*ExportMeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExportMeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest map[string]any
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	}
 
@@ -73274,6 +85837,48 @@ func ParseRevokeTokenResult(rsp *http.Response) (*RevokeTokenResult, error) {
 	return response, nil
 }
 
+// ParseListSharedTemplatesResult parses an HTTP response from a ListSharedTemplatesWithResponse call
+func ParseListSharedTemplatesResult(rsp *http.Response) (*ListSharedTemplatesResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSharedTemplatesResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []TemplateDocumentMeta `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListCheckTypesResult parses an HTTP response from a ListCheckTypesWithResponse call
 func ParseListCheckTypesResult(rsp *http.Response) (*ListCheckTypesResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -73616,6 +86221,119 @@ func ParseUpdateOrgProfileResult(rsp *http.Response) (*UpdateOrgProfileResult, e
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAccessReviewResult parses an HTTP response from a GetAccessReviewWithResponse call
+func ParseGetAccessReviewResult(rsp *http.Response) (*GetAccessReviewResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAccessReviewResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccessReviewResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/csv) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseCompleteAccessReviewResult parses an HTTP response from a CompleteAccessReviewWithResponse call
+func ParseCompleteAccessReviewResult(rsp *http.Response) (*CompleteAccessReviewResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CompleteAccessReviewResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			LastReview AccessReviewLast `json:"lastReview"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -74027,6 +86745,13 @@ func ParseDeleteChannelResult(rsp *http.Response) (*DeleteChannelResult, error) 
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	}
 
 	return response, nil
@@ -74088,6 +86813,160 @@ func ParseUpdateChannelResult(rsp *http.Response) (*UpdateChannelResult, error) 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Channel
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRetryAuditStreamResult parses an HTTP response from a RetryAuditStreamWithResponse call
+func ParseRetryAuditStreamResult(rsp *http.Response) (*RetryAuditStreamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RetryAuditStreamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSkipAuditStreamResult parses an HTTP response from a SkipAuditStreamWithResponse call
+func ParseSkipAuditStreamResult(rsp *http.Response) (*SkipAuditStreamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SkipAuditStreamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTestAuditStreamResult parses an HTTP response from a TestAuditStreamWithResponse call
+func ParseTestAuditStreamResult(rsp *http.Response) (*TestAuditStreamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TestAuditStreamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ChannelTestResult
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -74477,6 +87356,46 @@ func ParseUpdateCheckGroupResult(rsp *http.Response) (*UpdateCheckGroupResult, e
 	return response, nil
 }
 
+// ParseListCheckGroupTeamsResult parses an HTTP response from a ListCheckGroupTeamsWithResponse call
+func ParseListCheckGroupTeamsResult(rsp *http.Response) (*ListCheckGroupTeamsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListCheckGroupTeamsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CheckGroupTeamListResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListCheckJobsResult parses an HTTP response from a ListCheckJobsWithResponse call
 func ParseListCheckJobsResult(rsp *http.Response) (*ListCheckJobsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -74533,6 +87452,90 @@ func ParseGetCheckJobResult(rsp *http.Response) (*GetCheckJobResult, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest CheckJobResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseResolveTemplateResult parses an HTTP response from a ResolveTemplateWithResponse call
+func ParseResolveTemplateResult(rsp *http.Response) (*ResolveTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResolveTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Document An export document (version 2) holding one check, plus a `template` object.
+			Document TemplateDocument     `json:"document"`
+			Template TemplateDocumentMeta `json:"template"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSharedTemplateResult parses an HTTP response from a GetSharedTemplateWithResponse call
+func ParseGetSharedTemplateResult(rsp *http.Response) (*GetSharedTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSharedTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TemplateDocument
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -74931,6 +87934,102 @@ func ParseSwitchChecksToAutoPlacementResult(rsp *http.Response) (*SwitchChecksTo
 	return response, nil
 }
 
+// ParseCreateCheckFromTemplateResult parses an HTTP response from a CreateCheckFromTemplateWithResponse call
+func ParseCreateCheckFromTemplateResult(rsp *http.Response) (*CreateCheckFromTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateCheckFromTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Check
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSuggestJSAllowedHostsResult parses an HTTP response from a SuggestJSAllowedHostsWithResponse call
+func ParseSuggestJSAllowedHostsResult(rsp *http.Response) (*SuggestJSAllowedHostsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SuggestJSAllowedHostsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			AllowedHosts []string `json:"allowedHosts"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetCheckStatsResult parses an HTTP response from a GetCheckStatsWithResponse call
 func ParseGetCheckStatsResult(rsp *http.Response) (*GetCheckStatsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -74951,6 +88050,13 @@ func ParseGetCheckStatsResult(rsp *http.Response) (*GetCheckStatsResult, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest Error
@@ -75325,6 +88431,67 @@ func ParseListCheckCrawlReportsResult(rsp *http.Response) (*ListCheckCrawlReport
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRunCheckDiscoveryResult parses an HTTP response from a RunCheckDiscoveryWithResponse call
+func ParseRunCheckDiscoveryResult(rsp *http.Response) (*RunCheckDiscoveryResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RunCheckDiscoveryResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data *[]struct {
+				// Reason Why no listing started (listing_active, no_capable_worker)
+				Reason  *string `json:"reason,omitempty"`
+				Region  *string `json:"region,omitempty"`
+				Started *bool   `json:"started,omitempty"`
+			} `json:"data,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 
@@ -75773,6 +88940,288 @@ func ParseCaptureCheckScreenshotResult(rsp *http.Response) (*CaptureCheckScreens
 			headers.RetryAfter = &value
 		}
 		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSaveCheckAsTemplateResult parses an HTTP response from a SaveCheckAsTemplateWithResponse call
+func ParseSaveCheckAsTemplateResult(rsp *http.Response) (*SaveCheckAsTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SaveCheckAsTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Check
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDetachTemplateLinkResult parses an HTTP response from a DetachTemplateLinkWithResponse call
+func ParseDetachTemplateLinkResult(rsp *http.Response) (*DetachTemplateLinkResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DetachTemplateLinkResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Check
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDownloadTemplateDocumentResult parses an HTTP response from a DownloadTemplateDocumentWithResponse call
+func ParseDownloadTemplateDocumentResult(rsp *http.Response) (*DownloadTemplateDocumentResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadTemplateDocumentResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TemplateDocument
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListTemplateLinkedChecksResult parses an HTTP response from a ListTemplateLinkedChecksWithResponse call
+func ParseListTemplateLinkedChecksResult(rsp *http.Response) (*ListTemplateLinkedChecksResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTemplateLinkedChecksResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LinkedChecksResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePropagateTemplateResult parses an HTTP response from a PropagateTemplateWithResponse call
+func ParsePropagateTemplateResult(rsp *http.Response) (*PropagateTemplateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PropagateTemplateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TemplatePropagationResult
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetTemplateVisibilityResult parses an HTTP response from a SetTemplateVisibilityWithResponse call
+func ParseSetTemplateVisibilityResult(rsp *http.Response) (*SetTemplateVisibilityResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetTemplateVisibilityResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Check
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
 	}
 
 	return response, nil
@@ -76568,6 +90017,13 @@ func ParseUpsertCheckResult(rsp *http.Response) (*UpsertCheckResult, error) {
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest ValidationError
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -76614,6 +90070,16 @@ func ParseGetOrgDependencyGraphResult(rsp *http.Response) (*GetOrgDependencyGrap
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/plain) unsupported
 
 	}
 
@@ -76728,6 +90194,13 @@ func ParsePromoteDiscoveredChecksResult(rsp *http.Response) (*PromoteDiscoveredC
 		}
 		response.JSON409 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
 	}
 
 	return response, nil
@@ -76769,15 +90242,15 @@ func ParseDismissDiscoveredCheckResult(rsp *http.Response) (*DismissDiscoveredCh
 	return response, nil
 }
 
-// ParseListDiscoveryScansResult parses an HTTP response from a ListDiscoveryScansWithResponse call
-func ParseListDiscoveryScansResult(rsp *http.Response) (*ListDiscoveryScansResult, error) {
+// ParseRestoreDiscoveredCheckResult parses an HTTP response from a RestoreDiscoveredCheckWithResponse call
+func ParseRestoreDiscoveredCheckResult(rsp *http.Response) (*RestoreDiscoveredCheckResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ListDiscoveryScansResult{
+	response := &RestoreDiscoveredCheckResult{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -76785,51 +90258,13 @@ func ParseListDiscoveryScansResult(rsp *http.Response) (*ListDiscoveryScansResul
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Data *[]DiscoveryScan `json:"data,omitempty"`
+			// Data One suggested check produced by a scan. Grouped for display by groupKey.
+			Data *DiscoveredCheck `json:"data,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseStartDiscoveryScanResult parses an HTTP response from a StartDiscoveryScanWithResponse call
-func ParseStartDiscoveryScanResult(rsp *http.Response) (*StartDiscoveryScanResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &StartDiscoveryScanResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest struct {
-			// Data A discovery scan job. Its UID is the scan UID.
-			Data *DiscoveryScan `json:"data,omitempty"`
-
-			// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-			Progress *DiscoveryScanProgress `json:"progress,omitempty"`
-		}
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON201 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest Error
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Forbidden
@@ -76839,7 +90274,7 @@ func ParseStartDiscoveryScanResult(rsp *http.Response) (*StartDiscoveryScanResul
 		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest Error
+		var dest NotFound
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -76852,27 +90287,20 @@ func ParseStartDiscoveryScanResult(rsp *http.Response) (*StartDiscoveryScanResul
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
-		var dest Error
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON422 = &dest
-
 	}
 
 	return response, nil
 }
 
-// ParseGetDiscoveryScanResult parses an HTTP response from a GetDiscoveryScanWithResponse call
-func ParseGetDiscoveryScanResult(rsp *http.Response) (*GetDiscoveryScanResult, error) {
+// ParseListDiscoverySourcesResult parses an HTTP response from a ListDiscoverySourcesWithResponse call
+func ParseListDiscoverySourcesResult(rsp *http.Response) (*ListDiscoverySourcesResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &GetDiscoveryScanResult{
+	response := &ListDiscoverySourcesResult{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -76880,45 +90308,12 @@ func ParseGetDiscoveryScanResult(rsp *http.Response) (*GetDiscoveryScanResult, e
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			// Data A discovery scan job. Its UID is the scan UID.
-			Data *DiscoveryScan `json:"data,omitempty"`
-
-			// Progress Uniform progress view for any scan. Non-chunked scans report totalChunks=1.
-			Progress *DiscoveryScanProgress `json:"progress,omitempty"`
+			Data *[]DiscoverySource `json:"data,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest NotFound
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseCancelDiscoveryScanResult parses an HTTP response from a CancelDiscoveryScanWithResponse call
-func ParseCancelDiscoveryScanResult(rsp *http.Response) (*CancelDiscoveryScanResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &CancelDiscoveryScanResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case rsp.StatusCode == 204:
-		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Forbidden
@@ -76926,41 +90321,6 @@ func ParseCancelDiscoveryScanResult(rsp *http.Response) (*CancelDiscoveryScanRes
 			return nil, err
 		}
 		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest NotFound
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseListDiscoveryTypesResult parses an HTTP response from a ListDiscoveryTypesWithResponse call
-func ParseListDiscoveryTypesResult(rsp *http.Response) (*ListDiscoveryTypesResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ListDiscoveryTypesResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Data *[]DiscoveryType `json:"data,omitempty"`
-		}
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
 
 	}
 
@@ -77694,6 +91054,396 @@ func ParseListEventsResult(rsp *http.Response) (*ListEventsResult, error) {
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExportEventsResult parses an HTTP response from a ExportEventsWithResponse call
+func ParseExportEventsResult(rsp *http.Response) (*ExportEventsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExportEventsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceIndexResult parses an HTTP response from a GetEvidenceIndexWithResponse call
+func ParseGetEvidenceIndexResult(rsp *http.Response) (*GetEvidenceIndexResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceIndexResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceIndex
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidencePackResult parses an HTTP response from a GetEvidencePackWithResponse call
+func ParseGetEvidencePackResult(rsp *http.Response) (*GetEvidencePackResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidencePackResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceAvailabilityResult parses an HTTP response from a GetEvidenceAvailabilityWithResponse call
+func ParseGetEvidenceAvailabilityResult(rsp *http.Response) (*GetEvidenceAvailabilityResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceAvailabilityResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceAvailabilityResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceChangesResult parses an HTTP response from a GetEvidenceChangesWithResponse call
+func ParseGetEvidenceChangesResult(rsp *http.Response) (*GetEvidenceChangesResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceChangesResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceChangesResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceIncidentsResult parses an HTTP response from a GetEvidenceIncidentsWithResponse call
+func ParseGetEvidenceIncidentsResult(rsp *http.Response) (*GetEvidenceIncidentsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceIncidentsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceIncidentsResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceInventoryResult parses an HTTP response from a GetEvidenceInventoryWithResponse call
+func ParseGetEvidenceInventoryResult(rsp *http.Response) (*GetEvidenceInventoryResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceInventoryResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceInventoryResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListEvidenceTokensResult parses an HTTP response from a ListEvidenceTokensWithResponse call
+func ParseListEvidenceTokensResult(rsp *http.Response) (*ListEvidenceTokensResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListEvidenceTokensResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceTokensResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound
@@ -78876,6 +92626,160 @@ func ParseResolveA2AAgentCardResult(rsp *http.Response) (*ResolveA2AAgentCardRes
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRetryAuditStreamViaIntegrationsResult parses an HTTP response from a RetryAuditStreamViaIntegrationsWithResponse call
+func ParseRetryAuditStreamViaIntegrationsResult(rsp *http.Response) (*RetryAuditStreamViaIntegrationsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RetryAuditStreamViaIntegrationsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSkipAuditStreamViaIntegrationsResult parses an HTTP response from a SkipAuditStreamViaIntegrationsWithResponse call
+func ParseSkipAuditStreamViaIntegrationsResult(rsp *http.Response) (*SkipAuditStreamViaIntegrationsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SkipAuditStreamViaIntegrationsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTestAuditStreamViaIntegrationsResult parses an HTTP response from a TestAuditStreamViaIntegrationsWithResponse call
+func ParseTestAuditStreamViaIntegrationsResult(rsp *http.Response) (*TestAuditStreamViaIntegrationsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TestAuditStreamViaIntegrationsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ChannelTestResult
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound
@@ -80411,6 +94315,63 @@ func ParseRejectMembershipRequestResult(rsp *http.Response) (*RejectMembershipRe
 	return response, nil
 }
 
+// ParseGetMonitoringCoverageResult parses an HTTP response from a GetMonitoringCoverageWithResponse call
+func ParseGetMonitoringCoverageResult(rsp *http.Response) (*GetMonitoringCoverageResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMonitoringCoverageResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MonitoringCoverageReport
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/csv) unsupported
+
+	}
+
+	return response, nil
+}
+
 // ParseListNotificationsResult parses an HTTP response from a ListNotificationsWithResponse call
 func ParseListNotificationsResult(rsp *http.Response) (*ListNotificationsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -81001,6 +94962,53 @@ func ParsePreviewOncallScheduleResult(rsp *http.Response) (*PreviewOncallSchedul
 	return response, nil
 }
 
+// ParseGetOnboardingProgressResult parses an HTTP response from a GetOnboardingProgressWithResponse call
+func ParseGetOnboardingProgressResult(rsp *http.Response) (*GetOnboardingProgressResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOnboardingProgressResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OnboardingProgress
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListOrgParametersResult parses an HTTP response from a ListOrgParametersWithResponse call
 func ParseListOrgParametersResult(rsp *http.Response) (*ListOrgParametersResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -81192,6 +95200,219 @@ func ParseSetOrgParameterResult(rsp *http.Response) (*SetOrgParameterResult, err
 	return response, nil
 }
 
+// ParseListPrivateRegionsResult parses an HTTP response from a ListPrivateRegionsWithResponse call
+func ParseListPrivateRegionsResult(rsp *http.Response) (*ListPrivateRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPrivateRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []PrivateRegion `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePrivateRegionResult parses an HTTP response from a CreatePrivateRegionWithResponse call
+func ParseCreatePrivateRegionResult(rsp *http.Response) (*CreatePrivateRegionResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePrivateRegionResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest PrivateRegion
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeletePrivateRegionResult parses an HTTP response from a DeletePrivateRegionWithResponse call
+func ParseDeletePrivateRegionResult(rsp *http.Response) (*DeletePrivateRegionResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeletePrivateRegionResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Status *DeletePrivateRegion200JSONResponseBodyStatus `json:"status,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdatePrivateRegionResult parses an HTTP response from a UpdatePrivateRegionWithResponse call
+func ParseUpdatePrivateRegionResult(rsp *http.Response) (*UpdatePrivateRegionResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdatePrivateRegionResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PrivateRegion
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListRegionsResult parses an HTTP response from a ListRegionsWithResponse call
 func ParseListRegionsResult(rsp *http.Response) (*ListRegionsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -81226,6 +95447,93 @@ func ParseListRegionsResult(rsp *http.Response) (*ListRegionsResult, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetOrgDefaultRegionsResult parses an HTTP response from a GetOrgDefaultRegionsWithResponse call
+func ParseGetOrgDefaultRegionsResult(rsp *http.Response) (*GetOrgDefaultRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOrgDefaultRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OrgDefaultRegions
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetOrgDefaultRegionsResult parses an HTTP response from a SetOrgDefaultRegionsWithResponse call
+func ParseSetOrgDefaultRegionsResult(rsp *http.Response) (*SetOrgDefaultRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetOrgDefaultRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OrgDefaultRegions
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 
@@ -81692,6 +96000,13 @@ func ParseUpdateOrgSettingsResult(rsp *http.Response) (*UpdateOrgSettingsResult,
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 
@@ -83833,6 +98148,445 @@ func ParseUpdateStatusUpdateResult(rsp *http.Response) (*UpdateStatusUpdateResul
 	return response, nil
 }
 
+// ParseListTeamsResult parses an HTTP response from a ListTeamsWithResponse call
+func ParseListTeamsResult(rsp *http.Response) (*ListTeamsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTeamsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TeamListResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateTeamResult parses an HTTP response from a CreateTeamWithResponse call
+func ParseCreateTeamResult(rsp *http.Response) (*CreateTeamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateTeamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Team
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteTeamResult parses an HTTP response from a DeleteTeamWithResponse call
+func ParseDeleteTeamResult(rsp *http.Response) (*DeleteTeamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteTeamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetTeamResult parses an HTTP response from a GetTeamWithResponse call
+func ParseGetTeamResult(rsp *http.Response) (*GetTeamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetTeamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Team
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateTeamResult parses an HTTP response from a UpdateTeamWithResponse call
+func ParseUpdateTeamResult(rsp *http.Response) (*UpdateTeamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateTeamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Team
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetTeamLinkResult parses an HTTP response from a SetTeamLinkWithResponse call
+func ParseSetTeamLinkResult(rsp *http.Response) (*SetTeamLinkResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetTeamLinkResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Team
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRemoveTeamLinkResult parses an HTTP response from a RemoveTeamLinkWithResponse call
+func ParseRemoveTeamLinkResult(rsp *http.Response) (*RemoveTeamLinkResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RemoveTeamLinkResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRemoveTeamMemberResult parses an HTTP response from a RemoveTeamMemberWithResponse call
+func ParseRemoveTeamMemberResult(rsp *http.Response) (*RemoveTeamMemberResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RemoveTeamMemberResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAddTeamMemberResult parses an HTTP response from a AddTeamMemberWithResponse call
+func ParseAddTeamMemberResult(rsp *http.Response) (*AddTeamMemberResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AddTeamMemberResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Team
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListOrgTokensResult parses an HTTP response from a ListOrgTokensWithResponse call
 func ParseListOrgTokensResult(rsp *http.Response) (*ListOrgTokensResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -84641,6 +99395,59 @@ func ParseViewPublicStatusPageIncidentsResult(rsp *http.Response) (*ViewPublicSt
 	return response, nil
 }
 
+// ParseStatusPageManifestResult parses an HTTP response from a StatusPageManifestWithResponse call
+func ParseStatusPageManifestResult(rsp *http.Response) (*StatusPageManifestResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StatusPageManifestResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			BackgroundColor *string `json:"background_color,omitempty"`
+			Description     *string `json:"description,omitempty"`
+			Display         *string `json:"display,omitempty"`
+			Icons           *[]struct {
+				Purpose *string `json:"purpose,omitempty"`
+				Sizes   *string `json:"sizes,omitempty"`
+				Src     *string `json:"src,omitempty"`
+				Type    *string `json:"type,omitempty"`
+			} `json:"icons,omitempty"`
+			Name       *string `json:"name,omitempty"`
+			ShortName  *string `json:"short_name,omitempty"`
+			ThemeColor *string `json:"theme_color,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationmanifestJSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest StatusPageLocked
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseViewStatusPageSummaryResult parses an HTTP response from a ViewStatusPageSummaryWithResponse call
 func ParseViewStatusPageSummaryResult(rsp *http.Response) (*ViewStatusPageSummaryResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -85102,6 +99909,97 @@ func ParseGetActivationFunnelResult(rsp *http.Response) (*GetActivationFunnelRes
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListSystemAuditStreamsResult parses an HTTP response from a ListSystemAuditStreamsWithResponse call
+func ParseListSystemAuditStreamsResult(rsp *http.Response) (*ListSystemAuditStreamsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSystemAuditStreamsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []struct {
+				Categories []string                                          `json:"categories"`
+				Sink       ListSystemAuditStreams200JSONResponseBodyDataSink `json:"sink"`
+
+				// Status Delivery state, present while the stream is enabled.
+				Status AuditStreamStatus `json:"status"`
+			} `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRetrySystemAuditStreamResult parses an HTTP response from a RetrySystemAuditStreamWithResponse call
+func ParseRetrySystemAuditStreamResult(rsp *http.Response) (*RetrySystemAuditStreamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RetrySystemAuditStreamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -85885,6 +100783,100 @@ func ParseSetSystemParameterResult(rsp *http.Response) (*SetSystemParameterResul
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSystemRegionsResult parses an HTTP response from a GetSystemRegionsWithResponse call
+func ParseGetSystemRegionsResult(rsp *http.Response) (*GetSystemRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSystemRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SystemRegionConfig
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetSystemRegionsResult parses an HTTP response from a SetSystemRegionsWithResponse call
+func ParseSetSystemRegionsResult(rsp *http.Response) (*SetSystemRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetSystemRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SystemRegionConfig
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 

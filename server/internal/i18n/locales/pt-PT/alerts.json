@@ -1,0 +1,208 @@
+{
+  "emphasis": "<strong>{text}</strong>",
+  "link": "<a href=\"{url}\">{text}</a>",
+  "openChecks": "Abrir os seus monitores",
+  "escalation": {
+    "subject": "{check} continua em baixo, o incidente foi escalado para si",
+    "pill": "Escalado",
+    "heading": "{check} continua em baixo",
+    "lead": "Ninguém confirmou o incidente a tempo, pelo que foi escalado para si.",
+    "failedChecks": "Monitores com falha",
+    "unknownCheck": "Monitor desconhecido"
+  },
+  "pagingNudge": {
+    "subject": "Configure as notificações de alerta de {org}",
+    "preheader": "Adicione um contacto para que a SolidPing o possa avisar no momento em que algo falhar.",
+    "heading": "Escolha como a SolidPing o avisa",
+    "asked": "Um administrador de {org} pediu que configurasse como a SolidPing o deve avisar quando algo falhar.",
+    "cta": "Adicionar e verificar um contacto",
+    "ctaText": "Adicione e verifique aqui um contacto telefónico ou de mensagens:",
+    "emailOnly": "Até verificar um contacto, os alertas só poderão chegar-lhe por correio eletrónico.",
+    "greeting": "Olá,"
+  },
+  "testEmail": {
+    "smtp": {
+      "title": "Correio eletrónico de teste da SolidPing",
+      "body": "Este é um correio eletrónico de teste da SolidPing. Se o recebeu, a sua configuração de correio eletrónico está a funcionar corretamente."
+    },
+    "route": {
+      "title": "Notificação de teste da SolidPing",
+      "body": "Esta é uma notificação de teste da SolidPing. O envio dos seus correios eletrónicos está a funcionar corretamente."
+    }
+  },
+  "testSend": {
+    "welcomeSubject": "[SolidPing] Boas-vindas!",
+    "alertSubject": "[SolidPing] Alerta: {check}",
+    "alertSubjectNoCheck": "[SolidPing] Alerta"
+  },
+  "regionOffline": {
+    "subject_one": "A região {region} está offline: {count} dos seus monitores não está em execução",
+    "subject_other": "A região {region} está offline: {count} dos seus monitores não estão em execução",
+    "preheader": "Desde {since}, os monitores que são executados apenas a partir de {region} não estão a ser verificados.",
+    "pill": "Região offline",
+    "heading": "A região {region} está offline",
+    "since": "A região {region} da SolidPing está offline desde {since}.",
+    "blind_one": "{count} dos seus monitores em {org} é executado apenas a partir desta região, pelo que não está a ser verificado neste momento:",
+    "blind_other": "{count} dos seus monitores em {org} são executados apenas a partir desta região, pelo que não estão a ser verificados neste momento:",
+    "more_one": "…e mais {count}.",
+    "more_other": "…e mais {count}.",
+    "reduced_one": "{count} outro monitor continua em execução a partir das outras regiões dele.",
+    "reduced_other": "{count} outros monitores continuam em execução a partir das outras regiões deles.",
+    "nothingToDo": "Não é preciso fazer nada da sua parte. A equipa da SolidPing já foi avisada, e receberá um segundo correio eletrónico quando a região voltar. Até lá, estes monitores serão apresentados sem dados em vez de mostrar um estado.",
+    "nothingToDoOneCheck": "Não é preciso fazer nada da sua parte. A equipa da SolidPing já foi avisada, e receberá um segundo correio eletrónico quando a região voltar. Até lá, este monitor será apresentado sem dados em vez de mostrar um estado."
+  },
+  "regionRecovered": {
+    "subject": "A região {region} voltou, os seus monitores retomaram a execução",
+    "preheader": "A região ficou offline durante {duration}. Os seus monitores voltaram a ser executados.",
+    "pill": "Região de volta online",
+    "heading": "A região {region} voltou",
+    "moved": "Os monitores de {org} que eram executados apenas a partir de {region} já não dependem dela e voltaram a ser verificados.",
+    "back": "A região {region} da SolidPing voltou a estar online, e os monitores de {org} que eram executados apenas a partir dela retomaram a execução.",
+    "offline": "Offline",
+    "offlineFor": "Tempo offline",
+    "offlineSince": "Offline desde",
+    "backAt": "De volta online"
+  },
+  "usageCap": {
+    "pill": "Cota mensal utilizada",
+    "otherChannels": "Os restantes canais (correio eletrónico, Slack, push...) continuam a funcionar.",
+    "onlyOnce": "Este é o único correio eletrónico sobre o assunto neste mês.",
+    "seePlans": "Ver planos",
+    "openUsage": "Abrir a utilização",
+    "usage": "Utilização",
+    "sms": {
+      "subject": "{org} utilizou todos os seus alertas por SMS deste mês",
+      "preheader_one": "Os alertas por SMS estão em pausa até ao próximo mês: o plano inclui {count} por mês.",
+      "preheader_other": "Os alertas por SMS estão em pausa até ao próximo mês: o plano inclui {count} por mês.",
+      "heading": "Os alertas por SMS estão em pausa até ao próximo mês",
+      "used_one": "{org} utilizou os {count} alerta por SMS incluído neste mês.",
+      "used_other": "{org} utilizou os {count} alertas por SMS incluídos neste mês.",
+      "dropped": "Por isso, a SolidPing acaba de descartar um alerta por SMS e descartará os seguintes até {date}.",
+      "droppedNextMonth": "Por isso, a SolidPing acaba de descartar um alerta por SMS e descartará os seguintes até ao dia 1 do próximo mês (UTC).",
+      "keep": "Para continuar a receber alertas por SMS, passe para um plano com uma cota maior ou ligue a sua própria conta de Twilio nas integrações: as mensagens enviadas através dela são faturadas pela Twilio e não contam para o plano."
+    },
+    "voice": {
+      "subject": "{org} utilizou todos os seus alertas por chamada de voz deste mês",
+      "preheader_one": "Os alertas por chamada de voz estão em pausa até ao próximo mês: o plano inclui {count} por mês.",
+      "preheader_other": "Os alertas por chamada de voz estão em pausa até ao próximo mês: o plano inclui {count} por mês.",
+      "heading": "Os alertas por chamada de voz estão em pausa até ao próximo mês",
+      "used_one": "{org} utilizou os {count} alerta por chamada de voz incluído neste mês.",
+      "used_other": "{org} utilizou os {count} alertas por chamada de voz incluídos neste mês.",
+      "dropped": "Por isso, a SolidPing acaba de descartar um alerta por chamada de voz e descartará os seguintes até {date}.",
+      "droppedNextMonth": "Por isso, a SolidPing acaba de descartar um alerta por chamada de voz e descartará os seguintes até ao dia 1 do próximo mês (UTC).",
+      "keep": "Para continuar a receber alertas por chamada de voz, passe para um plano com uma cota maior ou ligue a sua própria conta de Twilio nas integrações: as chamadas feitas através dela são faturadas pela Twilio e não contam para o plano."
+    },
+    "whatsapp": {
+      "subject": "{org} utilizou todos os seus alertas por WhatsApp deste mês",
+      "preheader_one": "Os alertas por WhatsApp estão em pausa até ao próximo mês: o plano inclui {count} por mês.",
+      "preheader_other": "Os alertas por WhatsApp estão em pausa até ao próximo mês: o plano inclui {count} por mês.",
+      "heading": "Os alertas por WhatsApp estão em pausa até ao próximo mês",
+      "used_one": "{org} utilizou os {count} alerta por WhatsApp incluído neste mês.",
+      "used_other": "{org} utilizou os {count} alertas por WhatsApp incluídos neste mês.",
+      "dropped": "Por isso, a SolidPing acaba de descartar um alerta por WhatsApp e descartará os seguintes até {date}.",
+      "droppedNextMonth": "Por isso, a SolidPing acaba de descartar um alerta por WhatsApp e descartará os seguintes até ao dia 1 do próximo mês (UTC).",
+      "keep": "Para continuar a receber alertas por WhatsApp, passe para um plano com uma cota maior."
+    }
+  },
+  "customDomain": {
+    "subject": "A sua página de estado deixou de ser servida em {domain}",
+    "preheader": "A reverificação de DNS continuou a falhar, pelo que {domain} já não serve a sua página de estado.",
+    "pill": "Domínio personalizado desativado",
+    "heading": "{domain} já não serve a sua página de estado",
+    "stopped": "O domínio personalizado {domain} da página de estado {page} ({org}) falhou na reverificação de DNS durante vários dias seguidos, pelo que a SolidPing deixou de servir a página nele. Agora, os visitantes veem uma página de erro em vez da sua página de estado.",
+    "lastCheck": "A última verificação indicou:",
+    "fix": "Para corrigir: confirme que o registo CNAME do domínio ainda aponta para o destino apresentado nas definições da página de estado e, em seguida, clique em {verify}. Se o DNS voltar a resolver corretamente por si, a SolidPing também restaurará o domínio automaticamente após várias verificações bem-sucedidas consecutivas.",
+    "verify": "Verificar",
+    "openSettings": "Abrir as definições da página de estado"
+  },
+  "agentOutdated": {
+    "subject": "O seu agente da SolidPing {agent} executa {version}, o servidor executa {server}",
+    "preheader": "Este agente de local privado não será atualizado por si. Aqui está a correção.",
+    "pill": "Agente desatualizado",
+    "heading": "O agente {agent} está desatualizado",
+    "body": "O agente de local privado {agent} executa a versão {version}, enquanto o seu servidor da SolidPing executa {server}.",
+    "pillUnsupported": "Agente desatualizado (sem suporte)",
+    "headingUnsupported": "O agente {agent} já não tem suporte",
+    "unsupported": "Esta versão do agente já não tem suporte: o servidor apenas aceita agentes a partir de {min}, pelo que pode deixar de funcionar a qualquer momento. Atualize-o agora.",
+    "legacy": "Este agente é anterior às atualizações automáticas: o servidor não lhe pode pedir que seja reiniciado, pelo que tem de ser atualizado manualmente.",
+    "stuck": "Este agente está desatualizado há mais de 72 horas e não está a ser atualizado por si.",
+    "dockerHeading": "Docker",
+    "dockerBody": "Transfira a nova imagem e reinicie o agente; depois, mude a imagem dele para {image} para que acompanhe o servidor a partir de agora (com um temporizador de transferência, consulte a documentação de locais privados):",
+    "k8sHeading": "Kubernetes",
+    "k8sBody": "Defina imagePullPolicy: Always e a imagem para {image} e, em seguida, reinicie os pods.",
+    "open": "Abrir locais privados"
+  },
+  "agentsBelowMinimum": {
+    "subject": "{min} é a versão mínima de agente: alguns dos seus agentes da SolidPing estão abaixo dela",
+    "preheader": "Atualize estes agentes de local privado.",
+    "pill": "Agentes desatualizados",
+    "heading": "Alguns dos seus agentes estão abaixo da versão mínima",
+    "body": "Agentes de local privado anteriores a {min} já não podem ser mantidos atualizados automaticamente. Estes estão abaixo da versão mínima há mais de 24 horas:",
+    "item": "{agent} ({region}) executa {version}",
+    "upgrade": "Atualize-os transferindo a imagem mais recente e reiniciando-os, ou instalando o binário mais recente.",
+    "open": "Abrir locais privados"
+  },
+  "agentsSealingKeys": {
+    "preheader": "Passe os seus agentes de local privado para chaves de selamento pós-quânticas.",
+    "pill": "Chaves de selamento",
+    "item": "{agent} ({region})",
+    "regionKeys": "Chaves de região partilhadas no formato antigo: {regions}. Substitua-as por uma chave híbrida em Locais privados.",
+    "howto": "Um agente a partir de {min} converte a chave dele por si. Um agente cujas chaves vêm de SP_AGENT_KEYS precisa de `solidping agent keys rotate` e, depois, da implantação das novas chaves.",
+    "open": "Abrir Locais privados",
+    "window_open": {
+      "subject": "Os seus agentes da SolidPing passam para chaves de selamento pós-quânticas até {date}",
+      "heading": "Alguns agentes ainda usam uma chave clássica",
+      "body": "Um local privado começou a passar as credenciais seladas dele para chaves pós-quânticas. Estes agentes ainda não têm uma chave pós-quântica; em {date}, o local migra juntamente com os agentes que já têm uma:"
+    },
+    "window_closing": {
+      "subject": "Faltam 7 dias: os agentes da SolidPing passam para chaves pós-quânticas em {date}",
+      "heading": "A passagem para chaves pós-quânticas ocorre em 7 dias",
+      "body": "Em {date}, o local privado selará as novas credenciais apenas com chaves pós-quânticas. Estes agentes ainda não têm nenhuma e deixarão de receber monitores selados:"
+    },
+    "out_of_sync": {
+      "subject": "Alguns agentes da SolidPing deixaram de receber monitores selados",
+      "heading": "Alguns agentes estão fora de sincronia",
+      "body": "O local privado passou para chaves de selamento pós-quânticas. Estes agentes não tinham uma chave pós-quântica e não recebem novos monitores selados até registarem uma:"
+    },
+    "classic_notice": {
+      "subject": "A sua organização da SolidPing ainda usa chaves de selamento clássicas",
+      "heading": "As chaves de selamento clássicas precisam da sua ação",
+      "body": "Algumas chaves que as suas credenciais seladas usam não são pós-quânticas e não podem ser substituídas automaticamente:"
+    }
+  },
+  "auditStreamFailing": {
+    "subject": "Os eventos de auditoria não estão a chegar a {name}",
+    "preheader": "Os eventos de auditoria não são entregues desde {since}. Ainda nada se perdeu.",
+    "pill": "Fluxo de auditoria com falhas",
+    "heading": "Os eventos de auditoria não estão a chegar a {name}",
+    "stillFailing": "Continua a falhar após {duration}.",
+    "lead": "O SolidPing não consegue entregar os eventos de auditoria de {org} à integração {type} {name} desde {since}.",
+    "receiver": "Destino",
+    "since": "A falhar desde",
+    "waiting": "Eventos em espera",
+    "waitingCount_one": "{count} evento",
+    "waitingCount_other": "{count} eventos",
+    "waitingMore": "mais de {count} eventos",
+    "status": "Última resposta",
+    "lastError": "A última tentativa devolveu:",
+    "retention_one": "Nada se perde enquanto a interrupção for mais curta do que a retenção da auditoria ({count} dia): o fluxo retoma onde parou.",
+    "retention_other": "Nada se perde enquanto a interrupção for mais curta do que a retenção da auditoria ({count} dias): o fluxo retoma onde parou.",
+    "retentionForever": "Os eventos de auditoria são guardados para sempre, por isso nada se perde: o fluxo retoma onde parou.",
+    "retrying": "O SolidPing continua a tentar, e receberá outro e-mail quando os eventos voltarem a chegar ao destino.",
+    "open": "Abrir a integração"
+  },
+  "auditStreamRecovered": {
+    "subject": "Os eventos de auditoria voltaram a chegar a {name}",
+    "preheader": "A interrupção durou {duration}.",
+    "pill": "Fluxo de auditoria restabelecido",
+    "heading": "Os eventos de auditoria voltaram a chegar a {name}",
+    "lead": "O SolidPing voltou a entregar os eventos de auditoria de {org} à integração {type} {name}.",
+    "outage": "Interrupção",
+    "backAt": "Restabelecido a",
+    "late_one": "{count} evento que esperou durante a interrupção está a ser entregue com atraso.",
+    "late_other": "{count} eventos que esperaram durante a interrupção estão a ser entregues com atraso.",
+    "lateMore": "Mais de {count} eventos que esperaram durante a interrupção estão a ser entregues com atraso.",
+    "lost": "Alguns eventos eram mais antigos do que a retenção da auditoria e foram eliminados antes de poderem ser entregues. O destino recebe por eles um evento integration.audit_stream.skipped.",
+    "notLost": "Nenhum evento se perdeu."
+  }
+}

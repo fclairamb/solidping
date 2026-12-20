@@ -33,7 +33,7 @@ func TestWriteEmbeddedFileSetsTypeAndLength(t *testing.T) {
 	r := require.New(t)
 	rec := httptest.NewRecorder()
 
-	r.NoError(writeEmbeddedFile(rec, assetFS(), "docsres/index.html", "text/html", http.StatusOK))
+	r.NoError(writeEmbeddedFile(rec, assetFS(), "docsres/index.html", "text/html"))
 
 	res := rec.Result()
 	defer func() { _ = res.Body.Close() }()
@@ -53,7 +53,7 @@ func TestWriteEmbeddedFileSniffs(t *testing.T) {
 	r := require.New(t)
 	rec := httptest.NewRecorder()
 
-	r.NoError(writeEmbeddedFile(rec, assetFS(), "docsres/binary.bin", "", http.StatusOK))
+	r.NoError(writeEmbeddedFile(rec, assetFS(), "docsres/binary.bin", ""))
 
 	r.Equal(http.DetectContentType([]byte{0x00, 0x01, 0x02, 0x03}), rec.Header().Get("Content-Type"))
 	r.Equal([]byte{0x00, 0x01, 0x02, 0x03}, rec.Body.Bytes())
@@ -70,7 +70,7 @@ func TestWriteEmbeddedFileLargeBodyIntact(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	// Sniffed (empty content type) so the head/tail hand-off is exercised.
-	r.NoError(writeEmbeddedFile(rec, assetFS(), "docsres/big.js", "", http.StatusOK))
+	r.NoError(writeEmbeddedFile(rec, assetFS(), "docsres/big.js", ""))
 
 	r.Len(rec.Body.Bytes(), 200_000)
 	r.Equal(strings.Repeat("x", 200_000), rec.Body.String())
@@ -83,13 +83,13 @@ func TestWriteEmbeddedFileMissingAndDirectory(t *testing.T) {
 	r := require.New(t)
 
 	rec := httptest.NewRecorder()
-	r.Error(writeEmbeddedFile(rec, assetFS(), "docsres/nope.html", "text/html", http.StatusOK))
+	r.Error(writeEmbeddedFile(rec, assetFS(), "docsres/nope.html", "text/html"))
 	// A miss must not have written a status line, so the caller can still fall
 	// through to the next candidate or its own 404.
 	r.Empty(rec.Body.String())
 
 	rec = httptest.NewRecorder()
-	r.ErrorIs(writeEmbeddedFile(rec, assetFS(), "docsres/assets", "", http.StatusOK), errEmbeddedIsDirectory)
+	r.ErrorIs(writeEmbeddedFile(rec, assetFS(), "docsres/assets", ""), errEmbeddedIsDirectory)
 }
 
 // brokenPipeWriter accepts the status line, then fails every body write, as a
@@ -111,7 +111,7 @@ func TestWriteEmbeddedFileClientAbort(t *testing.T) {
 	r := require.New(t)
 	rec := httptest.NewRecorder()
 
-	err := writeEmbeddedFile(brokenPipeWriter{rec}, assetFS(), "docsres/big.js", "", http.StatusOK)
+	err := writeEmbeddedFile(brokenPipeWriter{rec}, assetFS(), "docsres/big.js", "")
 	r.ErrorIs(err, errEmbeddedWriteAfterHeader)
 	r.ErrorIs(err, syscall.EPIPE)
 
@@ -121,98 +121,12 @@ func TestWriteEmbeddedFileClientAbort(t *testing.T) {
 
 	// An open failure keeps its 404.
 	missing := httptest.NewRecorder()
-	err = writeEmbeddedFile(missing, assetFS(), "docsres/nope.js", "", http.StatusOK)
+	err = writeEmbeddedFile(missing, assetFS(), "docsres/nope.js", "")
 	r.Error(err)
 	r.NotErrorIs(err, errEmbeddedWriteAfterHeader)
 
 	handleEmbeddedServeError(t.Context(), missing, "dash0", err)
 	r.Equal(http.StatusNotFound, missing.Code)
-}
-
-// TestServeDocsFileResolutionAndHeaders pins the docs handler's contract across
-// the switch to streaming: candidate resolution order, the content types, and
-// the cache policy that keeps HTML fresh while hashed assets cache for a year.
-func TestServeDocsFileResolutionAndHeaders(t *testing.T) {
-	t.Parallel()
-
-	srv := &Server{}
-
-	tests := []struct {
-		name       string
-		urlPath    string
-		wantStatus int
-		wantType   string
-		wantMaxAge string
-	}{
-		{
-			name: "root resolves to index.html", urlPath: "/",
-			wantStatus: http.StatusOK, wantType: "text/html", wantMaxAge: "public, max-age=60",
-		},
-		{
-			name: "exact asset path", urlPath: "/llms.txt",
-			wantStatus: http.StatusOK, wantType: "text/plain", wantMaxAge: "public, max-age=60",
-		},
-		{
-			name: "unknown path falls back to the 404 page", urlPath: "/definitely/not/a/page",
-			wantStatus: http.StatusNotFound, wantType: "text/html", wantMaxAge: "public, max-age=60",
-		},
-	}
-
-	for _, testCase := range tests {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			r := require.New(t)
-
-			rec := httptest.NewRecorder()
-			srv.serveDocsFile(rec, testCase.urlPath)
-
-			res := rec.Result()
-			defer func() { _ = res.Body.Close() }()
-
-			r.Equal(testCase.wantStatus, res.StatusCode)
-			r.Contains(res.Header.Get("Content-Type"), testCase.wantType)
-			r.Equal(testCase.wantMaxAge, res.Header.Get("Cache-Control"))
-			r.NotEmpty(rec.Body.Bytes(), "a served docs file must have a body")
-			// Streaming must still declare a length, so clients keep their
-			// progress and the response stays non-chunked.
-			r.Equal(strconv.Itoa(rec.Body.Len()), res.Header.Get("Content-Length"))
-		})
-	}
-}
-
-// TestDocsHashedAssetKeepsYearLongCache guards the half of the cache policy the
-// table above cannot reach without knowing a hashed filename: anything that is
-// not HTML/txt/xml caches for a year.
-func TestDocsHashedAssetKeepsYearLongCache(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-
-	entries, err := fs.ReadDir(docsFiles, "docsres/assets/js")
-	if err != nil {
-		t.Skip("no hashed docs assets embedded in this build")
-	}
-
-	var jsFile string
-
-	for _, entry := range entries {
-		if strings.HasSuffix(entry.Name(), ".js") {
-			jsFile = entry.Name()
-
-			break
-		}
-	}
-
-	if jsFile == "" {
-		t.Skip("no hashed js asset embedded in this build")
-	}
-
-	rec := httptest.NewRecorder()
-	(&Server{}).serveDocsFile(rec, "/assets/js/"+jsFile)
-
-	r.Equal(http.StatusOK, rec.Code)
-	r.Equal("public, max-age=31536000", rec.Header().Get("Cache-Control"))
-	r.Contains(rec.Header().Get("Content-Type"), "javascript")
 }
 
 func TestStaticContentType(t *testing.T) {
@@ -235,24 +149,6 @@ func TestStaticContentType(t *testing.T) {
 	}
 }
 
-// TestServeDocsFileMissDoesNotLeakCacheHeader pins that a request that falls all
-// the way through to the plain 404 does not inherit a cache directive for a file
-// that does not exist. The candidate walk sets headers per attempt, so this is
-// the failure mode to guard.
-func TestServeDocsFileMissDoesNotLeakCacheHeader(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-
-	// A server whose docs FS has no 404.html cannot fall back, so serveDocsFile
-	// reaches http.Error — the only path where a stale header could survive.
-	rec := httptest.NewRecorder()
-	r.Error(writeDocsFile(rec, "definitely-not-here.html", http.StatusOK))
-	r.Empty(rec.Header().Get("Cache-Control"),
-		"a miss must not set a cache directive for a file that does not exist")
-	r.Empty(rec.Header().Get("Content-Type"))
-}
-
 // discardWriter is an http.ResponseWriter that throws the body away, so a
 // benchmark measures the serving path's allocations and not the recorder's
 // buffer growth.
@@ -268,7 +164,7 @@ func (w *discardWriter) Header() http.Header {
 func (w *discardWriter) Write(p []byte) (int, error) { return len(p), nil }
 func (w *discardWriter) WriteHeader(int)             {}
 
-// largestEmbeddedDoc finds the biggest file in the embedded docs, which is what
+// largestEmbeddedDoc finds the biggest file in the embedded dashboard, which is what
 // makes the two strategies differ: the cost of ReadFile is the file's size.
 func largestEmbeddedDoc(tb testing.TB) (string, int64) {
 	tb.Helper()
@@ -278,7 +174,7 @@ func largestEmbeddedDoc(tb testing.TB) (string, int64) {
 		size    int64
 	)
 
-	err := fs.WalkDir(docsFiles, "docsres", func(path string, entry fs.DirEntry, err error) error {
+	err := fs.WalkDir(dash0Files, "dash0res", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return err //nolint:wrapcheck // walk callback
 		}
@@ -295,11 +191,11 @@ func largestEmbeddedDoc(tb testing.TB) (string, int64) {
 		return nil
 	})
 	if err != nil {
-		tb.Fatalf("walk embedded docs: %v", err)
+		tb.Fatalf("walk embedded dashboard: %v", err)
 	}
 
 	if biggest == "" {
-		tb.Skip("no embedded docs in this build")
+		tb.Skip("no embedded dashboard in this build")
 	}
 
 	return biggest, size
@@ -320,7 +216,7 @@ func BenchmarkServeEmbeddedStreamed(b *testing.B) {
 
 	for range b.N {
 		writer := &discardWriter{}
-		if err := writeEmbeddedFile(writer, docsFiles, name, "text/html", http.StatusOK); err != nil {
+		if err := writeEmbeddedFile(writer, dash0Files, name, "text/html"); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -336,7 +232,7 @@ func BenchmarkServeEmbeddedReadFile(b *testing.B) {
 
 		// The pattern this change replaced: embed.FS.ReadFile is []byte(string),
 		// a fresh heap allocation the size of the file, per request.
-		data, err := docsFiles.ReadFile(name)
+		data, err := dash0Files.ReadFile(name)
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -355,9 +251,8 @@ func BenchmarkServeEmbeddedReadFile(b *testing.B) {
 // bug this change introduced and a smoke test caught: fs.Stat succeeds on a
 // directory, so treating "path exists" as "file to serve" made the bare
 // /d/ and /s/ requests 404 instead of falling back to the SPA shell.
-// Request paths land on directories routinely — "/" maps to "dash0res",
-// "/docs/features" to "docsres/features" — so this is the common case, not an
-// edge one.
+// Request paths land on directories routinely ("/" maps to "dash0res"), so
+// this is the common case, not an edge one.
 func TestEmbeddedFileExistsRejectsDirectories(t *testing.T) {
 	t.Parallel()
 

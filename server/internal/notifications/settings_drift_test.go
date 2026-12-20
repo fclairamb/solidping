@@ -35,6 +35,8 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypePushover:     jsonTagNames(pushoverSettings{}),
 		models.ConnectionTypeNtfy:         jsonTagNames(ntfySettings{}),
 		models.ConnectionTypeGotify:       jsonTagNames(gotifySettings{}),
+		models.ConnectionTypeWaha:         jsonTagNames(wahaSettings{}),
+		models.ConnectionTypeMQTT:         jsonTagNames(mqttSettings{}),
 		models.ConnectionTypeMatrix:       jsonTagNames(matrixSettings{}),
 		models.ConnectionTypeMattermost:   jsonTagNames(mattermostSettings{}),
 		models.ConnectionTypeGoogleChat:   jsonTagNames(googleChatSettings{}),
@@ -47,7 +49,9 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypeTwilio:       jsonTagNames(models.TwilioSettings{}),
 		models.ConnectionTypeSMSFactor:    jsonTagNames(models.SMSFactorSettings{}),
 		models.ConnectionTypeEmail:        {"to", "subject_prefix"},
-		models.ConnectionTypeWebhook:      {"url", "headers"},
+		models.ConnectionTypeWebhook:      {"url", "headers", SettingsKeySecretHeaders},
+		models.ConnectionTypeOTLPLogs:     jsonTagNames(otlpLogsSettings{}),
+		models.ConnectionTypeSyslog:       jsonTagNames(syslogSettings{}),
 	}
 }
 
@@ -68,10 +72,11 @@ var formTypesWithoutSenderCheck = map[models.ConnectionType]string{
 var mustCover = []models.ConnectionType{
 	models.ConnectionTypeWebhook, models.ConnectionTypeGoogleChat, models.ConnectionTypeMattermost,
 	models.ConnectionTypeSlackWebhook, models.ConnectionTypeMSTeams, models.ConnectionTypeEmail,
-	models.ConnectionTypeNtfy, models.ConnectionTypeGotify, models.ConnectionTypeMatrix,
+	models.ConnectionTypeNtfy, models.ConnectionTypeGotify, models.ConnectionTypeWaha, models.ConnectionTypeMatrix,
 	models.ConnectionTypeZulip, models.ConnectionTypePushover, models.ConnectionTypePagerduty,
 	models.ConnectionTypeTelegramBot, models.ConnectionTypeTwilio,
-	models.ConnectionTypeKubernetes, models.ConnectionTypeA2A,
+	models.ConnectionTypeKubernetes, models.ConnectionTypeA2A, models.ConnectionTypeMQTT,
+	models.ConnectionTypeOTLPLogs, models.ConnectionTypeSyslog,
 }
 
 func jsonTagNames(v any) []string {
@@ -231,6 +236,12 @@ func TestSettingsDrift_FormParserCoversEveryEditablePanel(t *testing.T) {
 	// The panel that caused spec 2026-10-08-03.
 	r.Equal([]string{"api_token", "user_key"}, form[models.ConnectionTypePushover].all)
 	r.ElementsMatch([]string{"api_token", "user_key"}, form[models.ConnectionTypePushover].secrets)
+
+	// The webhook header editor (spec 2026-12-16-03 §3) writes both maps.
+	r.Subset(form[models.ConnectionTypeWebhook].all, []string{"headers", SettingsKeySecretHeaders, "url"})
+
+	// The syslog client key is a sealed secret (spec 2026-12-16-06 §1).
+	r.Equal([]string{SyslogKeyClientKey}, form[models.ConnectionTypeSyslog].secrets)
 }
 
 func TestSettingsDrift_FormKeysAreReadBySender(t *testing.T) {

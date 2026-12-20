@@ -5,6 +5,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/escalationcoverage"
 )
 
 // ResolveEscalationPolicyUID picks the effective policy for a check, in
@@ -29,56 +30,48 @@ import (
 // machinery would page. Duplicating the precedence chain would let the two
 // drift, and a mention that disagrees with who actually gets paged is worse
 // than no mention at all.
+//
+// The precedence itself is escalationcoverage.ResolvePolicy, shared with the
+// monitoring coverage report: this function only backs it with lookups.
 func ResolveEscalationPolicyUID(ctx context.Context, dbSvc db.Service, check *models.Check) string {
 	if check == nil {
 		return ""
 	}
 
-	if uid := livePolicyUID(ctx, dbSvc, check.OrganizationUID, check.EscalationPolicyUID); uid != "" {
-		return uid
-	}
+	uid, _ := escalationcoverage.ResolvePolicy(check, &dbPolicyLookup{ctx: ctx, db: dbSvc, orgUID: check.OrganizationUID})
 
-	// Then its group, and the groups above it, nearest first (spec
-	// 2026-12-08-02). The walk is bounded by the maximum depth, so a corrupt
-	// parent chain cannot loop.
-	groupUID := check.CheckGroupUID
-	for level := 0; level < models.MaxCheckGroupDepth && groupUID != nil && *groupUID != ""; level++ {
-		group, err := dbSvc.GetCheckGroup(ctx, check.OrganizationUID, *groupUID)
-		if err != nil || group == nil {
-			break
-		}
-
-		if uid := livePolicyUID(ctx, dbSvc, check.OrganizationUID, group.EscalationPolicyUID); uid != "" {
-			return uid
-		}
-
-		groupUID = group.ParentUID
-	}
-
-	// Neither the check nor its groups named a live policy — fall back to the
-	// org default (null-safe: an org without one resolves to none).
-	org, err := dbSvc.GetOrganization(ctx, check.OrganizationUID)
-	if err == nil && org != nil {
-		if uid := livePolicyUID(ctx, dbSvc, check.OrganizationUID, org.DefaultEscalationPolicyUID); uid != "" {
-			return uid
-		}
-	}
-
-	return ""
+	return uid
 }
 
-// livePolicyUID returns *policyUID when it names a policy that still exists in
-// the org (not soft-deleted), else "". A nil/empty pointer, or a UID whose
-// policy has been deleted, both resolve to "" so the caller continues the
-// resolution chain.
-func livePolicyUID(ctx context.Context, dbSvc db.Service, orgUID string, policyUID *string) string {
-	if policyUID == nil || *policyUID == "" {
-		return ""
+// dbPolicyLookup answers ResolvePolicy with one query per question, asked only
+// when the chain reaches it.
+type dbPolicyLookup struct {
+	ctx    context.Context //nolint:containedctx // lives for one ResolvePolicy call
+	db     db.Service
+	orgUID string
+}
+
+// PolicyLive drops soft-deleted policies (GetEscalationPolicy ignores them).
+func (l *dbPolicyLookup) PolicyLive(uid string) bool {
+	_, err := l.db.GetEscalationPolicy(l.ctx, l.orgUID, uid)
+
+	return err == nil
+}
+
+func (l *dbPolicyLookup) Group(uid string) *models.CheckGroup {
+	group, err := l.db.GetCheckGroup(l.ctx, l.orgUID, uid)
+	if err != nil {
+		return nil
 	}
 
-	if _, err := dbSvc.GetEscalationPolicy(ctx, orgUID, *policyUID); err != nil {
-		return ""
+	return group
+}
+
+func (l *dbPolicyLookup) OrgDefault() *string {
+	org, err := l.db.GetOrganization(l.ctx, l.orgUID)
+	if err != nil || org == nil {
+		return nil
 	}
 
-	return *policyUID
+	return org.DefaultEscalationPolicyUID
 }

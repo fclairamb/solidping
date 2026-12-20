@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkicmp"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	entcore "github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -62,6 +63,13 @@ var (
 	errNoEligibleRegion  = errors.New(
 		"regions: no cloud region can run this check automatically (check the regionPool and the regions' " +
 			"capabilities), so it cannot be placed")
+	// errNoICMPRegion is errNoEligibleRegion when the `icmp` capability alone
+	// rules every region out (issue #1467): the generic message does not tell
+	// a self-hosted operator that the fix is a socket permission.
+	errNoICMPRegion = errors.New(
+		"regions: no region can run this ICMP check: the workers of every candidate region report no `icmp` capability " +
+			"(they cannot open an ICMP socket). To fix it, " + checkicmp.Fix + ". NET_RAW alone does not help " +
+			"the official Docker image, which runs as a non-root user. See " + checkicmp.DocsURL)
 	errPrivateRegionAuto = errors.New(
 		"regions: a check whose regions include a private (@) region cannot use automatic placement — " +
 			"remove the private region first, or keep placement \"pinned\"")
@@ -77,6 +85,7 @@ func isPlacementError(err error) bool {
 		errors.Is(err, errAutoFieldsOnPinned) ||
 		errors.Is(err, errRegionPoolUnknown) ||
 		errors.Is(err, errNoEligibleRegion) ||
+		errors.Is(err, errNoICMPRegion) ||
 		errors.Is(err, errPrivateRegionAuto)
 }
 
@@ -88,7 +97,7 @@ func placementFieldOf(err error) string {
 	case errors.Is(err, errRegionPoolPrivate), errors.Is(err, errRegionPoolUnknown):
 		return fieldRegionPool
 	case errors.Is(err, errRegionsWithAutoPlacement), errors.Is(err, errNoEligibleRegion),
-		errors.Is(err, errPrivateRegionAuto):
+		errors.Is(err, errNoICMPRegion), errors.Is(err, errPrivateRegionAuto):
 		return fieldRegions
 	default:
 		return fieldPlacement
@@ -144,6 +153,34 @@ func (o *placementOutcome) applyToUpdate(update *models.CheckUpdate) {
 	}
 }
 
+// placementRuleOf names the machine-readable rule behind a placement error.
+// The strings are a wire contract consumed by the dashboard
+// (`checks:validation.placement.<rule>`), so they must not be renamed.
+// errRegionCountOutOfRange is deliberately left without a rule: its message
+// embeds regions.MaxAutoRegionCount, so clients keep the server sentence.
+func placementRuleOf(err error) string {
+	switch {
+	case errors.Is(err, errInvalidPlacement):
+		return "invalidPlacement"
+	case errors.Is(err, errRegionPoolPrivate):
+		return "regionPoolPrivate"
+	case errors.Is(err, errRegionsWithAutoPlacement):
+		return "regionsWithAutoPlacement"
+	case errors.Is(err, errAutoFieldsOnPinned):
+		return "autoFieldsOnPinned"
+	case errors.Is(err, errRegionPoolUnknown):
+		return "regionPoolUnknown"
+	case errors.Is(err, errNoEligibleRegion):
+		return "noEligibleRegion"
+	case errors.Is(err, errNoICMPRegion):
+		return "regionNoICMP"
+	case errors.Is(err, errPrivateRegionAuto):
+		return "privateRegionAuto"
+	default:
+		return ""
+	}
+}
+
 // placementRequestFindings is the placement half of requestFieldFindings:
 // every rule decidable from the request alone.
 func placementRequestFindings(req *placementRequest) []requestFieldFinding {
@@ -152,7 +189,8 @@ func placementRequestFindings(req *placementRequest) []requestFieldFinding {
 
 	for _, err := range errs {
 		findings = append(findings, requestFieldFinding{
-			Name: placementFieldOf(err), Code: CodeInvalidPlacement, Message: err.Error(), Err: err,
+			Name: placementFieldOf(err), Code: CodeInvalidPlacement, Message: err.Error(),
+			Rule: placementRuleOf(err), Err: err,
 		})
 	}
 
@@ -208,41 +246,6 @@ func firstPlacementError(req *placementRequest) error {
 	return nil
 }
 
-// requiredCapabilities is what a region must be able to do to run the check:
-// headless Chrome for a browser check, an ICMP socket for an icmp check, the pinned address family for an
-// `ipVersion: ipv4|ipv6` target.
-//
-// The family only counts when the pin itself is one this check would accept:
-// config validation runs after placement, so demanding an egress capability
-// for a pin that is about to be rejected (dns, a tunneled check, dnsbl+ipv6)
-// would answer "no cloud region can run this check" instead of the field error
-// the caller can act on.
-func requiredCapabilities(checkType string, config map[string]any) []string {
-	var required []string
-
-	if checkerdef.CheckType(checkType) == checkerdef.CheckTypeBrowser {
-		required = append(required, regions.CapabilityBrowser)
-	}
-
-	if checkerdef.CheckType(checkType) == checkerdef.CheckTypeICMP {
-		required = append(required, regions.CapabilityICMP)
-	}
-
-	if err := validateIPVersionConfig(checkType, config); err != nil {
-		return required
-	}
-
-	switch version, err := checkerdef.IPVersionFromConfig(config); {
-	case err != nil:
-	case version == checkerdef.IPVersionIPv6:
-		required = append(required, regions.CapabilityIPv6)
-	case version == checkerdef.IPVersionIPv4:
-		required = append(required, regions.CapabilityIPv4)
-	}
-
-	return required
-}
-
 // placementEnv is the org-level input of a placement: the candidate order,
 // the capability index and the healthy set.
 type placementEnv struct {
@@ -291,9 +294,9 @@ func (s *Service) loadPlacementEnv(ctx context.Context, orgUID string) (*placeme
 func (s *Service) cloudRegionHealth(ctx context.Context, slugs []string) (map[string]bool, error) {
 	now := s.now()
 
-	workers, err := s.db.ListLiveWorkers(ctx, regions.LivenessCutoff(now))
+	workers, err := regions.LiveWorkers(ctx, s.db, now)
 	if err != nil {
-		return nil, fmt.Errorf("list live workers: %w", err)
+		return nil, err
 	}
 
 	markers, err := regionoutage.List(ctx, s.db)
@@ -301,7 +304,6 @@ func (s *Service) cloudRegionHealth(ctx context.Context, slugs []string) (map[st
 		return nil, err
 	}
 
-	cutoff := regions.LivenessCutoff(now)
 	healthy := make(map[string]bool, len(slugs))
 
 	for _, slug := range slugs {
@@ -309,7 +311,7 @@ func (s *Service) cloudRegionHealth(ctx context.Context, slugs []string) (map[st
 			continue
 		}
 
-		if live, _ := workerCoverageForSlug(workers, slug, cutoff); live > 0 {
+		if workerCoverageForSlug(workers, slug, now).live > 0 {
 			healthy[slug] = true
 		}
 	}
@@ -558,7 +560,7 @@ func (s *Service) autoPlace(
 	input := &regions.PlacementInput{
 		Candidates:   env.candidates,
 		Pool:         pool,
-		Required:     requiredCapabilities(subject.checkType, subject.config),
+		Required:     regions.RequiredCapabilities(subject.checkType, subject.config),
 		Capabilities: env.capabilities,
 		Healthy:      env.healthy,
 		Current:      subject.current,
@@ -566,7 +568,7 @@ func (s *Service) autoPlace(
 
 	eligible := regions.Eligible(input)
 	if len(eligible) == 0 {
-		return nil, errNoEligibleRegion
+		return nil, noEligibleRegionError(input)
 	}
 
 	var warnings []base.ValidationErrorField
@@ -606,6 +608,26 @@ func (s *Service) autoPlace(
 		regionPool:  pool,
 		warnings:    warnings,
 	}, nil
+}
+
+// noEligibleRegionError explains why no region is eligible: when dropping the
+// `icmp` requirement alone would leave one, the missing capability is named
+// with its fix; otherwise the generic message stands.
+func noEligibleRegionError(input *regions.PlacementInput) error {
+	if !slices.Contains(input.Required, regions.CapabilityICMP) {
+		return errNoEligibleRegion
+	}
+
+	withoutICMP := *input
+	withoutICMP.Required = slices.DeleteFunc(slices.Clone(input.Required), func(name string) bool {
+		return name == regions.CapabilityICMP
+	})
+
+	if len(regions.Eligible(&withoutICMP)) == 0 {
+		return errNoEligibleRegion
+	}
+
+	return errNoICMPRegion
 }
 
 // capRegionCountForRate returns the largest N in [floor, count] whose
@@ -805,7 +827,7 @@ func (s *Service) validatePlacementFindings(
 	outcome, err := s.resolveCreatePlacement(ctx, subject, placementReq)
 	if err != nil {
 		if isPlacementError(err) {
-			findings.addError(placementFieldOf(err), CodeInvalidPlacement, err.Error())
+			findings.addErrorRule(placementFieldOf(err), CodeInvalidPlacement, err.Error(), placementRuleOf(err))
 		}
 
 		return req.Regions

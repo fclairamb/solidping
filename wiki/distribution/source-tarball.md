@@ -16,7 +16,7 @@ release.
 Top-level directory `solidping-<version>/` (no leading `v`), holding:
 
 - the repository at the tag (`git archive`, no `.git`);
-- the built web dists in `server/internal/app/{dash0res,status0res,docsres}/` (gitignored
+- the built web dists in `server/internal/app/{dash0res,status0res}/` (gitignored
   in the repo, so absent from `git archive`; the step copies them in);
 - `server/vendor/` from `go mod vendor`, which also covers the `third_party/grdp`
   `replace` directive.

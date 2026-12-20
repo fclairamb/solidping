@@ -81,6 +81,7 @@ function StatusPageEditPage() {
             showAvailability: data.showAvailability,
             showResponseTime: data.showResponseTime,
             historyPeriod: data.historyPeriod,
+            refreshIntervalSeconds: data.refreshIntervalSeconds,
             hideBranding: data.hideBranding,
             password: data.password,
             autoPublish: data.autoPublish,

@@ -54,6 +54,8 @@ async function createCheck(
   token: string,
   name: string,
   url: string,
+  checkGroupUid?: string,
+  period?: string,
 ): Promise<string> {
   const resp = await page.request.post(`${API_BASE}/api/v1/orgs/test/checks`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -61,6 +63,8 @@ async function createCheck(
       name,
       type: "http",
       config: { url },
+      checkGroupUid,
+      period,
       regions: ["default"],
       // No confirmation margin: a failing run flips the status immediately,
       // so the live-overlay test's down flip lands within seconds.
@@ -90,6 +94,29 @@ async function addDependency(
   );
   expect(resp.status()).toBe(201);
   return (await resp.json() as { uid: string }).uid;
+}
+
+async function createGroup(
+  page: Page,
+  token: string,
+  name: string,
+  parentUid?: string,
+): Promise<{ uid: string; slug: string }> {
+  const resp = await page.request.post(`${API_BASE}/api/v1/orgs/test/check-groups`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { name, ...(parentUid ? { parentUid } : {}) },
+  });
+  expect(resp.ok()).toBeTruthy();
+  return (await resp.json()) as { uid: string; slug: string };
+}
+
+async function deleteGroups(page: Page, token: string, uids: string[]) {
+  // Sub-groups first: deleting a parent would move them up a level.
+  for (const uid of [...uids].reverse()) {
+    await page.request.delete(`${API_BASE}/api/v1/orgs/test/check-groups/${uid}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
 }
 
 async function deleteChecks(page: Page, token: string, uids: string[]) {
@@ -289,7 +316,18 @@ test.describe("Dependency tree", () => {
     const MARKER = uniqueMarker("live");
 
     const parent = await createCheck(page, token, `${MARKER} live parent`, UP_URL);
-    const child = await createCheck(page, token, `${MARKER} live child`, UP_URL);
+    // The shortest period (10 s): "Run now" below is limited to 60 per hour
+    // for the whole org, and the shared `test` org of a shard burns that
+    // budget in the earlier specs. Once it is refused (429), the flip would
+    // wait for the next scheduled run, minutes away at the default period.
+    const child = await createCheck(
+      page,
+      token,
+      `${MARKER} live child`,
+      UP_URL,
+      undefined,
+      "00:00:10",
+    );
     try {
       await addDependency(page, token, child, parent);
       // Both settle green before the page is opened, so the flip afterwards
@@ -304,7 +342,7 @@ test.describe("Dependency tree", () => {
       await expect(childNode).toHaveAttribute("data-status", "up");
 
       // Flip the child down WITHOUT reloading the page: repoint it at a
-      // dead port through the API and force a run, then let the live
+      // dead port through the API, then let a run and the live
       // overlay recolour the node.
       const patch = await page.request.patch(
         `${API_BASE}/api/v1/orgs/test/checks/${child}`,
@@ -314,13 +352,14 @@ test.describe("Dependency tree", () => {
         },
       );
       expect(patch.ok()).toBeTruthy();
-      // "Run now" makes the flip immediate instead of waiting for the next
-      // period; a side-car without probe workers still picks the change up
-      // on the following scheduled run.
+      // "Run now" makes the flip immediate while the org budget lasts;
+      // otherwise the 10 s period delivers it. Wait for the server to record
+      // it, so the 10 s below measures only the live overlay.
       await page.request.post(
         `${API_BASE}/api/v1/orgs/test/checks/${child}/run-now`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
+      await waitForNodeStatus(page, token, child, "down", 30000);
 
       await expect(childNode).toHaveAttribute("data-status", "down", {
         timeout: 10000,
@@ -554,6 +593,84 @@ test.describe("Dependency tree", () => {
       await expect(page.locator(nodeLocator(uids[2]))).toContainText(/\+1 hidden/);
       await page.getByTestId("dependency-tree-expand-all").click();
       await expect(page.getByTestId("dt-node")).toHaveCount(5);
+    } finally {
+      await deleteChecks(page, token, uids);
+    }
+  });
+
+  test("the group filter lists every group, like the checks page, and keeps sub-group checks", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("grp");
+
+    // A parent group with a sub-group holding the dependency's parent check,
+    // and a group with no dependency at all: the filter used to offer only
+    // the groups the graph referenced.
+    const parent = await createGroup(page, token, `${MARKER} parent`);
+    const sub = await createGroup(page, token, `${MARKER} sub`, parent.uid);
+    const empty = await createGroup(page, token, `${MARKER} empty`);
+    const groupUids = [parent.uid, sub.uid, empty.uid];
+    const uids: string[] = [];
+    try {
+      uids.push(await createCheck(page, token, `${MARKER} grp A`, UP_URL, sub.uid));
+      uids.push(await createCheck(page, token, `${MARKER} grp B`, UP_URL));
+      await addDependency(page, token, uids[1], uids[0]);
+
+      await openDependencyTree(page, MARKER);
+      await expect(page.getByTestId("dt-node")).toHaveCount(2, { timeout: 15000 });
+
+      await page.getByTestId("dependency-tree-group-filter").click();
+      await expect(
+        page.getByTestId(`dependency-tree-group-filter-option-${empty.slug}`),
+      ).toBeVisible();
+      await page.getByTestId(`dependency-tree-group-filter-option-${parent.slug}`).click();
+      await page.keyboard.press("Escape");
+
+      // The parent group selects its sub-group's check; the ungrouped one goes.
+      await expect(page).toHaveURL(new RegExp(`group=${parent.slug}`));
+      await expect(page.getByTestId("dt-node")).toHaveCount(1);
+      await expect(page.locator(nodeLocator(uids[0]))).toBeVisible();
+
+      // "Ungrouped" is offered too, as on the checks page.
+      await page.goto(
+        `orgs/test/dependency-tree?q=${encodeURIComponent(MARKER)}&group=none`,
+      );
+      await expect(page.getByTestId("dt-node")).toHaveCount(1, { timeout: 15000 });
+      await expect(page.locator(nodeLocator(uids[1]))).toBeVisible();
+    } finally {
+      await deleteChecks(page, token, uids);
+      await deleteGroups(page, token, groupUids);
+    }
+  });
+
+  test("a search that matches nothing keeps the filter bar, so it can be changed or cleared", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("nomatch");
+    const uids: string[] = [];
+    try {
+      uids.push(await createCheck(page, token, `${MARKER} nm A`, UP_URL));
+      uids.push(await createCheck(page, token, `${MARKER} nm B`, UP_URL));
+      await addDependency(page, token, uids[1], uids[0]);
+
+      await openDependencyTree(page, `${MARKER} zzz`);
+      await expect(page.getByTestId("dependency-tree-no-matches")).toBeVisible({
+        timeout: 15000,
+      });
+      // The filter bar used to vanish with the empty state.
+      const searchInput = page.getByTestId("dependency-tree-search");
+      await expect(searchInput).toBeVisible();
+      await expect(page.getByTestId("dependency-tree-status-filter")).toBeVisible();
+      await expect(page.getByTestId("dependency-tree-clear-filters")).toBeVisible();
+
+      // Editing the search in place brings the nodes back.
+      await searchInput.fill(MARKER);
+      await expect(page.getByTestId("dt-node")).toHaveCount(2, { timeout: 15000 });
+      await expect(page.getByTestId("dependency-tree-no-matches")).toHaveCount(0);
     } finally {
       await deleteChecks(page, token, uids);
     }

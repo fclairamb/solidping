@@ -5,11 +5,13 @@
 // imports **both** drivers into every binary, so the unused one is linked and
 // still runs its package init.
 //
-// The selection rule is copied from sqliteshim's build tags **exactly**, so
-// which driver runs does not change:
+// The selection rule is copied from sqliteshim's build tags, plus
+// freebsd/amd64 and freebsd/arm64, which modernc supports but sqliteshim does
+// not list (without them a cgo-less FreeBSD build had no SQLite at all):
 //
 //	modernc.org/sqlite ("sqlite")  — the default on darwin/amd64, darwin/arm64,
-//	                                 linux/{386,amd64,arm,arm64} and
+//	                                 freebsd/{amd64,arm64},
+//	                                 linux/{386,amd64,arm,arm64,riscv64} and
 //	                                 windows/amd64. Pure Go: allocations are
 //	                                 ON the Go heap and visible to pprof.
 //	mattn/go-sqlite3   ("sqlite3") — only with the `cgosqlite` build tag, or on

@@ -315,3 +315,107 @@ func TestVerifyMattermostActionRejectsCrossPurposeToken(t *testing.T) {
 	_, err := incidentlinks.VerifyMattermostAction(secret, ackToken)
 	require.ErrorIs(t, err, incidentlinks.ErrPurposeMismatch)
 }
+
+// --- status-page subscriber unsubscribe tokens (purpose "spsub", no expiry) ---
+
+func TestSignVerifyStatusSubscriberUnsubscribeRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	secret := []byte("spsub-secret")
+
+	token := incidentlinks.SignStatusSubscriberUnsubscribe(secret, "page-1", "sub-1")
+	r.NotEmpty(token)
+	r.Contains(token, ".")
+	r.NotContains(token, "|") // payload is base64
+
+	pageUID, subUID, err := incidentlinks.VerifyStatusSubscriberUnsubscribe(secret, token)
+	r.NoError(err)
+	r.Equal("page-1", pageUID)
+	r.Equal("sub-1", subUID)
+
+	// Deterministic: the same page + subscriber always produce the same token,
+	// so every mail of one subscription carries the same link.
+	again := incidentlinks.SignStatusSubscriberUnsubscribe(secret, "page-1", "sub-1")
+	r.Equal(token, again)
+}
+
+func TestVerifyStatusSubscriberUnsubscribeNoExpiryFieldAccepted(t *testing.T) {
+	t.Parallel()
+
+	// The payload deliberately has NO trailing exp field; the verifier must
+	// accept it indefinitely (until the secret rotates).
+	secret := []byte("spsub-secret")
+	token := incidentlinks.SignStatusSubscriberUnsubscribe(secret, "p", "s")
+
+	for range 2 {
+		_, _, err := incidentlinks.VerifyStatusSubscriberUnsubscribe(secret, token)
+		require.NoError(t, err)
+	}
+}
+
+func TestVerifyStatusSubscriberUnsubscribeRejectsWrongSecret(t *testing.T) {
+	t.Parallel()
+
+	token := incidentlinks.SignStatusSubscriberUnsubscribe([]byte("k1"), "p", "s")
+
+	_, _, err := incidentlinks.VerifyStatusSubscriberUnsubscribe([]byte("k2"), token)
+	require.ErrorIs(t, err, incidentlinks.ErrSignature)
+}
+
+func TestVerifyStatusSubscriberUnsubscribeRejectsTampered(t *testing.T) {
+	t.Parallel()
+
+	secret := []byte("spsub-secret")
+	token := incidentlinks.SignStatusSubscriberUnsubscribe(secret, "page-1", "sub-1")
+
+	// Swap the subscriber UID inside the payload: same shape, new signature
+	// needed, so verification must fail (not "malformed").
+	forged := "c3BzdWJ8cGFnZS0xfHN1Yi0y" + token[strings.LastIndex(token, "."):]
+
+	_, _, err := incidentlinks.VerifyStatusSubscriberUnsubscribe(secret, forged)
+	require.ErrorIs(t, err, incidentlinks.ErrSignature)
+}
+
+func TestVerifyStatusSubscriberUnsubscribeRejectsMalformed(t *testing.T) {
+	t.Parallel()
+
+	secret := []byte("spsub-secret")
+
+	for _, bad := range []string{"", "nonsense", "a.b.c", "not-base64.!!!"} {
+		_, _, err := incidentlinks.VerifyStatusSubscriberUnsubscribe(secret, bad)
+		require.ErrorIs(t, err, incidentlinks.ErrMalformed, "token %q", bad)
+	}
+}
+
+// Cross-purpose rejection, both directions: the "spsub" verifier must refuse
+// an ack and an org-unsubscribe token (PURPOSE mismatch, not malformed —
+// every verifier checks the leading segment before anything else), and the
+// ack / unsubscribe verifiers must refuse an spsub token.
+func TestPurposeSeparation_SpsubTokenRejectedByOtherVerifiers(t *testing.T) {
+	t.Parallel()
+
+	secret := []byte("k")
+	token := incidentlinks.SignStatusSubscriberUnsubscribe(secret, "p", "s")
+
+	_, err := incidentlinks.Verify(secret, "inc-1", token)
+	require.ErrorIs(t, err, incidentlinks.ErrPurposeMismatch)
+
+	_, err = incidentlinks.VerifyUnsubscribe(secret, token)
+	require.ErrorIs(t, err, incidentlinks.ErrPurposeMismatch)
+}
+
+func TestPurposeSeparation_AckAndUnsubTokensRejectedBySpsubVerifier(t *testing.T) {
+	t.Parallel()
+
+	secret := []byte("k")
+
+	ackToken := incidentlinks.Sign(secret, "inc-1", "alice@example.com", time.Now().Add(time.Hour))
+	_, _, err := incidentlinks.VerifyStatusSubscriberUnsubscribe(secret, ackToken)
+	require.ErrorIs(t, err, incidentlinks.ErrPurposeMismatch)
+
+	unsubToken := incidentlinks.SignUnsubscribe(
+		secret, "org", "alice@example.com", "", time.Now().Add(time.Hour))
+	_, _, err = incidentlinks.VerifyStatusSubscriberUnsubscribe(secret, unsubToken)
+	require.ErrorIs(t, err, incidentlinks.ErrPurposeMismatch)
+}

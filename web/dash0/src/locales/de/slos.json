@@ -1,11 +1,11 @@
 {
   "layout": {
     "title": "Service-Level-Ziele",
-    "subtitle": "Verfügbarkeitsziele und Fehlerbudgets verfolgen"
+    "subtitle": "Legen Sie fest, wie verfügbar ein Check oder eine Gruppe sein muss (99,9 % im Monat), und sehen Sie, wie viel Ausfallzeit Sie sich noch leisten können."
   },
   "list": {
     "empty": "Noch keine Ziele",
-    "emptyHint": "Ein Ziel macht aus „läuft es?“ ein „läuft es gut genug?“ — Zielwert setzen und das Fehlerbudget beobachten.",
+    "emptyHint": "Beispiel: API zu 99,9 % im Monat verfügbar, etwa 43 Minuten Ausfall erlaubt. SolidPing verfolgt das Fehlerbudget für Sie.",
     "new": "Neues Ziel",
     "searchPlaceholder": "Ziele suchen...",
     "columns": {
@@ -124,7 +124,13 @@
     "cancel": "Abbrechen",
     "created": "Ziel erstellt",
     "updated": "Ziel aktualisiert",
-    "saveFailed": "Ziel konnte nicht gespeichert werden"
+    "saveFailed": "Ziel konnte nicht gespeichert werden",
+    "advanced": "Erweitert",
+    "targetSentenceCheck": "Dieser Check muss {{target}} % des Monats verfügbar sein: etwa {{downtime}} Ausfall erlaubt.",
+    "targetSentenceGroup": "Alle Checks dieser Gruppe zusammen müssen {{target}} % des Monats verfügbar sein: etwa {{downtime}} Ausfall erlaubt.",
+    "downtimeSeconds": "{{n}} Sekunden",
+    "downtimeMinutes": "{{n}} Minuten",
+    "downtimeHours": "{{n}} Stunden"
   },
   "delete": {
     "action": "Löschen",
@@ -136,7 +142,7 @@
     "failed": "Ziel konnte nicht gelöscht werden"
   },
   "chip": {
-    "covered": "Von {{count}} Ziel abgedeckt",
+    "covered_one": "Von {{count}} Ziel abgedeckt",
     "covered_other": "Von {{count}} Zielen abgedeckt"
   },
   "reports": {
@@ -160,7 +166,7 @@
     "scopeOrgWide": "Alle Checks",
     "scopeCounts": "{{checks}} Checks, {{groups}} Gruppen",
     "never": "Nie",
-    "recipientCount": "{{count}} Empfänger",
+    "recipientCount_one": "{{count}} Empfänger",
     "recipientCount_other": "{{count}} Empfänger",
     "test": "Test an mich senden",
     "testSent": "Testbericht eingereiht, er landet in Kürze in Ihrem Posteingang",

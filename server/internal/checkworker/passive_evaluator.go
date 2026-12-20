@@ -218,7 +218,9 @@ func (e *PassiveEvaluator) register(ctx context.Context) error {
 		Version: &buildVersion,
 	}
 
-	registered, err := e.backend.Register(ctx, worker)
+	registered, err := retryRegister(
+		ctx, e.backend, worker, e.logger, registerRetryInitial, registerRetryMax,
+	)
 	if err != nil {
 		return err
 	}

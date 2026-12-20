@@ -9,10 +9,10 @@ SolidPing ships a command-line client, `sp`, for managing your monitoring from t
 
 ## Installing
 
-Every release publishes a prebuilt `sp` for macOS, Linux and Windows, on Intel and ARM (plus RISC-V on Linux), compressed only — `.gz` for macOS/Linux, `.zip` for Windows — under version-free names (the same stable URLs the server uses), plus a checksum file:
+Every release publishes a prebuilt `sp` for macOS, Linux, FreeBSD and Windows, on Intel and ARM (plus RISC-V on Linux), compressed only — `.gz` for macOS/Linux/FreeBSD, `.zip` for Windows — under version-free names (the same stable URLs the server uses), plus a checksum file:
 
 ```bash
-# Pick your platform: darwin-amd64, darwin-arm64, linux-amd64, linux-arm64, linux-riscv64
+# Pick your platform: darwin-amd64, darwin-arm64, freebsd-amd64, freebsd-arm64, linux-amd64, linux-arm64, linux-riscv64
 curl -sSL -o sp.gz \
   "https://github.com/fclairamb/solidping/releases/latest/download/sp-linux-amd64.gz"
 gunzip -c sp.gz > sp
@@ -164,7 +164,7 @@ sp checks export --file config.yaml
 
 **Import never deletes.** `sp checks import` is an idempotent upsert keyed on each check's `slug`: a check present in SolidPing but absent from the file is left untouched. If a check was removed from the file on purpose, delete it explicitly with `sp checks remove`, or use `sp apply --prune` (a separate, declarative-reconcile command) for delete-by-absence semantics. Always start from a fresh `sp checks export` before hand-editing so the file reflects live state.
 
-`sp checks import --from <source> <file>` converts a **third-party** file instead of a SolidPing export document — today the only source is `uptime-kuma-db`, for migrating off [Uptime Kuma](/docs/features/migrate/from-uptime-kuma). The file is read and converted on your machine; only the resulting check definitions are sent, never the source file itself. Unlike the plain import, `--from` **previews by default** (the input is a file another product wrote, and the warning list is the point) — pass `--apply` to write:
+`sp checks import --from <source> <file>` converts a **third-party** file instead of a SolidPing export document — today the only source is `uptime-kuma-db`, for migrating off [Uptime Kuma](/features/migrate/from-uptime-kuma). The file is read and converted on your machine; only the resulting check definitions are sent, never the source file itself. Unlike the plain import, `--from` **previews by default** (the input is a file another product wrote, and the warning list is the point) — pass `--apply` to write:
 
 ```bash
 sp checks import --from uptime-kuma-db ./data/kuma.db            # preview only

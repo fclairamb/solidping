@@ -20,6 +20,7 @@ Public-facing status pages displaying service health to end users.
 | show_availability | boolean | Whether to display uptime percentage |
 | show_response_time | boolean | Whether to display response time charts |
 | history_period | text | History window rendered: 24h (hourly), 7d, 30d, 90d. Source of truth for bucketing |
+| refresh_interval_seconds | integer | How often the public page refreshes itself: 0 (off), 15, 30 (default), 60 or 300. Sets the page reads' Cache-Control max-age (clamped to 15-60 s) and the no-JS snapshot reload (floored at 60 s); TV mode keeps polling when off |
 | history_days | integer | Legacy day count (default 90), kept for backward compatibility |
 | language | varchar(10) | ISO language code (e.g., en, fr). NULL uses system default |
 
@@ -75,8 +76,8 @@ Double opt-in via `confirm_token`; one-click opt-out via `unsubscribe_token`.
 | status_page_uid | uuid | FK to status_pages |
 | email | text | Subscriber address |
 | confirmed_at | timestamptz | When the subscription was confirmed (NULL = pending) |
-| confirm_token | text | Single-use confirmation token (globally unique) |
-| unsubscribe_token | text | Unsubscribe token (globally unique) |
+| confirm_token | text | SHA-256 hash of the single-use confirmation token, or the consumed sentinel (globally unique) |
+| unsubscribe_token | text | SHA-256 hash of the signed unsubscribe token (globally unique) |
 | scope | text | page (all updates) or incident (one incident only) |
 | incident_uid | uuid | FK to incidents; set when scope = incident |
 

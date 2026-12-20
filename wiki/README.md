@@ -89,13 +89,16 @@ Project-wide standards and naming rules.
 - [conventions/agent-compatibility.md](conventions/agent-compatibility.md) — How long the server supports old agents (1 month hard minimum, 6 months aim), `MinSupportedAgentVersion`, the changelog-date test, the "Unsupported" badge
 - [conventions/agent-commands.md](conventions/agent-commands.md) — Agent-neutral bodies of the `/idea` and `/sync-pg-to-sqlite` slash commands.
 - [conventions/dash0-translations.md](conventions/dash0-translations.md) — dash0 i18n rules: locale parity tests, the untranslated-JSX lint rule, per-locale terminology.
+- [conventions/crowdin.md](conventions/crowdin.md) — Crowdin sync of the dash0, status0 and email translations: what is synced, upload and download PR, precedence, one-time setup, adding a language
 - [conventions/email-templates.md](conventions/email-templates.md) — Transactional email templates: required blocks (preheader, text), the label/value fact grid, and why the subject and plaintext parts render through text/template
-- [conventions/email-i18n.md](conventions/email-i18n.md) — Localized emails (en, fr, de, es, zh): catalogs and namespace ownership, template funcs (`t`, `tn`, `date`...), resolving a recipient's locale, tone per language, tests
+- [conventions/email-i18n.md](conventions/email-i18n.md) — Localized emails (en, fr, de, es, zh, ru, pt-BR, pt-PT): catalogs and namespace ownership, template funcs (`t`, `tn`, `date`...), resolving a recipient's locale, tone per language, tests
+- [conventions/russian-translations.md](conventions/russian-translations.md) — Translating into Russian: the four i18next plural forms, tone and typography, terminology
+- [conventions/portuguese-translations.md](conventions/portuguese-translations.md) — Translating into Portuguese: the pt-BR and pt-PT variants, bare `pt` resolves to pt-PT, false friends between them
 - [conventions/event-colors.md](conventions/event-colors.md) — Event color scheme: per-type color assignments for check and incident events
 - [conventions/frontend-errors.md](conventions/frontend-errors.md) — Frontend error handling by HTTP status code
 - [conventions/files.md](conventions/files.md) — File storage seam: backends (local FS, S3), signed URLs, group conventions
 - [conventions/generated-client.md](conventions/generated-client.md) — `pkg/client` regeneration cadence (once per batch/release) and ownership; how CI catches a regeneration that doesn't compile
-- [conventions/changelog.md](conventions/changelog.md) — Writing CHANGELOG.md entries as user-facing prose for the generated `/docs/changelog` page; the scope-label lookup table; checking the render before a release ships
+- [conventions/changelog.md](conventions/changelog.md) — Writing CHANGELOG.md entries as user-facing prose for the generated `https://docs.solidping.io/changelog` page; the scope-label lookup table; checking the render before a release ships
 
 ## Runbooks
 

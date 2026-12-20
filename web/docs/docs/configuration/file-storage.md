@@ -16,6 +16,44 @@ only the bytes move between backends.
 The optional [result archive](/configuration/result-archive) also writes here,
 under `<orgUid>/archives/`: those Vortex files have no row in the `files` table.
 
+## What it holds
+
+| Path under the root | What | Size |
+|---|---|---|
+| `<orgUid>/…` | Organization logos, status-page logos and favicons, incident screenshots | Usually a few MB |
+| `<orgUid>/archives/` | The optional [result archive](/configuration/result-archive) | Grows with your checks; off by default |
+| `00000000-0000-0000-0000-000000000000/agent-images/` | A copy of the SolidPing container image, served to [private-location agents](/features/private-locations) by the server's own registry, so they can restart while `ghcr.io` is down | Empty until an agent pulls from the registry. Then a few hundred MB: every platform (amd64, arm64) of the server's version, plus up to two recent versions that agents pulled |
+
+The agent image cache stays empty until something pulls from the server's
+registry. From that first pull on, the server downloads the image of its new
+version right after each upgrade, and drops older versions on its own (three
+versions at most). When no agent has pulled for 30 days, the server empties the
+cache and stops downloading new versions, until the next pull. On a local
+directory, it never downloads a layer that would leave less free space on the
+volume than 512 MB or a tenth of the volume, whichever is larger: it logs
+`not caching the agent image: the disk would run low on free space` once, and
+agents get the layers from `ghcr.io`. It is a cache: deleting the `agent-images` directory is safe, and the server
+downloads the image again. When the directory cannot be written, the server
+logs `agent image cache disabled` once at startup and the registry passes
+requests through to `ghcr.io` instead.
+
+## Permissions
+
+The Docker image runs as uid/gid `65532`. The root directory (by default
+`/data/files`) must be writable by that user, **with PostgreSQL too**: the
+database moves out of `/data`, but this directory does not. A bind-mounted
+host directory keeps its host ownership, so give it to that user:
+
+```bash
+sudo chown -R 65532:65532 /srv/solidping
+```
+
+Otherwise uploads fail, and the server logs
+`agent image cache disabled: the file storage directory is not writable`
+(earlier versions logged `could not cache an agent image layer ...
+permission denied` for every layer instead). More options in
+[Data directory permissions](/installation/docker#data-directory-permissions).
+
 ## Backends
 
 Two backends are supported, selected by `SP_FILESTORAGE_TYPE`:

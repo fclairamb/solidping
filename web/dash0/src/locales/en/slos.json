@@ -1,11 +1,11 @@
 {
   "layout": {
     "title": "Service level objectives",
-    "subtitle": "Track availability targets and error budgets"
+    "subtitle": "Set how available a check or group must be (99.9 % over a month) and see how much downtime you can still afford."
   },
   "list": {
     "empty": "No objectives yet",
-    "emptyHint": "An objective turns \"is it up?\" into \"is it up enough?\" — set a target and watch the error budget.",
+    "emptyHint": "Example: API up 99.9 % over the month, about 43 minutes of downtime allowed. SolidPing tracks the error budget for you.",
     "new": "New objective",
     "searchPlaceholder": "Search objectives...",
     "columns": {
@@ -124,7 +124,13 @@
     "cancel": "Cancel",
     "created": "Objective created",
     "updated": "Objective updated",
-    "saveFailed": "Failed to save the objective"
+    "saveFailed": "Failed to save the objective",
+    "advanced": "Advanced",
+    "targetSentenceCheck": "This check must be up {{target}} % of the month: about {{downtime}} of downtime allowed.",
+    "targetSentenceGroup": "Every check of this group together must be up {{target}} % of the month: about {{downtime}} of downtime allowed.",
+    "downtimeSeconds": "{{n}} s",
+    "downtimeMinutes": "{{n}} min",
+    "downtimeHours": "{{n}} h"
   },
   "delete": {
     "action": "Delete",
@@ -136,7 +142,7 @@
     "failed": "Failed to delete the objective"
   },
   "chip": {
-    "covered": "Covered by {{count}} objective",
+    "covered_one": "Covered by {{count}} objective",
     "covered_other": "Covered by {{count}} objectives"
   },
   "reports": {
@@ -160,7 +166,7 @@
     "scopeOrgWide": "All checks",
     "scopeCounts": "{{checks}} checks, {{groups}} groups",
     "never": "Never",
-    "recipientCount": "{{count}} recipient",
+    "recipientCount_one": "{{count}} recipient",
     "recipientCount_other": "{{count}} recipients",
     "test": "Send me a test",
     "testSent": "Test report queued, it will arrive in your inbox shortly",

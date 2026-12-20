@@ -392,6 +392,56 @@
 }
 
 /*
+ * Browser autofill (picking a suggestion on a field such as the check URL or
+ * name) paints the browser's own light background over the themed control,
+ * leaving light text on a white box in dark mode (#1566). Keep the control's
+ * own fill and foreground instead. Unlayered on purpose so it wins over the
+ * Tailwind utilities; the -webkit- rule covers Chromium/Safari (an inset
+ * box-shadow because the autofill background is painted internally) and the
+ * standard :autofill rule covers Firefox. They must stay separate rules: an
+ * unrecognized selector in a list drops the whole rule in older browsers.
+ */
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill,
+input:-webkit-autofill:hover,
+textarea:-webkit-autofill:hover,
+select:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill:active,
+select:-webkit-autofill:active {
+  background-color: var(--control);
+  -webkit-box-shadow: 0 0 0 1000px var(--control) inset;
+  box-shadow: 0 0 0 1000px var(--control) inset;
+  -webkit-text-fill-color: var(--foreground);
+  color: var(--foreground);
+  caret-color: var(--foreground);
+}
+
+input:autofill,
+textarea:autofill,
+select:autofill,
+input:autofill:hover,
+textarea:autofill:hover,
+select:autofill:hover,
+input:autofill:focus,
+textarea:autofill:focus,
+select:autofill:focus,
+input:autofill:active,
+textarea:autofill:active,
+select:autofill:active {
+  background-color: var(--control);
+  -webkit-box-shadow: 0 0 0 1000px var(--control) inset;
+  box-shadow: 0 0 0 1000px var(--control) inset;
+  -webkit-text-fill-color: var(--foreground);
+  color: var(--foreground);
+  caret-color: var(--foreground);
+}
+
+/*
  * Toasts sit below the page header actions (Toaster offset in __root.tsx), but
  * sonner's top-position toast enters from translateY(-100%) and leaves back up
  * the same way: for the first frames of either animation it slid over the

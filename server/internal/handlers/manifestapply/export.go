@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/fclairamb/solidping/server/internal/auditstream"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
@@ -57,6 +58,11 @@ func (s *Service) exportChannels(ctx context.Context, org *models.Organization, 
 		return fmt.Errorf("list channels: %w", err)
 	}
 
+	streams, err := s.auditStreamsByIntegration(ctx, org.UID)
+	if err != nil {
+		return err
+	}
+
 	used := map[string]bool{}
 
 	for _, row := range channels {
@@ -86,10 +92,18 @@ func (s *Service) exportChannels(ctx context.Context, org *models.Organization, 
 			delete(settings, key)
 		}
 
-		doc.Channels = append(doc.Channels, checks.ExportChannel{
+		entry := checks.ExportChannel{
 			Slug: slug, Name: row.Name, Type: string(row.Type), Enabled: ptr(row.Enabled),
 			IsDefault: ptr(row.IsDefault), Settings: settings,
-		})
+		}
+
+		if stream := streams[row.UID]; stream != nil {
+			entry.AuditStream = &checks.ExportAuditStream{
+				Enabled: stream.Enabled, Categories: auditstream.NormalizeCategories(stream.Categories),
+			}
+		}
+
+		doc.Channels = append(doc.Channels, entry)
 	}
 
 	return nil
@@ -169,8 +183,14 @@ func (s *Service) exportPages(
 			return err
 		}
 
+		var refresh *int
+		if row.RefreshIntervalSeconds != models.DefaultRefreshIntervalSeconds {
+			refresh = ptr(row.RefreshIntervalSeconds)
+		}
+
 		doc.StatusPages = append(doc.StatusPages, checks.ExportStatusPage{
-			Slug: row.Slug, Name: row.Name, Description: deref(row.Description),
+			RefreshIntervalSeconds: refresh,
+			Slug:                   row.Slug, Name: row.Name, Description: deref(row.Description),
 			Visibility: row.Visibility, Enabled: ptr(row.Enabled), IsDefault: ptr(row.IsDefault),
 			ShowAvailability: ptr(row.ShowAvailability), ShowResponseTime: ptr(row.ShowResponseTime),
 			Language: deref(row.Language), Sections: sections,

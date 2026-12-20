@@ -45,19 +45,32 @@
   "onboarding": {
     "title": "开始使用",
     "progress": "{{total}} 项中已完成 {{done}} 项",
-    "dismiss": "隐藏入门清单",
+    "minimize": "最小化到侧边栏",
     "doneLabel": "已完成",
     "todoLabel": "尚未完成",
     "nextUp": "下一步",
-    "reenableHint": "不小心隐藏了？可以从“账户 → 个人资料”恢复。",
+    "hideForever": "不再显示",
+    "sidebarLabel": "{{title}}：{{progress}}",
+    "minimizedToast": "“开始使用”现在位于侧边栏中。",
+    "minimizedToastMenu": "“开始使用”现在位于菜单中。",
+    "minimizedToastAction": "不再显示",
+    "hiddenToast": "“开始使用”已隐藏。可以从“账户 › 个人资料”恢复。",
+    "hiddenToastAction": "打开我的个人资料",
+    "saveFailed": "无法保存入门指南。",
     "allSet": {
       "title": "一切就绪",
       "body": "所有设置都已完成，此清单不会再自动出现。"
     },
     "steps": {
       "check": {
-        "title": "创建第一个监控项",
-        "description": "选择要监控的对象：URL、主机或证书。",
+        "title": "监控您自己的服务",
+        "description": "输入一个地址，SolidPing 就会开始检查它。",
+        "descriptionSamples_other": "此页面上的 {{count}} 个监控项是示例。输入您自己的地址，SolidPing 就会开始检查它。",
+        "inputLabel": "要监控的地址",
+        "placeholder": "https://example.com",
+        "submit": "开始监控",
+        "submitting": "正在启动…",
+        "otherTypes": "其他监控类型",
         "cta": "查看监控项"
       },
       "alerts": {
@@ -92,18 +105,12 @@
   },
   "banner": {
     "allGreen": "所有系统运行正常",
-    "allGreenSub_one": "{{count}} 个监控项，24 小时可用率 {{availability}}%",
     "allGreenSub_other": "{{count}} 个监控项，24 小时可用率 {{availability}}%",
-    "allGreenSub_7d_one": "{{count}} 个监控项，7 天可用率 {{availability}}%",
     "allGreenSub_7d_other": "{{count}} 个监控项，7 天可用率 {{availability}}%",
-    "allGreenSub_30d_one": "{{count}} 个监控项，30 天可用率 {{availability}}%",
     "allGreenSub_30d_other": "{{count}} 个监控项，30 天可用率 {{availability}}%",
-    "allGreenSubNoData_one": "{{count}} 个监控项，暂无可用率数据",
     "allGreenSubNoData_other": "{{count}} 个监控项，暂无可用率数据",
     "issues": "检测到问题",
-    "issuesSubDown_one": "{{count}} 个监控项处于故障状态",
     "issuesSubDown_other": "{{count}} 个监控项处于故障状态",
-    "issuesSubIncidents_one": "{{count}} 个未解决的故障",
     "issuesSubIncidents_other": "{{count}} 个未解决的故障",
     "warning": "部分监控项降级",
     "warningSub": "{{count}} 个监控项出现超时",
@@ -137,24 +144,18 @@
     "badgeNeedsAction": "需要处理"
   },
   "glance": {
-    "title": "监控概览",
-    "footer_one": "查看 {{count}} 个监控项 →",
-    "footer_other": "查看全部 {{count}} 个监控项 →",
+    "title": "监控",
     "since": "已持续 {{time}}",
-    "description": "整体健康状况预览与实时响应遥测",
-    "viewAll": "查看全部（{{count}}）",
-    "rows": "显示行数"
+    "description": "异常的监控项优先，其余按名称排列",
+    "manage": "管理监控项",
+    "loadingMore": "正在加载更多监控项…",
+    "allShown_other": "已显示全部 {{count}} 个监控项"
   },
   "activeIncidents": {
     "title": "未解决的故障",
     "footer": "查看所有故障 →",
     "empty": "无未解决的故障",
     "untitled": "未命名故障"
-  },
-  "recentActivity": {
-    "title": "最近动态",
-    "footer": "查看所有事件 →",
-    "empty": "暂无最近动态"
   },
   "errors": {
     "section": "加载失败。",
@@ -191,5 +192,15 @@
     "24h": "24 小时",
     "7d": "7 天",
     "30d": "30 天"
+  },
+  "samples": {
+    "count_other": "{{count}} 个示例监控项",
+    "paused_other": "{{count}} 个无法在此运行"
+  },
+  "filters": {
+    "badge": "已筛选",
+    "noMatchTitle": "没有监控项符合这些筛选条件",
+    "noMatchDescription": "重置筛选条件以查看组织的所有监控项。",
+    "allChecks": "所有监控项"
   }
 }

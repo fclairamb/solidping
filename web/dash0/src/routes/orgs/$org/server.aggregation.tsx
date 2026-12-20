@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DocsLink } from "@/components/shared/docs-link";
 import { AlertCircle, Check, Info, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/api/client";
@@ -156,11 +157,14 @@ function AggregationSettingsPage() {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle>{t("server:aggregation.title")}</CardTitle>
-          <CardDescription>
-            {t("server:aggregation.description")}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("server:aggregation.title")}</CardTitle>
+            <CardDescription>
+              {t("server:aggregation.description")}
+            </CardDescription>
+          </div>
+          <DocsLink href="https://docs.solidping.io/configuration/data-retention" className="shrink-0" testId="server-aggregation-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-6">

@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 
@@ -139,6 +140,21 @@ func ToGatus(doc *checks.ExportDocument) (*GatusResult, error) {
 	return &exp.result, nil
 }
 
+// commentSafe makes s safe to write inside a YAML comment line: YAML ends a
+// comment at any line break (CR, LF, NEL, LS, PS), so a break in check data
+// would turn the rest of the warning into live YAML. Every line break and
+// every other control or format rune becomes a space.
+func commentSafe(text string) string {
+	return strings.Map(func(char rune) rune {
+		if unicode.IsControl(char) || unicode.Is(unicode.Cf, char) ||
+			char == '\u0085' || char == '\u2028' || char == '\u2029' {
+			return ' '
+		}
+
+		return char
+	}, text)
+}
+
 // RenderGatusYAML renders a result as a commented Gatus config.yaml.
 func RenderGatusYAML(res *GatusResult, organization string) ([]byte, error) {
 	var buf bytes.Buffer
@@ -146,7 +162,7 @@ func RenderGatusYAML(res *GatusResult, organization string) ([]byte, error) {
 	buf.WriteString("# Gatus configuration written by `sp checks export --format gatus`")
 
 	if organization != "" {
-		buf.WriteString(" from the SolidPing organization " + strconv.Quote(organization))
+		buf.WriteString(" from the SolidPing organization " + commentSafe(strconv.Quote(organization)))
 	}
 
 	buf.WriteString(".\n# Gatus documentation: https://github.com/TwiN/gatus\n")
@@ -155,7 +171,7 @@ func RenderGatusYAML(res *GatusResult, organization string) ([]byte, error) {
 		buf.WriteString("#\n# Not exported, or exported with changes:\n")
 
 		for _, w := range res.Warnings {
-			buf.WriteString("#   - " + strings.ReplaceAll(w, "\n", " ") + "\n")
+			buf.WriteString("#   - " + commentSafe(w) + "\n")
 		}
 	}
 
@@ -295,6 +311,11 @@ func (e *gatusExporter) warnUnmapped(check *checks.ExportCheck, cfg map[string]a
 	}
 
 	sort.Strings(dropped)
+
+	for idx, key := range dropped {
+		dropped[idx] = strconv.Quote(key)
+	}
+
 	e.warnf(check, "settings with no Gatus equivalent were dropped: %s", strings.Join(dropped, ", "))
 }
 
@@ -356,7 +377,7 @@ func (e *gatusExporter) httpEndpoint(
 		if glob, ok := regexToGlob(pattern); ok {
 			endpoint.Conditions = append(endpoint.Conditions, "[BODY] "+operator+" pat("+glob+")")
 		} else {
-			e.warnf(check, "%s %q dropped: Gatus has no regular expressions, only pat() globs", key, pattern)
+			e.warnf(check, "%q %q dropped: Gatus has no regular expressions, only pat() globs", key, pattern)
 		}
 	}
 
@@ -456,7 +477,7 @@ func (e *gatusExporter) assertionConditions(check *checks.ExportCheck, raw any) 
 
 		cond, ok := assertionCondition(leaf)
 		if !ok {
-			e.warnf(check, "JSONPath assertion on %q (%s) dropped: no Gatus equivalent", leaf.Path, leaf.Operator)
+			e.warnf(check, "JSONPath assertion on %q (%q) dropped: no Gatus equivalent", leaf.Path, leaf.Operator)
 
 			continue
 		}

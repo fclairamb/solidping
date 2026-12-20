@@ -98,6 +98,10 @@ const (
 	// integration, never an authentication provider — so they mirror the
 	// config struct path msteams.* per the parameter-key convention.
 	KeyMSTeamsEnabled           ParameterKey = "msteams.enabled"
+	KeyCheckersEnabled          ParameterKey = "checkers.enabled"
+	KeyCheckersDisabled         ParameterKey = "checkers.disabled"
+	KeyIntegrationsEnabled      ParameterKey = "integrations.enabled"
+	KeyIntegrationsDisabled     ParameterKey = "integrations.disabled"
 	KeyMSTeamsAppID             ParameterKey = "msteams.app_id"
 	KeyMSTeamsAppSecret         ParameterKey = "msteams.app_secret"
 	KeyMSTeamsTenantID          ParameterKey = "msteams.tenant_id"
@@ -139,6 +143,10 @@ const (
 	// perf keys above 0 (or negative) is valid at every tier and keeps the
 	// trail forever. Default 365.
 	KeyAuditRetentionDays ParameterKey = "audit.retention_days"
+	// KeyAuditRetentionMaxDays is the highest audit retention an organization
+	// may set for itself (spec 2026-12-16-32), same precedence as
+	// KeyAuditRetentionDays. Default 1095.
+	KeyAuditRetentionMaxDays ParameterKey = "audit.retention_max_days"
 
 	// Generic OAuth2/OIDC provider keys (spec 2026-07-08-08, part 1). Global-only,
 	// single instance — see config.OIDCOAuthConfig.
@@ -222,6 +230,7 @@ const (
 	KeyPostHogProjectAPIKey  ParameterKey = "posthog.project_api_key"
 	KeyPostHogHost           ParameterKey = "posthog.host"
 	KeyPostHogPersonalAPIKey ParameterKey = "posthog.personal_api_key"
+	KeyPostHogRequireConsent ParameterKey = "posthog.require_consent"
 
 	// KeyEgressAllowPrivateTargets lets this deployment's check workers reach
 	// non-public addresses (spec 2026-09-25-19). Unset means "derived": allowed
@@ -272,6 +281,7 @@ const (
 	EnvPostHogProjectAPIKey  = "SP_POSTHOG_PROJECT_API_KEY"
 	EnvPostHogHost           = "SP_POSTHOG_HOST"
 	EnvPostHogPersonalAPIKey = "SP_POSTHOG_PERSONAL_API_KEY"
+	EnvPostHogRequireConsent = "SP_POSTHOG_REQUIRE_CONSENT"
 )
 
 // EnvVarForKey returns the SP_* environment variable bound to a system
@@ -770,6 +780,37 @@ func getKnownParameters() []ParameterDefinition {
 			},
 		},
 		{
+			// Check type allowlist (empty = all). Runtime-changeable; the API
+			// rejects a disabled type (spec 2026-12-12-06).
+			Key:    KeyCheckersEnabled,
+			EnvVar: "SP_CHECKERS_ENABLED",
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.Checkers.Enabled = ParseStringList(value)
+			},
+		},
+		{
+			Key:    KeyCheckersDisabled,
+			EnvVar: "SP_CHECKERS_DISABLED",
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.Checkers.Disabled = ParseStringList(value)
+			},
+		},
+		{
+			// Integration (connection type) allowlist (empty = all).
+			Key:    KeyIntegrationsEnabled,
+			EnvVar: "SP_INTEGRATIONS_ENABLED",
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.Integrations.Enabled = ParseStringList(value)
+			},
+		},
+		{
+			Key:    KeyIntegrationsDisabled,
+			EnvVar: "SP_INTEGRATIONS_DISABLED",
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.Integrations.Disabled = ParseStringList(value)
+			},
+		},
+		{
 			// Gates the whole Teams bot: routes stay registered but the
 			// messaging endpoint refuses traffic while this is false. Default
 			// false because Bot Framework requires a publicly reachable HTTPS
@@ -860,6 +901,17 @@ func getKnownParameters() []ParameterDefinition {
 				if v, ok := value.(string); ok {
 					cfg.PostHog.PersonalAPIKey = strings.TrimSpace(v)
 				}
+			},
+		},
+		{
+			// Whether the dashboard asks each visitor before loading
+			// posthog-js. Defaults to true; false skips the consent banner
+			// (opt-out model, DNT/GPC still honored).
+			Key:    KeyPostHogRequireConsent,
+			EnvVar: EnvPostHogRequireConsent,
+			Secret: false,
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.PostHog.RequireConsent = parseBool(value, cfg.PostHog.RequireConsent)
 			},
 		},
 		{
@@ -1640,6 +1692,7 @@ func (s *Service) Initialize(ctx context.Context) error {
 	// Capture the startup SSO config before the overlay: it is the base the
 	// live re-resolution falls back to once a provider's DB rows are deleted.
 	s.config.EnableLiveSSO()
+	s.config.EnableLivePolicy()
 
 	knownParameters := getKnownParameters()
 
@@ -1668,6 +1721,10 @@ func (s *Service) Initialize(ctx context.Context) error {
 			def.ApplyFunc(s.config, dbVal)
 		}
 	}
+
+	// Same for the check type / integration policy (spec 2026-12-12-06): the
+	// pre-overlay lists are the base a deleted parameter falls back to.
+	InstallPolicy(ctx, s.config, s.db)
 
 	// Publish the overlaid sign-in provider configs as the first live SSO
 	// snapshot; later saves re-resolve it (RefreshSSOConfig).

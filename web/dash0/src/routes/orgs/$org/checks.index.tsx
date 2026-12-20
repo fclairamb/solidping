@@ -8,15 +8,12 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { useDebounce } from "@/lib/use-debounce";
 import { useTranslation } from "react-i18next";
-import { Kbd } from "@/components/ui/kbd";
 import { isEditableTarget, useHotkey } from "@/hooks/use-hotkey";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   Plus,
   Sparkles,
-  Search,
   RefreshCw,
   MoreVertical,
   Trash2,
@@ -24,6 +21,7 @@ import {
   ChevronRight,
   ChevronDown,
   Eye,
+  RotateCcw,
   FolderPlus,
   FolderSymlink,
   ListChecks,
@@ -40,7 +38,10 @@ import {
   BookOpen,
   Folder,
   Server,
-  X,
+  PanelLeftOpen,
+  Columns2,
+  Copy,
+  LayoutTemplate,
 } from "lucide-react";
 import { useAIChecksEnabled } from "@/api/public-config";
 import { toast } from "sonner";
@@ -49,22 +50,37 @@ import { SetRegionsBulkDialog } from "@/components/checks/set-regions-bulk";
 import { MoveGroupBulkDialog } from "@/components/checks/move-group-bulk";
 import { SetPeriodBulkDialog } from "@/components/checks/set-period-bulk";
 import { DeleteBulkDialog } from "@/components/checks/delete-bulk";
+import {
+  CheckStatusBadge,
+  CouldNotRunBadge,
+  SampleBadge,
+  checkDotTitle,
+  isPausedSample,
+} from "@/components/checks/sample";
+import { ChecksSamplesSection } from "@/components/checks/samples-section";
+import { ChecksTemplatesLink, TemplateBadge } from "@/components/checks/templates";
+import {
+  ChecksGoneFromSourceFilter,
+  GoneFromSourceBadge,
+} from "@/components/checks/detail/check-discovery-cards";
 import { ChecksSelectionContext, GroupSelectCheckbox, useChecksSelection } from "@/components/checks/selection";
+import { renderedCheckRowUids, uidRange } from "@/lib/check-selection-range";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   useInfiniteChecks,
   useRegions,
   useDeleteCheck,
+  useCloneCheck,
   useCheckGroups,
   useCreateCheckGroup,
   useImportChecks,
   useConvertChecks,
   useEscalationPolicies,
-  useCheckTypes,
   useEntitlements,
   useCheckStatsCounts,
   useStalePublications,
   useCheck,
+  useUpdateCheck,
   type Check,
   type CheckGroup,
   type ConversionWarning,
@@ -79,8 +95,17 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { checkTargetOf } from "@/lib/check-target";
+import { periodLabel } from "@/lib/check-scheduling";
+import { hmsToSeconds } from "@/components/shared/check-form";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusDot } from "@/components/shared/status-dot";
+import { CheckGroupRail } from "@/components/checks/check-group-rail";
+import { CheckSplitView } from "@/components/checks/check-split-view";
+import { ChecksPreviewContext, useChecksPreview, type ChecksPreview } from "@/components/checks/check-preview-context";
+import { previewParamRegex, readSplitPreference, stepPreview, writeSplitPreference } from "@/lib/check-split-view";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { cn } from "@/lib/utils";
+import { useGroupRailHidden } from "@/lib/check-group-rail";
 import { PageHeader } from "@/components/shared/page-header";
 import { CheckRateLimitBanner } from "@/components/shared/check-rate-limit-banner";
 import { ChecksRegionOutageBanner } from "@/components/shared/region-outage-banner";
@@ -135,23 +160,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { QueryErrorView } from "@/components/shared/error-views";
-import { LabelFilter } from "@/components/shared/label-filter";
-import { FacetedFilter } from "@/components/shared/faceted-filter";
+import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
+import {
+  groupSlugRegex,
+  useChecksFilters,
+  validateChecksFiltersSearch,
+  type ChecksFiltersSearch,
+} from "@/components/checks/use-checks-filters";
 import { checkLabel, tunnelCheckUidOf } from "@/components/checks/tunnel";
-import { CheckTypeBadge, translatedCheckTypeLabel } from "@/components/shared/check-type-identity";
+import { CheckTypeBadge } from "@/components/shared/check-type-identity";
 import { ApiError, apiFetch, getApiErrorField } from "@/api/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { parseLabelsParam, serializeLabelsParam } from "@/lib/labels";
 import {
   isGroupBucketSettled,
   isGroupSectionVisible,
   streamFrontier,
 } from "@/lib/check-group-buckets";
-import { groupChildren } from "@/lib/check-group-tree";
-import {
-  parseFacetedFilterParam,
-  serializeFacetedFilterParam,
-} from "@/lib/faceted-filter";
+import { allowedParents, groupChildren } from "@/lib/check-group-tree";
 import { useCheckGroupSlugPreview } from "@/components/shared/check-group-slug-preview";
 import { ParentGroupField } from "@/components/shared/parent-group-field";
 import { useAuth } from "@/contexts/AuthContext";
@@ -166,33 +191,21 @@ import { CHECKS_LIST_POLL_MS, useLiveSubscription } from "@/contexts/LiveEventsC
 const GROUP_BY_MODES = ["groups", "host"] as const;
 type GroupByMode = (typeof GROUP_BY_MODES)[number];
 
-interface ChecksIndexSearch {
-  labels?: string;
-  status?: string;
-  type?: string;
+interface ChecksIndexSearch extends ChecksFiltersSearch {
   groupBy?: GroupByMode;
-  q?: string;
-  /** A check-group slug, or "none" for ungrouped checks. */
-  group?: string;
+  /** "split": the list with a check preview beside it (wide screens). */
+  view?: "split";
+  /** Uid of the check previewed in split view. */
+  preview?: string;
+  /** Only the first-boot sample checks (spec 2026-12-16-22). A boolean, so
+   * the URL reads `?sample=true` (a "true" string is JSON-quoted). */
+  sample?: true;
+  /** Only the check templates (spec 2026-12-17-30): `?template=true`. */
+  template?: true;
+  /** Only the checks their discovery source no longer lists (spec
+   * 2026-12-19-04): `?goneFromSource=true`. */
+  goneFromSource?: true;
 }
-
-// Status tokens the faceted filter offers, in display order. `degraded` is
-// deliberately excluded: models.CheckStatusDegraded is an aggregated/summary
-// value the live pipeline never assigns to a check
-// (server/internal/db/models/check.go), so it would sit in the list as a dead
-// option nothing could ever match. `?status=degraded` still parses and 200s
-// if a caller hand-types it — this only decides what the popover renders.
-// `stale` ("No data", spec 2026-09-25-02) sits right after the failure
-// states: a check nobody is measuring is the next thing an operator hunts for
-// when a region goes dark.
-const STATUS_FILTER_VALUES = ["up", "down", "validating", "warning", "stale", "created"] as const;
-
-// Group slugs are 3-100 chars: a lowercase letter followed by 2-99 lowercase
-// letters/digits/hyphens. This mirrors slugRegex in
-// server/internal/handlers/checkgroups/service.go — same 3-100 rule as the
-// check form's slugRegex (check-form.tsx), which validates a different
-// resource.
-const groupSlugRegex = /^[a-z][a-z0-9-]{2,99}$/;
 
 // Import sources offered by the checks-list import flow: the native SolidPing
 // export document, plus the third-party converters served by
@@ -231,17 +244,19 @@ interface ImportPreview {
 export const Route = createFileRoute("/orgs/$org/checks/")({
   component: ChecksIndexPage,
   validateSearch: (search: Record<string, unknown>): ChecksIndexSearch => ({
-    labels: typeof search.labels === "string" && search.labels ? search.labels : undefined,
-    status: typeof search.status === "string" && search.status ? search.status : undefined,
-    type: typeof search.type === "string" && search.type ? search.type : undefined,
+    // q, status, type, labels and group: the filter bar's params, shared with
+    // the dashboard (spec 2026-12-18-12).
+    ...validateChecksFiltersSearch(search),
     groupBy: GROUP_BY_MODES.includes(search.groupBy as GroupByMode)
       ? (search.groupBy as GroupByMode)
       : undefined,
-    q: typeof search.q === "string" && search.q ? search.q : undefined,
-    group:
-      typeof search.group === "string" && (search.group === "none" || groupSlugRegex.test(search.group))
-        ? search.group
-        : undefined,
+    view: search.view === "split" ? "split" : undefined,
+    preview:
+      typeof search.preview === "string" && previewParamRegex.test(search.preview) ? search.preview : undefined,
+    sample: search.sample === true || search.sample === "true" ? true : undefined,
+    template: search.template === true || search.template === "true" ? true : undefined,
+    goneFromSource:
+      search.goneFromSource === true || search.goneFromSource === "true" ? true : undefined,
   }),
 });
 
@@ -458,7 +473,7 @@ function HostSection({
             )}
           </span>
           <span
-            className={`text-base font-semibold truncate ${isNoHost ? "text-muted-foreground italic" : ""}`}
+            className={`text-base md:text-sm font-semibold truncate ${isNoHost ? "text-muted-foreground italic" : ""}`}
             data-testid="host-section-name"
             data-host-name={hostKey ?? ""}
           >
@@ -550,18 +565,59 @@ function CheckRow({
     return checkTargetOf(check.config) || check.slug;
   }
 
+  const navigate = useNavigate();
+  const cloneCheck = useCloneCheck(org);
+  // Same flow as the detail page's Clone (check-detail-header.tsx): the copy
+  // opens in its edit form, since a clone is made to be changed (#1482).
+  const handleClone = async () => {
+    try {
+      const newCheck = await cloneCheck.mutateAsync(check.uid);
+      toast.success(t("checks:detail.cloned"));
+      navigate({
+        to: "/orgs/$org/checks/$checkUid/edit",
+        params: { org, checkUid: newCheck.uid! },
+      });
+    } catch {
+      toast.error(t("checks:detail.cloneFailed"));
+    }
+  };
+
+  // "Try again" on a sample paused because it never worked here: enabling it
+  // puts it back to pending server-side (spec 2026-12-16-22).
+  const pausedSample = isPausedSample(check);
+  const updateCheck = useUpdateCheck(org, check.uid);
+  const handleTryAgain = async () => {
+    try {
+      await updateCheck.mutateAsync({ enabled: true });
+      toast.success(t("samples.tryAgainToast"));
+    } catch {
+      toast.error(t("samples.tryAgainFailed"));
+    }
+  };
+
   const durationMs = check.lastResult?.durationMs;
+  const periodSeconds = check.period ? hmsToSeconds(check.period) : 0;
+  const interval = periodLabel(t, periodSeconds);
   const selection = useChecksSelection();
+  const preview = useChecksPreview();
+  const previewed = preview.active && preview.previewUid === check.uid;
 
   return (
     <TableRow
-      className="hover:bg-muted/40 transition-colors"
+      className={cn("hover:bg-muted/40 transition-colors", previewed && "bg-accent/60 hover:bg-accent/60")}
       data-testid="check-row"
+      data-check-uid={check.uid}
       data-state={selection.selected.has(check.uid) ? "selected" : undefined}
+      data-previewed={previewed ? "true" : undefined}
     >
       <TableCell className="w-10 pr-0">
         <Checkbox
           checked={selection.selected.has(check.uid)}
+          onClick={(e) => {
+            // Shift-click selects the range from the last clicked row. Radix
+            // skips its own toggle when the click is default-prevented.
+            if (e.shiftKey && selection.selectRange(check.uid)) e.preventDefault();
+          }}
           onCheckedChange={() => selection.toggle(check.uid)}
           aria-label={t("bulkSelection.selectRow")}
           data-testid="check-row-checkbox"
@@ -574,12 +630,22 @@ function CheckRow({
             params={{ org, checkUid: check.uid }}
             search={{ graphPeriod: undefined, graphFull: undefined, region: undefined }}
             className="flex items-center gap-2 hover:underline font-medium min-w-0"
+            aria-current={previewed ? "true" : undefined}
+            onClick={(e) => {
+              // Split view: a plain click previews; Ctrl/Cmd/Shift/middle
+              // click still opens the check page.
+              if (!preview.active || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              preview.select(check.uid);
+            }}
           >
-            <StatusDot
-              status={check.status ?? check.lastResult?.status}
-              enabled={check.enabled}
-              title={check.enabled === false ? t("checks:detail.disabled") : undefined}
-            />
+            {!check.template && (
+              <StatusDot
+                status={check.status ?? check.lastResult?.status}
+                enabled={check.enabled}
+                title={checkDotTitle(check, t)}
+              />
+            )}
             <span
               className="min-w-0 truncate"
               data-testid="check-row-name"
@@ -588,6 +654,7 @@ function CheckRow({
               {check.name || check.slug || check.uid?.slice(0, 8)}
             </span>
           </Link>
+          {check.template && <TemplateBadge className="shrink-0" />}
           {tunnelUid && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -605,9 +672,23 @@ function CheckRow({
           )}
         </div>
         {/* Below md the Target column is hidden: the target moves under the
-            name, so a phone still tells two similarly named checks apart. */}
-        <div className="mt-0.5 truncate pl-[18px] font-mono text-xs text-muted-foreground md:hidden">
-          {renderTarget()}
+            name, so a phone still tells two similarly named checks apart. The
+            sample badge (type column, hidden below sm) and the paused state
+            (status column, hidden below md) join it there. */}
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-[18px] md:hidden">
+          {check.sample && <SampleBadge className="sm:hidden" />}
+          {check.discovery?.goneAt && <GoneFromSourceBadge className="shrink-0 text-xs sm:hidden" />}
+          {pausedSample && <CouldNotRunBadge />}
+          <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{renderTarget()}</span>
+          {interval && (
+            <span
+              className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
+              data-testid="check-period-mobile"
+            >
+              <span aria-hidden="true">· </span>
+              {interval}
+            </span>
+          )}
         </div>
       </TableCell>
       <TableCell className="hidden sm:table-cell">
@@ -618,13 +699,23 @@ function CheckRow({
               {t("internal")}
             </Badge>
           )}
+          {check.sample && <SampleBadge />}
+          {check.discovery?.goneAt && <GoneFromSourceBadge className="shrink-0 text-xs" />}
         </div>
       </TableCell>
       <TableCell className="hidden md:table-cell text-muted-foreground font-mono text-xs max-w-0 truncate">
         {renderTarget()}
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        <StatusBadge status={check.status ?? check.lastResult?.status} />
+        {!check.template && <CheckStatusBadge check={check} />}
+      </TableCell>
+      <TableCell className="hidden md:table-cell whitespace-nowrap">
+        <span
+          className="text-xs text-muted-foreground"
+          data-testid="check-period"
+        >
+          {interval || "—"}
+        </span>
       </TableCell>
       <TableCell>
         {/* Plain tabular text: the status column already carries the color,
@@ -639,11 +730,24 @@ function CheckRow({
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
+            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="check-row-menu">
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {pausedSample && canEdit && (
+              <>
+                <DropdownMenuItem
+                  disabled={updateCheck.isPending}
+                  onSelect={handleTryAgain}
+                  data-testid="check-row-try-again"
+                >
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  {t("samples.tryAgain")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem asChild>
               <Link
                 to="/orgs/$org/checks/$checkUid"
@@ -662,6 +766,26 @@ function CheckRow({
                 >
                   <Pencil className="mr-2 h-4 w-4" />
                   {t("menu.edit")}
+                </Link>
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              disabled={cloneCheck.isPending}
+              onSelect={handleClone}
+              data-testid="check-row-clone-action"
+            >
+              <Copy className="mr-2 h-4 w-4" />
+              {t("checks:detail.clone")}
+            </DropdownMenuItem>
+            {!check.template && (
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/orgs/$org/checks/$checkUid/save-as-template"
+                  params={{ org, checkUid: check.uid }}
+                  data-testid="check-row-save-as-template"
+                >
+                  <LayoutTemplate className="mr-2 h-4 w-4" />
+                  {t("templates.saveAs")}
                 </Link>
               </DropdownMenuItem>
             )}
@@ -731,6 +855,7 @@ function ChecksTable({
           <TableHead className="hidden sm:table-cell">{t("table.type")}</TableHead>
           <TableHead className="hidden md:table-cell w-[25%]">{t("table.target")}</TableHead>
           <TableHead className="hidden md:table-cell">{t("table.status")}</TableHead>
+          <TableHead className="hidden md:table-cell whitespace-nowrap">{t("table.interval")}</TableHead>
           <TableHead className="w-20">{t("table.response")}</TableHead>
           <TableHead className="w-12" />
         </TableRow>
@@ -938,7 +1063,7 @@ function CheckGroupSection({
           )}
           <button
             type="button"
-            className="text-base font-semibold truncate text-left hover:underline"
+            className="text-base md:text-sm font-semibold truncate text-left hover:underline"
             data-testid="group-filter-link"
             aria-pressed={filterActive}
             title={filterActive ? t("menu.showAllGroups") : t("menu.filterOnGroup")}
@@ -1207,9 +1332,13 @@ function ChecksIndexPage() {
     groupBy: groupByParam,
     q: qParam,
     group: groupParam,
+    view: viewParam,
+    preview: previewParam,
+    sample: sampleParam,
+    template: templateParam,
+    goneFromSource: goneFromSourceParam,
   } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const labelFilters = parseLabelsParam(labelsParam);
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
@@ -1223,43 +1352,47 @@ function ChecksIndexPage() {
   // thing to be reading and the banner says so (spec 2026-09-02-05).
   const stalePublications = useStalePublications(org);
 
-  // Status and type are both faceted (multi-value) filters. The URL is the
-  // source of truth — read directly off Route.useSearch() with no local-state
-  // mirror (like `groupBy` above), so a cold deep link with several values
-  // selected renders correctly on first paint. Parsing is lenient (unknown
-  // status tokens are dropped rather than crashing the UI); the backend still
-  // 400s a genuinely bad ?status= and the list error state covers that.
-  const statusValues = useMemo(
-    () => parseFacetedFilterParam(statusParam, new Set<string>(STATUS_FILTER_VALUES)),
-    [statusParam],
-  );
-  const typeValues = useMemo(() => parseFacetedFilterParam(typeParam), [typeParam]);
+  // Live updates: a `checks` hint (status transition, membership/config
+  // change) invalidates both the flat ["checks", org] root and the infinite
+  // ["checks", "infinite", org] root (see infiniteOrgRoot in
+  // LiveEventsContext), so the list reflects transitions without a reload.
+  // `results` hints deliberately no longer touch those roots — the
+  // refetchInterval below covers the steady-state per-run cells instead.
+  useLiveSubscription({ entity: "checks" });
 
-  const statusOptions = useMemo(
-    () => STATUS_FILTER_VALUES.map((value) => ({ value, label: t(`status.${value}`) })),
-    [t],
-  );
-  const setStatusValues = (next: string[]) => {
-    void navigate({
-      search: (prev) => ({ ...prev, status: serializeFacetedFilterParam(next) || undefined }),
-      replace: true,
-    });
-  };
+  const {
+    data: groups,
+    isLoading: groupsLoading,
+    error: groupsError,
+    refetch: refetchGroups,
+    isRefetching,
+  } = useCheckGroups(org);
 
-  const { data: checkTypes } = useCheckTypes(org);
-  const typeOptions = useMemo(
-    () =>
-      (checkTypes ?? [])
-        .map((ct) => ({ value: ct.type, label: translatedCheckTypeLabel(t, ct.type) }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [checkTypes, t],
+  // The filter bar's state (search, status, type, group, labels), shared with
+  // the dashboard (spec 2026-12-18-12). The URL is the source of truth.
+  const updateFiltersSearch = useCallback(
+    (patch: ChecksFiltersSearch) => {
+      void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
+    },
+    [navigate],
   );
-  const setTypeValues = (next: string[]) => {
-    void navigate({
-      search: (prev) => ({ ...prev, type: serializeFacetedFilterParam(next) || undefined }),
-      replace: true,
-    });
-  };
+  const filters = useChecksFilters({
+    search: { q: qParam, status: statusParam, type: typeParam, labels: labelsParam, group: groupParam },
+    update: updateFiltersSearch,
+    groups,
+    groupsLoading,
+  });
+  const {
+    text: search,
+    setText: setSearch,
+    debouncedQuery: debouncedSearch,
+    statusValues,
+    typeValues,
+    groupFilterUid,
+    groupFilterUnknown,
+    groupFilterPending,
+    setGroupFilter,
+  } = filters;
 
   // The view mode ("Group by: Groups / Host") is the page's primary
   // navigation, so — per this repo's convention (see web/dash0/AGENTS.md,
@@ -1275,14 +1408,6 @@ function ChecksIndexPage() {
     });
   };
 
-  // The free-text search box mirrors `?q=` in the URL so a filtered view is
-  // bookmarkable/shareable and survives a reload. We seed local state from the
-  // URL once on mount via a lazy initializer (the layout route otherwise races
-  // a second search-validation pass that can drop the param on a cold load —
-  // same pitfall/fix as discovery.new.tsx's `type` state) and write the
-  // debounced value back to the URL on every change so the URL stays the
-  // source of truth.
-  const [search, setSearch] = useState(() => qParam ?? "");
   const [internalFilter, setInternalFilter] = useState<string>("false");
   const [deleteCheckUid, setDeleteCheckUid] = useState<string | null>(null);
   const [showNewGroup, setShowNewGroup] = useState(false);
@@ -1293,25 +1418,6 @@ function ChecksIndexPage() {
     string | undefined
   >(undefined);
   const [changeGroupCheck, setChangeGroupCheck] = useState<Check | null>(null);
-  const debouncedSearch = useDebounce(search, 300);
-
-  useEffect(() => {
-    const next = debouncedSearch || undefined;
-    // Skip the no-op write-back that would otherwise fire on every mount.
-    // `navigate` is anchored to this route (`from`), so a redundant call
-    // re-targets it from wherever the router has since moved — on a
-    // logged-out deep link the guard has already bounced to /login, and
-    // navigating back re-enters the guard with login's own search params
-    // (session_expired/returnTo) folded in. That nests returnTo one level
-    // deeper on every pass: an unbounded redirect loop that grows the URL
-    // until the renderer hangs. Only write when the URL is actually stale.
-    if (next === qParam) return;
-    void navigate({
-      search: (prev) => ({ ...prev, q: next }),
-      replace: true,
-    });
-  }, [debouncedSearch, qParam, navigate]);
-
   // True when any of the five filter dimensions narrows the check list away
   // from its default view: free-text search, the status filter, the type
   // filter, the label filter, or a non-default internal-checks toggle
@@ -1325,6 +1431,8 @@ function ChecksIndexPage() {
     typeValues.length > 0 ||
     Boolean(labelsParam) ||
     Boolean(groupParam) ||
+    Boolean(sampleParam) ||
+    Boolean(goneFromSourceParam) ||
     internalFilter !== "false";
 
   // "Reset" only tracks the four facet filters (status, type, labels, scope).
@@ -1335,11 +1443,21 @@ function ChecksIndexPage() {
     typeValues.length > 0 ||
     Boolean(labelsParam) ||
     Boolean(groupParam) ||
+    Boolean(sampleParam) ||
+    Boolean(goneFromSourceParam) ||
     internalFilter !== "false";
   const resetFilters = () => {
     setInternalFilter("false");
     void navigate({
-      search: (prev) => ({ ...prev, status: undefined, type: undefined, labels: undefined, group: undefined }),
+      search: (prev) => ({
+        ...prev,
+        status: undefined,
+        type: undefined,
+        labels: undefined,
+        group: undefined,
+        sample: undefined,
+        goneFromSource: undefined,
+      }),
       replace: true,
     });
   };
@@ -1379,48 +1497,63 @@ function ChecksIndexPage() {
     void navigate({ to: "/orgs/$org/checks/new", params: { org }, search: newCheckSearchForGroup(undefined) });
   });
 
-  // Live updates: a `checks` hint (status transition, membership/config
-  // change) invalidates both the flat ["checks", org] root and the infinite
-  // ["checks", "infinite", org] root (see infiniteOrgRoot in
-  // LiveEventsContext), so the list reflects transitions without a reload.
-  // `results` hints deliberately no longer touch those roots — the
-  // refetchInterval below covers the steady-state per-run cells instead.
-  useLiveSubscription({ entity: "checks" });
+  // Group rail (issue 154, step 2): wide screens only, and only once the org
+  // has groups. Hidden/shown is a per-browser preference.
+  const [groupRailHidden, setGroupRailHidden] = useGroupRailHidden();
+  const hasGroups = (groups?.length ?? 0) > 0;
+  const showGroupRail = hasGroups && !groupRailHidden;
 
-  const {
-    data: groups,
-    isLoading: groupsLoading,
-    error: groupsError,
-    refetch: refetchGroups,
-    isRefetching,
-  } = useCheckGroups(org);
-
-  // ?group= is a slug (or "none"); the API wants the uid. An unknown slug
-  // (once the groups list has loaded) must show an empty state, never the
-  // whole list, so the query is held back in that case.
-  const groupFilterUid =
-    groupParam === "none"
-      ? "none"
-      : groupParam
-        ? (groups ?? []).find((g) => g.slug === groupParam)?.uid
-        : undefined;
-  const groupFilterUnknown = Boolean(groupParam) && !groupsLoading && !groupFilterUid;
-  const groupFilterPending = Boolean(groupParam) && !groupFilterUid;
-  const groupOptions = useMemo(
-    () => [
-      ...[...(groups ?? [])]
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((g) => ({ value: g.slug, label: g.name })),
-      { value: "none", label: t("filters.ungrouped") },
-    ],
-    [groups, t],
-  );
-  const setGroupFilter = (slug: string | undefined) => {
+  // Split view (issue 154, step 3): opt-in, in the URL (?view=split, and the
+  // previewed check in ?preview=), wide screens only. A phone that opens such
+  // a URL gets the plain list, and a row still opens the check page.
+  const isWide = useMediaQuery("(min-width: 1024px)");
+  const splitActive = viewParam === "split" && isWide;
+  const setSplitView = (on: boolean) => {
+    writeSplitPreference(on);
     void navigate({
-      search: (prev) => ({ ...prev, group: slug }),
+      search: (prev) => ({ ...prev, view: on ? "split" : undefined, preview: on ? prev.preview : undefined }),
       replace: true,
     });
   };
+  // Latest preview, ahead of the URL: J pressed twice in a row steps twice
+  // even before the router has re-rendered with the first step.
+  const previewRef = useRef(previewParam);
+  useEffect(() => {
+    previewRef.current = previewParam;
+  }, [previewParam]);
+  const setPreview = useCallback(
+    (uid: string | undefined) => {
+      previewRef.current = uid;
+      void navigate({ search: (prev) => ({ ...prev, preview: uid }), replace: true });
+    },
+    [navigate],
+  );
+  // The choice sticks per browser: a plain visit to the page (no ?view=)
+  // reopens split view when it was left on.
+  const splitSeeded = useRef(false);
+  useEffect(() => {
+    if (splitSeeded.current) return;
+    splitSeeded.current = true;
+    if (viewParam === undefined && readSplitPreference()) {
+      void navigate({ search: (prev) => ({ ...prev, view: "split" }), replace: true });
+    }
+  }, [viewParam, navigate]);
+  const checksPreview = useMemo<ChecksPreview>(
+    () => ({ active: splitActive, previewUid: previewParam, select: setPreview }),
+    [splitActive, previewParam, setPreview],
+  );
+  // J / K move the preview down / up the rows in the order they are shown
+  // (collapsed groups skipped), and keep the row in view.
+  const stepPreviewRow = (step: 1 | -1) => {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="check-row"][data-check-uid]'));
+    const uids = rows.filter((row) => row.offsetParent !== null).map((row) => row.dataset.checkUid as string);
+    const next = stepPreview(uids, previewRef.current, step);
+    if (!next || next === previewRef.current) return;
+    setPreview(next);
+    rows.find((row) => row.dataset.checkUid === next)?.scrollIntoView({ block: "nearest" });
+  };
+  useHotkey("j", () => stepPreviewRow(1), { enabled: splitActive });
+  useHotkey("k", () => stepPreviewRow(-1), { enabled: splitActive });
 
   // Only fetched for the group-header escalation indicator (name/silent
   // lookup) — a small, already-cached list shared with the check form.
@@ -1447,9 +1580,13 @@ function ChecksIndexPage() {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteChecks(org, {
-    with: "last_result",
+    // `discovery` marks the rows gone from their source (spec 2026-12-19-04).
+    with: "last_result,discovery",
     q: debouncedSearch || undefined,
     internal: internalFilter,
+    sample: sampleParam ? "true" : undefined,
+    template: templateParam ? "true" : undefined,
+    goneFromSource: goneFromSourceParam ? "true" : undefined,
     labels: labelsParam,
     checkGroupUid: groupFilterUid,
     // Pass the raw URL params through untouched, not the leniently-parsed
@@ -1531,6 +1668,21 @@ function ChecksIndexPage() {
   // "N checks" is shown. Unfiltered, the loaded list IS the total. Hidden while
   // the stream is still climbing, so the number never counts up on screen.
   const { data: checkStats } = useCheckStatsCounts(org, { refetchInterval: 30_000 });
+
+  // The group rail's built-in counters (issue 1617). "All checks" reuses the
+  // unfiltered stats above — the same number the list shows unfiltered. The
+  // "Ungrouped" one needs its own scope: checkGroupUid "none" is the server's
+  // ungrouped filter (the same one ?group=none drives), and `total` (enabled
+  // and disabled, non-internal) is what clicking the entry shows — unlike the
+  // group badges, which count enabled members only via memberStatusCounts.
+  // Gated on the rail's show condition; the rail is CSS-hidden below lg but
+  // the query is one cheap GROUP BY, so the guard stays the boolean, not a
+  // media query. Same refetch cadence as the unfiltered stats above.
+  const { data: ungroupedStats } = useCheckStatsCounts(org, {
+    enabled: showGroupRail,
+    refetchInterval: 30_000,
+    filter: { checkGroupUid: "none" },
+  });
   const resultCountText = (() => {
     if (checksStreaming) return null;
     const shown = loadedChecks.length;
@@ -1606,10 +1758,13 @@ function ChecksIndexPage() {
   const [moveGroupOpen, setMoveGroupOpen] = useState(false);
   const [setPeriodOpen, setSetPeriodOpen] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  // The row last clicked without shift: the start of a shift-click range.
+  const selectionAnchorRef = useRef<string | undefined>(undefined);
   const selection = useMemo(
     () => ({
       selected: selectedUids,
-      toggle: (uid: string) =>
+      toggle: (uid: string) => {
+        selectionAnchorRef.current = uid;
         setSelectedUids((current) => {
           const next = new Set(current);
           if (next.has(uid)) {
@@ -1618,7 +1773,22 @@ function ChecksIndexPage() {
             next.add(uid);
           }
           return next;
-        }),
+        });
+      },
+      selectRange: (uid: string) => {
+        const anchor = selectionAnchorRef.current;
+        if (!anchor || anchor === uid) return false;
+        const range = uidRange(renderedCheckRowUids(), anchor, uid);
+        if (range.length === 0) return false;
+        const selected = selectedUids.has(anchor);
+        setSelectedUids((current) => {
+          const next = new Set(current);
+          range.forEach((r) => (selected ? next.add(r) : next.delete(r)));
+          return next;
+        });
+        selectionAnchorRef.current = uid;
+        return true;
+      },
       setMany: (uids: string[], selected: boolean) =>
         setSelectedUids((current) => {
           const next = new Set(current);
@@ -1629,6 +1799,9 @@ function ChecksIndexPage() {
     [selectedUids],
   );
   const selectedList = useMemo(() => Array.from(selectedUids), [selectedUids]);
+  // A bulk action applied: the selection must not outlive it, or the next
+  // action would silently cover the checks it already moved or changed.
+  const clearSelection = useCallback(() => setSelectedUids(new Set()), []);
   // The selection bar is fixed to the bottom of the screen, over the page's
   // own column: it follows the column's edges as the sidebar opens or folds.
   const hasSelection = selectedList.length > 0;
@@ -1686,6 +1859,15 @@ function ChecksIndexPage() {
     setNewGroupSlugError(undefined);
   };
 
+  // "New group" while a group is displayed (?group=) proposes it as the
+  // parent, when it can hold one more level.
+  const openNewGroupDialog = () => {
+    const displayed = groupFilterUid && groupFilterUid !== "none" ? groupFilterUid : "";
+    const canParent = displayed !== "" && allowedParents(groups ?? []).some((g) => g.uid === displayed);
+    setNewGroupParent(canParent ? displayed : "");
+    setShowNewGroup(true);
+  };
+
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) return;
     const trimmedSlug = newGroupSlug.trim();
@@ -1694,7 +1876,7 @@ function ChecksIndexPage() {
       return;
     }
     try {
-      await createGroup.mutateAsync({
+      const created = await createGroup.mutateAsync({
         name: newGroupName.trim(),
         // Untouched and empty keeps sending nothing so the server derives
         // the slug from the name, exactly like before this field existed.
@@ -1703,6 +1885,13 @@ function ChecksIndexPage() {
       });
       toast.success(t("toast.groupCreated"));
       closeNewGroupDialog();
+      // Under a group filter the new, empty group would be filtered out and
+      // impossible to find: show it instead.
+      if (groupParam && created?.slug) {
+        // Refresh the groups first, or the new slug reads as unknown.
+        await queryClient.invalidateQueries({ queryKey: ["checkGroups", org] });
+        setGroupFilter(created.slug);
+      }
     } catch (err) {
       const fieldMessage = getApiErrorField(err, "slug");
       if (fieldMessage && err instanceof ApiError) {
@@ -1725,6 +1914,9 @@ function ChecksIndexPage() {
   const isGroupTreeVisible = (uid: string, seen = new Set<string>()): boolean => {
     if (seen.has(uid)) return false;
     seen.add(uid);
+    // The group named by ?group= always shows, even empty: it is the one
+    // the user asked to see (and a group just created lands there).
+    if (uid === groupFilterUid) return true;
     if (isGroupSectionVisible(checksByGroup.get(uid)?.length ?? 0, isFiltering)) return true;
     return (groupTree.get(uid) ?? []).some((child) => isGroupTreeVisible(child.uid, seen));
   };
@@ -1916,6 +2108,7 @@ function ChecksIndexPage() {
 
   return (
     <ChecksSelectionContext.Provider value={selection}>
+    <ChecksPreviewContext.Provider value={checksPreview}>
     <div ref={pageRef} className={hasSelection ? "space-y-6 pb-24" : "space-y-6"}>
       <PageHeader
         icon={ListChecks}
@@ -1925,7 +2118,7 @@ function ChecksIndexPage() {
           <>
             {/* Icon-only below sm: square like the "…" menu, so the four
                 actions fit one row on a phone and the menu stays at its end. */}
-            <Button variant="outline" className="w-9 px-0 sm:w-auto sm:px-4" onClick={() => setShowNewGroup(true)} data-testid="new-group-button" aria-label={t("newGroup")}>
+            <Button variant="outline" className="w-9 px-0 sm:w-auto sm:px-4" onClick={openNewGroupDialog} data-testid="new-group-button" aria-label={t("newGroup")}>
               <FolderPlus className="sm:mr-2 h-4 w-4" />
               <span className="hidden sm:inline">{t("newGroup")}</span>
             </Button>
@@ -2002,7 +2195,7 @@ function ChecksIndexPage() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <a href="/docs/features/check-types" target="_blank" rel="noreferrer" data-testid="check-types-docs-link">
+                  <a href="https://docs.solidping.io/features/check-types" target="_blank" rel="noreferrer" data-testid="check-types-docs-link">
                     <BookOpen className="mr-2 h-4 w-4" />
                     {t("checkTypesDocs")}
                   </a>
@@ -2025,25 +2218,28 @@ function ChecksIndexPage() {
         filters={{
           q: debouncedSearch || undefined,
           internal: internalFilter,
+          sample: sampleParam ? "true" : undefined,
           labels: labelsParam,
           status: statusParam,
           type: typeParam,
         }}
         open={setRegionsOpen}
         onOpenChange={setSetRegionsOpen}
+        onApplied={clearSelection}
       />
       <MoveGroupBulkDialog
         org={org}
         checkUids={selectedList}
-        groups={groups || []}
         open={moveGroupOpen}
         onOpenChange={setMoveGroupOpen}
+        onApplied={clearSelection}
       />
       <SetPeriodBulkDialog
         org={org}
         checkUids={selectedList}
         open={setPeriodOpen}
         onOpenChange={setSetPeriodOpen}
+        onApplied={clearSelection}
       />
       <DeleteBulkDialog
         org={org}
@@ -2073,6 +2269,43 @@ function ChecksIndexPage() {
       />
 
       {/*
+        First-boot samples (spec 2026-12-16-22): what they are, and one
+        button to remove them or to keep them.
+      */}
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+        <ChecksGoneFromSourceFilter
+          active={!!goneFromSourceParam}
+          onToggle={() =>
+            void navigate({
+              search: (prev) => ({ ...prev, goneFromSource: goneFromSourceParam ? undefined : true }),
+              replace: true,
+            })
+          }
+        />
+        <ChecksTemplatesLink
+          active={!!templateParam}
+          onToggle={() =>
+            void navigate({
+              search: (prev) => ({ ...prev, template: templateParam ? undefined : true }),
+              replace: true,
+            })
+          }
+        />
+      </div>
+
+      <ChecksSamplesSection
+        org={org}
+        samplesCount={checkStats?.samples ?? 0}
+        filterActive={!!sampleParam}
+        onToggleFilter={() =>
+          void navigate({
+            search: (prev) => ({ ...prev, sample: sampleParam ? undefined : true }),
+            replace: true,
+          })
+        }
+      />
+
+      {/*
         This list is where an operator lands when the wallboard goes amber. If
         the amber comes from a status-page entry rather than a check, an
         all-green list here is the most misleading thing we could show them
@@ -2086,97 +2319,57 @@ function ChecksIndexPage() {
       */}
       <ChecksRegionOutageBanner org={org} checks={loadedChecks} regions={regionsData?.regions} />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Checkbox
-          checked={allVisibleSelected}
-          onCheckedChange={toggleSelectAllVisible}
-          disabled={loadedChecks.length === 0}
-          aria-label={t("bulkSelection.selectAll")}
-          data-testid="checks-select-all"
+      <div className="lg:flex lg:items-start lg:gap-3">
+      {showGroupRail && (
+        <CheckGroupRail
+          groups={groups ?? []}
+          selected={groupParam}
+          onSelect={setGroupFilter}
+          onHide={() => setGroupRailHidden(true)}
+          allCount={checkStats?.total}
+          ungroupedCount={ungroupedStats?.total}
+          className="hidden lg:block"
         />
-        {/* basis-full, not w-full: flex-1's zero basis would override a width
-            and squeeze the search next to the filters on a phone. */}
-        <div className="relative min-w-[200px] grow basis-full sm:basis-0 sm:max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={t("searchChecks")}
-            value={search}
-            ref={searchInputRef}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            data-testid="checks-search-input"
-          />
-        </div>
-        {/*
-          Filters left, view controls right; one 36px height throughout. Below
-          sm the facet triggers scroll sideways in their own strip so the page
-          never does (spec 2026-09-30-02).
-        */}
-        <div className="flex w-full min-w-0 flex-1 items-center gap-2 sm:contents">
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto sm:contents">
-            <FacetedFilter
-              options={statusOptions}
-              selected={statusValues}
-              onChange={setStatusValues}
-              title={t("filters.status")}
-              testId="status-filter"
-            />
-            <FacetedFilter
-              options={typeOptions}
-              selected={typeValues}
-              onChange={setTypeValues}
-              title={t("filters.type")}
-              testId="type-filter"
-              searchPlaceholder={t("filters.typeSearchPlaceholder")}
-            />
-            {(groups?.length ?? 0) > 0 && (
-              <FacetedFilter
-                options={groupOptions}
-                selected={groupParam ? [groupParam] : []}
-                onChange={(next) => {
-                  // Single-select: keep only the option just ticked.
-                  const added = next.find((v) => v !== groupParam);
-                  setGroupFilter(added);
-                }}
-                title={t("filters.group")}
-                testId="group-filter"
-                searchPlaceholder={t("filters.groupSearchPlaceholder")}
-              />
-            )}
-            <LabelFilter
-              org={org}
-              value={labelFilters}
-              selection={{
-                status: statusParam,
-                type: typeParam,
-                checkGroupUid: groupFilterUid,
-                internal: internalFilter,
-                checkQuery: debouncedSearch || undefined,
-              }}
-              onChange={(next) => {
-                const serialized = serializeLabelsParam(next);
-                void navigate({
-                  search: (prev) => ({ ...prev, labels: serialized || undefined }),
-                  replace: true,
-                });
-              }}
-            />
-            {user?.isSuperAdmin && (
-              <ScopeFilter value={internalFilter} onChange={setInternalFilter} />
-            )}
-            {hasActiveFacets && (
+      )}
+      <div
+        className="min-w-0 flex-1 space-y-6"
+        data-testid="checks-list-column"
+      >
+      <ChecksFilterBar
+        org={org}
+        filters={filters}
+        searchInputRef={searchInputRef}
+        leading={
+          <>
+            {hasGroups && groupRailHidden && (
               <Button
-                variant="ghost"
-                onClick={resetFilters}
-                className="shrink-0"
-                data-testid="reset-filters"
+                variant="outline"
+                size="icon"
+                className="hidden h-8 w-8 lg:inline-flex"
+                onClick={() => setGroupRailHidden(false)}
+                aria-label={t("groupRail.show")}
+                title={t("groupRail.show")}
+                data-testid="check-group-rail-show"
               >
-                {t("resetFilters")}
-                <X className="h-4 w-4" />
-                <Kbd className="ml-1 hidden md:inline-flex">{t("common:shortcuts.esc")}</Kbd>
+                <PanelLeftOpen className="h-4 w-4" />
               </Button>
             )}
-          </div>
+            <Checkbox
+              checked={allVisibleSelected}
+              onCheckedChange={toggleSelectAllVisible}
+              disabled={loadedChecks.length === 0}
+              aria-label={t("bulkSelection.selectAll")}
+              data-testid="checks-select-all"
+            />
+          </>
+        }
+        extraFilters={
+          user?.isSuperAdmin && <ScopeFilter value={internalFilter} onChange={setInternalFilter} />
+        }
+        labelInternal={internalFilter}
+        showReset={hasActiveFacets}
+        onReset={resetFilters}
+        trailing={
           <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
             {resultCountText && (
               <span
@@ -2221,6 +2414,22 @@ function ChecksIndexPage() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  variant={splitActive ? "default" : "outline"}
+                  size="icon"
+                  className="hidden lg:inline-flex"
+                  onClick={() => setSplitView(!splitActive)}
+                  aria-pressed={splitActive}
+                  aria-label={t("splitView.toggle")}
+                  data-testid="checks-split-view-toggle"
+                >
+                  <Columns2 className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t(splitActive ? "splitView.turnOff" : "splitView.turnOn")}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
                   variant="outline"
                   size="icon"
                   onClick={handleRefresh}
@@ -2234,9 +2443,10 @@ function ChecksIndexPage() {
               <TooltipContent>{t("common:refresh")}</TooltipContent>
             </Tooltip>
           </div>
-        </div>
-      </div>
+        }
+      />
 
+      <CheckSplitView active={splitActive} org={org} checkUid={previewParam} onClose={() => setPreview(undefined)}>
       {groupBy === "groups" ? (
         groupsError ? (
           <QueryErrorView error={groupsError} org={org} onRetry={() => refetchGroups()} />
@@ -2350,6 +2560,9 @@ function ChecksIndexPage() {
           )}
         </div>
       )}
+      </CheckSplitView>
+      </div>
+      </div>
 
       {/* Delete Check Dialog */}
       <AlertDialog open={!!deleteCheckUid} onOpenChange={() => setDeleteCheckUid(null)}>
@@ -2790,6 +3003,7 @@ function ChecksIndexPage() {
         </div>
       )}
     </div>
+    </ChecksPreviewContext.Provider>
     </ChecksSelectionContext.Provider>
   );
 }

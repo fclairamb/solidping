@@ -118,7 +118,21 @@ func (h *Handler) Serve(writer http.ResponseWriter, req *http.Request) error {
 			"token_iss", unverifiedIssuer(token),
 		)
 
-		return h.WriteError(writer, http.StatusUnauthorized, errCode, errMsg)
+		// An evidence token is valid, the socket is not for it: 403, as
+		// RequireAuth answers it on REST (spec 2026-12-16-33).
+		status := http.StatusUnauthorized
+		if errCode == base.ErrorCodeEvidenceTokenForbidden {
+			status = http.StatusForbidden
+		}
+
+		return h.WriteError(writer, status, errCode, errMsg)
+	}
+
+	// The org-wide two-factor requirement (spec 2026-12-13-10), through the
+	// same predicates as RequireAuth. Pre-upgrade, like the rotation gate, so
+	// an explicit-auth client reads the 403 and its code.
+	if h.authService.TwoFactorEnrollmentRequiredForSlug(ctx, user, orgSlug) {
+		return h.WriteError(writer, http.StatusForbidden, base.ErrorCodeTwoFactorRequired, auth.TwoFactorRequiredMessage)
 	}
 
 	conn, err := websocket.Accept(writer, req, &websocket.AcceptOptions{

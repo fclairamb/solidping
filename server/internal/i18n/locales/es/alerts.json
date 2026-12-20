@@ -169,5 +169,40 @@
       "heading": "Las claves clásicas requieren su intervención",
       "body": "Algunas claves de sus credenciales selladas no son poscuánticas y no se pueden sustituir automáticamente:"
     }
+  },
+  "auditStreamFailing": {
+    "subject": "Los eventos de auditoría no llegan a {name}",
+    "preheader": "Los eventos de auditoría no se entregan desde {since}. Todavía no se ha perdido nada.",
+    "pill": "Flujo de auditoría con fallos",
+    "heading": "Los eventos de auditoría no llegan a {name}",
+    "stillFailing": "Sigue fallando después de {duration}.",
+    "lead": "SolidPing no consigue entregar los eventos de auditoría de {org} a la integración {type} {name} desde {since}.",
+    "receiver": "Receptor",
+    "since": "Fallando desde",
+    "waiting": "Eventos en espera",
+    "waitingCount_one": "{count} evento",
+    "waitingCount_other": "{count} eventos",
+    "waitingMore": "más de {count} eventos",
+    "status": "Última respuesta",
+    "lastError": "El último intento devolvió:",
+    "retention_one": "No se pierde nada mientras la interrupción dure menos que la retención de la auditoría ({count} día): el flujo continúa donde se detuvo.",
+    "retention_other": "No se pierde nada mientras la interrupción dure menos que la retención de la auditoría ({count} días): el flujo continúa donde se detuvo.",
+    "retentionForever": "Los eventos de auditoría se conservan para siempre, así que no se pierde nada: el flujo continúa donde se detuvo.",
+    "retrying": "SolidPing sigue reintentando, y recibirás otro correo cuando los eventos vuelvan a llegar al receptor.",
+    "open": "Abrir la integración"
+  },
+  "auditStreamRecovered": {
+    "subject": "Los eventos de auditoría vuelven a llegar a {name}",
+    "preheader": "La interrupción duró {duration}.",
+    "pill": "Flujo de auditoría restablecido",
+    "heading": "Los eventos de auditoría vuelven a llegar a {name}",
+    "lead": "SolidPing vuelve a entregar los eventos de auditoría de {org} a la integración {type} {name}.",
+    "outage": "Interrupción",
+    "backAt": "Restablecido el",
+    "late_one": "{count} evento que esperó durante la interrupción se entrega con retraso.",
+    "late_other": "{count} eventos que esperaron durante la interrupción se entregan con retraso.",
+    "lateMore": "Más de {count} eventos que esperaron durante la interrupción se entregan con retraso.",
+    "lost": "Algunos eventos eran más antiguos que la retención de la auditoría y se eliminaron antes de poder entregarse. El receptor recibe por ellos un evento integration.audit_stream.skipped.",
+    "notLost": "No se ha perdido ningún evento."
   }
 }

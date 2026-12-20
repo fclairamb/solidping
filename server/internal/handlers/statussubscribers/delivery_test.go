@@ -110,7 +110,7 @@ func deliverOnce(t *testing.T, s *subSetup, rec *receiver) {
 	t.Helper()
 
 	notifier := statussubscribers.NewNotifier(
-		s.dbSvc, nil, nil, "https://status.example.com", nil, nil, nil)
+		s.dbSvc, nil, nil, "https://status.example.com", nil, nil, nil, testTokenSecret)
 	// The receiver's own client, so the httptest TLS certificate verifies.
 	notifier.SetHTTPClient(rec.server.Client())
 
@@ -330,7 +330,7 @@ func TestEndpointValidation(t *testing.T) {
 			r := require.New(t)
 			s := newSubSetup(t)
 
-			strict := statussubscribers.NewService(s.dbSvc, nil,
+			strict := statussubscribers.NewService(s.dbSvc, nil, testTokenSecret,
 				statussubscribers.WithEgressGuard(egress.New(false, egress.WithLookup(stubLookup))))
 
 			_, err := strict.CreateEndpointSubscriber(t.Context(), s.org.Slug, s.page.UID,

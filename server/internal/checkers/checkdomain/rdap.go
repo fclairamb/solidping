@@ -28,6 +28,25 @@ const rdapRoleRegistrar = "registrar"
 
 const rdapEventActionExpiration = "expiration"
 
+// rdapIdentityDigital is the RDAP server of Identity Digital, the registry of
+// .io, .sh and .ac.
+const rdapIdentityDigital = "https://rdap.identitydigital.services/rdap/"
+
+// rdapServersMissingFromBootstrap lists RDAP servers that answer for TLDs the
+// IANA bootstrap registry does not list (ccTLDs are not required to register
+// theirs). Without them those TLDs fall back to WHOIS, the less reliable path:
+// the IANA WHOIS referral resets connections under load. The bootstrap
+// registry wins whenever it lists the TLD, and this table also covers a failed
+// bootstrap fetch. Checked on 2026-12-15: absent from the bootstrap file of
+// 2026-12-02, and answering with an expiration event.
+//
+//nolint:gochecknoglobals // read-only table
+var rdapServersMissingFromBootstrap = map[string]string{
+	"ac": rdapIdentityDigital,
+	"io": rdapIdentityDigital,
+	"sh": rdapIdentityDigital,
+}
+
 // errRDAPUnknownTLD is returned when the bootstrap document has no RDAP
 // service registered for the domain's TLD.
 var errRDAPUnknownTLD = errors.New("no RDAP service found for TLD")
@@ -81,6 +100,12 @@ type rdapClient struct {
 	httpClient   *http.Client
 	bootstrapURL string
 	cacheTTL     time.Duration
+	// extraServers maps a TLD missing from the bootstrap document to its RDAP
+	// base URL (rdapServersMissingFromBootstrap in production).
+	extraServers map[string]string
+	// retryDelay is the pause before retrying a domain query that failed on a
+	// transient error.
+	retryDelay time.Duration
 
 	mu          sync.Mutex
 	bootstrap   *bootstrapDoc
@@ -97,6 +122,8 @@ func newRDAPClient() *rdapClient {
 		httpClient:   &http.Client{Timeout: rdapHTTPTimeout, Transport: checkerdef.CheckHTTPTransport()},
 		bootstrapURL: bootstrapURL,
 		cacheTTL:     bootstrapCacheTTL,
+		extraServers: rdapServersMissingFromBootstrap,
+		retryDelay:   defaultLookupRetryDelay,
 	}
 }
 
@@ -117,7 +144,9 @@ func (c *rdapClient) lookup(ctx context.Context, domain string) (*rdapResult, er
 		return nil, err
 	}
 
-	return c.queryDomain(ctx, base, domain)
+	return retryTransient(ctx, c.retryDelay, func() (*rdapResult, error) {
+		return c.queryDomain(ctx, base, domain)
+	})
 }
 
 // extractTLD returns the last label of domain, lowercased, with any
@@ -134,10 +163,14 @@ func extractTLD(domain string) string {
 }
 
 // baseURLForTLD resolves tld to an RDAP base URL using the (cached)
-// bootstrap document.
+// bootstrap document, then the servers it is known to miss.
 func (c *rdapClient) baseURLForTLD(ctx context.Context, tld string) (string, error) {
 	doc, err := c.bootstrapDocument(ctx)
 	if err != nil {
+		if extra, ok := c.extraServers[tld]; ok {
+			return extra, nil
+		}
+
 		return "", err
 	}
 
@@ -158,6 +191,10 @@ func (c *rdapClient) baseURLForTLD(ctx context.Context, tld string) (string, err
 				return urls[0], nil
 			}
 		}
+	}
+
+	if extra, ok := c.extraServers[tld]; ok {
+		return extra, nil
 	}
 
 	return "", fmt.Errorf("%w: %s", errRDAPUnknownTLD, tld)
@@ -190,7 +227,7 @@ func (c *rdapClient) bootstrapDocument(ctx context.Context) (*bootstrapDoc, erro
 	}()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: bootstrap fetch status %d", errRDAPRequestFailed, resp.StatusCode)
+		return nil, &rdapHTTPError{what: "bootstrap fetch", status: resp.StatusCode}
 	}
 
 	var doc bootstrapDoc
@@ -228,7 +265,7 @@ func (c *rdapClient) queryDomain(ctx context.Context, base, domain string) (*rda
 	}()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: domain query status %d", errRDAPRequestFailed, resp.StatusCode)
+		return nil, &rdapHTTPError{what: "domain query", status: resp.StatusCode}
 	}
 
 	var doc rdapDomainResponse

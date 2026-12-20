@@ -59,6 +59,7 @@
     "allClear_other": "Todo en orden: {count} anomalías resueltas",
     "anomalies_one": "{count} anomalía de la plataforma",
     "anomalies_other": "{count} anomalías de la plataforma",
+    "subjectTitle": ": {title}",
     "critical_one": ", {count} crítica",
     "critical_other": ", {count} críticas",
     "recovered_one": " (+{count} resuelta)",
@@ -73,9 +74,16 @@
     "new": "NUEVA",
     "stillBroken": "SIGUE ACTIVA desde el {date}",
     "fix": "solución: {remediation}",
+    "id": "id: {fingerprint}",
     "recoveredTitle": "RESUELTAS",
-    "clearAgain": "{fingerprint}: resuelta (detectada por primera vez el {date})",
-    "failuresTitle": "FALLOS DE LOS DETECTORES (estas anomalías NO se pudieron evaluar en esta ejecución)"
+    "clearAgain": "{title}: resuelta (detectada por primera vez el {date}, id: {fingerprint})",
+    "failuresTitle": "FALLOS DE LOS DETECTORES (estas anomalías NO se pudieron evaluar en esta ejecución)",
+    "title": {
+      "dark-region": "Región que no ejecuta sus checks",
+      "fleet-collapse": "Muchos menos checks ejecutados que el día anterior",
+      "stale-incidents": "Incidentes bloqueados abiertos",
+      "stale-checks": "Checks que dejaron de ejecutarse"
+    }
   },
   "aiRepair": {
     "subject": "Comprobación reparada: {check}",
@@ -95,5 +103,26 @@
     "org": "Organización: {org}",
     "prefixes": "Prefijos: {prefixes}",
     "blocked": "Sus códigos de verificación por teléfono y WhatsApp se rechazan durante los próximos {minutes} minutos."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "El flujo de auditoría {sink} del servidor está fallando",
+      "reminderSubject": "Recordatorio: el flujo de auditoría {sink} del servidor sigue fallando",
+      "intro": "El flujo de auditoría {sink} del servidor no puede entregar los eventos de auditoría a su colector. La entrega se reintenta con esperas crecientes; no se pierde nada mientras se conserven los eventos.",
+      "since": "Fallando desde: {since}",
+      "lastError": "Último error:   {error}",
+      "pending": "En espera:      {count} evento(s)",
+      "retention": "Los eventos de auditoría se eliminan tras {days} días: los que no se entreguen antes se pierden."
+    },
+    "recovered": {
+      "subject": "El flujo de auditoría {sink} del servidor vuelve a entregar",
+      "intro": "El flujo de auditoría {sink} del servidor vuelve a entregar los eventos de auditoría a su colector. Los eventos en espera se envían en orden.",
+      "outage": "Falló desde {since} hasta {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Se eliminaron eventos de auditoría antes de que el flujo de auditoría {sink} del servidor pudiera entregarlos",
+      "intro": "La retención de auditoría ({days} días) eliminó eventos que el flujo de auditoría {sink} del servidor aún no había entregado. El flujo continúa después de ellos.",
+      "range": "Eventos perdidos creados entre {from} y {to}."
+    }
   }
 }

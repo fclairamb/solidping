@@ -31,6 +31,7 @@ const NOTIFICATION_KEYS = [
   "notifications.events.supportMessage",
   "notifications.events.userRegistered",
   "notifications.events.smsDestinationProbing",
+  "notifications.events.auditStreamFailing",
   "notifications.noRoutes",
   "notifications.noRoutesSelf",
   "notifications.noRecipients",
@@ -80,6 +81,7 @@ describe("operator notifications copy locale parity", () => {
         unknown
       >;
       expect(Object.keys(events).sort()).toEqual([
+        "auditStreamFailing",
         "smsDestinationProbing",
         "supportMessage",
         "userRegistered",

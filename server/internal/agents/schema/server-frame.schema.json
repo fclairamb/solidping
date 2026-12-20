@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://solidping.io/schemas/agent-protocol/server-frame.schema.json",
+  "$ref": "#/$defs/ServerFrame",
+  "$defs": {
+    "AgentJob": {
+      "properties": {
+        "uid": {
+          "type": "string"
+        },
+        "checkUid": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "config": {
+          "type": "object"
+        },
+        "configSealed": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "costEwmaMs": {
+          "type": "number"
+        },
+        "lane": {
+          "type": "integer"
+        },
+        "checkPeriod": {
+          "type": "string"
+        },
+        "checkRegions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tunnel": {
+          "$ref": "#/$defs/AgentJobTunnel"
+        },
+        "tunnelHops": {
+          "items": {
+            "$ref": "#/$defs/AgentJobTunnel"
+          },
+          "type": "array"
+        },
+        "captureRequestedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "type": "object",
+      "required": [
+        "uid",
+        "checkUid",
+        "type",
+        "period"
+      ]
+    },
+    "AgentJobTunnel": {
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "checkUid": {
+          "type": "string"
+        },
+        "config": {
+          "type": "object"
+        },
+        "configSealed": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "checkUid"
+      ]
+    },
+    "SealingFingerprints": {
+      "properties": {
+        "current": {
+          "type": "string"
+        },
+        "previous": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ServerFrame": {
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "protocol": {
+          "type": "integer"
+        },
+        "serverTime": {
+          "type": "string"
+        },
+        "agentUid": {
+          "type": "string"
+        },
+        "workerUid": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "noWorkerTasks": {
+          "type": "boolean"
+        },
+        "signalsTasks": {
+          "type": "boolean"
+        },
+        "kinds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reportsOnce": {
+          "type": "boolean"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "serverVersion": {
+          "type": "string"
+        },
+        "minAgentVersion": {
+          "type": "string"
+        },
+        "sealingFingerprints": {
+          "$ref": "#/$defs/SealingFingerprints"
+        },
+        "sealingKinds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "currentChallenge": {
+          "type": "string"
+        },
+        "newChallenge": {
+          "type": "string"
+        },
+        "jobs": {
+          "items": {
+            "$ref": "#/$defs/AgentJob"
+          },
+          "type": "array"
+        },
+        "retryInMs": {
+          "type": "integer"
+        },
+        "nextScheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "code": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "captureId": {
+          "type": "string"
+        },
+        "trace": {
+          "$ref": "#/$defs/TraceRequestFrame"
+        },
+        "targetVersion": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "type"
+      ]
+    },
+    "TraceRequestFrame": {
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "rounds": {
+          "type": "integer"
+        },
+        "maxHops": {
+          "type": "integer"
+        },
+        "budgetMs": {
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "address"
+      ]
+    }
+  },
+  "title": "SolidPing agent protocol: server to worker frame",
+  "description": "Every frame the server sends on GET /api/v1/agent/ws. `type` selects the frame; fields that do not belong to it are omitted. A worker ignores unknown frame types and unknown fields. Generated from agents.ServerFrame: see https://docs.solidping.io/internal/agent-websocket-protocol."
+}

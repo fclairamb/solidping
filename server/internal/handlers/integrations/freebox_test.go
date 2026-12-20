@@ -18,6 +18,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/handlers/auth"
+	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/integrations/freebox"
@@ -117,7 +119,12 @@ func (f *freeboxFixture) do(t *testing.T, method, path string, body any) *httpte
 		require.NoError(t, err)
 	}
 
-	req := httptest.NewRequestWithContext(t.Context(), method, path, bytes.NewBuffer(bodyBytes))
+	// An org admin: pairing creates the integration row, which is admin-only.
+	ctx := context.WithValue(t.Context(), base.ContextKeyClaims, &auth.Claims{
+		UserUID: "test-user", OrgSlug: f.org.Slug, Role: string(models.MemberRoleAdmin),
+	})
+
+	req := httptest.NewRequestWithContext(ctx, method, path, bytes.NewBuffer(bodyBytes))
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -436,4 +443,24 @@ func TestCreateChannelAcceptsFreeboxType(t *testing.T) {
 		Name: "Manual Freebox",
 	})
 	r.NoError(err)
+}
+
+// TestStartFreeboxPairingRequiresAdmin: pairing creates the integration row,
+// so the handler refuses a member below admin (GHSA-jccr-gw48-wq9m), even when
+// wired without the RequireOrgAdmin route floor.
+func TestStartFreeboxPairingRequiresAdmin(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newFreeboxFixture(t)
+
+	ctx := context.WithValue(t.Context(), base.ContextKeyClaims, &auth.Claims{
+		UserUID: "test-user", OrgSlug: f.org.Slug, Role: string(models.MemberRoleUser),
+	})
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost,
+		"/api/v1/orgs/"+f.org.Slug+"/integrations/freebox/pair", bytes.NewBufferString(`{}`))
+	rec := httptest.NewRecorder()
+	f.router.ServeHTTP(rec, req)
+
+	r.Equal(http.StatusForbidden, rec.Code, rec.Body.String())
 }

@@ -1,0 +1,134 @@
+---
+sidebar_position: 2
+title: Visite guidée
+description: Voyez SolidPing en action — une démonstration enregistrée de la création de votre premier contrôle HTTP.
+---
+
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+# Visite guidée
+
+Avant d'installer quoi que ce soit, voici à quoi ressemble réellement SolidPing.
+
+Tout ce qui suit est **enregistré depuis le vrai tableau de bord**, non simulé : la
+vidéo et les captures d'écran sont générées en pilotant l'interface réelle avec Playwright
+(`make showcase`), de sorte qu'elles sont régénérées à chaque changement du tableau de bord
+au lieu de devenir obsolètes en silence.
+
+## De `docker run` au premier résultat {#from-docker-run-to-the-first-result}
+
+Une seule prise, quatre temps : la ligne `docker run` publiée qui démarre l'image fournie ; la
+**première connexion**, y compris le changement de mot de passe imposé par lequel commence toute
+nouvelle installation ; la création d'un contrôle HTTP — liste des contrôles → **New check** →
+URL cible et un nom → fréquence d'exécution → enregistrement ; et l'arrivée des premiers temps de
+réponse. Le formulaire s'ouvre sur
+le type de contrôle HTTP, il n'y a donc rien à choisir dans le cas le plus courant.
+
+Deux éléments du montage relèvent de l'édition plutôt que du produit. Les passages où rien n'est à
+l'écran — un rechargement de page, une organisation en cours d'approvisionnement via l'API — sont
+simplement coupés. L'attente sur la page de détail ne l'est pas : un contrôle doit s'exécuter deux
+fois avant que son graphique ait un sens, de sorte que ce passage est accéléré avec la vitesse
+affichée dans le coin, car une démo qui accélère silencieusement la partie lente est une démo qui
+mente sur la vitesse réelle du produit.
+
+La caméra zoome sur ce qui est en train d'être rempli et se dézoome à chaque navigation — ce cadrage
+est ajouté en post-production à partir de points de repère écrits par l'enregistrement, si bien que
+le tableau de bord que vous voyez est l'interface publiée à sa taille réelle, jamais un navigateur
+zoomé.
+
+{/* Two encodes of the same cut: AV1 first because it is roughly half the size,
+    H.264 behind it because Safari only decodes AV1 on Apple-silicon machines
+    with the hardware decoder. The browser takes the first <source> it can play,
+    so nobody lands on the fallback text. */}
+<video
+  controls
+  loop
+  muted
+  playsInline
+  style={{ width: '100%', maxWidth: '1280px', borderRadius: '8px' }}
+>
+  <source
+    src={useBaseUrl('/showcase/setup-to-first-result.mp4')}
+    type='video/mp4; codecs="av01.0.05M.08"'
+  />
+  <source
+    src={useBaseUrl('/showcase/setup-to-first-result.h264.mp4')}
+    type='video/mp4; codecs="avc1.640028"'
+  />
+  Votre navigateur ne peut pas lire cette vidéo.
+</video>
+
+### Le guide de démarrage {#the-getting-started-guide}
+
+*Depuis la v0.70.* Dès le premier contrôle créé, le tableau de bord affiche un guide **Pour bien
+démarrer** : le premier contrôle, les alertes, un rapport, une page de statut et un coéquipier,
+chacun coché d'après ce qui existe réellement dans l'organisation. Le fermer avec sa **croix** ne
+fait que le réduire : une entrée **Pour bien démarrer 3/5** reste en bas de la barre latérale, sur
+chaque page, et un clic ramène le guide. **Ne plus afficher** masque les deux ; **Compte › Profil**
+les fait revenir.
+
+<img
+  src={useBaseUrl('/showcase/sidebar-getting-started.png')}
+  alt="Le bas de la barre latérale avec une entrée Getting started et son badge de progression 3/5"
+  style={{ width: '100%', maxWidth: '255px', borderRadius: '8px' }}
+/>
+
+*Depuis la v0.70.* Une installation neuve s'ouvre sur ses contrôles d'exemple, qui ne sont pas les
+vôtres : la première ligne du guide est un champ pour une adresse à vous. Tapez `acme.com`, appuyez
+sur **Lancer la surveillance**, et SolidPing crée le contrôle HTTP `HTTP — acme.com` sur
+`https://acme.com` puis ouvre sa page ; l'entrée de la barre latérale passe à **1/5** et ramène au
+guide, dont l'étape suivante est l'alerte. **Autres types de surveillance**, sous le champ, ouvre
+l'éditeur complet. Les exemples seuls ne cochent jamais cette première étape ; un exemple que vous
+gardez ou modifiez compte comme le vôtre.
+
+<img
+  src={useBaseUrl('/showcase/getting-started-first-row.png')}
+  alt="La carte Getting started à 0 sur 5, sa première ligne un champ et un bouton Start monitoring sous la ligne The 11 checks on this page are samples"
+  style={{ width: '100%', maxWidth: '976px', borderRadius: '8px' }}
+/>
+
+## La liste des contrôles {#the-checks-list}
+
+Chaque contrôle que vous surveillez, avec son statut actuel d'un coup d'œil. Les contrôles peuvent
+être groupés, filtrés et organisés par hôte.
+
+<img
+  src={useBaseUrl('/showcase/01-checks-list.png')}
+  alt="La liste des contrôles SolidPing d'une organisation nommée Northwind Systems, avec trois contrôles HTTP listés par nom, type, URL cible, statut et dernier temps de réponse"
+  style={{ width: '100%', maxWidth: '1280px', borderRadius: '8px' }}
+/>
+
+## Le formulaire de création d'un contrôle {#the-new-check-form}
+
+Un seul formulaire pour tous les protocoles. Choisissez le type de contrôle et le formulaire se
+reconfigure autour de lui — méthode, URL et codes de statut attendus pour HTTP, hôte et port pour
+TCP, et ainsi de suite. La planification — à quelle fréquence le contrôle s'exécute — se trouve
+juste en dessous. Une installation neuve n'a qu'une seule région, il n'y a donc pas encore de
+sélecteur de région. Dès que vous en ajoutez d'autres, il apparaît à côté de l'intervalle : chaque
+région sélectionnée exécute le contrôle à l'intervalle **complet**, et le décalage les étage afin
+qu'elles ne se déclenchent pas toutes au même instant.
+
+<img
+  src={useBaseUrl('/showcase/02-check-form-filled.png')}
+  alt="La moitié planification du formulaire de création d'un contrôle : le nom Production API et un intervalle de contrôle de dix secondes"
+  style={{ width: '100%', maxWidth: '1280px', borderRadius: '8px' }}
+/>
+
+## La page de détail du contrôle {#the-check-detail-page}
+
+Une fois enregistré, le contrôle commence à s'exécuter immédiatement. Sa page de détail montre le
+statut en direct, les temps de réponse dans le temps — une série par région dès que vous exécutez
+depuis plusieurs, avec un sélecteur pour examiner chacune isolément — et l'historique brut des
+résultats.
+
+<img
+  src={useBaseUrl('/showcase/03-check-detail.png')}
+  alt="La page de détail du contrôle Production API quelques instants après sa création : tuiles disponibilité, dernière vérification et incidents ouverts au-dessus d'un graphique de temps de réponse avec les premiers résultats tracés"
+  style={{ width: '100%', maxWidth: '1280px', borderRadius: '8px' }}
+/>
+
+## Étapes suivantes {#next-steps}
+
+- [Installez SolidPing](/installation/docker) et créez votre premier contrôle
+- Parcourez les [types de contrôles](/features/check-types) que SolidPing prend en charge
+- Lisez la [référence de configuration](/configuration)

@@ -40,6 +40,7 @@ export interface HandoffExchangeResponse {
     role: string;
     mustChangePassword?: boolean;
     demo?: boolean;
+    twoFactorEnrollmentRequired?: boolean;
   };
   organization?: { uid: string; slug: string; name?: string };
   organizations?: { slug: string; name?: string; logoUrl?: string | null; role: string }[];

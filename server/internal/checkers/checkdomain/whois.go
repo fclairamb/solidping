@@ -2,15 +2,130 @@ package checkdomain
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"net"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/likexian/whois"
+
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
 
 // defaultWHOISTimeout bounds a WHOIS query when the context carries no
 // deadline (the library's own default).
 const defaultWHOISTimeout = 30 * time.Second
+
+// whoisReferralServer is IANA's WHOIS server, which names the WHOIS server of
+// each TLD.
+const whoisReferralServer = "whois.iana.org"
+
+// whoisPort is the WHOIS port (RFC 3912).
+const whoisPort = "43"
+
+// maxReferralReplyBytes bounds IANA's answer for a TLD (a few KB in practice).
+const maxReferralReplyBytes = 64 << 10
+
+// whoisServerCacheTTL is how long the WHOIS server of a TLD is remembered.
+const whoisServerCacheTTL = 24 * time.Hour
+
+// whoisServerCache remembers which WHOIS server answers for a TLD, so a WHOIS
+// check asks IANA once a day per TLD rather than on every run: IANA resets
+// connections when it is asked too often.
+type whoisServerCache struct {
+	ttl time.Duration
+	// referral is the server asked for a TLD's WHOIS server ("host" or
+	// "host:port"); empty means whoisReferralServer.
+	referral string
+
+	mu      sync.Mutex
+	servers map[string]cachedWHOISServer
+}
+
+type cachedWHOISServer struct {
+	server string
+	at     time.Time
+}
+
+//nolint:gochecknoglobals // deliberate process-lifetime cache, like defaultRDAPClient
+var defaultWHOISServers = &whoisServerCache{ttl: whoisServerCacheTTL}
+
+func (c *whoisServerCache) get(tld string) (string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	entry, ok := c.servers[tld]
+	if !ok || time.Since(entry.at) >= c.ttl {
+		return "", false
+	}
+
+	return entry.server, true
+}
+
+func (c *whoisServerCache) put(tld, server string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.servers == nil {
+		c.servers = make(map[string]cachedWHOISServer)
+	}
+
+	c.servers[tld] = cachedWHOISServer{server: server, at: time.Now()}
+}
+
+// referralAddr is the "host:port" of the referral server.
+func (c *whoisServerCache) referralAddr() string {
+	addr := c.referral
+	if addr == "" {
+		addr = whoisReferralServer
+	}
+
+	if _, _, err := net.SplitHostPort(addr); err != nil {
+		addr = net.JoinHostPort(addr, whoisPort)
+	}
+
+	return addr
+}
+
+// serverFor returns the WHOIS server of tld, from the cache or else from
+// IANA's answer, read by query.
+func (c *whoisServerCache) serverFor(tld string, query func(tld string) (string, error)) (string, error) {
+	if server, ok := c.get(tld); ok {
+		return server, nil
+	}
+
+	raw, err := query(tld)
+	if err != nil {
+		return "", fmt.Errorf("query for whois server failed: %w", err)
+	}
+
+	server := referralServer(raw)
+	if server == "" {
+		return "", fmt.Errorf("%w: .%s", whois.ErrWhoisServerNotFound, tld)
+	}
+
+	c.put(tld, server)
+
+	return server, nil
+}
+
+// referralServer reads the "whois:" (or "refer:") line of IANA's answer for a
+// TLD.
+func referralServer(raw string) string {
+	for _, key := range []string{"whois:", "refer:"} {
+		for line := range strings.Lines(raw) {
+			if value, ok := strings.CutPrefix(strings.TrimSpace(line), key); ok {
+				if server := strings.TrimSpace(value); server != "" {
+					return server
+				}
+			}
+		}
+	}
+
+	return ""
+}
 
 // queryWHOIS runs a WHOIS lookup that honors ctx: every port-43 connection
 // is dialed with ctx, its read/write deadlines are clamped to ctx's deadline,
@@ -28,11 +143,9 @@ func queryWHOIS(ctx context.Context, domain, server string) (string, error) {
 		timeout = time.Until(deadline)
 	}
 
-	client := whois.NewClient().
-		SetDialer(&contextDialer{ctx: ctx}).
-		SetTimeout(timeout)
+	querier := &whoisQuerier{dialer: &contextDialer{ctx: ctx}, timeout: timeout, cache: defaultWHOISServers}
 
-	raw, err := client.Whois(domain, server)
+	raw, err := querier.query(domain, server)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return "", ctxErr
@@ -47,14 +160,70 @@ func queryWHOIS(ctx context.Context, domain, server string) (string, error) {
 	return raw, err
 }
 
+// whoisQuerier runs WHOIS queries over one dialer and timeout.
+type whoisQuerier struct {
+	dialer  *contextDialer
+	timeout time.Duration
+	cache   *whoisServerCache
+}
+
+// query asks the WHOIS server of domain's TLD, found through the cache when
+// server is empty.
+func (q *whoisQuerier) query(domain, server string) (string, error) {
+	if server == "" {
+		var err error
+
+		server, err = q.cache.serverFor(extractTLD(domain), q.askReferral)
+		if err != nil {
+			return "", err
+		}
+	}
+
+	return whois.NewClient().SetDialer(q.dialer).SetTimeout(q.timeout).Whois(domain, server)
+}
+
+// askReferral sends a bare TLD to the referral server. The whois library
+// cannot do it: it sends every dotless query to whois.iana.org, whatever
+// server it is given.
+func (q *whoisQuerier) askReferral(tld string) (string, error) {
+	addr := q.cache.referralAddr()
+
+	conn, err := q.dialer.Dial("tcp", addr)
+	if err != nil {
+		return "", fmt.Errorf("connect to %s failed: %w", addr, err)
+	}
+
+	defer func() { _ = conn.Close() }()
+
+	if err = conn.SetDeadline(time.Now().Add(q.timeout)); err != nil {
+		return "", fmt.Errorf("set deadline on %s: %w", addr, err)
+	}
+
+	if _, err = io.WriteString(conn, tld+"\r\n"); err != nil {
+		return "", fmt.Errorf("send to %s failed: %w", addr, err)
+	}
+
+	raw, err := io.ReadAll(io.LimitReader(conn, maxReferralReplyBytes))
+	if err != nil {
+		return "", fmt.Errorf("read from %s failed: %w", addr, err)
+	}
+
+	return string(raw), nil
+}
+
 // contextDialer is a proxy.Dialer whose connections are bound to ctx.
 type contextDialer struct {
 	ctx context.Context //nolint:containedctx // the whois library's Dial has no ctx argument
 }
 
-// Dial opens a connection that ctx can cut.
+// Dial opens a connection that ctx can cut, through the egress guard when
+// the execution's policy is enforcing (issue 1640): WHOIS referral servers
+// come from IANA's answer for the TLD, so an uncovered dial could reach a
+// private address if that answer were ever malicious or DNS-controlled.
 func (d *contextDialer) Dial(network, addr string) (net.Conn, error) {
-	conn, err := (&net.Dialer{}).DialContext(d.ctx, network, addr)
+	dialer := checkerdef.GuardDialerOr(d.ctx, &net.Dialer{})
+
+	conn, err := dialer.DialContext(d.ctx, network, addr)
 	if err != nil {
 		return nil, err
 	}

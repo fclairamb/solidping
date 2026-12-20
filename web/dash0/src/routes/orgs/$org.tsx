@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { CredentialsEncryptionBanner } from "@/components/shared/credentials-encryption-banner";
+import { CapacityBanner } from "@/components/shared/capacity-banner";
 import { DemoBanner } from "@/components/shared/demo-banner";
 import { ImpersonationBanner } from "@/components/shared/impersonation-banner";
 import { CommandMenu, CommandMenuTrigger } from "@/components/CommandMenu";
@@ -621,17 +622,10 @@ function Breadcrumbs({ org }: { org: string }) {
     const isReportScheduleNew = routeIds.has(
       "/orgs/$org/organization/report-schedules/new",
     );
-    const isDiscoveryNew = routeIds.has("/orgs/$org/organization/discovery/new");
-    // Discovery's scan-detail leaf carries its job uid in `jobUid`, not `uid`
-    // — gated on sectionKey so it never fires while some other organization
-    // sub-route happens to be rendered with a `jobUid` in scope.
-    const discoveryJobUid = sectionKey === "discovery" ? params.jobUid : undefined;
     const hasDeepLeaf =
       isPrivateLocationsRegister ||
       isReportScheduleNew ||
-      isReportScheduleDetail ||
-      isDiscoveryNew ||
-      !!discoveryJobUid;
+      isReportScheduleDetail;
     const reportScheduleTitle = reportSchedule?.name || params.uid?.slice(0, 8);
     const sectionPath =
       sectionKey === "privateLocations"
@@ -675,18 +669,6 @@ function Breadcrumbs({ org }: { org: string }) {
           <>
             <BreadcrumbSeparator />
             <span className={activeClass} aria-current="page">{reportScheduleTitle}</span>
-          </>
-        )}
-        {isDiscoveryNew && (
-          <>
-            <BreadcrumbSeparator />
-            <span className={activeClass} aria-current="page">{t("new")}</span>
-          </>
-        )}
-        {discoveryJobUid && (
-          <>
-            <BreadcrumbSeparator />
-            <span className={activeClass} aria-current="page">{discoveryJobUid.slice(0, 8)}</span>
           </>
         )}
       </>
@@ -1384,6 +1366,8 @@ function OrgLayout() {
             <ImpersonationBanner />
             {/* Super admins only: no master key, secrets in plaintext. */}
             <CredentialsEncryptionBanner />
+            {/* Super admins only: a region has too few or too many workers. */}
+            <CapacityBanner org={org} />
             <Outlet />
           </div>
         </div>

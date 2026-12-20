@@ -39,4 +39,4 @@ export function marketingSiteUrl(
 }
 
 /** The changelog link used alongside the marketing link — no UTMs, no anchor. */
-export const CHANGELOG_URL = "https://solidping.io/docs/changelog";
+export const CHANGELOG_URL = "https://docs.solidping.io/changelog";

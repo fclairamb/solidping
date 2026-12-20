@@ -251,7 +251,7 @@ func TestPlatformWatchdogDeliversToRecipientRoutes(t *testing.T) {
 
 	payload := jobConfigText(t, emails[0])
 	r.Contains(payload, "alice@acme.com")
-	r.Contains(payload, "platform anomaly")
+	r.Contains(payload, "1 problem: Region not running its checks")
 	r.Contains(payload, "system/regions/migrate",
 		"the digest must carry the ready-to-run remediation")
 
@@ -463,5 +463,5 @@ func TestPlatformWatchdogDigestEmailFollowsTheRecipientsLanguage(t *testing.T) {
 	r.Contains(payload, "NOUVELLE")
 	r.Contains(payload, "system/regions/migrate", "the ready-to-run remediation is still there")
 	r.Contains(payload, `"locale":"fr"`)
-	r.NotContains(payload, "platform anomaly")
+	r.NotContains(payload, "1 problem")
 }

@@ -87,8 +87,8 @@ func TestCheckEnvironEncryptionMasterKeySilent(t *testing.T) {
 // operator could act on and break the SaaS upgrade-token flow. Also covers
 // the two further gaps the source sweep found: SP_SUPPORT_RETENTION_DAYS
 // (internal/jobs/jobtypes/job_support_cleanup.go) and
-// SP_TEST_PG_BINARIES_PATH (internal/db/postgres/embeddedpg — despite the
-// SP_TEST_ name, live in the postgres-embedded deployment mode).
+// SP_TEST_PG_BINARIES_PATH (internal/db/postgres/embeddedpg, read by the
+// Postgres test suites).
 func TestCheckEnvironManualReaderGapsSilent(t *testing.T) {
 	t.Parallel()
 
@@ -97,6 +97,7 @@ func TestCheckEnvironManualReaderGapsSilent(t *testing.T) {
 	r.Empty(checkEnviron([]string{"SP_SYSTEM_AGENT_ENROLLMENT_TOKENS=eu-west-1=spe_abc"}))
 	r.Empty(checkEnviron([]string{"SP_SUPPORT_RETENTION_DAYS=0"}))
 	r.Empty(checkEnviron([]string{"SP_AUDIT_RETENTION_DAYS=0"}))
+	r.Empty(checkEnviron([]string{"SP_AUDIT_RETENTION_MAX_DAYS=730"}))
 	r.Empty(checkEnviron([]string{"SP_TEST_PG_BINARIES_PATH=/data/pg-bin"}))
 }
 

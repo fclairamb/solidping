@@ -19,7 +19,7 @@ SolidPing is configured primarily through environment variables. All environment
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SP_DB_TYPE` | `sqlite` | Database type: `postgres`, `sqlite`, `sqlite-memory`, `postgres-embedded` |
+| `SP_DB_TYPE` | `sqlite` | Database type: `postgres`, `sqlite`, `sqlite-memory` |
 | `SP_DB_URL` | - | PostgreSQL connection string |
 | `SP_DB_DIR` | `.` | SQLite database directory |
 | `SP_DB_RESET` | `false` | Reset database on startup |
@@ -34,7 +34,7 @@ Everything SolidPing serves lives under a handful of fixed top-level paths:
 |---|---|
 | `/d` | the operator dashboard |
 | `/s` | public status pages |
-| `/docs` | this documentation site |
+| `/docs` | a permanent redirect to the documentation site, docs.solidping.io |
 | `/openapi`, `/openapi.yaml` | the interactive API explorer and its schema |
 | `/api` | the REST API |
 | `/metrics`, `/health` | Prometheus scrape endpoint and health probe |
@@ -56,7 +56,7 @@ the right place.
 |----------|---------|-------------|
 | `SP_SERVER_LISTEN` | `:4000` | Listen address (e.g., `:4000`, `0.0.0.0:8080`) |
 | `SP_SERVER_JOB_WORKER_NB` | `2` | Maximum concurrent background jobs (notifications, emails, aggregation). Can also be set from the dashboard (Server, Performance); the env var takes precedence. `0` disables the job runners |
-| `SP_SERVER_CHECK_WORKER_NB` | `25` | Maximum concurrent checks. Idle runners cost a few KB each, so a higher value is cheap. Can also be set from the dashboard (Server, Performance); the env var takes precedence. `0` disables the check runners |
+| `SP_SERVER_CHECK_WORKER_NB` | `25` | Maximum concurrent checks. Idle runners cost a few KB each, so a higher value is cheap. Can also be set from the dashboard (Server, Performance); the env var takes precedence. `0` disables the check runners. See [Worker Sizing](./worker-sizing.md) |
 | `SP_SCHEDULING_REVIEW_APPLY_SPREAD` | `true` | The daily scheduling review moves checks that run in the same second by a few seconds, to spread the load. `false` makes it a dry run: it logs the moves it would make and writes nothing |
 | `SP_SCHEDULING_REVIEW_PEAK_RATIO` | `1.5` | A second is crowded when its check load is above this multiple of the average |
 | `SP_SCHEDULING_REVIEW_MAX_MOVES_PERCENT` | `2` | At most this percentage of the checks is moved by one daily review |
@@ -189,6 +189,19 @@ SP_REGIONS='[{"slug": "default", "emoji": "🇪🇺", "name": "EU1 (default)"}, 
 When unset, the stored parameter (or the built-in `default` region) is
 used, so edits made through the API are preserved across restarts.
 
+A super admin can also edit the region list in the dashboard, under
+**Server → Regions**. The page shows each region's status, the workers and
+system agents serving it, and the checks and jobs that depend on it. It
+also sets the **system default regions**: where new checks run when their
+organization has no default of its own (every region when none is set). A
+region that checks, jobs or live workers still use cannot be removed there.
+While `SP_REGIONS` is set, changes made on that page last until the next
+restart, and the page says so.
+
+Each organization admin picks the organization's own default regions,
+cloud regions and private locations alike, under **Organization →
+Settings → Default regions**. Existing checks keep their regions.
+
 ### Agent Nodes
 
 `SP_NODE_ROLE=agent` runs the same binary as an agent. An agent executes checks
@@ -241,6 +254,8 @@ examples) and every `SP_AGENT_*` variable are in
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `SP_CHECKERS_ENABLED` | - | Comma-separated check type ids: an allowlist. Empty (the default) means every type. Also the `checkers.enabled` system parameter, changeable at runtime from the admin settings (the environment variable wins). A type outside the list is rejected by the API (`VALIDATION_ERROR`) unless every region of the check is a private location, whose agent reads its own host's config. Unknown ids are ignored with a startup warning. YAML key `checkers.enabled` |
+| `SP_CHECKERS_DISABLED` | - | Comma-separated check type ids: a blocklist, applied after `SP_CHECKERS_ENABLED`. Same rules as above (`checkers.disabled` system parameter, runtime-changeable, env wins, API rejects them except on private locations). Existing checks of a type disabled later are kept but stop running, and cannot be edited back onto shared regions. YAML key `checkers.disabled` |
 | `SP_CHECKERS_BROWSER_CDP_URL` | - | Remote headless Chrome (CDP) endpoint for [browser checks](/features/check-types#browser), e.g. `ws://browser:9222`. Required in containers — the image ships no browser |
 | `SP_CHECKERS_BROWSER_CHROME_PATH` | - | Local Chrome/Chromium binary used when no CDP URL is set. Empty means "probe the usual names"; nothing is ever downloaded |
 | `SP_CHECKERS_BROWSER_NO_SANDBOX` | `false` | Start the local Chrome (no CDP URL set) with `--no-sandbox`. Leave it off: the sandbox keeps a renderer exploit served by a checked page away from the SolidPing user, its database and its encryption key. Only for a container that cannot give Chrome a sandbox and where every check author is trusted. The `-chrome` image does not need it. YAML key `checkers.browser.no_sandbox`. See [Browser checks](/features/check-types#browser) |
@@ -253,6 +268,28 @@ examples) and every `SP_AGENT_*` variable are in
 | `SP_TOOLS_ENABLED` | `false` | Turn on the anonymous `POST /api/v1/tools/run` endpoint, which runs one `http`, `ssl`, `dns` or `tcp` check once for a visitor (the public tools of www.solidping.io). Also the `tools.enabled` system parameter. It always refuses private targets, whatever `SP_EGRESS_ALLOW_PRIVATE` says. Limits: 10 runs a minute and 100 a day per IP, 16 in flight, results cached 60 s |
 | `SP_PLUGINS_DIR` | - | Directory of check plugins: one folder per plugin, each with a `manifest.json` declaring `x-` check types. Unset turns plugins off. Each private-location agent reads its own. See [Check plugins](/features/plugins) |
 | `SP_TOOLS_DENIED_HOSTS` | - | Comma-separated host names the tools endpoint refuses, subdomains included, on top of the instance's own base URL host and docs host, e.g. `solidping.io` |
+
+### Integrations
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SP_INTEGRATIONS_ENABLED` | - | Comma-separated integration (connection) type ids: an allowlist. Empty (the default) means every type. Also the `integrations.enabled` system parameter, runtime-changeable from the admin settings (the environment variable wins) |
+| `SP_INTEGRATIONS_DISABLED` | - | Comma-separated integration type ids: a blocklist, applied after `SP_INTEGRATIONS_ENABLED`. Also the `integrations.disabled` system parameter. YAML key `integrations.disabled` |
+
+The type ids are `slack`, `slack-webhook`, `discord`, `webhook`, `email`, `googlechat`, `mattermost`,
+`msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `waha`, `matrix`, `zulip`, `pagerduty`, `a2a`,
+`pushover`, `twilio`, `smsfactor`, `freebox`, `webpush`, `kubernetes`, `otlp-logs` and `syslog`. Creating, updating or testing a connection
+of a forbidden type returns `VALIDATION_ERROR`; existing connections stay listed (marked
+`disabledReason: "server"`, shown as "Disabled on this server" in the dashboard) and can be deleted, but
+they stop sending: their notification jobs end with a permanent error and a log line, with no retry.
+Existing connections of a forbidden type stop sending, and the `freebox` and `kubernetes` data-source connections stop
+being used by their checks.
+The dashboard reads the resolved list from `GET /api/v1/config` (`integrations.disabledTypes`).
+
+```yaml
+integrations:
+  disabled: [telegram-bot]
+```
 
 ### Logging
 
@@ -278,7 +315,7 @@ If you ship Docker logs to a log collector, set `SP_LOG_FORMAT=json`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SP_AUTH_JWT_SECRET` | auto-generated | JWT signing secret |
+| `SP_AUTH_JWT_SECRET` | auto-generated | JWT signing secret; leave it empty to have one generated and stored in the database — see [JWT Configuration](/configuration/authentication#jwt-configuration) |
 | `SP_AUTH_REGISTRATION_EMAIL_PATTERN` | - | Restrict registration by email regex |
 | `SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP` | `0` (`10` in SaaS mode) | Unconfirmed sign-ups allowed per client IP over 24 hours, plus at most one sign-up per minute; `0` for no limit — see [Limiting Unconfirmed Sign-Ups per IP](/configuration/authentication#limiting-unconfirmed-sign-ups-per-ip) |
 | `SP_AUTH_AUTO_PERSONAL_ORG` | `true` in SaaS mode, else `false` | Create a personal organization for a user who signs in belonging to none — see [Sign-up and organizations](/configuration/authentication#sign-up-and-organizations) |
@@ -304,6 +341,8 @@ Users can also enable TOTP two-factor authentication on their accounts. See [Aut
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SP_RUN_MODE` | - | Runtime mode: `test` (seed test data), `demo` |
+| `SP_SAMPLE_CHECKS` | `true` | `false` starts a fresh install with an empty default organization, without the sample checks. They contact `google.com`, `github.com`, `solidping.io` (ping, website and port 443) and the DNS record of `cloudflare.com`, never a public DNS resolver. A sample this server cannot run (the ping without an ICMP socket) is not created, and the log says how to fix it. Read on the first boot only: changing it later neither removes nor adds checks. The `test` and `demo` run modes always seed their data. See [Sample checks](../features/sample-checks.md). |
+| `SP_CHECK_TEMPLATE_SHARING` | `true` | `false` turns check template sharing off for the whole instance (config key `checks.template_sharing`): the public template routes answer 404 and no template can be set to `link` or `listed`. See [Share a template](../features/check-templates.md#share-a-template). |
 
 ### Public Live Demo
 
@@ -357,7 +396,7 @@ install.
 | `SP_ENCRYPTION_MASTER_KEY` | - | Base64-encoded 32-byte key for credential encryption at rest |
 | `SP_ENCRYPTION_MASTER_KEY_FILE` | - | Path to a file holding the base64 master key |
 | `SP_ENCRYPTION_AUTO_MIGRATE` | `true` | Encrypt existing plaintext credentials on startup |
-| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Generate `SP_ENCRYPTION_MASTER_KEY_FILE` on first start when it does not exist |
+| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Generate `SP_ENCRYPTION_MASTER_KEY_FILE` on first start when it does not exist. The official container images set it to `true` with `SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` |
 
 See [Security & Encryption](/configuration/security) for the full guide — credential encryption, and why refresh tokens, API tokens and single-use links are stored only as hashes.
 
@@ -388,6 +427,7 @@ nothing and the dashboard loads no analytics code whatsoever.
 | `SP_POSTHOG_HOST` | – (first-party proxy) | PostHog ingestion endpoint. Empty: the dashboard captures through the built-in first-party proxy, which forwards to `https://eu.i.posthog.com` |
 | `SP_POSTHOG_PERSONAL_API_KEY` | - | Optional server-side key (stored as a secret, never sent to the browser) |
 | `SP_POSTHOG_ENABLED` | `true` | Kill switch — never enables anything on its own |
+| `SP_POSTHOG_REQUIRE_CONSENT` | `true` | Ask each dashboard visitor before loading PostHog. `false` skips the consent banner (DNT/GPC and profile opt-out still honored) |
 
 See [Product Analytics](/configuration/analytics) for exactly what is and is not sent.
 
@@ -423,8 +463,30 @@ sidebar, a one-time prompt on the dashboard home, one startup log line and one C
 | `SP_SENTRY_DSN` | - | Sentry DSN for error tracking |
 | `SP_OTEL_ENABLED` | `false` | Enable OpenTelemetry export |
 | `SP_OTEL_ENDPOINT` | - | OTLP collector endpoint |
+| `SP_OTEL_AUDIT_ENABLED` | `false` | Since v0.70. Send every organization's audit events as OTLP log records; needs `SP_OTEL_ENABLED` |
+| `SP_OTEL_AUDIT_CATEGORIES` | the default set | Since v0.70. Comma-separated audit categories of that stream |
 
 See [Observability](/features/observability) for Sentry and OpenTelemetry details.
+
+### Server-wide audit streams
+
+*Since v0.70.* Every organization's audit events to one collector of the operator.
+Details, guarantees and the privacy note: [Audit log](/features/audit-log#for-the-whole-server-self-hosted).
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SP_AUDIT_SYSLOG_HOST` | - | Syslog receiver. Setting it turns the server-wide syslog stream on |
+| `SP_AUDIT_SYSLOG_PORT` | 6514 with TLS, 514 without | Receiver port |
+| `SP_AUDIT_SYSLOG_TRANSPORT` | tls | `tls` or `tcp` |
+| `SP_AUDIT_SYSLOG_CA_FILE` | system roots | PEM file of the CA certificates |
+| `SP_AUDIT_SYSLOG_CLIENT_CERT_FILE` | - | PEM client certificate, for mutual TLS |
+| `SP_AUDIT_SYSLOG_CLIENT_KEY_FILE` | - | PEM client key, for mutual TLS |
+| `SP_AUDIT_SYSLOG_SERVER_NAME` | the host | Name verified in the receiver's certificate |
+| `SP_AUDIT_SYSLOG_FRAMING` | octet-counting | or `newline` |
+| `SP_AUDIT_SYSLOG_FACILITY` | logaudit | Facility name or number (0 to 23) |
+| `SP_AUDIT_SYSLOG_APP_NAME` | solidping | RFC 5424 APP-NAME |
+| `SP_AUDIT_SYSLOG_HOSTNAME` | host of the base URL | RFC 5424 HOSTNAME |
+| `SP_AUDIT_SYSLOG_CATEGORIES` | the default set | Comma-separated audit categories |
 
 ### Runtime memory
 
@@ -553,7 +615,7 @@ The SolidPing CLI client (`sp`) uses its own configuration:
 
 :::warning Production Security
 Always change these in production:
-- Set `SP_AUTH_JWT_SECRET` to a strong random value
+- Never copy an example `SP_AUTH_JWT_SECRET` from these docs: leave it empty so SolidPing generates one, or set a random value of at least 32 bytes (see [JWT Configuration](/configuration/authentication#jwt-configuration))
 - Database passwords - Use strong, unique passwords
 - Set `SP_BASE_URL` to your public URL
 - Email credentials - Store securely, never commit to version control

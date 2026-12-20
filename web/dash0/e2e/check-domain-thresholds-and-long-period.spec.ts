@@ -31,7 +31,7 @@ test.describe("Domain check — docs anchor, thresholds, long period", () => {
     const docsLink = page.getByTestId("docs-link");
     await expect(docsLink).toHaveAttribute(
       "href",
-      "/docs/features/check-types#domain-expiration",
+      "https://docs.solidping.io/features/check-types#domain-expiration",
     );
   });
 

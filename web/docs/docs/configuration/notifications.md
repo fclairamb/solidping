@@ -22,6 +22,8 @@ SolidPing supports multiple notification channels to alert you when incidents oc
 | [Mattermost](#mattermost) | Available | Webhook |
 | [ntfy](#ntfy) | Available | HTTP push |
 | [Gotify](#gotify) | Available | HTTP push |
+| [WAHA (self-hosted WhatsApp)](#waha) | Available | Self-hosted WhatsApp HTTP API (unofficial — ban risk) |
+| [MQTT](#mqtt) | Available | MQTT broker (Home Assistant, Node-RED, n8n) |
 | [Matrix](#matrix) | Available | Client-Server API |
 | [Zulip](#zulip) | Available | Bot API |
 | [PagerDuty](#pagerduty) | Available | Events API v2 |
@@ -33,6 +35,18 @@ SolidPing supports multiple notification channels to alert you when incidents oc
 | [WhatsApp](./whatsapp.md) | Available | [Meta WhatsApp Business Cloud API](./whatsapp.md) (instance-level) |
 | [Telegram](./telegram.md) | Available | [Telegram Bot API](./telegram.md) (instance-level bot, free per message) |
 | [Telegram (your own bot)](#telegram-your-own-bot) | Available | Your own @BotFather bot token + chat id (per organization) |
+
+Only organization admins can add, edit or delete an integration. Every member can
+read one, but webhook URLs (Slack, Discord, Google Chat, Mattermost, Teams and
+generic webhooks), webhook header values and signing secrets are credentials:
+they are shown in full to admins only (since the release after v0.70.0), and other members see
+only the scheme and host (`https://hooks.slack.com/…`).
+
+OpenTelemetry (OTLP logs) and Syslog (TCP / TLS) are listed under **Integrations**
+too, but they are not notification channels: they stream the audit trail to a log
+platform or a SIEM. See
+[Audit log → OpenTelemetry (OTLP logs)](../features/audit-log.md#opentelemetry-otlp-logs)
+and [Audit log → Syslog (TCP / TLS)](../features/audit-log.md#syslog-tcp--tls).
 
 ## Email (SMTP)
 
@@ -885,6 +899,75 @@ application via its HTTP API.
 Notifications carry a click-through link to the incident when SolidPing's base URL is
 configured, so tapping the push notification opens the incident directly.
 
+## WAHA
+
+[WAHA](https://waha.devlike.pro/) (WhatsApp HTTP API) is a self-hosted service that drives a
+WhatsApp account through an unofficial WhatsApp Web client and exposes it as a REST API. It is
+open source under Apache-2.0. SolidPing posts alerts to WAHA's `/api/sendText` endpoint.
+
+:::warning
+WAHA uses an unofficial WhatsApp client. WhatsApp may ban the number it runs on: use a
+dedicated number, and keep another channel in your escalation policy.
+:::
+
+### Configuration
+
+Run WAHA on a host SolidPing can reach:
+
+```bash
+docker run -d --name waha -p 3000:3000 devlikeapro/waha
+```
+
+Then:
+
+1. Open the WAHA dashboard, create a session (the default name is `default`) and scan the QR
+   code with WhatsApp until the session status is `WORKING`.
+2. Set an API key on the WAHA server (recommended) and configure it in SolidPing so only
+   SolidPing can send through the session.
+3. Find the destination chat id: a person is `<phone>@c.us` and a group is `<id>@g.us`. List
+   the groups the number belongs to with `GET /api/{session}/groups` (send `X-Api-Key` when an
+   API key is set).
+4. Add a WAHA connection in SolidPing with:
+   - **Server URL**: the WAHA base URL (e.g. `https://waha.acme.com`). Private and loopback
+     targets are refused under an enforcing egress policy.
+   - **API key** (optional, recommended): sent as the `X-Api-Key` header and stored encrypted.
+   - **Session**: the WAHA session name, `default` when left empty.
+   - **Chat or group id**: a group id (`120363…@g.us`), a person id (`33612345678@c.us`), or a
+     bare international number such as `+33 6 12 34 56 78` (normalized to `<number>@c.us`).
+
+Use **Send test** on the connection to verify the session is connected and the API key is
+accepted. A disconnected session, a bad API key or a failed delivery is shown in the test result
+and in the delivery history.
+
+On a SaaS deployment the WAHA server must be reachable from SolidPing over the public internet;
+private addresses are refused unless the operator allows private targets. For an official,
+template-based production integration on solidping.io, prefer the
+[official WhatsApp channel](./whatsapp.md).
+
+## MQTT
+
+The MQTT channel publishes check states (retained) and incident events to an MQTT broker, for
+home automation tools: Home Assistant, Node-RED, n8n.
+
+### Configuration
+
+- **Broker URL**: `mqtt://` or `mqtts://` (TLS), port 1883 or 8883 by default.
+- **Username** / **Password** (optional). The password is stored encrypted.
+- **State topic**, default `solidping/$org/checks/$check_slug/state`, and **Events topic**,
+  default `solidping/$org/events`: templates with the variables `$org`, `$check_slug` and
+  `$check_id`. The state topic must name the check.
+- **QoS** 0 or 1; **Retain check states** (on by default); **Skip TLS certificate verification**
+  for a self-signed broker.
+
+Incident events carry the webhook JSON. Topics, payloads and a Home Assistant example:
+[Home Assistant and Node-RED (MQTT)](../features/home-assistant-mqtt.md).
+
+### Also usable by checks
+
+An `mqtt` check can take its broker from this integration instead of repeating the broker URL,
+credentials and TLS option: see [the MQTT check](../features/check-types.md#mqtt). Such an
+integration cannot be deleted while checks use it.
+
 ## Matrix
 
 [Matrix](https://matrix.org) is an open, decentralized chat protocol — the standard for
@@ -1184,6 +1267,11 @@ warning disappears after the next successful delivery. The same information is
 returned as `lastDeliveryError` (`at`, `eventType`, `error`, `httpStatusCode`) by
 the integration API.
 
+On an integration that also streams [audit events](#audit-events), the banner and
+the badge show the more recent of the two failures. `lastDeliveryError.source` says
+which: `notification` ("The last notification could not be delivered") or
+`audit_stream` ("Audit events are not being delivered").
+
 ### Payload Format
 
 ```json
@@ -1260,9 +1348,11 @@ In the SolidPing dashboard:
 3. Open the integration again: the **Signing secret** is shown there, with
    **Copy** and **Rotate** buttons
 
-Custom request headers (for example `Authorization`) can be set through the
-API in the integration's `settings.headers` object. They cannot override the
-three signing headers.
+Custom request headers (for example `Authorization`) are set under **Request
+headers** on the integration form, or through the API in `settings.headers`.
+Check **Secret** on a header that carries a credential: it goes to
+`settings.secretHeaders`, is stored encrypted and is never shown again (see
+[Audit events](#audit-events)). Neither can override the three signing headers.
 
 A response with a status code of 300 or more, or no response within 30
 seconds, counts as a failed delivery.
@@ -1341,6 +1431,146 @@ secret right away: the current one becomes the previous one.
 
 A secret copied before SolidPing switched to standard base64 is the same key in
 another spelling (URL-safe, no padding). It keeps working, no rotation needed.
+
+### Audit events
+
+*Since v0.70.*
+
+A webhook integration can also carry the organization's
+[audit log](../features/audit-log.md#streaming-to-a-siem), as it is written. Turn
+on **Send audit events** on the integration (admins and owners only) and pick the
+categories. The same integration may carry incident notifications, audit events,
+or both.
+
+Each audit event is one `POST`, signed like the notifications, with a Standard
+Webhooks envelope:
+
+- `type` is `audit.` followed by the event type, for example
+  `audit.member.role_changed`. Route on the `audit.` prefix: `incident.*` events
+  exist both as notifications and as audit events.
+- `timestamp` is when the event was recorded.
+- `data` is the event, in the shape of the audit log API, plus `category` and
+  `organization`.
+
+```json
+{
+  "type": "audit.member.role_changed",
+  "timestamp": "2026-12-16T09:12:44.512Z",
+  "data": {
+    "uid": "0b0c6f8e-9a51-4c43-a2a8-0e7d5c1e7f20",
+    "eventType": "member.role_changed",
+    "category": "member",
+    "createdAt": "2026-12-16T09:12:44.512Z",
+    "organization": { "uid": "5e6f7a8b-1c2d-4e3f-8a9b-0c1d2e3f4a5b", "slug": "acme" },
+    "actorType": "user",
+    "actorUid": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "actorName": "alice",
+    "actorEmail": "alice@acme.com",
+    "sourceIp": "203.0.113.7",
+    "userAgent": "Mozilla/5.0",
+    "targetUserName": "bob",
+    "payload": {
+      "target_type": "member",
+      "target_uid": "6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c",
+      "changes": { "role": { "from": "user", "to": "admin" } }
+    }
+  }
+}
+```
+
+`sourceIp` is absent when IP capture is turned off.
+
+- **`Webhook-Id`** is the event `uid`, the same on every retry: deduplicate on it.
+  A [failed sign-in](../features/audit-log.md#failed-sign-ins) sent again with a
+  higher `payload.count` has `Webhook-Id` `<uid>.<count>`, and the same `data.uid`.
+- **`Webhook-Timestamp`** is the time of the attempt, so a retried event still
+  passes a 5-minute replay check.
+- **Request headers** are sent with audit events too. Mark a header **Secret** (or
+  name it `Authorization`, `Cookie`, or with `key`, `token`, `secret` or `password`
+  in it, which checks the box for you) and it is stored encrypted, returned by name
+  only (`secretHeaderNames` in the API), and never shown again. Over the API, secret
+  headers go in `settings.secretHeaders`; an empty value keeps the stored one.
+- **Delivery status.** The integration page has an **Audit event delivery** card:
+  Delivering, Failing (with the error, the HTTP status, the event it stopped on and
+  the next attempt), Paused (the integration, or its type on this server, is
+  disabled) or Stopping. It shows when the last event was delivered and how many
+  wait (`1000+` past a thousand), and has **Send a test event**, **Retry now** and
+  **Skip waiting events**. The test event, `audit.integration.audit_stream.test`, is
+  not recorded and works before the stream is on.
+
+A failed audit delivery is retried until it goes through, it is never dropped:
+see [Streaming to a SIEM](../features/audit-log.md#streaming-to-a-siem).
+
+#### Example: Splunk HTTP Event Collector
+
+Splunk takes the deliveries on its HEC raw endpoint, with no code in between:
+
+1. In Splunk, **Settings → Data inputs → HTTP Event Collector → New Token**. Name it
+   `solidping-audit`, leave **Enable indexer acknowledgement** off, pick an index
+   (for example `solidping`) and the `_json` source type. Copy the token.
+2. Check that **Global Settings** has **All Tokens** enabled and note the HEC port
+   (8088 by default).
+3. In SolidPing, add a **Webhook** integration with the URL
+   `https://splunk.acme.com:8088/services/collector/raw?sourcetype=_json`.
+4. Under **Request headers**, add `Authorization` with the value
+   `Splunk <your token>`. **Secret** is checked for you.
+5. Turn on **Send audit events**, keep the default categories, save.
+6. Click **Send a test event** on the integration page: it should answer `200 OK`.
+
+If you enable indexer acknowledgement on the token, Splunk requires a channel on the
+raw endpoint: add `&channel=<a GUID of your choice>` to the URL.
+
+Then list the events, newest first:
+
+```text
+index=solidping sourcetype=_json type="audit.*"
+| table _time, type, data.actorName, data.actorEmail, data.sourceIp, data.uid
+| dedup data.uid
+```
+
+#### A generic receiver
+
+For a SIEM that cannot take a webhook directly, this receiver (Python standard
+library only) verifies the signature and appends each event to an NDJSON file the
+SIEM's agent can read:
+
+```python
+import base64, hashlib, hmac, json, os, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+SECRET = os.environ["SOLIDPING_WEBHOOK_SECRET"]  # whsec_... from the integration page
+KEY = base64.b64decode(SECRET.removeprefix("whsec_"))
+
+
+def valid(headers, body: bytes) -> bool:
+    msg_id, ts = headers["webhook-id"], headers["webhook-timestamp"]
+    if abs(time.time() - int(ts)) > 300:
+        return False
+    digest = hmac.new(KEY, f"{msg_id}.{ts}.".encode() + body, hashlib.sha256).digest()
+    expected = base64.b64encode(digest).decode()
+    return any(hmac.compare_digest(e.partition(",")[2], expected)
+               for e in headers["webhook-signature"].split())
+
+
+class Receiver(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["content-length"]))
+        if not valid(self.headers, body):
+            self.send_response(401)
+        else:
+            event = json.loads(body)
+            if event["type"].startswith("audit."):
+                with open("solidping-audit.ndjson", "a") as out:
+                    out.write(json.dumps(event["data"]) + "\n")
+            self.send_response(204)
+        self.end_headers()
+
+
+HTTPServer(("0.0.0.0", 8080), Receiver).serve_forever()
+```
+
+Put it behind your HTTPS reverse proxy. A delivery that gets no 2xx answer is
+retried, so a receiver that is down loses nothing.
 
 ## Incident Thresholds
 

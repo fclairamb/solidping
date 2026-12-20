@@ -73,6 +73,14 @@ func newRenameEnv(t *testing.T, orgSlug string) *renameEnv {
 	check.Name = &checkName
 	r.NoError(server.dbService.CreateCheck(ctx, check))
 
+	// The per-check public badge requires a direct listing on an enabled public
+	// status page (issue 1639), so the rename test's badge surface needs one.
+	section := models.NewStatusPageSection(page.UID, "Services", "services", 0)
+	r.NoError(server.dbService.CreateStatusPageSection(ctx, section))
+
+	resource := models.NewStatusPageResource(section.UID, check.UID, 1)
+	r.NoError(server.dbService.CreateStatusPageResource(ctx, resource))
+
 	return &renameEnv{
 		t: t, server: server, ts: ts,
 		// Redirects must be observed, never followed.
@@ -417,7 +425,7 @@ func TestOrgScopedRoutesOutsideOrgGroupRedirect(t *testing.T) {
 		"/jobs/stats":                  "jobs admin",
 		"/admin/jobs":                  "jobs admin",
 		"/checks/export":               "config-as-code (admin)",
-		"/discovery/scans":             "discovery",
+		"/discovery/sources":           "discovery",
 		"/private-regions":             "private locations",
 		"/agent-enrollment-tokens":     "agent enrollment tokens",
 		"/entitlements":                "entitlements (service-signature chain)",

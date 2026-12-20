@@ -43,6 +43,7 @@ const (
 // rolconnlimit even at idle. See spec 2026-07-05-09.
 const (
 	dbPoolMaxOpenConnsDefault       = 25
+	dbReadTimeoutDefault            = 10 * time.Second
 	dbPoolMaxIdleConnsDefault       = 10
 	dbPoolMaxOpenConnsChecksDefault = 8
 	dbPoolMaxIdleConnsChecksDefault = 2
@@ -50,10 +51,9 @@ const (
 
 // Database type constants.
 const (
-	DatabaseTypePostgres         = "postgres"
-	DatabaseTypePostgresEmbedded = "postgres-embedded"
-	DatabaseTypeSQLite           = "sqlite"
-	DatabaseTypeSQLiteMemory     = "sqlite-memory"
+	DatabaseTypePostgres     = "postgres"
+	DatabaseTypeSQLite       = "sqlite"
+	DatabaseTypeSQLiteMemory = "sqlite-memory"
 )
 
 // Migration guard mode constants (db.migration_guard_mode /
@@ -90,7 +90,7 @@ const envTrue = "true"
 var (
 	// ErrInvalidDatabaseType is returned when the database type is invalid.
 	ErrInvalidDatabaseType = errors.New(
-		"database type must be 'postgres', 'postgres-embedded', 'sqlite', or 'sqlite-memory'",
+		"database type must be 'postgres', 'sqlite', or 'sqlite-memory'",
 	)
 	// ErrDatabaseURLRequired is returned when postgres is selected but URL is missing.
 	ErrDatabaseURLRequired = errors.New("database URL is required for postgres")
@@ -126,6 +126,9 @@ var (
 	ErrInvalidAggregationRetention = errors.New("aggregation retention values must be >= 1")
 	// ErrInvalidDeploymentMode is returned when SP_DEPLOYMENT_MODE is set to something other than "saas" / "self-hosted".
 	ErrInvalidDeploymentMode = errors.New("deployment mode must be 'saas' or 'self-hosted'")
+	// ErrOTelAuditNeedsOTel is returned when SP_OTEL_AUDIT_ENABLED is set
+	// without SP_OTEL_ENABLED: the audit records would have no collector.
+	ErrOTelAuditNeedsOTel = errors.New("SP_OTEL_AUDIT_ENABLED=true needs SP_OTEL_ENABLED=true")
 	// ErrInvalidPasswordAlgorithm is returned when auth.password.algorithm is not a supported algorithm.
 	ErrInvalidPasswordAlgorithm = errors.New("password hashing algorithm must be 'argon2id' or 'bcrypt'")
 	// ErrInvalidArgon2Params is returned when an argon2id cost parameter is below its hard floor.
@@ -255,6 +258,14 @@ type AgentConfig struct {
 	// — SP_AGENT_DISCOVERY_CIDRS, comma-separated. Required when discovery is
 	// enabled.
 	DiscoveryCIDRs []string `koanf:"discovery_cidrs"`
+	// CheckDiscoveryDisabled stops this agent from listing what the targets
+	// of its checks hold (spec 2026-12-19-02) — SP_AGENT_CHECK_DISCOVERY_ENABLED
+	// =false. The agent then neither runs the listing executor nor reports the
+	// "check-discovery" capability, so it never claims a listing. Stored
+	// inverted so the zero value keeps the listings on: a listing is one more
+	// call to an endpoint the operator already allowed, with the check's own
+	// credentials.
+	CheckDiscoveryDisabled bool `koanf:"check_discovery_disabled"`
 	// RewrapDisabled turns the peer re-wrap of sealed secrets off on this
 	// agent (spec 2026-11-10-04) — SP_AGENT_REWRAP_ENABLED=false. The agent
 	// then neither runs the executor nor reports the "rewrap" capability, so
@@ -303,6 +314,42 @@ type AgentConfig struct {
 	// the agent reports, for a host where the binary cannot read it (no
 	// /etc/os-release, e.g. Android). Read by hand in applyAgentSecurityEnv.
 	OSName string `koanf:"-"`
+	// MaxIdle is SP_AGENT_MAX_IDLE: the longest silence the agent wants on
+	// its connection to the server, a Go duration ("4m") or a number of
+	// seconds ("240"). Empty keeps the legacy keepalive cadence (and clears a
+	// window an earlier run stored). The agent sets it with a set-parameter
+	// frame (agents.ParamMaxIdleSeconds); the server clamps it (25 s to 30
+	// min), stores it, and both sides then only talk when there is something
+	// to say or the window ran out. Read by hand in applyAgentSecurityEnv;
+	// parsed by MaxIdleWindow.
+	MaxIdle string `koanf:"-"`
+}
+
+// ErrInvalidAgentMaxIdle is returned for an SP_AGENT_MAX_IDLE that is neither
+// a positive Go duration nor a positive number of seconds.
+var ErrInvalidAgentMaxIdle = errors.New("invalid SP_AGENT_MAX_IDLE: use a duration such as 4m, or seconds")
+
+// MaxIdleWindow parses MaxIdle: 0 when unset.
+func (a *AgentConfig) MaxIdleWindow() (time.Duration, error) {
+	raw := strings.TrimSpace(a.MaxIdle)
+	if raw == "" {
+		return 0, nil
+	}
+
+	if seconds, err := strconv.Atoi(raw); err == nil {
+		if seconds <= 0 {
+			return 0, fmt.Errorf("%w: %q", ErrInvalidAgentMaxIdle, raw)
+		}
+
+		return time.Duration(seconds) * time.Second, nil
+	}
+
+	d, err := time.ParseDuration(raw)
+	if err != nil || d < time.Second {
+		return 0, fmt.Errorf("%w: %q", ErrInvalidAgentMaxIdle, raw)
+	}
+
+	return d, nil
 }
 
 // AgentSelfUpdate is the SP_AGENT_SELF_UPDATE mode.
@@ -331,6 +378,53 @@ func parseAgentSelfUpdate(value string) AgentSelfUpdate {
 	}
 
 	return AgentSelfUpdateAuto
+}
+
+// SampleChecks reports whether a fresh install seeds sample checks in its
+// default organization.
+func (c *Config) SampleChecks() bool {
+	return c == nil || !c.SampleChecksDisabled
+}
+
+// applySampleChecksEnv reads SP_SAMPLE_CHECKS. An unparseable value keeps the
+// default (on).
+func applySampleChecksEnv(cfg *Config) {
+	if v := os.Getenv(EnvSampleChecks); v != "" {
+		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
+			cfg.SampleChecksDisabled = !b
+		}
+	}
+}
+
+// EnvSampleChecks turns the first-boot sample checks off when false.
+const EnvSampleChecks = "SP_SAMPLE_CHECKS"
+
+// ChecksConfig holds the instance-wide check settings (`checks.*`).
+type ChecksConfig struct {
+	// TemplateSharing lets an organization admin make a check template
+	// readable by anyone with its address (spec 2026-12-17-32). Nil is the
+	// default: on. SP_CHECK_TEMPLATE_SHARING is read by hand (see
+	// applyChecksEnv): its name does not follow the koanf path.
+	TemplateSharing *bool `koanf:"template_sharing"`
+}
+
+// EnvCheckTemplateSharing turns check template sharing off when false.
+const EnvCheckTemplateSharing = "SP_CHECK_TEMPLATE_SHARING"
+
+// TemplateSharing reports whether check templates can be shared outside
+// their organization (default on).
+func (c *Config) TemplateSharing() bool {
+	return c == nil || c.Checks.TemplateSharing == nil || *c.Checks.TemplateSharing
+}
+
+// applyChecksEnv reads SP_CHECK_TEMPLATE_SHARING. An unparseable value keeps
+// the configured value.
+func applyChecksEnv(cfg *ChecksConfig) {
+	if v := os.Getenv(EnvCheckTemplateSharing); v != "" {
+		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
+			cfg.TemplateSharing = &b
+		}
+	}
 }
 
 // AgentsConfig is the server side of the deported agents (as opposed to
@@ -413,6 +507,20 @@ type OTelConfig struct {
 	Logs     bool   `koanf:"logs"`
 	Traces   bool   `koanf:"traces"`
 	Metrics  bool   `koanf:"metrics"`
+	// Audit sends every organization's audit events as OTLP log records to
+	// the same collector (spec 2026-12-16-07 §2). Independent of Logs.
+	Audit OTelAuditConfig `koanf:"audit"`
+}
+
+// OTelAuditConfig is the server-wide OTLP audit stream. Both keys are single
+// words, so koanf's env loader binds SP_OTEL_AUDIT_ENABLED and
+// SP_OTEL_AUDIT_CATEGORIES on its own.
+type OTelAuditConfig struct {
+	// Enabled sends audit events as OTLP log records. Needs otel.enabled.
+	Enabled bool `koanf:"enabled"`
+	// Categories is the comma-separated list of streamed event categories;
+	// empty means the default set of an audit stream.
+	Categories string `koanf:"categories"`
 }
 
 // EncryptionConfig configures the credential-encryption KEK. The master
@@ -715,6 +823,13 @@ type PostHogConfig struct {
 	// and never reaches the browser. When empty the backend captures with the
 	// project key.
 	PersonalAPIKey string `koanf:"personal_api_key"`
+	// RequireConsent makes the dashboard ask each visitor before it loads
+	// posthog-js (SP_POSTHOG_REQUIRE_CONSENT, default true). Turned off, the
+	// consent banner is skipped and analytics load by default: a visitor can
+	// still opt out from their profile, and Do Not Track / Global Privacy
+	// Control are still honored. Meant for self-hosted or internal
+	// deployments; a public service in the EU needs the banner.
+	RequireConsent bool `koanf:"require_consent"`
 }
 
 // DefaultPostHogHost is the upstream ingestion endpoint used when none is
@@ -736,6 +851,12 @@ const DefaultPostHogUIHost = "https://eu.posthog.com"
 // when no host is configured, so ad blockers that block third-party analytics
 // hosts do not silently drop events.
 const PostHogProxyPath = "/ingest"
+
+// DocsSiteURL is the public documentation site, where every documentation
+// link the server hands to a human (emails, manifests, error messages) points.
+// The docs are not part of the binary: /docs/<page> on an instance only
+// redirects there (server.docs_host, see Server.DocsHost).
+const DocsSiteURL = "https://docs.solidping.io/"
 
 // DashboardBasePath and StatusBasePath are the URL prefixes the two embedded
 // SPAs are mounted at (see internal/app/server.go). Every URL the server hands
@@ -832,19 +953,24 @@ type Config struct {
 	OIDC       OIDCOAuthConfig      `koanf:"oidc"`
 	// OAuth configures the embedded MCP-facing authorization server, distinct
 	// from the login-provider configs above.
-	OAuth        OAuthConfig        `koanf:"oauth"`
-	SAML         SAMLConfig         `koanf:"saml"`
-	LDAP         LDAPConfig         `koanf:"ldap"`
-	Node         NodeConfig         `koanf:"node"`
-	Agent        AgentConfig        `koanf:"agent"`
-	Agents       AgentsConfig       `koanf:"agents"`
-	Profiler     ProfilerConfig     `koanf:"profiler"`
-	Runtime      RuntimeConfig      `koanf:"runtime"`
-	OTel         OTelConfig         `koanf:"otel"`
-	Sentry       SentryConfig       `koanf:"sentry"`
-	Prometheus   PrometheusConfig   `koanf:"prometheus"`
-	Realtime     RealtimeConfig     `koanf:"realtime"`
-	Checkers     CheckersConfig     `koanf:"checkers"`
+	OAuth      OAuthConfig      `koanf:"oauth"`
+	SAML       SAMLConfig       `koanf:"saml"`
+	LDAP       LDAPConfig       `koanf:"ldap"`
+	Node       NodeConfig       `koanf:"node"`
+	Agent      AgentConfig      `koanf:"agent"`
+	Agents     AgentsConfig     `koanf:"agents"`
+	Profiler   ProfilerConfig   `koanf:"profiler"`
+	Runtime    RuntimeConfig    `koanf:"runtime"`
+	OTel       OTelConfig       `koanf:"otel"`
+	Sentry     SentryConfig     `koanf:"sentry"`
+	Prometheus PrometheusConfig `koanf:"prometheus"`
+	Realtime   RealtimeConfig   `koanf:"realtime"`
+	Checkers   CheckersConfig   `koanf:"checkers"`
+	// Checks holds the instance-wide check settings (checks.template_sharing).
+	Checks ChecksConfig `koanf:"checks"`
+	// Integrations restricts which connection types (telegram-bot, slack-webhook…)
+	// this instance accepts and sends through (SP_INTEGRATIONS_ENABLED / _DISABLED).
+	Integrations IntegrationsConfig `koanf:"integrations"`
 	Aggregation  AggregationConfig  `koanf:"aggregation"`
 	Jobs         JobsConfig         `koanf:"jobs"`
 	FileStorage  FileStorageConfig  `koanf:"filestorage"`
@@ -870,12 +996,29 @@ type Config struct {
 	LogLevel     slog.Level         `koanf:"-"`         // Logging level (SP_LOG_LEVEL, LOG_LEVEL as fallback)
 	LogFormat    LogFormat          `koanf:"-"`         // Logging output format (parsed from SP_LOG_FORMAT env var)
 
+	// SampleChecksDisabled skips the sample checks a fresh install seeds in its
+	// default organization: SP_SAMPLE_CHECKS=false. Stored inverted so the zero
+	// value keeps them on. Read by hand in Load (koanf would turn the underscore
+	// into a dot). Normal run mode only: test and demo always seed.
+	SampleChecksDisabled bool `koanf:"-"`
+
 	// StatusSubscribers budgets the public status-page subscribe confirm mail.
 	StatusSubscribers StatusSubscribersConfig `koanf:"status_subscribers"`
 
 	// sso is the live snapshot of the sign-in provider configs (SSO, spec
 	// 2026-11-25-02). Nil until EnableLiveSSO: SSO() then reads the fields above.
 	sso *ssoState
+
+	// policy is the live check-type / integration allow/deny snapshot (spec
+	// 2026-12-12-06). Nil until EnableLivePolicy: Policy() then reads the fields.
+	policy *policyState
+}
+
+// IntegrationsConfig restricts the integration (connection) types of an instance.
+// A non-empty Enabled is an allowlist; Disabled is removed afterwards.
+type IntegrationsConfig struct {
+	Enabled  []string `koanf:"enabled"`
+	Disabled []string `koanf:"disabled"`
 }
 
 // ACMEConfig turns on in-server TLS: certmagic obtains and renews Let's Encrypt
@@ -1772,6 +1915,14 @@ type AuditConfig struct {
 	// tier; only an absent or unparseable value falls through. Load defaults
 	// this field to 365, so a 0 here is always deliberate.
 	RetentionDays int `koanf:"retention_days"`
+	// RetentionMaxDays is the highest audit retention an organization owner may
+	// set for their organization (spec 2026-12-16-32). Default 1095 (3 years).
+	// A value below the server window reads as equal to it: nothing can be
+	// raised. SP_AUDIT_RETENTION_MAX_DAYS.
+	//
+	// Resolved at read time like RetentionDays: env → global DB parameter
+	// (audit.retention_max_days) → this koanf value → default.
+	RetentionMaxDays int `koanf:"retention_max_days"`
 	// FailedLoginFoldWindowMinutes is how long repeated failed logins from the
 	// same (org, email, IP) fold into a single event. Default 10.
 	FailedLoginFoldWindowMinutes int `koanf:"failed_login_fold_window_minutes"`
@@ -1779,6 +1930,43 @@ type AuditConfig struct {
 	// per org per hour, so a credential-stuffing run cannot flood the trail it
 	// is supposed to appear in. Default 60.
 	FailedLoginMaxPerOrgPerHour int `koanf:"failed_login_max_per_org_per_hour"`
+	// Syslog is the server-wide syslog audit stream (spec 2026-12-16-07 §3).
+	Syslog AuditSyslogConfig `koanf:"syslog"`
+}
+
+// AuditSyslogConfig is the server-wide syslog audit stream: every
+// organization's audit events to one operator collector. Setting Host turns
+// it on. The multi-word keys are bound by hand in applyAuditEnv.
+type AuditSyslogConfig struct {
+	// Host is the receiver. SP_AUDIT_SYSLOG_HOST.
+	Host string `koanf:"host"`
+	// Port defaults to 6514 with TLS, 514 without. A string so an invalid
+	// value is refused with the variable named. SP_AUDIT_SYSLOG_PORT.
+	Port string `koanf:"port"`
+	// Transport is tls (default) or tcp. SP_AUDIT_SYSLOG_TRANSPORT.
+	Transport string `koanf:"transport"`
+	// CAFile is a PEM file of the CA certificates; empty uses the system
+	// roots. SP_AUDIT_SYSLOG_CA_FILE.
+	CAFile string `koanf:"ca_file"`
+	// ClientCertFile / ClientKeyFile are PEM files for mutual TLS.
+	// SP_AUDIT_SYSLOG_CLIENT_CERT_FILE, SP_AUDIT_SYSLOG_CLIENT_KEY_FILE.
+	ClientCertFile string `koanf:"client_cert_file"`
+	ClientKeyFile  string `koanf:"client_key_file"`
+	// ServerName is the name verified in the receiver's certificate; empty
+	// is the host. SP_AUDIT_SYSLOG_SERVER_NAME.
+	ServerName string `koanf:"server_name"`
+	// Framing is octet-counting (default) or newline. SP_AUDIT_SYSLOG_FRAMING.
+	Framing string `koanf:"framing"`
+	// Facility defaults to logaudit. SP_AUDIT_SYSLOG_FACILITY.
+	Facility string `koanf:"facility"`
+	// AppName defaults to solidping. SP_AUDIT_SYSLOG_APP_NAME.
+	AppName string `koanf:"app_name"`
+	// Hostname defaults to the host of server.base_url.
+	// SP_AUDIT_SYSLOG_HOSTNAME.
+	Hostname string `koanf:"hostname"`
+	// Categories is the comma-separated list of streamed event categories;
+	// empty means the default set. SP_AUDIT_SYSLOG_CATEGORIES.
+	Categories string `koanf:"categories"`
 }
 
 // AuthConfig contains authentication configuration.
@@ -1812,6 +2000,12 @@ type AuthConfig struct {
 	// POST /api/v1/system/users/:uid/impersonate answers 404. snake_case, so
 	// SP_AUTH_IMPERSONATION_ENABLED is bound by hand in applyAuthEnv.
 	ImpersonationEnabled bool `koanf:"impersonation_enabled"`
+	// AppRedirectURIs adds redirect URIs to the first-party app clients of the
+	// device flow's redirect mode (spec 2026-12-18-01), as
+	// "clientId=https://...", for instance the callback of an unpacked
+	// development build of the browser extension. Env:
+	// SP_AUTH_APP_REDIRECT_URIS (comma separated), bound in applyAuthEnv.
+	AppRedirectURIs []string `koanf:"app_redirect_uris"`
 	// LocalLoginEnabled is the switch for local password login (spec
 	// 2026-11-21-02): POST /auth/login (password and LDAP), registration and
 	// password reset. Default true. False is honored only while an SSO
@@ -1841,6 +2035,12 @@ type AuthConfig struct {
 	// Config.AutoPersonalOrgEnabled, never this field. snake_case, so
 	// SP_AUTH_AUTO_PERSONAL_ORG is bound by hand in applyAuthEnv.
 	AutoPersonalOrg *bool `koanf:"auto_personal_org"`
+	// RequireTwoFactor makes a second factor (TOTP or a passkey) mandatory in
+	// every organization of the instance (spec 2026-12-13-10), as if each had
+	// its auth.require_two_factor parameter on, and no org setting can turn
+	// it off. Default false. snake_case, so SP_AUTH_REQUIRE_TWO_FACTOR is
+	// bound by hand in applyAuthEnv.
+	RequireTwoFactor bool `koanf:"require_two_factor"`
 }
 
 // EnvLocalLoginEnabled is the env override of auth.local_login_enabled.
@@ -1848,6 +2048,11 @@ const EnvLocalLoginEnabled = "SP_LOCAL_LOGIN_ENABLED"
 
 // EnvAuthAutoPersonalOrg is the env override of auth.auto_personal_org.
 const EnvAuthAutoPersonalOrg = "SP_AUTH_AUTO_PERSONAL_ORG"
+
+// EnvAuthRequireTwoFactor is the env var of auth.require_two_factor (spec
+// 2026-12-13-10): the server-wide switch that makes two-factor
+// authentication mandatory in every organization.
+const EnvAuthRequireTwoFactor = "SP_AUTH_REQUIRE_TWO_FACTOR"
 
 // AutoPersonalOrgEnabled reports whether a user who signs in with no
 // organization gets a personal one created for them: the explicit
@@ -2229,6 +2434,11 @@ type JobsConfig struct {
 
 	// ReaperInterval is how often the stuck-job reaper wakes up.
 	ReaperInterval time.Duration `koanf:"reaper_interval"`
+
+	// AuditStreamSweepInterval is how often due audit streams are looked for
+	// (SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL). Zero means the 30 s default; the
+	// E2E side-car sets it to a couple of seconds.
+	AuditStreamSweepInterval time.Duration `koanf:"audit_stream_sweep_interval"`
 }
 
 // CheckWorkerConfig contains check runner configuration.
@@ -2350,18 +2560,13 @@ type ServerConfig struct {
 	// read via applyServerEnv (SP_CORS_ALLOWED_ORIGINS /
 	// SP_SERVER_CORS_ALLOWED_ORIGINS, comma-separated), not the auto env loader.
 	CORSAllowedOrigins []string `koanf:"-"`
-	// DocsHost is the Host header that serves the embedded docs site (docsres)
-	// at the host root, e.g. "docs.solidping.io". Empty disables host-served
-	// docs. Multi-word koanf key → read via applyServerEnv (SP_DOCS_HOST /
+	// DocsHost is the host of the documentation site, e.g. "docs.solidping.io".
+	// The documentation is a separate static site, not part of the binary:
+	// /docs/<page> (and /llms.txt, /llms-full.txt) answer with a permanent
+	// redirect to https://<DocsHost>/<page>. Empty disables the redirect, and
+	// those paths answer 404. The host is also refused as a status page custom
+	// domain. Multi-word koanf key → read via applyServerEnv (SP_DOCS_HOST /
 	// SP_SERVER_DOCS_HOST), not the auto env loader.
-	//
-	// This is a runtime setting, but the docs bundle also carries a *build-time*
-	// copy of the same list: web/docs's SP_DOCS_HOSTS (customFields.docsHosts)
-	// tells the generated API reference which hosts serve docs but not the API,
-	// so its Base URL control does not advertise a host that redirects API paths
-	// away. Changing SP_DOCS_HOST on a prebuilt binary does not update that
-	// bundle — self-hosters who want their own docs host handled there have to
-	// rebuild the docs site with SP_DOCS_HOSTS set to match.
 	DocsHost string `koanf:"docs_host"`
 	// CustomDomainCNAMETarget is the hostname customers point their status-page
 	// CNAME at (e.g. "cname.solidping.io"). Empty derives it from the host of
@@ -2492,7 +2697,7 @@ type RedirectRule struct {
 
 // DatabaseConfig contains database connection configuration.
 type DatabaseConfig struct {
-	Type   string `koanf:"type"`   // "postgres", "postgres-embedded", "sqlite", or "sqlite-memory"
+	Type   string `koanf:"type"`   // "postgres", "sqlite", or "sqlite-memory"
 	URL    string `koanf:"url"`    // PostgreSQL DSN (for "postgres" type)
 	Dir    string `koanf:"dir"`    // SQLite data directory (for "sqlite" type)
 	LogSQL bool   `koanf:"logsql"` // Enable SQL query logging using slog
@@ -2512,6 +2717,11 @@ type DatabaseConfig struct {
 	MaxIdleConns    int           `koanf:"max_idle_conns"`     // 0 = driver default (2)
 	ConnMaxLifetime time.Duration `koanf:"conn_max_lifetime"`  // 0 = no expiry
 	ConnMaxIdleTime time.Duration `koanf:"conn_max_idle_time"` // 0 = no reap; idle conns held forever
+
+	// ReadTimeout bounds how long a PostgreSQL connection waits on the socket
+	// for a query result (SP_DB_READ_TIMEOUT). A query running longer is killed
+	// at the socket and answered as a retryable 503. 0 = driver default (10s).
+	ReadTimeout time.Duration `koanf:"read_timeout"`
 
 	// SlowQueryThreshold logs a successful query at WARN once it takes at
 	// least this long (internal/db/sloghook). 0 disables slow-query logging.
@@ -2622,6 +2832,7 @@ func Load() (*Config, error) {
 			MaxIdleConns:       dbPoolMaxIdleConnsDefault,
 			ConnMaxLifetime:    time.Hour,
 			ConnMaxIdleTime:    5 * time.Minute,
+			ReadTimeout:        dbReadTimeoutDefault,
 			// Comfortably above healthy queries here (the post-fix uptime-bar
 			// tiers measure ~10ms and ~97ms) and below anything a user would
 			// call slow (spec 2026-08-17-04).
@@ -2680,6 +2891,7 @@ func Load() (*Config, error) {
 		Audit: AuditConfig{
 			CaptureIP:                    true,
 			RetentionDays:                DefaultAuditRetentionDays,
+			RetentionMaxDays:             DefaultAuditRetentionMaxDays,
 			FailedLoginFoldWindowMinutes: DefaultAuditFailedLoginFoldWindowMinutes,
 			FailedLoginMaxPerOrgPerHour:  DefaultAuditFailedLoginMaxPerOrgPerHour,
 		},
@@ -2727,7 +2939,7 @@ func Load() (*Config, error) {
 		// never have unless the operator sets one. Host is left empty on purpose
 		// so the dashboard captures through the first-party PostHogProxyPath; see
 		// BrowserAPIHost.
-		PostHog: PostHogConfig{Enabled: true},
+		PostHog: PostHogConfig{Enabled: true, RequireConsent: true},
 		Usage:   UsageConfig{URL: DefaultUsageURL},
 		// TracesSampleRate defaults to 0.0, explicitly (not a leftover Go zero
 		// value). SolidPing already ships OpenTelemetry tracing behind
@@ -2849,6 +3061,12 @@ func Load() (*Config, error) {
 	if runMode := os.Getenv("SP_RUN_MODE"); runMode != "" {
 		cfg.RunMode = runMode
 	}
+
+	// Manually read SP_SAMPLE_CHECKS: an unparseable value keeps the default (on).
+	applySampleChecksEnv(&cfg)
+
+	// Manually read SP_CHECK_TEMPLATE_SHARING (spec 2026-12-17-32).
+	applyChecksEnv(&cfg.Checks)
 
 	// Manually read SP_REGION for worker region configuration
 	if region := os.Getenv("SP_REGION"); region != "" {
@@ -3189,6 +3407,11 @@ func applyJobsEnv(cfg *JobsConfig) {
 			cfg.ReaperInterval = d
 		}
 	}
+	if v := os.Getenv("SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			cfg.AuditStreamSweepInterval = d
+		}
+	}
 }
 
 // applyRealtimeEnv reads the multi-word SP_REALTIME_* knobs koanf's env
@@ -3262,6 +3485,7 @@ func applyAgentSecurityEnv(cfg *AgentConfig) {
 	cfg.WrapperName = strings.TrimSpace(os.Getenv("SP_AGENT_WRAPPER_NAME"))
 	cfg.WrapperVersion = strings.TrimSpace(os.Getenv("SP_AGENT_WRAPPER_VERSION"))
 	cfg.OSName = strings.TrimSpace(os.Getenv("SP_AGENT_OS_NAME"))
+	cfg.MaxIdle = strings.TrimSpace(os.Getenv("SP_AGENT_MAX_IDLE"))
 }
 
 // DefaultAgentServerURL is the server an agent connects to when
@@ -3316,6 +3540,12 @@ func applyAgentEnv(cfg *AgentConfig) {
 	if v := os.Getenv("SP_AGENT_DISCOVERY_ENABLED"); v != "" {
 		if b, err := strconv.ParseBool(v); err == nil {
 			cfg.DiscoveryEnabled = b
+		}
+	}
+
+	if v := os.Getenv("SP_AGENT_CHECK_DISCOVERY_ENABLED"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			cfg.CheckDiscoveryDisabled = !b
 		}
 	}
 
@@ -3407,6 +3637,23 @@ func applyDemoEnv(cfg *DemoConfig, runMode string) {
 // e2e/session-continuity.spec.ts and similar manual test setups that need a
 // short-lived access/refresh token without touching the YAML config. See
 // project_koanf_env_quirk.
+// applyAppRedirectURIsEnv binds SP_AUTH_APP_REDIRECT_URIS (comma separated)
+// to auth.app_redirect_uris (spec 2026-12-18-01).
+func applyAppRedirectURIsEnv(cfg *AuthConfig) {
+	raw := strings.TrimSpace(os.Getenv("SP_AUTH_APP_REDIRECT_URIS"))
+	if raw == "" {
+		return
+	}
+
+	cfg.AppRedirectURIs = nil
+
+	for entry := range strings.SplitSeq(raw, ",") {
+		if entry = strings.TrimSpace(entry); entry != "" {
+			cfg.AppRedirectURIs = append(cfg.AppRedirectURIs, entry)
+		}
+	}
+}
+
 func applyAuthEnv(cfg *AuthConfig) {
 	if v := os.Getenv("SP_AUTH_ACCESS_TOKEN_EXPIRY"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
@@ -3422,6 +3669,12 @@ func applyAuthEnv(cfg *AuthConfig) {
 	// auth.impersonation.enabled and bind nothing.
 	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv("SP_AUTH_IMPERSONATION_ENABLED"))); err == nil {
 		cfg.ImpersonationEnabled = v
+	}
+	// auth.app_redirect_uris: same snake_case reason.
+	applyAppRedirectURIsEnv(cfg)
+	// auth.require_two_factor: same snake_case reason.
+	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv(EnvAuthRequireTwoFactor))); err == nil {
+		cfg.RequireTwoFactor = v
 	}
 	// auth.auto_personal_org: tri-state, unset keeps the mode default.
 	if raw := strings.TrimSpace(os.Getenv(EnvAuthAutoPersonalOrg)); raw != "" {
@@ -3667,6 +3920,9 @@ func applySchedulingEnv(cfg *SchedulingConfig) {
 const (
 	// DefaultAuditRetentionDays is one year of audit history.
 	DefaultAuditRetentionDays = 365
+	// DefaultAuditRetentionMaxDays is the highest retention an organization may
+	// set by default: three years (spec 2026-12-16-32).
+	DefaultAuditRetentionMaxDays = 1095
 	// DefaultDemoOrgSlug is the slug of the shared public-demo organization.
 	DefaultDemoOrgSlug = "demo"
 	// DefaultDemoEmail is the shared public-demo account.
@@ -3685,6 +3941,9 @@ const (
 	// newly created auth.login_failed events.
 	DefaultAuditFailedLoginMaxPerOrgPerHour = 60
 )
+
+// EnvAuditRetentionMaxDays overrides AuditConfig.RetentionMaxDays.
+const EnvAuditRetentionMaxDays = "SP_AUDIT_RETENTION_MAX_DAYS"
 
 // applyAuditEnv reads the multi-word SP_AUDIT_* knobs koanf's env loader cannot
 // bind (it would map SP_AUDIT_CAPTURE_IP to audit.capture.ip and miss the
@@ -3715,6 +3974,15 @@ func applyAuditEnv(cfg *AuditConfig) {
 		}
 	}
 
+	if v := strings.TrimSpace(os.Getenv(EnvAuditRetentionMaxDays)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			cfg.RetentionMaxDays = n
+		} else {
+			slog.Warn("Ignoring unparseable "+EnvAuditRetentionMaxDays+"; keeping current setting",
+				"value", v, "retentionMaxDays", cfg.RetentionMaxDays)
+		}
+	}
+
 	if n := envInt("SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES"); n > 0 {
 		cfg.FailedLoginFoldWindowMinutes = n
 	}
@@ -3722,7 +3990,35 @@ func applyAuditEnv(cfg *AuditConfig) {
 	if n := envInt("SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR"); n > 0 {
 		cfg.FailedLoginMaxPerOrgPerHour = n
 	}
+
+	applyAuditSyslogEnv(&cfg.Syslog)
 }
+
+// applyAuditSyslogEnv binds the multi-word SP_AUDIT_SYSLOG_* keys koanf's env
+// loader cannot reach (SP_AUDIT_SYSLOG_CA_FILE would land on
+// audit.syslog.ca.file). The single-word ones bind through koanf.
+func applyAuditSyslogEnv(cfg *AuditSyslogConfig) {
+	for name, field := range map[string]*string{
+		EnvAuditSyslogCAFile:         &cfg.CAFile,
+		EnvAuditSyslogClientCertFile: &cfg.ClientCertFile,
+		EnvAuditSyslogClientKeyFile:  &cfg.ClientKeyFile,
+		EnvAuditSyslogServerName:     &cfg.ServerName,
+		EnvAuditSyslogAppName:        &cfg.AppName,
+	} {
+		if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+			*field = v
+		}
+	}
+}
+
+// The multi-word SP_AUDIT_SYSLOG_* variables bound by applyAuditSyslogEnv.
+const (
+	EnvAuditSyslogCAFile         = "SP_AUDIT_SYSLOG_CA_FILE"
+	EnvAuditSyslogClientCertFile = "SP_AUDIT_SYSLOG_CLIENT_CERT_FILE"
+	EnvAuditSyslogClientKeyFile  = "SP_AUDIT_SYSLOG_CLIENT_KEY_FILE"
+	EnvAuditSyslogServerName     = "SP_AUDIT_SYSLOG_SERVER_NAME"
+	EnvAuditSyslogAppName        = "SP_AUDIT_SYSLOG_APP_NAME"
+)
 
 // applyProfilerEnv reads the multi-word SP_PROFILER_* knobs koanf's env loader
 // cannot bind (it would map them to profiler.block.rate / profiler.mutex.fraction
@@ -3797,6 +4093,11 @@ func applyDatabasePoolEnv(cfg *DatabaseConfig) {
 	if v := os.Getenv("SP_DB_CONN_MAX_LIFETIME"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.ConnMaxLifetime = d
+		}
+	}
+	if v := os.Getenv("SP_DB_READ_TIMEOUT"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			cfg.ReadTimeout = d
 		}
 	}
 	if v := os.Getenv("SP_DB_CONN_MAX_IDLE_TIME"); v != "" {
@@ -3962,6 +4263,12 @@ func applyPostHogEnv(cfg *PostHogConfig) {
 
 	if v := os.Getenv("SP_POSTHOG_PERSONAL_API_KEY"); v != "" {
 		cfg.PersonalAPIKey = strings.TrimSpace(v)
+	}
+
+	if v := strings.TrimSpace(os.Getenv("SP_POSTHOG_REQUIRE_CONSENT")); v != "" {
+		if parsed, err := strconv.ParseBool(v); err == nil {
+			cfg.RequireConsent = parsed
+		}
 	}
 }
 
@@ -4275,6 +4582,10 @@ func (c *Config) Validate() error {
 		return err
 	}
 
+	if c.OTel.Audit.Enabled && !c.OTel.Enabled {
+		return ErrOTelAuditNeedsOTel
+	}
+
 	return c.AI.Validate()
 }
 
@@ -4304,6 +4615,10 @@ func (c *Config) validateNodeConfig() error {
 
 	if roles.Has(NodeRoleAgent) {
 		if err := c.Agent.checkServerTransport(); err != nil {
+			return err
+		}
+
+		if _, err := c.Agent.MaxIdleWindow(); err != nil {
 			return err
 		}
 	}
@@ -4459,7 +4774,6 @@ func validateLaneThresholds(cfg *SchedulingConfig) error {
 func validateDatabaseConfig(cfg *DatabaseConfig) error {
 	validTypes := []string{
 		DatabaseTypePostgres,
-		DatabaseTypePostgresEmbedded,
 		DatabaseTypeSQLite,
 		DatabaseTypeSQLiteMemory,
 	}

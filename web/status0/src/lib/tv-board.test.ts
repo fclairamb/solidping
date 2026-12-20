@@ -122,9 +122,9 @@ describe("incidentDrivenCount", () => {
   test("stays silent when the checks already explain the state", () => {
     // A red rollup under a minor publication is check-driven: resolveTvState
     // does not escalate, so there is nothing to attribute.
-    expect(
-      incidentDrivenCount("down", [incident({ severity: "minor" })]),
-    ).toBe(0);
+    expect(incidentDrivenCount("down", [incident({ severity: "minor" })])).toBe(
+      0,
+    );
     expect(
       incidentDrivenCount("degraded", [incident({ severity: "minor" })]),
     ).toBe(0);
@@ -163,7 +163,9 @@ describe("incidentDrivenKey", () => {
 
   test("treats an unknown rollup as impaired — it is not a promise we can make", () => {
     expect(incidentDrivenKey(undefined)).toBe("tv.incidentDrivenImpaired");
-    expect(incidentDrivenKey("something-new")).toBe("tv.incidentDrivenImpaired");
+    expect(incidentDrivenKey("something-new")).toBe(
+      "tv.incidentDrivenImpaired",
+    );
   });
 });
 
@@ -257,7 +259,11 @@ describe("activeIncidents", () => {
   test("keeps everything that is not resolved", () => {
     const got = activeIncidents([
       incident({ uid: "a", state: "investigating" }),
-      incident({ uid: "b", state: "resolved", resolvedAt: "2026-08-01T00:00:00Z" }),
+      incident({
+        uid: "b",
+        state: "resolved",
+        resolvedAt: "2026-08-01T00:00:00Z",
+      }),
       incident({ uid: "c", state: "identified" }),
       incident({ uid: "d", state: "monitoring" }),
     ]);
@@ -318,10 +324,12 @@ describe("activeIncidents", () => {
       }),
     ];
 
-    expect([
-      ...activeIncidents(history).map((i) => i.uid),
-      ...recentResolved(history, 3).map((i) => i.uid),
-    ].sort()).toEqual(["closed", "open"]);
+    expect(
+      [
+        ...activeIncidents(history).map((i) => i.uid),
+        ...recentResolved(history, 3).map((i) => i.uid),
+      ].sort(),
+    ).toEqual(["closed", "open"]);
   });
 });
 
@@ -560,7 +568,9 @@ describe("failingResources", () => {
       "Core",
       [
         resource("a", "down", { publicName: "Public" }),
-        resource("b", "down", { check: { type: "http", status: "down", name: "Internal" } }),
+        resource("b", "down", {
+          check: { type: "http", status: "down", name: "Internal" },
+        }),
         resource("c", "down"),
       ],
     ]);
@@ -573,7 +583,10 @@ describe("failingResources", () => {
   });
 
   test("a resource with no check at all reads as unknown, not as healthy", () => {
-    const page = pageWith(["Core", [{ uid: "x", position: 0 } as StatusPageResource]]);
+    const page = pageWith([
+      "Core",
+      [{ uid: "x", position: 0 } as StatusPageResource],
+    ]);
 
     expect(failingResources(page)).toEqual([
       { uid: "x", name: "", section: "Core", status: "unknown" },

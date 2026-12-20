@@ -169,5 +169,40 @@
       "heading": "经典密钥需要您处理",
       "body": "您的封装凭据使用的部分密钥不是抗量子的，无法自动替换："
     }
+  },
+  "auditStreamFailing": {
+    "subject": "审计事件无法送达 {name}",
+    "preheader": "自 {since} 起审计事件未能送达。目前尚未丢失任何内容。",
+    "pill": "审计流失败",
+    "heading": "审计事件无法送达 {name}",
+    "stillFailing": "已持续失败 {duration}。",
+    "lead": "自 {since} 起，SolidPing 无法将 {org} 的审计事件送达 {type} 集成 {name}。",
+    "receiver": "接收端",
+    "since": "失败开始于",
+    "waiting": "等待中的事件",
+    "waitingCount_one": "{count} 个事件",
+    "waitingCount_other": "{count} 个事件",
+    "waitingMore": "超过 {count} 个事件",
+    "status": "最后响应",
+    "lastError": "最后一次尝试返回：",
+    "retention_one": "只要中断时间短于审计保留期（{count} 天），就不会丢失任何内容：审计流会从中断处继续。",
+    "retention_other": "只要中断时间短于审计保留期（{count} 天），就不会丢失任何内容：审计流会从中断处继续。",
+    "retentionForever": "审计事件永久保留，因此不会丢失任何内容：审计流会从中断处继续。",
+    "retrying": "SolidPing 会持续重试，事件重新送达接收端时您会再收到一封邮件。",
+    "open": "打开集成"
+  },
+  "auditStreamRecovered": {
+    "subject": "审计事件已恢复送达 {name}",
+    "preheader": "中断持续了 {duration}。中断期间等待的审计事件正在补发。",
+    "pill": "审计流已恢复",
+    "heading": "审计事件已恢复送达 {name}",
+    "lead": "SolidPing 已恢复将 {org} 的审计事件送达 {type} 集成 {name}。",
+    "outage": "中断",
+    "backAt": "恢复于",
+    "late_one": "中断期间等待的 {count} 个事件正在延迟送达。",
+    "late_other": "中断期间等待的 {count} 个事件正在延迟送达。",
+    "lateMore": "中断期间等待的超过 {count} 个事件正在延迟送达。",
+    "lost": "部分事件早于审计保留期，在送达之前已被删除。接收端会收到一条关于它们的 integration.audit_stream.skipped 事件。",
+    "notLost": "没有丢失任何事件。"
   }
 }

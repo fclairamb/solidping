@@ -1,0 +1,202 @@
+{
+  "title": "Descoberta de rede",
+  "subtitle": "Verificações que inventariam o seu alvo sugerem verificações para o que encontram",
+  "newListingCheck": "Nova verificação de inventário",
+  "noChecks": "Ainda não há monitores descobertos",
+  "noChecksDescription": "Inicie uma análise para descobrir monitores sugeridos, ou aguarde a conclusão da análise atual.",
+  "group": "Grupo",
+  "selectAllInGroup": "Selecionar todos no grupo",
+  "promoteSelected": "Promover selecionados ({{count}})",
+  "ip": "Endereço IP",
+  "hostname": "Hostname",
+  "icmpReachable": "ICMP",
+  "status": "Estado",
+  "promoted": "Promovido",
+  "pending": "Pendente",
+  "dismiss": "Dispensar",
+  "dismissGroup": "Dispensar grupo",
+  "dismissed": "Dispensado",
+  "dismissFailed": "Falha ao dispensar",
+  "confirmation": "Confirmo que sou proprietário da rede indicada ou que tenho autorização para a analisar.",
+  "advanced": "Opções avançadas",
+  "replicaCount": "{{ready}}/{{desired}} prontos",
+  "cancel": "Cancelar",
+  "name": "Nome do monitor",
+  "slug": "Slug",
+  "period": "Intervalo do monitor",
+  "promoted_success": "Monitores criados",
+  "promoted_failed": "Falha ao promover monitores",
+  "back": "Voltar",
+  "refresh": "Atualizar",
+  "source": "Fonte",
+  "sourceLabel": {
+    "lan": "LAN",
+    "freebox": "Freebox",
+    "container": "Container",
+    "kubernetes": "Kubernetes"
+  },
+  "method": {
+    "lan": "Intervalo de IP (LAN)",
+    "freebox": "Freebox",
+    "container": "Containers",
+    "kubernetes": "Kubernetes"
+  },
+  "runsFrom": "Executa a partir de {{region}}",
+  "dismissConfirmTitle": "Descartar esta sugestão?",
+  "dismissGroupConfirmTitle": "Descartar as sugestões deste grupo?",
+  "restore": "Repor",
+  "restored": "Sugestão reposta",
+  "restoreFailed": "Falha ao repor a sugestão",
+  "state": {
+    "gone": "Desaparecido"
+  },
+  "tabs": {
+    "suggested": "Sugeridos",
+    "new": "Novos",
+    "promoted": "Promovidos",
+    "gone": "Desaparecidos",
+    "dismissed": "Descartados"
+  },
+  "relation": {
+    "label": "Relação com a origem",
+    "depends": "Depende da origem",
+    "autonomous": "Autónomo",
+    "through": "Passa pela origem"
+  },
+  "form": {
+    "toggle": "Sugerir monitores para o que este monitor encontrar",
+    "adminsOnly": "Apenas administradores",
+    "hintDocker": "O monitor lista também os contentores deste endpoint do Docker e sugere monitores para eles em Descoberta. Nada é criado sozinho: um administrador promove uma sugestão, e um monitor promovido depende deste.",
+    "hintGeneric": "O monitor lista também o que o seu destino contém e sugere monitores em Descoberta. Nada é criado sozinho: um administrador promove uma sugestão, e um monitor promovido depende deste.",
+    "readOnly": "Apenas um administrador pode alterar esta definição. Guardar o monitor mantém-na como está.",
+    "period": "Inventariar a cada",
+    "periods": {
+      "5m": "5 minutos",
+      "15m": "15 minutos",
+      "1h": "1 hora",
+      "6h": "6 horas",
+      "24h": "24 horas"
+    },
+    "goneAfter": "Desaparecido após",
+    "goneAfterSuffix_one": "inventário sem ele",
+    "goneAfterSuffix_other": "inventários sem ele",
+    "goneHint_one": "O que faltar em {{count}} inventário, {{duration}} aqui, é assinalado como desaparecido. Aumentar para o que vai e volta.",
+    "goneHint_other": "O que faltar em {{count}} inventários seguidos, {{duration}} aqui, é assinalado como desaparecido. Aumentar para o que vai e volta.",
+    "whereServer": "O monitor faz o inventário a partir das regiões onde é executado.",
+    "whereRegions": "O monitor faz o inventário a partir de {{regions}}, com os agentes desse local.",
+    "noCapableAgent": "Nenhum agente de {{regions}} declara a descoberta a partir de monitores: o monitor não fará inventário aí até um agente ser atualizado ou autorizado (SP_AGENT_CHECK_DISCOVERY_ENABLED).",
+    "when": "Quando",
+    "schedulePeriodic": "Segundo uma frequência",
+    "scheduleManual": "Só quando eu pedir",
+    "manualHint": "A verificação só inventaria quando um admin clica em «Descobrir agora». Nada do que encontrou é alguma vez marcado como desaparecido."
+  },
+  "sources": {
+    "title": "A partir de monitores",
+    "empty": "Nenhum monitor lista ainda o que o seu destino contém. A descoberta ativa-se no formulário de um monitor.",
+    "emptyDocs": "Como funciona",
+    "notListing": "Sem inventário: {{reason}}",
+    "errors": {
+      "no_capable_worker": "nenhum agente pode fazer o inventário",
+      "list_failed": "o último inventário falhou",
+      "payload_rejected": "o agente enviou um inventário inválido",
+      "inventory_full": "a organização tem demasiadas sugestões",
+      "not_supported": "este tipo não faz inventário",
+      "quota_exceeded": "a quota diária de endereços esgotou-se",
+      "discovery_disabled": "o agente não permite análises de LAN (SP_AGENT_DISCOVERY_ENABLED)",
+      "discovery_not_allowed": "o intervalo está fora dos intervalos permitidos do agente (SP_AGENT_DISCOVERY_CIDRS)",
+      "egress_refused": "a política de saída recusa o intervalo",
+      "FREEBOX_NOT_GRANTED": "a ligação Freebox não está autorizada"
+    },
+    "incomplete": "Incompleto",
+    "neverListed": "Ainda sem inventário",
+    "itemCount_one": "{{count}} elemento",
+    "itemCount_other": "{{count}} elementos",
+    "server": "Servidor",
+    "columns": {
+      "check": "Monitor",
+      "runsFrom": "Executado a partir de",
+      "lastListing": "Último inventário"
+    }
+  },
+  "suggestions": {
+    "title": "Sugestões de {{name}}",
+    "off": "A descoberta está desativada para este monitor. Ativá-la no formulário do monitor.",
+    "openCheck": "Abrir monitor",
+    "empty": {
+      "new": "Nenhuma sugestão nova",
+      "promoted": "Nada promovido",
+      "gone": "Nada desaparecido",
+      "dismissed": "Nada descartado"
+    },
+    "emptyDescription": "Usar «Descobrir agora» para refazer o inventário sem esperar pelo período.",
+    "goneNote": "Um monitor desaparecido continua a ser executado. A marca é retirada se o elemento voltar ao inventário."
+  },
+  "discoverNow": {
+    "button": "Descobrir agora",
+    "listing": "A inventariar…",
+    "started": "Inventário iniciado",
+    "listingActive": "Já há um inventário em curso",
+    "notStarted": "Nenhum inventário iniciado: {{reason}}",
+    "reasons": {
+      "no_capable_worker": "nenhum agente pode fazer o inventário",
+      "not_due": "ainda não é altura",
+      "discovery_off": "a descoberta está desativada para este monitor",
+      "listing_active": "já há um inventário em curso"
+    },
+    "off": "A descoberta está desativada para este monitor",
+    "failed": "Falha ao iniciar o inventário"
+  },
+  "sourceCard": {
+    "title": "Descoberta",
+    "suggestions": "Ver sugestões",
+    "counts": {
+      "listed": "No inventário",
+      "new": "Novos",
+      "promoted": "Promovidos",
+      "gone": "Desaparecidos"
+    },
+    "lastListing": "Último inventário a partir de {{region}}:",
+    "dependents": "Monitores que dependem deste",
+    "noDependents": "Ainda nenhuma sugestão promovida.",
+    "goneSince": "Desaparecido há"
+  },
+  "promotedCard": {
+    "title": "Descoberta",
+    "foundBy": "Encontrado por",
+    "lastSeen": "Visto pela última vez",
+    "inStep": "Sincronizado",
+    "keptInStep": "A descoberta atualiza este monitor quando a sua origem muda",
+    "notUpdated": "Não atualizado pela descoberta: {{fields}} alterado manualmente",
+    "fields": {
+      "name": "nome",
+      "config": {
+        "containerName": "nome do contentor",
+        "port": "porta",
+        "url": "URL de destino"
+      }
+    },
+    "managed": "Não atualizado pela descoberta: o monitor é gerido como código.",
+    "reconcileError": "A descoberta não conseguiu atualizar o monitor: {{message}}"
+  },
+  "gone": {
+    "title": "Desaparecido da origem",
+    "descriptionPrefix": "A origem",
+    "description_one": "já não lista este elemento: faltou em {{count}} inventário",
+    "description_other": "já não lista este elemento: faltou em {{count}} inventários seguidos",
+    "keepsRunning": "O monitor continua a ser executado. Este aviso desaparece se o elemento voltar.",
+    "pause": "Pausar",
+    "delete": "Eliminar monitor",
+    "badge": "Desaparecido da origem",
+    "filter": "Desaparecidos da origem",
+    "listNotice": "A mostrar os monitores que a sua origem de descoberta já não lista.",
+    "showAll": "Mostrar todos os monitores"
+  },
+  "pastScans": {
+    "title": "De análises anteriores",
+    "description": "Encontrados pelas análises de versões anteriores. As análises já não existem: uma verificação de inventário substitui-as. Estas sugestões ainda podem ser promovidas ou descartadas."
+  },
+  "schedule": {
+    "every": "Inventariado a cada {{period}}",
+    "onDemand": "Inventariado a pedido"
+  }
+}

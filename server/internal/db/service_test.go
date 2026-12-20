@@ -72,6 +72,10 @@ func testService(t *testing.T, svc db.Service) {
 		testJobsCleanupRetention(ctx, t, svc)
 	})
 
+	t.Run("ChecksAttentionSort", func(t *testing.T) {
+		testChecksAttentionSort(ctx, t, svc)
+	})
+
 	t.Run("EventsKeysetPaginationTieBreak", func(t *testing.T) {
 		testEventsKeysetPaginationTieBreak(ctx, t, svc)
 		testAscendingKeysetPagination(ctx, t, svc)
@@ -691,6 +695,177 @@ func testWorkers(ctx context.Context, t *testing.T, svc db.Service) {
 
 		_, err = svc.GetWorker(ctx, worker.UID)
 		assert.Error(t, err)
+	})
+
+	t.Run("RegisterOrUpdateWorker", func(t *testing.T) {
+		testRegisterOrUpdateWorker(ctx, t, svc)
+	})
+}
+
+// testRegisterOrUpdateWorker covers the atomic slug upsert behind worker
+// registration (issue #1582): the old SELECT-then-INSERT let two same-slug
+// registrations race into a duplicate-key error that killed the worker's Run
+// loop, and turned any SELECT scan failure into a doomed INSERT.
+func testRegisterOrUpdateWorker(ctx context.Context, t *testing.T, svc db.Service) {
+	t.Helper()
+
+	liveCount := func(t *testing.T, slug string) int {
+		t.Helper()
+		var n int
+		require.NoError(t, svc.DB().NewSelect().
+			Table("workers").
+			ColumnExpr("count(*)").
+			Where("slug = ?", slug).
+			Where("deleted_at IS NULL").
+			Scan(ctx, &n))
+		return n
+	}
+
+	t.Run("concurrent-same-slug", func(t *testing.T) {
+		// The issue's repro: a rolling deploy or shared node name makes many
+		// processes register the same slug at once. All must succeed and land
+		// on one live row — no duplicate-key loser.
+		const n = 8
+		slug := "reg-concurrent-slug"
+
+		results := make([]*models.Worker, n)
+		errs := make([]error, n)
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for i := range n {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				<-start
+				results[i], errs[i] = svc.RegisterOrUpdateWorker(ctx, &models.Worker{
+					UID:          uuid.New().String(),
+					Slug:         slug,
+					Name:         fmt.Sprintf("concurrent-%d", i),
+					Capabilities: []string{"cap" + strconv.Itoa(i)},
+				})
+			}(i)
+		}
+		close(start)
+		wg.Wait()
+
+		for i := range n {
+			require.NoError(t, errs[i], "registrant %d failed", i)
+			require.NotNil(t, results[i])
+			require.Equal(t, results[0].UID, results[i].UID,
+				"all registrants must land on the winning row's uid")
+		}
+		assert.Equal(t, 1, liveCount(t, slug), "exactly one live row for the slug")
+	})
+
+	t.Run("empty-uid-is-generated", func(t *testing.T) {
+		// A registration that identifies itself by slug only must still
+		// insert: the upsert needs a real uuid to attempt the INSERT before
+		// the slug conflict can fire (Postgres rejects an empty uuid).
+		slug := "reg-empty-uid"
+		got, err := svc.RegisterOrUpdateWorker(ctx, &models.Worker{
+			Slug: slug,
+			Name: "no uid",
+		})
+		require.NoError(t, err)
+		require.NotEmpty(t, got.UID)
+		_, err = uuid.Parse(got.UID)
+		require.NoError(t, err, "generated uid must be a valid uuid")
+		assert.Equal(t, 1, liveCount(t, slug))
+	})
+
+	t.Run("soft-deleted-slug-creates-new-row", func(t *testing.T) {
+		slug := "reg-softdel-slug"
+		first, err := svc.RegisterOrUpdateWorker(ctx, models.NewWorker(slug, "first"))
+		require.NoError(t, err)
+		require.NoError(t, svc.DeleteWorker(ctx, first.UID))
+
+		second, err := svc.RegisterOrUpdateWorker(ctx, models.NewWorker(slug, "second"))
+		require.NoError(t, err)
+		assert.NotEqual(t, first.UID, second.UID, "soft-deleted slug must get a fresh row")
+		assert.Equal(t, 1, liveCount(t, slug))
+
+		// The old row stays soft-deleted.
+		var deletedAt *time.Time
+		require.NoError(t, svc.DB().NewSelect().
+			Table("workers").
+			Column("deleted_at").
+			Where("uid = ?", first.UID).
+			Scan(ctx, &deletedAt))
+		require.NotNil(t, deletedAt, "old row must remain soft-deleted")
+	})
+
+	t.Run("reregister-preserves-identity-and-unreported", func(t *testing.T) {
+		slug := "reg-preserve-slug"
+		region := "eu-west-1"
+		caps := []string{"checks", "passive"}
+		version := "v1.2.3"
+		poolSize := 4
+
+		first, err := svc.RegisterOrUpdateWorker(ctx, &models.Worker{
+			UID:          uuid.New().String(),
+			Slug:         slug,
+			Name:         "preserve-me",
+			Region:       &region,
+			Capabilities: caps,
+			Version:      &version,
+			PoolSize:     &poolSize,
+		})
+		require.NoError(t, err)
+
+		// Re-register reporting nothing but liveness: everything else must be
+		// preserved, including the original row's identity.
+		second, err := svc.RegisterOrUpdateWorker(ctx, &models.Worker{
+			UID:  uuid.New().String(),
+			Slug: slug,
+			Name: "renamed-caller",
+		})
+		require.NoError(t, err)
+
+		assert.Equal(t, first.UID, second.UID, "re-register must keep the row's uid, not the caller's")
+		assert.Equal(t, "preserve-me", second.Name, "caller-only name must not overwrite")
+		require.NotNil(t, second.Region)
+		assert.Equal(t, region, *second.Region)
+		assert.Equal(t, first.CreatedAt, second.CreatedAt)
+		assert.Equal(t, caps, second.Capabilities)
+		require.NotNil(t, second.Version)
+		assert.Equal(t, version, *second.Version)
+		require.NotNil(t, second.PoolSize)
+		assert.Equal(t, poolSize, *second.PoolSize)
+		require.NotNil(t, second.LastActiveAt, "liveness must be refreshed")
+	})
+
+	t.Run("reregister-writes-reported-values", func(t *testing.T) {
+		slug := "reg-write-slug"
+		_, err := svc.RegisterOrUpdateWorker(ctx, models.NewWorker(slug, "write-me"))
+		require.NoError(t, err)
+
+		caps := []string{} // a real report of "none" — empty non-nil, must be written
+		version := "v9.9.9"
+		poolSize := 7
+		fastLane := 2
+		maxHint := 9
+
+		got, err := svc.RegisterOrUpdateWorker(ctx, &models.Worker{
+			UID:              uuid.New().String(),
+			Slug:             slug,
+			Name:             slug,
+			Capabilities:     caps,
+			Version:          &version,
+			PoolSize:         &poolSize,
+			FastLaneReserved: &fastLane,
+			MaxPoolHint:      &maxHint,
+		})
+		require.NoError(t, err)
+
+		assert.Equal(t, caps, got.Capabilities)
+		require.NotNil(t, got.Version)
+		assert.Equal(t, version, *got.Version)
+		require.NotNil(t, got.PoolSize)
+		assert.Equal(t, poolSize, *got.PoolSize)
+		require.NotNil(t, got.FastLaneReserved)
+		assert.Equal(t, fastLane, *got.FastLaneReserved)
+		require.NotNil(t, got.MaxPoolHint)
+		assert.Equal(t, maxHint, *got.MaxPoolHint)
 	})
 }
 
@@ -2676,7 +2851,7 @@ func testEmailSuppressions(ctx context.Context, t *testing.T, svc db.Service) {
 
 		// Same (org, email, check) again must violate the partial unique index.
 		dup := models.NewEmailSuppression(org.UID, email, &check.UID, models.EmailSuppressionSourceLink)
-		r.Error(svc.CreateEmailSuppression(ctx, dup),
+		r.ErrorIs(svc.CreateEmailSuppression(ctx, dup), models.ErrEmailSuppressionExists,
 			"a second suppression for the same (org, email, check_uid) must be rejected")
 
 		// The SAME email suppressed for a DIFFERENT check must be allowed —
@@ -2698,7 +2873,7 @@ func testEmailSuppressions(ctx context.Context, t *testing.T, svc db.Service) {
 		// motivated splitting into two partial indexes rather than one plain
 		// unique index (a plain index treats every NULL as distinct).
 		dup := models.NewEmailSuppression(org.UID, email, nil, models.EmailSuppressionSourceLink)
-		r.Error(svc.CreateEmailSuppression(ctx, dup),
+		r.ErrorIs(svc.CreateEmailSuppression(ctx, dup), models.ErrEmailSuppressionExists,
 			"a second org-wide suppression for the same (org, email) must be rejected")
 	})
 
@@ -3114,7 +3289,7 @@ func testCheckStatusCountsOldest(ctx context.Context, t *testing.T, svc db.Servi
 	newer := models.NewCheck(org.UID, "oldest-b", "http")
 	r.NoError(svc.CreateCheck(ctx, newer))
 
-	rows, err := svc.GetCheckStatusCounts(ctx, org.UID)
+	rows, err := svc.GetCheckStatusCounts(ctx, org.UID, nil)
 	r.NoError(err)
 
 	var oldest *time.Time

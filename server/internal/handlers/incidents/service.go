@@ -763,6 +763,18 @@ func (s *Service) MaintenanceResolver() *maintenance.Resolver {
 	return s.maintenance
 }
 
+// SetMaintenanceResolver replaces the service's own resolver with a shared
+// one (issue #1615). The app wiring builds ONE resolver per process and hands
+// it to every incidents.Service, so a maintenance-window write invalidates a
+// single cache and every ingest path (worker, agent, heartbeat, email check)
+// re-resolves windows on its next result instead of up to CacheTTL later.
+// A nil argument keeps the constructor-built resolver.
+func (s *Service) SetMaintenanceResolver(resolver *maintenance.Resolver) {
+	if resolver != nil {
+		s.maintenance = resolver
+	}
+}
+
 // ProcessCheckResult processes a check result and manages incidents.
 // This is the main entry point called after each check execution.
 //
@@ -880,6 +892,12 @@ func (s *Service) processCheckResult(ctx context.Context, check *models.Check, r
 	}
 	applyClocks(check, clocks, now)
 
+	// A pending sample's first success (a regional issue and a warning count
+	// as one) makes it an ordinary check (spec 2026-12-16-21).
+	if isSuccess || isWarning {
+		s.markSampleOK(ctx, check)
+	}
+
 	// Warning never enters the incident state machine: the visible status and
 	// streak have been written above; there is nothing to open or resolve.
 	if isWarning {
@@ -906,6 +924,12 @@ func (s *Service) freshnessAndMaintenance(
 	if resultStatus.IsRealForFreshness() {
 		s.refreshLiveState(ctx, check, result)
 		wasStale = check.Status == models.CheckStatusStale
+	}
+
+	// A sample the server paused (spec 2026-12-16-21) ignores the results
+	// still in flight, from another region for instance: it is disabled.
+	if check.SampleState != nil && *check.SampleState == models.SampleStateUnavailable {
+		return wasStale, true, nil
 	}
 
 	// Skip incident processing if the check is in an active maintenance window
@@ -1014,6 +1038,10 @@ func (s *Service) establishStatusInMaintenance(
 	check.Status = newStatus
 	check.StatusStreak = 1
 	check.StatusChangedAt = &now
+
+	if newStatus == models.CheckStatusUp || newStatus == models.CheckStatusWarning {
+		s.markSampleOK(ctx, check)
+	}
 
 	return nil
 }
@@ -1313,7 +1341,10 @@ func pickStatus(
 	if activeIncident != nil {
 		return models.CheckStatusDown
 	}
-	if sig.isFailure && sig.openable && !holdConfirmation && confirmationElapsedDerive(check, now) {
+	// A pending sample never confirms (spec 2026-12-16-21): handleFailure
+	// opens nothing for it, so it never reads `down` either.
+	if sig.isFailure && sig.openable && !holdConfirmation && !check.IsPendingSample() &&
+		confirmationElapsedDerive(check, now) {
 		return models.CheckStatusDown
 	}
 
@@ -1371,6 +1402,12 @@ func (s *Service) handleFailure(
 	ctx context.Context, check *models.Check, result *models.Result, incident *models.Incident,
 	holdConfirmation bool, eval *regionquorum.Evaluation,
 ) error {
+	// A pending sample opens no incident: it is paused once its grace period
+	// is over (spec 2026-12-16-21). Same predicate as pickStatus.
+	if incident == nil && check.IsPendingSample() {
+		return s.handlePendingSampleFailure(ctx, check, result)
+	}
+
 	if incident == nil && !confirmationElapsed(check, s.clock.Now()) {
 		// Confirmation window hasn't elapsed; stay validating.
 		return nil
@@ -2010,12 +2047,14 @@ func (s *Service) queueLifecycleNotifications(
 		// routing around its own outage: recorded on the check's timeline,
 		// never paged.
 		models.EventTypeCheckPlacementChanged,
-		// A captured dns baseline (spec 2026-10-03-04) is bookkeeping: on the
-		// check's timeline, never paged.
-		models.EventTypeCheckBaselineCaptured,
+		// A captured dns baseline (spec 2026-10-03-04) and a paused first-boot
+		// sample that never worked here (spec 2026-12-16-21) are bookkeeping:
+		// on the check's timeline, never paged.
+		models.EventTypeCheckBaselineCaptured, models.EventTypeCheckSampleUnavailable,
 		// A history reset (issue #1211) is an admin action on the check's
 		// timeline and in the audit log, never paged.
-		models.EventTypeCheckHistoryReset,
+		// So is a template visibility change (spec 2026-12-17-32).
+		models.EventTypeCheckHistoryReset, models.EventTypeCheckTemplateVisibilityChanged,
 		// AI repair bookkeeping and token usage (spec 2026-10-03-07): on the
 		// check's timeline, never paged. An applied auto-repair notifies its
 		// owner by email from the repair itself.
@@ -2085,10 +2124,8 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeAgentConnected, models.EventTypeAgentDisconnected,
 		models.EventTypeAgentOutdated, models.EventTypeAgentSealingKeyRotated,
 		models.EventTypeAgentOutOfSync, models.EventTypePrivateRegionSealingSwitched,
-		models.EventTypeOrgActivationSignupCompleted,
-		models.EventTypeOrgActivationFirstCheckCreated,
-		models.EventTypeOrgActivationFirstResultReceived,
-		models.EventTypeOrgActivationFirstNotificationConfigured,
+		models.EventTypeOrgActivationSignupCompleted, models.EventTypeOrgActivationFirstCheckCreated,
+		models.EventTypeOrgActivationFirstResultReceived, models.EventTypeOrgActivationFirstNotificationConfigured,
 		models.EventTypeOrgActivationFirstIncidentPaged,
 		// The security/configuration audit trail (spec 2026-08-21-09) is
 		// recorded, never paged. An escalation policy edit is a fact for the
@@ -2100,19 +2137,21 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeMemberInvited, models.EventTypeMemberJoined,
 		models.EventTypeMemberRemoved, models.EventTypeMemberRoleChanged,
 		models.EventTypeIntegrationCreated, models.EventTypeIntegrationUpdated, models.EventTypeIntegrationDeleted,
+		models.EventTypeIntegrationAuditStreamEnabled, models.EventTypeIntegrationAuditStreamUpdated,
+		models.EventTypeIntegrationAuditStreamDisabled, models.EventTypeIntegrationAuditStreamSkipped,
+		models.EventTypeIntegrationAuditStreamFailing, models.EventTypeIntegrationAuditStreamRecovered,
 		models.EventTypeEscalationPolicyCreated, models.EventTypeEscalationPolicyUpdated,
-		models.EventTypeEscalationPolicyDeleted,
-		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated,
-		models.EventTypeOnCallScheduleDeleted,
+		models.EventTypeEscalationPolicyDeleted, models.EventTypeOrgAuditRetentionChanged,
+		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated, models.EventTypeOnCallScheduleDeleted,
 		models.EventTypeStatusPageCreated, models.EventTypeStatusPageUpdated,
-		models.EventTypeStatusPageDeleted,
-		models.EventTypeMaintenanceWindowCreated, models.EventTypeMaintenanceWindowUpdated,
+		models.EventTypeStatusPageDeleted, models.EventTypeMaintenanceWindowCreated, models.EventTypeMaintenanceWindowUpdated,
 		models.EventTypeMaintenanceWindowDeleted,
 		models.EventTypeTeamCreated, models.EventTypeTeamUpdated, models.EventTypeTeamDeleted,
 		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
-		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated,
-		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled,
-		models.EventTypeDiscoveryChunkRefused:
+		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated, models.EventTypeOrgAuditLogExported,
+		models.EventTypeOrgAccessReviewCompleted, models.EventTypeOrgEvidencePackGenerated,
+		models.EventTypeOrgTwoFactorRequirementEnabled, models.EventTypeOrgTwoFactorRequirementDisabled,
+		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled, models.EventTypeDiscoveryChunkRefused:
 		// No notifications for these event types — operator actions, soft
 		// escalation failures, status updates, activation milestones, or
 		// audit-trail entries.

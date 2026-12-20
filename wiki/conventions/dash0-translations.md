@@ -1,17 +1,22 @@
-# dash0 translations (en, fr, de, es, zh)
+# dash0 translations (en, fr, de, es, zh, ru, pt-BR, pt-PT)
 
 Read when adding or changing any user-visible dash0 string.
-Every user-visible string goes through `t()` and exists in all five
-`src/locales/<lang>/<namespace>.json` files. Three unit tests and one lint
-rule guard this (spec 2026-09-26-01 for the last two):
+Every user-visible string goes through `t()` and exists in all eight
+`src/locales/<lang>/<namespace>.json` language directories (`en`, `fr`, `de`,
+`es`, `zh`, `ru`, and the two Portuguese catalogs `pt-BR` and `pt-PT`; a bare `pt`
+resolves to pt-PT — see `conventions/portuguese-translations.md`).
+Translators can also work on Crowdin, synced to these files by a daily PR
+(`conventions/crowdin.md`). Three unit
+tests and one lint rule guard this (spec 2026-09-26-01 for the last two):
 
-- `locale-parity.test.ts`: every locale has exactly `en`'s keys.
+- `locale-parity.test.ts`: every locale has `en`'s keys. Plural leaves are compared by base key: a language must provide every category its `Intl.PluralRules` produces for realistic counts, so `ru` carries `_one`/`_few`/`_many`/`_other`. A leaf in a category the language never uses fails too: `zh` has `_other` only, never `_one` (Crowdin drops it on export, so it would reappear as a removal in every download PR).
 - `translated-defaults.test.ts`: every `t("key", "default")` resolves to a real
   `en` key.
-- `untranslated-values.test.ts`: a fr/de/es/zh value identical to the `en` value
-  fails, unless `src/locales/identical-allowlist.ts` names that key for that
-  locale. It also requires each translation to keep `en`'s `{{placeholders}}`
-  and Trans `<tags>`, fails on stale allowlist entries, and checks
+- `untranslated-values.test.ts`: a fr/de/es/zh/ru/pt-BR/pt-PT value identical to
+  the `en` value fails, unless `src/locales/identical-allowlist.ts` names that
+  key for that locale, including extra plural-category leaves. It also requires each
+  translation to keep `en`'s `{{placeholders}}` and Trans `<tags>`, fails on stale
+  allowlist entries, and checks
   `web/status0/src/locales` too (status0 has no unit-test runner). Add an
   allowlist entry only for a value that is right as-is (brand, protocol, sample
   value, a word spelled the same); translate everything else.

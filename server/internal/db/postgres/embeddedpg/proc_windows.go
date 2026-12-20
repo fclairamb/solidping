@@ -8,8 +8,8 @@ import (
 )
 
 // errKillUnsupported is returned by killPID on Windows. embeddedpg's Start
-// path is unreachable there in practice — main.go refuses to start the
-// postgres-embedded DB type on Windows (spec 2026-09-15-02) — so these are
+// path is unreachable there in practice (only the Postgres test suites use
+// it, and they do not run on Windows), so these are
 // honest stubs that let the package cross-compile rather than a silent
 // no-op standing in for a real port.
 var errKillUnsupported = errors.New("embeddedpg: killing a process by PID is not supported on windows")

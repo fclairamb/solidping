@@ -21,6 +21,8 @@ The type filter narrows the timeline to the most common operational events:
 | `check.updated` | A check's configuration changed |
 | `check.deleted` | A check was removed |
 | `check.history_reset` | An admin deleted the history of a check before a date |
+| `check.template_visibility_changed` | An admin changed who can read a check template (`private`, `link`, `listed`) |
+| `check.sample_unavailable` | A sample check seeded at first boot never worked on this server and was paused, with the error |
 | `incident.created` | A new incident opened |
 | `incident.acknowledged` | An incident was acknowledged |
 | `incident.escalated` | An incident escalated to the next step |
@@ -47,10 +49,12 @@ it dropped (`ping timeout`, `revoked`, `server shutdown` or `error`) on a
 disconnect — and the **Related** column links the agent to
 **Organization → Private locations**.
 
-Discovery scans record `discovery.scan_started` and `discovery.scan_canceled`
-(with the type and, for a scan run from a private location, the location), and
-`discovery.chunk_refused` when an agent refuses a chunk of a scan because the
-range is not allowed or discovery is off.
+Before v0.73, discovery scans recorded `discovery.scan_started` and
+`discovery.scan_canceled` (with the type and, for a scan run from a private
+location, the location), and `discovery.chunk_refused` when an agent refused a
+chunk of a scan because the range was not allowed or discovery was off. The
+scans are gone (see [Discovery](./discovery.md#coming-from-scans)): these
+events no longer occur, and the ones already recorded stay in the log.
 
 The **Actor** column names the user, integration, or system process that
 triggered the event — including a Slack, Discord, or phone acknowledgment,
@@ -72,7 +76,8 @@ underlying record, aimed at different audiences:
 
 Any event you see on either page ultimately comes from the same
 `GET /api/v1/orgs/:org/events` endpoint — see the [audit log](audit-log.md)
-page for the full filtering reference.
+page for the full filtering reference. Admins can also export them as a file, or
+[stream them to a SIEM](audit-log.md#streaming-to-a-siem) as they are recorded.
 
 ## Incident events
 

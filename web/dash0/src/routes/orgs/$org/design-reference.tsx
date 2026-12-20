@@ -7,6 +7,10 @@ import { ShortcutsList } from "@/components/shortcuts-help";
 import { asTranslateFn } from "@/lib/i18n-types";
 import { useMemo, useState } from "react";
 import { Chip } from "@/components/ui/chip";
+import { WebhookHeadersEditor } from "@/components/integrations/webhook-headers-editor";
+import { AuditStreamPanel } from "@/components/integrations/audit-stream-panel";
+import type { WebhookHeaderRow } from "@/lib/webhook-headers";
+import type { AuditStreamFormValue } from "@/lib/audit-stream";
 import { Kbd } from "@/components/ui/kbd";
 import { HttpTimingCard } from "@/components/checks/http-timing-card";
 import { SecretEncryptionPanel } from "@/components/checks/secret-encryption";
@@ -17,7 +21,7 @@ import {
   DependencyTreePanel,
 } from "@/components/dependencies/dependency-tree-panel";
 import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
-import type { GraphNode } from "@/api/hooks";
+import type { CheckGroup, GraphNode } from "@/api/hooks";
 import { PortInput, PortChips } from "@/components/checks/form/port-input";
 import { Crosshair } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -125,7 +129,10 @@ import {
   type SectionMembershipValue,
 } from "@/components/shared/section-membership";
 import { FacetedFilter } from "@/components/shared/faceted-filter";
+import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
+import { useChecksFilters, type ChecksFiltersSearch } from "@/components/checks/use-checks-filters";
 import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";
+import { SetupGuideLinkItem } from "@/components/layout/setup-guide-link";
 import { GitHubStarPromptCard } from "@/components/dashboard/github-star-prompt";
 import { AcquisitionPromptCard } from "@/components/dashboard/acquisition-prompt";
 import { PageHeader } from "@/components/shared/page-header";
@@ -140,6 +147,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { CouldNotRunBadge, SampleBadge, SamplesNotice } from "@/components/checks/sample";
 import { CheckRateLimitBanner } from "@/components/shared/check-rate-limit-banner";
 import { StalePublicationsBanner } from "@/components/shared/stale-publications-banner";
 import {
@@ -154,6 +162,12 @@ import {
   DependencyRowList,
   DependencyRowText,
 } from "@/components/checks/dependency-row";
+import {
+  DiscoveryStateTabs,
+  GroupCard,
+  groupChecks,
+} from "@/components/discovery/discovered-groups";
+import type { DiscoveredCheck, DiscoveredCheckState, DiscoveryRelation } from "@/api/hooks";
 import { CheckRateMeter } from "@/components/shared/check-rate-meter";
 import { StatTile } from "@/components/shared/stat-tile";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -211,7 +225,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { AuroraPanel } from "@/components/ui/aurora-panel";
 import {
@@ -279,6 +293,7 @@ import { CodeTextarea } from "@/components/ui/code-textarea";
 import { KeyValueRows, type KeyValueRow } from "@/components/ui/key-value-rows";
 import { SecretKeyValueRows } from "@/components/ui/secret-key-value-rows";
 import { SecretText } from "@/components/ui/secret-text";
+import { AnalyticsConsentBanner } from "@/components/shared/analytics-consent-banner";
 import { UptimeStrip } from "@/components/ui/uptime-strip";
 import { AvailabilityStrip } from "@/components/ui/availability-strip";
 import { useIsDarkTheme } from "@/hooks/use-is-dark-theme";
@@ -333,6 +348,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "responsive-table", label: "Responsive table" },
   { id: "list-surface", label: "List surface" },
   { id: "dependency-row", label: "Dependency row" },
+  { id: "discovery-suggestions", label: "Discovery suggestions" },
   { id: "comment-bubble", label: "Comment bubble" },
   { id: "copyable-code", label: "Copyable code" },
   { id: "copyable-inline", label: "Copyable inline" },
@@ -347,6 +363,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "label-filter", label: "Label filter" },
   { id: "section-membership", label: "Section membership" },
   { id: "faceted-filter", label: "Faceted filter" },
+  { id: "checks-filter-bar", label: "Checks filter bar" },
   { id: "check-multi-picker", label: "Check multi-picker" },
   { id: "check-group-picker", label: "Check group picker" },
   { id: "new-check-group-dialog", label: "New check group dialog" },
@@ -405,10 +422,12 @@ function DesignReferencePage() {
       <ResponsiveTableSection />
       <ListSurfaceSection />
       <DependencyRowSection />
+      <DiscoverySuggestionsSection />
       <CommentBubbleSection />
       <CopyableCodeSection />
       <CopyableInlineSection />
       <SecretTextSection />
+      <AnalyticsConsentBannerSection />
       <DnsRecordRowSection />
       <CollapsibleCodeSection />
       <EvidenceImageSection />
@@ -421,6 +440,7 @@ function DesignReferencePage() {
       <LabelFilterSection />
       <SectionMembershipSection />
       <FacetedFilterSection />
+        <ChecksFilterBarSection />
       <CheckMultiPickerSection />
       <CheckGroupPickerSection />
       <NewCheckGroupDialogSection />
@@ -466,7 +486,7 @@ function SecretEncryptionSection() {
     <Section
       id="secret-encryption"
       title="Secret encryption"
-      description="The choice above a check's secret inputs (spec 2026-11-08-01): encrypted by SolidPing, or sealed in the browser for the private agents' keys. The sealed secret input state shows the lock badge with its recipients and the stored-blob notice; the browser choice is disabled with its reason when a shared region is picked."
+      description="The signature-and-lock toggle on the right of a check's secret inputs (spec 2026-11-08-01), with an info tooltip: off, SolidPing encrypts the secrets; on, they are sealed in the browser for the private agents' keys. The sealed secret input state shows the lock badge with its recipients and the stored-blob notice; the toggle is disabled, with its reason as title, when a shared region is picked."
     >
       <ExampleRow
         preview={
@@ -1035,7 +1055,7 @@ import { PageHeader } from "@/components/shared/page-header";
       </Link>
     </Button>
   }
-  docsHref="/docs/features/status-pages"
+  docsHref="https://docs.solidping.io/features/status-pages"
   className="flex-wrap"
 />`;
   return (
@@ -1077,7 +1097,7 @@ import { PageHeader } from "@/components/shared/page-header";
               New page
             </Button>
           }
-          docsHref="/docs/features/status-pages"
+          docsHref="https://docs.solidping.io/features/status-pages"
           className="flex-wrap"
         />
       </div>
@@ -1318,7 +1338,7 @@ function ButtonPlacementSection() {
           <DropdownMenuItem onSelect={openImport}><Upload className="mr-2 h-4 w-4" />Import checks…</DropdownMenuItem>
           <DropdownMenuItem onSelect={exportAll}><Download className="mr-2 h-4 w-4" />Export checks</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild><a href="/docs/features/check-types" target="_blank" rel="noreferrer"><BookOpen className="mr-2 h-4 w-4" />Check types docs</a></DropdownMenuItem>
+          <DropdownMenuItem asChild><a href="https://docs.solidping.io/features/check-types" target="_blank" rel="noreferrer"><BookOpen className="mr-2 h-4 w-4" />Check types docs</a></DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>
@@ -1473,15 +1493,15 @@ function ButtonPlacementSection() {
 function DocsLinkSection() {
   const importLine = `import { DocsLink } from "@/components/shared/docs-link";
 
-<DocsLink href="/docs/features/check-types" />`;
+<DocsLink href="https://docs.solidping.io/features/check-types" />`;
   return (
     <Section
       id="docs-link"
       title="Docs link"
-      description="A small, discreet ghost icon button that opens the embedded docs site (served same-origin at /docs on every host) in a new tab. Intended for header-level placement via PageHeader's docsHref prop — see the Page header section above — but usable standalone anywhere a contextual doc link is warranted. Only wire it when a genuinely relevant docs page exists; never point it at a generic landing page like /docs/intro."
+      description="A small, discreet ghost icon button that opens the docs site (docs.solidping.io) in a new tab. Intended for header-level placement via PageHeader's docsHref prop — see the Page header section above — but usable standalone anywhere a contextual doc link is warranted. Only wire it when a genuinely relevant docs page exists; never point it at a generic landing page like /docs/intro."
     >
       <ExampleRow
-        preview={<DocsLink href="/docs/features/check-types" />}
+        preview={<DocsLink href="https://docs.solidping.io/features/check-types" />}
         importLine={importLine}
       />
       <p className="text-sm text-muted-foreground">
@@ -1490,9 +1510,9 @@ function DocsLinkSection() {
         icon in a ~h-8 w-8 ghost button, with a "Documentation" tooltip and{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">aria-label</code>
         . The <code className="rounded bg-muted px-1 py-0.5 text-xs">href</code>{" "}
-        is a same-origin relative path (e.g.{" "}
+        is an absolute URL of the docs site (e.g.{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">
-          /docs/features/...
+          https://docs.solidping.io/features/...
         </code>
         ), opened with{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">
@@ -3385,6 +3405,16 @@ function FormsSection() {
         />
 
         <ExampleRow
+          preview={<WebhookHeadersEditorExample />}
+          importLine={`import { WebhookHeadersEditor } from "@/components/integrations/webhook-headers-editor";\nimport { headerRowsFromSettings, splitHeaderRows } from "@/lib/webhook-headers";\n\nconst [rows, setRows] = useState(headerRowsFromSettings(settings, integration.secretHeaderNames));\n\n<WebhookHeadersEditor rows={rows} onChange={setRows} />\n\n{/* A row with "Secret" goes to settings.secretHeaders, the others to settings.headers.\n    A stored secret shows its name and a pill, never its value; splitHeaderRows\n    leaves the secrets out while they are untouched. */}`}
+        />
+
+        <ExampleRow
+          preview={<AuditStreamPanelExample />}
+          importLine={`import { AuditStreamPanel } from "@/components/integrations/audit-stream-panel";\n\n<AuditStreamPanel\n  type={integration.type}          // renders nothing for a type that cannot stream\n  value={auditStream}              // { enabled, categories }\n  onChange={setAuditStream}\n  savedEnabled={integration.auditStream?.enabled}  // turning off then asks in the page\n/>`}
+        />
+
+        <ExampleRow
           preview={<KeyValueRowsExample />}
           importLine={`import { KeyValueRows } from "@/components/ui/key-value-rows";\n\nconst [rows, setRows] = useState<KeyValueRow[]>([]);\n\n<KeyValueRows\n  rows={rows}\n  onChange={setRows}\n  addLabel="Add header"\n  keyPlaceholder="Header-Name"\n  valuePlaceholder="value"\n  removeLabel={(key) => \`Remove \${key}\`}\n  testIdPrefix="request-header"\n/>\n\n{/* secretValues renders the value inputs as password fields */}`}
         />
@@ -3754,6 +3784,30 @@ function KeyValueRowsExample() {
         horizontally on a phone. Pass <code>secretValues</code> for masked
         values.
       </p>
+    </div>
+  );
+}
+
+// WebhookHeadersEditorExample: a plain header, a stored secret (name and pill
+// only) and the "Secret" box a credential-looking name pre-checks.
+function WebhookHeadersEditorExample() {
+  const [rows, setRows] = useState<WebhookHeaderRow[]>([
+    { name: "X-Tenant", value: "acme", secret: false, stored: false },
+    { name: "Authorization", value: "", secret: true, stored: true },
+  ]);
+  return (
+    <div className="w-full max-w-xl">
+      <WebhookHeadersEditor rows={rows} onChange={setRows} />
+    </div>
+  );
+}
+
+// AuditStreamPanelExample: the "Audit events" section of an integration form.
+function AuditStreamPanelExample() {
+  const [value, setValue] = useState<AuditStreamFormValue>({ enabled: false, categories: [] });
+  return (
+    <div className="w-full max-w-xl">
+      <AuditStreamPanel type="webhook" value={value} onChange={setValue} />
     </div>
   );
 }
@@ -4563,7 +4617,7 @@ function SecretTextSection() {
     <Section
       id="secret-text"
       title="Secret text"
-      description="Every secret shown to the user as text goes through this: a shown-once token, a generated key, a signing secret, recovery codes, a command line that embeds one. It renders a <code> (or a pre, div or span through the as prop) that always carries ph-no-capture and data-secret-text, so the unmasked PostHog session replay and autocapture never record it. A secret in a CopyableCode or CopyableInline takes their secret prop; a text-type secret input takes data-secret-input. The ESLint rule secret-local/require-secret-text flags a <code>/<pre> rendering a secret-named value without it. That rule cannot see a value passed under a generic name, so a generic config renderer (CheckConfigView) must wrap the keys the check response lists in redactedConfigKeys (the heartbeat/email token, the SMTP delivery_to) in SecretText and leave the other rows readable. Lives in the region key and enrollment token dialogs."
+      description="Every secret shown to the user as text goes through this: a shown-once token, a generated key, a signing secret, recovery codes, a command line that embeds one. It renders a <code> (or a pre, div or span through the as prop) that always carries ph-no-capture and data-secret-text, so PostHog session replay (which keeps page text, only typed values are masked) and autocapture never record it. A secret in a CopyableCode or CopyableInline takes their secret prop; a text-type secret input takes data-secret-input. The ESLint rule secret-local/require-secret-text flags a <code>/<pre> rendering a secret-named value without it. That rule cannot see a value passed under a generic name, so a generic config renderer (CheckConfigView) must wrap the keys the check response lists in redactedConfigKeys (the heartbeat/email token, the SMTP delivery_to) in SecretText and leave the other rows readable. Lives in the region key and enrollment token dialogs."
     >
       <div className="grid gap-3 rounded-md border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         <div className="min-w-0 space-y-2">
@@ -4579,6 +4633,23 @@ function SecretTextSection() {
         </div>
         <CodeSnippet
           code={`import { SecretText } from "@/components/ui/secret-text";\n\n// Every secret shown to the user as text goes through this.\n<SecretText className="text-xs" data-testid="minted-token">{minted.token}</SecretText>\n<SecretText as="pre">{dockerRunCommand(origin, minted.token)}</SecretText>\n\n// A credential in a copyable block:\n<CopyableCode secret code={dockerRun} />`}
+        />
+      </div>
+    </Section>
+  );
+}
+
+function AnalyticsConsentBannerSection() {
+  return (
+    <Section
+      id="analytics-consent-banner"
+      title="Analytics consent banner"
+      description="The one question asked before product analytics (PostHog) loads, mounted by AnalyticsProvider in the bottom corner, only where PostHog is configured, never when the browser sends Do Not Track or Global Privacy Control. Refuse and Accept are the same outline button side by side: refusing must be as easy as accepting. The answer lasts 6 months and is changed in Account > Profile. Shown here inline (inline prop, buttons inert)."
+    >
+      <div className="grid gap-3 rounded-md border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
+        <AnalyticsConsentBanner hosted inline />
+        <CodeSnippet
+          code={`import { AnalyticsConsentBanner } from "@/components/shared/analytics-consent-banner";\n\n// Mounted by AnalyticsProvider; do not mount it elsewhere.\n<AnalyticsConsentBanner hosted={deploymentMode === "saas"} />`}
         />
       </div>
     </Section>
@@ -4738,7 +4809,7 @@ function MutedInlineExternalLinkSection() {
             SolidPing
           </a>{" "}
           <a
-            href="https://solidping.io/docs/changelog"
+            href="https://docs.solidping.io/changelog"
             target="_blank"
             rel="noopener noreferrer"
             className="underline-offset-4 hover:underline"
@@ -5071,6 +5142,38 @@ function FeedbackSection() {
             </div>
           }
           importLine={`import { StalePublicationsBanner } from "@/components/shared/stale-publications-banner";`}
+        />
+
+        <h3 className="text-sm font-medium">Notice with two actions</h3>
+        <p className="text-sm text-muted-foreground">
+          A default (informational) Alert that explains a state and offers its
+          two ways out, side by side, as small outline buttons, with a link
+          that narrows the page to what it is about. Here, the first-boot
+          sample checks (spec 2026-12-16-22): &ldquo;Remove the samples&rdquo; opens
+          the bulk delete without the typed count, &ldquo;Keep them&rdquo; acts at
+          once since nothing is lost. A paused sample is never red: it reads
+          &ldquo;Could not run here&rdquo; in an outline badge, and every sample row
+          carries the secondary &ldquo;Sample&rdquo; badge.
+        </p>
+        <ExampleRow
+          preview={
+            <div className="flex w-full max-w-md flex-col gap-2" data-testid="design-ref-samples-notice">
+              <SamplesNotice
+                count={11}
+                paused={2}
+                filterActive={false}
+                canManage
+                onToggleFilter={() => {}}
+                onRemove={() => {}}
+                onKeep={() => {}}
+              />
+              <div className="flex flex-wrap gap-2">
+                <SampleBadge />
+                <CouldNotRunBadge />
+              </div>
+            </div>
+          }
+          importLine={`import { CouldNotRunBadge, SampleBadge, SamplesNotice } from "@/components/checks/sample";`}
         />
 
         <h3 className="text-sm font-medium">Region outage banner</h3>
@@ -5951,34 +6054,6 @@ function EventLogTableSection() {
           importLine={`import { EventLogTable } from "@/components/dashboard/event-log-table";\n\n<EventLogTable org={org} events={events} t={t} />`}
         />
       </div>
-      <div className="space-y-2">
-        <h3 className="text-sm font-medium">
-          Embedded (dashboard "Recent activity" card)
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          No outer border, and the Actor column collapses below <code>md</code>{" "}
-          — shrink this pane to see it go, and widen it back to see the
-          column return.
-        </p>
-        <ExampleRow
-          preview={
-            <Card className="max-w-md">
-              <CardHeader>
-                <CardTitle>Recent activity</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <EventLogTable
-                  org={org}
-                  events={EVENT_LOG_TABLE_SAMPLES}
-                  t={asTranslateFn(designReferenceEventLogT)}
-                  variant="embedded"
-                />
-              </CardContent>
-            </Card>
-          }
-          importLine={`<EventLogTable org={org} events={events} t={t} variant="embedded" />`}
-        />
-      </div>
     </Section>
   );
 }
@@ -6178,6 +6253,87 @@ function ListSurfaceSection() {
           importLine={`// Icon tile — a squircle behind a row-leading glyph\n<span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted/60" />\n\n// Ordinal pip — position in an ordered list (escalation steps, rotation order)\n<span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary" />\n\n// Mono ref chip — incident numbers, short ids\n<span className="font-mono text-xs font-semibold text-muted-foreground px-1.5 py-0.5 rounded bg-muted" />`}
         />
       </div>
+    </Section>
+  );
+}
+
+// A sample of what a check with discovery on suggests: one thing, one
+// suggestion that depends on its source, and one already promoted.
+const DESIGN_REF_SUGGESTIONS: DiscoveredCheck[] = [
+  {
+    uid: "dr-1",
+    organizationUid: "org",
+    jobUid: "",
+    source: "container",
+    groupKey: "web",
+    groupLabel: "web",
+    name: "web",
+    slug: "web",
+    type: "docker",
+    config: { containerName: "web" },
+    discoveredAt: "2026-12-19T00:00:00Z",
+    state: "new",
+    relation: "depends",
+    sourceCheckUid: "src",
+  },
+  {
+    uid: "dr-2",
+    organizationUid: "org",
+    jobUid: "",
+    source: "container",
+    groupKey: "web",
+    groupLabel: "web",
+    name: "web:8080",
+    slug: "web-8080",
+    type: "tcp",
+    config: { host: "10.0.0.5", port: 8080 },
+    discoveredAt: "2026-12-19T00:00:00Z",
+    state: "promoted",
+    promotedToCheckUid: "chk",
+    relation: "autonomous",
+    sourceCheckUid: "src",
+  },
+];
+
+const DISCOVERY_TAB_STATES = ["new", "promoted", "gone", "dismissed"] as const;
+
+function DiscoverySuggestionsSection() {
+  const [tab, setTab] = useState<DiscoveredCheckState>("new");
+  const [relations, setRelations] = useState<Record<string, DiscoveryRelation>>({});
+  return (
+    <Section
+      id="discovery-suggestions"
+      title="Discovery suggestions"
+      description="The grouped table of suggested checks, shared by the page of a scan and the suggestions of a check (spec 2026-12-19-04). State tabs carry their count and wrap on a phone instead of scrolling. One card per thing, one row per suggested check; a row a check found carries its relation to the source: a small select while it is new (Depends on the source by default, Autonomous to skip the dependency), a badge once promoted. A row stacks under sm so the select and the actions stay reachable at 375px."
+    >
+      <ExampleRow
+        preview={
+          <DiscoveryStateTabs
+            states={DISCOVERY_TAB_STATES}
+            counts={{ new: 1, promoted: 1, gone: 0, dismissed: 2 }}
+            value={tab}
+            onValueChange={setTab}
+          />
+        }
+        importLine={`import { DiscoveryStateTabs } from "@/components/discovery/discovered-groups";\n\n<DiscoveryStateTabs states={DISCOVERED_STATES} counts={counts} value={tab} onValueChange={setTab} />`}
+      />
+      <ExampleRow
+        preview={
+          <div className="w-full">
+            <GroupCard
+              group={groupChecks(DESIGN_REF_SUGGESTIONS)[0]}
+              selected={{}}
+              onToggleCheck={() => {}}
+              onToggleGroup={() => {}}
+              onDismissGroup={() => {}}
+              onDismissCheck={() => {}}
+              relations={relations}
+              onRelationChange={(uid, relation) => setRelations((prev) => ({ ...prev, [uid]: relation }))}
+            />
+          </div>
+        }
+        importLine={`import { DiscoveredChecksPanel } from "@/components/discovery/discovered-checks-panel";\n\n// Selection, Promote selected (with the relations), Dismiss and Restore.\n<DiscoveredChecksPanel org={org} rows={rows} isLoading={isLoading} onChanged={refetch} emptyTitle={title} emptyDescription={description} />`}
+      />
     </Section>
   );
 }
@@ -6675,6 +6831,68 @@ const selected = parseFacetedFilterParam(statusParam, new Set(["up", "down", …
             />
           </div>
         }
+        importLine={snippet}
+      />
+    </Section>
+  );
+}
+
+// Demo groups of the checks filter bar section: no request, a fixed list.
+const DESIGN_REF_FILTER_GROUPS = [
+  { uid: "design-ref-prod", slug: "production", name: "Production", sortOrder: 1 },
+  { uid: "design-ref-staging", slug: "staging", name: "Staging", sortOrder: 2 },
+] as CheckGroup[];
+
+function ChecksFilterBarSection() {
+  const { org } = Route.useParams();
+  // Local state stands in for the route search the real pages use.
+  const [search, setSearch] = useState<ChecksFiltersSearch>({ status: "down", group: "production" });
+  const filters = useChecksFilters({
+    search,
+    update: (patch) => setSearch((prev) => ({ ...prev, ...patch })),
+    groups: DESIGN_REF_FILTER_GROUPS,
+    groupsLoading: false,
+  });
+  const snippet = `import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
+import {
+  useChecksFilters,
+  validateChecksFiltersSearch,
+  type ChecksFiltersSearch,
+} from "@/components/checks/use-checks-filters";
+
+// The route keeps the filters in the URL: q, status, type, labels, group.
+validateSearch: (search) => ({ ...validateChecksFiltersSearch(search) }),
+
+const update = useCallback(
+  (patch: ChecksFiltersSearch) => void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true }),
+  [navigate],
+);
+const filters = useChecksFilters({ search: Route.useSearch(), update, groups, groupsLoading });
+
+// Send the filters with the queries: filters.debouncedQuery (never the
+// half-typed text), the raw status/type/labels params, and
+// filters.groupFilterUid. Hold the queries while filters.groupFilterPending.
+<ChecksFilterBar org={org} filters={filters} testId="dashboard-filter-bar" />
+
+// The checks page adds its own controls around the same bar:
+<ChecksFilterBar
+  org={org}
+  filters={filters}
+  searchInputRef={searchInputRef}  // "/" focuses it, Esc clears it
+  leading={<Checkbox … />}         // before the search box
+  extraFilters={<ScopeFilter … />} // after the label filter
+  showReset={hasActiveFacets}      // its own facets (scope, samples) too
+  onReset={resetFilters}
+  trailing={<div className="flex shrink-0 items-center gap-2 sm:ml-auto">…</div>}
+/>`;
+  return (
+    <Section
+      id="checks-filter-bar"
+      title="Checks filter bar"
+      description="The filter bar of the checks list, shared by the checks page and the dashboard: a debounced search box, then the status, type, group and label filters and “Reset filters”. useChecksFilters keeps every value in the URL under the same names on both pages (q, status, type, labels, group), so a filtered link can be shared and survives a reload, and a link from one page to the other carries the filter. Below sm the filters scroll sideways in their own strip, so the page never does. A page adds its own controls through the leading, extraFilters and trailing slots instead of forking the bar. Try it below: it starts on Down in Production."
+    >
+      <ExampleRow
+        preview={<ChecksFilterBar org={org} filters={filters} testId="design-reference-checks-filter-bar" />}
         importLine={snippet}
       />
     </Section>
@@ -7918,13 +8136,25 @@ function OnboardingChecklistSection() {
   const { org } = Route.useParams();
   const snippet = `import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 
-// Container: derives every step from real resources and reads/writes the
-// per-user dismissal (\`onboarding.<org>\` ui-state) itself.
-<OnboardingChecklist org={org} totalChecks={stats.total} />
+// Container: reads the server's progress and the per-user state
+// (\`onboarding.<org>\` ui-state: minimizedAt / dismissedAt) through
+// useSetupGuide, the hook the sidebar entry shares.
+<OnboardingChecklist org={org} />
 
 // Presentation only, for a surface that already has the data:
 import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";
-<OnboardingChecklistCard org={org} steps={steps} allSet={false} onDismiss={hide} />
+<OnboardingChecklistCard
+  org={org}
+  steps={steps}
+  allSet={false}
+  onDismiss={minimize}        // the "X": minimizes to the sidebar entry
+  onHideForever={hideForever} // "Don't show this again"
+/>
+
+// The sidebar footer entry (container, then presentation):
+import { SetupGuideLink, SetupGuideLinkItem } from "@/components/layout/setup-guide-link";
+<SetupGuideLink org={org} />
+<SetupGuideLinkItem done={2} total={5} onClick={reopen} />
 
 // Reduced-motion convention (set by this card, reuse it everywhere):
 // put EVERY animation class behind motion-safe: so prefers-reduced-motion
@@ -7935,8 +8165,33 @@ import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-check
     <Section
       id="onboarding-checklist"
       title="Onboarding checklist"
-      description="The dashboard's getting-started card. Every row's tick is DERIVED from a real resource — never a stored per-step flag — so it stays honest for a user who joins an already-configured org. The only persisted bit is the dismissal, held server-side per user per org so hiding it here hides it on every device; the account profile page brings it back. Reuse this pattern for any 'guide the user through setup' surface: derived state, one dismissal, an explicit way back. PRESENTATION: a Card whose only decoration is a 2px primary line along its top edge, fading out to the right (no blobs, no glow). The header icon sits on the primary gradient, like the page-header tile, and the progress bar is the gradient Progress fill. Each row is one stretched click target (the CTA link's after:absolute after:inset-0 over the row's relative box), so nothing may sit on top of it. Rows come in THREE tones, not two: the first still-open step is the focal 'next up' row (a primary border, a primary wash fading from its left edge, a tinted Next pill, and the card's only default-variant CTA), later pending rows are quiet, and done rows recede onto the muted surface with a filled status-ok tick. Never a strikethrough, which reads as deletion rather than achievement. Hover only changes the row's surface or border. The header progress bar passes destructiveWhenFull={false}: Progress defaults to TRUE and would paint a finished checklist red, the colour that means 'down' everywhere else here. Once all steps are done its fill turns bg-status-ok. MOTION: this is the surface that sets dash0's reduced-motion convention — every animation class is behind Tailwind's motion-safe: variant (staggered row reveal, the tick's zoom-in, the all-set strip), so prefers-reduced-motion simply drops them. Two fixtures below: a mixed in-progress state and the 5/5 all-set reward strip."
+      description="The dashboard's getting-started card. Every row's tick is DERIVED from a real resource — never a stored per-step flag — so it stays honest for a user who joins an already-configured org. The only persisted bits are whether the user minimized it (the X) or hid it for good ('Don’t show this again', or every step done), held server-side per user per org so it follows them to every device. A minimized guide lives on as a 'Getting started 2/5' entry at the top of the sidebar footer, on every page, until it is complete or hidden; the account profile page and the command menu bring a hidden one back. Reuse this pattern for any 'guide the user through setup' surface: derived state, one dismissal, an explicit way back. PRESENTATION: a Card whose only decoration is a 2px primary line along its top edge, fading out to the right (no blobs, no glow). The header icon sits on the primary gradient, like the page-header tile, and the progress bar is the gradient Progress fill. Each row is one stretched click target (the CTA link's after:absolute after:inset-0 over the row's relative box), so nothing may sit on top of it. Rows come in THREE tones, not two: the first still-open step is the focal 'next up' row (a primary border, a primary wash fading from its left edge, a tinted Next pill, and the card's only default-variant CTA), later pending rows are quiet, and done rows recede onto the muted surface with a filled status-ok tick. Never a strikethrough, which reads as deletion rather than achievement. Hover only changes the row's surface or border. The header progress bar passes destructiveWhenFull={false}: Progress defaults to TRUE and would paint a finished checklist red, the colour that means 'down' everywhere else here. Once all steps are done its fill turns bg-status-ok. MOTION: this is the surface that sets dash0's reduced-motion convention — every animation class is behind Tailwind's motion-safe: variant (staggered row reveal, the tick's zoom-in, the all-set strip), so prefers-reduced-motion simply drops them. FIRST ROW: while the org has no check of its own (a fresh install holds only its first-boot samples), the check row is a one-field form, not a link: 'Monitor something of your own', a URL field and 'Start monitoring' (the card's single filled button), and a quiet 'Other check types' link. It creates an HTTP check through useQuickCheckCreate, the hook the zero-check hero shares, then opens the check's page. That row drops the stretched link target (a form inside one is not operable) and takes no focus on mount. Three fixtures below: nothing done yet, a mixed in-progress state and the 5/5 all-set reward strip."
     >
+      <ExampleRow
+        preview={
+          <div className="max-w-2xl" data-testid="onboarding-checklist-nothing-done-reference">
+            {/* Nothing done yet, on an install holding 11 samples: the check
+                row is the form. */}
+            <OnboardingChecklistCard
+              org={org}
+              samples={11}
+              steps={[
+                { id: "check", done: false },
+                { id: "alerts", done: false },
+                { id: "report", done: false },
+                { id: "statusPage", done: false },
+                { id: "team", done: false },
+              ]}
+              allSet={false}
+              onDismiss={() => {}}
+              onHideForever={() => {}}
+            />
+          </div>
+        }
+        importLine={
+          "<OnboardingChecklistCard org={org} samples={stats.samples} steps={steps} allSet={false} />"
+        }
+      />
       <ExampleRow
         preview={
           <div className="max-w-2xl">
@@ -7958,11 +8213,51 @@ import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-check
               ]}
               allSet={false}
               onDismiss={() => {}}
+              onHideForever={() => {}}
             />
           </div>
         }
         importLine={
           'import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";'
+        }
+      />
+      <p className="text-xs text-muted-foreground">
+        The sidebar entry, expanded and collapsed to icons. dash0&apos;s
+        sidebar collapses off-canvas today, but on an icon rail the badge is
+        hidden and the tooltip (shown statically here, it appears on hover)
+        carries the progress. Same label as the card&apos;s title, in every
+        locale.
+      </p>
+      <ExampleRow
+        preview={
+          <div className="flex flex-wrap items-start gap-6" data-testid="setup-guide-link-reference">
+            <div
+              inert
+              className="dark w-64 rounded-lg border border-sidebar-border bg-sidebar bg-sidebar-gradient p-2 text-sidebar-foreground"
+            >
+              <SidebarMenu>
+                <SetupGuideLinkItem done={2} total={5} />
+              </SidebarMenu>
+            </div>
+            <div className="flex items-center gap-2">
+              <div
+                inert
+                className="group dark w-12 rounded-lg border border-sidebar-border bg-sidebar bg-sidebar-gradient p-2 text-sidebar-foreground"
+                data-collapsible="icon"
+                data-state="collapsed"
+              >
+                <SidebarMenu>
+                  <SetupGuideLinkItem done={2} total={5} />
+                </SidebarMenu>
+              </div>
+              <span className="rounded-md bg-foreground px-3 py-1.5 text-xs text-background">
+                Getting started: 2 of 5 done
+              </span>
+            </div>
+          </div>
+        }
+        importLine={
+          'import { SetupGuideLinkItem } from "@/components/layout/setup-guide-link";\n\n<SetupGuideLinkItem done={2} total={5} onClick={reopen} />'
         }
       />
       <p className="text-xs text-muted-foreground">

@@ -22,7 +22,9 @@
     "check.deleted": "Comprobación eliminada",
     "check.placement_changed": "Comprobación movida a otra región",
     "check.baseline_captured": "Referencia DNS guardada",
+    "check.sample_unavailable": "Muestra pausada: no se pudo ejecutar aquí",
     "check.history_reset": "Historial de la comprobación restablecido",
+    "check.template_visibility_changed": "Visibilidad de la plantilla de comprobación cambiada",
     "check.ai_repair_attempted": "Reparación IA intentada",
     "check.ai_repair_proposed": "Reparación IA propuesta",
     "check.ai_repair_applied": "Reparación IA aplicada",
@@ -74,6 +76,12 @@
     "integration.created": "Integración creada",
     "integration.updated": "Integración actualizada",
     "integration.deleted": "Integración eliminada",
+    "integration.audit_stream.enabled": "Flujo de auditoría activado",
+    "integration.audit_stream.updated": "Flujo de auditoría actualizado",
+    "integration.audit_stream.disabled": "Flujo de auditoría desactivado",
+    "integration.audit_stream.skipped": "Eventos de auditoría omitidos",
+    "integration.audit_stream.failing": "Flujo de auditoría con fallos",
+    "integration.audit_stream.recovered": "Flujo de auditoría restablecido",
     "escalation_policy.created": "Política de escalado creada",
     "escalation_policy.updated": "Política de escalado actualizada",
     "escalation_policy.deleted": "Política de escalado eliminada",
@@ -93,6 +101,12 @@
     "team.links_changed": "Permisos del equipo modificados",
     "config.applied": "Configuración aplicada",
     "org.settings_updated": "Ajustes de la organización actualizados",
+    "org.two_factor_requirement.enabled": "Verificación en dos pasos exigida",
+    "org.two_factor_requirement.disabled": "Verificación en dos pasos ya no exigida",
+    "org.access_review.completed": "Revisión de accesos completada",
+    "org.audit_log.exported": "Registro de auditoría exportado",
+    "org.evidence_pack.generated": "Paquete de evidencias generado",
+    "org.audit_retention.changed": "Retención de auditoría modificada",
     "auth.token_misuse": "Intento de uso indebido de token",
     "auth.impersonation_started": "Suplantación iniciada",
     "auth.email_changed": "Correo electrónico cambiado",
@@ -211,6 +225,22 @@
       "check": "Comprobación",
       "manifest": "Manifiesto de configuración",
       "organization": "Organización"
+    },
+    "export": {
+      "button": "Exportar",
+      "csv": "Archivo CSV",
+      "ndjson": "Archivo NDJSON",
+      "error": "La exportación ha fallado"
+    },
+    "stream": {
+      "link": "Envía estos eventos a tu SIEM en tiempo real",
+      "docs": "leer la documentación"
+    },
+    "retention": {
+      "kept_one": "Los eventos se conservan {{count}} día.",
+      "kept_other": "Los eventos se conservan {{count}} días.",
+      "forever": "Los eventos se conservan para siempre en este servidor.",
+      "change": "Cambiar la retención"
     }
   }
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -101,9 +102,13 @@ type StatusPage struct {
 	// writes 0 here, so the tag bought nothing, and keeping it would mean
 	// carrying a permanent allowlist entry in the guard test below for a
 	// deprecated column (spec 2026-08-30-04, "open question" — decided: drop).
-	HistoryDays   int     `bun:"history_days,notnull"`
-	HistoryPeriod string  `bun:"history_period,notnull"`
-	Language      *string `bun:"language"`
+	HistoryDays int `bun:"history_days,notnull"`
+	// RefreshIntervalSeconds is how often the public page refreshes itself; 0
+	// means "off". Legal values: StatusPageRefreshIntervals. 0 is writable, so
+	// no `default:` on the tag (spec 2026-08-30-04); NewStatusPage supplies 30.
+	RefreshIntervalSeconds int     `bun:"refresh_interval_seconds,notnull"`
+	HistoryPeriod          string  `bun:"history_period,notnull"`
+	Language               *string `bun:"language"`
 	// AutoPublish turns the incident auto-publication pipeline on for this
 	// page. The DDL default is FALSE so that upgrading an existing
 	// installation never makes yesterday's internal blips public; NEW pages
@@ -237,6 +242,8 @@ func NewStatusPage(orgUID, name, slug string) *StatusPage {
 		ShowResponseTime: true,
 		HistoryDays:      90,
 		HistoryPeriod:    string(StatusPagePeriod90d),
+
+		RefreshIntervalSeconds: DefaultRefreshIntervalSeconds,
 		// Auto-publish is ON for pages created from here on. The migration
 		// deliberately leaves existing rows at false — see the column comment.
 		AutoPublish:             true,
@@ -251,6 +258,21 @@ func NewStatusPage(orgUID, name, slug string) *StatusPage {
 		CreatedAt:               now,
 		UpdatedAt:               now,
 	}
+}
+
+// DefaultRefreshIntervalSeconds is the default public refresh interval.
+const DefaultRefreshIntervalSeconds = 30
+
+// StatusPageRefreshIntervals lists the legal values of
+// StatusPage.RefreshIntervalSeconds; 0 means "off". 15 s is the floor: it
+// equals the server-side memo TTL, so a faster poll could only re-read the memo.
+//
+//nolint:gochecknoglobals // immutable list of legal values
+var StatusPageRefreshIntervals = []int{0, 15, 30, 60, 300}
+
+// IsValidRefreshInterval reports whether seconds is one of StatusPageRefreshIntervals.
+func IsValidRefreshInterval(seconds int) bool {
+	return slices.Contains(StatusPageRefreshIntervals, seconds)
 }
 
 // Maintenance block horizons of a status page, in days.
@@ -276,6 +298,8 @@ type StatusPageUpdate struct {
 	HistoryDays      *int
 	HistoryPeriod    *string
 	Language         *string
+	// RefreshIntervalSeconds sets the public refresh interval; nil leaves it.
+	RefreshIntervalSeconds *int
 	// AutoPublish / AutoPublishDelaySeconds / AutoResolve are the incident
 	// auto-publication settings (spec 2026-08-19-08). nil leaves untouched.
 	AutoPublish             *bool

@@ -80,7 +80,6 @@
       "placeholder": "https://intranet.acme.com\nhttps://*.acme.com",
       "help": "每行一个来源：一个协议和主机，可选带端口或开头的 * 通配符标签。不要带路径。会作为页面的 Content-Security-Policy frame-ancestors 发送；一分钟内生效。留空则阻止其他所有站点。"
     },
-    "defaultEscalationBlastRadius_one": "{{count}} 个监控项当前继承该设置，将开始使用这个策略。",
     "defaultEscalationBlastRadius_other": "{{count}} 个监控项当前继承该设置，将开始使用这个策略。",
     "defaultEscalationSilent": "静默",
     "browserSealing": {
@@ -92,7 +91,6 @@
       "insecure": "仅浏览器模式要求此页面使用 HTTPS。",
       "saved": "加密模式已保存",
       "failed": "无法保存加密模式",
-      "toFix_one": "{{count}} 个监控项待修复",
       "toFix_other": "{{count}} 个监控项待修复",
       "reasonSharedRegion": "密钥位于共享区域",
       "reasonServer": "密钥由 SolidPing 加密"
@@ -126,6 +124,41 @@
         "status_update_all": "状态更新",
         "maintenance_window_all": "维护窗口"
       }
+    },
+    "requireTwoFactor": {
+      "title": "双重验证",
+      "description": "要求每位成员设置身份验证器应用或通行密钥后才能使用该组织。",
+      "label": "要求开启双重验证",
+      "wouldBlock_other": "{{count}} 位成员没有第二因素，开启后将被阻止，直到其完成设置。",
+      "blocked_other": "{{count}} 位成员没有第二因素，在完成设置前将被阻止。",
+      "enforced": "服务器配置要求所有组织开启。",
+      "actorHasNoFactor": "请先在你自己的账户上设置身份验证器应用或通行密钥，否则你会把自己锁在外面。"
+    },
+    "defaultRegions": {
+      "title": "默认区域",
+      "description": "未指定区域的新监控项在何处运行。云区域和你的私有位置都可以作为默认区域。",
+      "inherit": "使用服务器的默认区域",
+      "inheritHint": "当前：{{regions}}",
+      "pickOne": "请至少选择一个区域，或使用服务器的默认设置。",
+      "private": "私有",
+      "offline": "离线",
+      "existingChecks": "现有监控项保留其区域：请在各个监控项中修改。"
+    },
+    "auditRetention": {
+      "title": "审计日志保留期",
+      "description": "服务器保留审计事件 {{days}} 天。您可以将自己的事件保留更久，最多 {{max}} 天。",
+      "forever": "此服务器永久保留审计事件。",
+      "fixed": "此服务器不允许更长的保留期。审计事件保留 {{days}} 天。",
+      "current_other": "此组织的审计事件保留 {{count}} 天。",
+      "ownerOnly": "只有所有者可以更改审计日志保留期。",
+      "label": "保留天数",
+      "years_other": "{{count}} 年",
+      "range": "介于 {{min}} 和 {{max}} 天之间。延长保留期不会恢复已删除的事件。",
+      "save": "保存保留期",
+      "confirmTitle": "删除较早的审计事件？",
+      "confirmDescription": "缩短保留期后，{{date}} 之前的审计事件将在下一次每日清理时被删除。此操作无法撤销。",
+      "cancel": "取消",
+      "confirm": "缩短保留期"
     }
   },
   "usage": {
@@ -328,7 +361,6 @@
   "checkRateLimit": {
     "title": "部分监控执行被跳过",
     "overLimit": "你的组织每分钟安排约 {{demand}} 次监控执行，但套餐允许 {{limit}} 次/分钟，部分执行被跳过。",
-    "skippedToday_one": "今天有 {{count}} 次监控执行被跳过，因为你的组织超出了执行速率限制。",
     "skippedToday_other": "今天有 {{count}} 次监控执行被跳过，因为你的组织超出了执行速率限制。",
     "reviewScheduling": "查看调度",
     "upgrade": "升级"
@@ -450,6 +482,8 @@
       "status": "状态",
       "actions": "操作",
       "never": "从未",
+      "idleWindow": "空闲窗口 {{window}}，{{offline}} 后视为离线",
+      "idleWindowHint": "代理请求最多静默 {{window}}：服务器仅在静默达到该时长后才探测它，并在其 5 倍时长（至少 5 分钟）后将其视为离线。",
       "revoke": "撤销代理",
       "remove": "移除代理",
       "removeTitle": "移除这个代理？",
@@ -492,7 +526,6 @@
       "perAgent": "每个代理一个密钥",
       "shared": "共享区域密钥",
       "noAgent": "没有活跃代理持有此密钥：它的监控项无法运行。",
-      "stale_one": "{{count}} 个监控项仍使用旧密钥加密",
       "stale_other": "{{count}} 个监控项仍使用旧密钥加密",
       "generate": "使用共享区域密钥",
       "rotate": "轮换区域密钥",
@@ -526,11 +559,8 @@
     },
     "rewrap": {
       "button": "为当前代理重新加密",
-      "running_one": "正在代理上重新加密 {{count}} 个监控项…",
       "running_other": "正在代理上重新加密 {{count}} 个监控项…",
-      "done_one": "已重新加密 {{count}} 个监控项。",
       "done_other": "已重新加密 {{count}} 个监控项。",
-      "unconfirmed_one": "已重新加密 {{count}} 个监控项，但在线没有第二个代理可确认：它仍会被标记。",
       "unconfirmed_other": "已重新加密 {{count}} 个监控项，但在线没有第二个代理可确认：它们仍会被标记。",
       "empty": "没有需要重新加密的监控项。",
       "error": "无法启动重新加密。",
@@ -699,6 +729,140 @@
       "description": "{{name}} 及其授予的权限将被移除。其成员保留各自的角色。",
       "deleted": "团队已删除",
       "failed": "无法删除团队"
+    }
+  },
+  "accessReview": {
+    "title": "访问审查",
+    "subtitle": "谁可以登录、如何登录、使用哪种第二重验证以及持有哪些凭据。可导出作为定期访问审查的证据。",
+    "link": "访问审查",
+    "lastReview": "上次审查：{{date}}，审查人 {{email}}",
+    "neverReviewed": "从未审查",
+    "members": "成员",
+    "withoutTwoFactor": "未启用 2FA",
+    "activeTokens": "有效令牌",
+    "exportCsv": "导出 CSV",
+    "exportFailed": "无法导出访问审查",
+    "markDone": "标记审查已完成",
+    "confirmTitle": "将访问审查标记为已完成？",
+    "confirmDescription": "这会在审计日志中记录一条条目，包含当前的成员、2FA 和令牌数量。",
+    "noteLabel": "备注（可选）",
+    "notePlaceholder": "例如：季度审查，移除 2 个账户",
+    "confirm": "标记为已完成",
+    "completed": "访问审查已记录",
+    "completeFailed": "无法记录访问审查",
+    "email": "成员",
+    "role": "角色",
+    "signIn": "登录方式",
+    "twoFactor": "第二重验证",
+    "joined": "加入时间",
+    "lastSignIn": "上次登录",
+    "tokens": "令牌",
+    "grants": "OAuth 授权",
+    "invitedBy": "邀请人",
+    "twoFactorOn": "已启用 2FA",
+    "twoFactorOff": "无 2FA",
+    "never": "从未"
+  },
+  "compliance": {
+    "title": "合规证据包",
+    "subtitle": "一个压缩包，包含审计员针对某个时间段要求的内容：可用性、事件、变更、日志和访问。每个文件的哈希值都在清单中。",
+    "link": "合规",
+    "period": "时间段",
+    "lastMonth": "上个月",
+    "lastQuarter": "上个季度",
+    "lastYear": "去年",
+    "custom": "自定义范围",
+    "from": "起始",
+    "to": "结束（含）",
+    "invalidRange": "请选择早于结束日期的开始日期，且间隔不超过 366 天。",
+    "download": "下载证据包",
+    "downloading": "正在准备证据包...",
+    "downloadFailed": "无法生成证据包",
+    "snapshotNote": "清单和访问审查是下载时的快照，而不是时间段结束时的状态。",
+    "filesTitle": "证据包内容",
+    "files": {
+      "readme": "证据包说明、时间段、文件以及它们支持的附录 A 控制项。",
+      "availability": "每个检查的可用性、SLO 达成情况、错误预算和事件摘要。",
+      "incidentsCsv": "该时间段的每个事件，包括确认人、解决人和耗时。",
+      "incidentsHtml": "确认和解决时间的中位数，每个事件的时间线和事后复盘。",
+      "postmortems": "每份事后复盘的原文，Markdown 格式。",
+      "auditLog": "该时间段的审计日志，与审计日志导出的文件相同。",
+      "changes": "检查版本及其来源，以及维护窗口。",
+      "inventory": "当前的检查：不含凭据的目标、间隔、区域、标签、告警路由。",
+      "accessReview": "当前的访问审查，以及上次完成审查的日期和作者。",
+      "coverage": "监控覆盖：每个已启用检查的告警路由、每个升级策略的缺口、没有任何策略能触达的成员（当前状态），以及该期间内被停用的检查。",
+      "manifest": "时间段、作者、产品版本以及每个文件的 SHA-256。"
+    },
+    "coverage": {
+      "title": "监控覆盖",
+      "subtitle": "哪些检查不会提醒任何人。路由、升级策略和成员为当前状态；已禁用的检查覆盖所选时段。",
+      "downloadCsv": "下载 CSV",
+      "loadFailed": "无法加载监控覆盖报告。",
+      "allClear": "每个已启用的检查都能联系到一个人，每个升级策略都有可呼叫的人。",
+      "tiles": {
+        "unrouted": "不提醒任何人的检查",
+        "unroutedSub": "共 {{total}} 个已启用检查",
+        "policies": "存在缺口的策略",
+        "policiesSub": "共 {{total}} 个升级策略",
+        "members": "没有策略能联系到的成员",
+        "membersSub": "共 {{total}} 名成员",
+        "disabled": "时段内被禁用的检查",
+        "disabledSub": "共停用 {{duration}}"
+      },
+      "noPolicy": {
+        "title": "该组织没有任何升级策略",
+        "body": "因此它的检查不会呼叫任何人。",
+        "link": "创建升级策略"
+      },
+      "lists": {
+        "unrouted": "不提醒任何人的检查",
+        "channelOnly": "只发到频道的检查",
+        "channelOnlyHelp": "频道会收到通知，但不会呼叫任何人。",
+        "policies": "升级策略的缺口",
+        "members": "没有策略能联系到的成员",
+        "disabled": "时段内被禁用的检查",
+        "empty": "没有需要关注的问题。"
+      },
+      "showAll": "显示全部（{{total}}）",
+      "channels": "频道：{{channels}}",
+      "unused": "未使用",
+      "timeOff": "停用 {{duration}}",
+      "stillDisabled": "仍处于禁用状态",
+      "untilEnd": "时段结束",
+      "disabledBy": "由 {{actor}} 禁用",
+      "enabledBy": "由 {{actor}} 启用",
+      "disabledBeforePeriod": "在时段开始前已禁用",
+      "historyTruncated": "{{date}} 之前的历史不可用",
+      "reason": {
+        "no_policy": "没有升级策略",
+        "policy_reaches_nobody": "其策略联系不到任何人：{{policy}}",
+        "policy_reaches_no_person": "其策略只能联系到频道，联系不到任何人：{{policy}}"
+      },
+      "gaps": {
+        "no_steps": "该策略没有任何步骤",
+        "empty_step": "第 {{step}} 步没有目标",
+        "user_gone": "第 {{step}} 步指向已删除或已离开组织的用户",
+        "schedule_gone": "第 {{step}} 步指向已删除的排班",
+        "schedule_empty": "第 {{step}} 步指向没有成员的排班",
+        "schedule_not_started": "第 {{step}} 步指向尚未开始的排班",
+        "integration_off": "第 {{step}} 步指向已删除或已禁用的连接",
+        "severity_skips_people": "第 {{step}} 步跳过了人员：其严重级别没有个人渠道"
+      }
+    },
+    "retentionWarning": "此期间的部分审计日志已被删除：审计事件保留 {{days}} 天，{{date}} 之前的内容已不存在。证据包中会注明这一点。",
+    "evidenceApi": {
+      "title": "自动收集证据",
+      "description": "只读证据令牌让脚本或合规平台以 JSON 读取本组织的证据：检查、事件、变更、可用性、访问审查和审计日志。它不读取其他任何内容，只要其创建者是本组织的管理员就有效。",
+      "createToken": "创建证据令牌",
+      "docs": "证据 API 文档",
+      "name": "名称",
+      "owner": "所有者",
+      "created": "创建时间",
+      "lastUsed": "最近使用",
+      "expires": "过期时间",
+      "never": "从未",
+      "noExpiry": "永不过期",
+      "none": "还没有证据令牌。"
     }
   }
 }

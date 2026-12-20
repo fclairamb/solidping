@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { regionName } from "@/lib/region-label";
 
 /**
  * The checks list's bulk action "Set regions…" (spec 2026-11-05-01), a
@@ -35,6 +36,7 @@ export function SetRegionsBulkDialog({
   checkUids,
   open,
   onOpenChange,
+  onApplied,
 }: {
   org: string;
   filters: BulkCheckFilters;
@@ -42,6 +44,8 @@ export function SetRegionsBulkDialog({
   checkUids?: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called once the regions are pinned, so the page can clear its selection. */
+  onApplied: () => void;
 }) {
   const { t } = useTranslation("checks");
   const { t: tc } = useTranslation("common");
@@ -71,6 +75,7 @@ export function SetRegionsBulkDialog({
       {
         onSuccess: (result) => {
           toast.success(t("setRegions.updated", { count: result.data.length }));
+          onApplied();
           onOpenChange(false);
         },
         onError: () => {
@@ -111,7 +116,7 @@ export function SetRegionsBulkDialog({
                     data-testid={`set-regions-checkbox-${region.slug}`}
                   />
                   <span className="text-sm">
-                    {region.emoji} {region.name}
+                    {region.emoji} {regionName(region)}
                   </span>
                 </label>
               ))}

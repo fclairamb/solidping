@@ -93,6 +93,9 @@ func splitRow(line string) []string {
 var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_SERVER_CHECK_WORKER_NB": intOf(func(c *config.Config) int { return c.Server.CheckWorker.Nb }),
 	"SP_SERVER_JOB_WORKER_NB":   intOf(func(c *config.Config) int { return c.Server.JobWorker.Nb }),
+	"SP_SCHEDULING_FAST_LANE_RESERVED": intOf(func(c *config.Config) int {
+		return c.Server.Scheduling.FastLaneReserved
+	}),
 	"SP_SCHEDULING_REVIEW_APPLY_SPREAD": boolOf(func(c *config.Config) bool {
 		return c.Server.Scheduling.ReviewApplySpread
 	}),
@@ -109,6 +112,8 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 		return strings.Join(checkerdef.DefaultDockerSocketPaths(), ",")
 	},
 	"SP_CHECKERS_BROWSER_NO_SANDBOX": fixed("false"),
+	"SP_SAMPLE_CHECKS":               boolOf(func(c *config.Config) bool { return c.SampleChecks() }),
+	"SP_CHECK_TEMPLATE_SHARING":      boolOf(func(c *config.Config) bool { return c.TemplateSharing() }),
 	"SP_ADMIN_EMAIL":                 fixed(defaults.Email),
 	"SP_FILESTORAGE_LOCAL_ROOT":      func(c *config.Config) string { return c.FileStorage.LocalRoot },
 	"SP_LOG_LEVEL": func(c *config.Config) string {
@@ -124,6 +129,7 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_ENCRYPTION_AUTO_MIGRATE":   boolOf(func(c *config.Config) bool { return c.Encryption.AutoMigrate }),
 	"SP_ENCRYPTION_GENERATE_KEY":   boolOf(func(c *config.Config) bool { return c.Encryption.GenerateKey }),
 	"SP_POSTHOG_HOST":              fixed(config.DefaultPostHogHost),
+	"SP_POSTHOG_REQUIRE_CONSENT":   boolOf(func(c *config.Config) bool { return c.PostHog.RequireConsent }),
 	"SP_RUNTIME_AUTO_MEMORY_LIMIT": boolOf(func(c *config.Config) bool { return c.Runtime.AutoMemoryLimit }),
 	"SP_RUNTIME_MEMORY_LIMIT_RATIO": func(c *config.Config) string {
 		return strconv.FormatFloat(c.Runtime.MemoryLimitRatio, 'f', -1, 64)

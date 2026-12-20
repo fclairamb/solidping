@@ -22,7 +22,9 @@
     "check.deleted": "Contrôle supprimé",
     "check.placement_changed": "Contrôle déplacé vers une autre région",
     "check.baseline_captured": "Référence DNS enregistrée",
+    "check.sample_unavailable": "Exemple mis en pause : n'a pas pu s'exécuter ici",
     "check.history_reset": "Historique du contrôle réinitialisé",
+    "check.template_visibility_changed": "Visibilité du modèle de contrôle modifiée",
     "check.ai_repair_attempted": "Réparation IA tentée",
     "check.ai_repair_proposed": "Réparation IA proposée",
     "check.ai_repair_applied": "Réparation IA appliquée",
@@ -74,6 +76,12 @@
     "integration.created": "Intégration créée",
     "integration.updated": "Intégration mise à jour",
     "integration.deleted": "Intégration supprimée",
+    "integration.audit_stream.enabled": "Flux d'audit activé",
+    "integration.audit_stream.updated": "Flux d'audit modifié",
+    "integration.audit_stream.disabled": "Flux d'audit désactivé",
+    "integration.audit_stream.skipped": "Événements d'audit ignorés",
+    "integration.audit_stream.failing": "Flux d'audit en échec",
+    "integration.audit_stream.recovered": "Flux d'audit rétabli",
     "escalation_policy.created": "Politique d'escalade créée",
     "escalation_policy.updated": "Politique d'escalade mise à jour",
     "escalation_policy.deleted": "Politique d'escalade supprimée",
@@ -93,6 +101,12 @@
     "team.links_changed": "Droits de l'équipe modifiés",
     "config.applied": "Configuration appliquée",
     "org.settings_updated": "Paramètres de l'organisation modifiés",
+    "org.two_factor_requirement.enabled": "Double authentification exigée",
+    "org.two_factor_requirement.disabled": "Double authentification plus exigée",
+    "org.access_review.completed": "Revue des accès terminée",
+    "org.audit_log.exported": "Journal d'audit exporté",
+    "org.evidence_pack.generated": "Dossier de preuves généré",
+    "org.audit_retention.changed": "Rétention du journal d'audit modifiée",
     "auth.token_misuse": "Tentative d'usage abusif de jeton",
     "auth.impersonation_started": "Session « voir en tant que » démarrée",
     "auth.email_changed": "Adresse e-mail modifiée",
@@ -211,6 +225,22 @@
       "check": "Contrôle",
       "manifest": "Manifeste de configuration",
       "organization": "Organisation"
+    },
+    "export": {
+      "button": "Exporter",
+      "csv": "Fichier CSV",
+      "ndjson": "Fichier NDJSON",
+      "error": "L'export a échoué"
+    },
+    "stream": {
+      "link": "Envoyer ces événements à votre SIEM en temps réel",
+      "docs": "lire la documentation"
+    },
+    "retention": {
+      "kept_one": "Les événements sont conservés {{count}} jour.",
+      "kept_other": "Les événements sont conservés {{count}} jours.",
+      "forever": "Les événements sont conservés sans limite sur ce serveur.",
+      "change": "Modifier la rétention"
     }
   }
 }

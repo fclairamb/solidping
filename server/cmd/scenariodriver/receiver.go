@@ -73,17 +73,22 @@ func (q *channelQueue) notifyChan() <-chan struct{} {
 // NewWebhookReceiver creates and starts a webhook receiver on the given
 // address. It routes POST /hook/:channel_id to per-channel queues.
 func NewWebhookReceiver(listen string) (*WebhookReceiver, error) {
+	ln, err := net.Listen("tcp", listen)
+	if err != nil {
+		return nil, fmt.Errorf("listen %s: %w", listen, err)
+	}
+
+	return newWebhookReceiverOn(ln), nil
+}
+
+// newWebhookReceiverOn serves the receiver on an already-bound listener.
+func newWebhookReceiverOn(ln net.Listener) *WebhookReceiver {
 	r := &WebhookReceiver{
 		channels: make(map[string]*channelQueue),
 	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/hook/", r.handleHook)
-
-	ln, err := net.Listen("tcp", listen)
-	if err != nil {
-		return nil, fmt.Errorf("listen %s: %w", listen, err)
-	}
 
 	r.listener = ln
 	r.server = &http.Server{
@@ -93,7 +98,7 @@ func NewWebhookReceiver(listen string) (*WebhookReceiver, error) {
 
 	go func() { _ = r.server.Serve(ln) }()
 
-	return r, nil
+	return r
 }
 
 // Addr returns the actual listening address (useful when the port is :0).

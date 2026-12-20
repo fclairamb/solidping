@@ -5,9 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
+	"strings"
 
+	"github.com/fclairamb/solidping/server/internal/auditstream"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
@@ -42,6 +45,11 @@ func (s *Service) planChannels(
 	rows, err := s.db.ListChannels(ctx, &models.ListIntegrationsFilter{OrganizationUID: org.UID})
 	if err != nil {
 		return nil, fmt.Errorf("list channels: %w", err)
+	}
+
+	streams, err := s.auditStreamsByIntegration(ctx, org.UID)
+	if err != nil {
+		return nil, err
 	}
 
 	bySlug := map[string]*models.Integration{}
@@ -107,6 +115,8 @@ func (s *Service) planChannels(
 			return nil, err
 		}
 
+		changes = append(changes, diffAuditStream(streams[existing.UID], channel.AuditStream)...)
+
 		classify(&entry, existing.ManagedBy, manifest, changes)
 
 		update := s.updateChannel(org, existing.UID, &channel, settings, manifest)
@@ -129,6 +139,7 @@ func (s *Service) createChannel(
 	req := integrations.CreateIntegrationRequest{
 		Type: channel.Type, Name: channel.Name, Enabled: channel.Enabled, IsDefault: channel.IsDefault,
 		Settings: settings, Slug: ptr(channel.Slug), ManagedBy: ptr(manifest),
+		AuditStream: auditStreamRequest(channel.AuditStream),
 	}
 
 	return func(ctx context.Context) error {
@@ -144,6 +155,7 @@ func (s *Service) updateChannel(
 	req := integrations.UpdateIntegrationRequest{
 		Name: ptr(channel.Name), Enabled: channel.Enabled, IsDefault: channel.IsDefault,
 		Settings: settings, ManagedBy: ptr(manifest), Slug: ptr(channel.Slug),
+		AuditStream: auditStreamRequest(channel.AuditStream),
 	}
 
 	return func(ctx context.Context) error {
@@ -309,4 +321,71 @@ func renderValue(value any) string {
 	}
 
 	return string(raw)
+}
+
+// auditStreamsByIntegration maps the org's audit streams by integration uid.
+func (s *Service) auditStreamsByIntegration(
+	ctx context.Context, orgUID string,
+) (map[string]*models.AuditStream, error) {
+	streams, err := s.db.ListAuditStreamsByOrganization(ctx, orgUID)
+	if err != nil {
+		return nil, fmt.Errorf("list audit streams: %w", err)
+	}
+
+	out := make(map[string]*models.AuditStream, len(streams))
+
+	for _, stream := range streams {
+		if stream.IntegrationUID != nil {
+			out[*stream.IntegrationUID] = stream
+		}
+	}
+
+	return out, nil
+}
+
+// auditStreamRequest turns the manifest block into the API one.
+func auditStreamRequest(stream *checks.ExportAuditStream) *integrations.AuditStreamRequest {
+	if stream == nil {
+		return nil
+	}
+
+	enabled := stream.Enabled
+
+	return &integrations.AuditStreamRequest{Enabled: &enabled, Categories: stream.Categories}
+}
+
+// diffAuditStream compares the manifest's audit stream with the stored one.
+// An absent block is untouched; omitted categories are not compared (they
+// default on enable and are kept otherwise).
+func diffAuditStream(stored *models.AuditStream, wanted *checks.ExportAuditStream) []checks.CheckFieldChange {
+	if wanted == nil {
+		return nil
+	}
+
+	active := stored != nil && stored.Enabled &&
+		(stored.StopReason == nil || *stored.StopReason != models.AuditStreamStopDisabled)
+
+	var changes []checks.CheckFieldChange
+
+	if active != wanted.Enabled {
+		changes = append(changes, boolChange("auditStream.enabled", active, wanted.Enabled))
+	}
+
+	if wanted.Categories == nil {
+		return changes
+	}
+
+	var current []string
+	if stored != nil {
+		current = auditstream.NormalizeCategories(stored.Categories)
+	}
+
+	next := auditstream.NormalizeCategories(wanted.Categories)
+	if !slices.Equal(current, next) {
+		changes = append(changes, checks.CheckFieldChange{
+			Field: "auditStream.categories", From: strings.Join(current, ","), To: strings.Join(next, ","),
+		})
+	}
+
+	return changes
 }

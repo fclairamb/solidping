@@ -10,6 +10,7 @@
     "authentication": "Authentifizierung",
     "hashing": "Passwort-Hashing",
     "performance": "Leistung",
+    "capacity": "Kapazität",
     "agents": "Agenten",
     "aggregation": "Aggregation",
     "slack": "Slack",
@@ -19,7 +20,16 @@
     "users": "Benutzer",
     "notifications": "Benachrichtigungen",
     "activation": "Aktivierung",
-    "usage": "Nutzung"
+    "usage": "Nutzung",
+    "regions": "Regionen",
+    "auditStreams": "Audit-Streams"
+  },
+  "tabGroups": {
+    "general": "Allgemein",
+    "security": "Sicherheit",
+    "integrations": "Integrationen",
+    "runtime": "Laufzeit",
+    "business": "Geschäft"
   },
   "aggregation": {
     "title": "Aggregation",
@@ -314,7 +324,7 @@
       "connection": "Status:",
       "connected": "Verbunden",
       "disconnected": "Getrennt",
-      "teams": "{{count}} Workspace verbunden",
+      "teams_one": "{{count}} Workspace verbunden",
       "teams_other": "{{count}} Workspaces verbunden",
       "lastConnected": "Letzte Verbindung:",
       "lastError": "Letzter Fehler:",
@@ -330,6 +340,8 @@
     "statusOffHelp": "Es ist kein Projekt-API-Schlüssel konfiguriert, daher wird nichts erfasst und im Browser kein Analyse-Code geladen.",
     "enabled": "Analyse aktivieren",
     "enabledHelp": "Notausschalter. Das Einschalten allein aktiviert nichts — zusätzlich ist ein Projekt-API-Schlüssel erforderlich.",
+    "requireConsent": "Besucher um Einwilligung bitten",
+    "requireConsentHelp": "Zeigt das Einwilligungsbanner und lädt die Produktanalyse erst nach Zustimmung. Ausgeschaltet wird sie standardmäßig geladen: Nutzer können im Profil widersprechen, und Do Not Track / Global Privacy Control werden beachtet. Für einen öffentlichen Dienst in der EU eingeschaltet lassen.",
     "projectApiKey": "Projekt-API-Schlüssel",
     "projectApiKeyPlaceholder": "phc_...",
     "projectApiKeyHelp": "Der öffentliche PostHog-Browser-Schlüssel. Er wird bewusst an das Dashboard ausgeliefert. Leer lassen, um die Analyse vollständig deaktiviert zu halten.",
@@ -520,7 +532,8 @@
     "events": {
       "supportMessage": "Support-Nachricht",
       "userRegistered": "Neue Registrierung",
-      "smsDestinationProbing": "SMS-Zielsondierung"
+      "smsDestinationProbing": "SMS-Zielsondierung",
+      "auditStreamFailing": "Serverweiter Audit-Stream fehlerhaft"
     },
     "noRoutes": "Keine Benachrichtigungswege — dieser Administrator muss selbst einen hinzufügen",
     "noRoutesSelf": "Keine Benachrichtigungswege — richten Sie einen auf Ihrer Benachrichtigungsseite ein",
@@ -589,5 +602,121 @@
       "copy": "Inhalt kopieren"
     },
     "loadError": "Die Details des Nutzungs-Pings konnten nicht geladen werden."
+  },
+  "capacity": {
+    "title": "Worker-Kapazität",
+    "description": "Zeigt, ob die Check-Worker jeder Region mit der Last mithalten. Dies ist die tägliche Planungsprüfung, jetzt als Schätzung ausgeführt: Es wird nichts geändert. Die Seite aktualisiert sich jede Minute.",
+    "docs": "Warum die Dimensionierung wichtig ist",
+    "summary_one": "{{count}} Check geprüft, {{movable}} verschiebbar. Die nächste tägliche Prüfung würde {{moves}} verschieben, um die Last zu verteilen.",
+    "summary_other": "{{count}} Checks geprüft, {{movable}} verschiebbar. Die nächste tägliche Prüfung würde {{moves}} verschieben, um die Last zu verteilen.",
+    "lastReview": "Letzte tägliche Prüfung: {{date}}.",
+    "noLastReview": "Es wurde noch keine tägliche Prüfung ausgeführt.",
+    "empty": "Noch kein aktiver Check zu prüfen.",
+    "anyRegion": "Beliebige Region",
+    "workers": "Worker",
+    "runners": "Ausführungsplätze",
+    "fastLaneHint_one": "{{count}} für schnelle Checks reserviert",
+    "fastLaneHint_other": "{{count}} für schnelle Checks reserviert",
+    "avgBusy": "Durchschnittlich belegte Plätze",
+    "peakBusy": "Belegte Plätze in der Spitze",
+    "ofRunners": "{{percent}} % der Plätze",
+    "delayP95": "Startverzögerung (p95)",
+    "ms": "{{value}} ms",
+    "recommended": "Empfohlene Plätze",
+    "utilization": "Spitzenauslastung der Plätze",
+    "slowUtilization_one": "Spitzenauslastung des {{count}} Platzes für langsame Checks",
+    "slowUtilization_other": "Spitzenauslastung der {{count}} Plätze für langsame Checks",
+    "warnAt": "Warnung ab {{percent}} %",
+    "runnersValue": "{{value}} Plätze",
+    "overHour": "Last über die Stunde",
+    "overHourHelp": "Die meistbelastete Sekunde jeder Minute, in belegten Plätzen. Die gestrichelte Linie zeigt die Plätze: Ein Balken darüber bedeutet, dass Checks auf ihren Start warten. Ein Balken über 70 % der Plätze wird als Warnung dargestellt.",
+    "minuteLoad": "Minute {{minute}}: {{load}} Plätze",
+    "busiestSeconds": "Meistbelastete Sekunden",
+    "busiestSecondsHelp": "Sekunden der Stunde, in denen die meisten Checks gleichzeitig starten. Die tägliche Prüfung verschiebt Checks von dort weg.",
+    "secondLoad": "{{second}}: {{load}} Plätze",
+    "verdict": {
+      "add": "Zu wenig Kapazität",
+      "oversized": "Überdimensioniert",
+      "ok": "Passend dimensioniert",
+      "unknown": "Unbekannt"
+    },
+    "advice": {
+      "noWorker": "Kein aktiver Worker bedient diese Region.",
+      "poolUnreported": "Ein Worker dieser Region hat seine Poolgröße nicht gemeldet (ausgelagerter Agent oder ältere Version), daher ist kein Urteil möglich.",
+      "raisePool_one": "Erhöhen Sie SP_SERVER_CHECK_WORKER_NB auf dem Worker auf {{pool}}: Sein Host hat genug Speicher dafür.",
+      "raisePool_other": "Erhöhen Sie SP_SERVER_CHECK_WORKER_NB auf jedem der {{count}} Worker auf {{pool}}: Ihre Hosts haben genug Speicher dafür.",
+      "addWorker": "Fügen Sie einen Worker hinzu, für insgesamt etwa {{runners}} Plätze.",
+      "removeWorker": "Ein Worker kann entfernt werden: Die anderen behalten {{remaining}} Plätze bei einem Bedarf von {{needed}}.",
+      "lowerPool": "Die Worker bewältigen die Last mit Reserve: SP_SERVER_CHECK_WORKER_NB könnte auf jedem Worker auf {{pool}} sinken. Ein untätiger Platz kostet fast nichts, das ist also optional.",
+      "ok": "Die Worker bewältigen die Last. Nichts zu tun."
+    },
+    "banner": {
+      "titleAdd": "Den Check-Workern fehlt Kapazität",
+      "titleRemove": "Die Check-Worker haben Kapazität übrig",
+      "regionAdd": "{{region}}: braucht mehr Plätze",
+      "regionRemove": "{{region}}: ein Worker kann entfernt werden",
+      "open": "Worker-Kapazität öffnen",
+      "dismiss": "Bis zur nächsten täglichen Prüfung ausblenden"
+    }
+  },
+  "regions": {
+    "title": "Regionen",
+    "description": "Alle Cloud-Regionen dieses Servers: was sie bedient (Worker und System-Agenten), was von ihnen abhängt, und die Standardregionen neuer Checks.",
+    "managedByEnvTitle": "Durch SP_REGIONS festgelegt",
+    "managedByEnv": "Dieser Server schreibt seine Regionsliste bei jedem Start aus der Umgebungsvariable SP_REGIONS neu. Änderungen hier gelten bis zum nächsten Neustart: ändern Sie SP_REGIONS, um sie zu behalten.",
+    "defaults": "Neue Checks einer Organisation ohne eigenen Standard laufen von: {{regions}}.",
+    "defaultsAll": "Neue Checks einer Organisation ohne eigenen Standard laufen von allen Regionen.",
+    "region": "Region",
+    "status": "Status",
+    "workers": "Worker",
+    "workersCount": "{{live}} aktiv, {{awake}} wach",
+    "lastSeen": "Zuletzt gesehen",
+    "checks": "Checks",
+    "jobs": "Jobs",
+    "jobsOverdue": "{{jobs}} ({{overdue}} verspätet)",
+    "never": "nie",
+    "defaultBadge": "Standard",
+    "undeclared": "Nicht in der Liste",
+    "statuses": {
+      "online": "Online",
+      "asleep": "Schlafend",
+      "offline": "Offline",
+      "idle": "Unbenutzt"
+    },
+    "agentsHint": "Jeder Worker und System-Agent, mit Version und letzter Meldung:",
+    "edit": {
+      "button": "Regionen bearbeiten",
+      "title": "Regionen bearbeiten",
+      "description": "Die Cloud-Regionen, die allen Organisationen angeboten werden, und die, von denen neue Checks standardmäßig laufen.",
+      "back": "Zurück zu den Regionen",
+      "emoji": "Emoji",
+      "name": "Name",
+      "slug": "Slug",
+      "slugLocked": "Checks, Jobs und Worker verwenden diesen Slug: er kann sich nicht ändern.",
+      "default": "Standard",
+      "remove": "Region entfernen",
+      "add": "Region hinzufügen",
+      "defaultsHint": "Standardregionen gelten für Organisationen ohne eigenen Standard. Keine ausgewählt bedeutet alle Regionen.",
+      "removeHint": "Eine Region, die Checks, Jobs oder aktive Worker noch verwenden, kann nicht entfernt werden: verschieben Sie diese zuerst.",
+      "saved": "Regionen gespeichert",
+      "problems": {
+        "noRegions": "Behalten Sie mindestens eine Region.",
+        "invalidSlug": "Ein Slug besteht aus Kleinbuchstaben, Ziffern, '.', '_' und '-' und beginnt mit einem Buchstaben oder einer Ziffer.",
+        "duplicateSlug": "Zwei Regionen haben denselben Slug."
+      }
+    }
+  },
+  "auditStreams": {
+    "description": "Serverweite Audit-Streams senden die Audit-Ereignisse aller Organisationen an den Collector des Betreibers. Sie werden über Umgebungsvariablen eingerichtet; diese Seite zeigt ihren Zustand.",
+    "emptyTitle": "Kein serverweiter Audit-Stream ist konfiguriert.",
+    "emptyHelp": "Setzen Sie SP_OTEL_AUDIT_ENABLED oder SP_AUDIT_SYSLOG_HOST, um die Audit-Ereignisse aller Organisationen an einen Collector zu senden.",
+    "docsLink": "So richten Sie es ein",
+    "sinks": {
+      "otlp": "OpenTelemetry (OTLP-Logs)",
+      "syslog": "Syslog"
+    },
+    "retry": "Jetzt erneut versuchen",
+    "retryQueued": "Die Zustellung wird in wenigen Sekunden erneut versucht.",
+    "actionFailed": "Die Aktion ist fehlgeschlagen."
   }
 }

@@ -5,7 +5,7 @@ title: Check Types
 
 # Check Types
 
-SolidPing supports **47 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
+SolidPing supports **49 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
 
 <!--
   Keep this number equal to the number of `###` sections above "Common Options"
@@ -16,6 +16,9 @@ SolidPing supports **47 check types** across multiple categories for monitoring 
   It drifted to 39 while every section below stayed correct, and the marketing
   site was left looking as though it were inflating a number it had right.
 -->
+
+To hand someone a link that opens the create form with a check already filled in, see
+[Share pre-filled check links](../guides/prefill-check-links.md).
 
 ## Network Checks
 
@@ -136,8 +139,12 @@ config key) — both halves are protected, not just the password. The dashboard
 never gets the credential back: an existing one renders as
 `•••• (encrypted — enter new values to replace)`, and editing anything else on
 the check leaves it (and any secret headers) untouched. To change it, retype
-**both** fields; to remove it, clear both and save. Checks written before this
-change keep working and fold into the new shape the next time they are saved.
+**both** fields; to remove it, click **Remove basic auth** next to the stored
+credential and save. Stored secret headers render as one encrypted placeholder
+too: **Remove secret headers** clears every stored secret header. On a
+browser-sealed check, click **Replace** first; stored secrets are cleared
+together unless you retype the others. Checks written before this change keep
+working and fold into the new shape the next time they are saved.
 
 **Examples:**
 
@@ -451,12 +458,12 @@ icmp://hostname
 Both limits are strict (a value equal to the limit is up) and only apply when at least one reply came back; total loss is always down. When a limit is breached, the failure reason says which one, for example `packet loss 40% > 20%`. For a softer, notify-only signal on latency, use `slow_threshold_ms`.
 
 :::note Permissions
-ICMP checks may require elevated permissions on some systems. Docker containers typically need `NET_RAW` capability.
+ICMP checks may require elevated permissions on some systems. The official Docker image needs no flag: it opens an unprivileged socket when the host allows it, and otherwise its binary raises its own `CAP_NET_RAW` file capability at start. See [below](#icmp) for the two cases where it cannot.
 :::
 
 #### Workers that cannot open an ICMP socket {#icmp}
 
-A worker opens an unprivileged datagram ICMP socket (needs its group inside `net.ipv4.ping_group_range`) or a raw one (needs `CAP_NET_RAW`). At start it probes both and reports an `icmp` capability. A region whose workers all report no `icmp` is skipped by automatic placement, the check form warns when you pin such a region, and a worker that cannot ping does not claim ICMP jobs. If a check still fails with `this worker cannot open an ICMP socket`, grant `NET_RAW` (Kubernetes/Docker), or on fly.io run the agent as root (see `deploy/fly/README.md`).
+A worker opens an unprivileged datagram ICMP socket (needs its group inside `net.ipv4.ping_group_range`) or a raw one (needs `CAP_NET_RAW`). At start it probes both and reports an `icmp` capability. A region whose workers all report no `icmp` is skipped by automatic placement, the check form warns when you pin such a region, and a worker that cannot ping does not claim ICMP jobs. If a check still fails with `this worker cannot open an ICMP socket`, allow unprivileged ping sockets with `--sysctl net.ipv4.ping_group_range="0 2147483647"` (Docker; `sysctls` in Compose and Kubernetes). The official image only lacks ICMP when `NET_RAW` is dropped (`--cap-drop=ALL`, restricted pods) or privilege escalation is blocked (`--security-opt no-new-privileges`, `allowPrivilegeEscalation: false`), because both disable the binary's file capability; the sysctl covers both. Granting `NET_RAW` alone does not help a non-root container. On fly.io run the agent as root (see `deploy/fly/README.md`).
 
 ### DNS {#dns}
 
@@ -751,12 +758,24 @@ Monitor domain name registration expiration. Lookups go through RDAP
 automatic fallback to WHOIS when RDAP can't answer (no RDAP service for the
 TLD, a request error, or a response with no expiration date).
 
+A few ccTLDs (`.io`, `.sh`, `.ac`) have an RDAP service that the IANA
+bootstrap registry does not list: SolidPing knows their RDAP server and uses it
+rather than WHOIS. When WHOIS is needed, the WHOIS server of each TLD is looked
+up once a day, not on every run.
+
+A lookup that fails on a network error (connection reset or refused, an HTTP
+429 or 5xx) is retried once after 2 seconds. If it fails again, the check
+reports **error** rather than **down**: the registry could not be reached,
+which says nothing about the domain. A domain the registry does not know stays
+**down**.
+
 | Option | Description | Example |
 |--------|-------------|---------|
 | Domain | Domain name to check | `example.com` |
 | Warning Days | Days before expiry to warn | `30` |
 | Critical Days | Days before expiry to alert | `7` |
 | Lookup method (Advanced) | `auto` (default, RDAP first with WHOIS fallback), `rdap` (RDAP only, no fallback), or `whois` (WHOIS only) | `auto` |
+| Expiry date at the registrar (`paidUntil`) | Date the next renewal is paid up to, `YYYY-MM-DD` (see below) | `2027-12-27` |
 
 The check result reports which path answered via a `method` field
 (`"rdap"` or `"whois"`) alongside the existing `expiry_date`, `days_remaining`,
@@ -768,6 +787,29 @@ below **Critical Days** the check goes **down** (pages); between Critical and
 Existing checks that only set the legacy single threshold keep working
 unchanged — it's treated as Critical Days, with Warning Days defaulting to
 the same value.
+
+#### Renewal already paid {#domain-paid-until}
+
+*Since v0.73.*
+
+A registrar often takes the payment for the next renewal weeks ahead, and
+shows the new expiry date in its console right away, but only renews at the
+registry a few days before expiry, or on the expiry date itself. Until then,
+RDAP and WHOIS still give the old date, and the check warns, then alerts, for
+a renewal that is already paid.
+
+Set **Expiry date at the registrar** to the date the registrar shows. While
+the registry expiry date is still ahead and earlier than this date, Warning
+Days and Critical Days count down to this date instead. The check ignores the
+field:
+
+- once the registry publishes a date at or after it (the renewal is done:
+  update the field the next year, or clear it);
+- once the registry expiry date has passed: the domain did expire, whatever
+  was paid, so the check goes **down**.
+
+The result then carries `paid_until`, and `paid_days_remaining` when the field
+drives the thresholds.
 
 ### DNSBL (DNS Blocklist) {#dnsbl-dns-blocklist}
 
@@ -1387,6 +1429,141 @@ mqtts://hostname:8883  # With TLS
 | Host | MQTT broker | `mqtt.example.com` |
 | Port | MQTT port | `1883` |
 | Timeout | Connection timeout | `10s` |
+| TLS | Connect over TLS (port defaults to 8883) | `true` |
+| Verify TLS certificate (`verifySsl`) | `false` accepts a self-signed certificate | `false` |
+
+By default the check publishes a test message on `topic` and waits for it to come back.
+
+**Subscribe mode** (`mode: subscribe`) reads a device's own messages instead: it subscribes to
+`topic` (wildcards allowed), publishes `requestPayload` on `requestTopic` if set, and judges the
+first message it accepts.
+
+| Option | Description | Example |
+|--------|-------------|---------|
+| `requestTopic` / `requestPayload` | Sent once subscribed, to make the device publish its state | `device/SN/request` |
+| `waitForPath` | Skip messages that are not JSON or lack this JSONPath | `$.print.gcode_state` |
+| `jsonPathAssertions` | The HTTP check's assertion tree, applied to the message | `$.state` eq `online` |
+| `outputPaths` | JSONPaths whose values each result keeps, instead of the whole message | `[$.state, $.battery]` |
+
+No accepted message before the timeout is a timeout; a failed assertion is down. See
+[3D printers](../guides/3d-printers.md) for a complete example.
+
+The values kept with `outputPaths` share an 8 KiB budget, like the raw message they replace: a path
+keeps at most 100 matches, a value that does not fit becomes `…(truncated)`, and the result then
+carries `valuesTruncated: true`.
+
+**Message size limit:** in both modes, a message larger than 1 MiB makes the check down with
+"the broker sent a message larger than the 1 MiB limit". The check refuses it before reading it,
+so a broker cannot exhaust the worker's memory. Device status messages are a few KiB.
+
+**Broker from an MQTT integration** (`connectionUid`): instead of its own broker settings, a
+check can name an [MQTT integration](../configuration/notifications.md#mqtt) of its organization.
+Ten checks on one broker then share one set of settings, and a password change is made once.
+
+```yaml
+type: mqtt
+config:
+  connectionUid: 0190c0de-0000-7000-8000-000000000001
+  mode: subscribe
+  topic: zigbee2mqtt/kitchen-sensor
+```
+
+- `connectionUid` replaces `host`, `port`, `username`, `password`, `tls` and `verifySsl`:
+  setting it with any of them is refused. `topic`, `mode`, `timeout`, the subscribe-mode options
+  and `tunnelCheckUid` stay on the check.
+- The integration's broker URL gives the host, the port (1883, or 8883 for `mqtts://`) and TLS;
+  its username, password and "Skip TLS certificate verification" apply too. Its client ID, topics,
+  QoS and retain option are not used: the check keeps its own random client ID.
+- The settings are read at each run, so a change on the integration applies at the next run. The
+  password never appears in the check's config, and is masked in its results.
+- Saving requires an enabled MQTT integration of the check's organization. If the integration is
+  disabled later, or the deployment's integration policy forbids the `mqtt` type, each run reports
+  an error. An integration that checks use cannot be deleted: the API answers `409` and names them.
+- The checks run on agents too: the settings travel sealed to the agent.
+- On the hosted service, an integration's broker URL must be a public address, so a broker on a
+  private network cannot be an integration. Such a check keeps its own host settings and runs on
+  an agent.
+- `sp checks validate` applies the exclusivity rule offline; that the integration exists is checked
+  by `POST /api/v1/orgs/:org/checks/validate` only, as for `${param:}` references.
+
+**Usable by other checks** (`shareConnection: true`) makes the check keep its connection to the
+broker open between runs, instead of opening a new one each time. Each run then probes the
+broker on that connection, and reports `connectionReused`, `connectedSince` and the number of
+[listening checks](#mqtt-listening) attached to it (`attachedChecks`). The connection is opened
+again when it drops, when the check's settings change, or when the check has not run for two
+periods.
+
+| Constraint | Detail |
+|------------|--------|
+| Regions | Only the regions of SolidPing's own workers. A check that runs on a [private location](./private-locations.md) cannot share its connection yet |
+| Client ID | Left empty, SolidPing generates one per connection. A fixed `clientId` works with one region only: a broker allows one connection per client ID |
+| Broker from an integration | Combines with `connectionUid`: a change on the integration reopens the connection at the next run |
+| Deleting, or turning the option off | Refused while listening checks use the check: move or delete them first |
+
+### MQTT listening {#mqtt-listening}
+
+A passive check (`mqtt-listen`) that alerts when a topic stays silent: "no message on
+`sensors/boiler/temperature` for 15 minutes". It has no broker settings of its own. It listens on
+the connection of an [MQTT check](#mqtt) that has **Usable by other checks** turned on, its
+**broker check**, so one connection per region serves up to 200 listening checks.
+
+The guide [Alert when an MQTT topic goes silent](../guides/mqtt-silent-topic.md) sets one up step
+by step, with a screenshot of each situation.
+
+| Option | Description | Example |
+|--------|-------------|---------|
+| `brokerCheckUid` | The MQTT check it listens through (same organization, `shareConnection` on) | - (required) |
+| `topic` | Topic filter, `+` and `#` allowed | `sensors/+/temperature` |
+| Period | The longest silence allowed | `15m` |
+| `waitForPath` | Ignore messages that are not JSON or lack this JSONPath | `$.temperature` |
+| `jsonPathAssertions` | The HTTP check's assertion tree, applied to each accepted message | `$.temperature` lt `90` |
+| `outputPaths` | JSONPaths whose values each result keeps, instead of the whole message | `[$.temperature]` |
+| `countRetained` | Count a retained message as a message. Off by default: a broker replays it to every new subscription, however old it is | `false` |
+
+Like a [heartbeat check](#heartbeat), a listening check has no regions and its history holds two
+kinds of rows: one **signal** each time its broker check runs and a message arrived since the
+previous run (the latest message, its `receivedAt` time and `messagesSinceLastSignal`), and the
+**verdict** SolidPing writes once per period:
+
+| Situation | Status | Message |
+|-----------|--------|---------|
+| A message arrived within the period | up | `Message on time` |
+| The last message failed its assertions | down | `Last message failed its assertions` |
+| No message yet, but the connection has been listening for less than the period | up | `Listening on <topic>` |
+| Silence for longer than the period | down | `No message on <topic> for <duration>` |
+| Nothing is listening | error | `Not listening: <reason>` |
+
+**Timings.** A message is recorded when the broker check next runs, not when it arrives, so:
+
+- a topic counts as silent after the listening check's period **plus one period of the broker
+  check**. The verdict is written once per period, so the check goes down at the first verdict
+  after that: with a 15 minute period and a broker check every minute, between 16 and 31 minutes
+  after the last message. A message that arrives brings the check back up when the broker check
+  next runs;
+- like every check, it then shows **Validating** and opens its [incident](./incidents.md) when
+  the silence lasts for the confirmation period (2 minutes by default);
+- a new check that has never received a message stays pending for its first two periods, like a
+  [heartbeat check](#heartbeat);
+- keep the listening period at least three times the broker check's period. The form warns when
+  it is tighter;
+- silence is counted from the moment the connection started listening on the topic, so a new
+  check, or a connection that was just reopened, is given a full period before it alerts.
+
+**Not listening** is an `error` result, never the silence message: SolidPing cannot tell
+whether the device is silent when it is not listening. It is reported when the broker check is
+paused, deleted, down, has stopped running or no longer shares its connection, and the reason is
+in the message. Like any failing check, the listening check then shows Down and opens its own
+incident. To be paged once, for the broker, when it goes down, make each listening check
+[depend on](./check-dependencies.md) its broker check.
+
+A broker check with several regions listens once per region, and a message heard by any of them
+counts. The roundtrip messages that MQTT checks publish are ignored by listening checks, so a
+filter as wide as `#` does not stay up because of SolidPing's own probes.
+
+Prometheus metrics: `solidping_broker_connections{state}`,
+`solidping_broker_connections_opened_total`, `solidping_broker_messages_total`,
+`solidping_broker_signals_total` and `solidping_broker_takeovers_total` (a kept connection moved
+to another worker).
 
 ## Telephony
 
@@ -1529,6 +1706,39 @@ services:
 ```
 
 With `docker run`, use `--group-add 988`.
+
+### LAN scan {#lan-scan}
+
+*Since v0.73.* A `lan-scan` check lists the hosts of a network range and the
+ports they have open, and suggests a check for each: a ping for a host that
+answers ICMP, an HTTP or TCP check for each port of a known service. It
+replaces the LAN discovery scans. A run probes nothing: it is up when the range
+can be scanned where the check runs, down with the reason otherwise. The
+listing is what probes the network, one chunk of 128 addresses per page, 64
+probes at a time, one second a probe. See [Discovery](./discovery.md).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `cidrs` | string[] | Yes | IPv4 CIDRs to list, up to 16,777,216 addresses in all |
+| `ports` | int[] | No | TCP ports probed on every host, at most 32. Default: the common service ports |
+| `discovery` | object | No | When and how the range is listed: see [Discovery](./discovery.md#discovery-settings) |
+
+```json
+{
+  "cidrs": ["192.168.1.0/24"],
+  "ports": [22, 80, 443],
+  "discovery": { "schedule": "periodic", "period": "1h" }
+}
+```
+
+On a [private location agent](./private-locations.md), a LAN listing runs only
+when the agent was started with `SP_AGENT_DISCOVERY_ENABLED=true` and the range
+is inside `SP_AGENT_DISCOVERY_CIDRS`. A check outside those limits is down,
+with the reason. Under an [egress policy](../configuration/egress-policy.md)
+that refuses private targets, the check is down too: the server does not scan
+networks. A host must be missed by 4 complete listings in a row before it
+counts as gone (`goneAfter`), since devices come and go. The checks promoted
+from a host are autonomous: the state of the scan says nothing about them.
 
 ### systemd unit {#systemd}
 

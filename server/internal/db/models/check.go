@@ -213,6 +213,9 @@ type CheckStatusCount struct {
 	Status  CheckStatus `bun:"status"`
 	Enabled bool        `bun:"enabled"`
 	Count   int         `bun:"count"`
+	// Samples counts the rows of this group that carry a sample_state
+	// (spec 2026-12-16-21).
+	Samples int `bun:"samples"`
 	// OldestCreatedAt is MIN(created_at) over the rows of this group.
 	OldestCreatedAt *time.Time `bun:"oldest_created_at"`
 }
@@ -264,10 +267,14 @@ type Check struct {
 	// confirmation period, before it is down (spec 2026-09-25-10): "all",
 	// "majority" or a positive integer. Nil is the default (all for 1-2
 	// regions, majority for 3+). See the regionquorum package.
-	FailQuorum *string            `bun:"fail_quorum"`
-	Enabled    bool               `bun:"enabled,notnull"`
-	Internal   bool               `bun:"internal,notnull"`
-	Period     timeutils.Duration `bun:"period,notnull"`
+	FailQuorum *string `bun:"fail_quorum"`
+	// Enabled duplicates DisabledAt (enabled = disabled_at IS NULL). It should
+	// be removed and replaced by DisabledAt, keeping `enabled` in the API as a
+	// field derived from it. Until then, write both together (setCheckEnabled
+	// and CreateCheck do).
+	Enabled  bool               `bun:"enabled,notnull"`
+	Internal bool               `bun:"internal,notnull"`
+	Period   timeutils.Duration `bun:"period,notnull"`
 
 	// CreatedBy is the users.uid of whoever created this check, or NULL when
 	// nobody did — the startup job's seeded samples, and every check that
@@ -445,6 +452,11 @@ type Check struct {
 	Status          CheckStatus `bun:"status,notnull"`
 	StatusStreak    int         `bun:"status_streak,notnull"`
 	StatusChangedAt *time.Time  `bun:"status_changed_at"`
+	// DisabledAt is when the check was last disabled, nil while it is enabled.
+	// Set by CreateCheck and UpdateCheck whenever enabled turns false, so the
+	// dashboard can say how long a check has been off instead of showing the
+	// status of its last run.
+	DisabledAt *time.Time `bun:"disabled_at"`
 	// LastResultAt is the execution time of the newest REAL result (up, down,
 	// timeout, error, warning — never the created/running/abandoned
 	// placeholders), across every region. Denormalized so the freshness sweep
@@ -452,6 +464,13 @@ type Check struct {
 	// Written only by incidents.ProcessCheckResult, including for checks in
 	// maintenance. NULL for a check that never produced a result.
 	LastResultAt *time.Time `bun:"last_result_at"`
+
+	// SampleState marks a check the startup job seeded on a fresh install
+	// (spec 2026-12-16-21): nil for every other check, else one of
+	// SampleStatePending, SampleStateOK or SampleStateUnavailable. A pending
+	// sample never opens an incident: it is paused once it has failed for
+	// SampleGracePeriod without a single success.
+	SampleState *string `bun:"sample_state"`
 
 	CreatedAt time.Time  `bun:"created_at,notnull,default:current_timestamp"`
 	UpdatedAt time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
@@ -470,6 +489,13 @@ type Check struct {
 	// the response's TargetHost (checkerdef.ExtractTargetHost), which is the
 	// precise, hostname-parsed value clients bucket by.
 	TargetHostSortKey string `bun:"target_host_sort_key,scanonly"`
+
+	// AttentionBucket and AttentionNameKey are the sort=attention ordering
+	// keys, selected by the store so the service can encode them into the
+	// composite cursor: the bucket (0 needs attention, 1 healthy, 2 disabled)
+	// and the lower-cased name, else slug. Scan-only and transient.
+	AttentionBucket  int    `bun:"attention_bucket,scanonly"`
+	AttentionNameKey string `bun:"attention_name_key,scanonly"`
 }
 
 // CheckConfigKeyTimeout is the check-config key holding the optional
@@ -864,6 +890,11 @@ type CheckUpdate struct {
 	Status          *CheckStatus
 	StatusStreak    *int
 	StatusChangedAt *time.Time
+
+	// SampleState sets checks.sample_state; ClearSampleState resets it to NULL
+	// (the check is no longer a sample). Spec 2026-12-16-21.
+	SampleState      *string
+	ClearSampleState bool
 }
 
 // Label represents a key-value pair for categorizing checks.
@@ -917,15 +948,28 @@ func NewCheckLabel(checkUID, labelUID string) *CheckLabel {
 
 // ListChecksFilter provides filtering options for listing checks.
 type ListChecksFilter struct {
-	Labels          map[string]string // key:value pairs for AND filtering
-	CheckGroupUID   *string           // filter by check group UID; "none" = ungrouped checks only
-	Query           string            // search term for name/slug (case-insensitive substring)
-	Types           []string          // optional filter by check type (e.g. ["ssh"]); empty = every type
-	Internal        *string           // "true", "false", or "all" — filter by internal status
-	Statuses        []CheckStatus     // optional filter by current status (up/down/etc.)
-	Limit           int               // max results to return (0 = no limit)
-	CursorCreatedAt *time.Time        // cursor: created_at of last item from previous page
-	CursorUID       *string           // cursor: uid of last item from previous page
+	Labels        map[string]string // key:value pairs for AND filtering
+	CheckGroupUID *string           // filter by check group UID; "none" = ungrouped checks only
+	Query         string            // search term for name/slug (case-insensitive substring)
+	Types         []string          // optional filter by check type (e.g. ["ssh"]); empty = every type
+	Internal      *string           // "true", "false", or "all" — filter by internal status
+	Statuses      []CheckStatus     // optional filter by current status (up/down/etc.)
+	// StatusDisabled adds disabled checks (enabled = FALSE, whatever their stored
+	// status) to the status filter; the live statuses only match enabled checks.
+	StatusDisabled bool
+	Sample         *bool // optional: true = samples only (sample_state set), false = no sample
+	// ExcludeUIDs leaves these checks out (the dashboard's filtered
+	// availability drops the samples that never worked; spec 2026-12-18-12).
+	ExcludeUIDs []string
+	// Template: true = templates only, false = no template. nil leaves
+	// templates out too, unless Internal is "all" (spec 2026-12-17-30).
+	Template *bool
+	// GoneFromSource keeps the checks promoted from a thing that is gone
+	// from the source that listed it (spec 2026-12-19-03).
+	GoneFromSource  bool
+	Limit           int        // max results to return (0 = no limit)
+	CursorCreatedAt *time.Time // cursor: created_at of last item from previous page
+	CursorUID       *string    // cursor: uid of last item from previous page
 
 	// SortByGroup opts into display-order pagination (sort=group): group
 	// sort_order asc, ungrouped last, then created_at DESC / uid DESC within a
@@ -945,6 +989,21 @@ type ListChecksFilter struct {
 	// CursorUID). Only set alongside CursorUID when SortByTargetHost.
 	CursorTargetHostKey  *string
 	CursorTargetHostName *string
+
+	// SortByAttention opts into the dashboard order (sort=attention): enabled
+	// checks that need attention first (status neither up nor created, most
+	// recent status change first, rows without one last), then the healthy
+	// enabled checks by name key, then the disabled checks by name key, uid
+	// ascending as the final tiebreaker. See db.ApplyAttentionOrdering.
+	SortByAttention bool
+	// CursorAttentionBucket, CursorAttentionChangedAt and
+	// CursorAttentionNameKey are the leading components of the composite
+	// sort=attention cursor (the last one, uid, reuses CursorUID). The time is
+	// only meaningful in bucket 0 and nil when the row had none; the name key
+	// only outside bucket 0. Only set alongside CursorUID when SortByAttention.
+	CursorAttentionBucket    *int
+	CursorAttentionChangedAt *time.Time
+	CursorAttentionNameKey   *string
 }
 
 // TargetURL is the URL the check probes, from its config, or "" for check

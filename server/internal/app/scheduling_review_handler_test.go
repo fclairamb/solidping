@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/scheduling/review"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 )
 
@@ -62,4 +63,45 @@ func TestGetSchedulingReview_Handler(t *testing.T) {
 		Where("phase_offset_seconds IS NOT NULL").Count(ctx)
 	r.NoError(err)
 	r.Zero(pinned)
+}
+
+// TestGetLastSchedulingReview_Handler checks that the endpoint answers null
+// before any daily review, then the stored verdicts.
+func TestGetLastSchedulingReview_Handler(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
+	r.NoError(err)
+	r.NoError(dbSvc.Initialize(ctx))
+	t.Cleanup(func() { _ = dbSvc.Close() })
+
+	srv := &Server{dbService: dbSvc, config: &config.Config{}}
+
+	get := func() lastSchedulingReviewResponse {
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/mgmt/scheduling/review/last", http.NoBody)
+		w := httptest.NewRecorder()
+		r.NoError(srv.getLastSchedulingReview(w, req))
+		r.Equal(http.StatusOK, w.Code)
+		r.Equal("application/json", w.Header().Get("Content-Type"))
+
+		var resp lastSchedulingReviewResponse
+		r.NoError(json.Unmarshal(w.Body.Bytes(), &resp))
+
+		return resp
+	}
+
+	r.Nil(get().Data)
+
+	report := &review.Report{At: time.Now().UTC(), Sizing: []review.RegionSizing{
+		{Region: "eu", Verdict: review.VerdictRemove, AdviceCode: review.AdviceRemoveWorker},
+	}}
+	r.NoError(review.SaveLast(ctx, dbSvc, report))
+
+	resp := get()
+	r.NotNil(resp.Data)
+	r.Len(resp.Data.Regions, 1)
+	r.Equal(review.VerdictRemove, resp.Data.Regions[0].Verdict)
 }

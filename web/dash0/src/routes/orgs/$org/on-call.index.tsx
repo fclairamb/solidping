@@ -88,7 +88,7 @@ function OnCallListPage() {
         icon={CalendarClock}
         title={t("oncall:list.title")}
         description={t("oncall:list.subtitle")}
-        docsHref="/docs/features/on-call"
+        docsHref="https://docs.solidping.io/features/on-call"
         actions={
           <>
             <Button

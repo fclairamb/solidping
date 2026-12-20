@@ -55,27 +55,35 @@
     }
   },
   "watchdogDigest": {
-    "allClear_one": "All clear — {count} anomaly(ies) recovered",
-    "allClear_other": "All clear — {count} anomaly(ies) recovered",
-    "anomalies_one": "{count} platform anomaly(ies)",
-    "anomalies_other": "{count} platform anomaly(ies)",
-    "critical_one": ", {count} critical",
-    "critical_other": ", {count} critical",
-    "recovered_one": " (+{count} recovered)",
-    "recovered_other": " (+{count} recovered)",
+    "allClear_one": "All clear: {count} problem fixed",
+    "allClear_other": "All clear: {count} problems fixed",
+    "anomalies_one": "{count} problem",
+    "anomalies_other": "{count} problems",
+    "subjectTitle": ": {title}",
+    "critical_one": " ({count} critical)",
+    "critical_other": " ({count} critical)",
+    "recovered_one": " (+{count} fixed)",
+    "recovered_other": " (+{count} fixed)",
     "generatedAt": "Generated at {date}",
-    "anomaliesTitle": "ANOMALIES",
+    "anomaliesTitle": "PROBLEMS",
     "severity": {
       "info": "INFO",
       "warning": "WARNING",
       "critical": "CRITICAL"
     },
-    "new": "NEW",
-    "stillBroken": "STILL BROKEN since {date}",
-    "fix": "fix: {remediation}",
-    "recoveredTitle": "RECOVERED",
-    "clearAgain": "{fingerprint} — clear again (first seen {date})",
-    "failuresTitle": "DETECTOR FAILURES (these anomalies could NOT be evaluated this run)"
+    "new": "new",
+    "stillBroken": "still going on since {date}",
+    "fix": "What to do: {remediation}",
+    "id": "id: {fingerprint}",
+    "recoveredTitle": "FIXED",
+    "clearAgain": "{title}: back to normal (first seen {date}, id: {fingerprint})",
+    "failuresTitle": "NOT CHECKED (these detectors failed this run, their problems may be missed)",
+    "title": {
+      "dark-region": "Region not running its checks",
+      "fleet-collapse": "Far fewer checks ran than a day earlier",
+      "stale-incidents": "Incidents stuck open",
+      "stale-checks": "Checks stopped running"
+    }
   },
   "aiRepair": {
     "subject": "Check repaired: {check}",
@@ -95,5 +103,26 @@
     "org": "Org:      {org}",
     "prefixes": "Prefixes: {prefixes}",
     "blocked": "Its phone and WhatsApp verification codes are refused for the next {minutes} minutes."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "The server-wide {sink} audit stream is failing",
+      "reminderSubject": "Reminder: the server-wide {sink} audit stream is still failing",
+      "intro": "The server-wide {sink} audit stream cannot deliver audit events to its collector. Delivery is retried with a backoff; nothing is lost while the events are kept.",
+      "since": "Failing since: {since}",
+      "lastError": "Last error:    {error}",
+      "pending": "Waiting:       {count} event(s)",
+      "retention": "Audit events are deleted after {days} days: events not delivered by then are lost."
+    },
+    "recovered": {
+      "subject": "The server-wide {sink} audit stream is delivering again",
+      "intro": "The server-wide {sink} audit stream delivers audit events to its collector again. The events that waited are sent in order.",
+      "outage": "Failing from {since} to {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Audit events were deleted before the server-wide {sink} audit stream could deliver them",
+      "intro": "The audit retention ({days} days) deleted events the server-wide {sink} audit stream had not delivered yet. The stream resumes after them.",
+      "range": "Lost events created between {from} and {to}."
+    }
   }
 }

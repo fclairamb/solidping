@@ -3,6 +3,10 @@
   "purpose": "Comment les contrôles dépendent les uns des autres — voyez ce qui est en marche et où une panne a commencé.",
   "actions": {
     "fit": "Ajuster",
+    "copyMermaid": "Copier en Mermaid",
+    "copyMermaidTitle": "Copier le graphe des dépendances en code Mermaid, à coller dans une doc ou à donner à un agent IA",
+    "copyMermaidDone": "Graphe Mermaid copié",
+    "copyMermaidFailed": "Impossible de copier le graphe Mermaid",
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "clearFocus": "Effacer le focus",

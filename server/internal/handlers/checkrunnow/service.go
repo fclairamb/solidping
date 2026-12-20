@@ -23,6 +23,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 // "Run now" rate limits. Cheap types get 3 per check per minute; the types
@@ -54,6 +55,9 @@ var (
 	ErrCheckNotFound = errors.New("check not found")
 	// ErrNoScheduledJob means the check has no job to run (disabled).
 	ErrNoScheduledJob = errors.New("the check has no scheduled run (is it disabled?)")
+	// ErrTemplateCannotRun means the check is a template, which never runs
+	// (spec 2026-12-17-30).
+	ErrTemplateCannotRun = errors.New("a check template never runs")
 )
 
 // RateLimitedError is a request refused by one of its windows.
@@ -276,6 +280,10 @@ func (s *Service) RunNow(ctx context.Context, orgSlug, identifier string) (*RunN
 		return nil, err
 	}
 
+	if db.IsTemplateCheck(ctx, s.db, check.UID) {
+		return nil, ErrTemplateCannotRun
+	}
+
 	if !check.Enabled {
 		return nil, ErrNoScheduledJob
 	}
@@ -320,6 +328,14 @@ func (s *Service) RunNow(ctx context.Context, orgSlug, identifier string) (*RunN
 	}
 
 	Hint(ctx, s.notifier, check.UID)
+
+	// A crawl runs as a worker task, claimed only on a signal (spec
+	// 2026-12-19-01): due now, or at the release of the run in flight.
+	for _, job := range jobs {
+		job.ScheduledAt, job.RunRequestedAt = nil, &now
+	}
+
+	workertasks.AnnounceJobs(ctx, s.notifier, jobs)
 
 	return resp, nil
 }

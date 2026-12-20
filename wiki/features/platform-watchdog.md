@@ -169,7 +169,7 @@ A fingerprint (`<detector>:<subject>`, e.g. `dark-region:eu2`) is persisted as a
 | Transition | Behaviour |
 |---|---|
 | **new** | notify |
-| **ongoing** | silent until `renotifyAfterMinutes` (24h), then re-notify as "STILL BROKEN since …" |
+| **ongoing** | silent until `renotifyAfterMinutes` (24h), then re-notify as "still going on since …" |
 | escalated severity | re-notify immediately — "5 jobs late" and "the region went dark" are not the same page |
 | **resolved** | notify recovery **once**, then clear the marker |
 

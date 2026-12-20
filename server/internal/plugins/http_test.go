@@ -469,7 +469,13 @@ func TestHTTPPluginExecuteMapping(t *testing.T) {
 	for _, tc := range cases {
 		fake.set(func(f *fakeHTTPPlugin) { f.execute = tc.handler })
 
-		res := runPluginType(t, checkType, map[string]any{"host": "plugin.acme.com", "timeout": "300ms"})
+		// Only the slow case needs a short deadline; the others must not hit it under load.
+		timeout := "10s"
+		if tc.want == checkerdef.StatusTimeout {
+			timeout = "300ms"
+		}
+
+		res := runPluginType(t, checkType, map[string]any{"host": "plugin.acme.com", "timeout": timeout})
 		require.Equal(t, tc.want, res.Status, "%s: %v", tc.name, res.Output)
 
 		if tc.want == checkerdef.StatusError {

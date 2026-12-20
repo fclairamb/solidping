@@ -46,15 +46,23 @@ SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP=10
 
 ### JWT Configuration
 
+`SP_AUTH_JWT_SECRET` signs the session tokens. **Leave it empty**: at the first start SolidPing generates a random secret and stores it in its database (encrypted when a [master key](/configuration/security) is configured), so it survives restarts and upgrades. An app store template or an install guide that asks for it can be left blank, no terminal needed.
+
+Setting it by hand is useful in a few cases:
+
+- several instances behind one load balancer, first started together on a new database: give them the same secret so that a session opened on one is accepted by the others;
+- keeping the signing key out of the database, when no master key is configured (the startup log then warns that it is stored in plaintext);
+- rotating it on purpose: a new value ends every current session.
+
 ```bash
-# Set a strong random secret for JWT signing (auto-generated if not set)
+# Optional: a random secret of at least 32 bytes
 SP_AUTH_JWT_SECRET=$(openssl rand -base64 48)
 ```
 
 Use a random value of at least 32 bytes: a shorter secret is accepted but logged as a warning at startup. The public placeholder values (`change-me-in-production` and the examples these docs once published) are never used as signing keys: SolidPing replaces them with a generated secret at boot, which ends every current session.
 
-:::warning Production
-Always set `SP_AUTH_JWT_SECRET` in production. If left unset, a random secret is generated once and stored in the database, so it is stable across restarts, but it is lost if the database is recreated, invalidating all existing sessions.
+:::note
+A generated secret lives in the database: recreating the database (not restoring it) generates a new one and ends every session, along with the rest of the data.
 :::
 
 ### Password Hashing
@@ -203,6 +211,8 @@ Find it with the log command of your platform:
 | Kubernetes / Helm | `kubectl logs -l app.kubernetes.io/instance=<release> \| grep "First login"` |
 | Fly.io | `fly logs \| grep "First login"` |
 | systemd | `journalctl -u solidping \| grep "First login"` |
+
+You type that password once, to sign in. The next screen asks only for the new password: a password change forced at sign-in does not ask for the current password again while the sign-in is less than 10 minutes old. Past that (a tab left open), it asks for it.
 
 The password is stored hashed only, so this line is never printed again. Later boots print a `First login` line with the email only, as long as the password has not been changed.
 
@@ -672,8 +682,8 @@ everything an admin can, an admin everything a user can, and so on.
 | Role | What it can do |
 |---|---|
 | `owner` | Everything an admin can, **plus** deleting the organization, renaming it, and granting or revoking ownership |
-| `admin` | Full read/write on the organization's resources, plus member management |
-| `user` | Read/write on monitoring resources — checks, incidents, status pages, notifications |
+| `admin` | Full read/write on the organization's resources, plus member management and integrations (notification channels and data sources) |
+| `user` | Read/write on monitoring resources — checks, incidents, status pages. Reads integrations and sends test notifications, but cannot create, edit, disable or delete one |
 | `viewer` | Read everything, change nothing — except their own notification settings and their own API tokens |
 
 `viewer` is genuinely read-only: every state-changing API call is refused with
@@ -689,6 +699,14 @@ personal access tokens and the [MCP server](../features/mcp.md) alike.
 
 If you want someone to acknowledge incidents, give them `user`.
 
+Integrations are admin-owned: a member who could edit a notification channel
+could point the organization's alerts at a destination they control, or switch
+alerting off. Creating, editing, disabling or deleting an integration, rotating
+a webhook signing secret and pairing a Freebox answer `403 FORBIDDEN` below
+`admin`, over the REST API and the MCP `create_integration` tool alike. Members
+still see every integration (secret settings masked) and can send a test
+notification.
+
 ## Two-Factor Authentication (2FA)
 
 Users can secure their accounts with **TOTP** two-factor authentication (compatible with Google Authenticator, Authy, 1Password, etc.). 2FA is enabled per user from account settings — no server configuration is required.
@@ -696,11 +714,38 @@ Users can secure their accounts with **TOTP** two-factor authentication (compati
 - Enrollment generates a TOTP secret (shown as a QR code) that the user confirms with a one-time code.
 - On confirmation, SolidPing issues **recovery codes** to use if the authenticator device is lost.
 - At login, users with 2FA enabled provide a code from their authenticator app (or a recovery code).
+- Recovery codes are 128-bit values (32 hex characters), each usable once, and are stored only as **password hashes** (Argon2id by default): the plaintext codes are shown once when 2FA is confirmed and never stored on the server.
+- With a [master key](/configuration/security) configured, the TOTP seed itself is **encrypted at rest** with the system data key. Without one it is stored in plaintext, like the other secrets covered by the master key.
 - The code is asked on every sign-in: password, LDAP, and every SSO / OAuth connector (Google, GitHub, GitLab, Microsoft, Discord, Slack, OIDC, SAML, and the Slack app install). After the identity provider sends the user back, the dashboard shows the code step, and no session exists until the code is accepted.
 - Passkeys are the only sign-in that skips it, because a passkey already is a second factor.
 - SolidPing does not rely on the identity provider's own MFA (OIDC `amr`, SAML `AuthnContextClassRef`): a user who enabled 2FA is always asked.
 - Each code works once (RFC 6238 §5.2). After a code is accepted, at sign-in or when turning 2FA on or off, that code and earlier ones are refused like a wrong code, and the refusal counts as a failed attempt. To do a second operation right away, wait for the next code.
 - Turning 2FA on or off sends a notice email to the account's address.
+
+### Requiring two-factor authentication
+
+An owner or admin can require a second factor from every member of an organization: **Organization → Settings → Require two-factor authentication**. A second factor is an authenticator app (TOTP) or a passkey. The setting shows how many members have neither.
+
+- You can only turn it on once your own account has a second factor (otherwise `409 TWO_FACTOR_REQUIRED_FOR_ACTOR`), so you cannot lock yourself out.
+- Turning it on emails every member who has no second factor yet, with a link to their security page. There is no grace period: they are blocked at once.
+- Turning it on or off is recorded in the organization's audit log (`org.two_factor_requirement.enabled` / `.disabled`).
+
+What a member without a second factor sees:
+
+- Signing in still works (password, SSO or LDAP). The dashboard then opens the account security page with a banner naming the organization, where they can set up an authenticator app or a passkey, or sign out. Once enrolled, they go back to where they were.
+- Every other endpoint of that organization answers `403` with code `TWO_FACTOR_REQUIRED`, including the MCP server and the live updates socket. What stays reachable: `GET /auth/me`, signing out, TOTP setup, passkey registration, changing the password, and switching to another organization.
+- The block is per organization: the same member keeps full access to their other organizations that do not require it.
+- Personal access tokens and OAuth (MCP) tokens of such a member are refused on that organization too. Agent, heartbeat and status-page tokens are not user credentials and keep working.
+- A sign-in through an identity provider (OIDC, SAML, LDAP, OAuth) still needs a SolidPing second factor: the identity provider's own MFA is not trusted for this yet.
+
+Self-hosters can require it in every organization of the instance:
+
+```yaml
+auth:
+  require_two_factor: true # env: SP_AUTH_REQUIRE_TWO_FACTOR=true
+```
+
+Each organization then behaves as if its setting were on, the switch is shown locked in the settings, and turning it off answers `409 TWO_FACTOR_ENFORCED_BY_SERVER`.
 
 ## Configuration File
 

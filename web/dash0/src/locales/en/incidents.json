@@ -477,5 +477,66 @@
     "addedPart": "added {{names}}",
     "removedPart": "removed {{names}}",
     "changedBy": "{{actor}} {{changes}}"
+  },
+  "communicate": {
+    "title": "Communicate",
+    "description": "The check, the incident and its status-page publication are three separate things. Each one moves on its own.",
+    "docsLink": "How checks, incidents and status pages relate",
+    "check": {
+      "label": "Check",
+      "hint": "The live status of the probe. It follows the check, not people.",
+      "up": "Up",
+      "down": "Down",
+      "degraded": "Degraded",
+      "unknown": "Unknown"
+    },
+    "incident": {
+      "label": "Incident",
+      "hint": "Internal tracking: who knows and who is on it. Acknowledging changes nothing public.",
+      "active": "Active",
+      "acknowledged": "Acknowledged",
+      "snoozed": "Snoozed",
+      "resolved": "Resolved"
+    },
+    "page": {
+      "label": "Status page",
+      "hint": "What your customers read, per page.",
+      "notPublished": "Not published"
+    },
+    "refreshEvery": "The public page refreshes every {{seconds}} s.",
+    "refreshOff": "The public page does not refresh by itself.",
+    "next": {
+      "publish": "Not public yet: publish it on a status page.",
+      "postUpdate": "Post an update for your customers.",
+      "resolvePublication": "The check is up again: resolve the publication.",
+      "resolveIncident": "The publication is resolved but the incident is still active: resolve the incident.",
+      "none": "Nothing left to do."
+    },
+    "postUpdate": "Post an update",
+    "openPublication": "Open the publication",
+    "publishFirst": "Publish this incident first to post an update.",
+    "dialog": {
+      "title": "Post an update",
+      "description": "Posted in the publication thread on {{page}}, under the incident.",
+      "kind": "State",
+      "body": "Message (Markdown)",
+      "submit": "Post update",
+      "failed": "Could not post the update."
+    },
+    "standalone": {
+      "title": "Standalone notices",
+      "description": "Notices tied to this incident that are not part of a publication. Read-only here.",
+      "edit": "Edit in Updates & notices"
+    },
+    "resolve": {
+      "title": "Resolve this incident?",
+      "alsoPublication": "Also resolve the publication on {{page}}",
+      "keepsDown": "The status page keeps showing the component as down until the check passes; if the check fails again, this incident reopens.",
+      "confirm": "Resolve",
+      "publicationFailed": "The incident is resolved, but resolving the publication on {{page}} failed."
+    },
+    "ackInternal": "Acknowledging is internal: your status page is unchanged.",
+    "alsoResolveIncident": "Also resolve incident #{{number}}",
+    "resolveIncidentFailed": "The publication is resolved, but resolving the incident failed."
   }
 }

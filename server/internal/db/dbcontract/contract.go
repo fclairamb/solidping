@@ -75,12 +75,17 @@ func Run(t *testing.T, svc db.Service) {
 		{"status_page_aggregates", runStatusPageAggregates},
 		{"status_page_aggregate_targets", runStatusPageAggregateTargets},
 		{"check_connections", runCheckConnections},
+		{"coverage_queries", runCoverageQueries},
 		{"incident_members", runIncidentMembers},
 		{"open_incident_flags", runOpenIncidentFlags},
 		{"incident_targets", runIncidentTargets},
 		{"events_and_labels", runEventsAndLabels},
+		{"audit_retention", runAuditRetention},
 		{"bulk_results", runBulkResults},
 		{"label_counts_scoped_to_selection", runLabelCountsScopedToSelection},
+		{"status_filter_disabled", runStatusFilterDisabled},
+		{"check_disabled_at", runCheckDisabledAt},
+		{"access_review_batch_reads", runAccessReviewBatchReads},
 		{"agents", runAgents},
 		{"user_contacts", runUserContacts},
 		{"member_removal_contacts", runMemberRemovalContacts},
@@ -93,6 +98,10 @@ func Run(t *testing.T, svc db.Service) {
 		{"update_every_field", runUpdateEveryField},
 		{"enabled_checks_by_type", runEnabledChecksByType},
 		{"history_reset", runHistoryReset},
+		{"check_samples", runCheckSamples},
+		{"check_stats_filters", runCheckStatsFilters},
+		{"audit_streams", runAuditStreams},
+		{"system_audit_streams", runSystemAuditStreams},
 	}
 
 	for _, g := range groups {

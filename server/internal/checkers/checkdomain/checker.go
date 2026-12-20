@@ -37,6 +37,9 @@ type DomainChecker struct {
 	rdapClient  *rdapClient
 	whoisFunc   func(ctx context.Context, domain string) (string, error)
 	whoisServer string
+	// retryDelay is the pause before retrying a WHOIS lookup that failed on a
+	// transient error; zero means defaultLookupRetryDelay.
+	retryDelay time.Duration
 }
 
 // Type returns the check type identifier.
@@ -74,7 +77,12 @@ func (c *DomainChecker) lookupWHOIS(ctx context.Context, domain string) (*whoisp
 		rawFunc = func(ctx context.Context, d string) (string, error) { return queryWHOIS(ctx, d, c.whoisServer) }
 	}
 
-	raw, err := rawFunc(ctx, domain)
+	retryDelay := c.retryDelay
+	if retryDelay == 0 {
+		retryDelay = defaultLookupRetryDelay
+	}
+
+	raw, err := retryTransient(ctx, retryDelay, func() (string, error) { return rawFunc(ctx, domain) })
 	if err != nil {
 		return nil, fmt.Errorf("WHOIS lookup failed: %w", err)
 	}
@@ -105,9 +113,15 @@ func (c *DomainChecker) Execute(ctx context.Context, config checkerdef.Config) (
 
 	if lookupErr != nil {
 		result := errorResult(cfg.Domain, duration, lookupErr.Error())
-		if ctx.Err() != nil || errors.Is(lookupErr, context.DeadlineExceeded) {
+
+		switch {
+		case ctx.Err() != nil || errors.Is(lookupErr, context.DeadlineExceeded):
 			// The check ran out of time: report it as such, not as a down domain.
 			result.Status = checkerdef.StatusTimeout
+		case isTransientLookupError(lookupErr):
+			// The registry could not be reached (reset, refused, 429, 5xx):
+			// that says nothing about the domain, so it is not a down domain.
+			result.Status = checkerdef.StatusError
 		}
 
 		return result, nil
@@ -115,17 +129,30 @@ func (c *DomainChecker) Execute(ctx context.Context, config checkerdef.Config) (
 
 	daysRemaining := int(time.Until(expiryDate).Hours() / hoursPerDay)
 
-	warningDays, criticalDays := cfg.EffectiveThresholds()
-	status, severity := checkerdef.GradedExpiryStatus(daysRemaining, warningDays, criticalDays)
-
 	output := map[string]any{
 		checkerdef.OutputKeyDomain: cfg.Domain,
 		"expiry_date":              expiryDate.Format(time.RFC3339),
 		"days_remaining":           daysRemaining,
 		"registrar":                registrar,
 		outputKeyMethod:            method,
-		"severity":                 severity,
 	}
+
+	// The days the thresholds look at: until the registry expiry, or until the
+	// date the renewal is already paid for at the registrar.
+	gradedDays := daysRemaining
+
+	if paidUntil, ok := cfg.PaidUntilTime(); ok {
+		output["paid_until"] = cfg.PaidUntil
+
+		if paidDays, applies := paidDaysRemaining(time.Now(), expiryDate, paidUntil); applies {
+			gradedDays = paidDays
+			output["paid_days_remaining"] = paidDays
+		}
+	}
+
+	warningDays, criticalDays := cfg.EffectiveThresholds()
+	status, severity := checkerdef.GradedExpiryStatus(gradedDays, warningDays, criticalDays)
+	output["severity"] = severity
 
 	return &checkerdef.Result{
 		Status:   status,
@@ -161,11 +188,16 @@ func (c *DomainChecker) lookupExpiration(
 		return expiry, registrar, MethodWHOIS, err
 
 	default: // MethodAuto
-		if res, rdapErr := c.lookupRDAP(ctx, cfg.Domain); rdapErr == nil {
+		res, rdapErr := c.lookupRDAP(ctx, cfg.Domain)
+		if rdapErr == nil {
 			return res.ExpiryDate, res.Registrar, MethodRDAP, nil
 		}
 
 		expiry, registrar, err := c.lookupExpirationWHOIS(ctx, cfg.Domain)
+		if err != nil {
+			// Keep why RDAP was skipped: the WHOIS error alone hid it.
+			err = fmt.Errorf("RDAP lookup failed: %w; %w", rdapErr, err)
+		}
 
 		return expiry, registrar, MethodWHOIS, err
 	}
@@ -194,4 +226,17 @@ func parseWHOISExpiry(expiryDateStr string) (time.Time, error) {
 	}
 
 	return expiryDate, nil
+}
+
+// paidDaysRemaining returns the whole days left until paidUntil, and whether
+// they replace the days left until the registry expiry: only while that
+// expiry is still ahead (past it, the domain did expire, whatever was paid)
+// and when paidUntil is later (once the registrar renewed, the registry date
+// is the one to trust).
+func paidDaysRemaining(now, expiryDate, paidUntil time.Time) (int, bool) {
+	if !now.Before(expiryDate) || !paidUntil.After(expiryDate) {
+		return 0, false
+	}
+
+	return int(paidUntil.Sub(now).Hours() / hoursPerDay), true
 }

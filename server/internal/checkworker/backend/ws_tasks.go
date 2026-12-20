@@ -53,6 +53,30 @@ func (c *HTTPTaskClient) TasksAllowed() bool {
 	return !c.backend.noWorkerTasks
 }
 
+// SignalsTasks implements tasks.Signaler: true when the server's identity
+// hello said it sends tasks-available frames. Only meaningful once the
+// backend is registered.
+func (c *HTTPTaskClient) SignalsTasks() bool {
+	c.backend.mu.Lock()
+	defer c.backend.mu.Unlock()
+
+	return c.backend.signalsTasks
+}
+
+// TaskSignals implements tasks.Signaler: the kinds of each tasks-available
+// frame. While the WebSocket is down none arrives, so the agent claims
+// nothing; the server signals again right after the next hello when work is
+// claimable.
+func (c *HTTPTaskClient) TaskSignals() <-chan []string {
+	return c.backend.taskSignals.C()
+}
+
+// IdleDelay implements tasks.IdleDelayer: the idle window the server applied
+// to the agent's connection, 0 (the loop's default) without one.
+func (c *HTTPTaskClient) IdleDelay() time.Duration {
+	return c.backend.IdleWindow()
+}
+
 // Claim implements tasks.Client: nil on 204, tasks.ErrNotSupported on 404.
 func (c *HTTPTaskClient) Claim(ctx context.Context, kinds []string) (*workertasks.Claim, error) {
 	body, err := json.Marshal(workertasks.ClaimRequest{Kinds: kinds})
@@ -116,7 +140,7 @@ func (c *HTTPTaskClient) Fail(ctx context.Context, uid, errorCode string) error 
 }
 
 // post sends one signed POST and maps the status: 404 is ErrNotSupported (an
-// old server), 410 ErrTaskGone, 413 ErrTooLarge.
+// old server), 410 ErrTaskGone, 413 ErrTooLarge, 422 ErrStepRejected.
 func (c *HTTPTaskClient) post(ctx context.Context, path string, body []byte) (int, []byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, taskRequestTimeout)
 	defer cancel()
@@ -147,6 +171,8 @@ func (c *HTTPTaskClient) post(ctx context.Context, path string, body []byte) (in
 		return resp.StatusCode, nil, workertasks.ErrTaskGone
 	case http.StatusRequestEntityTooLarge:
 		return resp.StatusCode, nil, workertasks.ErrTooLarge
+	case http.StatusUnprocessableEntity:
+		return resp.StatusCode, nil, workertasks.ErrStepRejected
 	default:
 		detail := strings.TrimSpace(string(respBody[:min(len(respBody), 512)]))
 

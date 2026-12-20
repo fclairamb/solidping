@@ -34,6 +34,9 @@ const (
 	// CapabilityDiscovery reports whether an agent of this private region runs
 	// LAN discovery chunks (spec 2026-10-22-04).
 	CapabilityDiscovery = models.CapabilityDiscovery
+	// CapabilityCheckDiscovery reports whether an agent of this private region
+	// runs the listings of checks with discovery on (spec 2026-12-19-02).
+	CapabilityCheckDiscovery = models.CapabilityCheckDiscovery
 	// CapabilityICMP reports whether `icmp` checks can actually run in this
 	// region, i.e. whether its live workers can open an ICMP socket (spec
 	// 2026-10-28-06).
@@ -95,6 +98,17 @@ func aggregate(workers []*models.Worker, name string) string {
 	return CapabilityUnknown
 }
 
+// reportsAll reports whether a worker reports every capability.
+func reportsAll(worker *models.Worker, capabilities []string) bool {
+	for _, capability := range capabilities {
+		if worker.Capability(capability) != models.CapabilityStatePresent {
+			return false
+		}
+	}
+
+	return true
+}
+
 // aggregatedCapabilities is every capability the region layer publishes a
 // verdict for. Adding one is a pure string addition — no migration, no column,
 // no new aggregation function.
@@ -115,7 +129,7 @@ const CapabilityCrawl = "crawl"
 // before storing it (StripTaskCapabilities).
 //
 //nolint:gochecknoglobals // the published task capability registry
-var taskCapabilities = []string{CapabilityCrawl, CapabilityDiscovery}
+var taskCapabilities = []string{CapabilityCrawl, CapabilityDiscovery, CapabilityCheckDiscovery}
 
 // StripTaskCapabilities removes the worker-task capabilities from a reported
 // set. A nil ("unknown") set stays nil.
@@ -214,16 +228,11 @@ func hasCheckTypeCapability(capabilities []string) bool {
 	})
 }
 
-// liveWorkers loads every worker that has checked in inside the liveness
+// liveWorkers loads every worker that has checked in inside its liveness
 // window. One query serves both the cloud and the private aggregation below;
 // the table holds one row per executor, so this is small by construction.
 func (s *Service) liveWorkers(ctx context.Context) ([]*models.Worker, error) {
-	workers, err := s.db.ListLiveWorkers(ctx, time.Now().Add(-WorkerLivenessWindow))
-	if err != nil {
-		return nil, fmt.Errorf("failed to list live workers: %w", err)
-	}
-
-	return workers, nil
+	return LiveWorkers(ctx, s.db, time.Now())
 }
 
 // AnnotateGlobalCapabilities fills in Capabilities on cloud region definitions,
@@ -410,10 +419,13 @@ func (d RegionDefinition) ICMPCapability() string {
 }
 
 // HasLiveAgentWith reports whether the org's private region has a live,
-// non-system agent whose worker reports capability (spec 2026-10-22-04: a
-// region-bound discovery scan needs one reporting CapabilityDiscovery). It is
-// a hint taken at request time: the agent may still leave afterwards.
-func (s *Service) HasLiveAgentWith(ctx context.Context, orgUID, region, capability string) (bool, error) {
+// non-system agent whose worker reports every capability given (spec
+// 2026-12-19-05: a LAN listing needs one reporting both CapabilityDiscovery
+// and CapabilityCheckDiscovery). It is a hint taken at request time: the
+// agent may still leave afterwards.
+func (s *Service) HasLiveAgentWith(
+	ctx context.Context, orgUID, region string, capabilities ...string,
+) (bool, error) {
 	orgAgents, err := s.db.ListActiveAgentsByRegion(ctx, orgUID, region)
 	if err != nil {
 		return false, fmt.Errorf("failed to list agents for %q: %w", region, err)
@@ -433,15 +445,14 @@ func (s *Service) HasLiveAgentWith(ctx context.Context, orgUID, region, capabili
 		bySlug[worker.Slug] = worker
 	}
 
-	cutoff := LivenessCutoff(time.Now())
+	now := time.Now()
 
 	for _, agent := range orgAgents {
-		if agent.IsSystem() || !IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
+		if agent.IsSystem() || !IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 			continue
 		}
 
-		if worker, ok := bySlug[agents.WorkerSlug(agent.UID)]; ok &&
-			worker.Capability(capability) == models.CapabilityStatePresent {
+		if worker, ok := bySlug[agents.WorkerSlug(agent.UID)]; ok && reportsAll(worker, capabilities) {
 			return true, nil
 		}
 	}

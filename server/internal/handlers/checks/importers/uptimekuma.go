@@ -327,9 +327,7 @@ func (c *UptimeKumaConverter) httpConfig(monitor *kumaMonitor, timeout string, w
 		cfg["body"] = monitor.Body
 	}
 
-	if headers := kumaHeaders(monitor, warn); len(headers) > 0 {
-		cfg["headers"] = headers
-	}
+	applyImportedHeaders(cfg, kumaHeaders(monitor, warn), monitor.Name, "headers", warn)
 
 	if timeout != "" {
 		cfg[cfgKeyTimeout] = timeout

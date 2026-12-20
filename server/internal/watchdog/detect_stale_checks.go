@@ -28,7 +28,9 @@ type staleCheck struct {
 }
 
 // detectStaleChecks reports checks in the `stale` ("No data") status whose
-// placement regions are NOT all dark (spec 2026-09-25-02 §6).
+// placement regions are NOT all dark or asleep (spec 2026-09-25-02 §6, issue
+// #1395: a region whose only agents sleep within their declared idle window
+// explains its stale checks too).
 //
 // A stale check in a dark region is already reported — by the dark-region
 // detector, and to the org by the region notice — so counting it here would
@@ -64,28 +66,35 @@ func (s *Service) detectStaleChecks(
 	return []Anomaly{staleChecksAnomaly(unexplained, cfg)}, nil
 }
 
-// darkRegions indexes a RegionHealth report: the keys of every region with no
-// live worker (cloud: slug; private: `<org slug>/<slug>`), and whether ANY
-// cloud region is alive — an any-region job is claimable by every cloud worker,
-// so it is dark only when they all are.
-func darkRegions(report *checks.RegionHealthReport) (map[string]bool, bool) {
-	dark := make(map[string]bool, len(report.Regions))
-	anyCloudAlive := false
+// unservedRegions indexes a RegionHealth report: the keys of every region nothing
+// is running right now (cloud: slug; private: `<org slug>/<slug>`), and
+// whether ANY cloud region is awake — an any-region job is claimable by every
+// cloud worker, so it is unserved only when they all are.
+//
+// "Nothing running" is wider than the dark-region detector's "dark": it also
+// covers a region whose live workers are all asleep within the idle window
+// they declared (LiveWorkers > 0, AwakeWorkers == 0), such as a dozing phone
+// agent. Its checks going stale is the agent sleeping as announced, not a
+// platform bug (issue #1395). Past that window the region is dark and the
+// dark-region detector reports it.
+func unservedRegions(report *checks.RegionHealthReport) (map[string]bool, bool) {
+	unserved := make(map[string]bool, len(report.Regions))
+	anyCloudAwake := false
 
 	for i := range report.Regions {
 		row := &report.Regions[i]
-		if row.LiveWorkers > 0 {
+		if row.AwakeWorkers > 0 {
 			if row.Organization == "" {
-				anyCloudAlive = true
+				anyCloudAwake = true
 			}
 
 			continue
 		}
 
-		dark[darkRegionSubject(row)] = true
+		unserved[darkRegionSubject(row)] = true
 	}
 
-	return dark, anyCloudAlive
+	return unserved, anyCloudAwake
 }
 
 // placementKey is how a check_jobs region is keyed against the report.
@@ -98,11 +107,11 @@ func placementKey(placement *models.StaleCheckPlacement) string {
 }
 
 // unexplainedStaleChecks keeps the stale checks with at least one placement
-// region that is not dark, longest-silent first.
+// region that is awake (neither dark nor asleep), longest-silent first.
 func unexplainedStaleChecks(
 	placements []models.StaleCheckPlacement, report *checks.RegionHealthReport, now time.Time,
 ) []staleCheck {
-	dark, anyCloudAlive := darkRegions(report)
+	unserved, anyCloudAwake := unservedRegions(report)
 
 	type entry struct {
 		check     staleCheck
@@ -135,20 +144,24 @@ func unexplainedStaleChecks(
 		}
 
 		label := placement.Region
-		if label == "" {
-			label = "any"
+
+		switch {
+		case label == "":
+			label = "any region"
+		case regions.IsPrivateRegion(label):
+			label = fmt.Sprintf("%s (private, served by org %s's agent)", label, placement.OrganizationSlug)
 		}
 
 		current.check.regions = append(current.check.regions, label)
 
-		var regionDark bool
+		var regionUnserved bool
 		if placement.Region == "" {
-			regionDark = !anyCloudAlive
+			regionUnserved = !anyCloudAwake
 		} else {
-			regionDark = dark[placementKey(placement)]
+			regionUnserved = unserved[placementKey(placement)]
 		}
 
-		if !regionDark {
+		if !regionUnserved {
 			current.explained = false
 		}
 	}
@@ -193,24 +206,37 @@ func staleChecksAnomaly(stale []staleCheck, cfg *Config) Anomaly {
 		shown = shown[:staleChecksReported]
 	}
 
-	details := make([]string, 0, len(shown))
+	details := make([]string, 0, len(shown)+1)
 
 	for i := range shown {
-		details = append(details, fmt.Sprintf("%s in %s (last result %s, silent for %s)",
-			shown[i].ref, strings.Join(shown[i].regions, ","),
-			shown[i].silentAt.UTC().Format(time.RFC3339), roundDuration(shown[i].silence)))
+		details = append(details, fmt.Sprintf("- %s, in %s: last result %s, %s ago",
+			shown[i].ref, strings.Join(shown[i].regions, ", "),
+			shown[i].silentAt.UTC().Format("15:04 UTC"), roundDuration(shown[i].silence)))
+	}
+
+	if hidden := len(stale) - len(shown); hidden > 0 {
+		details = append(details, fmt.Sprintf("- and %d more", hidden))
 	}
 
 	return Anomaly{
 		Detector: DetectorStaleChecks,
 		Subject:  SubjectStaleChecks,
 		Severity: severity,
-		Headline: fmt.Sprintf(
-			"%d check(s) show \"No data\" although their region is not dark — "+
-				"they stopped producing results for a platform reason", len(stale)),
-		Detail: "longest silent: " + strings.Join(details, "; "),
-		Remediation: "the region is serving other work, so look at scheduling for these checks: " +
-			"their check_jobs rows (scheduled_at, lease_expires_at), rate limiting, and the worker logs",
+		Headline: staleChecksHeadline(len(stale)),
+		Detail:   strings.Join(details, "\n"),
+		Remediation: "find why the scheduler skips the check: its check_jobs row (scheduled_at, lease_expires_at), " +
+			"rate limiting, and the logs of the worker or agent serving the region.",
 		Count: len(stale),
 	}
+}
+
+// staleChecksHeadline says what happened in plain words, singular or plural.
+func staleChecksHeadline(count int) string {
+	if count == 1 {
+		return "This check stopped producing results (\"No data\"), yet its region is up: a worker or agent " +
+			"there is awake. Not a region outage, so SolidPing itself stopped running it."
+	}
+
+	return "These checks stopped producing results (\"No data\"), yet their region is up: a worker or agent " +
+		"there is awake. Not a region outage, so SolidPing itself stopped running them."
 }

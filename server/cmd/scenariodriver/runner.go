@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"text/template"
@@ -83,6 +84,7 @@ type RunConfig struct {
 	Token         string
 	ScenarioFile  string
 	Listen        string
+	Listener      net.Listener // optional pre-bound listener, takes precedence over Listen
 	PublicURL     string
 	GlobalTimeout time.Duration
 	JUnitPath     string
@@ -98,9 +100,17 @@ type stepResult struct {
 // RunScenario is the main entry point for running a scenario.
 func RunScenario(ctx context.Context, cfg RunConfig) error {
 	// Start the webhook receiver.
-	receiver, err := NewWebhookReceiver(cfg.Listen)
-	if err != nil {
-		return fmt.Errorf("start webhook receiver: %w", err)
+	var receiver *WebhookReceiver
+
+	if cfg.Listener != nil {
+		receiver = newWebhookReceiverOn(cfg.Listener)
+	} else {
+		var err error
+
+		receiver, err = NewWebhookReceiver(cfg.Listen)
+		if err != nil {
+			return fmt.Errorf("start webhook receiver: %w", err)
+		}
 	}
 
 	defer func() {

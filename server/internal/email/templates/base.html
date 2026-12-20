@@ -260,7 +260,7 @@
                             {{- $dashboardURL := field . "DashboardURL" -}}
                             {{- $unsubscribeURL := field . "UnsubscribeURL" -}}
                             {{- $unsubscribeCheckName := field . "UnsubscribeCheckName" -}}
-                            {{if not (field . "HideBranding")}}<p>{{if $footerOrgName}}{{t "common.footer.orgSentBy" "org" $footerOrgName}}{{else}}{{t "common.footer.sentBy"}}{{end}} <a href="https://solidping.io">SolidPing</a>{{if $dashboardURL}} · <a href="{{$dashboardURL}}">{{t "common.footer.dashboard"}}</a>{{end}}</p>{{end}}
+                            {{if not (or (field . "HideBranding") (field . "PrintMode"))}}<p>{{if $footerOrgName}}{{t "common.footer.orgSentBy" "org" $footerOrgName}}{{else}}{{t "common.footer.sentBy"}}{{end}} <a href="https://solidping.io">SolidPing</a>{{if $dashboardURL}} · <a href="{{$dashboardURL}}">{{t "common.footer.dashboard"}}</a>{{end}}</p>{{end}}
                             {{if $unsubscribeURL}}<p><a href="{{$unsubscribeURL}}">{{if $unsubscribeCheckName}}{{t "common.footer.stopAlerts" "check" $unsubscribeCheckName}}{{else}}{{t "common.footer.unsubscribe"}}{{end}}</a></p>{{end}}
                             {{block "footernote" .}}{{end}}
                         </td>

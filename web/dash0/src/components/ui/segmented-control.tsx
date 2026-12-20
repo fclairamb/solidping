@@ -66,6 +66,7 @@ export function SegmentedControl<T extends string>({
         const selected = option.value === value;
         const button = (
           <Button
+            type="button"
             size="sm"
             variant={selected ? "default" : "ghost"}
             className={cn(size === "md" && "h-[1.875rem]")}

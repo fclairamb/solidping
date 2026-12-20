@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DocsLink } from "@/components/shared/docs-link";
 import { ApiError } from "@/api/client";
 import {
   useSetSystemParameter,
@@ -36,6 +37,7 @@ const KEY_ENABLED = "posthog.enabled";
 const KEY_PROJECT_API_KEY = "posthog.project_api_key";
 const KEY_HOST = "posthog.host";
 const KEY_PERSONAL_API_KEY = "posthog.personal_api_key";
+const KEY_REQUIRE_CONSENT = "posthog.require_consent";
 
 const DEFAULT_HOST = "https://eu.i.posthog.com";
 
@@ -46,6 +48,7 @@ function AnalyticsSettingsPage() {
   const setParam = useSetSystemParameter();
 
   const [enabled, setEnabled] = useState(true);
+  const [requireConsent, setRequireConsent] = useState(true);
   const [projectApiKey, setProjectApiKey] = useState("");
   const [host, setHost] = useState("");
   const [personalApiKey, setPersonalApiKey] = useState("");
@@ -63,6 +66,10 @@ function AnalyticsSettingsPage() {
   const persistedEnabled = getParam(KEY_ENABLED)
     ? Boolean(getParam(KEY_ENABLED)?.value)
     : true;
+  // posthog.require_consent defaults to true as well.
+  const persistedRequireConsent = getParam(KEY_REQUIRE_CONSENT)
+    ? Boolean(getParam(KEY_REQUIRE_CONSENT)?.value)
+    : true;
   const persistedProjectApiKey = (getParam(KEY_PROJECT_API_KEY)?.value as string) ?? "";
   const persistedHost = (getParam(KEY_HOST)?.value as string) ?? "";
   const personalStored = getParam(KEY_PERSONAL_API_KEY)?.secret ?? false;
@@ -75,6 +82,7 @@ function AnalyticsSettingsPage() {
   if (params && params !== syncedParams) {
     setSyncedParams(params);
     setEnabled(persistedEnabled);
+    setRequireConsent(persistedRequireConsent);
     setProjectApiKey(persistedProjectApiKey);
     setHost(persistedHost);
     setPersonalApiKey("");
@@ -94,6 +102,9 @@ function AnalyticsSettingsPage() {
       const writes: Promise<unknown>[] = [];
       if (enabled !== persistedEnabled) {
         writes.push(setParam.mutateAsync({ key: KEY_ENABLED, value: enabled }));
+      }
+      if (requireConsent !== persistedRequireConsent) {
+        writes.push(setParam.mutateAsync({ key: KEY_REQUIRE_CONSENT, value: requireConsent }));
       }
       if (projectApiKey !== persistedProjectApiKey) {
         writes.push(
@@ -146,9 +157,12 @@ function AnalyticsSettingsPage() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("server:analytics.title")}</CardTitle>
-        <CardDescription>{t("server:analytics.description")}</CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+        <div className="space-y-1.5">
+          <CardTitle>{t("server:analytics.title")}</CardTitle>
+          <CardDescription>{t("server:analytics.description")}</CardDescription>
+        </div>
+        <DocsLink href="https://docs.solidping.io/configuration/analytics" className="shrink-0" testId="server-analytics-docs-link" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-6">
@@ -192,6 +206,26 @@ function AnalyticsSettingsPage() {
               id="posthogEnabled"
               checked={enabled}
               onCheckedChange={setEnabled}
+              disabled={setParam.isPending}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <Label htmlFor="posthogRequireConsent">
+                {t("server:analytics.requireConsent")}
+                {envBadge(KEY_REQUIRE_CONSENT)}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t("server:analytics.requireConsentHelp")}
+              </p>
+              {envHint(KEY_REQUIRE_CONSENT)}
+            </div>
+            <Switch
+              id="posthogRequireConsent"
+              data-testid="posthog-require-consent-switch"
+              checked={requireConsent}
+              onCheckedChange={setRequireConsent}
               disabled={setParam.isPending}
             />
           </div>

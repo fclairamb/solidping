@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -21,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/agents/capturecache"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
+	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/egress"
@@ -45,6 +47,11 @@ var (
 	// exists: the check was deleted or reconciled while the agent ran it. A
 	// normal race, not a failure: the worker drops the result quietly.
 	ErrJobGone = errors.New("job no longer exists")
+	// ErrLeaseReclaimed wraps a result the server stored after the job's lease
+	// expired and another worker re-claimed it (the device was slow, or asleep,
+	// e.g. a phone held back by Android). The result is not lost: the worker
+	// logs it at INFO, not as a failed job.
+	ErrLeaseReclaimed = errors.New("result recorded after the job was re-claimed")
 	// ErrConnLost fails an in-flight request the moment its connection is
 	// retired, instead of waiting out the full requestTimeout.
 	ErrConnLost = errors.New("agent connection lost")
@@ -82,6 +89,9 @@ const (
 	// codeJobGone is the error-frame code the server answers a result with
 	// when the result's job no longer exists (base.ErrorCodeNotFound).
 	codeJobGone = "NOT_FOUND"
+	// codeLeaseReclaimed is the error-frame code the server answers a stored
+	// result with when the job's lease was re-claimed (base.ErrorCodeConflict).
+	codeLeaseReclaimed = "CONFLICT"
 )
 
 // Identity is the persisted agent identity: its two keypairs plus the
@@ -143,7 +153,11 @@ type WSBackend struct {
 	workerUID      string
 	// noWorkerTasks is the identity hello's flag: the server refuses this
 	// agent worker tasks (a system agent).
-	noWorkerTasks     bool
+	noWorkerTasks bool
+	// signalsTasks is the identity hello's flag: the server sends
+	// tasks-available frames, delivered to taskSignals.
+	signalsTasks      bool
+	taskSignals       *tasks.SignalQueue
 	pending           map[string]chan agents.ServerFrame
 	hints             []chan string
 	lastDial          time.Time
@@ -154,6 +168,22 @@ type WSBackend struct {
 
 	// pingInterval is the keepalive cadence (overridable in tests).
 	pingInterval time.Duration
+	// maxIdle is the idle window this agent sets on every connection
+	// (agents.ParamMaxIdleSeconds; SP_AGENT_MAX_IDLE). 0 sets none.
+	maxIdle time.Duration
+	// idleWindow is the window the server applies, from the identity hello,
+	// then from the answer to set-parameter (0: legacy cadence, also against
+	// an older server). Guarded by mu.
+	idleWindow time.Duration
+	// idleChanged wakes the ping loop when idleWindow changes (buffered 1).
+	idleChanged chan struct{}
+	// lastInbound is when the agent last heard from the server (unix nanos):
+	// any frame, ping or pong. The idle-aware ping loop reads it.
+	lastInbound atomic.Int64
+	// lastOutbound is when the agent last wrote a frame (or a ping the server
+	// answered) to the server (unix nanos). With lastInbound, it is logged on
+	// a connection loss, so the operator sees how long the link was silent.
+	lastOutbound atomic.Int64
 
 	// upgradeRequested is closed (once, upgradeOnce) when the server sends an
 	// upgrade frame (spec 2026-11-22-04, ws_upgrade.go).
@@ -222,6 +252,16 @@ type Option func(*WSBackend)
 // WithLogger overrides the default logger (used in tests to capture output).
 func WithLogger(logger *slog.Logger) Option {
 	return func(b *WSBackend) { b.logger = logger }
+}
+
+// WithMaxIdle sets an idle window of d on every connection, with a
+// set-parameter frame (agents.ParamMaxIdleSeconds): the longest silence the
+// agent accepts on its link. When the server applies it, the agent claims just
+// inside the window, pings only after one and a half windows without hearing
+// from the server, and polls worker tasks once per window. 0 keeps the legacy
+// cadence (and clears a window stored by an earlier run).
+func WithMaxIdle(d time.Duration) Option {
+	return func(b *WSBackend) { b.maxIdle = d }
 }
 
 // WithPingInterval overrides the keepalive ping cadence (used in tests to force
@@ -305,7 +345,9 @@ func NewWSBackend(
 		name:             name,
 		identity:         identity,
 		pending:          map[string]chan agents.ServerFrame{},
+		taskSignals:      tasks.NewSignalQueue(),
 		reconnectSignal:  make(chan struct{}, 1),
+		idleChanged:      make(chan struct{}, 1),
 		upgradeRequested: make(chan struct{}),
 		pingInterval:     defaultPingInterval,
 		onIdentityChange: onIdentityChange,
@@ -445,34 +487,21 @@ func (b *WSBackend) claim(
 		wireJob := resp.Jobs[i]
 		job := wireJob.ToCheckJob()
 
-		if job.ConfigSealed != nil && *job.ConfigSealed != "" {
-			secrets, unsealErr := credentials.UnsealWithIdentities(*job.ConfigSealed, b.unsealIdentities()...)
-			if unsealErr != nil {
-				// The spec's decrypt-failure contract: a clear job error, not a
-				// silent skip — the operator sees WHY the check failed and the
-				// fix (re-save the credentials).
+		if unsealErr := b.OpenSealedJob(ctx, job); unsealErr != nil {
+			// The spec's decrypt-failure contract: a clear job error, not a
+			// silent skip — the operator sees WHY the check failed and the
+			// fix (re-save the credentials).
+			if errors.Is(unsealErr, ErrSealedForOthers) {
 				b.logger.WarnContext(ctx, "sealed credentials not addressed to this agent",
 					"check_uid", job.CheckUID, "error", unsealErr)
 				b.submitSealError(ctx, job, ErrSealedForOthers)
-
-				continue
-			}
-
-			// The binding (spec 2026-11-11-01): secrets sealed for another
-			// target, or carrying a public key, are never used.
-			secrets, unsealErr = openBoundSecrets(
-				ctx, b.logger, job.CheckUID, job.Type, *job.ConfigSealed, job.Config, secrets)
-			if unsealErr != nil {
+			} else {
 				b.logger.WarnContext(ctx, "sealed credentials refused: not bound to this check's target",
 					"check_uid", job.CheckUID, "error", unsealErr)
 				b.submitSealError(ctx, job, unsealErr)
-
-				continue
 			}
 
-			job.StoredConfig = job.Config
-			job.Config = models.JSONMap(credentials.MergeConfig(job.Config, secrets))
-			job.ConfigSealed = nil // plaintext stays in memory only
+			continue
 		}
 
 		// A tunneled job carries its SSH check's sealed endpoint: unseal it with
@@ -571,6 +600,36 @@ func (b *WSBackend) Hints() <-chan string {
 	return hintCh
 }
 
+// OpenSealedJob opens a job's sealed envelope with this agent's identities
+// and merges the secrets over its config, in memory only: the claim of a
+// check run does it, and so does a listing of the check (spec 2026-12-19-02).
+// A job without an envelope is left alone. An envelope not addressed to this
+// agent is ErrSealedForOthers; secrets not bound to the check's target are
+// refused with the binding's error.
+func (b *WSBackend) OpenSealedJob(ctx context.Context, job *models.CheckJob) error {
+	if job.ConfigSealed == nil || *job.ConfigSealed == "" {
+		return nil
+	}
+
+	secrets, err := credentials.UnsealWithIdentities(*job.ConfigSealed, b.unsealIdentities()...)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSealedForOthers, err)
+	}
+
+	// The binding (spec 2026-11-11-01): secrets sealed for another target, or
+	// carrying a public key, are never used.
+	secrets, err = openBoundSecrets(ctx, b.logger, job.CheckUID, job.Type, *job.ConfigSealed, job.Config, secrets)
+	if err != nil {
+		return err
+	}
+
+	job.StoredConfig = job.Config
+	job.Config = models.JSONMap(credentials.MergeConfig(job.Config, secrets))
+	job.ConfigSealed = nil // plaintext stays in memory only
+
+	return nil
+}
+
 // UnsealIdentities returns every age identity this agent opens sealed blobs
 // with: its own sealing keys, newest first (several during a rotation, issue
 // #1177 part B), then the shared region keys it holds (spec 2026-11-08-01).
@@ -666,6 +725,8 @@ func (b *WSBackend) request(ctx context.Context, frame *agents.ClientFrame) (*ag
 		return nil, fmt.Errorf("agent ws write: %w", err)
 	}
 
+	b.noteOutbound()
+
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
@@ -679,6 +740,10 @@ func (b *WSBackend) request(ctx context.Context, frame *agents.ClientFrame) (*ag
 
 			if frame.Type == agents.MsgTypeResult && resp.Code == codeJobGone {
 				return nil, fmt.Errorf("%w: %w: %s (%s)", ErrServerError, ErrJobGone, resp.Title, resp.Code)
+			}
+
+			if frame.Type == agents.MsgTypeResult && resp.Code == codeLeaseReclaimed {
+				return nil, fmt.Errorf("%w: %w: %s (%s)", ErrServerError, ErrLeaseReclaimed, resp.Title, resp.Code)
 			}
 
 			return nil, fmt.Errorf("%w: %s (%s)", ErrServerError, resp.Title, resp.Code)
@@ -829,7 +894,11 @@ func (b *WSBackend) reconnectUntilConnected(ctx context.Context) {
 		}
 
 		delay = nextReconnectDelay(delay)
-		b.logger.WarnContext(ctx, "agent reconnect attempt failed", "error", err, "retry_in", delay)
+		b.logger.WarnContext(ctx, "agent reconnect attempt failed",
+			"error", err,
+			"retry_in", delay,
+			"last_received", formatActivity(b.lastInbound.Load()),
+			"last_sent", formatActivity(b.lastOutbound.Load()))
 	}
 }
 
@@ -936,6 +1005,8 @@ func (b *WSBackend) dialEnroll(ctx context.Context) error {
 		return fmt.Errorf("write enroll: %w", err)
 	}
 
+	b.noteOutbound()
+
 	var enrolled agents.ServerFrame
 	if err := wsjson.Read(ctx, conn, &enrolled); err != nil || enrolled.Type != agents.MsgTypeEnrolled {
 		_ = conn.Close(CloseProtocolError, "no enrolled ack")
@@ -1006,17 +1077,25 @@ func (b *WSBackend) activateConn(
 	b.mu.Lock()
 	b.workerUID = workerUID
 	b.noWorkerTasks = hello.NoWorkerTasks
+	b.signalsTasks = hello.SignalsTasks
 	b.reportsOnce = hello.ReportsOnce
+	b.idleWindow = storedIdleWindow(hello)
 	b.conn = conn
 	b.connectedAt = time.Now()
 	b.sealingFingerprints = hello.SealingFingerprints
 	b.serverSealsHybrid = slices.Contains(hello.SealingKinds, agents.SealingKindHybrid)
 	b.mu.Unlock()
 
+	b.noteInbound()
 	b.warnIfBelowMinimum(ctx, hello.MinAgentVersion)
 
 	go b.readPump(pumpCtx, conn)
 	go b.pingLoop(pumpCtx, conn)
+
+	// Set the configured idle window when the server stores another one. Off
+	// this goroutine: it talks to the server over the connection just
+	// published.
+	go b.syncIdleWindow(pumpCtx, hello)
 
 	// Complete a pending sealing key rotation, or drop the identities the
 	// server no longer names (issue #1177 part B). Off this goroutine: it
@@ -1093,6 +1172,14 @@ func (b *WSBackend) dial(ctx context.Context, headers http.Header) (*websocket.C
 
 	conn, resp, err := websocket.Dial(dialCtx, b.serverURL+wsPath, &websocket.DialOptions{
 		HTTPHeader: headers,
+		// The server's pings and pongs are proof it is there: the idle-aware
+		// ping loop (pingLoop) only pings a server it has not heard from.
+		OnPingReceived: func(context.Context, []byte) bool {
+			b.noteInbound()
+
+			return true // keep the automatic pong
+		},
+		OnPongReceived: func(context.Context, []byte) { b.noteInbound() },
 	})
 	if resp != nil && resp.Body != nil {
 		_ = resp.Body.Close()
@@ -1130,7 +1217,7 @@ const maxFrameBytes = 256 * 1024
 const CloseProtocolError websocket.StatusCode = 4400
 
 // readPump dispatches inbound frames: correlated responses to their waiters,
-// jobs-available to every hint subscriber. Ends (and retires the connection) on
+// jobs-available to every hint subscriber, tasks-available to the task loop. Ends (and retires the connection) on
 // the first read error.
 func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 	for {
@@ -1140,6 +1227,8 @@ func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 
 			return
 		}
+
+		b.noteInbound()
 
 		switch {
 		case frame.Type == agents.MsgTypeJobsAvailable:
@@ -1151,6 +1240,10 @@ func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 				}
 			}
 			b.mu.Unlock()
+		case frame.Type == agents.MsgTypeTasksAvailable:
+			// Worker tasks became claimable: wake the task loop, never the
+			// check fetcher.
+			b.taskSignals.Push(frame.Kinds)
 		case b.dispatchUnsolicited(ctx, &frame):
 		case frame.ID != "":
 			b.mu.Lock()
@@ -1200,22 +1293,49 @@ func (b *WSBackend) dispatchUnsolicited(ctx context.Context, frame *agents.Serve
 	return true
 }
 
-// pingLoop keepalives one connection: a ping every pingInterval with a short
-// timeout. A failed ping means a half-open link — retire the conn and let the
-// supervisor reconnect. Bounds detection latency to seconds instead of the OS
-// TCP timeout. Ends when the conn is no longer the active one.
+// pingLoop keepalives one connection. A failed ping means a half-open link:
+// retire the conn and let the supervisor reconnect. Bounds detection latency
+// to seconds instead of the OS TCP timeout. Ends when the conn is no longer
+// the active one.
+//
+// Legacy cadence: a ping every pingInterval with a pingInterval/2 timeout.
+// With an idle window: a ping only after one and a half windows without
+// hearing from the server (the server probes a silent agent after one window,
+// and the agent's own claims are answered inside it, so a healthy link never
+// gets there), with a timeout of half a window capped at requestTimeout. The
+// window can change during the connection (set-parameter): the loop then
+// re-reads it at once.
 func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
-	ticker := time.NewTicker(b.pingInterval)
-	defer ticker.Stop()
+	interval, timeout, idleAware := b.pingCadence()
+
+	timer := time.NewTimer(interval)
+	defer timer.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-b.idleChanged:
+			interval, timeout, idleAware = b.pingCadence()
+
+			timer.Stop()
+			timer.Reset(interval)
+
+			continue
+		case <-timer.C:
 		}
 
-		pingCtx, cancel := context.WithTimeout(ctx, b.pingInterval/2)
+		if idleAware {
+			if quiet := time.Since(b.lastInboundAt()); quiet < interval {
+				timer.Reset(interval - quiet)
+
+				continue
+			}
+		}
+
+		timer.Reset(interval)
+
+		pingCtx, cancel := context.WithTimeout(ctx, timeout)
 		err := conn.Ping(pingCtx)
 
 		cancel()
@@ -1226,6 +1346,8 @@ func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
 			return
 		}
 
+		b.noteOutbound()
+
 		b.mu.Lock()
 		current := b.conn == conn
 		b.mu.Unlock()
@@ -1235,6 +1357,71 @@ func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
 		}
 	}
 }
+
+// pingCadence is the ping loop's interval and timeout for the current idle
+// window, and whether it pings only a silent server.
+func (b *WSBackend) pingCadence() (time.Duration, time.Duration, bool) {
+	window := b.IdleWindow()
+	if window <= 0 {
+		return b.pingInterval, b.pingInterval / 2, false
+	}
+
+	return window + window/2, min(window/2, requestTimeout), true
+}
+
+// noteInbound records that the server was just heard from.
+func (b *WSBackend) noteInbound() {
+	b.lastInbound.Store(time.Now().UnixNano())
+}
+
+// noteOutbound records that a frame was just sent to the server.
+func (b *WSBackend) noteOutbound() {
+	b.lastOutbound.Store(time.Now().UnixNano())
+}
+
+// formatActivity renders a lastInbound/lastOutbound value for the logs: a UTC
+// timestamp with the time elapsed since, or "never".
+func formatActivity(unixNanos int64) string {
+	if unixNanos == 0 {
+		return "never"
+	}
+
+	at := time.Unix(0, unixNanos)
+
+	return at.UTC().Format("2006-01-02T15:04:05.000Z") +
+		" (" + time.Since(at).Round(time.Millisecond).String() + " ago)"
+}
+
+// lastInboundAt is when the server was last heard from.
+func (b *WSBackend) lastInboundAt() time.Time {
+	return time.Unix(0, b.lastInbound.Load())
+}
+
+// IdleWindow is the idle window the server applies to the current
+// connection, 0 when none (legacy cadence).
+func (b *WSBackend) IdleWindow() time.Duration {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.idleWindow
+}
+
+// FallbackPollInterval is how long the check fetcher may sleep without a
+// next-eligible hint: just inside the idle window, so that the claim is what
+// keeps an idle link observed and the server never needs to ping it. 0 (no
+// window) leaves the fetcher's default. Never under that default, a minute:
+// a shorter window is kept alive by the cheaper pings.
+func (b *WSBackend) FallbackPollInterval() time.Duration {
+	window := b.IdleWindow()
+	if window <= 0 {
+		return 0
+	}
+
+	return max(window-window/10, defaultFallbackPoll)
+}
+
+// defaultFallbackPoll mirrors the check fetcher's own fallback poll.
+const defaultFallbackPoll = time.Minute
 
 // retire tears down conn: it is idempotent per connection (it acts only while
 // conn is still the active one). It logs the loss at Warn with the uptime, wakes
@@ -1270,7 +1457,9 @@ func (b *WSBackend) retire(ctx context.Context, conn *websocket.Conn, reason str
 	b.logger.WarnContext(ctx, "agent connection lost",
 		"reason", reason,
 		"error", cause,
-		"uptime", uptime.Round(time.Millisecond).String())
+		"uptime", uptime.Round(time.Millisecond).String(),
+		"last_received", formatActivity(b.lastInbound.Load()),
+		"last_sent", formatActivity(b.lastOutbound.Load()))
 
 	for _, waiter := range waiters {
 		select {

@@ -126,6 +126,20 @@ type NotificationJobRun struct {
 	config NotificationJobConfig
 }
 
+// checkNotificationPolicy returns a permanent error when the operator's
+// integration policy forbids the connection's type.
+func checkNotificationPolicy(ctx context.Context, jctx *jobdef.JobContext, connection *models.Integration) error {
+	policyErr := notifications.CheckTypeAllowed(jctx.AppConfig, connection.Type)
+	if policyErr == nil {
+		return nil
+	}
+
+	jctx.Logger.WarnContext(ctx, "Notification skipped: integration type disabled by policy",
+		"connection_uid", connection.UID, "connection_type", connection.Type)
+
+	return jobdef.NewPermanentError(policyErr)
+}
+
 // Run executes the notification job.
 func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 	log := jctx.Logger
@@ -173,6 +187,12 @@ func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 		return err
 	}
 
+	// 3b. An integration type the operator forbids never sends, and retrying
+	// cannot change that (spec 2026-12-12-06): a permanent failure, no event.
+	if policyErr := checkNotificationPolicy(ctx, jctx, connection); policyErr != nil {
+		return policyErr
+	}
+
 	// 4. Get sender for connection type
 	sender, ok := notifications.GetSender(connection.Type)
 	if !ok {
@@ -183,13 +203,13 @@ func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 	// delivery. Inject a persistence callback so the mutated secret is written
 	// back (re-encrypted) to the channel row.
 	if ws, isWebhook := sender.(*notifications.WebhookSender); isWebhook {
-		ws.UpdateChannel = r.webhookChannelUpdater(jctx)
+		ws.UpdateChannel = webhookChannelUpdater(jctx)
 	}
 
 	// Web Push senders prune dead subscriptions; inject the same persistence
 	// callback so the pruned list is written back to the channel row.
 	if wps, isWebPush := sender.(*notifications.WebPushSender); isWebPush {
-		wps.UpdateChannel = r.webhookChannelUpdater(jctx)
+		wps.UpdateChannel = webhookChannelUpdater(jctx)
 	}
 
 	// 5. Build notification payload
@@ -482,14 +502,14 @@ func (r *NotificationJobRun) sendAndAudit(
 			lastAttempt := jctx.Job.RetryCount >= jobsvc.RetryPolicyForJob(jctx.Job).MaxRetries
 
 			_ = jctx.DBService.MarkIncidentNotificationFailedByJob(
-				ctx, auditUID, time.Now(), err.Error(), !lastAttempt, payload.DeliveryDetails,
+				ctx, auditUID, time.Now(), notifications.DeliveryErrorText(err), !lastAttempt, payload.DeliveryDetails,
 			)
 
 			return r.retryableWithConfig(err, payload)
 		}
 
 		_ = jctx.DBService.MarkIncidentNotificationFailedByJob(
-			ctx, auditUID, time.Now(), err.Error(), false, payload.DeliveryDetails,
+			ctx, auditUID, time.Now(), notifications.DeliveryErrorText(err), false, payload.DeliveryDetails,
 		)
 
 		return err
@@ -531,7 +551,7 @@ func (r *NotificationJobRun) retryableWithConfig(err error, payload *notificatio
 // channel's (now-decrypted, mutated) Settings and persists them. Used by the
 // WebhookSender when it auto-generates or purges a signing secret. When
 // encryption is disabled, secrets fall back to plaintext storage (V1 behavior).
-func (r *NotificationJobRun) webhookChannelUpdater(
+func webhookChannelUpdater(
 	jctx *jobdef.JobContext,
 ) func(ctx context.Context, channel *models.Integration) error {
 	return func(ctx context.Context, channel *models.Integration) error {

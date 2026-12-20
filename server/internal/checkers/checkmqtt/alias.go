@@ -10,4 +10,6 @@ type MQTTConfig = checkconfig.MQTTConfig
 const (
 	defaultPort    = checkconfig.DefaultPort
 	defaultTimeout = checkconfig.DefaultTimeout
+	// ModeSubscribe reads a device's own messages instead of a round trip.
+	ModeSubscribe = checkconfig.ModeSubscribe
 )

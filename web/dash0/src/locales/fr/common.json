@@ -30,6 +30,7 @@
   "cancel": "Annuler",
   "delete": "Supprimer",
   "edit": "Modifier",
+  "rename": "Renommer",
   "create": "Créer",
   "search": "Rechercher",
   "refresh": "Actualiser",
@@ -58,7 +59,6 @@
   "docsLink": {
     "label": "Documentation"
   },
-  "rename": "Renommer",
   "liveStatus": {
     "live": "Mises à jour en direct actives",
     "connecting": "Connexion…",
@@ -78,6 +78,8 @@
     "mattermost": "Mattermost",
     "ntfy": "ntfy",
     "gotify": "Gotify",
+    "waha": "WAHA",
+    "mqtt": "MQTT",
     "matrix": "Matrix",
     "zulip": "Zulip",
     "pagerduty": "PagerDuty",
@@ -87,7 +89,9 @@
     "webhook": "Webhook",
     "telegram": "Telegram",
     "telegram-bot": "Telegram (bot)",
-    "a2a": "Agent IA (A2A)"
+    "a2a": "Agent IA (A2A)",
+    "otlp-logs": "OpenTelemetry (logs OTLP)",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {
@@ -96,7 +100,7 @@
       "cta": "Paramètres de notification"
     },
     "title": "Mes alertes",
-    "description": "Incidents pour lesquels vous avez été alerté(e), du plus récent au plus ancien.",
+    "description": "Chaque fois que SolidPing vous a alerté pour un incident, et si l'alerte vous a atteint. Pour changer la façon dont vous êtes alerté, ouvrez les paramètres de notification.",
     "cardTitle": "Notifications",
     "cardDescription": "Chaque fois que vous avez été alerté(e) pour un incident.",
     "columns": {
@@ -239,6 +243,7 @@
     "resetFilters": "Vider la recherche, puis réinitialiser les filtres",
     "leaveEmptyForm": "Quitter un formulaire de vérification resté vide",
     "newCheck": "Nouvelle vérification",
+    "stepPreview": "Contrôle suivant / précédent (vue partagée)",
     "submitForm": "Valider le formulaire",
     "help": "Afficher cette aide",
     "esc": "Échap"
@@ -255,5 +260,19 @@
     "wrappers": {
       "android": "Application Android"
     }
+  },
+  "analyticsConsent": {
+    "title": "Nous aider à améliorer SolidPing ?",
+    "body": "Avec votre accord, nous mesurons l'utilisation du tableau de bord et enregistrons des rejeux de session, où ce que vous saisissez est masqué. Cela dépose des cookies de mesure. Refuser ne change rien au tableau de bord.",
+    "policy": "Politique de cookies",
+    "refuse": "Refuser",
+    "accept": "Accepter",
+    "settingsTitle": "Mesure d'utilisation",
+    "settingsDescription": "Mesure d'utilisation et rejeux de session du tableau de bord, avec les saisies masquées. Vous pouvez changer d'avis à tout moment.",
+    "stateGranted": "Autorisée",
+    "stateDenied": "Non autorisée",
+    "stateBrowser": "Désactivée : votre navigateur envoie Do Not Track ou Global Privacy Control.",
+    "allow": "Autoriser la mesure",
+    "withdraw": "Désactiver la mesure"
   }
 }

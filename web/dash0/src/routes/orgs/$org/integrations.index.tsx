@@ -61,8 +61,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { DemoReadOnlyNote } from "@/components/shared/demo-read-only-note";
 import { cn } from "@/lib/utils";
 import { useIsDemoSession } from "@/hooks/use-is-demo-session";
-import { hasNotifiableIntegration } from "@/lib/onboarding-checklist";
-import { buildEmailAlertsWandPayload } from "@/lib/onboarding-wand";
+import { IntegrationsAdminOnlyNote } from "@/components/integrations/admin-only-note";
+import { integrationDeleteErrorMessage } from "@/components/integrations/delete-error";
+import {
+  buildEmailAlertsWandPayload,
+  hasNotifiableIntegration,
+} from "@/lib/onboarding-wand";
 
 interface IntegrationsIndexSearch {
   q?: string;
@@ -88,6 +92,9 @@ function IntegrationsListPage() {
   const deleteMutation = useDeleteIntegration(org);
   const createIntegration = useCreateIntegration(org);
   const { user } = useAuth();
+  // Every integration write is admin-only (GHSA-jccr-gw48-wq9m): a member
+  // sees the list, not the create / delete controls.
+  const canManage = Boolean(user?.isAdmin);
 
   const { q: qParam } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -122,7 +129,7 @@ function IntegrationsListPage() {
         toast.success(t("deleted", "Integration deleted"));
         setPendingDelete(null);
       },
-      onError: () => toast.error(t("deleteFailed", "Delete failed")),
+      onError: (err) => toast.error(integrationDeleteErrorMessage(err, t)),
     });
   };
 
@@ -147,7 +154,10 @@ function IntegrationsListPage() {
   // 2026-09-06-02). Offering an action that cannot succeed is worse than
   // offering none.
   const showWand =
-    !isLoading && !isDemoSession && !hasNotifiableIntegration(integrations);
+    !isLoading &&
+    !isDemoSession &&
+    canManage &&
+    !hasNotifiableIntegration(integrations);
 
   const onWandClick = () => {
     if (!user?.email) return;
@@ -178,7 +188,7 @@ function IntegrationsListPage() {
           "subtitle",
           "Slack, webhooks, email, and more — wire how SolidPing reaches you.",
         )}
-        docsHref="/docs/configuration/notifications"
+        docsHref="https://docs.solidping.io/configuration/notifications"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {showWand && (
@@ -205,8 +215,8 @@ function IntegrationsListPage() {
               // the button is replaced rather than disabled (spec
               // 2026-09-06-02).
               <DemoReadOnlyNote testId="integrations-demo-note" />
-            ) : (
-              <Button asChild aria-label={t("new", "New integration")}>
+            ) : !canManage ? null : (
+              <Button asChild aria-label={t("new", "New integration")} data-testid="integrations-new">
                 <Link to="/orgs/$org/integrations/new" params={{ org }}>
                   <Plus className="h-4 w-4" />
                   <span className="hidden sm:inline">
@@ -246,8 +256,12 @@ function IntegrationsListPage() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {!canManage && !isDemoSession && (
+        <IntegrationsAdminOnlyNote testId="integrations-admin-only-note" />
+      )}
+
       {showEmptyState ? (
-        <EmptyState org={org} />
+        <EmptyState org={org} canManage={canManage} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-4">
@@ -307,7 +321,7 @@ function IntegrationsListPage() {
                       key={c.uid}
                       org={org}
                       integration={c}
-                      onDelete={() => setPendingDelete(c)}
+                      onDelete={canManage ? () => setPendingDelete(c) : undefined}
                     />
                   ))}
                 </TableBody>
@@ -327,7 +341,7 @@ function IntegrationsListPage() {
   );
 }
 
-function EmptyState({ org }: { org: string }) {
+function EmptyState({ org, canManage }: { org: string; canManage: boolean }) {
   const { t } = useTranslation("integrations");
   const quick: ConnectionType[] = ["slack", "discord", "email", "webhook"];
 
@@ -345,7 +359,7 @@ function EmptyState({ org }: { org: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2.5">
-        {quick.map((type) => (
+        {canManage && quick.map((type) => (
           <Button key={type} variant="outline" size="sm" className="h-9 px-3.5 gap-2 font-medium" asChild>
             <Link
               to="/orgs/$org/integrations/new"
@@ -365,7 +379,8 @@ function EmptyState({ org }: { org: string }) {
 interface RowProps {
   org: string;
   integration: Integration;
-  onDelete: () => void;
+  /** Absent for a member: editing and deleting an integration is admin-only. */
+  onDelete?: () => void;
 }
 
 function Row({ org, integration, onDelete }: RowProps) {
@@ -405,23 +420,36 @@ function Row({ org, integration, onDelete }: RowProps) {
       </TableCell>
       <TableCell className="whitespace-nowrap px-2 text-right">
         <div className="flex items-center justify-end gap-1">
-          <Button asChild variant="ghost" size="icon" aria-label={t("actions.edit", "Edit")}>
-            <Link
-              to="/orgs/$org/integrations/$integrationUid"
-              params={{ org, integrationUid: integration.uid }}
+          {/* Edit and delete are admin-only; a member opens the read-only
+              page through the name link. */}
+          {onDelete && (
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              aria-label={t("actions.edit", "Edit")}
+              data-testid="integration-edit"
             >
-              <Pencil className="h-4 w-4" />
-            </Link>
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-destructive hover:text-destructive"
-            onClick={onDelete}
-            aria-label={t("actions.delete", "Delete")}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+              <Link
+                to="/orgs/$org/integrations/$integrationUid"
+                params={{ org, integrationUid: integration.uid }}
+              >
+                <Pencil className="h-4 w-4" />
+              </Link>
+            </Button>
+          )}
+          {onDelete && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-destructive hover:text-destructive"
+              onClick={onDelete}
+              aria-label={t("actions.delete", "Delete")}
+              data-testid="integration-delete"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </TableCell>
     </TableRow>
@@ -450,6 +478,20 @@ function IntegrationStatus({
       >
         {integration.enabled ? t("status.enabled", "Enabled") : t("status.disabled", "Disabled")}
       </Badge>
+      {integration.disabledReason && (
+        <Badge variant="outline" data-testid="integration-disabled-badge">
+          {t("disabledOnServer", "Disabled on this server")}
+        </Badge>
+      )}
+      {integration.auditStream?.enabled && (
+        <Badge
+          variant="outline"
+          data-testid="integration-audit-badge"
+          title={t("auditStream.badgeTitle")}
+        >
+          {t("auditStream.badge")}
+        </Badge>
+      )}
       {integration.lastDeliveryError && (
         <Badge
           variant="destructive"

@@ -20,6 +20,10 @@ const (
 	// EventTypeCheckHistoryReset records an admin deleting the history of a
 	// check before a date (issue #1211). The reset never deletes this event.
 	EventTypeCheckHistoryReset EventType = "check.history_reset"
+	// EventTypeCheckTemplateVisibilityChanged records a change of who can read
+	// a check template (spec 2026-12-17-32). Payload: `from` and `to`
+	// (private, link or listed).
+	EventTypeCheckTemplateVisibilityChanged EventType = "check.template_visibility_changed"
 	// EventTypeCheckPlacementChanged records an automatically placed check
 	// being moved off a region that went dark (spec 2026-09-25-06). Payload:
 	// `from` and `to` region slugs and the `reason` (PlacementReason*).
@@ -28,6 +32,12 @@ const (
 	// first change-detection baseline of a dns check (spec 2026-10-03-04).
 	// Payload: `region` and `valueCount`.
 	EventTypeCheckBaselineCaptured EventType = "check.baseline_captured"
+	// EventTypeCheckSampleUnavailable records the server pausing a first-boot
+	// sample that never succeeded on this install (spec 2026-12-16-21).
+	// Payload: check_uid, check_slug, check_name, check_type,
+	// first_failure_at and error (the failing result's error, cut to 500
+	// characters).
+	EventTypeCheckSampleUnavailable EventType = "check.sample_unavailable"
 	// EventTypeCheckAIRepairAttempted records an AI repair attempt on a
 	// drifting js check (spec 2026-10-03-07). The payload carries the outcome
 	// and the tokens spent. The per-check and per-org repair rate limits
@@ -268,6 +278,29 @@ const (
 	// EventTypeIntegrationDeleted records an integration being removed.
 	EventTypeIntegrationDeleted EventType = "integration.deleted"
 
+	// EventTypeIntegrationAuditStreamEnabled records a stream being enabled.
+	// Payload: integration_type, categories.
+	EventTypeIntegrationAuditStreamEnabled EventType = "integration.audit_stream.enabled"
+	// EventTypeIntegrationAuditStreamUpdated records the categories of a
+	// stream changing. Payload: categories_added, categories_removed.
+	EventTypeIntegrationAuditStreamUpdated EventType = "integration.audit_stream.updated"
+	// EventTypeIntegrationAuditStreamDisabled records a stream being turned
+	// off. It is the last event the receiver gets. Payload: integration_type.
+	EventTypeIntegrationAuditStreamDisabled EventType = "integration.audit_stream.disabled"
+	// EventTypeIntegrationAuditStreamSkipped records events that were not
+	// delivered: an admin skip or the retention horizon. Payload: reason
+	// (admin, retention), from, to, skipped_count (capped at 10000).
+	EventTypeIntegrationAuditStreamSkipped EventType = "integration.audit_stream.skipped"
+	// EventTypeIntegrationAuditStreamFailing records that the org's admins
+	// were told a stream has been failing for an hour (or reminded). Payload:
+	// integration_type, failing_since, consecutive_failures, last_error,
+	// last_error_status, pending_count (capped at 1000), reminder.
+	EventTypeIntegrationAuditStreamFailing EventType = "integration.audit_stream.failing"
+	// EventTypeIntegrationAuditStreamRecovered records the first delivery
+	// after a failing notice. Payload: integration_type, failing_since,
+	// recovered_at, outage_seconds.
+	EventTypeIntegrationAuditStreamRecovered EventType = "integration.audit_stream.recovered"
+
 	// EventTypeEscalationPolicyCreated records an escalation policy being added.
 	EventTypeEscalationPolicyCreated EventType = "escalation_policy.created"
 	// EventTypeEscalationPolicyUpdated records an escalation policy being edited.
@@ -317,6 +350,29 @@ const (
 	// EventTypeOrgSettingsUpdated records an organization-level setting change,
 	// as a list of changed field names plus safe scalar values.
 	EventTypeOrgSettingsUpdated EventType = "org.settings_updated"
+	// EventTypeOrgTwoFactorRequirementEnabled records an admin turning on the
+	// org's two-factor requirement (spec 2026-12-13-10). Payload: actorUid and
+	// membersWithoutTwoFactor (how many members it blocks until they enroll).
+	EventTypeOrgTwoFactorRequirementEnabled EventType = "org.two_factor_requirement.enabled"
+	// EventTypeOrgTwoFactorRequirementDisabled records it being turned off.
+	EventTypeOrgTwoFactorRequirementDisabled EventType = "org.two_factor_requirement.disabled"
+	// EventTypeOrgAuditRetentionChanged records an owner changing the org's
+	// audit retention (spec 2026-12-16-32). Payload: from_days, to_days (the
+	// effective retention before and after) and source (organization or
+	// server, after the change).
+	EventTypeOrgAuditRetentionChanged EventType = "org.audit_retention.changed"
+	// EventTypeOrgAccessReviewCompleted records an admin marking the periodic
+	// access review done (spec 2026-12-13-11). Payload: reviewerUid,
+	// memberCount, membersWithoutTwoFactor, activeTokens and the optional note.
+	EventTypeOrgAccessReviewCompleted EventType = "org.access_review.completed"
+	// EventTypeOrgAuditLogExported records a member exporting the audit log as
+	// a CSV or NDJSON file (spec 2026-12-13-12). Recorded when the export
+	// starts. Payload: format, since, until and the filters given.
+	EventTypeOrgAuditLogExported EventType = "org.audit_log.exported"
+	// EventTypeOrgEvidencePackGenerated records an admin downloading the
+	// evidence pack of a period (spec 2026-12-13-12). Payload: from, to and the
+	// SHA-256 of every file of the pack but the manifest (never the content).
+	EventTypeOrgEvidencePackGenerated EventType = "org.evidence_pack.generated"
 
 	// EventTypeAgentConnected records one of the org's private-location agents
 	// opening its connection (spec 2026-09-25-05). Target is the agent; the
@@ -384,6 +440,9 @@ const (
 	AgentEventPayloadRegion = "region"
 	// AgentEventPayloadReason is why the connection closed.
 	AgentEventPayloadReason = "reason"
+	// AgentEventPayloadConnectionID identifies one connection: its
+	// agent.connected and agent.disconnected events carry the same value.
+	AgentEventPayloadConnectionID = "connection_id"
 
 	// AgentDisconnectReasonPingTimeout: the agent stopped answering keepalive
 	// pings (host down, network cut).
@@ -547,6 +606,25 @@ type ListEventsFilter struct {
 	// SettledBefore only admits events created before this instant (forward
 	// listings hold back rows that may still be committed out of order).
 	SettledBefore *time.Time
+
+	// UIDs restricts the listing to these event uids (an audit stream
+	// re-reading the failed sign-ins it delivered).
+	UIDs []string
+	// ExcludeEventTypes hides exact types, ANDed on top of every include
+	// predicate like ExcludeEventTypePrefixes.
+	ExcludeEventTypes []EventType
+	// AlsoTargetUID / AlsoTargetEventTypes add one OR-branch to the type
+	// include group: the rows of these types whose payload target_uid is
+	// AlsoTargetUID. It is how an audit stream always carries the events
+	// about its own integration, whatever its selected categories.
+	AlsoTargetUID        string
+	AlsoTargetEventTypes []EventType
+
+	// AcrossOrganizations drops the organization predicate: the forward read
+	// of a server-wide audit stream (spec 2026-12-16-07). Only
+	// ListEventsAcrossOrganizations sets it; every other caller is scoped by
+	// OrganizationUID.
+	AcrossOrganizations bool
 
 	Limit int // Optional: pagination limit
 }

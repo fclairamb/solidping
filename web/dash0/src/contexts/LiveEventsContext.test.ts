@@ -61,6 +61,7 @@ function seedQueries(client: QueryClient): void {
     ["checks", ORG, { limit: 1000 }],
     ["checks", "infinite", ORG, {}],
     ["check-stats", ORG],
+    ["onboarding-progress", ORG],
     ["checkGroups", ORG],
     ["check", ORG, "uid-1"],
     ["check", ORG, "uid-2"],
@@ -242,6 +243,21 @@ describe("LiveRegistry scope-accurate invalidation", () => {
     vi.advanceTimersByTime(LIVE_INVALIDATE_MIN_INTERVAL_MS);
     conn.update({ entity: "checks" }, ["checks"]);
     expect(staleKeys(client)).toContain(JSON.stringify(["check-stats", ORG]));
+  });
+
+  it("a 'checks' kind hint also invalidates the onboarding progress", () => {
+    // Spec 2026-12-16-10: a check created from another tab or through the
+    // API must tick the getting-started guide's "check" step.
+    const { client, conn, registry } = setup();
+    registry.addScope({ entity: "checks" });
+    registry.start();
+    conn.open();
+    conn.subscribed({ entity: "checks" });
+    client.getQueryCache().getAll().forEach((q) => client.resetQueries({ queryKey: q.queryKey }));
+
+    vi.advanceTimersByTime(LIVE_INVALIDATE_MIN_INTERVAL_MS);
+    conn.update({ entity: "checks" }, ["checks"]);
+    expect(staleKeys(client)).toContain(JSON.stringify(["onboarding-progress", ORG]));
   });
 
   it("a 'checks' kind hint also invalidates the check groups", () => {

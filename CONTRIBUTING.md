@@ -102,10 +102,26 @@ Use `acme` (`acme.com`, `acmetech`, `alice@acme.com`) instead, keeping the
 shape of what you're replacing. See [`AGENTS.md`](AGENTS.md#never-name-a-real-company--use-acme)
 for the full rule and why.
 
+## Translations
+
+SolidPing speaks English, French, German, Spanish, Chinese, Russian and Portuguese
+(Brazil and Portugal). To fix a wording or translate missing strings, use
+[Crowdin](https://crowdin.com/project/solidping): sign in, pick a language,
+edit or vote on any string in the web editor. No JSON, no pull request: a
+daily job brings the translations back to this repository as one PR. To ask
+for a new language, open an issue or start translating it on Crowdin; it
+ships once the apps load it.
+
+Editing the locale JSON files directly in a PR works too. Every key exists in
+all eight languages (the parity tests fail otherwise), and the terms already
+chosen per language are in
+[`wiki/conventions/dash0-translations.md`](wiki/conventions/dash0-translations.md).
+How the sync works: [`wiki/conventions/crowdin.md`](wiki/conventions/crowdin.md).
+
 ## Docs & wiki
 
 [`web/docs/`](web/docs/) is the published documentation site
-(solidping.io/docs); [`wiki/`](wiki/) is internal engineering notes. Competitor
+(docs.solidping.io); [`wiki/`](wiki/) is internal engineering notes. Competitor
 comparisons never go in `web/docs/` — they belong in `wiki/competitors/`. The
 only competitor-facing pages `web/docs/` carries are the `migrate-from-*`
 import guides.

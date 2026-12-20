@@ -1,0 +1,26 @@
+name: Docker Hub mirror
+description: >
+  Makes the runner's Docker daemon pull Docker Hub images through Google's
+  public mirror (mirror.gcr.io) first. Anonymous Docker Hub pulls from the
+  shared GitHub runner IPs are rate-limited and, during Docker Hub incidents,
+  refused outright ("429 Too Many Requests", "incorrect username or
+  password"), which failed every job that starts a Docker Hub image. The daemon
+  falls back to Docker Hub by itself when the mirror does not have an image.
+  Covers `docker pull`, `docker run`, `docker compose` and `docker build` with
+  the default builder; a `docker-container` buildx builder needs the same
+  mirror in its own buildkitd config.
+runs:
+  using: composite
+  steps:
+    - name: Pull Docker Hub images through mirror.gcr.io
+      shell: bash
+      run: |
+        set -euo pipefail
+        cfg=/etc/docker/daemon.json
+        current='{}'
+        if [ -s "$cfg" ]; then current=$(sudo cat "$cfg"); fi
+        echo "$current" | jq '.["registry-mirrors"] = (((.["registry-mirrors"] // []) + ["https://mirror.gcr.io"]) | unique)' \
+          | sudo tee "$cfg" >/dev/null
+        sudo systemctl restart docker
+        for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
+        docker info --format '{{json .RegistryConfig.Mirrors}}'

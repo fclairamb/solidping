@@ -17,6 +17,10 @@ type Worker struct {
 	Name         string     `bun:"name,notnull"`
 	Region       *string    `bun:"region"`
 	LastActiveAt *time.Time `bun:"last_active_at"`
+	// Parameters copies agents.parameters on an agent's worker row, so that
+	// worker liveness follows the agent's idle window (regions.IsWorkerLive).
+	// Nil for every other worker.
+	Parameters *AgentParameters `bun:"parameters,type:jsonb"`
 	// Capabilities is the worker's self-reported capability set — the names of
 	// the things it CAN do — refreshed alongside last_active_at (specs
 	// 2026-08-15-11, 2026-08-16-02). One generic set rather than a column per
@@ -129,6 +133,10 @@ const (
 	// CapabilityDiscovery means the worker runs LAN discovery chunks (spec
 	// 2026-10-22-04): only an agent whose operator enabled discovery reports it.
 	CapabilityDiscovery = "discovery"
+	// CapabilityCheckDiscovery means the worker runs the listings of checks
+	// with discovery on (spec 2026-12-19-02): every worker, unless an agent's
+	// operator set SP_AGENT_CHECK_DISCOVERY_ENABLED=false.
+	CapabilityCheckDiscovery = "check-discovery"
 	// CapabilityICMP means the worker can open an ICMP socket (unprivileged
 	// datagram or raw), self-probed at start (spec 2026-10-28-06). Without it
 	// every ICMP check fails on that worker.
@@ -137,6 +145,11 @@ const (
 	// the worker can run (`check-type-http`). A slug, not `check-type:http`:
 	// capability names are `[a-z0-9-]+`.
 	CheckTypeCapabilityPrefix = "check-type-"
+	// CapabilityJSAllowedHosts means the worker holds a js check to its
+	// `allowedHosts` (spec 2026-12-17-33). A js job declaring the list is
+	// never dispatched to an agent that does not report it: an older agent
+	// would ignore the key and run the script unrestricted.
+	CapabilityJSAllowedHosts = "js-allowed-hosts"
 )
 
 // CheckTypeCapability is the capability name reporting that a worker can run

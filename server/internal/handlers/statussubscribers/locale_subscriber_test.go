@@ -33,9 +33,10 @@ func notifyOne(t *testing.T, s *subSetup, kind string, incidentUID *string, prio
 
 	sender := &fakeSender{}
 	link := "https://status.example.com/s/acme/acme-status"
-	statussubscribers.NewNotifier(s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil).
-		NotifyStatusUpdate(t.Context(), statussubscribers.UpdateEventFor(
-			s.page.UID, incidentUID, kind, "API outage", "We are on it.", &link, "Acme Status", priorUpdates))
+	statussubscribers.NewNotifier(
+		s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil, testTokenSecret,
+	).NotifyStatusUpdate(t.Context(), statussubscribers.UpdateEventFor(
+		s.page.UID, incidentUID, kind, "API outage", "We are on it.", &link, "Acme Status", priorUpdates))
 
 	msgs := sender.sent()
 	require.Len(t, msgs, 1)
@@ -63,14 +64,20 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 		"opened": {
 			"en": "New incident", "fr": "Nouvel incident", "de": "Neue Störung",
 			"es": "Nueva incidencia", "zh": "新故障",
+			i18n.LangPortugueseBR: "Novo incidente", i18n.LangPortuguesePT: "Novo incidente",
+			i18n.LangRussian: "Новый инцидент",
 		},
 		"update": {
 			"en": "Status update", "fr": "Mise à jour", "de": "Status-Update",
 			"es": "Actualización de estado", "zh": "状态更新",
+			i18n.LangPortugueseBR: "Atualização de status", i18n.LangPortuguesePT: "Atualização de estado",
+			i18n.LangRussian: "Обновление статуса",
 		},
 		"resolved": {
 			"en": "Resolved", "fr": "Résolu", "de": "Behoben",
 			"es": "Resuelto", "zh": "已解决",
+			i18n.LangPortugueseBR: "Resolvido", i18n.LangPortuguesePT: "Resolvido",
+			i18n.LangRussian: "Устранено",
 		},
 	}
 	common := map[string]subscriberCopy{
@@ -101,6 +108,26 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			subject: "Acme Status：API outage", reason: "你收到这封邮件，是因为你订阅了 Acme Status。",
 			unsubscribeLine: "退订：https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
 			moreInfo:        "更多信息：https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangPortugueseBR: {
+			subject: "Acme Status: API outage",
+			reason:  "Você está recebendo este e-mail porque assinou as atualizações de Acme Status.",
+			unsubscribeLine: "Cancelar a assinatura: " +
+				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo: "Mais informações: https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangPortuguesePT: {
+			subject: "Acme Status: API outage", reason: "Recebe este e-mail porque subscreveu as atualizações de Acme Status.",
+			unsubscribeLine: "Cancelar a subscrição: " +
+				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo: "Mais informações: https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangRussian: {
+			subject: "Acme Status: API outage",
+			reason:  "Вы получаете это письмо, потому что подписались на обновления Acme Status.",
+			unsubscribeLine: "Отказаться от рассылки: " +
+				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo: "Подробнее: https://status.example.com/s/acme/acme-status",
 		},
 	}
 	incidentUID := "incident-1"
@@ -194,9 +221,10 @@ func TestSubscriberMailPrefersTheReadersAccount(t *testing.T) {
 	confirmedSubscriber(t, s, "stranger@example.com")
 
 	sender := &fakeSender{}
-	statussubscribers.NewNotifier(s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil).
-		NotifyStatusUpdate(t.Context(), statussubscribers.UpdateEventFor(
-			s.page.UID, nil, string(models.StatusUpdateKindResolved), "All clear", "Done.", nil, "Acme Status", 1))
+	statussubscribers.NewNotifier(
+		s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil, testTokenSecret,
+	).NotifyStatusUpdate(t.Context(), statussubscribers.UpdateEventFor(
+		s.page.UID, nil, string(models.StatusUpdateKindResolved), "All clear", "Done.", nil, "Acme Status", 1))
 
 	byAddress := map[string]string{}
 	for _, msg := range sender.sent() {
@@ -218,6 +246,21 @@ func TestSubscriberConfirmMailFollowsThePageLanguage(t *testing.T) {
 		"de": {"Bestätigen Sie Ihr Abonnement für Acme Status", "Bestätigen Sie Ihr Abonnement", "Abonnement bestätigen"},
 		"es": {"Confirma tu suscripción a Acme Status", "Confirma tu suscripción", "Confirmar suscripción"},
 		"zh": {"确认订阅 Acme Status", "确认你的订阅", "确认订阅"},
+		i18n.LangPortugueseBR: {
+			"Confirme sua assinatura de atualizações de Acme Status",
+			"Confirme sua assinatura",
+			"Confirmar assinatura",
+		},
+		i18n.LangPortuguesePT: {
+			"Confirme a subscrição das atualizações de Acme Status",
+			"Confirme a subscrição",
+			"Confirmar subscrição",
+		},
+		i18n.LangRussian: {
+			"Подтвердите подписку на Acme Status",
+			"Подтвердите подписку",
+			"Подтвердить подписку",
+		},
 	}
 
 	for _, lang := range i18n.Supported() {
@@ -285,6 +328,27 @@ func TestSubscriberLandingPagesFollowThePageLanguage(t *testing.T) {
 			"<h1 style=\"font-size:22px;color:#1a1a2e;\">已退订</h1>" +
 				"<p>你将不再收到 Acme Status 的更新。</p>",
 			"返回状态页",
+		},
+		i18n.LangPortugueseBR: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Assinatura confirmada</h1>" +
+				"<p>A partir de agora você receberá as atualizações de Acme Status.</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Assinatura cancelada</h1>" +
+				"<p>Você deixará de receber as atualizações de Acme Status.</p>",
+			"Voltar para a página de status",
+		},
+		i18n.LangPortuguesePT: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Subscrição confirmada</h1>" +
+				"<p>A partir de agora receberá as atualizações de Acme Status.</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Subscrição cancelada</h1>" +
+				"<p>Deixará de receber as atualizações de Acme Status.</p>",
+			"Voltar à página de estado",
+		},
+		i18n.LangRussian: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Подписка подтверждена</h1>" +
+				"<p>Теперь вы получаете обновления Acme Status.</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Вы отписаны</h1>" +
+				"<p>Вы больше не будете получать обновления Acme Status.</p>",
+			"Вернуться на страницу статуса",
 		},
 	}
 

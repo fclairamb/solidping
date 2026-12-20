@@ -42,7 +42,7 @@ func bulkUpdatableFields() []string {
 	return []string{
 		"enabled", "resolveOpenIncidents", "period", "checkGroupUid",
 		"placement", "regions", "regionCount", "regionPool",
-		"confirmationPeriodSeconds", "recoveryPeriodSeconds",
+		"confirmationPeriodSeconds", "recoveryPeriodSeconds", "sample",
 	}
 }
 
@@ -414,6 +414,8 @@ func isCheckUpdateRejection(err error) bool {
 		errors.Is(err, ErrSealedSecretsRequirePrivateRegions) ||
 		errors.Is(err, ErrSecretsMustBeSealed) ||
 		errors.Is(err, ErrSealedSecretsInvalid) ||
+		// A template never runs (spec 2026-12-17-30).
+		errors.Is(err, ErrTemplateCannotRun) ||
 		isCheckFieldValidationError(err)
 }
 

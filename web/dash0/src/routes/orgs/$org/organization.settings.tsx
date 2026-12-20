@@ -40,7 +40,10 @@ import {
 import { OrgProfileCard } from "@/components/shared/org-profile-card";
 import { DocsLink } from "@/components/shared/docs-link";
 import { BrowserSealingCard } from "@/components/shared/browser-sealing-card";
+import { RequireTwoFactorCard } from "@/components/shared/require-two-factor-card";
+import { AuditRetentionCard } from "@/components/shared/audit-retention-card";
 import { EventFeedsCard } from "@/components/shared/event-feeds-card";
+import { DefaultRegionsCard } from "@/components/shared/default-regions-card";
 
 // Sentinel Select value for "no org default" (Radix needs a non-empty value).
 const NO_DEFAULT = "__none__";
@@ -351,7 +354,7 @@ function SettingsPage() {
               {t("settings.autoJoinFullDescription")}
             </CardDescription>
           </div>
-          <DocsLink href="/docs/configuration/authentication" />
+          <DocsLink href="https://docs.solidping.io/configuration/authentication" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-4">
@@ -505,9 +508,15 @@ function SettingsPage() {
         </CardContent>
       </Card>
 
+      <RequireTwoFactorCard org={org} settings={settings} />
+
+      <AuditRetentionCard org={org} settings={settings} canEdit={!!user?.isOwner} />
+
       <BrowserSealingCard org={org} settings={settings} />
 
       <EventFeedsCard org={org} />
+
+      <DefaultRegionsCard org={org} />
 
       <Card className="mt-6">
         <CardHeader>
@@ -598,11 +607,14 @@ function SettingsPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>{t("settings.traceroute.title")}</CardTitle>
-          <CardDescription>
-            {t("settings.traceroute.description")}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("settings.traceroute.title")}</CardTitle>
+            <CardDescription>
+              {t("settings.traceroute.description")}
+            </CardDescription>
+          </div>
+          <DocsLink href="https://docs.solidping.io/features/traceroute-diagnostics" className="shrink-0" testId="org-traceroute-docs-link" />
         </CardHeader>
         <CardContent className="space-y-4">
           {diagnosticsError && (
@@ -640,11 +652,14 @@ function SettingsPage() {
       </Card>
 
       <Card className="mt-6" data-testid="org-availability-maintenance-card">
-        <CardHeader>
-          <CardTitle>{t("settings.availabilityMaintenance.title")}</CardTitle>
-          <CardDescription>
-            {t("settings.availabilityMaintenance.description")}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("settings.availabilityMaintenance.title")}</CardTitle>
+            <CardDescription>
+              {t("settings.availabilityMaintenance.description")}
+            </CardDescription>
+          </div>
+          <DocsLink href="https://docs.solidping.io/features/maintenance-windows#dashboard-availability" className="shrink-0" testId="org-availability-maintenance-docs-link" />
         </CardHeader>
         <CardContent className="space-y-4">
           {availabilityError && (
@@ -682,11 +697,14 @@ function SettingsPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>{t("settings.reminders.title")}</CardTitle>
-          <CardDescription>
-            {t("settings.reminders.description")}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("settings.reminders.title")}</CardTitle>
+            <CardDescription>
+              {t("settings.reminders.description")}
+            </CardDescription>
+          </div>
+          <DocsLink href="https://docs.solidping.io/features/incidents#reminders" className="shrink-0" testId="org-reminders-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSaveReminderDefault} className="space-y-4">

@@ -314,6 +314,14 @@ The **Insights** button in the header of the incidents list opens a page that an
 
 Every duration is a **median** and a **p90** (nearest rank), never a mean, so one six-hour outage does not distort the picture. With no data the card shows a dash, not zero. The same numbers are available from `GET /api/v1/orgs/{org}/incidents/insights?period=30d`. At most 5,000 incidents are read; the response then carries `truncated: true`.
 
+## My alerts {#my-alerts}
+
+**My alerts** (sidebar) is the history of every time SolidPing paged *you* for an
+incident, with the channel used and whether the message was delivered. It does
+not configure anything. To change *how* you are paged (email, push, Slack
+direct message...), open **Account > Notifications**; each page links to the
+other.
+
 ## Notification Events
 
 | Event | When | Description |
@@ -373,6 +381,35 @@ A check pinned to one region, with a 1-minute period and the default settings:
 
 A failing result at 10:21 would have restarted the recovery period. A passing
 result at 10:01 would have restarted the confirmation.
+
+## Checks, incidents, publications and updates {#communicate}
+
+The incident page has a **Communicate** block because four things with similar
+names move independently, on purpose. Reading the status page does not tell you
+which one to touch.
+
+| State | What it is | Who moves it | What customers see |
+|---|---|---|---|
+| **Check** | The live status of the probe: up, down or degraded. | The probes, every run. | The component dot on the status page follows the check, never the incident. |
+| **Incident** | Your internal tracking: active, acknowledged, snoozed, resolved. | The check (opens, recovers, reopens) and your team (acknowledge, snooze, resolve). | Nothing. Acknowledging is internal. |
+| **Publication** | The public entry for the incident on one status page: investigating, identified, monitoring, resolved. | You (or auto-publish) through updates on its thread. | The active incident card, with its thread of updates. |
+| **Update** | One append-only message in a publication thread. | You, from **Post an update**. | The text, in the incident card while the publication is open, then in "Recent updates" once it is resolved. |
+
+The block shows the three states side by side, suggests the next action
+(publish, post an update, resolve the publication, resolve the incident) and
+has a single **Post an update** button that posts into the publication thread.
+Standalone notices stay available from **Updates & notices**.
+
+- Resolving the incident when a publication is open offers to resolve the
+  publication too (on by default). The status page keeps showing the component
+  as down until the check passes, and if the check fails again the same
+  incident reopens.
+- Resolving a publication offers to resolve the linked incident too.
+- The public page polls: it refreshes every few seconds (the page's refresh
+  interval, 30 s by default), so there is no need to reload it by hand.
+
+See [Page, publication, update](status-pages.md#page-publication-update) and
+[Resolving](status-pages.md#resolving) for the status page side.
 
 ## Incident Details
 

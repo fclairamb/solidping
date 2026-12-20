@@ -1,0 +1,98 @@
+{
+  "resource_logs": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "string_value": "solidping-audit"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "string_value": "1.2.3"
+            }
+          }
+        ]
+      },
+      "scope_logs": [
+        {
+          "scope": {
+            "name": "solidping.audit",
+            "version": "1.2.3"
+          },
+          "log_records": [
+            {
+              "time_unix_nano": "1797413400123456789",
+              "observed_time_unix_nano": "1797413405000000000",
+              "severity_number": "SEVERITY_NUMBER_WARN",
+              "severity_text": "WARN",
+              "body": {
+                "string_value": "{\"uid\":\"evt-failing-1\",\"eventType\":\"integration.audit_stream.failing\",\"actorType\":\"system\",\"payload\":{\"target_name\":\"SIEM\",\"target_type\":\"integration\",\"target_uid\":\"int-uid-1\"},\"createdAt\":\"2026-12-16T09:30:00.123456789Z\",\"category\":\"integration\",\"organization\":{\"uid\":\"org-uid-1\",\"slug\":\"acme\"}}"
+              },
+              "attributes": [
+                {
+                  "key": "solidping.event.uid",
+                  "value": {
+                    "string_value": "evt-failing-1"
+                  }
+                },
+                {
+                  "key": "solidping.event.type",
+                  "value": {
+                    "string_value": "integration.audit_stream.failing"
+                  }
+                },
+                {
+                  "key": "solidping.event.category",
+                  "value": {
+                    "string_value": "integration"
+                  }
+                },
+                {
+                  "key": "solidping.organization.uid",
+                  "value": {
+                    "string_value": "org-uid-1"
+                  }
+                },
+                {
+                  "key": "solidping.organization.slug",
+                  "value": {
+                    "string_value": "acme"
+                  }
+                },
+                {
+                  "key": "solidping.actor.type",
+                  "value": {
+                    "string_value": "system"
+                  }
+                },
+                {
+                  "key": "solidping.target.type",
+                  "value": {
+                    "string_value": "integration"
+                  }
+                },
+                {
+                  "key": "solidping.target.uid",
+                  "value": {
+                    "string_value": "int-uid-1"
+                  }
+                },
+                {
+                  "key": "solidping.target.name",
+                  "value": {
+                    "string_value": "SIEM"
+                  }
+                }
+              ],
+              "event_name": "solidping.audit.integration.audit_stream.failing"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

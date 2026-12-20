@@ -40,7 +40,12 @@ vi.mock("@/api/client", () => ({
   getToken: () => "token",
 }));
 
+import { ApiError } from "@/api/client";
 import { Route } from "./change-password";
+
+function apiError(code: string): Error {
+  return Object.assign(new ApiError("refused"), { code });
+}
 
 const Page = (Route as unknown as { options: { component: ComponentType } }).options.component;
 
@@ -49,7 +54,6 @@ function fill(testId: string, value: string) {
 }
 
 function fillPasswords() {
-  fill("forced-password-current", "solidpass");
   fill("forced-password-new", "brandnewpassword");
   fill("forced-password-confirm", "brandnewpassword");
 }
@@ -106,7 +110,7 @@ describe("forced password change screen", () => {
     fireEvent.click(screen.getByTestId("forced-password-submit"));
 
     await waitFor(() => expect(changePassword).toHaveBeenCalledTimes(1));
-    expect(changePassword).toHaveBeenCalledWith("brandnewpassword", "solidpass", undefined);
+    expect(changePassword).toHaveBeenCalledWith("brandnewpassword", undefined, undefined);
   });
 
   it("submits the email with the password", async () => {
@@ -117,7 +121,7 @@ describe("forced password change screen", () => {
     fireEvent.click(screen.getByTestId("forced-password-submit"));
 
     await waitFor(() => expect(changePassword).toHaveBeenCalledTimes(1));
-    expect(changePassword).toHaveBeenCalledWith("brandnewpassword", "solidpass", "ops@acme.com");
+    expect(changePassword).toHaveBeenCalledWith("brandnewpassword", undefined, "ops@acme.com");
   });
 
   it("shows a server refusal inline", async () => {
@@ -130,6 +134,51 @@ describe("forced password change screen", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("forced-password-error").textContent).toContain("already used")
+    );
+  });
+
+  // Spec 2026-12-17-01: the user typed the password seconds ago to sign in.
+  it("does not ask for the current password by default", () => {
+    render(<Page />);
+    expect(screen.queryByTestId("forced-password-current")).toBeNull();
+    expect(screen.queryByTestId("forced-password-current-needed")).toBeNull();
+    // Positive control: the form rendered.
+    expect(screen.getByTestId("forced-password-new")).toBeTruthy();
+  });
+
+  it("asks for the current password after REAUTHENTICATION_REQUIRED", async () => {
+    mockUser.current = { email: "ops@acme.com" };
+    changePassword.mockRejectedValueOnce(apiError("REAUTHENTICATION_REQUIRED"));
+    render(<Page />);
+    fillPasswords();
+    fireEvent.click(screen.getByTestId("forced-password-submit"));
+
+    await waitFor(() => expect(screen.getByTestId("forced-password-current")).toBeTruthy());
+    expect(screen.getByTestId("forced-password-current-needed").textContent).toContain(
+      "current password"
+    );
+    expect(screen.queryByTestId("forced-password-error")).toBeNull();
+
+    fill("forced-password-current", "solidpass");
+    fireEvent.click(screen.getByTestId("forced-password-submit"));
+    await waitFor(() => expect(changePassword).toHaveBeenCalledTimes(2));
+    expect(changePassword).toHaveBeenLastCalledWith("brandnewpassword", "solidpass", undefined);
+  });
+
+  it("keeps the wrong-password message once the field is shown", async () => {
+    mockUser.current = { email: "ops@acme.com" };
+    changePassword
+      .mockRejectedValueOnce(apiError("REAUTHENTICATION_REQUIRED"))
+      .mockRejectedValueOnce(apiError("INVALID_CURRENT_PASSWORD"));
+    render(<Page />);
+    fillPasswords();
+    fireEvent.click(screen.getByTestId("forced-password-submit"));
+    await waitFor(() => expect(screen.getByTestId("forced-password-current")).toBeTruthy());
+
+    fill("forced-password-current", "wrong");
+    fireEvent.click(screen.getByTestId("forced-password-submit"));
+    await waitFor(() =>
+      expect(screen.getByTestId("forced-password-error").textContent).toContain("not your current password")
     );
   });
 });

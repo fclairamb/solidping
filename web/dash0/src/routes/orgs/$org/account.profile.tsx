@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,17 +20,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Check, ListChecks, Loader2 } from "lucide-react";
+import { AlertCircle, Check, Download, ListChecks, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError, apiFetch } from "@/api/client";
 import {
   onboardingUiStateKey,
+  type OnboardingProgress,
   useChangeEmail,
   useDeleteUiState,
   useUpdateProfile,
 } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePublicConfig } from "@/api/public-config";
+import { captureEvent, isAnalyticsEnabled, shutdownAnalytics } from "@/lib/analytics";
+import {
+  ANALYTICS_CONSENT_EVENT,
+  browserRefusesTracking,
+  clearAnalyticsStorage,
+  readAnalyticsConsent,
+  setAnalyticsConsent,
+} from "@/lib/analytics-consent";
+import { ConfirmByTypingButton, DangerZone } from "@/components/shared/danger-zone";
 import { getImpersonation } from "@/lib/impersonation";
+import { DASH_BASE } from "@/lib/base-path";
 import {
   LANGUAGES,
   browserTimezone,
@@ -50,6 +62,9 @@ function ProfilePage() {
       <EmailCard />
       <EmailLanguageCard />
       <OnboardingChecklistPreference />
+      <AnalyticsPreferenceCard />
+      <PersonalDataCard />
+      <DeleteAccountCard />
     </div>
   );
 }
@@ -427,10 +442,21 @@ function OnboardingChecklistPreference() {
   const { t } = useTranslation("account");
   const { org } = Route.useParams();
   const resetChecklist = useDeleteUiState(onboardingUiStateKey(org));
+  const queryClient = useQueryClient();
 
   const handleRestore = async () => {
     try {
       await resetChecklist.mutateAsync();
+      // The last progress this session saw, if any: no request just for this.
+      const progress = queryClient.getQueryData<OnboardingProgress>([
+        "onboarding-progress",
+        org,
+      ]);
+      captureEvent("onboarding_reopened", {
+        done: progress?.doneCount ?? 0,
+        total: progress?.totalCount ?? 0,
+        source: "account",
+      });
       toast.success(t("onboardingChecklist.restored", { org }));
     } catch (err) {
       toast.error(
@@ -465,5 +491,186 @@ function OnboardingChecklistPreference() {
         </Button>
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Lets the user change their product-analytics answer (see
+ * lib/analytics-consent). Shown only where the deployment has PostHog
+ * configured. Withdrawing stops PostHog, clears what it stored in the browser
+ * and reloads the page without it.
+ */
+function AnalyticsPreferenceCard() {
+  const { t } = useTranslation("common");
+  const { data: config } = usePublicConfig();
+  const [consent, setConsent] = useState(() => readAnalyticsConsent());
+
+  useEffect(() => {
+    const onChange = () => setConsent(readAnalyticsConsent());
+    window.addEventListener(ANALYTICS_CONSENT_EVENT, onChange);
+    return () => window.removeEventListener(ANALYTICS_CONSENT_EVENT, onChange);
+  }, []);
+
+  if (!isAnalyticsEnabled(config)) {
+    return null;
+  }
+
+  const blockedByBrowser = browserRefusesTracking();
+  // Without posthog.require_consent no answer means analytics are on.
+  const optOut = config?.posthog?.requireConsent === false;
+  const granted = (consent === "granted" || (optOut && consent === null)) && !blockedByBrowser;
+  let state = t("analyticsConsent.stateDenied");
+  if (blockedByBrowser) {
+    state = t("analyticsConsent.stateBrowser");
+  } else if (granted) {
+    state = t("analyticsConsent.stateGranted");
+  }
+
+  const withdraw = () => {
+    setAnalyticsConsent("denied");
+    shutdownAnalytics();
+    clearAnalyticsStorage();
+    window.location.reload();
+  };
+
+  return (
+    <Card data-testid="profile-analytics-card">
+      <CardHeader>
+        <CardTitle>{t("analyticsConsent.settingsTitle")}</CardTitle>
+        <CardDescription>{t("analyticsConsent.settingsDescription")}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground" data-testid="profile-analytics-state">
+          {state}
+        </p>
+        {!blockedByBrowser &&
+          (granted ? (
+            <Button
+              variant="outline"
+              className="shrink-0"
+              onClick={withdraw}
+              data-testid="profile-analytics-withdraw"
+            >
+              {t("analyticsConsent.withdraw")}
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              className="shrink-0"
+              onClick={() => setAnalyticsConsent("granted")}
+              data-testid="profile-analytics-allow"
+            >
+              {t("analyticsConsent.allow")}
+            </Button>
+          ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * Downloads the personal data the server holds about the user, as JSON
+ * (GET /api/v1/auth/me/export, GDPR rights of access and portability).
+ */
+function PersonalDataCard() {
+  const { t } = useTranslation("account");
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      const data = await apiFetch<unknown>("/api/v1/auth/me/export");
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "solidping-account.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : t("personalData.failed"));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <Card data-testid="profile-personal-data-card">
+      <CardHeader>
+        <CardTitle>{t("personalData.title")}</CardTitle>
+        <CardDescription>{t("personalData.subtitle")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button
+          variant="outline"
+          onClick={() => void handleDownload()}
+          disabled={downloading}
+          data-testid="profile-personal-data-download"
+        >
+          {downloading ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="mr-2 h-4 w-4" />
+          )}
+          {t("personalData.download")}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * Deletes the user's own account (DELETE /api/v1/auth/me, GDPR right to
+ * erasure). The user re-types their email. The server refuses while they are
+ * the only owner of an organization and says which ones. Hidden for the demo
+ * account and under impersonation, which the server refuses too.
+ */
+function DeleteAccountCard() {
+  const { t } = useTranslation("account");
+  const { user, logout } = useAuth();
+  const [deleting, setDeleting] = useState(false);
+
+  const impersonating = Boolean(user?.impersonation) || getImpersonation() !== null;
+  if (!user || impersonating || user.isDemo) {
+    return null;
+  }
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await apiFetch<void>("/api/v1/auth/me", {
+        method: "DELETE",
+        body: JSON.stringify({ email: user.email }),
+      });
+      toast.success(t("deleteAccount.deleted"));
+      await logout();
+      window.location.assign(`${DASH_BASE}/`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : t("deleteAccount.failed"));
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <DangerZone
+      title={t("deleteAccount.title")}
+      description={t("deleteAccount.description")}
+      testId="profile-delete-account"
+    >
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">{t("deleteAccount.help")}</p>
+        <ConfirmByTypingButton
+          buttonLabel={t("deleteAccount.button")}
+          title={t("deleteAccount.confirmTitle")}
+          description={t("deleteAccount.confirmBody")}
+          inputLabel={t("deleteAccount.confirmInputLabel", { email: user.email })}
+          confirmValue={user.email}
+          confirmLabel={t("deleteAccount.confirmAction")}
+          onConfirm={handleDelete}
+          disabled={deleting}
+          testId="delete-account"
+        />
+      </div>
+    </DangerZone>
   );
 }

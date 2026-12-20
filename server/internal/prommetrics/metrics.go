@@ -25,6 +25,7 @@ const (
 	labelMessageType  = "type"
 	labelListener     = "listener"
 	labelChannel      = "channel"
+	labelSink         = "sink"
 	labelEvent        = "event"
 	labelContactType  = "contact_type"
 	labelDetector     = "detector"
@@ -816,6 +817,53 @@ var (
 		},
 	)
 
+	// BrokerConnections is how many connections of broker checks this process
+	// keeps between runs (spec 2026-12-13-07), by state: "alive", or "lost"
+	// for one that broke and waits for the next run of its check to be
+	// reopened.
+	BrokerConnections = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_broker_connections",
+			Help: "Connections of broker checks kept between runs by this process, by state",
+		},
+		[]string{"state"},
+	)
+
+	// BrokerConnectionsOpened counts the connections broker checks opened to
+	// keep. A check that keeps reopening its connection shows here.
+	BrokerConnectionsOpened = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "solidping_broker_connections_opened_total",
+			Help: "Connections opened by broker checks to be kept between runs",
+		},
+	)
+
+	// BrokerSignals counts the signals recorded for listening checks: at most
+	// one per listening check and per run of its broker check.
+	BrokerSignals = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "solidping_broker_signals_total",
+			Help: "Signals recorded for listening checks",
+		},
+	)
+
+	// BrokerMessages counts the messages those signals stand for.
+	BrokerMessages = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "solidping_broker_messages_total",
+			Help: "Messages accepted by listening checks",
+		},
+	)
+
+	// BrokerTakeovers counts the runs of a broker check that moved its kept
+	// connection to another worker, after the one that held it went away.
+	BrokerTakeovers = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "solidping_broker_takeovers_total",
+			Help: "Broker checks whose kept connection moved to another worker",
+		},
+	)
+
 	// AgentLegacySignatureRequests counts agent requests still authenticated
 	// with the legacy v1 signature, by channel ("http" for the signed plain
 	// HTTP calls, "reconnect" for the WebSocket reconnect). The deprecation
@@ -827,6 +875,36 @@ var (
 			Help: "Agent requests authenticated with the deprecated v1 signature, by channel",
 		},
 		[]string{labelChannel},
+	)
+
+	// AuditStreamEventsDelivered counts the audit events receivers accepted
+	// from audit streams, by sink type (spec 2026-12-16-02). No org or
+	// integration label: the cardinality would follow the customer count.
+	AuditStreamEventsDelivered = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "solidping_audit_stream_events_delivered_total",
+			Help: "Audit events accepted by the receivers of audit streams, by sink type.",
+		},
+		[]string{labelSink},
+	)
+
+	// AuditStreamDeliveryFailures counts failed audit stream delivery
+	// attempts, by sink type.
+	AuditStreamDeliveryFailures = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "solidping_audit_stream_delivery_failures_total",
+			Help: "Failed audit stream delivery attempts, by sink type.",
+		},
+		[]string{labelSink},
+	)
+
+	// AuditStreamFailing is the number of enabled audit streams whose last
+	// attempt failed. Written by the audit stream sweep every 30 s.
+	AuditStreamFailing = prometheus.NewGauge(
+		prometheus.GaugeOpts{
+			Name: "solidping_audit_stream_failing",
+			Help: "Enabled audit streams with a failure since their last success. Written by the audit stream sweep.",
+		},
 	)
 
 	allCollectors = []prometheus.Collector{
@@ -856,6 +934,8 @@ var (
 		StatusPageMemoHits, StatusPageMemoMisses, StatusPageMemoSingleflightShared,
 		AgentWSConnStale, AgentWSConnClosed, AgentWSReconnects,
 		AgentLegacySignatureRequests,
+		AuditStreamEventsDelivered, AuditStreamDeliveryFailures, AuditStreamFailing,
+		BrokerConnections, BrokerConnectionsOpened, BrokerSignals, BrokerMessages, BrokerTakeovers,
 		RegionCheckCapacity,
 		RegionCheckPeakBusy,
 		RegionCheckLoadPeakRatio,

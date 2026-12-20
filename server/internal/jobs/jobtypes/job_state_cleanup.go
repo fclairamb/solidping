@@ -70,6 +70,7 @@ func (r *StateCleanupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 	sweepExpiredReportFiles(ctx, jctx)
 	sweepOrphanedPublications(ctx, jctx)
 	sweepMissingAggregationJobs(ctx, jctx)
+	sweepDeletedOrganizations(ctx, jctx)
 
 	// Schedule next run in 2 hours
 	// Skip if services are not available (e.g., in tests without full service setup)
@@ -257,5 +258,49 @@ func sweepExpiredReportFiles(ctx context.Context, jctx *jobdef.JobContext) {
 
 	if purged > 0 {
 		log.InfoContext(ctx, "Purged expired report files", "count", purged)
+	}
+}
+
+// deletedOrgGrace is how long a deleted organization's data is kept before
+// sweepDeletedOrganizations purges it for good: the 30 days the privacy
+// policy announces, which also leaves room to undo a mistaken deletion by hand.
+const deletedOrgGrace = 30 * 24 * time.Hour
+
+// deletedOrgPurgeBatch bounds how many organizations one run purges.
+const deletedOrgPurgeBatch = 10
+
+// sweepDeletedOrganizations hard-deletes organizations soft-deleted more than
+// deletedOrgGrace ago, with their checks, results, incidents, status pages,
+// subscribers and integrations. Their stored files (screenshots, reports,
+// logos, attachments, archives) are reaped first (spec 2026-12-16-35), and the
+// rows are purged only once that succeeded: the rows are what locates the
+// blobs. Best-effort, like the other sweeps: an organization that fails is
+// logged and retried on the next run.
+func sweepDeletedOrganizations(ctx context.Context, jctx *jobdef.JobContext) {
+	orgs, err := jctx.DBService.ListOrganizationsDeletedBefore(
+		ctx, time.Now().Add(-deletedOrgGrace), deletedOrgPurgeBatch)
+	if err != nil {
+		jctx.Logger.WarnContext(ctx, "Failed to list deleted organizations to purge", "error", err)
+
+		return
+	}
+
+	for _, org := range orgs {
+		reaped, reapErr := files.ReapOrganization(ctx, jctx.DBService, jctx.AppConfig, org.UID)
+		if reapErr != nil {
+			jctx.Logger.WarnContext(ctx, "Failed to reap the stored files of a deleted organization",
+				"orgUID", org.UID, "reapedFiles", reaped, "error", reapErr)
+
+			continue
+		}
+
+		if purgeErr := jctx.DBService.PurgeOrganization(ctx, org.UID); purgeErr != nil {
+			jctx.Logger.WarnContext(ctx, "Failed to purge deleted organization",
+				"orgUID", org.UID, "error", purgeErr)
+
+			continue
+		}
+
+		jctx.Logger.InfoContext(ctx, "Purged deleted organization", "orgUID", org.UID, "reapedFiles", reaped)
 	}
 }

@@ -23,6 +23,10 @@ type authRequest struct {
 	Resource            string
 	CodeChallenge       string
 	CodeChallengeMethod string
+	// ClientName is the sanitized, self-declared client_name of the registered
+	// client. It is filled from the client row by validateAuthRequest, never read
+	// from the request, and only feeds the consent screen.
+	ClientName string
 }
 
 // parseAuthRequest reads the OAuth authorization parameters from the query
@@ -67,6 +71,8 @@ func (h *Handler) validateAuthRequest(req *http.Request, authReq *authRequest) (
 	if authReq.RedirectURI == "" || !RedirectURIAllowed(authReq.RedirectURI, client.RedirectURIs) {
 		return nil, newRenderError(ErrInvalidRedirectURI, "redirect_uri is not registered for this client")
 	}
+
+	authReq.ClientName = SanitizeClientName(client.ClientName)
 
 	// From here on a trusted redirect target exists → report errors by redirect.
 	if authReq.ResponseType != ResponseTypeCode {
@@ -134,7 +140,8 @@ func (h *Handler) session(req *http.Request) (*auth.Claims, bool) {
 
 	// An impersonation token may never consent to an OAuth grant: that would
 	// mint a long-lived credential in the target's name (spec 2026-09-29-03).
-	if claims.IsImpersonation() || claims.IsMCPCredential() {
+	// Neither may an MCP credential or an evidence token (spec 2026-12-16-33).
+	if claims.IsImpersonation() || claims.IsNarrowCredential() {
 		return nil, false
 	}
 
@@ -259,6 +266,10 @@ func (h *Handler) redirectToConsent(writer http.ResponseWriter, orgSlug string, 
 	query.Set("resource", authReq.Resource)
 	query.Set("code_challenge", authReq.CodeChallenge)
 	query.Set("code_challenge_method", authReq.CodeChallengeMethod)
+
+	if authReq.ClientName != "" {
+		query.Set("client_name", authReq.ClientName)
+	}
 
 	consentURL := config.DashboardBasePath + "/orgs/" + url.PathEscape(orgSlug) + "/oauth/consent?" + query.Encode()
 	writer.Header().Set("Location", consentURL)

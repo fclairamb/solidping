@@ -1218,3 +1218,38 @@ describe("http unix socket", () => {
     expect(cleared.config.unix_socket).toBeUndefined();
   });
 });
+
+describe("httpModule — clearing stored authentication", () => {
+  // GET redacts both secret keys, so an edit starts with empty fields and
+  // clean dirty flags; only the explicit Remove control dirties the section.
+  const redacted = httpModule.fromConfig({ url: "https://acme.com" });
+
+  it("sends basicAuth: null when the stored credential is marked for removal", () => {
+    expect(redacted.authDirty).toBe(false);
+    const { config } = httpModule.toConfig({
+      ...redacted,
+      username: "",
+      password: "",
+      authDirty: true,
+    });
+    expect(config.basicAuth).toBeNull();
+    expect(config).not.toHaveProperty("username");
+    expect(config).not.toHaveProperty("password");
+  });
+
+  it("sends secretHeaders: {} when the stored headers are marked for removal", () => {
+    expect(redacted.headersDirty).toBe(false);
+    const { config } = httpModule.toConfig({
+      ...redacted,
+      secretHeaders: [],
+      headersDirty: true,
+    });
+    expect(config.secretHeaders).toEqual({});
+  });
+
+  it("leaves both stored sections omitted until they are dirtied", () => {
+    const { config } = httpModule.toConfig(redacted);
+    expect(config).not.toHaveProperty("basicAuth");
+    expect(config).not.toHaveProperty("secretHeaders");
+  });
+});

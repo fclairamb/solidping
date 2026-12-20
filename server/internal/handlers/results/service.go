@@ -123,20 +123,26 @@ type ResultResponse struct {
 	Status      string     `json:"status"`
 
 	// Optional fields (controlled by 'with' parameter)
-	DurationMs       *float32       `json:"durationMs,omitempty"`
-	DurationMinMs    *float32       `json:"durationMinMs,omitempty"`
-	DurationMaxMs    *float32       `json:"durationMaxMs,omitempty"`
-	DurationAvgMs    *float32       `json:"durationAvgMs,omitempty"`
-	DurationP95Ms    *float32       `json:"durationP95Ms,omitempty"`
-	DurationP50Ms    *float32       `json:"durationP50Ms,omitempty"`
-	Region           *string        `json:"region,omitempty"`
-	CheckSlug        *string        `json:"checkSlug,omitempty"`
-	CheckName        *string        `json:"checkName,omitempty"`
-	Metrics          map[string]any `json:"metrics,omitempty"`
-	Output           map[string]any `json:"output,omitempty"`
-	AvailabilityPct  *float64       `json:"availabilityPct,omitempty"`
-	TotalChecks      *int           `json:"totalChecks,omitempty"`
-	SuccessfulChecks *int           `json:"successfulChecks,omitempty"`
+	DurationMs    *float32       `json:"durationMs,omitempty"`
+	DurationMinMs *float32       `json:"durationMinMs,omitempty"`
+	DurationMaxMs *float32       `json:"durationMaxMs,omitempty"`
+	DurationAvgMs *float32       `json:"durationAvgMs,omitempty"`
+	DurationP95Ms *float32       `json:"durationP95Ms,omitempty"`
+	DurationP50Ms *float32       `json:"durationP50Ms,omitempty"`
+	Region        *string        `json:"region,omitempty"`
+	CheckSlug     *string        `json:"checkSlug,omitempty"`
+	CheckName     *string        `json:"checkName,omitempty"`
+	Metrics       map[string]any `json:"metrics,omitempty"`
+	Output        map[string]any `json:"output,omitempty"`
+	// FailureReason is a derived one-liner for failed raw rows (with=
+	// failureReason): the output error, else its message, else "HTTP <code>",
+	// else a status fallback. Omitted on rollups, non-failing rows and rows
+	// with nothing to say. Derived from the output blob but NOT the blob
+	// itself — never includes the rest of the output map.
+	FailureReason    *string  `json:"failureReason,omitempty"`
+	AvailabilityPct  *float64 `json:"availabilityPct,omitempty"`
+	TotalChecks      *int     `json:"totalChecks,omitempty"`
+	SuccessfulChecks *int     `json:"successfulChecks,omitempty"`
 	// Archived is a base field of rollup rows (spec 2026-11-28-02): true when
 	// detail was archived under the bucket, false when compacted with archiving
 	// off. Omitted when unknown (raw rows, rows compacted before the column).
@@ -445,13 +451,15 @@ func (s *Service) needsCheckInfo(with []string) bool {
 }
 
 // needsBlobs reports whether `with` names a field backed by one of the two
-// JSON blob columns (metrics, output). It builds the same set
-// convertResultToResponse builds, so the projection decision in ListResults and
-// the serialization decision in applyDetailFields are driven by one rule.
+// JSON blob columns (metrics, output) or by a field derived from one
+// (failureReason, read from the output blob but not serialized as it). It
+// builds the same set convertResultToResponse builds, so the projection
+// decision in ListResults and the serialization decision in applyDetailFields
+// are driven by one rule.
 func needsBlobs(with []string) bool {
 	withSet := buildWithSet(with)
 
-	return withSet[withMetrics] || withSet[withOutput]
+	return withSet[withMetrics] || withSet[withOutput] || withSet[withFailureReason]
 }
 
 func (s *Service) convertResultToResponse(result *models.Result, with []string) ResultResponse {
@@ -536,6 +544,12 @@ func (s *Service) applyDetailFields(resp *ResultResponse, result *models.Result,
 	if withSet["output"] && len(result.Output) > 0 {
 		resp.Output = result.Output
 	}
+
+	if withSet[withFailureReason] {
+		if reason, ok := failureReasonFor(result); ok {
+			resp.FailureReason = &reason
+		}
+	}
 }
 
 func (s *Service) applyAggregationFields(resp *ResultResponse, result *models.Result, withSet map[string]bool) {
@@ -601,6 +615,7 @@ const (
 	withRegion           = "region"
 	withMetrics          = "metrics"
 	withOutput           = "output"
+	withFailureReason    = "failurereason"
 	withAvailabilityPct  = "availabilitypct"
 	withTotalChecks      = "totalchecks"
 	withSuccessfulChecks = "successfulchecks"

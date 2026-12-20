@@ -46,6 +46,11 @@ func runCheckGroups(t *testing.T, fix *fixture) {
 	member.CheckGroupUID = &group.UID
 	must.NoError(svc.CreateCheck(ctx, member))
 
+	// GetCheckGroup includes the member-check count alongside the group.
+	got, err = svc.GetCheckGroup(ctx, fix.org.UID, group.UID)
+	must.NoError(err)
+	must.Equal(1, got.CheckCount)
+
 	uids, err := svc.ListCheckUIDsByGroup(ctx, fix.org.UID, group.UID)
 	must.NoError(err)
 	must.Equal([]string{member.UID}, uids)
@@ -65,4 +70,21 @@ func runCheckGroups(t *testing.T, fix *fixture) {
 	must.NoError(svc.DeleteCheckGroup(ctx, group.UID))
 	_, err = svc.GetCheckGroup(ctx, fix.org.UID, group.UID)
 	must.Error(err)
+
+	// The member check lost its group instead of pointing at a deleted one
+	// (issue #1504).
+	memberAfter, err := svc.GetCheck(ctx, fix.org.UID, member.UID)
+	must.NoError(err)
+	must.Nil(memberAfter.CheckGroupUID)
+
+	none := "none"
+	ungrouped, _, err := svc.ListChecks(ctx, fix.org.UID, &models.ListChecksFilter{CheckGroupUID: &none})
+	must.NoError(err)
+	found := false
+	for _, c := range ungrouped {
+		if c.UID == member.UID {
+			found = true
+		}
+	}
+	must.True(found, "the expelled check matches the ungrouped filter")
 }

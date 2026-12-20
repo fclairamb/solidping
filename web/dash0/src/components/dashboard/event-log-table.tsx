@@ -7,6 +7,7 @@ import {
   EventTypeLabel,
   getEventActorName,
   getEventAgentName,
+  getEventAgentConnectionId,
   getEventAgentRegion,
   getEventRegionName,
   getEventChannelName,
@@ -21,6 +22,7 @@ import {
   getEscalatedDetail,
   getEventPublication,
   getEventRowStripe,
+  getEventSampleError,
 } from "@/components/dashboard/event-display";
 import { DurationAgo } from "@/components/shared/relative-time";
 import {
@@ -39,19 +41,6 @@ interface EventLogTableProps {
   org: string;
   events: Event[];
   t: EventT;
-  /**
-   * "standalone" (default) is the Events page: its own bordered/shadowed
-   * surface, and the table already scrolls horizontally at narrow widths so
-   * every column, including Actor, always renders.
-   *
-   * "embedded" is the dashboard's "Recent activity" card: no outer
-   * border/shadow (the parent Card already draws one), and the Actor column
-   * hides below the `md` breakpoint so the card does not get wider than its
-   * siblings on a laptop screen. Spec 2026-09-25-32's resolved open question
-   * is binding here: hide the column responsively, never drop it — it is
-   * still there, and still visible, at `md` and above.
-   */
-  variant?: "standalone" | "embedded";
 }
 
 // isAgentConnectionEvent covers the two private-location agent lifecycle
@@ -67,8 +56,9 @@ function isAgentConnectionEvent(eventType?: string): boolean {
 // - org.activation.*: a translated description, or — for
 //   first_notification_configured specifically — the channel name linked to
 //   its integration page.
-// - agent.connected / agent.disconnected: `name · region`, plus the
-//   translated disconnect reason on a disconnect — the three questions a
+// - agent.connected / agent.disconnected: `name · region · #connection`, plus
+//   the translated disconnect reason on a disconnect (the connection ID pairs
+//   a disconnect with its connect) — the three questions a
 //   reader has about an agent row (which agent, which private location, why
 //   it dropped), answered from the payload the backend already records.
 //
@@ -85,9 +75,11 @@ function getEventDetail(
       event.eventType === "agent.disconnected"
         ? getEventDisconnectReason(event)
         : undefined;
+    const connectionId = getEventAgentConnectionId(event);
     const parts = [
       getEventAgentName(event),
       getEventAgentRegion(event),
+      connectionId ? `#${connectionId}` : undefined,
       reason ? t(`disconnectReasons.${reason}`) : undefined,
     ].filter(Boolean);
     return parts.length > 0 ? parts.join(" · ") : null;
@@ -128,6 +120,16 @@ function getEventDetail(
     return (
       <span data-testid="event-detail-member">
         {[who, roles].filter(Boolean).join(" · ")}
+      </span>
+    );
+  }
+
+  // check.sample_unavailable: the error the paused sample failed with.
+  const sampleError = getEventSampleError(event);
+  if (sampleError) {
+    return (
+      <span className="break-words font-mono" data-testid="event-detail-sample-error">
+        {sampleError}
       </span>
     );
   }
@@ -274,10 +276,7 @@ export function EventLogTable({
   org,
   events,
   t,
-  variant = "standalone",
 }: EventLogTableProps) {
-  const embedded = variant === "embedded";
-
   const table = (
     <Table>
       <TableHeader className="bg-muted/30">
@@ -288,7 +287,7 @@ export function EventLogTable({
             {t("table.time")}
           </TableHead>
           <TableHead className="md:w-[220px]">{t("table.event")}</TableHead>
-          <TableHead className={cn("w-[120px]", embedded && "hidden md:table-cell")}>
+          <TableHead className={"w-[120px]"}>
             {t("table.actor")}
           </TableHead>
           <TableHead>{t("table.related")}</TableHead>
@@ -348,7 +347,7 @@ export function EventLogTable({
                   </div>
                 ) : null}
               </TableCell>
-              <TableCell className={cn(embedded && "hidden md:table-cell")}>
+              <TableCell>
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   {event.actorType === "user" ? (
                     <User className="h-3 w-3 shrink-0 text-muted-foreground/70" />
@@ -414,10 +413,6 @@ export function EventLogTable({
       </TableBody>
     </Table>
   );
-
-  if (embedded) {
-    return <div className="overflow-x-auto">{table}</div>;
-  }
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card shadow-card">

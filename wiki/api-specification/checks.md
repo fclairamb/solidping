@@ -18,6 +18,8 @@ Query parameters:
 - `checkGroupUid` - filter by check group UID
 - `q` - free-text search
 - `internal` - filter by internal flag
+- `sample` - `true` lists only the first-boot samples, `false` only the other
+  checks; any other value is a `VALIDATION_ERROR`
 - `cursor` - pagination cursor
 - `limit` - page size (default 20, max 100)
 
@@ -54,6 +56,7 @@ Aggregate check counters for the org, computed server-side with one SQL
   },
   "down": 6,
   "hardDown": 3,
+  "samples": 0,
   "availability24h": 99.97
 }
 ```
@@ -80,6 +83,13 @@ Semantics:
   warning; excludes lifecycle markers and reaped/abandoned attempts, mirroring
   `RawAvailability`). `null` when the window has no countable data (an empty
   or brand-new org) — never a fabricated 100 (spec 2026-08-26-09).
+- `samples` — how many of the in-scope checks are first-boot samples (any
+  `sampleState`), same scope as `total`.
+- The availability figures leave out every result of the org's samples that
+  never worked here (`sampleState` `pending` or `unavailable`, deleted ones
+  included). A sample that becomes `ok`, or is kept, counts in full again, its
+  earlier failures included. An org without such a sample pays no extra query
+  on `results` (spec 2026-12-16-21).
 - **Cached ~1 minute per org, in memory.** The response can lag a check
   create/delete or a status flip by up to the TTL; there is no invalidation.
   Consumers needing an exact, immediately consistent count should read
@@ -128,6 +138,29 @@ handler can distinguish three states:
 
 ### PATCH /api/v1/orgs/:org/checks/:checkUid
 Update a check. Auth: required
+
+#### First-boot samples (spec 2026-12-16-21)
+
+A normal-mode first boot seeds sample checks and marks them `sample: true`,
+`sampleState: pending` on every check response (both fields are omitted on an
+ordinary check; the test and demo run modes seed ordinary checks).
+
+- `pending`: has not had a successful run on this server yet. Its failures keep
+  it `validating`, open no check or degraded incident, notify nobody and do not
+  count in the org availability. Its first failing result 10 minutes or more
+  after its first failure pauses it: `enabled: false`, `sampleState:
+  unavailable`, jobs deleted, clocks cleared, one `check.sample_unavailable`
+  event carrying the error. A result still in flight for a paused sample is
+  ignored.
+- `ok`: one successful (or warning) run made it an ordinary check that only
+  carries the label: its failures confirm and open incidents as usual.
+- `"sample": false` in a PATCH (single or bulk), or a change of the stored
+  config (PATCH, PUT, import, apply), makes it an ordinary check (`sample`
+  omitted). A rename does not. `"sample": true` is a `400 VALIDATION_ERROR` on
+  field `sample`.
+- Enabling an `unavailable` sample ("try again") sets it back to `pending`,
+  with a new grace period. A clone is never a sample, and the export does not
+  carry the marker.
 
 ### DELETE /api/v1/orgs/:org/checks/:checkUid
 Delete a check (soft delete). Auth: required
@@ -363,6 +396,12 @@ Request body accepts the same shape as `POST /checks` plus:
 | `enabled` | proposed enabled state, default true; a disabled check draws no rate budget |
 | `excludeCheckUid` | the check being edited, so its own slug is not a collision and the projection REPLACES its stored row |
 
+An `mqtt` check's `connectionUid` (issue #1410) is checked here and on every write: it must
+name an enabled MQTT integration of the org. An unknown UID, another org's integration and a
+non-mqtt integration all report the field `connectionUid` with "MQTT integration not found"; a disabled
+one reports "MQTT integration is disabled". `connectionUid` is exclusive with `host`, `port`,
+`username`, `password`, `tls` and `verifySsl`.
+
 Returns `{"valid": …, "fields": [...], "warnings": [...]}`. Since spec
 2026-08-26-05 the response reports **every** finding it can compute, not just
 the first, and each entry carries a `severity`
@@ -384,6 +423,9 @@ its `maxChecksPerMinute` cap, so executions would be skipped; passive types are
 exempt). `ORG_RATE_OVER_LIMIT` is deliberately never blocking — an over-limit
 org has to be able to edit its way back under the cap — and it is the frontend's
 cue to link to the check scheduling page.
+`LISTEN_PERIOD_TIGHT` on the `period` field of an `mqtt-listen` check reports a
+period shorter than three periods of its broker check (messages are recorded
+when the broker check runs).
 
 **One validator, two callers.** The config-level rules (uniform timeout cap,
 address family, tunnel reference, SMTP send-mode) live in one list that both

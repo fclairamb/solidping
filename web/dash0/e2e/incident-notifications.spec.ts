@@ -104,8 +104,23 @@ test.describe("Incident notifications", () => {
     await expect(h1).toHaveClass(/sm:text-2xl/);
     await expect(h1).toHaveClass(/font-semibold/);
     await expect(page.getByTestId("page-header-description")).toHaveText(
-      "Incidents you were paged for, in reverse chronological order.",
+      "Every time SolidPing paged you for an incident, and whether it reached you. To change how you are paged, open Notification settings.",
     );
+  });
+
+  test("Account notifications points back to My alerts", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+
+    await page.goto(`${DASH_BASE}/orgs/test/account/notifications`);
+    await page
+      .getByTestId("notifications-history-hint")
+      .getByRole("link", { name: "My alerts" })
+      .click();
+
+    await page.waitForURL(/\/me\/notifications/);
+    await expect(page.getByTestId("my-notifications-page")).toBeVisible();
   });
 
   test("My alerts sidebar entry navigates to the correct page", async ({
@@ -113,10 +128,13 @@ test.describe("Incident notifications", () => {
   }) => {
     const page = authenticatedPage;
 
-    await page
-      .getByTestId("app-sidebar")
-      .getByRole("link", { name: /my alerts/i })
-      .click();
+    const sidebar = page.getByTestId("app-sidebar");
+    // Alerting starts collapsed (spec 2026-12-17-02).
+    const alertingToggle = sidebar.getByTestId("sidebar-group-alerting-toggle");
+    if ((await alertingToggle.getAttribute("aria-expanded")) === "false") {
+      await alertingToggle.click();
+    }
+    await sidebar.getByRole("link", { name: /my alerts/i }).click();
 
     await page.waitForURL(/\/me\/notifications/);
 

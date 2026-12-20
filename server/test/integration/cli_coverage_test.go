@@ -367,27 +367,6 @@ func TestCLICoverage_GetOrgResult(t *testing.T) {
 	r.Equal(resultUIDStr, resp.JSON200.Uid.String())
 }
 
-// TestCLICoverage_Discovery covers listDiscoveryTypes and listDiscoveryScans.
-func TestCLICoverage_Discovery(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	ts := NewTestServer(t)
-	ctx := t.Context()
-
-	apiClient := cliCovAuthedClient(ctx, t, ts)
-
-	typesResp, err := apiClient.ListDiscoveryTypesWithResponse(ctx, TestOrgSlug)
-	r.NoError(err)
-	r.Equal(200, typesResp.StatusCode())
-	r.NotNil(typesResp.JSON200)
-
-	scansResp, err := apiClient.ListDiscoveryScansWithResponse(ctx, TestOrgSlug)
-	r.NoError(err)
-	r.Equal(200, scansResp.StatusCode())
-	r.NotNil(scansResp.JSON200)
-}
-
 // TestCLICoverage_SendHeartbeat covers the SendHeartbeat client wrapper against
 // the public ingestion route.
 func TestCLICoverage_SendHeartbeat(t *testing.T) {

@@ -424,6 +424,13 @@ func (s *Service) migrate(ctx context.Context) error {
 		return hashErr
 	}
 
+	// Data half of the hash-tokens-at-rest work (issue #1641): subscriber
+	// confirm/unsubscribe tokens and iCal feed secrets. Idempotent, same
+	// contract as above.
+	if _, hashErr := db.HashPlaintextPresentedTokens(ctx, s.db); hashErr != nil {
+		return hashErr
+	}
+
 	mismatches, err = guard.Reconcile(ctx, s.guardMode)
 	if err != nil {
 		return err
@@ -547,7 +554,32 @@ func (s *Service) ListOrganizations(ctx context.Context) ([]*models.Organization
 }
 
 func (s *Service) UpdateOrganization(ctx context.Context, uid string, update models.OrganizationUpdate) error {
-	query := s.db.NewUpdate().
+	if update.Slug == nil {
+		return s.updateOrganization(ctx, s.db, uid, update)
+	}
+
+	// A slug change takes the references to the organization's templates
+	// along, in the same transaction (spec 2026-12-17-30).
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := db.FollowOrganizationRename(ctx, tx, uid, *update.Slug); err != nil {
+			return err
+		}
+
+		return s.updateOrganization(ctx, tx, uid, update)
+	})
+	if err != nil {
+		return err
+	}
+
+	// Same rule as CreateOrganization: an organization now living on this slug
+	// outranks any alias that still held it.
+	return s.ReleaseOrganizationPreviousSlug(ctx, *update.Slug)
+}
+
+func (s *Service) updateOrganization(
+	ctx context.Context, idb bun.IDB, uid string, update models.OrganizationUpdate,
+) error {
+	query := idb.NewUpdate().
 		Model((*models.Organization)(nil)).
 		Where("uid = ?", uid).
 		Where("deleted_at IS NULL").
@@ -582,17 +614,9 @@ func (s *Service) UpdateOrganization(ctx context.Context, uid string, update mod
 		query = query.Set("logo_file_uid = ?", *update.LogoFileUID)
 	}
 
-	if _, err := query.Exec(ctx); err != nil {
-		return err
-	}
+	_, err := query.Exec(ctx)
 
-	// Same rule as CreateOrganization: an organization now living on this slug
-	// outranks any alias that still held it.
-	if update.Slug != nil {
-		return s.ReleaseOrganizationPreviousSlug(ctx, *update.Slug)
-	}
-
-	return nil
+	return err
 }
 
 func (s *Service) DeleteOrganization(ctx context.Context, uid string) error {
@@ -1031,6 +1055,31 @@ func setUserJSONColumns(query *bun.UpdateQuery, update *models.UserUpdate) (*bun
 	}
 
 	return query.Set("preferences = ?", string(prefsJSON)), nil
+}
+
+// ListOrganizationsDeletedBefore returns soft-deleted organizations past their grace period.
+func (s *Service) ListOrganizationsDeletedBefore(
+	ctx context.Context, before time.Time, limit int,
+) ([]*models.Organization, error) {
+	return db.ListOrganizationsDeletedBefore(ctx, s.db, before, limit)
+}
+
+// PurgeOrganization hard-deletes a soft-deleted organization. See db.PurgeOrganization.
+func (s *Service) PurgeOrganization(ctx context.Context, orgUID string) error {
+	return db.PurgeOrganization(ctx, s.db, orgUID)
+}
+
+// ListOrganizationFilesForPurge pages through every file row of an org. See
+// db.ListOrganizationFilesForPurge.
+func (s *Service) ListOrganizationFilesForPurge(
+	ctx context.Context, orgUID, afterUID string, limit int,
+) ([]*models.File, error) {
+	return db.ListOrganizationFilesForPurge(ctx, s.db, orgUID, afterUID, limit)
+}
+
+// AnonymizeUser erases a deleted account's personal data. See db.AnonymizeUser.
+func (s *Service) AnonymizeUser(ctx context.Context, uid string, now time.Time) error {
+	return db.AnonymizeUser(ctx, s.db, uid, now)
 }
 
 func (s *Service) DeleteUser(ctx context.Context, uid string) error {
@@ -1492,6 +1541,66 @@ func (s *Service) TokenActivityByUsers(
 	return db.FoldTokenActivity(tokens), nil
 }
 
+// ListOrgTokensByType returns the live (not soft-deleted) tokens of the given
+// types scoped to one organization, across all its users, in one query.
+func (s *Service) ListOrgTokensByType(
+	ctx context.Context, orgUID string, tokenTypes []models.TokenType,
+) ([]*models.UserToken, error) {
+	if len(tokenTypes) == 0 {
+		return nil, nil
+	}
+
+	var tokens []*models.UserToken
+
+	err := s.db.NewSelect().
+		Model(&tokens).
+		Where("organization_uid = ?", orgUID).
+		Where("type IN (?)", bun.List(tokenTypes)).
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+
+	return tokens, err
+}
+
+// ListUserPasskeysByUsers returns the live passkeys of every given user in one
+// query. An empty input skips the query.
+func (s *Service) ListUserPasskeysByUsers(
+	ctx context.Context, userUIDs []string,
+) ([]*models.UserPasskey, error) {
+	if len(userUIDs) == 0 {
+		return nil, nil
+	}
+
+	var rows []*models.UserPasskey
+
+	err := s.db.NewSelect().
+		Model(&rows).
+		Where("user_uid IN (?)", bun.List(userUIDs)).
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+
+	return rows, err
+}
+
+// ListUserProvidersByUsers returns the linked sign-in providers of every given
+// user in one query. An empty input skips the query.
+func (s *Service) ListUserProvidersByUsers(
+	ctx context.Context, userUIDs []string,
+) ([]*models.UserProvider, error) {
+	if len(userUIDs) == 0 {
+		return nil, nil
+	}
+
+	var rows []*models.UserProvider
+
+	err := s.db.NewSelect().
+		Model(&rows).
+		Where("user_uid IN (?)", bun.List(userUIDs)).
+		Scan(ctx)
+
+	return rows, err
+}
+
 // UserPasskey operations
 
 // CreateUserPasskey inserts a new passkey row.
@@ -1682,64 +1791,64 @@ func (s *Service) DeleteWorker(ctx context.Context, uid string) error {
 }
 
 func (s *Service) RegisterOrUpdateWorker(ctx context.Context, worker *models.Worker) (*models.Worker, error) {
-	// Try to find existing worker by slug
-	var existing models.Worker
-	err := s.db.NewSelect().
-		Model(&existing).
-		Where("slug = ?", worker.Slug).
-		Where("deleted_at IS NULL").
-		Scan(ctx)
-
 	now := time.Now()
-
-	if err != nil {
-		// Worker doesn't exist, create it
-		worker.CreatedAt = now
-		worker.UpdatedAt = now
-		worker.LastActiveAt = &now
-
-		_, err = s.db.NewInsert().
-			Model(worker).
-			Exec(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("failed to create worker: %w", err)
-		}
-
-		return worker, nil
+	worker.CreatedAt = now
+	worker.UpdatedAt = now
+	worker.LastActiveAt = &now
+	if worker.UID == "" {
+		// The upsert must attempt a real INSERT before the slug conflict can
+		// fire, and the uid column is a uuid on Postgres. A re-registration
+		// that only identifies itself by slug has no uid to write anyway —
+		// the conflict path discards it (RETURNING hands back the stored
+		// row's uid) — so any fresh uuid keeps the statement valid.
+		worker.UID = uuid.NewString()
 	}
 
-	// Worker exists, update last_active_at (and the capability set / version
-	// when this registration reported one — nil keeps the stored value, so a
-	// caller that cannot answer never downgrades a known value to NULL. An
-	// empty non-nil capability set is a real report of "none" and IS written;
-	// there is no equivalent for version, since a real one is never empty).
-	existing.LastActiveAt = &now
-	existing.UpdatedAt = now
-
-	columns := workerLivenessColumns()
-
-	if worker.Capabilities != nil {
-		existing.Capabilities = worker.Capabilities
-		columns = append(columns, "capabilities")
+	// One statement, race-free: two processes registering the same slug at
+	// once (rolling deploy, shared node name) both succeed — the loser's
+	// INSERT turns into the DO UPDATE below instead of a workers_slug_idx
+	// duplicate-key error that would kill its goroutine. The conflict target
+	// names the partial index of migrations 001 exactly, so it fires only for
+	// a LIVE row; a soft-deleted row under the same slug does not match and a
+	// brand-new row is inserted, exactly as before.
+	//
+	// SET fragments reference EXCLUDED columns — the values this very INSERT
+	// writes — and bind no Go-side placeholder: capabilities is text[] on
+	// Postgres, and a raw `Set("capabilities = ?", caps)` would JSON-encode
+	// the slice and be rejected (see UpdateWorkerHeartbeat). EXCLUDED.x has
+	// no value to encode, so it cannot hit that path.
+	//
+	// The list MUST stay explicit. With no Set calls bun auto-generates
+	// `SET <every model column> = EXCLUDED.<column>`, clobbering uid, name,
+	// region and every agent-side column a re-registration must preserve.
+	sets := []string{
+		"last_active_at = EXCLUDED.last_active_at",
+		"updated_at = EXCLUDED.updated_at",
 	}
-
+	if worker.Capabilities != nil { // nil: not reported — keep the stored set
+		sets = append(sets, "capabilities = EXCLUDED.capabilities")
+	}
 	if worker.Version != nil {
-		existing.Version = worker.Version
-		columns = append(columns, "version")
+		sets = append(sets, "version = EXCLUDED.version")
+	}
+	sets = append(sets, workerCapacitySets(worker)...)
+
+	query := s.db.NewInsert().
+		Model(worker).
+		On("CONFLICT (slug) WHERE deleted_at IS NULL DO UPDATE")
+	for _, set := range sets {
+		query = query.Set(set)
 	}
 
-	columns = append(columns, applyWorkerCapacity(&existing, worker)...)
-
-	_, err = s.db.NewUpdate().
-		Model(&existing).
-		Column(columns...).
-		Where("uid = ?", existing.UID).
-		Exec(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to update worker: %w", err)
+	// RETURNING hands back the post-upsert row: the existing row's uid on
+	// the conflict path (the caller's uuid was never written — ReleaseStaleLeases
+	// and later heartbeats key off it), the fresh row's on the insert path.
+	// It lists the model's columns, not `*` (see db.WorkerReturning).
+	if err := query.Returning("?", db.WorkerReturning(s.db)).Scan(ctx, worker); err != nil {
+		return nil, fmt.Errorf("failed to register worker: %w", err)
 	}
 
-	return &existing, nil
+	return worker, nil
 }
 
 func (s *Service) ListLiveWorkers(ctx context.Context, since time.Time) ([]*models.Worker, error) {
@@ -1804,6 +1913,11 @@ func (s *Service) CreateCheck(ctx context.Context, check *models.Check) error {
 	// test API) cannot write one either.
 	check.NormalizePassiveRegions()
 	check.NormalizePlacement()
+
+	if !check.Enabled && check.DisabledAt == nil {
+		now := time.Now()
+		check.DisabledAt = &now
+	}
 
 	// Insert check and create corresponding check_job(s) in a transaction
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
@@ -2096,6 +2210,47 @@ func (s *Service) ListChecksByTunnelCheckUID(
 	return checks, nil
 }
 
+// ListChecksByConnectionUID returns the org's non-deleted checks of checkType
+// whose config names the given integration as their connectionUid.
+func (s *Service) ListChecksByConnectionUID(
+	ctx context.Context, orgUID, checkType, connectionUID string,
+) ([]*models.Check, error) {
+	var checks []*models.Check
+
+	if err := s.db.NewSelect().
+		Model(&checks).
+		Where("organization_uid = ?", orgUID).
+		Where("type = ?", checkType).
+		Where("deleted_at IS NULL").
+		Where("json_extract(config, '$.connectionUid') = ?", connectionUID).
+		Order("slug ASC").
+		Scan(ctx); err != nil {
+		return nil, err
+	}
+
+	return checks, nil
+}
+
+// ListChecksByBrokerCheckUID returns the org's non-deleted checks whose config
+// references the given broker check (spec 2026-12-13-07).
+func (s *Service) ListChecksByBrokerCheckUID(
+	ctx context.Context, orgUID, brokerCheckUID string,
+) ([]*models.Check, error) {
+	var checks []*models.Check
+
+	if err := s.db.NewSelect().
+		Model(&checks).
+		Where("organization_uid = ?", orgUID).
+		Where("deleted_at IS NULL").
+		Where("json_extract(config, ?) = ?", "$."+checkerdef.BrokerCheckUIDConfigKey, brokerCheckUID).
+		Order("slug ASC").
+		Scan(ctx); err != nil {
+		return nil, err
+	}
+
+	return checks, nil
+}
+
 // applyCheckSearchFilter narrows a checks query to the free-text search. The
 // search is split on whitespace and every word must match, as a
 // case-insensitive substring of the name or the slug: "ts- ssh" finds
@@ -2150,11 +2305,30 @@ const targetHostSortKeyExpr = `COALESCE(` +
 	`NULLIF(json_extract(config, '$.target'), ''), ` +
 	"'￿￿￿￿￿￿￿￿￿￿')"
 
+// attentionSortExprs are the sort=attention keys (spec 2026-12-18-10). The
+// bucket mirrors the dashboard's isAttentionStatus: 1 and 3 are the created
+// and up statuses, and a disabled check is never an attention item whatever
+// its stored status. The name key is the row label compared without case.
+// Kept in step with the postgres twin, which adds COLLATE "C" so both stores
+// compare the key bytewise.
+const (
+	attentionBucketExpr  = `(CASE WHEN NOT enabled THEN 2 WHEN status IN (1, 3) THEN 1 ELSE 0 END)`
+	attentionNameKeyExpr = `LOWER(COALESCE(NULLIF(name, ''), slug, ''))`
+)
+
+func attentionSortExprs() db.AttentionSortExprs {
+	return db.AttentionSortExprs{Bucket: attentionBucketExpr, NameKey: attentionNameKeyExpr}
+}
+
 // applyChecksCursor adds the keyset cursor predicate to the ListChecks row
 // query. sort=group uses a composite (group key, created_at, uid) tuple;
 // sort=targetHost uses a composite (target host key, name, uid) tuple; the
 // default ordering keeps the two-part (created_at, uid) cursor.
 func applyChecksCursor(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
+	if filter.SortByAttention {
+		return db.ApplyAttentionCursor(query, filter, attentionSortExprs())
+	}
+
 	if filter.SortByGroup {
 		if filter.CursorGroupSortKey == nil || filter.CursorCreatedAt == nil || filter.CursorUID == nil {
 			return query
@@ -2203,6 +2377,10 @@ func applyChecksCursor(query *bun.SelectQuery, filter *models.ListChecksFilter) 
 // COALESCE sentinel), then name ascending, then uid ascending as the final
 // tiebreaker. Default is unchanged.
 func applyChecksOrdering(query *bun.SelectQuery, filter *models.ListChecksFilter) *bun.SelectQuery {
+	if filter != nil && filter.SortByAttention {
+		return db.ApplyAttentionOrdering(query, attentionSortExprs())
+	}
+
 	if filter != nil && filter.SortByGroup {
 		return query.
 			ColumnExpr("*").
@@ -2264,11 +2442,32 @@ func applyChecksFilter(
 		query = query.Where("internal = FALSE")
 	}
 
-	if len(filter.Statuses) > 0 {
-		query = query.Where("status IN (?)", bun.List(filter.Statuses))
+	switch {
+	case len(filter.Statuses) > 0 && filter.StatusDisabled:
+		query = query.Where("(enabled = TRUE AND status IN (?)) OR enabled = FALSE", bun.List(filter.Statuses))
+	case len(filter.Statuses) > 0:
+		query = query.Where("enabled = TRUE AND status IN (?)", bun.List(filter.Statuses))
+	case filter.StatusDisabled:
+		query = query.Where("enabled = FALSE")
 	}
 
-	return query
+	query = db.ApplyCheckMarkerFilters(query, filter)
+
+	return applyTemplateFilter(query, filter.Template, internalVal)
+}
+
+// applyTemplateFilter keeps the check templates out unless asked for (spec
+// 2026-12-17-30). Internal "all" is the "every row" sentinel of system
+// callers, which keep them.
+func applyTemplateFilter(query *bun.SelectQuery, template *bool, internalVal string) *bun.SelectQuery {
+	switch {
+	case template != nil && *template:
+		return query.Where("uid IN (" + db.TemplateCheckUIDsSQL + ")")
+	case template != nil || internalVal != "all":
+		return query.Where(db.NotTemplateCheckSQL("uid"))
+	default:
+		return query
+	}
 }
 
 // restrictToMatchingChecks limits a check_labels query (alias cl) to the live
@@ -2342,6 +2541,14 @@ func (s *Service) UpdateCheck(ctx context.Context, uid string, update *models.Ch
 			return err
 		}
 
+		// A renamed template takes the checks made from it along, in the
+		// same transaction (spec 2026-12-17-30).
+		if update.Slug != nil {
+			if err := db.FollowTemplateRename(ctx, tx, uid, *update.Slug); err != nil {
+				return err
+			}
+		}
+
 		if err := s.updateCheck(ctx, tx, uid, update); err != nil {
 			return err
 		}
@@ -2409,7 +2616,7 @@ func (s *Service) updateCheck( //nolint:funlen // PATCH builder spans many optio
 	}
 
 	if update.Enabled != nil {
-		query = query.Set("enabled = ?", *update.Enabled)
+		query = setCheckEnabled(query, *update.Enabled)
 	}
 
 	if update.Internal != nil {
@@ -2452,6 +2659,13 @@ func (s *Service) updateCheck( //nolint:funlen // PATCH builder spans many optio
 	}
 
 	// Multi-region quorum (spec 2026-09-25-10).
+	switch {
+	case update.ClearSampleState:
+		query = query.Set("sample_state = NULL")
+	case update.SampleState != nil:
+		query = query.Set("sample_state = ?", *update.SampleState)
+	}
+
 	switch {
 	case update.ClearFailQuorum:
 		query = query.Set("fail_quorum = NULL")
@@ -2829,6 +3043,28 @@ func (s *Service) GetOrCreateLabel(ctx context.Context, orgUID, key, value strin
 	}
 
 	return label, nil
+}
+
+// RewriteTemplateRefLabels rewrites the template references of every
+// organization in a transaction (see db.RewriteTemplateRefLabels).
+func (s *Service) RewriteTemplateRefLabels(ctx context.Context, oldRef, newRef string, prefix bool) (int, error) {
+	changed := 0
+
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var err error
+
+		changed, err = db.RewriteTemplateRefLabels(ctx, tx, oldRef, newRef, prefix)
+
+		return err
+	})
+
+	return changed, err
+}
+
+// ListChecksWithLabel returns the live checks of every organization carrying
+// the label key=value (see db.ListChecksWithLabel).
+func (s *Service) ListChecksWithLabel(ctx context.Context, key, value string) ([]*models.Check, error) {
+	return db.ListChecksWithLabel(ctx, s.db, key, value)
 }
 
 func (s *Service) SetCheckLabels(ctx context.Context, checkUID string, labelUIDs []string) error {
@@ -4745,12 +4981,27 @@ func (s *Service) CreateEvent(ctx context.Context, event *models.Event) error {
 	return err
 }
 
+// ListEventsAcrossOrganizations is ListEvents without the organization
+// predicate: the forward read of a server-wide audit stream. It runs on
+// idx_events_created (created_at), like the org-scoped read without its
+// leading column.
+func (s *Service) ListEventsAcrossOrganizations(
+	ctx context.Context, filter *models.ListEventsFilter,
+) ([]*models.Event, error) {
+	across := *filter
+	across.AcrossOrganizations = true
+
+	return s.ListEvents(ctx, &across)
+}
+
 func (s *Service) ListEvents(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error) {
 	var events []*models.Event
 
-	query := s.db.NewSelect().
-		Model(&events).
-		Where("organization_uid = ?", filter.OrganizationUID)
+	query := s.db.NewSelect().Model(&events)
+
+	if !filter.AcrossOrganizations {
+		query = query.Where("organization_uid = ?", filter.OrganizationUID)
+	}
 
 	// uid is part of the sort key, not decoration: the keyset cursor's
 	// predicate is (created_at < ? OR (created_at = ? AND uid < ?)), which
@@ -4805,28 +5056,13 @@ func applyEventFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) 
 		query = query.Where("check_uid = ?", *filter.CheckUID)
 	}
 
-	// Exact types and family prefixes are ORed together inside one AND group:
-	// "?eventType=check.created&type=auth" means "either", not "both", which
-	// would be unsatisfiable.
-	if len(filter.EventTypes) > 0 || len(filter.EventTypePrefixes) > 0 {
-		query = query.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
-			if len(filter.EventTypes) > 0 {
-				group = group.WhereOr("event_type IN (?)", bun.List(filter.EventTypes))
-			}
-
-			for _, prefix := range filter.EventTypePrefixes {
-				group = group.WhereOr("event_type LIKE ? ESCAPE ?",
-					models.EventTypeLikePattern(prefix), models.EventTypeLikeEscape)
-			}
-
-			return group
-		})
-	}
+	query = applyEventIncludes(query, filter)
 
 	// Exclusions are ANDed on top and therefore cannot be argued away by any
 	// caller-supplied include filter — this is what makes "auth events are
 	// admin-only" hold for `?type=auth` as well as for an unfiltered listing.
 	query = applyEventExclusions(query, filter)
+	query = applyEventStreamFilters(query, filter)
 
 	if filter.ActorType != nil {
 		query = query.Where("actor_type = ?", *filter.ActorType)
@@ -4843,6 +5079,52 @@ func applyEventFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) 
 	// The SQLite half of the polymorphic target predicate. `payload` is TEXT
 	// holding JSON here, so json_extract does what Postgres's ->> does.
 	query = applyEventTargetFilters(query, filter)
+
+	return query
+}
+
+// applyEventIncludes ORs the type include predicates inside one AND group:
+// "?eventType=check.created&type=auth" means "either", not "both", which
+// would be unsatisfiable. The AlsoTarget branch is how an audit stream always
+// carries the events about its own integration (spec 2026-12-16-02 §5).
+func applyEventIncludes(query *bun.SelectQuery, filter *models.ListEventsFilter) *bun.SelectQuery {
+	alsoTarget := filter.AlsoTargetUID != "" && len(filter.AlsoTargetEventTypes) > 0
+	if len(filter.EventTypes) == 0 && len(filter.EventTypePrefixes) == 0 && !alsoTarget {
+		return query
+	}
+
+	return query.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
+		if len(filter.EventTypes) > 0 {
+			group = group.WhereOr("event_type IN (?)", bun.List(filter.EventTypes))
+		}
+
+		for _, prefix := range filter.EventTypePrefixes {
+			group = group.WhereOr("event_type LIKE ? ESCAPE ?",
+				models.EventTypeLikePattern(prefix), models.EventTypeLikeEscape)
+		}
+
+		if alsoTarget {
+			group = group.WhereGroup(" OR ", func(own *bun.SelectQuery) *bun.SelectQuery {
+				return own.
+					Where("event_type IN (?)", bun.List(filter.AlsoTargetEventTypes)).
+					Where("json_extract(payload, '$.target_uid') = ?", filter.AlsoTargetUID)
+			})
+		}
+
+		return group
+	})
+}
+
+// applyEventStreamFilters folds the audit-stream predicates: a uid list and
+// the exact types that are never streamed.
+func applyEventStreamFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) *bun.SelectQuery {
+	if len(filter.UIDs) > 0 {
+		query = query.Where("uid IN (?)", bun.List(filter.UIDs))
+	}
+
+	if len(filter.ExcludeEventTypes) > 0 {
+		query = query.Where("event_type NOT IN (?)", bun.List(filter.ExcludeEventTypes))
+	}
 
 	return query
 }
@@ -4949,6 +5231,68 @@ func (s *Service) DeleteEventsBefore(ctx context.Context, before time.Time, limi
 				Model((*models.Event)(nil)).
 				Column("uid").
 				Where("created_at < ?", before).
+				Order("created_at ASC").
+				Limit(limit),
+		).
+		Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	return res.RowsAffected()
+}
+
+// DeleteOrgEventsBefore hard-deletes up to limit events of one organization
+// created before the cutoff (spec 2026-12-16-32: an organization that raised
+// its audit retention is swept at its own horizon).
+func (s *Service) DeleteOrgEventsBefore(
+	ctx context.Context, orgUID string, before time.Time, limit int,
+) (int64, error) {
+	if limit <= 0 {
+		return 0, nil
+	}
+
+	res, err := s.db.NewDelete().
+		Model((*models.Event)(nil)).
+		Where("uid IN (?)",
+			s.db.NewSelect().
+				Model((*models.Event)(nil)).
+				Column("uid").
+				Where("organization_uid = ?", orgUID).
+				Where("created_at < ?", before).
+				Order("created_at ASC").
+				Limit(limit),
+		).
+		Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	return res.RowsAffected()
+}
+
+// DeleteEventsBeforeExcludingOrgs is DeleteEventsBefore for every organization
+// but the excluded ones. With no exclusion it is exactly DeleteEventsBefore,
+// on the created_at index.
+func (s *Service) DeleteEventsBeforeExcludingOrgs(
+	ctx context.Context, before time.Time, excludedOrgUIDs []string, limit int,
+) (int64, error) {
+	if len(excludedOrgUIDs) == 0 {
+		return s.DeleteEventsBefore(ctx, before, limit)
+	}
+
+	if limit <= 0 {
+		return 0, nil
+	}
+
+	res, err := s.db.NewDelete().
+		Model((*models.Event)(nil)).
+		Where("uid IN (?)",
+			s.db.NewSelect().
+				Model((*models.Event)(nil)).
+				Column("uid").
+				Where("created_at < ?", before).
+				Where("organization_uid NOT IN (?)", bun.List(excludedOrgUIDs)).
 				Order("created_at ASC").
 				Limit(limit),
 		).
@@ -6407,6 +6751,8 @@ func (s *Service) UpdateStatusPage(ctx context.Context, uid string, update *mode
 		query = query.Set("show_response_time = ?", *update.ShowResponseTime)
 	}
 
+	query = setOptionalInt(query, "refresh_interval_seconds", update.RefreshIntervalSeconds)
+
 	if update.HistoryDays != nil {
 		query = query.Set("history_days = ?", *update.HistoryDays)
 	}
@@ -7103,6 +7449,10 @@ func (s *Service) GetCheckGroup(ctx context.Context, orgUID, uid string) (*model
 
 	err := s.db.NewSelect().
 		Model(group).
+		ColumnExpr("check_group.*").
+		ColumnExpr(`(SELECT COUNT(*) FROM checks
+			WHERE checks.check_group_uid = check_group.uid
+			AND checks.deleted_at IS NULL) AS check_count`).
 		Where("uid = ?", uid).
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
@@ -7150,6 +7500,10 @@ func (s *Service) GetCheckGroupBySlug(ctx context.Context, orgUID, slug string) 
 
 	err := s.db.NewSelect().
 		Model(group).
+		ColumnExpr("check_group.*").
+		ColumnExpr(`(SELECT COUNT(*) FROM checks
+			WHERE checks.check_group_uid = check_group.uid
+			AND checks.deleted_at IS NULL) AS check_count`).
 		Where("slug = ?", slug).
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
@@ -7249,20 +7603,27 @@ func (s *Service) GetCheckGroupStatusCounts(
 // the KPI tiles disagree with the list the user can open. Disabled checks ARE
 // counted (the enabled flag is a grouping dimension, not a filter) because the
 // dashboard's down/hard-down tiles filter on status alone.
+//
+// A non-nil filter narrows the histogram with applyChecksFilter, the predicate
+// ListChecks uses, so the counters of a filtered dashboard always describe the
+// rows its list shows (spec 2026-12-18-12). The scope stays non-internal
+// (db.CheckStatsScope).
 func (s *Service) GetCheckStatusCounts(
-	ctx context.Context, orgUID string,
+	ctx context.Context, orgUID string, filter *models.ListChecksFilter,
 ) ([]models.CheckStatusCount, error) {
 	var rows []models.CheckStatusCount
 
-	err := s.db.NewSelect().
+	query := s.db.NewSelect().
 		TableExpr("checks").
 		ColumnExpr("status").
 		ColumnExpr("enabled").
 		ColumnExpr("COUNT(*) AS count").
+		ColumnExpr("COUNT(sample_state) AS samples").
 		ColumnExpr("MIN(created_at) AS oldest_created_at").
 		Where("organization_uid = ?", orgUID).
-		Where("deleted_at IS NULL").
-		Where("internal = ?", false).
+		Where("deleted_at IS NULL")
+
+	err := applyChecksFilter(query, orgUID, db.CheckStatsScope(filter)).
 		GroupExpr("status, enabled").
 		Scan(ctx, &rows)
 	if err != nil {
@@ -7305,6 +7666,43 @@ func (s *Service) GetCheckStatusCounts(
 func (s *Service) GetOrgAvailability(
 	ctx context.Context, orgUID string, now time.Time, windows []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
+	return s.availabilityCounts(ctx, orgUID, nil, now, windows)
+}
+
+// GetChecksAvailability is GetOrgAvailability restricted to the given checks
+// of the org (spec 2026-12-16-21). An empty list reads nothing.
+func (s *Service) GetChecksAvailability(
+	ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
+	if len(checkUIDs) == 0 {
+		return make([]models.AvailabilityCounts, len(windows)), nil
+	}
+
+	return s.availabilityCounts(ctx, orgUID, bun.List(checkUIDs), now, windows)
+}
+
+// GetMatchingChecksAvailability is GetOrgAvailability restricted to the
+// non-deleted, non-internal checks matching filter (spec 2026-12-18-12). The
+// restriction is a sub-select on checks with applyChecksFilter, the predicate
+// of ListChecks, never a literal list of UIDs.
+func (s *Service) GetMatchingChecksAvailability(
+	ctx context.Context, orgUID string, filter *models.ListChecksFilter, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
+	matching := s.db.NewSelect().
+		TableExpr("checks").
+		Column("uid").
+		Where("organization_uid = ?", orgUID).
+		Where("deleted_at IS NULL")
+
+	return s.availabilityCounts(ctx, orgUID, applyChecksFilter(matching, orgUID, db.CheckStatsScope(filter)), now, windows)
+}
+
+// availabilityCounts is GetOrgAvailability's body; a non-nil checkScope (a
+// bun.List of UIDs or a sub-select of check UIDs) restricts both tiers to
+// those checks.
+func (s *Service) availabilityCounts(
+	ctx context.Context, orgUID string, checkScope any, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
 	out := make([]models.AvailabilityCounts, len(windows))
 	if len(windows) == 0 {
 		return out, nil
@@ -7328,6 +7726,11 @@ func (s *Service) GetOrgAvailability(
 		Where("period_type = ?", models.PeriodTypeRaw).
 		Where("period_start >= ?", now.Add(-widest)).
 		Where("period_start < ?", now)
+
+	if checkScope != nil {
+		rollup = rollup.Where("check_uid IN (?)", checkScope)
+		raw = raw.Where("check_uid IN (?)", checkScope)
+	}
 
 	// Four sums per window (availabilityWindowColumns). Whether the maintenance
 	// subset counts is the caller's uptimebar.Policy, not this query's (spec
@@ -7513,6 +7916,22 @@ func (s *Service) normalizeCheckGroupSortOrder(ctx context.Context, orgUID strin
 
 func (s *Service) DeleteCheckGroup(ctx context.Context, uid string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		// The group's direct member checks lose it first (issue #1504): groups
+		// are soft-deleted, so the FK's ON DELETE SET NULL never fires, and a
+		// dangling check_group_uid left the dashboard rendering them under a
+		// blank group. No deleted_at filter: the hard-delete the FK emulates
+		// would have cleared soft-deleted members too. No check_versions entry:
+		// this is a server-side repair of a group delete, not a user edit of the
+		// check's definition.
+		if _, err := tx.NewUpdate().
+			Model((*models.Check)(nil)).
+			Where("check_group_uid = ?", uid).
+			Set("check_group_uid = NULL").
+			Set("updated_at = ?", time.Now()).
+			Exec(ctx); err != nil {
+			return err
+		}
+
 		// Its sub-groups move up to its parent, or to the top level (spec
 		// 2026-12-08-02). Groups are soft-deleted, so the foreign key's
 		// on delete set null never fires.
@@ -8259,6 +8678,7 @@ func (s *Service) ListOrgCheckRates(ctx context.Context, orgUID string) ([]model
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
 		Where("internal = ?", false).
+		Where(db.NotTemplateCheckSQL("uid")).
 		Scan(ctx, &rates)
 	if err != nil {
 		return nil, fmt.Errorf("list org check rates: %w", err)
@@ -9145,6 +9565,17 @@ func (s *Service) GetLatestAppliedCheckVersion(ctx context.Context, checkUID str
 	return db.LatestAppliedCheckVersion(ctx, s.db, checkUID)
 }
 
+func (s *Service) ListCheckVersionsForPeriod(
+	ctx context.Context, orgUID string, from, until time.Time,
+) ([]*models.CheckVersion, error) {
+	return db.ListCheckVersionsForPeriod(ctx, s.db, orgUID, from, until)
+}
+
+// ListCheckChannelLinks returns every check-channel link of the org.
+func (s *Service) ListCheckChannelLinks(ctx context.Context, orgUID string) ([]*models.CheckConnection, error) {
+	return db.ListCheckChannelLinks(ctx, s.db, orgUID)
+}
+
 func (s *Service) CreateCheckVersionProposal(ctx context.Context, row *models.CheckVersion) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		return db.CreateCheckVersionProposal(ctx, tx, row)
@@ -9157,26 +9588,44 @@ func (s *Service) DecideCheckVersion(
 	return db.DecideCheckVersion(ctx, s.db, checkUID, version, status, userUID)
 }
 
-// applyWorkerCapacity copies the capacity a registration reported (spec
-// 2026-12-08-01) onto the stored row and returns the columns to write. nil
-// keeps the stored value, like the capability set and the version.
-func applyWorkerCapacity(existing, reported *models.Worker) []string {
-	var columns []string
+// workerCapacitySets returns the upsert SET fragments for the capacity a
+// registration reported (spec 2026-12-08-01): nil fields are "not reported"
+// and keep the stored value, same rule as capabilities.
+func workerCapacitySets(reported *models.Worker) []string {
+	var sets []string
 
 	if reported.PoolSize != nil {
-		existing.PoolSize = reported.PoolSize
-		columns = append(columns, "pool_size")
+		sets = append(sets, "pool_size = EXCLUDED.pool_size")
 	}
 
 	if reported.FastLaneReserved != nil {
-		existing.FastLaneReserved = reported.FastLaneReserved
-		columns = append(columns, "fast_lane_reserved")
+		sets = append(sets, "fast_lane_reserved = EXCLUDED.fast_lane_reserved")
 	}
 
 	if reported.MaxPoolHint != nil {
-		existing.MaxPoolHint = reported.MaxPoolHint
-		columns = append(columns, "max_pool_hint")
+		sets = append(sets, "max_pool_hint = EXCLUDED.max_pool_hint")
 	}
 
-	return columns
+	return sets
+}
+
+// setOptionalInt adds `column = value` to an UPDATE when value is set.
+func setOptionalInt(query *bun.UpdateQuery, column string, value *int) *bun.UpdateQuery {
+	if value == nil {
+		return query
+	}
+
+	return query.Set(column+" = ?", *value)
+}
+
+// setCheckEnabled sets a check's enabled flag and its disabled_at: the moment
+// it was turned off, which a later edit of the disabled check must not move,
+// and NULL once it is enabled again.
+func setCheckEnabled(query *bun.UpdateQuery, enabled bool) *bun.UpdateQuery {
+	query = query.Set("enabled = ?", enabled)
+	if enabled {
+		return query.Set("disabled_at = NULL")
+	}
+
+	return query.Set("disabled_at = COALESCE(disabled_at, ?)", time.Now())
 }

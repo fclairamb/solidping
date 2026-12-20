@@ -78,6 +78,8 @@
     "mattermost": "Mattermost",
     "ntfy": "ntfy",
     "gotify": "Gotify",
+    "waha": "WAHA",
+    "mqtt": "MQTT",
     "matrix": "Matrix",
     "zulip": "Zulip",
     "pagerduty": "PagerDuty",
@@ -87,7 +89,9 @@
     "webhook": "Webhook",
     "telegram": "Telegram",
     "telegram-bot": "Telegram (机器人)",
-    "a2a": "AI 智能体（A2A）"
+    "a2a": "AI 智能体（A2A）",
+    "otlp-logs": "OpenTelemetry（OTLP 日志）",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {
@@ -96,7 +100,7 @@
       "cta": "通知设置"
     },
     "title": "我的告警",
-    "description": "你收到过告警的故障，按时间倒序排列",
+    "description": "SolidPing 因故障向你发出告警的每一次记录，以及告警是否送达。要更改接收告警的方式，请打开通知设置。",
     "cardTitle": "通知",
     "cardDescription": "记录你每次因故障收到的通知",
     "columns": {
@@ -239,6 +243,7 @@
     "resetFilters": "清除搜索，然后重置筛选",
     "leaveEmptyForm": "离开未填写的新建检查表单",
     "newCheck": "新建检查",
+    "stepPreview": "下一个 / 上一个监控项（分栏视图）",
     "submitForm": "提交表单",
     "help": "显示此帮助",
     "esc": "Esc"
@@ -249,11 +254,24 @@
     "unknown": "未知",
     "os": "操作系统：{{value}}",
     "kernel": "内核：{{value}}",
-    "cpus_one": "{{count}} 个 CPU",
     "cpus_other": "{{count}} 个 CPU",
     "app": "应用：{{value}}",
     "wrappers": {
       "android": "Android 应用"
     }
+  },
+  "analyticsConsent": {
+    "title": "帮助我们改进 SolidPing？",
+    "body": "经您同意，我们会统计控制台的使用情况并录制会话回放，您输入的内容会被遮盖。这会设置分析 Cookie。拒绝不会影响控制台的任何功能。",
+    "policy": "Cookie 政策",
+    "refuse": "拒绝",
+    "accept": "接受",
+    "settingsTitle": "产品分析",
+    "settingsDescription": "控制台的使用统计和会话回放，输入内容会被遮盖。您可以随时更改选择。",
+    "stateGranted": "已允许",
+    "stateDenied": "未允许",
+    "stateBrowser": "已关闭：您的浏览器发送了 Do Not Track 或 Global Privacy Control。",
+    "allow": "允许分析",
+    "withdraw": "关闭分析"
   }
 }

@@ -113,4 +113,59 @@ test.describe("HTTP check basic auth", () => {
       headers: { Authorization: `Bearer ${token}` },
     });
   });
+
+  test("removes stored basic auth and secret headers from the form", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+
+    await page.goto("orgs/test/checks/new?checkType=http");
+    await expect(page.getByTestId("check-name-input")).toBeVisible();
+    await page.getByTestId("check-name-input").fill(`E2E Remove Auth ${Date.now()}`);
+    await page
+      .getByTestId("check-url-input")
+      .fill("https://example.com/remove-auth");
+    await expandSection(page, "section-authentication-trigger");
+    await page.getByTestId("check-username-input").fill("probe");
+    await page.getByTestId("check-password-input").fill("hunter2");
+    await page.getByTestId("add-secret-header-button").click();
+    await page.getByTestId("secret-header-key-0").fill("X-Api-Key");
+    await page.getByTestId("secret-header-value-0").fill("sk-e2e-secret");
+    await page.getByTestId("check-submit-button").click();
+    await page.waitForURL(/\/checks\/[0-9a-f]{8}-/, { timeout: 10000 });
+    await page.waitForLoadState("networkidle");
+    const uid = page.url().match(/\/checks\/([0-9a-f-]{36})/)![1];
+
+    try {
+      const created = await getCheck(page, token, uid);
+      expect(created.configPrivateKeys).toContain("basicAuth");
+      expect(created.configPrivateKeys).toContain("secretHeaders");
+
+      await page.goto(`orgs/test/checks/${uid}/edit`);
+      await expect(page.getByTestId("check-url-input")).toBeVisible();
+      await expandSection(page, "section-authentication-trigger");
+      await expect(page.getByTestId("basic-auth-encrypted")).toBeVisible();
+      await expect(page.getByTestId("secret-headers-encrypted")).toBeVisible();
+
+      await page.getByTestId("remove-basic-auth-button").click();
+      await page.getByTestId("remove-secret-headers-button").click();
+      await page.getByTestId("check-submit-button").click();
+      await page.waitForURL(/\/checks\/[0-9a-f-]{36}(\?.*)?$/, { timeout: 10000 });
+      await page.waitForLoadState("networkidle");
+
+      const removed = await getCheck(page, token, uid);
+      expect(removed.configPrivateKeys ?? []).not.toContain("basicAuth");
+      expect(removed.configPrivateKeys ?? []).not.toContain("secretHeaders");
+
+      await page.goto(`orgs/test/checks/${uid}/edit`);
+      await expandSection(page, "section-authentication-trigger");
+      await expect(page.getByTestId("basic-auth-encrypted")).toHaveCount(0);
+      await expect(page.getByTestId("secret-headers-encrypted")).toHaveCount(0);
+    } finally {
+      await page.request.delete(`${API_BASE}/api/v1/orgs/test/checks/${uid}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    }
+  });
 });

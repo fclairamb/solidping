@@ -36,6 +36,13 @@ describe("redactUrl", () => {
     }
   });
 
+  it("redacts the status-page kiosk token and leaves other params alone", () => {
+    expect(redactUrl("https://status.acme.com/tv?kiosk=abc&theme=dark")).toBe(
+      `https://status.acme.com/tv?kiosk=${REDACTED}&theme=dark`,
+    );
+    expect(redactUrl("https://status.acme.com/tv?page=2")).toBe("https://status.acme.com/tv?page=2");
+  });
+
   it("strips the OAuth handoff tokens but keeps the rest of the URL intact", () => {
     const out = redactUrl(ORG_REDIRECT);
     expect(out).toBe(

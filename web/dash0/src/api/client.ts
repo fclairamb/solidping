@@ -6,6 +6,7 @@
 // behavior synchronous-enough to unit test without extra await hops.
 import { refreshWithOutcome } from "@/lib/token-refresh";
 import { isOrgPublicRoute } from "@/lib/org-public-routes";
+import { isSafeReturnTo } from "@/lib/login-destination";
 import { clearImpersonation, getImpersonationToken } from "@/lib/impersonation";
 // A refused demo write is announced, not navigated away from (see
 // announceDemoReadOnly). Static, because sonner is already in every page's
@@ -436,6 +437,54 @@ export function redirectToPasswordChange(): void {
   window.location.href = `${basepath}${PASSWORD_CHANGE_PATH}`;
 }
 
+/**
+ * The machine-readable code the API returns (with HTTP 403) while the signed-in
+ * member has no second factor and the org requires one (spec 2026-12-13-10).
+ * Like PASSWORD_CHANGE_REQUIRED it routes to the way out, here the account
+ * security page, instead of a "Permission denied" screen.
+ */
+export const TWO_FACTOR_REQUIRED_CODE = "TWO_FACTOR_REQUIRED";
+
+/** The search value the security page reads to show the enrolment banner. */
+export const TWO_FACTOR_ENROLL_REQUIRED = "required";
+
+/**
+ * Where a member blocked by the org's two-factor requirement goes back to
+ * once enrolled: an in-app org path under the app base path, anything else
+ * (`//host`, `/\host`, a scheme, a control character) is dropped. It shares
+ * isSafeReturnTo with the login flow so the two guards cannot drift apart.
+ */
+export function safeReturnTo(value: string | null | undefined): string | undefined {
+  const basepath = import.meta.env.VITE_BASE_URL || "";
+  if (!value || !isSafeReturnTo(value, basepath)) return undefined;
+  return value;
+}
+
+/**
+ * Sends the browser to the account security page of `org` with the enrolment
+ * banner, remembering where it was (or the login page's own returnTo). Like
+ * redirectToPasswordChange it is idempotent: the many requests a page fires at
+ * once while blocked all land here, and the page itself fires some.
+ */
+export function redirectToTwoFactorEnrollment(org?: string | null, returnTo?: string): void {
+  const basepath = import.meta.env.VITE_BASE_URL || "";
+  const { pathname, search } = window.location;
+  const slug = org || extractOrgFromPath(pathname) || getStoredOrg();
+  if (!slug) return;
+
+  const target = `${basepath}/orgs/${slug}/account/security`;
+  if (pathname === target) return;
+
+  const params = new URLSearchParams({ enroll: TWO_FACTOR_ENROLL_REQUIRED });
+  const fromLogin = pathname.endsWith("/login")
+    ? new URLSearchParams(search).get("returnTo")
+    : pathname + search;
+  const back = safeReturnTo(returnTo ?? fromLogin);
+  if (back) params.set("returnTo", back);
+
+  window.location.href = `${target}?${params.toString()}`;
+}
+
 function isSameOrigin(url: string): boolean {
   try {
     return new URL(url, window.location.href).origin === window.location.origin;
@@ -651,6 +700,12 @@ export async function handleResponse<T>(
       error.code === PASSWORD_CHANGE_REQUIRED_CODE
     ) {
       redirectToPasswordChange();
+    }
+
+    // The org requires two-factor authentication and this member has none:
+    // send them to enrol, the one action that unblocks them.
+    if (response.status === 403 && error.code === TWO_FACTOR_REQUIRED_CODE) {
+      redirectToTwoFactorEnrollment();
     }
 
     // A refused demo write is not a permission problem. Surface it, do not

@@ -1,6 +1,10 @@
 package review
 
-import "math"
+import (
+	"cmp"
+	"math"
+	"slices"
+)
 
 // Profile is the load of one region over WindowSeconds, one bucket per
 // second, in runner-seconds: how many runners are busy, or parked waiting for
@@ -116,6 +120,51 @@ func (p Profile) Stats(peakRatio float64) Stats {
 	}
 
 	return summary
+}
+
+// SecondLoad is the load of one second of the hour.
+type SecondLoad struct {
+	// Second is the second of the hour, in [0, WindowSeconds).
+	Second int `json:"second"`
+	// Load is its load, in busy runners.
+	Load float64 `json:"load"`
+}
+
+// Busiest returns the n most loaded seconds of p, busiest first (earliest
+// first on a tie). Seconds carrying no load are left out.
+func (p Profile) Busiest(n int) []SecondLoad {
+	out := make([]SecondLoad, 0, len(p))
+
+	for second, load := range p {
+		if load > 1e-9 {
+			out = append(out, SecondLoad{Second: second, Load: load})
+		}
+	}
+
+	slices.SortStableFunc(out, func(a, b SecondLoad) int { return cmp.Compare(b.Load, a.Load) })
+	out = out[:min(n, len(out))]
+
+	for i := range out {
+		out[i].Load = round2(out[i].Load)
+	}
+
+	return out
+}
+
+// MinutePeaks returns the busiest second of each minute of p.
+func (p Profile) MinutePeaks() []float64 {
+	minutes := (len(p) + 59) / 60
+	out := make([]float64, minutes)
+
+	for second, load := range p {
+		out[second/60] = max(out[second/60], load)
+	}
+
+	for i := range out {
+		out[i] = round2(out[i])
+	}
+
+	return out
 }
 
 func mod(a, m int) int {

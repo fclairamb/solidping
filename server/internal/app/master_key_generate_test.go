@@ -11,6 +11,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
@@ -135,6 +136,32 @@ func TestEnsureGeneratedMasterKey(t *testing.T) {
 				r.NoFileExists(path)
 			})
 		}
+	})
+
+	t.Run("an unmigrated database generates a key", func(t *testing.T) {
+		t.Parallel()
+		r := require.New(t)
+
+		// Postgres migrates after this runs: the parameters table is missing (#1364).
+		missing := &dbfault.StructuralError{Backend: dbfault.BackendPostgres, Code: "42P01", Reason: "undefined_table"}
+		path := filepath.Join(t.TempDir(), "encryption.key")
+		cfg := &config.EncryptionConfig{MasterKeyFile: path, GenerateKey: true}
+
+		r.NoError(ensureGeneratedMasterKey(ctx, cfg, fakeKeyDB{sysErr: missing}))
+		r.FileExists(path)
+	})
+
+	t.Run("a missing column is still a failure", func(t *testing.T) {
+		t.Parallel()
+		r := require.New(t)
+
+		// Only a missing table means "fresh database"; anything else stays loud.
+		broken := &dbfault.StructuralError{Backend: dbfault.BackendPostgres, Code: "42703", Reason: "undefined_column"}
+		path := filepath.Join(t.TempDir(), "encryption.key")
+		cfg := &config.EncryptionConfig{MasterKeyFile: path, GenerateKey: true}
+
+		r.ErrorContains(ensureGeneratedMasterKey(ctx, cfg, fakeKeyDB{sysErr: broken}), "look up system dek")
+		r.NoFileExists(path)
 	})
 
 	t.Run("an unreadable key file path is left to the loader", func(t *testing.T) {

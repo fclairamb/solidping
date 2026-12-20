@@ -6,6 +6,12 @@ metadata:
     {{- include "solidping.labels" . | nindent 4 }}
 spec:
   replicas: 1
+  {{- /* Encryption: with the image default the server generates its master
+  key in /data, so an emptyDir /data would silently lose it on every pod
+  restart (and with it every encrypted secret). */}}
+  {{- if and (not .Values.encryption.existingSecret) (not .Values.persistence.enabled) }}
+  {{- fail "encryption: the image generates the master key in /data/encryption.key, which a non-persistent volume would lose on restart. Set persistence.enabled=true or point encryption.existingSecret at a Secret holding a base64 32-byte master key." }}
+  {{- end }}
   # The /data volume is ReadWriteOnce (and SQLite takes one writer): never run
   # two pods at once on it.
   strategy:
@@ -20,6 +26,16 @@ spec:
     spec:
       securityContext:
         fsGroup: 65532
+        {{- if .Values.icmp.enabled }}
+        # ICMP (ping) checks: the container runs as a non-root user and
+        # allowPrivilegeEscalation: false (no_new_privs) disables the binary's
+        # CAP_NET_RAW file capability, so it pings through an unprivileged ICMP
+        # socket, which needs its group in this range. A namespaced "safe"
+        # sysctl, allowed by default since Kubernetes 1.18.
+        sysctls:
+          - name: net.ipv4.ping_group_range
+            value: "0 2147483647"
+        {{- end }}
       containers:
         - name: solidping
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -56,6 +72,13 @@ spec:
                   name: {{ required "database.existingSecret is required with database.type=postgres" .Values.database.existingSecret }}
                   key: url
             {{- end }}
+            {{- if .Values.encryption.existingSecret }}
+            - name: SP_ENCRYPTION_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.encryption.existingSecret }}
+                  key: {{ .Values.encryption.existingSecretKey }}
+            {{- end }}
             {{- /* One JSON object per line for the cluster's log collector. extraEnv.SP_LOG_FORMAT replaces it. */}}
             {{- if not (hasKey .Values.extraEnv "SP_LOG_FORMAT") }}
             - name: SP_LOG_FORMAT
@@ -65,11 +88,10 @@ spec:
             - name: {{ $k }}
               value: {{ $v | quote }}
             {{- end }}
-          {{- if .Values.icmp.enabled }}
           securityContext:
-            capabilities:
-              add: ["NET_RAW"]
-          {{- end }}
+            # The server writes only to /data and /tmp (both mounted below).
+            readOnlyRootFilesystem: {{ .Values.readOnlyRootFilesystem }}
+            allowPrivilegeEscalation: false
           readinessProbe:
             httpGet:
               path: /api/mgmt/health
@@ -88,7 +110,12 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            # S3 upload spools and large multipart bodies go to the temp dir.
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: data
           {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:

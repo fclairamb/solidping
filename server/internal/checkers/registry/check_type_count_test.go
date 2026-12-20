@@ -145,10 +145,14 @@ func TestCheckTypeCountFailureMessage(t *testing.T) {
 	require.Equal(t, []string{"page.md:2 says 40 check types, expected 43"}, got)
 }
 
-// readmeCheckTypesRe matches a row of the README's "## Check types" table,
-// shaped `| [Name](https://solidping.io/docs/features/<page>#<anchor>) | type | ... |`.
+// readmeCheckTypesHeading matches the README's check-types section heading,
+// with or without a leading emoji (the README styles it "## 🧩 Check types").
+var readmeCheckTypesHeading = regexp.MustCompile(`^## (?:\p{So}\s+)?Check types$`)
+
+// readmeCheckTypesRe matches a row of the README's check-types table,
+// shaped `| [Name](https://docs.solidping.io/features/<page>#<anchor>) | type | ... |`.
 var readmeCheckTypesRe = regexp.MustCompile(
-	"^\\| \\[[^]]+\\]\\(https://solidping\\.io/docs/features/([a-z-]+)(?:#([a-z0-9-]+))?\\) \\| `([a-z0-9_-]+)` \\|")
+	"^\\| \\[[^]]+\\]\\(https://docs\\.solidping\\.io/features/([a-z-]+)(?:#([a-z0-9-]+))?\\) \\| `([a-z0-9_-]+)` \\|")
 
 // readmeCheckTypeRow is one row of the README's check types table.
 type readmeCheckTypeRow struct {
@@ -163,7 +167,7 @@ func readmeCheckTypeRows(readme string) []readmeCheckTypeRow {
 
 	for _, l := range strings.Split(readme, "\n") {
 		if strings.HasPrefix(l, "## ") {
-			inSection = l == "## Check types"
+			inSection = readmeCheckTypesHeading.MatchString(l)
 
 			continue
 		}
@@ -211,14 +215,14 @@ func TestReadmeCheckTypeRows(t *testing.T) {
 	t.Parallel()
 
 	readme := strings.Join([]string{
-		"## Check types",
+		"## 🧩 Check types",
 		"| Check | Type | What it checks |",
 		"|---|---|---|",
-		"| [TCP](https://solidping.io/docs/features/check-types#tcp) | `tcp` | Port |",
-		"| [JavaScript](https://solidping.io/docs/features/javascript-checks) | `js` | Scripts |",
+		"| [TCP](https://docs.solidping.io/features/check-types#tcp) | `tcp` | Port |",
+		"| [JavaScript](https://docs.solidping.io/features/javascript-checks) | `js` | Scripts |",
 		"| TCP without a docs link | `udp` | not matched |",
 		"## Inspiration",
-		"| [TCP](https://solidping.io/docs/features/check-types#tcp) | `ssh` | outside the section |",
+		"| [TCP](https://docs.solidping.io/features/check-types#tcp) | `ssh` | outside the section |",
 	}, "\n")
 
 	require.Equal(t, []readmeCheckTypeRow{

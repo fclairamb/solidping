@@ -124,6 +124,8 @@ there instead.
 |---|---|
 | webhook | `url` |
 | gotify | `server_url` |
+| waha | `server_url` |
+| mqtt | `broker_url` |
 | ntfy | `serverUrl` |
 | matrix | `homeserverUrl` |
 | Google Chat | `webhook_url` |
@@ -258,28 +260,29 @@ names (`.local`, `.internal`, `.cluster.local`, single labels...).
 
 ### Discovery
 
-[Network discovery](../features/discovery.md) runs in the API/jobs process
-and follows the same policy:
+On the server, [network discovery](../features/discovery.md)
+follows the same policy:
 
-- **LAN scans are refused** whenever the policy refuses private targets
-  (SaaS by default, or `SP_EGRESS_ALLOW_PRIVATE=false`). Starting one answers
-  `403 DISCOVERY_NOT_AVAILABLE`, and the source is hidden from the scan form.
-  A public-only LAN scan would only turn the server into an internet port
-  scanner. A LAN scan can still run through a
+- **LAN listings are refused on the server** whenever the policy refuses
+  private targets (SaaS by default, or `SP_EGRESS_ALLOW_PRIVATE=false`). A
+  [`lan-scan` check](../features/check-types.md#lan-scan) run by the server is
+  then down with the reason (`egress_refused`), and its listing probes
+  nothing. A public-only LAN listing would only turn the server into an
+  internet port scanner. A `lan-scan` check can still run from a
   [private location](../features/private-locations.md#scan-the-locations-network):
   its agent scans its own network, bounded by the agent's own allow-list.
-  Under an enforcing policy, a private location is the only way to run LAN
-  discovery.
+  Under an enforcing policy, a private location is the only way to list a
+  LAN.
 - **Every probed address is checked** before any ICMP echo, TCP connect or
-  reverse-DNS lookup, and TCP connects dial through the policy. For Freebox
-  discovery this means the hosts the box reports are not probed from a
+  reverse-DNS lookup, and TCP connects dial through the policy. For a Freebox
+  listing this means the hosts the box reports are not probed from a
   shared server: they are still listed from the box's own data, with a ping
   suggestion when the box sees them as reachable.
-- **Container scans** are refused wherever docker checks are (SaaS, except on
-  an agent node). Elsewhere, when the policy refuses private targets, a
+- **Container listings** follow the `docker` check: they are refused wherever
+  docker checks are (SaaS, except on an agent node). Elsewhere, when the policy refuses private targets, a
   `unix://` socket is refused and a `tcp://` endpoint is dialed through the
   policy.
-- **Kubernetes** discovery and the connection test dial the API server
+- **Kubernetes** listings and the connection test dial the API server
   through the policy, with the environment proxy (and any kubeconfig
   `proxy-url`) switched off. A refused API server reports the policy's
   message, naming the host but not the address it resolved to. On SaaS this

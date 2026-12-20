@@ -91,3 +91,30 @@ func TestApplySetsBothHeaders(t *testing.T) {
 	r.Equal("Cookie, Authorization, X-Forwarded-Proto", gated.Get("Vary"))
 	r.Equal(gated, viaApply)
 }
+
+func TestPageMaxAgeFor(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		interval int
+		want     time.Duration
+	}{
+		{0, 60 * time.Second},
+		{-5, 60 * time.Second},
+		{5, 15 * time.Second},
+		{15, 15 * time.Second},
+		{30, 30 * time.Second},
+		{60, 60 * time.Second},
+		{300, 60 * time.Second},
+	}
+
+	for _, testCase := range testCases {
+		require.Equal(t, testCase.want, statuspagecache.PageMaxAgeFor(testCase.interval), testCase.interval)
+	}
+
+	// The grace window never exceeds half the max-age.
+	require.Equal(t, "public, max-age=15, stale-while-revalidate=7",
+		statuspagecache.Control(models.StatusPageVisibilityPublic, statuspagecache.PageMaxAgeFor(15)))
+	require.Equal(t, "public, max-age=60, stale-while-revalidate=30",
+		statuspagecache.Control(models.StatusPageVisibilityPublic, statuspagecache.PageMaxAgeFor(300)))
+}

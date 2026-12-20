@@ -76,7 +76,7 @@
   },
   "src/components/dashboard/dashboard-page.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 8
+      "count": 7
     }
   },
   "src/components/dashboard/empty-state-onboarding.tsx": {
@@ -224,11 +224,6 @@
       "count": 1
     }
   },
-  "src/components/shared/freebox-lan-discovery.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 3
-    }
-  },
   "src/components/shared/label-input.tsx": {
     "testid-local/require-testid-on-interactive": {
       "count": 1
@@ -292,11 +287,6 @@
   "src/components/shared/status-update-form.tsx": {
     "testid-local/require-testid-on-interactive": {
       "count": 6
-    }
-  },
-  "src/components/shared/tab-nav.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 1
     }
   },
   "src/components/slos/alerting-section.tsx": {
@@ -411,7 +401,7 @@
   },
   "src/routes/orgs/$org/checks.$checkUid.index.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 17
+      "count": 2
     }
   },
   "src/routes/orgs/$org/checks.$checkUid.results.$resultUid.tsx": {
@@ -426,7 +416,7 @@
   },
   "src/routes/orgs/$org/checks.index.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 16
+      "count": 15
     }
   },
   "src/routes/orgs/$org/checks.scheduling.tsx": {
@@ -456,7 +446,7 @@
   },
   "src/routes/orgs/$org/incidents.$incidentUid.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 19
+      "count": 4
     }
   },
   "src/routes/orgs/$org/incidents.index.tsx": {
@@ -466,12 +456,12 @@
   },
   "src/routes/orgs/$org/integrations.$integrationUid.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 5
+      "count": 4
     }
   },
   "src/routes/orgs/$org/integrations.index.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 10
+      "count": 7
     }
   },
   "src/routes/orgs/$org/integrations.new.tsx": {
@@ -547,21 +537,6 @@
   "src/routes/orgs/$org/organization.audit.tsx": {
     "testid-local/require-testid-on-interactive": {
       "count": 1
-    }
-  },
-  "src/routes/orgs/$org/organization.discovery.$jobUid.index.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 12
-    }
-  },
-  "src/routes/orgs/$org/organization.discovery.index.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 4
-    }
-  },
-  "src/routes/orgs/$org/organization.discovery.new.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 13
     }
   },
   "src/routes/orgs/$org/organization.invitations.tsx": {

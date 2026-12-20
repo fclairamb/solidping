@@ -109,7 +109,8 @@ test.describe("Forced password change", () => {
     await page.goto("change-password");
     await expect(page.getByTestId("forced-password-change")).toBeVisible();
 
-    await page.getByTestId("forced-password-current").fill(OLD_PASSWORD);
+    // Spec 2026-12-17-01: signed in seconds ago, so only the new password.
+    await expect(page.getByTestId("forced-password-current")).toHaveCount(0);
     await page.getByTestId("forced-password-new").fill(newPassword);
     await page.getByTestId("forced-password-confirm").fill(newPassword);
     await page.getByTestId("forced-password-submit").click();
@@ -130,7 +131,7 @@ test.describe("Forced password change", () => {
     expect(reloginBody.user.mustChangePassword).toBeFalsy();
   });
 
-  test("a wrong current password keeps the user on the screen", async ({
+  test("reusing the current password keeps the user on the screen", async ({
     page,
   }) => {
     const { login } = await seedFlaggedUser(page);
@@ -139,9 +140,9 @@ test.describe("Forced password change", () => {
     await page.goto("change-password");
     await expect(page.getByTestId("forced-password-change")).toBeVisible();
 
-    await page.getByTestId("forced-password-current").fill("Definitely-Wrong-1!");
-    await page.getByTestId("forced-password-new").fill("Rotated-Pass-456!");
-    await page.getByTestId("forced-password-confirm").fill("Rotated-Pass-456!");
+    // "Must differ" still holds without the current password being sent.
+    await page.getByTestId("forced-password-new").fill(OLD_PASSWORD);
+    await page.getByTestId("forced-password-confirm").fill(OLD_PASSWORD);
     await page.getByTestId("forced-password-submit").click();
 
     await expect(page.getByTestId("forced-password-error")).toBeVisible();
@@ -188,7 +189,8 @@ test.describe("Forced password change", () => {
     // A mismatch is refused before anything is sent.
     await page.getByTestId("forced-email").fill(newEmail);
     await page.getByTestId("forced-email-confirm").fill(`x${newEmail}`);
-    await page.getByTestId("forced-password-current").fill(OLD_PASSWORD);
+    // The password typed on the login page is not asked again.
+    await expect(page.getByTestId("forced-password-current")).toHaveCount(0);
     await page.getByTestId("forced-password-new").fill(newPassword);
     await page.getByTestId("forced-password-confirm").fill(newPassword);
     await page.getByTestId("forced-password-submit").click();

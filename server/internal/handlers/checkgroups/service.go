@@ -64,6 +64,17 @@ func GenerateSlug(name string) string {
 type Service struct {
 	db         db.Service
 	reconciler StatusPageReconciler
+	// maintenanceCache drops the maintenance-window resolver's cache after a
+	// write that changes a check's group membership (issue #1627). Optional;
+	// nil = not wired (unit tests).
+	maintenanceCache MaintenanceCacheInvalidator
+}
+
+// MaintenanceCacheInvalidator drops the process's cached maintenance-window
+// definitions (issue #1627). Kept local so checkgroups does not import the
+// handler package that owns the shared resolver.
+type MaintenanceCacheInvalidator interface {
+	InvalidateAll()
 }
 
 // StatusPageReconciler is the small best-effort contract needed after a group
@@ -81,6 +92,19 @@ func NewService(dbService db.Service) *Service {
 // group delete must never fail merely because a page cannot be reconciled.
 func (s *Service) SetStatusPageReconciler(reconciler StatusPageReconciler) {
 	s.reconciler = reconciler
+}
+
+// SetMaintenanceCacheInvalidator wires the shared maintenance resolver, so a
+// group move/delete that changes which windows cover its member checks re-
+// resolves on the next probe (issue #1627). Optional: nil relies on CacheTTL.
+func (s *Service) SetMaintenanceCacheInvalidator(inv MaintenanceCacheInvalidator) {
+	s.maintenanceCache = inv
+}
+
+func (s *Service) invalidateMaintenanceCache() {
+	if s.maintenanceCache != nil {
+		s.maintenanceCache.InvalidateAll()
+	}
 }
 
 // CheckGroupResponse represents a check group in API responses.
@@ -293,6 +317,12 @@ func (s *Service) UpdateCheckGroup(
 		return CheckGroupResponse{}, errUpdate
 	}
 
+	// A parent move changes which maintenance windows cover the group's
+	// subtree (issue #1627).
+	if moved {
+		s.invalidateMaintenanceCache()
+	}
+
 	// A status page section that selects a group shows its sub-groups' checks:
 	// a move changes which checks it shows.
 	if moved && s.reconciler != nil {
@@ -370,6 +400,9 @@ func (s *Service) DeleteCheckGroup(ctx context.Context, orgSlug, identifier stri
 	if err := s.db.DeleteCheckGroup(ctx, group.UID); err != nil {
 		return err
 	}
+	// Deleting a group detaches its member checks and re-parents its
+	// sub-groups, changing which windows cover them (issue #1627).
+	s.invalidateMaintenanceCache()
 	if s.reconciler != nil {
 		s.reconciler.ReconcileOrgSelectors(ctx, org.UID)
 	}

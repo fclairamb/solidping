@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -15,30 +15,28 @@ import {
   Users,
   X,
 } from "lucide-react";
-import {
-  onboardingUiStateKey,
-  useIntegrations,
-  useInvitations,
-  useMembers,
-  useReportSchedules,
-  useSetUiState,
-  useStatusPages,
-  useTestIntegration,
-  useUiState,
-  type OnboardingUiState,
-} from "@/api/hooks";
+import { useIntegrations, useTestIntegration } from "@/api/hooks";
 import { ApiError } from "@/api/client";
-import { useAuth } from "@/contexts/AuthContext";
 import {
-  allStepsComplete,
   completedStepCount,
-  deriveOnboardingSteps,
-  isChecklistVisible,
+  ONBOARDING_STALE_MS,
   pickTestAlertIntegration,
   type OnboardingStep,
   type OnboardingStepId,
 } from "@/lib/onboarding-checklist";
+import {
+  focusSetupGuideCard,
+  SETUP_GUIDE_FOCUS_EVENT,
+  SETUP_GUIDE_HASH,
+  useSetupGuide,
+  useSetupGuideActions,
+} from "@/lib/setup-guide";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
+import { DASH_BASE } from "@/lib/base-path";
+import { suggestQuickTarget } from "@/lib/quick-target-suggestion";
+import { useQuickCheckCreate } from "@/lib/use-quick-check-create";
 import {
   Card,
   CardContent,
@@ -47,13 +45,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-
-// The checklist derives everything from list endpoints that barely change on
-// an onboarding timescale, so it holds its answers for a while instead of
-// joining the dashboard's 30s poll. Creating an integration or a status page
-// invalidates the matching query key anyway, so the card still flips
-// immediately when the user does the thing it is asking for.
-const ONBOARDING_STALE_MS = 60_000;
 
 const STEP_ICONS: Record<OnboardingStepId, typeof ListChecks> = {
   check: ListChecks,
@@ -65,8 +56,9 @@ const STEP_ICONS: Record<OnboardingStepId, typeof ListChecks> = {
 
 interface OnboardingChecklistProps {
   org: string;
-  /** Org-wide check count from the stats endpoint. */
-  totalChecks: number;
+  /** First-boot samples in the org (the check stats' `samples`), named in the
+   *  first row's description. */
+  samples?: number;
   /** Told whenever the card's visibility is (re)decided. */
   onVisibleChange?: (visible: boolean) => void;
 }
@@ -74,112 +66,56 @@ interface OnboardingChecklistProps {
 /**
  * Getting-started checklist (spec 2026-08-28-17).
  *
- * Replaces the old one-shot `FirstResultCelebration` banner, whose dismissal
- * lived in localStorage and therefore came back on every other device while
- * pointing at nothing but the check page. This card:
+ * Every step is derived from real resources on the server (spec
+ * 2026-12-16-10), so it is correct for a user who joins an already-configured
+ * org. Since spec 2026-12-16-11 the "X" minimizes the card to the sidebar
+ * entry, and "Don't show this again" hides both for good; the state lives
+ * server-side per user per org and is read through `useSetupGuide`, the same
+ * hook the sidebar entry uses.
  *
- *   - derives every step from real resources (no stored per-step flags), so
- *     it is correct for a user who joins an already-configured org, and
- *   - stores its dismissal server-side per user per org, so hiding it here
- *     hides it everywhere and the account page can bring it back.
- *
- * It only renders once the org has at least one check — the empty-state hero
- * owns the moment before that.
+ * It only renders once the org has at least one check, its own or a first-boot
+ * sample: the empty-state hero owns the moment before that. While the `check`
+ * step is open (only samples, spec 2026-12-16-23), its row is a one-field
+ * form for the user's own address.
  */
 export function OnboardingChecklist({
   org,
-  totalChecks,
+  samples = 0,
   onVisibleChange,
 }: OnboardingChecklistProps) {
   const { t } = useTranslation("dashboard");
-  const { user } = useAuth();
-  // Listing invitations is admin-only, so only an admin-capable member can
-  // contribute that half of the team step.
-  const isAdmin = Boolean(user?.isAdmin);
+  // Set once the card was on screen with every step done: the guide writes
+  // `dismissedAt` by itself, and the card stays with "You're all set" until
+  // the user leaves the dashboard.
+  const [kept, setKept] = useState(false);
+  // The "X" of a finished card: nothing left to minimize, it just goes.
+  const [closed, setClosed] = useState(false);
+  const guide = useSetupGuide(org, { keptForThisVisit: kept });
+  const actions = useSetupGuideActions(org);
+  const { steps, allSet, done, total } = guide;
+  const visible = guide.surfaces.card && !closed;
 
-  const stateKey = onboardingUiStateKey(org);
-  const dismissalQuery = useUiState<OnboardingUiState>(stateKey, {
-    staleTime: ONBOARDING_STALE_MS,
-  });
-  const setDismissal = useSetUiState<OnboardingUiState>(stateKey);
+  // Adjusted during render (React's documented pattern), not in an effect:
+  // the card must not blink out between the completion write and this flag.
+  if (visible && allSet && !kept) setKept(true);
 
-  const dismissalLoaded = !dismissalQuery.isPending;
-  const dismissed = Boolean(dismissalQuery.data?.dismissedAt);
-
-  // Once dismissed, the card costs zero requests: every derivation query is
-  // switched off rather than merely ignored.
-  const derivationEnabled = dismissalLoaded && !dismissed && totalChecks >= 1;
-  const listOpts = {
-    enabled: derivationEnabled,
-    staleTime: ONBOARDING_STALE_MS,
-  };
-
-  const integrationsQuery = useIntegrations(org, listOpts);
-  const reportSchedulesQuery = useReportSchedules(org, listOpts);
-  const statusPagesQuery = useStatusPages(org, { enabled: derivationEnabled });
-  const membersQuery = useMembers(org, listOpts);
-  // Listing invitations is admin-only; asking as a plain member would 403 on
-  // every dashboard load. Their member count alone decides the team step.
-  const invitationsQuery = useInvitations(org, {
-    ...listOpts,
-    enabled: derivationEnabled && isAdmin,
-  });
-
-  const steps = useMemo(
-    () =>
-      deriveOnboardingSteps({
-        totalChecks,
-        integrations: integrationsQuery.data,
-        reportSchedules: reportSchedulesQuery.data,
-        statusPages: statusPagesQuery.data,
-        memberCount: membersQuery.data?.data?.length,
-        pendingInvitationCount: invitationsQuery.data?.data?.length,
-      }),
-    [
-      totalChecks,
-      integrationsQuery.data,
-      reportSchedulesQuery.data,
-      statusPagesQuery.data,
-      membersQuery.data,
-      invitationsQuery.data,
-    ],
-  );
-
-  const allSet = allStepsComplete(steps);
-
-  // A fully configured org must not carry this card forever: the moment every
-  // step is done we write the same dismissal the "X" writes. The write is
-  // fire-and-forget and guarded by a ref rather than state, so it never
-  // cascades a render; the card stays on screen for the rest of the visit
-  // (react-query keeps the derivation data cached even once the queries are
-  // switched off) so the user actually sees the finish line instead of a card
-  // that vanishes mid-blink. A reload then finds the dismissal and skips it.
-  const selfDismissWritten = useRef(false);
-  const shouldSelfDismiss = derivationEnabled && allSet;
-
-  useEffect(() => {
-    if (!shouldSelfDismiss || selfDismissWritten.current) return;
-    selfDismissWritten.current = true;
-    setDismissal.mutate({ dismissedAt: new Date().toISOString() });
-    // setDismissal is a stable react-query mutation object; listing it would
-    // re-run this effect on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shouldSelfDismiss]);
-
-  // Hiding by hand must take effect immediately, without waiting for the PUT
-  // to land — and without being undone by the `allSet` escape hatch above.
-  const [manuallyDismissed, setManuallyDismissed] = useState(false);
-
-  const visible = isChecklistVisible({
-    totalChecks,
-    dismissalLoaded,
-    dismissed,
-    manuallyDismissed,
-    allSet,
-  });
   useEffect(() => {
     onVisibleChange?.(visible);
   }, [visible, onVisibleChange]);
+
+  // Opened from the sidebar entry or the command menu: land on the card.
+  useEffect(() => {
+    if (!visible) return;
+    if (window.location.hash === `#${SETUP_GUIDE_HASH}`) focusSetupGuideCard();
+    const onFocus = () => focusSetupGuideCard();
+    window.addEventListener(SETUP_GUIDE_FOCUS_EVENT, onFocus);
+    return () => window.removeEventListener(SETUP_GUIDE_FOCUS_EVENT, onFocus);
+  }, [visible]);
+
+  const integrationsQuery = useIntegrations(org, {
+    enabled: visible,
+    staleTime: ONBOARDING_STALE_MS,
+  });
 
   const testAlertIntegration = pickTestAlertIntegration(integrationsQuery.data);
   const testIntegration = useTestIntegration(org);
@@ -215,21 +151,30 @@ export function OnboardingChecklist({
   };
 
   const handleDismiss = () => {
-    setManuallyDismissed(true);
-    setDismissal.mutate({ dismissedAt: new Date().toISOString() });
+    if (allSet) {
+      setClosed(true);
+      return;
+    }
+    actions.minimize({ done, total });
   };
 
-  // Never before the first check (the empty-state hero owns that moment), and
-  // never while we still do not know whether the user hid it — rendering
-  // first and retracting would flash the card on every page load.
+  const handleHideForever = () => {
+    actions.hideForever("card", { done, total });
+  };
+
+  // Never before the first check, and never while we still do not know
+  // whether the user minimized or hid it: rendering first and retracting
+  // would flash the card on every page load.
   if (!visible) return null;
 
   return (
     <OnboardingChecklistCard
       org={org}
+      samples={samples}
       steps={steps}
       allSet={allSet}
       onDismiss={handleDismiss}
+      onHideForever={allSet ? undefined : handleHideForever}
       onTestAlert={testAlertIntegration ? handleTestAlert : undefined}
       testAlertPending={testIntegration.isPending}
     />
@@ -238,9 +183,15 @@ export function OnboardingChecklist({
 
 export interface OnboardingChecklistCardProps {
   org: string;
+  /** First-boot samples in the org, named in the first row's description. */
+  samples?: number;
   steps: OnboardingStep[];
   allSet: boolean;
+  /** The "X": minimizes the card to the sidebar entry. */
   onDismiss?: () => void;
+  /** "Don't show this again": hides the card and the sidebar entry for good.
+   *  Omitted once every step is done (the guide hides itself). */
+  onHideForever?: () => void;
   /** Omitted when the org has no email channel to send a test alert through. */
   onTestAlert?: () => void;
   testAlertPending?: boolean;
@@ -258,9 +209,11 @@ export interface OnboardingChecklistCardProps {
  */
 export function OnboardingChecklistCard({
   org,
+  samples = 0,
   steps,
   allSet,
   onDismiss,
+  onHideForever,
   onTestAlert,
   testAlertPending = false,
 }: OnboardingChecklistCardProps) {
@@ -273,7 +226,11 @@ export function OnboardingChecklistCard({
   const progressLabel = t("onboarding.progress", { done, total: steps.length });
 
   return (
-    <Card data-testid="onboarding-checklist" className="relative overflow-hidden">
+    <Card
+      id={SETUP_GUIDE_HASH}
+      data-testid="onboarding-checklist"
+      className="relative scroll-mt-4 overflow-hidden"
+    >
       {/* Decoration only: a 2px primary line along the top edge, fading out
           to the right. No blobs, no glow. */}
       <span
@@ -289,7 +246,14 @@ export function OnboardingChecklistCard({
             <Rocket className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1 space-y-1.5">
-            <CardTitle className="text-base">{t("onboarding.title")}</CardTitle>
+            <CardTitle
+              className="text-base outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              tabIndex={-1}
+              data-setup-guide-title=""
+              data-testid="onboarding-title"
+            >
+              {t("onboarding.title")}
+            </CardTitle>
             <CardDescription data-testid="onboarding-progress">
               {progressLabel}
             </CardDescription>
@@ -312,7 +276,8 @@ export function OnboardingChecklistCard({
             size="icon"
             className="-mr-2 -mt-1 shrink-0"
             onClick={onDismiss}
-            aria-label={t("onboarding.dismiss")}
+            aria-label={t("onboarding.minimize")}
+            title={t("onboarding.minimize")}
             data-testid="onboarding-dismiss"
           >
             <X className="h-4 w-4" />
@@ -349,6 +314,7 @@ export function OnboardingChecklistCard({
             <li key={step.id}>
               <OnboardingStepRow
                 org={org}
+                samples={samples}
                 step={step}
                 index={index}
                 isNext={index === nextUpIndex}
@@ -359,9 +325,19 @@ export function OnboardingChecklistCard({
           ))}
         </ul>
 
-        <p className="text-xs text-muted-foreground">
-          {t("onboarding.reenableHint")}
-        </p>
+        {onHideForever ? (
+          <div className="flex justify-end">
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto px-0 py-0 text-xs font-normal text-muted-foreground hover:text-foreground"
+              onClick={onHideForever}
+              data-testid="onboarding-hide-forever"
+            >
+              {t("onboarding.hideForever")}
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -369,6 +345,7 @@ export function OnboardingChecklistCard({
 
 function OnboardingStepRow({
   org,
+  samples,
   step,
   index,
   isNext,
@@ -376,6 +353,7 @@ function OnboardingStepRow({
   testAlertPending,
 }: {
   org: string;
+  samples: number;
   step: OnboardingStep;
   /** 0-based position in the list — drives the badge number and the stagger. */
   index: number;
@@ -386,6 +364,10 @@ function OnboardingStepRow({
 }) {
   const { t } = useTranslation("dashboard");
   const Icon = STEP_ICONS[step.id];
+  // Spec 2026-12-16-23: while the check step is open, its row is a form, not
+  // a link to a list. It cannot be one big link either: a form inside a
+  // stretched link target is not operable.
+  const quickCreate = step.id === "check" && !step.done;
 
   // Three tones, not two: done rows recede onto the muted surface, the
   // next-up row carries a primary border and a wash fading from its left edge
@@ -399,7 +381,7 @@ function OnboardingStepRow({
 
   return (
     <div
-      className={`relative flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border p-3 transition-colors duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:fill-mode-both ${rowTone}`}
+      className={`relative flex ${quickCreate ? "" : "cursor-pointer "}flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border p-3 transition-colors duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:fill-mode-both ${rowTone}`}
       // Short, one-shot stagger on mount (≤240ms of delay, 200ms each) so the
       // list assembles instead of appearing. The delay is inert without an
       // animation, which is exactly what `prefers-reduced-motion` produces:
@@ -471,37 +453,162 @@ function OnboardingStepRow({
           ) : null}
         </p>
         {step.done ? null : (
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t(`onboarding.steps.${step.id}.description`)}
+          <p
+            className="mt-0.5 text-xs text-muted-foreground"
+            data-testid={`onboarding-step-${step.id}-description`}
+          >
+            {step.id === "check" && samples > 0
+              ? t("onboarding.steps.check.descriptionSamples", { count: samples })
+              : t(`onboarding.steps.${step.id}.description`)}
           </p>
         )}
       </div>
 
-      <div className="ml-auto flex shrink-0 flex-wrap gap-2">
-        {step.id === "alerts" && onTestAlert ? (
-          <Button
-            size="sm"
-            className="relative z-10"
-            onClick={onTestAlert}
-            disabled={testAlertPending}
-            data-testid="onboarding-test-alert"
-          >
-            {testAlertPending ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Send className="mr-1.5 h-3.5 w-3.5" />
-            )}
-            {t("onboarding.testAlert.cta")}
-          </Button>
-        ) : null}
-        <OnboardingStepLink
-          org={org}
-          step={step}
-          isNext={isNext}
-          sharesRowWithTestAlert={step.id === "alerts" && Boolean(onTestAlert)}
-        />
-      </div>
+      {quickCreate ? (
+        <OnboardingQuickCheckForm org={org} isNext={isNext} />
+      ) : (
+        <div className="ml-auto flex shrink-0 flex-wrap gap-2">
+          {step.id === "alerts" && onTestAlert ? (
+            <Button
+              size="sm"
+              className="relative z-10"
+              onClick={onTestAlert}
+              disabled={testAlertPending}
+              data-testid="onboarding-test-alert"
+            >
+              {testAlertPending ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              {t("onboarding.testAlert.cta")}
+            </Button>
+          ) : null}
+          <OnboardingStepLink
+            org={org}
+            step={step}
+            isNext={isNext}
+            sharesRowWithTestAlert={step.id === "alerts" && Boolean(onTestAlert)}
+          />
+        </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * The open check step's form (spec 2026-12-16-23): one field that creates an
+ * HTTP check on the user's own address, then opens its page. Same rules as
+ * the zero-check hero's HTTP tab, through the same hook. No type chips: the
+ * other types sit behind "Other check types".
+ */
+function OnboardingQuickCheckForm({ org, isNext }: { org: string; isNext: boolean }) {
+  const { t } = useTranslation("dashboard");
+  const { user } = useAuth();
+  const quickCreate = useQuickCheckCreate(org, { surface: "checklist" });
+  const inputId = useId();
+  const errorId = `${inputId}-error`;
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Derived once from the signed-in user's email, never re-applied: a user
+  // who clears the field keeps it cleared (as the hero does).
+  const [suggestion] = useState(() => suggestQuickTarget(user?.email));
+  const [value, setValue] = useState(() => suggestion ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const untouched = suggestion !== null && value === suggestion;
+
+  // No focus on mount: the card sits under the status tiles, and taking the
+  // focus would scroll a dashboard the user came to read.
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    const outcome = await quickCreate.create("http", value, untouched ? "suggested" : "typed");
+    if (outcome.kind === "invalid") {
+      setError(t(`welcome.validation.${outcome.problem}.http`));
+      inputRef.current?.focus();
+      return;
+    }
+    if (outcome.kind === "failed") {
+      setError(outcome.message ?? t("welcome.unexpectedError"));
+      inputRef.current?.focus();
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="w-full basis-full space-y-2 sm:pl-9"
+      data-testid="onboarding-quick-form"
+    >
+      <label htmlFor={inputId} className="sr-only">
+        {t("onboarding.steps.check.inputLabel")}
+      </label>
+      <div className="flex gap-2">
+        <Input
+          id={inputId}
+          ref={inputRef}
+          // Not type="url": native validation shows an unlocalized bubble and
+          // blocks the submit handler; validateTarget does that job and lets
+          // a bare hostname through.
+          type="text"
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          placeholder={t("onboarding.steps.check.placeholder")}
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError(null);
+          }}
+          onFocus={(e) => {
+            if (untouched) e.currentTarget.select();
+          }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          disabled={quickCreate.isPending}
+          className="h-10 min-w-0 flex-1 bg-background"
+          data-testid="onboarding-quick-input"
+        />
+        <Button
+          type="submit"
+          // The card's single filled button while this step is the next one.
+          variant={isNext ? "default" : "outline"}
+          className="h-10 shrink-0"
+          disabled={quickCreate.isPending}
+          data-testid="onboarding-quick-submit"
+        >
+          {quickCreate.isPending ? (
+            <>
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
+              {t("onboarding.steps.check.submitting")}
+            </>
+          ) : (
+            t("onboarding.steps.check.submit")
+          )}
+        </Button>
+      </div>
+      {error ? (
+        <p
+          id={errorId}
+          role="alert"
+          className="text-xs text-destructive"
+          data-testid="onboarding-quick-error"
+        >
+          {error}
+        </p>
+      ) : null}
+      {/* A plain link, as the hero's "full check editor" one: the editor's
+          route carries a long typed search. */}
+      <a
+        href={`${DASH_BASE}/orgs/${org}/checks/new`}
+        className="inline-block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        data-testid="onboarding-quick-other-types"
+      >
+        {t("onboarding.steps.check.otherTypes")}
+      </a>
+    </form>
   );
 }
 

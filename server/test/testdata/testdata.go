@@ -14,7 +14,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
-	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/nettrace"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
@@ -151,7 +150,9 @@ func createTestDiscoveryData(ctx context.Context, dbService db.Service, orgUID s
 	job := &models.Job{
 		UID:             jobUID,
 		OrganizationUID: &orgUID,
-		Type:            string(jobdef.JobTypeNetworkDiscovery),
+		// A past scan (spec 2026-12-19-05, D3): the job type is gone, its rows
+		// stay listed, promotable and dismissable.
+		Type:            "network_discovery",
 		Status:          models.JobStatusSuccess,
 		ScheduledAt:     now,
 		CreatedAt:       now,
@@ -334,11 +335,12 @@ func createTestStatusPage(ctx context.Context, dbService db.Service, orgUID stri
 		// Spelled out rather than inherited from the column defaults: the bun
 		// tags no longer declare `default:` for these, so a literal-built page
 		// has to name every value it wants (spec 2026-08-30-04).
-		HistoryPeriod:     string(models.StatusPagePeriod90d),
-		AutoResolve:       string(models.AutoResolveIfUntouched),
-		CustomDomainState: models.CustomDomainStateNone,
-		CreatedAt:         now,
-		UpdatedAt:         now,
+		HistoryPeriod:          string(models.StatusPagePeriod90d),
+		AutoResolve:            string(models.AutoResolveIfUntouched),
+		RefreshIntervalSeconds: models.DefaultRefreshIntervalSeconds,
+		CustomDomainState:      models.CustomDomainStateNone,
+		CreatedAt:              now,
+		UpdatedAt:              now,
 	}
 
 	if err := dbService.CreateStatusPage(ctx, page); err != nil {

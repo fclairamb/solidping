@@ -12,17 +12,37 @@ import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { ApiError } from "@/api/client";
 import { useRequestPasswordReset } from "@/api/hooks";
+import {
+  loginLinkFor,
+  readPendingLoginReturn,
+  sanitizeLoginReturn,
+  savePendingLoginReturn,
+} from "@/lib/pending-login-return";
+
+// Same base path the login page matches `returnTo` against.
+const BASE_PATH = import.meta.env.VITE_BASE_URL || "";
 
 export const Route = createFileRoute("/forgot-password")({
   validateSearch: (search: Record<string, unknown>) => ({
     email: typeof search.email === "string" ? search.email : undefined,
+    // The deep link and org of the login page the visitor came from, so the
+    // way back (and the emailed reset link) lands where they were going.
+    returnTo: typeof search.returnTo === "string" ? search.returnTo : undefined,
+    org: typeof search.org === "string" ? search.org : undefined,
   }),
   component: ForgotPasswordPage,
 });
 
 function ForgotPasswordPage() {
   const { t } = useTranslation("auth");
-  const { email: emailParam } = Route.useSearch();
+  const { email: emailParam, returnTo, org } = Route.useSearch();
+  // From the URL when coming from a login page, else from a reset already in
+  // progress (the "request a new link" path of an expired reset page).
+  const [loginReturn] = useState(() => {
+    const fromUrl = sanitizeLoginReturn({ returnTo, org }, BASE_PATH);
+    return fromUrl.returnTo || fromUrl.org ? fromUrl : readPendingLoginReturn(BASE_PATH);
+  });
+  const backToLogin = loginLinkFor(loginReturn);
   const [email, setEmail] = useState(emailParam ?? "");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +56,9 @@ function ForgotPasswordPage() {
     setError(null);
     try {
       await requestReset.mutateAsync({ email });
+      // The reset link opens in a new tab with only the token: keep the deep
+      // link where the reset page can find it.
+      savePendingLoginReturn(loginReturn, BASE_PATH);
       setSubmitted(true);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -68,8 +91,7 @@ function ForgotPasswordPage() {
             <div className="text-center space-y-4">
               <p className="text-muted-foreground">{t("resetLinkSent")}</p>
               <Link
-                to="/login"
-                search={{ returnTo: undefined }}
+                {...backToLogin}
                 className="text-primary underline-offset-4 hover:underline text-sm"
               >
                 {t("backToLogin")}
@@ -110,8 +132,7 @@ function ForgotPasswordPage() {
               </Button>
               <div className="text-center">
                 <Link
-                  to="/login"
-                  search={{ returnTo: undefined }}
+                  {...backToLogin}
                   className="text-sm text-muted-foreground hover:underline"
                 >
                   {t("backToLogin")}

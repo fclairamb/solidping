@@ -18,7 +18,8 @@ const Filtered = "[FILTERED]"
 // `code` is the federated-login handoff code (/d/auth/complete?code=…, spec
 // 2026-09-25-12); access_token / refresh_token are what the legacy callback
 // redirect carried, and what a pod on the previous release still sends during
-// a rolling deploy.
+// a rolling deploy. `kiosk` is the status-page TV-mode bearer token
+// (statuspagekiosk.QueryParam), carried on every poll of the TV route.
 //
 //nolint:gochecknoglobals // Effectively a constant set; Go has no const maps.
 var credentialParams = map[string]struct{}{
@@ -29,6 +30,7 @@ var credentialParams = map[string]struct{}{
 	"state":         {},
 	"temptoken":     {},
 	"id_token":      {},
+	"kiosk":         {},
 }
 
 var urlPattern = regexp.MustCompile(`https?://[^\s"'<>]+`)

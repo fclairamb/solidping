@@ -78,7 +78,7 @@ func TestSubscriberMailWearsStatusPageBrandingNotTheOrgs(t *testing.T) {
 
 	sender := &fakeSender{}
 	notifier := statussubscribers.NewNotifier(
-		setup.dbSvc, sender, brandingFormatter(t), brandingBaseURL, nil, nil, nil)
+		setup.dbSvc, sender, brandingFormatter(t), brandingBaseURL, nil, nil, nil, testTokenSecret)
 
 	notifier.NotifyStatusUpdate(t.Context(), brandedEvent(setup))
 
@@ -110,7 +110,7 @@ func TestSubscriberMailHonorsHideBranding(t *testing.T) {
 
 	sender := &fakeSender{}
 	notifier := statussubscribers.NewNotifier(
-		setup.dbSvc, sender, brandingFormatter(t), brandingBaseURL, nil, nil, nil)
+		setup.dbSvc, sender, brandingFormatter(t), brandingBaseURL, nil, nil, nil, testTokenSecret)
 
 	notifier.NotifyStatusUpdate(t.Context(), brandedEvent(setup))
 
@@ -139,7 +139,7 @@ func TestSubscriberMailWithoutALogoNamesThePage(t *testing.T) {
 
 	sender := &fakeSender{}
 	notifier := statussubscribers.NewNotifier(
-		setup.dbSvc, sender, brandingFormatter(t), brandingBaseURL, nil, nil, nil)
+		setup.dbSvc, sender, brandingFormatter(t), brandingBaseURL, nil, nil, nil, testTokenSecret)
 
 	notifier.NotifyStatusUpdate(t.Context(), brandedEvent(setup))
 

@@ -50,6 +50,16 @@ type SuggestedCheck struct {
 	Type       string          `json:"type"`
 	Config     json.RawMessage `json:"config"`
 	Metadata   json.RawMessage `json:"metadata,omitempty"` // group hints (denormalized)
+
+	// ItemKey is the stable key of the check inside its group (docker,
+	// port:8080/tcp; spec 2026-12-19-02). Empty: the slug stands for it.
+	ItemKey string `json:"itemKey,omitempty"`
+	// Owned names the fields discovery may update later on the promoted check
+	// (name, config.containerName...).
+	Owned []string `json:"owned,omitempty"`
+	// Relation is what promotion applies towards the source check (through,
+	// depends, autonomous). Empty for a row found by a scan.
+	Relation string `json:"relation,omitempty"`
 }
 
 // SuggestChecks returns suggested checks for one LAN host as grouped rows. Every
@@ -78,6 +88,7 @@ func SuggestChecks(ip, hostname string, icmpReachable bool, openPorts []int) []S
 			Type:       checkTypePing,
 			Config:     mustJSON(map[string]any{cfgKeyHost: ip}),
 			Metadata:   meta,
+			ItemKey:    ItemKeyICMP,
 		})
 	}
 
@@ -85,6 +96,7 @@ func SuggestChecks(ip, hostname string, icmpReachable bool, openPorts []int) []S
 		sc := suggestForPort(ip, groupLabel, port, seen)
 		if sc != nil {
 			sc.Metadata = meta
+			sc.ItemKey = fmt.Sprintf("%s%d", itemKeyPortPrefix, port)
 			suggestions = append(suggestions, *sc)
 		}
 	}
@@ -221,6 +233,7 @@ type ContainerPort struct {
 	PrivatePort uint16 // container-side port (decides the scheme)
 	PublicPort  uint16 // host-published port (what a worker connects to); 0 = not published
 	Type        string // "tcp" | "udp"
+	IP          string // host address the port is published on; "" when none
 }
 
 // ContainerSuggestInput carries the fields a container contributes to its
@@ -250,6 +263,7 @@ const (
 const (
 	schemeHTTPLower  = "http"
 	schemeHTTPSLower = "https"
+	schemeTCPLower   = "tcp"
 )
 
 // SuggestContainerChecks returns the grouped suggested checks for one discovered
@@ -440,6 +454,7 @@ func SuggestKubernetesChecks(input *KubernetesSuggestInput) []SuggestedCheck {
 			cfgKeyName:       input.Name,
 		}),
 		Metadata: meta,
+		ItemKey:  ItemKeyKubernetes,
 	})
 
 	// Secondary: one check per externally-reachable endpoint.
@@ -447,6 +462,8 @@ func SuggestKubernetesChecks(input *KubernetesSuggestInput) []SuggestedCheck {
 		sc := suggestForKubernetesEndpoint(input.UID, groupLabel, &input.Endpoints[i], seen)
 		if sc != nil {
 			sc.Metadata = meta
+			sc.ItemKey = fmt.Sprintf("endpoint:%s:%s", input.Endpoints[i].Scheme,
+				net.JoinHostPort(input.Endpoints[i].Address, strconv.Itoa(input.Endpoints[i].Port)))
 			suggestions = append(suggestions, *sc)
 		}
 	}

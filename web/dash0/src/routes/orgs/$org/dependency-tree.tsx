@@ -1,9 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, LocateFixed, Maximize2, Network, RefreshCw, Search, Unlink, X } from "lucide-react";
+import { AlertTriangle, Copy, LocateFixed, Maximize2, Network, RefreshCw, Search, Unlink, X } from "lucide-react";
+import { toast } from "sonner";
 import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
-import { useCheckGroups, useDependencyGraph } from "@/api/hooks";
+import {
+  fetchDependencyGraphMermaid,
+  useCheckGroups,
+  useCheckTypes,
+  useDependencyGraph,
+} from "@/api/hooks";
+import { translatedCheckTypeLabel } from "@/components/shared/check-type-identity";
+import {
+  filterDependencyGraph,
+  resolveGroupFilter,
+  type EdgeKindFilter,
+} from "@/lib/dependency-tree-filter";
 import {
   DependencyTreeCanvas,
 } from "@/components/dependencies/dependency-tree-canvas";
@@ -26,13 +38,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/lib/use-debounce";
@@ -63,8 +68,6 @@ const STATUSES = [
   "unknown",
 ] as const;
 
-type EdgeKindFilter = "hard" | "soft" | "all";
-
 // Search params are URL state, not useState (same pattern as events.tsx):
 // bookmarkable, deep-linkable, survives a refresh. validateSearch normalizes
 // unknown values away instead of letting a hand-edited URL filter to nothing.
@@ -73,7 +76,10 @@ interface DependencyTreeSearch {
   focus?: string;
   depth?: number;
   status?: string;
+  /** Check types, comma-separated (multi-select, as on the checks list). */
   type?: string;
+  /** A check-group slug (its sub-groups included), or "none" for ungrouped
+   * checks: the same `?group=` as the checks list. */
   group?: string;
   kind?: EdgeKindFilter;
   q?: string;
@@ -139,6 +145,21 @@ function DependencyTreePage() {
     isRefetching,
   } = useDependencyGraph(org, { includeIsolated: search.disconnected === "1" });
 
+  // The whole org graph (with the edge-less checks when they are shown), not
+  // the filtered view: the export is for docs and AI agents, which want the
+  // full topology.
+  const copyMermaid = async () => {
+    try {
+      const text = await fetchDependencyGraphMermaid(org, {
+        includeIsolated: search.disconnected === "1",
+      });
+      await navigator.clipboard.writeText(text);
+      toast.success(t("actions.copyMermaidDone"));
+    } catch {
+      toast.error(t("actions.copyMermaidFailed"));
+    }
+  };
+
   // Live overlay (spec §"Live updates"): both entities invalidate the graph
   // query key via DEFAULT_QUERY_ROOTS — checks for status flips, incidents
   // for the open-incident rings.
@@ -199,26 +220,29 @@ function DependencyTreePage() {
     [search.status],
   );
   const statusFilter = useMemo(() => new Set(statusSelected), [statusSelected]);
+  const typeSelected = useMemo(() => parseFacetedFilterParam(search.type), [search.type]);
 
-  const qLower = (search.q ?? "").toLowerCase();
+  // Every group of the org, not only those the graph happens to reference:
+  // the filter offers the same list as the checks page.
+  const { data: checkGroups } = useCheckGroups(org);
+  const groupFilter = useMemo(
+    () => resolveGroupFilter(checkGroups, search.group),
+    [checkGroups, search.group],
+  );
+
+  // A group filter cannot be resolved before the groups list lands: hold the
+  // view back (skeleton) rather than flash "no matches" or drop the focus.
+  const groupPending = !!search.group && search.group !== "none" && !checkGroups;
   const filtered = useMemo(() => {
-    if (!graph) return graph;
-    const nodes = graph.nodes.filter((n) => {
-      if (statusFilter.size > 0 && !statusFilter.has(n.status ?? "unknown")) return false;
-      if (search.type && n.type !== search.type) return false;
-      if (search.group && n.checkGroupUid !== search.group) return false;
-      if (qLower && !`${n.name} ${n.slug}`.toLowerCase().includes(qLower)) return false;
-      return true;
+    if (!graph || groupPending) return undefined;
+    return filterDependencyGraph(graph, {
+      statuses: statusFilter,
+      types: new Set(typeSelected),
+      groupUids: groupFilter,
+      kind: search.kind,
+      q: search.q,
     });
-    const uids = new Set(nodes.map((n) => n.uid));
-    const edges = graph.edges.filter(
-      (e) =>
-        uids.has(e.parentCheckUid) &&
-        uids.has(e.childCheckUid) &&
-        (!search.kind || search.kind === "all" || e.kind === search.kind),
-    );
-    return { nodes, edges };
-  }, [graph, statusFilter, search.type, search.group, search.kind, qLower]);
+  }, [graph, groupPending, statusFilter, typeSelected, groupFilter, search.kind, search.q]);
 
   // Focus participates in the visible set: a focused uid that filters removed
   // is meaningless, so it clears rather than showing a graph without its pin.
@@ -276,23 +300,37 @@ function DependencyTreePage() {
     [visible, filtered],
   );
 
-  const types = useMemo(
-    () => [...new Set(graph?.nodes.map((n) => n.type).filter(Boolean))].sort() as string[],
-    [graph],
-  );
+  // Same option lists as the checks page: every check type of the org (plus
+  // any the graph carries that the list lacks), and every check group.
+  const { t: tChecks } = useTranslation("checks");
+  const { data: checkTypes } = useCheckTypes(org);
+  const typeOptions = useMemo(() => {
+    const values = new Set((checkTypes ?? []).map((ct) => ct.type));
+    for (const n of graph?.nodes ?? []) if (n.type) values.add(n.type);
+    return [...values]
+      .map((value) => ({ value, label: translatedCheckTypeLabel(tChecks, value) }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [checkTypes, graph, tChecks]);
   // The graph carries group uids only; names come from the groups list.
-  const { data: checkGroups } = useCheckGroups(org);
   const groupNames = useMemo(
     () => new Map((checkGroups ?? []).map((g) => [g.uid, g.name] as const)),
     [checkGroups],
   );
-  const groups = useMemo(
-    () =>
-      (
-        [...new Set(graph?.nodes.map((n) => n.checkGroupUid).filter(Boolean))] as string[]
-      ).sort((a, b) => (groupNames.get(a) ?? a).localeCompare(groupNames.get(b) ?? b)),
-    [graph, groupNames],
+  const groupOptions = useMemo(
+    () => [
+      ...[...(checkGroups ?? [])]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((g) => ({ value: g.slug, label: g.name })),
+      { value: "none", label: tChecks("filters.ungrouped") },
+    ],
+    [checkGroups, tChecks],
   );
+  // A uid in an older link reads as its slug, so the trigger names the group.
+  const groupSelected = useMemo(() => {
+    if (!search.group) return [];
+    const g = (checkGroups ?? []).find((x) => x.uid === search.group);
+    return [g ? g.slug : search.group];
+  }, [checkGroups, search.group]);
 
   // Panel node: resolve from the full graph, not the visible set, so a
   // deep-linked `?sel=` whose node the current filters hide still opens the
@@ -321,6 +359,92 @@ function DependencyTreePage() {
     (search.kind ? 1 : 0) +
     (search.q ? 1 : 0);
 
+  // Filter bar: all state stays in the URL. Status is multi-select
+  // (FacetedFilter, same primitive as the checks list); type, group and
+  // edge kind are single-value Select/SegmentedControl. It stays up when
+  // the filters match nothing: it is how the user widens or clears them.
+  const filterBar = (
+    <div className="flex flex-wrap items-center gap-2">
+      <FacetedFilter
+        options={(STATUSES as readonly string[]).map((s) => ({
+          value: s,
+          label: t(`status.${s}`),
+        }))}
+        selected={statusSelected}
+        onChange={(next) =>
+          setParam({
+            status: serializeFacetedFilterParam(next) || undefined,
+          })
+        }
+        title={t("filters.status")}
+        testId="dependency-tree-status-filter"
+      />
+      <Input
+        type="search"
+        value={qInput}
+        onChange={(e) => setQInput(e.target.value)}
+        placeholder={t("filters.searchPlaceholder")}
+        aria-label={t("filters.search")}
+        data-testid="dependency-tree-search"
+        className="w-full sm:max-w-xs"
+      />
+      <FacetedFilter
+        options={typeOptions}
+        selected={typeSelected}
+        onChange={(next) =>
+          setParam({ type: serializeFacetedFilterParam(next) || undefined })
+        }
+        title={t("filters.type")}
+        testId="dependency-tree-type-filter"
+        searchPlaceholder={tChecks("filters.typeSearchPlaceholder")}
+      />
+      {groupOptions.length > 1 && (
+        <FacetedFilter
+          options={groupOptions}
+          selected={groupSelected}
+          onChange={(next) => {
+            // Single-select, as on the checks page: keep only the option
+            // just ticked (unticking the current one clears the filter).
+            const added = next.find((v) => !groupSelected.includes(v));
+            setParam({ group: added });
+          }}
+          title={t("filters.group")}
+          testId="dependency-tree-group-filter"
+          searchPlaceholder={tChecks("filters.groupSearchPlaceholder")}
+        />
+      )}
+      <SegmentedControl<EdgeKindFilter>
+        value={search.kind ?? "all"}
+        onValueChange={(v) => setParam({ kind: v === "all" ? undefined : v })}
+        options={[
+          { value: "all", label: t("filters.kindAll") },
+          { value: "hard", label: t("filters.kindHard") },
+          { value: "soft", label: t("filters.kindSoft") },
+        ]}
+        aria-label={t("filters.kind")}
+      />
+      {filtersActive && (
+        <>
+          <Badge
+            variant="secondary"
+            data-testid="dependency-tree-active-filter-count"
+          >
+            {t("filters.activeCount", { count: activeFilterCount })}
+          </Badge>
+          <Button
+            variant="ghost"
+            onClick={clearFilters}
+            className="text-muted-foreground"
+            data-testid="dependency-tree-clear-filters"
+          >
+            <X className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">{t("filters.clear")}</span>
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
   if (error) {
     return (
       <div className="space-y-6">
@@ -328,7 +452,7 @@ function DependencyTreePage() {
           icon={Network}
           title={t("title")}
           description={t("purpose")}
-          docsHref="/docs/features/dependency-tree"
+          docsHref="https://docs.solidping.io/features/dependency-tree"
         />
         <QueryErrorView error={error} org={org} onRetry={() => refetch()} />
       </div>
@@ -341,7 +465,7 @@ function DependencyTreePage() {
         icon={Network}
         title={t("title")}
         description={t("purpose")}
-        docsHref="/docs/features/dependency-tree"
+        docsHref="https://docs.solidping.io/features/dependency-tree"
         className="flex-wrap"
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -417,6 +541,16 @@ function DependencyTreePage() {
               <span className="hidden lg:inline">{t("actions.fit")}</span>
             </Button>
             <Button
+              variant="outline"
+              onClick={copyMermaid}
+              title={t("actions.copyMermaidTitle")}
+              aria-label={t("actions.copyMermaid")}
+              data-testid="dependency-tree-copy-mermaid"
+            >
+              <Copy className="h-4 w-4 lg:mr-2" />
+              <span className="hidden lg:inline">{t("actions.copyMermaid")}</span>
+            </Button>
+            <Button
               variant={search.disconnected === "1" ? "secondary" : "outline"}
               aria-pressed={search.disconnected === "1"}
               onClick={() =>
@@ -487,21 +621,28 @@ function DependencyTreePage() {
           </Button>
         </div>
       ) : visible.nodes.length === 0 ? (
-        // Empty state (b): filters match nothing.
-        <div className="space-y-3 rounded-xl border bg-card p-12 text-center shadow-card">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-            <Search className="h-6 w-6 text-muted-foreground" />
+        // Empty state (b): filters match nothing. The filter bar stays above
+        // it, so the search can be changed or cleared in place.
+        <>
+          {filterBar}
+          <div
+            className="space-y-3 rounded-xl border bg-card p-12 text-center shadow-card"
+            data-testid="dependency-tree-no-matches"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+              <Search className="h-6 w-6 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium text-foreground">{t("empty.noMatchesTitle")}</p>
+            <p className="mx-auto max-w-sm text-xs text-muted-foreground">
+              {t("empty.noMatchesBody")}
+            </p>
+            {filtersActive && (
+              <Button variant="outline" onClick={clearFilters} data-testid="dependency-tree-empty-clear-filters">
+                {t("empty.noMatchesAction")}
+              </Button>
+            )}
           </div>
-          <p className="text-sm font-medium text-foreground">{t("empty.noMatchesTitle")}</p>
-          <p className="mx-auto max-w-sm text-xs text-muted-foreground">
-            {t("empty.noMatchesBody")}
-          </p>
-          {filtersActive && (
-            <Button variant="outline" onClick={clearFilters} data-testid="dependency-tree-empty-clear-filters">
-              {t("empty.noMatchesAction")}
-            </Button>
-          )}
-        </div>
+        </>
       ) : (
         <>
           {/* The focus is a view state the user must be able to see and undo
@@ -533,103 +674,7 @@ function DependencyTreePage() {
             </div>
           )}
 
-          {/* Filter bar: all state stays in the URL. Status is multi-select
-              (FacetedFilter, same primitive as the checks list); type, group
-              and edge kind are single-value Select/SegmentedControl. */}
-          <div className="flex flex-wrap items-center gap-2">
-            <FacetedFilter
-              options={(STATUSES as readonly string[]).map((s) => ({
-                value: s,
-                label: t(`status.${s}`),
-              }))}
-              selected={statusSelected}
-              onChange={(next) =>
-                setParam({
-                  status: serializeFacetedFilterParam(next) || undefined,
-                })
-              }
-              title={t("filters.status")}
-              testId="dependency-tree-status-filter"
-            />
-            <Input
-              type="search"
-              value={qInput}
-              onChange={(e) => setQInput(e.target.value)}
-              placeholder={t("filters.searchPlaceholder")}
-              aria-label={t("filters.search")}
-              data-testid="dependency-tree-search"
-              className="w-full sm:max-w-xs"
-            />
-            <Select
-              value={search.type ?? "all"}
-              onValueChange={(v) => setParam({ type: v === "all" ? undefined : v })}
-            >
-              <SelectTrigger
-              className="w-full sm:w-[180px]"
-              aria-label={t("filters.type")}
-              data-testid="dependency-tree-type-filter"
-            >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("filters.allTypes")}</SelectItem>
-                {types.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={search.group ?? "all"}
-              onValueChange={(v) => setParam({ group: v === "all" ? undefined : v })}
-            >
-              <SelectTrigger
-              className="w-full sm:w-[200px]"
-              aria-label={t("filters.group")}
-              data-testid="dependency-tree-group-filter"
-            >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("filters.allGroups")}</SelectItem>
-                {groups.map((g) => (
-                  <SelectItem key={g} value={g}>
-                    {groupNames.get(g) ?? g}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <SegmentedControl<EdgeKindFilter>
-              value={search.kind ?? "all"}
-              onValueChange={(v) => setParam({ kind: v === "all" ? undefined : v })}
-              options={[
-                { value: "all", label: t("filters.kindAll") },
-                { value: "hard", label: t("filters.kindHard") },
-                { value: "soft", label: t("filters.kindSoft") },
-              ]}
-              aria-label={t("filters.kind")}
-            />
-            {filtersActive && (
-              <>
-                <Badge
-                  variant="secondary"
-                  data-testid="dependency-tree-active-filter-count"
-                >
-                  {t("filters.activeCount", { count: activeFilterCount })}
-                </Badge>
-                <Button
-                  variant="ghost"
-                  onClick={clearFilters}
-                  className="text-muted-foreground"
-                  data-testid="dependency-tree-clear-filters"
-                >
-                  <X className="h-4 w-4 sm:mr-2" />
-                  <span className="hidden sm:inline">{t("filters.clear")}</span>
-                </Button>
-              </>
-            )}
-          </div>
+          {filterBar}
 
           {/* Mobile: the table replaces the SVG below `md` (spec §"Mobile" —
               no pan/zoom on phones; 375×667 must not scroll horizontally). */}

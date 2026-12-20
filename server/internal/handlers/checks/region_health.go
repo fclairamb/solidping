@@ -41,6 +41,14 @@ type RegionHealthRow struct {
 	// this slug whose last_seen_at is within the same window — the predicate
 	// ClaimJobsForAgent claims with (same org, exact region).
 	LiveWorkers int `json:"liveWorkers"`
+	// AwakeWorkers is the subset of LiveWorkers seen within the base liveness
+	// window (regions.WorkerLivenessWindow), whatever idle window they
+	// declared. LiveWorkers - AwakeWorkers are asleep as announced: silent
+	// longer than a connected worker would be, but still inside the window
+	// their maxIdleSeconds grants (a dozing phone, spec 2026-12-10-02). A
+	// region with LiveWorkers > 0 and AwakeWorkers == 0 is not dark, yet
+	// nothing is running its jobs right now (issue #1395).
+	AwakeWorkers int `json:"awakeWorkers"`
 	// LastWorkerSeenAt dates when the region went dark, which is the first
 	// thing an operator wants during triage. Cloud region: max last_active_at
 	// across every matching worker, INCLUDING soft-deleted ones. Private
@@ -131,10 +139,16 @@ type RegionJob struct {
 // orgAgentRow is the narrow projection RegionHealth scans off `agents` — only
 // the columns private-region liveness needs.
 type orgAgentRow struct {
-	OrganizationUID string     `bun:"organization_uid"`
-	Region          string     `bun:"region"`
-	Status          string     `bun:"status"`
-	LastSeenAt      *time.Time `bun:"last_seen_at"`
+	OrganizationUID string                  `bun:"organization_uid"`
+	Region          string                  `bun:"region"`
+	Status          string                  `bun:"status"`
+	LastSeenAt      *time.Time              `bun:"last_seen_at"`
+	Parameters      *models.AgentParameters `bun:"parameters,type:jsonb"`
+}
+
+// MaxIdleSeconds is the agent's idle window, nil when none.
+func (row *orgAgentRow) MaxIdleSeconds() *int {
+	return row.Parameters.IdleSeconds()
 }
 
 // orgSlugRow is the narrow projection RegionHealth scans off `organizations`
@@ -224,7 +238,7 @@ func (s *Service) RegionHealthWithJobs(ctx context.Context) (*RegionHealthReport
 		workers:           workers,
 		agents:            agents,
 		orgSlugs:          orgSlugs,
-		liveCutoff:        regions.LivenessCutoff(now),
+		now:               now,
 	})
 
 	sort.SliceStable(rows, func(i, j int) bool {
@@ -273,7 +287,7 @@ type regionHealthInputs struct {
 	workers           []*models.Worker
 	agents            []orgAgentRow
 	orgSlugs          map[string]string
-	liveCutoff        time.Time
+	now               time.Time
 }
 
 // buildRegionHealthRows folds the scans into one row per region key, and
@@ -295,9 +309,11 @@ func buildRegionHealthRows(inputs *regionHealthInputs) ([]RegionHealthRow, int) 
 		}
 
 		if key.orgUID == "" {
-			row.LiveWorkers, row.LastWorkerSeenAt = workerCoverageForSlug(inputs.workers, key.slug, inputs.liveCutoff)
+			cov := workerCoverageForSlug(inputs.workers, key.slug, inputs.now)
+			row.LiveWorkers, row.AwakeWorkers, row.LastWorkerSeenAt = cov.live, cov.awake, cov.lastSeen
 		} else {
-			row.LiveWorkers, row.LastWorkerSeenAt = agentCoverageForKey(inputs.agents, key, inputs.liveCutoff)
+			cov := agentCoverageForKey(inputs.agents, key, inputs.now)
+			row.LiveWorkers, row.AwakeWorkers, row.LastWorkerSeenAt = cov.live, cov.awake, cov.lastSeen
 			row.Organization = orgSlugOrUID(inputs.orgSlugs, key.orgUID)
 		}
 
@@ -447,7 +463,7 @@ func (s *Service) orgAgentsForRegionHealth(ctx context.Context) ([]orgAgentRow, 
 
 	if err := s.db.DB().NewSelect().
 		TableExpr("agents").
-		ColumnExpr("organization_uid, region, status, last_seen_at").
+		ColumnExpr("organization_uid, region, status, last_seen_at, parameters").
 		Where("organization_uid IS NOT NULL").
 		Where("deleted_at IS NULL").
 		Scan(ctx, &rows); err != nil {
@@ -567,32 +583,48 @@ func regionKeyUniverse(
 	return out
 }
 
+// coverage is what serves one region: the live count, the awake subset (seen
+// within the base window, see RegionHealthRow.AwakeWorkers) and the latest
+// sighting.
+type coverage struct {
+	live     int
+	awake    int
+	lastSeen *time.Time
+}
+
+// count adds one live worker or agent last seen at seenAt.
+func (c *coverage) count(seenAt time.Time, now time.Time) {
+	c.live++
+
+	if !seenAt.Before(regions.LivenessCutoff(now, nil)) {
+		c.awake++
+	}
+}
+
 // workerCoverageForSlug returns, for one cloud slug, the count of live workers
 // serving it and the latest last_active_at among every matching worker
 // (deleted included). "Matching" is the scheduler's own prefix rule: the
 // worker's announced region must have slug as a prefix — mirrors
 // checkjobsvc.applyCloudRegionScope's `? LIKE region || '%'` and
 // system.Service.LaneLoad's strings.HasPrefix(workerRegion, jobRegion).
-func workerCoverageForSlug(workers []*models.Worker, slug string, liveCutoff time.Time) (int, *time.Time) {
-	liveWorkers := 0
-
-	var lastSeen *time.Time
+func workerCoverageForSlug(workers []*models.Worker, slug string, now time.Time) coverage {
+	var cov coverage
 
 	for _, worker := range workers {
 		if worker.Region == nil || !strings.HasPrefix(*worker.Region, slug) {
 			continue
 		}
 
-		if worker.LastActiveAt != nil && (lastSeen == nil || worker.LastActiveAt.After(*lastSeen)) {
-			lastSeen = worker.LastActiveAt
+		if worker.LastActiveAt != nil && (cov.lastSeen == nil || worker.LastActiveAt.After(*cov.lastSeen)) {
+			cov.lastSeen = worker.LastActiveAt
 		}
 
-		if worker.DeletedAt == nil && worker.LastActiveAt != nil && !worker.LastActiveAt.Before(liveCutoff) {
-			liveWorkers++
+		if regions.IsWorkerLive(worker, now) {
+			cov.count(*worker.LastActiveAt, now)
 		}
 	}
 
-	return liveWorkers, lastSeen
+	return cov
 }
 
 // agentCoverageForKey returns, for one private (org, slug) key, the count of
@@ -602,11 +634,9 @@ func workerCoverageForSlug(workers []*models.Worker, slug string, liveCutoff tim
 // Matching is EXACT region equality within the same org — the predicate
 // ClaimJobsForAgent claims with — never the cloud prefix rule. Live means
 // status active (a revoked agent can no longer authenticate, let alone claim)
-// and last_seen_at within the liveness window, inclusive.
-func agentCoverageForKey(agents []orgAgentRow, key regionKey, liveCutoff time.Time) (int, *time.Time) {
-	liveWorkers := 0
-
-	var lastSeen *time.Time
+// and last_seen_at within its liveness window, inclusive.
+func agentCoverageForKey(agents []orgAgentRow, key regionKey, now time.Time) coverage {
+	var cov coverage
 
 	for i := range agents {
 		agent := &agents[i]
@@ -618,14 +648,14 @@ func agentCoverageForKey(agents []orgAgentRow, key regionKey, liveCutoff time.Ti
 			continue
 		}
 
-		if lastSeen == nil || agent.LastSeenAt.After(*lastSeen) {
-			lastSeen = agent.LastSeenAt
+		if cov.lastSeen == nil || agent.LastSeenAt.After(*cov.lastSeen) {
+			cov.lastSeen = agent.LastSeenAt
 		}
 
-		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, liveCutoff) {
-			liveWorkers++
+		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
+			cov.count(*agent.LastSeenAt, now)
 		}
 	}
 
-	return liveWorkers, lastSeen
+	return cov
 }

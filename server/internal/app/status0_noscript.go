@@ -15,6 +15,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/uptimebar"
 )
 
@@ -36,8 +37,20 @@ import (
 // private page keeps the bare shell, so the snapshot never shows what the
 // unlock screen hides.
 
-// noScriptRefreshSeconds is the snapshot's reload period.
+// noScriptRefreshSeconds is the snapshot's minimum reload period: the snapshot
+// is a full HTML render, so a page's faster interval is floored here.
 const noScriptRefreshSeconds = 60
+
+// noScriptRefresh returns the snapshot's reload period for a page interval:
+// the interval floored at noScriptRefreshSeconds, or 0 (no meta refresh) when
+// the page's refresh is off.
+func noScriptRefresh(intervalSeconds int) int {
+	if intervalSeconds <= 0 {
+		return 0
+	}
+
+	return max(intervalSeconds, noScriptRefreshSeconds)
+}
 
 // The public check statuses a resource can carry (statuspages.publicCheckStatus).
 const (
@@ -80,18 +93,16 @@ type noScriptStrings struct {
 	NoData              string `json:"noData"`
 }
 
-// noScriptLanguage picks the snapshot language from the page's own setting.
+// noScriptLanguage picks the snapshot language from the page's own setting,
+// resolved region-aware ("pt-BR" stays "pt-BR", bare "pt" lands on "pt-PT").
 // Not from Accept-Language: the shell is shared-cacheable per URL, so it must
 // not vary per visitor.
 func noScriptLanguage(page *statuspages.StatusPageResponse) string {
 	if page.Language != nil {
-		lang := strings.ToLower(strings.TrimSpace(*page.Language))
-		if idx := strings.IndexAny(lang, "-_"); idx > 0 {
-			lang = lang[:idx]
-		}
-
-		if _, ok := noScriptLocales()[lang]; ok {
-			return lang
+		if lang := i18n.Normalize(*page.Language); lang != "" {
+			if _, ok := noScriptLocales()[lang]; ok {
+				return lang
+			}
 		}
 	}
 
@@ -438,7 +449,7 @@ var noScriptTemplateSource string
 
 // noScriptLocalesSource holds the snapshot's labels, keyed by language. They
 // come from the status0 locales (web/status0/src/locales/*/status.json) so both
-// renderings use the same words. Only the five dashboard languages exist;
+// renderings use the same words. Only the dashboard languages exist;
 // anything else gets English.
 //
 //go:embed status0_noscript_locales.json
@@ -480,7 +491,7 @@ func injectStatus0NoScript(
 
 	var head, body bytes.Buffer
 
-	headData := map[string]int{"Refresh": noScriptRefreshSeconds}
+	headData := map[string]int{"Refresh": noScriptRefresh(page.RefreshIntervalSeconds)}
 	if err := noScriptTemplates().ExecuteTemplate(&head, "head", headData); err != nil {
 		slog.WarnContext(req.Context(), "Rendering the no-JS status page head failed", "error", err)
 

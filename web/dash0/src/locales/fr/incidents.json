@@ -477,5 +477,66 @@
     "addedPart": "a ajouté {{names}}",
     "removedPart": "a retiré {{names}}",
     "changedBy": "{{actor}} {{changes}}"
+  },
+  "communicate": {
+    "title": "Communiquer",
+    "description": "La vérification, l'incident et sa publication sur la page de statut sont trois choses distinctes. Chacune évolue seule.",
+    "docsLink": "Comment vérifications, incidents et pages de statut sont liés",
+    "check": {
+      "label": "Vérification",
+      "hint": "L'état en direct de la sonde. Il suit la vérification, pas les personnes.",
+      "up": "En ligne",
+      "down": "Hors service",
+      "degraded": "Dégradé",
+      "unknown": "Inconnu"
+    },
+    "incident": {
+      "label": "Incident",
+      "hint": "Suivi interne : qui est au courant et qui s'en occupe. Prendre en charge ne change rien en public.",
+      "active": "Actif",
+      "acknowledged": "Pris en charge",
+      "snoozed": "En pause",
+      "resolved": "Résolu"
+    },
+    "page": {
+      "label": "Page de statut",
+      "hint": "Ce que lisent vos clients, page par page.",
+      "notPublished": "Non publié"
+    },
+    "refreshEvery": "La page publique s'actualise toutes les {{seconds}} s.",
+    "refreshOff": "La page publique ne s'actualise pas toute seule.",
+    "next": {
+      "publish": "Pas encore public : publiez-le sur une page de statut.",
+      "postUpdate": "Postez une mise à jour pour vos clients.",
+      "resolvePublication": "La vérification est de nouveau en ligne : résolvez la publication.",
+      "resolveIncident": "La publication est résolue mais l'incident est toujours actif : résolvez l'incident.",
+      "none": "Plus rien à faire."
+    },
+    "postUpdate": "Poster une mise à jour",
+    "openPublication": "Ouvrir la publication",
+    "publishFirst": "Publiez d'abord cet incident pour poster une mise à jour.",
+    "dialog": {
+      "title": "Poster une mise à jour",
+      "description": "Publiée dans le fil de la publication sur {{page}}, sous l'incident.",
+      "kind": "État",
+      "body": "Message (Markdown)",
+      "submit": "Poster la mise à jour",
+      "failed": "Impossible de poster la mise à jour."
+    },
+    "standalone": {
+      "title": "Avis indépendants",
+      "description": "Avis liés à cet incident qui ne font pas partie d'une publication. Lecture seule ici.",
+      "edit": "Modifier dans Mises à jour et avis"
+    },
+    "resolve": {
+      "title": "Résoudre cet incident ?",
+      "alsoPublication": "Résoudre aussi la publication sur {{page}}",
+      "keepsDown": "La page de statut continue d'afficher le composant en panne tant que la vérification n'est pas repassée ; si elle échoue de nouveau, cet incident se rouvre.",
+      "confirm": "Résoudre",
+      "publicationFailed": "L'incident est résolu, mais la résolution de la publication sur {{page}} a échoué."
+    },
+    "ackInternal": "La prise en charge est interne : votre page de statut ne change pas.",
+    "alsoResolveIncident": "Résoudre aussi l'incident n°{{number}}",
+    "resolveIncidentFailed": "La publication est résolue, mais la résolution de l'incident a échoué."
   }
 }

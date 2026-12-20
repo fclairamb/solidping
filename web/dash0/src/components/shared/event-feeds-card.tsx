@@ -86,7 +86,7 @@ export function EventFeedsCard({ org }: { org: string }) {
         <CardTitle>{t("settings.eventFeeds.title")}</CardTitle>
         <CardDescription>
           {t("settings.eventFeeds.description")}{" "}
-          <DocsLink href="/docs/features/events#private-atom-feed" />
+          <DocsLink href="https://docs.solidping.io/features/events#private-atom-feed" />
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

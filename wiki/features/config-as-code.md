@@ -434,6 +434,10 @@ statusPages:
   channel's references are resolved **when the manifest is applied** and the
   value is stored encrypted like any channel secret; rotating the secret means
   applying again. The plan masks secret settings.
+- **Audit stream.** `channels[].auditStream: {enabled, categories}` turns the
+  audit stream of a webhook channel on or off (spec 2026-12-16-02); absent, it
+  is untouched, and a change is planned like any field. A webhook's
+  `settings.secretHeaders` take references like any secret key.
 
 `sp checks export --all-kinds` (API: `GET /orgs/:org/export`) writes all four
 kinds from a live organization. Secrets are left out (`secrets: stripped`); a

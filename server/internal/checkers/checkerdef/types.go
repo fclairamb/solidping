@@ -257,6 +257,10 @@ const (
 	CheckTypeKafka CheckType = "kafka"
 	// CheckTypeMQTT performs MQTT broker health checks.
 	CheckTypeMQTT CheckType = "mqtt"
+	// CheckTypeMQTTListen alerts when an MQTT topic goes silent (passive
+	// check). It listens on the kept connection of a broker check, an `mqtt`
+	// check with shareConnection (spec 2026-12-13-07).
+	CheckTypeMQTTListen CheckType = "mqtt-listen"
 	// CheckTypeA2S performs Source engine game server health checks via the A2S query protocol.
 	CheckTypeA2S CheckType = "a2s"
 	// CheckTypeMinecraft performs Minecraft server health checks (Java + Bedrock editions).
@@ -318,6 +322,10 @@ const (
 	// generator for the scheduler. It is NOT a customer-facing check type and
 	// must not be counted in the customer "N check types" tally.
 	CheckTypeSleep CheckType = "sleep"
+	// CheckTypeLANScan probes nothing when it runs: it lists the hosts of a
+	// network range, one chunk per page (spec 2026-12-19-05). It replaces the
+	// LAN discovery scans.
+	CheckTypeLANScan CheckType = "lan-scan"
 	// CheckTypeCrawl crawls a website for broken links, mixed content and
 	// sitemap errors. It is the first multi-step check type (spec
 	// 2026-10-03-03): it runs as a series of resumable slices.
@@ -343,8 +351,12 @@ const (
 // private-location (spec 2026-09-25-05) is passive too: it is driven by the
 // agents' own connections (last_seen_at), makes no outbound request, and must
 // be evaluated on the jobs node, never inside the private region it watches.
+//
+// mqtt-listen (spec 2026-12-13-07) is passive as well: its signals come from
+// the runs of its broker check, and its silence is judged on the jobs node.
 func (t CheckType) IsPassive() bool {
-	return t == CheckTypeHeartbeat || t == CheckTypeEmail || t == CheckTypePrivateLocation
+	return t == CheckTypeHeartbeat || t == CheckTypeEmail || t == CheckTypePrivateLocation ||
+		t == CheckTypeMQTTListen
 }
 
 // IsMultiStep reports whether the type runs as a series of resumable slices
@@ -370,7 +382,10 @@ func (t CheckType) IsQuotaExempt() bool {
 // the jobs-node claim that is their only reader — spec 2026-09-25-04) and must
 // agree with IsPassive; a test pins that.
 func PassiveCheckTypes() []string {
-	return []string{string(CheckTypeHeartbeat), string(CheckTypeEmail), string(CheckTypePrivateLocation)}
+	return []string{
+		string(CheckTypeHeartbeat), string(CheckTypeEmail), string(CheckTypePrivateLocation),
+		string(CheckTypeMQTTListen),
+	}
 }
 
 // Common output and config map keys used across checker implementations.
@@ -451,6 +466,21 @@ type CheckTypeMeta struct {
 	// and sub-checks of a type that itself lacks SupportsTunnel are refused
 	// rather than run silently from the worker's own network.
 	SupportsTunnel bool `json:"supportsTunnel"`
+
+	// SupportsDiscovery reports whether the type lists what its target holds
+	// (spec 2026-12-19-02): its checker implements Discoverer and a suggester
+	// is registered for it (pinned by a registry test), so a check of the type
+	// may carry the `discovery` config key.
+	SupportsDiscovery bool `json:"supportsDiscovery"`
+
+	// DefaultGoneAfter is the default of `discovery.goneAfter` for the type:
+	// how many complete listings in a row a thing may be missing from before
+	// it counts as gone. 0 on a type without discovery.
+	DefaultGoneAfter int `json:"defaultGoneAfter,omitempty"`
+
+	// DiscoverySliceBudget is how long one page of a listing of the type may
+	// take (spec 2026-12-19-05). 0: the default of the listings.
+	DiscoverySliceBudget time.Duration `json:"-"`
 
 	// SupportsIPVersion reports whether the type honors the shared `ipVersion`
 	// config key (auto/ipv4/ipv6). Declarative metadata for the same reason as
@@ -535,18 +565,19 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeGRPC, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Check gRPC service health", SupportsTunnel: true},
 	{Type: CheckTypeKafka, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Check Kafka cluster health", SupportsTunnel: true},
 	{Type: CheckTypeMQTT, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Check MQTT broker connectivity", SupportsTunnel: true},
+	{Type: CheckTypeMQTTListen, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Alert when an MQTT topic goes silent (passive)", DefaultPeriod: 15 * time.Minute},
 	{Type: CheckTypeA2S, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Monitor Source engine game servers via the A2S query protocol"},
 	{Type: CheckTypeMinecraft, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Monitor Minecraft servers (Java + Bedrock)"},
 	{Type: CheckTypeRabbitMQ, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Check RabbitMQ server health", SupportsTunnel: true},
 	{Type: CheckTypeSNMP, Labels: []string{labelSafe, labelStandalone, labelCatInfrastructure}, Description: "Monitor devices via SNMP"},
-	{Type: CheckTypeDocker, Labels: []string{labelUnsafe, labelReqDockerSocket, labelCatInfrastructure}, Description: "Monitor Docker container health"},
+	{Type: CheckTypeDocker, Labels: []string{labelUnsafe, labelReqDockerSocket, labelCatInfrastructure}, Description: "Monitor Docker container health", SupportsDiscovery: true, DefaultGoneAfter: 2},
 	{Type: CheckTypeHost, Labels: []string{labelUnsafe, labelCatInfrastructure}, Description: "Check the disk, memory and CPU usage of the host"},
 	{Type: CheckTypeSystemd, Labels: []string{labelUnsafe, labelReqSystemd, labelCatInfrastructure}, Description: "Check the state of a systemd unit"},
 	{Type: CheckTypeBrowser, Labels: []string{labelUnsafe, labelReqChrome, labelCatOther}, Description: "Monitor pages with headless Chrome", MinPeriod: time.Minute, DefaultPeriod: 5 * time.Minute},
-	{Type: CheckTypeFreeboxLine, Labels: []string{labelSafe, labelStandalone, labelCatInfrastructure}, Description: "Monitor Freebox xDSL/FTTH line quality", DefaultPeriod: 5 * time.Minute},
+	{Type: CheckTypeFreeboxLine, Labels: []string{labelSafe, labelStandalone, labelCatInfrastructure}, Description: "Monitor Freebox xDSL/FTTH line quality", DefaultPeriod: 5 * time.Minute, SupportsDiscovery: true, DefaultGoneAfter: 4},
 	{Type: CheckTypeDNSBL, Labels: []string{labelSafe, labelStandalone, labelCatSecurity}, Description: "Check if an IP/domain is on DNS blocklists", MinPeriod: 15 * time.Minute, DefaultPeriod: time.Hour, SupportsIPVersion: true},
 	{Type: CheckTypeSIP, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Check SIP server reachability and registration"},
-	{Type: CheckTypeKubernetes, Labels: []string{labelSafe, labelReqK8sCluster, labelCatInfrastructure}, Description: "Monitor Kubernetes workload replica health"},
+	{Type: CheckTypeKubernetes, Labels: []string{labelSafe, labelReqK8sCluster, labelCatInfrastructure}, Description: "Monitor Kubernetes workload replica health", SupportsDiscovery: true, DefaultGoneAfter: 2},
 	{Type: CheckTypeNTP, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Monitor NTP time servers", DefaultPeriod: 5 * time.Minute},
 	{Type: CheckTypeRDP, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Monitor RDP (Remote Desktop) servers", SupportsTunnel: true},
 	{Type: CheckTypeVNC, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Monitor VNC (RFB) servers", SupportsTunnel: true},
@@ -556,7 +587,8 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeHealth, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Read an application's health endpoint and report per component", DefaultPeriod: time.Minute, SupportsTunnel: true, SupportsIPVersion: true, SupportsLocalSocket: true},
 	{Type: CheckTypeVendorStatus, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Alert when a vendor's status page (GitHub, Cloudflare, OpenAI...) reports an outage", DefaultPeriod: 5 * time.Minute},
 	{Type: CheckTypeCrawl, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Crawl a website for broken links, mixed content and sitemap errors", MinPeriod: time.Hour, DefaultPeriod: 24 * time.Hour, MultiStep: true},
-	{Type: CheckTypeSleep, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Sleep for a fixed duration (synthetic/testing)", DefaultPeriod: 1 * time.Minute, ExcludedFromTally: true},
+	{Type: CheckTypeLANScan, Labels: []string{labelUnsafe, labelCatNetwork}, Description: "List the hosts and open ports of a network range", DefaultPeriod: time.Hour, SupportsDiscovery: true, DefaultGoneAfter: 4, DiscoverySliceBudget: 10 * time.Minute},
+	{Type: CheckTypeSleep, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Sleep for a fixed duration (synthetic/testing)", DefaultPeriod: 1 * time.Minute, ExcludedFromTally: true, SupportsDiscovery: true, DefaultGoneAfter: 2},
 }
 
 // AdvertisedCheckTypes returns the check types counted in the public
@@ -730,6 +762,7 @@ func ListCheckTypes(_ *ListSampleOptions) []CheckType {
 		CheckTypeGRPC,
 		CheckTypeKafka,
 		CheckTypeMQTT,
+		CheckTypeMQTTListen,
 		CheckTypeA2S,
 		CheckTypeMinecraft,
 		CheckTypeRabbitMQ,
@@ -752,5 +785,6 @@ func ListCheckTypes(_ *ListSampleOptions) []CheckType {
 		CheckTypeHealth,
 		CheckTypeVendorStatus,
 		CheckTypeSleep,
+		CheckTypeLANScan,
 	}
 }

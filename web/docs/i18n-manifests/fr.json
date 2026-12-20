@@ -1,0 +1,406 @@
+{
+  "generator": "solidping-docs-i18n/1",
+  "locale": "fr",
+  "files": {
+    "ansible.md": {
+      "sourceHash": "sha256:30607d886fef26d53b3c869f90970bbf88940d8a397b68de2d1f8734cf68219c",
+      "translatedHash": "sha256:dca6727ff06f3defe29b9b88226030633c40adc63f9fa5b0890c1e6bd4f90fb8"
+    },
+    "cli.md": {
+      "sourceHash": "sha256:1c9fdb0c314769ab6533f767976dafbe4f4ab7ee08d537c810dd6bfe339e9056",
+      "translatedHash": "sha256:6798c90798e3e606e9dc8066689e6d76835e527cb4e6a3c5c1ce8d2b3e01f189"
+    },
+    "configuration/analytics.md": {
+      "sourceHash": "sha256:b26e646de963a1cf6b30c172080c4d6eac65b05616964f44d3b6044a24a29f6f",
+      "translatedHash": "sha256:56c67542fbf10372bc477590ef646cabee840e783a3a6d03b28edd64d41e77a0"
+    },
+    "configuration/authentication.md": {
+      "sourceHash": "sha256:aceb8ce9fefadf6150e10b3f9d8cfda8432782aee59eeab26a6228589c4060aa",
+      "translatedHash": "sha256:f5932b73fcf8512a26fdc10de6b96f5eca91c78f31e19aa86c7e5dabc9a14f38"
+    },
+    "configuration/data-retention.md": {
+      "sourceHash": "sha256:4c9df75aac3eec0b9c586f3376c65b474bc647471516e59f5bb6d90c99fdae56",
+      "translatedHash": "sha256:08d41d18bb98ef83780111256949e94fb60ebc66e569db702955a0bb51e87591"
+    },
+    "configuration/database.md": {
+      "sourceHash": "sha256:90f556bbe7c3f0cf12e94867a96669212da22bda3faf18e4d420d46c3abba570",
+      "translatedHash": "sha256:a8189786f93b295c4d4c778e0cccb4449b043e3552f2d2fb4a1847321d8fa4cd"
+    },
+    "configuration/egress-policy.md": {
+      "sourceHash": "sha256:dac9465cba3e9075ca258962fca9bb072a4ad28b40152d6da2189bf95e350822",
+      "translatedHash": "sha256:4e1539f0a5bf60102ae364922e917a3d45b0e6dbd14f9ebe6c65246062d633ad"
+    },
+    "configuration/file-storage.md": {
+      "sourceHash": "sha256:1a3eaf77b68d132fb776471b3d88ab34be6b6b9c247c7eb8ae8dabaabdab37ed",
+      "translatedHash": "sha256:e0955521a4b2f217caab2d600c6d310dc48904a9688d3d9f340b73be300a254f"
+    },
+    "configuration/index.md": {
+      "sourceHash": "sha256:a98bc78da66a02525baa37dcb25e4033dc092fda0d80c05746782d4adba0176a",
+      "translatedHash": "sha256:0fc091959145b8a1347b7380bcae53d937df9d6d72ad5602d862182c09a4f014"
+    },
+    "configuration/notifications.md": {
+      "sourceHash": "sha256:17196c7a81c4317275dc49ae3f9a95e0b66313d20bef9becf77d3491a7ff1308",
+      "translatedHash": "sha256:4c4bbef17c48248646afcc0d0a324b24c63a7e00df23dc864fc13186f78511fb"
+    },
+    "configuration/operator-notifications.md": {
+      "sourceHash": "sha256:120b53c7b1e3a9c7d052bdaeb3f65ea2c2fbb7b68839330b6c9a8d12be54fbbd",
+      "translatedHash": "sha256:93cd5d749c118df0e6d7633d4be776e815c78ea60c89b15008561bf6b9dea499"
+    },
+    "configuration/outbound-proxy.md": {
+      "sourceHash": "sha256:7f3283716ed651f6d9b97eb76890e6837cfdd87ee1608e17ebe0ef50b9aff933",
+      "translatedHash": "sha256:b3b8dc6fcf1731e37c9f06028d10448c0aac3363ec0b12084282c4fca04e2992"
+    },
+    "configuration/result-archive.md": {
+      "sourceHash": "sha256:5f87fd9e0414862e27dc6e77580aa22eda9d8c08b48111c4c9926d941f98afaa",
+      "translatedHash": "sha256:85c861d6458b0768fb845d44c8718b2a35df03d73e0c2f2be86491cd5f0a57a1"
+    },
+    "configuration/security-headers.md": {
+      "sourceHash": "sha256:1ceef7d9719336ba5fa64fce397bfd9ac4d9855311875bd22ca94bec355910d1",
+      "translatedHash": "sha256:1f1208f192a2f21579449feeb30479f1f782f45b243f9487ef6036fa3906657b"
+    },
+    "configuration/security.md": {
+      "sourceHash": "sha256:eb275773af6ecdd109dc9e8108ca1189ef61c3f13a114f7faeff1f1f162af709",
+      "translatedHash": "sha256:6b585eb9398e834440748206a49b0ed4b5fb895222a8681999db964ae9fa195d"
+    },
+    "configuration/sms.md": {
+      "sourceHash": "sha256:f0d3a7dd68cb1df61f9cd41b862a95d111a9e073adb3385f0af82c376fd80a42",
+      "translatedHash": "sha256:d8d4f7fd0c478ba8401e3d6d15a30796a6177899e04cadf283766733b931af2c"
+    },
+    "configuration/telegram.md": {
+      "sourceHash": "sha256:814a4e177ab525a9fd179a3e9882626cf2cf443a3eca5cf7f959b9f675f4c76e",
+      "translatedHash": "sha256:493db52f5994990c78c46d7fe550e4d70f1a12e7b306a8763e8c49d8b424acc4"
+    },
+    "configuration/usage-ping.md": {
+      "sourceHash": "sha256:298ff3e144ca3a7c26c9b211291e5064dfb78a6c792b199a9fcd9590e1a4dcc1",
+      "translatedHash": "sha256:98d0ffbfd3102662481a6cb4384c291935fd47120614f16fddad8ce41b5cfb2c"
+    },
+    "configuration/whatsapp.md": {
+      "sourceHash": "sha256:3ab10abfddbabf2229b56f97a49b54100ddb9af372a7f74057833042fa03a52e",
+      "translatedHash": "sha256:f593af2a421c19b6af2cce12e1bd5656b6982725c21ef40c95a45cade022e510"
+    },
+    "configuration/worker-sizing.md": {
+      "sourceHash": "sha256:b50d9a0a2f2f7988091179a14658993f91454cb0c40857509ef4f0e048354ae4",
+      "translatedHash": "sha256:6312d6450074ebdb8f830ea562965a3fbbc5c02549743f3d1525f37ba328c894"
+    },
+    "features/access-review.md": {
+      "sourceHash": "sha256:d612fc57d6b3294310eb200b603566f102f1df7237c802b81093bcd4f203a35f",
+      "translatedHash": "sha256:c5aa9dfc05dcfee7b5bb5d9ca4955a022c7bcd7e628636899221b591b79a8345"
+    },
+    "features/account-data.md": {
+      "sourceHash": "sha256:53821db0b25ed91c0bb43cb48ddea3421f3a40de9af6085e33ba92791b5eb24a",
+      "translatedHash": "sha256:11b2a627d036d2ec20f1ba8c9596630c7df837079c1d2a783e4382ece0ae592e"
+    },
+    "features/ai-agent-a2a.md": {
+      "sourceHash": "sha256:7a372fa27f5ecfd25ad0e2992cc619c82cfbbc5ca4305736abbb9e42f0a64026",
+      "translatedHash": "sha256:dbd8003ab3936d6734451c6a87b50534b5bf63a8a3aa66295916cab008c57ed7"
+    },
+    "features/ai-authored-checks.md": {
+      "sourceHash": "sha256:9fd6b4db40dcdcae506654e43d572b37454a40210c88bad9ac22feaaebea4576",
+      "translatedHash": "sha256:882d10b32b68fe4f0057f1bbc5a4379ef5ea5fe329d72f719ea03870fb1587d0"
+    },
+    "features/android-agent.md": {
+      "sourceHash": "sha256:970f2f598185359f80d6e4a2b0e283f7477c3a257b16d359a5c806b5684a390c",
+      "translatedHash": "sha256:1c79a2b285cf1234bbd5895398089df16e499d708d3464602ff573c50ebd6768"
+    },
+    "features/audit-log.md": {
+      "sourceHash": "sha256:b0660521c50be5afeb31677debec70ac92ba77faf817f7f4ea98628416bae34c",
+      "translatedHash": "sha256:f515fee5fef4aef936d541a120783dec997aeedf11a274ebad2987f8904e8d3b"
+    },
+    "features/browser-sealed-secrets.md": {
+      "sourceHash": "sha256:5be81fdaae03b7c102bd3bc26ed12deff0148facd3c28616f0798eaba6524fbe",
+      "translatedHash": "sha256:d5c82e638bcb1ef52b92d7c4d24e6dabea77d20e75e65a04bfc5fa8556bfc1f6"
+    },
+    "features/check-dependencies.md": {
+      "sourceHash": "sha256:837851777dabb9b1175961b04a840248b3dd5ce14eb6458cb6d8ac994eb7dc00",
+      "translatedHash": "sha256:13231dabe10f61ebf4eb79ad8b8cf8a611fc347afb5ecbfef29a4e0022ba8aa0"
+    },
+    "features/check-groups.md": {
+      "sourceHash": "sha256:5d1b5009375aa560a3883d19657252fb7ccae9b967e4304fe0d3ab970950bc55",
+      "translatedHash": "sha256:91cf76a6a2b2b0617cd7707ebbd60728d4f1a55bd4022a008912d379744976cd"
+    },
+    "features/check-history.md": {
+      "sourceHash": "sha256:a72191e81481fa8d6252a270dd80caf5f3591956675b7e07bb2e2c36f2dce3a1",
+      "translatedHash": "sha256:be16bacf6e7ee6a4f8e7dfc00c47c8ebb324c7495e1a04d92dc23e1a63019e97"
+    },
+    "features/check-types.md": {
+      "sourceHash": "sha256:aafd548e2f6951625ed4191e467034c4d6780ef7b665b58e47cc8c2018c8f5d0",
+      "translatedHash": "sha256:2501e17afa4a787dde976b39c510c4fc6fd7f2d53fedfcd6a5cb99c3c837cbaa"
+    },
+    "features/config-as-code.md": {
+      "sourceHash": "sha256:e06b4d29e8c3c622a4d47596f4fc2bb244e1365ce03b44b43f1dbca4cbd7f142",
+      "translatedHash": "sha256:7012e9842a2e298402ffe14523825f7f6e5c42456b9fed7f99e4fa5e62404c55"
+    },
+    "features/custom-domains.md": {
+      "sourceHash": "sha256:b11d4770200ab3252663af71144b9a042ff78b34a6cf7fcea4b32222f92906a4",
+      "translatedHash": "sha256:e41a8c2e2db6d0596db0e7ae118275b8106f60f490fcece119d526e38c89c734"
+    },
+    "features/dashboard.md": {
+      "sourceHash": "sha256:96df48e9128b2a61c24b40cdfeea783bc5dfd2474e79a9bfe31f909ea4bbe27d",
+      "translatedHash": "sha256:42af54949f8844a3817e5282acbede6b2f39b7cbb0b3595e81d06d47bf3625f2"
+    },
+    "features/dependency-tree.md": {
+      "sourceHash": "sha256:35481b770191fe8caf0709443222379dc4d49907092ce53212943f36a93ca5df",
+      "translatedHash": "sha256:48e90c9b74234f5a952494af883a4e08431164cdff9e60b11078e20e094b834f"
+    },
+    "features/discovery.md": {
+      "sourceHash": "sha256:61f8877971021c6226346832910b9bb35978ddea382c67e5c8f0a65335b8c40b",
+      "translatedHash": "sha256:abc0fa9da8a85b026a0dcd3e9c7da2f679841a188f5a27cfd391c0190b8ef928"
+    },
+    "features/embedded-push.md": {
+      "sourceHash": "sha256:7d700d2f55347b4c3c95d8f0d00075c56134c3209a510ebdedbed7c5a12aa070",
+      "translatedHash": "sha256:43ab34a9cb92b054448ca2ae3f6aeedd6163c03886311f2d12a15167c96aea05"
+    },
+    "features/events.md": {
+      "sourceHash": "sha256:a90735e7515fc35ab0a9558021162acd9dd1279d8c386ed1f74d051d86990767",
+      "translatedHash": "sha256:de4aa548f0058b943230c09d2ffb6d794886a64c97f8e799cb3721205a91c9b4"
+    },
+    "features/evidence-api.md": {
+      "sourceHash": "sha256:ae5e9bdcb9b5489fdf36f0f281446bb88c24e8af1061134a5d34f5d5979fff2c",
+      "translatedHash": "sha256:0af8c44be7f78a0aa16e23bc9358ccf267f26a65d215cce839baf4a164dc4c39"
+    },
+    "features/evidence-pack.md": {
+      "sourceHash": "sha256:46c734d396953cc35cee70fa6a9e48bb9fe9ad74b4015390ef73808d39b81b57",
+      "translatedHash": "sha256:2c78cc259c6b190de9bab96e18493fc03432ba80edba8b7bde49a0e7af1ecc9e"
+    },
+    "features/home-assistant-mqtt.md": {
+      "sourceHash": "sha256:d63de851a1e0d87a1ec76f94c640fb17c93a89c839a7add78b5d50b2ccb52dc5",
+      "translatedHash": "sha256:1a42662b4c622f4f9a8a86f301878e615e476c5841c11266cccb5b2899c94aa2"
+    },
+    "features/incidents.md": {
+      "sourceHash": "sha256:6862f1288d1620ea720ec7ff74463d8ece7374c2b9415cefe42d10f30d4fd025",
+      "translatedHash": "sha256:0957ccf2d6b75f99bdf82941547d7754a07f98df56da65de67d7b30d4c9a7c94"
+    },
+    "features/javascript-checks.md": {
+      "sourceHash": "sha256:fb34bd5e40fa011f26a610d58aad7de875a54fe3bd15c69b8d8565f6d2a88641",
+      "translatedHash": "sha256:407c290e0141547da85d49bdb66dff111e4fc6eeb4abe47d5aa951e3cc99ea86"
+    },
+    "features/labels.md": {
+      "sourceHash": "sha256:53a5ca3d6a92c9a804505b7c11e064e49193768f50f228d5c7131ce213ff69cd",
+      "translatedHash": "sha256:abb1605314456ea237426339b053ee2dd0b7fa40605ebb9e35d1d1fa3a15ec1f"
+    },
+    "features/live-updates.md": {
+      "sourceHash": "sha256:e49c33a4ca84c4668f5ea37e1ad8277c3b905366d16dc21ddf4468172f41c0a0",
+      "translatedHash": "sha256:6d6af46c228d99f1cce3b386b9868d1c2cce2b1471e35632ba72c5ff18089672"
+    },
+    "features/maintenance-windows.md": {
+      "sourceHash": "sha256:47da23cb3f5974ae333d45fe42e3bdde30b16ce4a9a1a048a478afe3905af244",
+      "translatedHash": "sha256:d14ed6c27deaaacdbee1e03df35d124e8c074ed9a98216003e5154681522e0e5"
+    },
+    "features/mcp.md": {
+      "sourceHash": "sha256:241d7baab718835b9cff8f5651d3843bf286cdf6064add519015406fbd0875fd",
+      "translatedHash": "sha256:c52d00f0c24720bd22ec5f20178f48ba3a9edd36c3d49c131f2cc87e9f1763c2"
+    },
+    "features/migrate/from-better-stack.md": {
+      "sourceHash": "sha256:287beaa64010249b5682e274cc7939665b34fbb691b4266ec51a72fcb895315a",
+      "translatedHash": "sha256:889edc04a3b86a9689ad73028542e6df15c04fcf95412ad0376d23f84ce20eac"
+    },
+    "features/migrate/from-chrome-recorder.md": {
+      "sourceHash": "sha256:0831aafbc4001f360ab13943a89f5d62104714db8ef2ec3c43cfa0883a52d681",
+      "translatedHash": "sha256:f62be349cee83a79f9ef8ac9ef661297cef392c414d6726c1bc6afe4846cfcf5"
+    },
+    "features/migrate/from-gatus.md": {
+      "sourceHash": "sha256:727edb5f2542f39394e1d9688577085c964c03f5d80099fe645a8ddd58e483ac",
+      "translatedHash": "sha256:b5c9f525471959ecd4577f0d0bffcd832615d47ba8444660ae95d6764b206c32"
+    },
+    "features/migrate/from-pingdom.md": {
+      "sourceHash": "sha256:3426b7ff49a8d1cce41503cfd70bf520ee6d8a0677aa79fe597f2e5fa6fccdb3",
+      "translatedHash": "sha256:0b8efb6b48b97095aa9853998eb543ec48b7977f327d181856b4b61732147c92"
+    },
+    "features/migrate/from-uptime-kuma.md": {
+      "sourceHash": "sha256:5af9307df32d82b1d87bb9a4cfbb4b021a85fcb6db8a8a23628e4effb4510158",
+      "translatedHash": "sha256:1afee781474d1f2166b14b3e2225edeb6d5f9070f5c2ffa7cec962fcafef5ddf"
+    },
+    "features/migrate/from-uptimerobot.md": {
+      "sourceHash": "sha256:ffe8da17549e552b56fb16b00e7c94c648031603e9427d79fd5a3b544683eb42",
+      "translatedHash": "sha256:40de08f8caec23b10e4fa6d9a3930f6c0e95a3a7ecc292c88e5c4b5c14776754"
+    },
+    "features/migrate/index.md": {
+      "sourceHash": "sha256:0e96e11f0563923ba1bb31f406fd123ba918a9136fcdcc23af771a802a2af98e",
+      "translatedHash": "sha256:1584ff06b7e8590b9847fbe97fba4a6e129b418700e3889e893eb85ccc78624d"
+    },
+    "features/migrate/leaving-solidping.md": {
+      "sourceHash": "sha256:d9b9df4c23393187a32b812111581bc9fc65bd34cc5ba55b27a157122c25e67f",
+      "translatedHash": "sha256:5ddbe77b23d9acacc126a230b3a44f62771ab44affe2c5394c63e9b82eeefffb"
+    },
+    "features/monitoring-coverage.md": {
+      "sourceHash": "sha256:dd87c2cc1c2741579aed9c9e38fe43122376024f94097e3fcba0faf72592f5c9",
+      "translatedHash": "sha256:ee7871b5c6c4770a5d66ab34f8d9d2cab9a46fee1f3f56328b05ed8ab0da781b"
+    },
+    "features/observability.md": {
+      "sourceHash": "sha256:cf58ad8c1194ac983589728671fef1d121785a4904c5a5a0abfdd1bcbd8d6a14",
+      "translatedHash": "sha256:35aeec40e9690d706bb97dac4376e1654c1ad4dfb89df040d3267e20f6cf0b63"
+    },
+    "features/on-call.md": {
+      "sourceHash": "sha256:35e485068e3caf138fd1ad4ace20aa6444b5a72e4f1d435ed96929cae93fef3a",
+      "translatedHash": "sha256:a71aa4d1e9837661155ee3973fda0bc0e2f286479a7f7461caac5bb5edecabc2"
+    },
+    "features/plugins.md": {
+      "sourceHash": "sha256:fa2972069cd137ea0806188331485e8091339b9dc0e89aa01db8cf2e1555c76a",
+      "translatedHash": "sha256:e8cf1ecbc39dca91ee9f44c221a832604a3fd1d9f945b4a7ef21e5881378e0db"
+    },
+    "features/private-locations.md": {
+      "sourceHash": "sha256:89e3c8e499389419d6175fa5821f982702220fe5ea65ad827d5bea02a6afba44",
+      "translatedHash": "sha256:82d1b0bdc0704ba183b85327ce940e4d8356528758b70416a3f171651af903c0"
+    },
+    "features/region-placement.md": {
+      "sourceHash": "sha256:481c5f38e9751857f6641bd12ccaaceac66e3cf034575b257a294eaf8380500f",
+      "translatedHash": "sha256:060a55d4eeb92c03e8549e9001b076d82d1b99b43e0038f79210b5b68fa0b7e1"
+    },
+    "features/run-now.md": {
+      "sourceHash": "sha256:38c6ecd2480e9839389a3c3860d070a590297c976a017e0eb8be4907ba0d490f",
+      "translatedHash": "sha256:7e9b2b611069438080631bceae82fdf5867088ca9a5e60cb4f259900890dc2fa"
+    },
+    "features/sample-checks.md": {
+      "sourceHash": "sha256:1e06dddb6c10c8caae328709e5f5c26c4510735ff534ddc48df3ff0ba4fce6df",
+      "translatedHash": "sha256:592d7c866603af9f56cc87f68490020a5e4234304742f322c896fc9f04cc477b"
+    },
+    "features/slos.md": {
+      "sourceHash": "sha256:ff5ff8de510894711c10850ba8bd40f120555bed509ddfb29d64775ea0565434",
+      "translatedHash": "sha256:459a723e5b6c4d1d18997e31fc9688cb748046caa6633f557dbbba9c2c30f4f4"
+    },
+    "features/ssh-tunnels.md": {
+      "sourceHash": "sha256:41b255e5023a46b32a80c9c93e56ee239120d0dc420323bb529a1148588c5259",
+      "translatedHash": "sha256:1446c81a6b12b6deda8cfa0ae6d1f8fa3924ff163b9c6848681356f05bce9762"
+    },
+    "features/status-badges.md": {
+      "sourceHash": "sha256:e24178a03030aa9c95d0b4604d7721e933c3ebb2e476b4b47c09c46f9faceb4f",
+      "translatedHash": "sha256:fb3695dc53a48211613250f37654aec9da87432ba52156b592d87cea2366746b"
+    },
+    "features/status-page-tv-mode.md": {
+      "sourceHash": "sha256:715d7395063e5f80d1e01452926573dee04c62630ddb9da1d7e5bff2973a811a",
+      "translatedHash": "sha256:495828ec1f6be7f6e3ae8c690475d156fab041f53109d76f8bce3377bcd63060"
+    },
+    "features/status-pages.md": {
+      "sourceHash": "sha256:d82071718e77f94c90adfae27244cf7eaf0bbde0f323bce3fd745f68fbafcc39",
+      "translatedHash": "sha256:c30e7241716cacdd25137b8daf8b9ab9dd07908b2a9bcbf4e6bda36ba2d574c9"
+    },
+    "features/support-inbox.md": {
+      "sourceHash": "sha256:b49e242c9e57647e60aff21e0c1ddbb25289d86fd11d50e3c6315cbc91503a2a",
+      "translatedHash": "sha256:880cfc7cf265a00d01d6e8516a36526cadb29ea8461ccce4d17005c2ca229179"
+    },
+    "features/teams.md": {
+      "sourceHash": "sha256:3ef1baa12abe03a533f5669cb7d6bd3470eb2cbc97d4a7d6256fe318062140a4",
+      "translatedHash": "sha256:479a8a6cfa350038db8420d2b5120b6c58efc6e75d94866a01ef8909f3b2a281"
+    },
+    "features/traceroute-diagnostics.md": {
+      "sourceHash": "sha256:1369e37e47573c57f24bca38a5b7b524a854bba38df19f173916c865c84f387b",
+      "translatedHash": "sha256:f21d7bc9a469e8215add0387897cbee7022884df2ebfd76271bb187c3e097331"
+    },
+    "features/tunnels.md": {
+      "sourceHash": "sha256:a59e8d70f71b9aa8469a8cbc21e66aaa12457a78041a566116c5871684084dc0",
+      "translatedHash": "sha256:c877d03e35ded0c5568b131f7c2529c7b6221e8789a5428a207673821cc49876"
+    },
+    "guides/3d-printers.md": {
+      "sourceHash": "sha256:3611e8f8cc1ee54dc9c7bc3c13a34a6ffbd20cdb8bd9bf6b83367961983e690f",
+      "translatedHash": "sha256:42c56c97faff5c0d35773d6972d8d05ace014b827f896ce724079d8099a2e624"
+    },
+    "guides/iso-27001-soc-2.md": {
+      "sourceHash": "sha256:a2dbd4b073ef919b3cf05d86f22cffae099e4e4934d3e4d8318fa3812ce2699c",
+      "translatedHash": "sha256:e102d1e48dfce4a3289a6322fd1aaffd2393b4b42e356b69872076ae8417e6fa"
+    },
+    "guides/mqtt-silent-topic.md": {
+      "sourceHash": "sha256:b59e965ae558a0e0429d5fb88dc3ba5567a2a53ce22a92e8c18b87e37d919365",
+      "translatedHash": "sha256:f20aff56a42b7b2efdcc8abcc8045c084a23a927d052469426d367156feb4a1f"
+    },
+    "guides/prefill-check-links.md": {
+      "sourceHash": "sha256:2fdf10025a9823632c511d8b87e9d8373d2e3fa0a6868a7a1f29567fb84021ac",
+      "translatedHash": "sha256:6950755eb681b9f93611e70d26a28035d2c65ff9c39c4165c85693abe4d05792"
+    },
+    "installation/app-stores.md": {
+      "sourceHash": "sha256:3aa93f98885a17c0024dbf6921fd29363bde1eac4ce9435802eb35c7fc14acb1",
+      "translatedHash": "sha256:290ef5debaac644b61860609c9cf1415de487403707fe7835b501bfc5cf1166e"
+    },
+    "installation/casaos.md": {
+      "sourceHash": "sha256:34ff25204f8ff8aa66ffa368fbbc2287d2d83b28c23ad7a1dce287a9628c7336",
+      "translatedHash": "sha256:44f79d27d08f7a59a4b43e182c6550a33e1be2f4a97ae992e368c47017370d50"
+    },
+    "installation/coolify.md": {
+      "sourceHash": "sha256:d0458f287d360fe69f988d0047aaf39ae549f662f302dd294f9d1f43e9440a39",
+      "translatedHash": "sha256:0525bb910acc7041d10473e338b20deb4180e3e44fbd09d5189691cfb5118c01"
+    },
+    "installation/digitalocean.md": {
+      "sourceHash": "sha256:55358d2fd03ac0839fe9620da0edadc45d71868ce4edde5adf77108fd241650f",
+      "translatedHash": "sha256:f66617fe12f2f8935aef5095e5e6a2edf279aff92e77b2d8aa415cfcb622688c"
+    },
+    "installation/docker-compose.md": {
+      "sourceHash": "sha256:80868fd4b0b285ab2f9021cff8a57dd138d004d1c68bfb229ee7131478d1420d",
+      "translatedHash": "sha256:14aa7f407d352f4a5665b720d7897f37fa9087816573fcd5942c065948650e16"
+    },
+    "installation/docker.md": {
+      "sourceHash": "sha256:e6b50ad12e15b30972c944fd06a229fe717baa30304d2fd46cac3aa98f14ff2a",
+      "translatedHash": "sha256:fc5fd2a92dfc175dadaad6a0741607ebc2d86876c767bca5470e0bfc3aa353f4"
+    },
+    "installation/fly-io.md": {
+      "sourceHash": "sha256:30f333ba4639798d70063d95cf8de0994b2444e1d0ecdb36040fa9240618d63a",
+      "translatedHash": "sha256:2bb170ce2c12d8fc586b82f6cd9b500655cb3a7ae734d1adf43e2dd952600284"
+    },
+    "installation/freebsd.md": {
+      "sourceHash": "sha256:8ad743abf4cf301920a28bf5252225dfc8b352bbfaa69ba50e177ccd075c7422",
+      "translatedHash": "sha256:19adedcfee125e4511324d21ea800960b562a70f958e19fc2824e87e203e0998"
+    },
+    "installation/kubernetes.md": {
+      "sourceHash": "sha256:5ebf042eb1e3c515991282f58079d4b8b993534ab54baf30ae40c41c9d4e7cb1",
+      "translatedHash": "sha256:83d456839d30225a0bea0b29634fb46d68f2a3ee296df7c36290b0a110b6ef33"
+    },
+    "installation/linux.md": {
+      "sourceHash": "sha256:c9f23853d220b129aa527bf03157e33456de53e89b7f513f0dd8c8e33e222424",
+      "translatedHash": "sha256:1b4ba658dbafe4bf8e99771f55cbac5bf9f0174e745eb0cc5906d5fd4a3c1730"
+    },
+    "installation/macos.md": {
+      "sourceHash": "sha256:e2fffb1c648c9c9017f9280739ed5384b371a4d9a6f680f01f834e4bbfb803b4",
+      "translatedHash": "sha256:34dc58366c4a5d2d6eaa9fa995874c2ef12e80e4a217cf686a8432c818e50b5f"
+    },
+    "installation/railway.md": {
+      "sourceHash": "sha256:7805a1cc2883a8788d59b5c5ccbc6df24c07ca385423179bcfe807b54db79b90",
+      "translatedHash": "sha256:e13eb32e59f16ac030a51baadb6145ed4fabd9b1101e3304858e401c10b2bc1c"
+    },
+    "installation/resource-usage.md": {
+      "sourceHash": "sha256:0fd8495c61219aa99c707f3d3f71334b02e38976b380d09f9d4860d394ed6ae0",
+      "translatedHash": "sha256:a3bb3227280d7bcdc45baf919b8e86217932ff3dc3bdf2deb24fdc309a22f65b"
+    },
+    "installation/windows.md": {
+      "sourceHash": "sha256:3908d50e33f63d0924e8b029288f613e2b8abd9ec55919f3c7105e188c1acb16",
+      "translatedHash": "sha256:2446b518663760508931fd872a5f7dfa1f3eb0d4bcfe7505fcb188c5970d0a68"
+    },
+    "installation/yunohost.md": {
+      "sourceHash": "sha256:a89f35712446ff3534588fa5d8cf9429a7f163b3eb6acdd7e736953014dc45b6",
+      "translatedHash": "sha256:ff4439cccba17df04971847c9fa4c9f59b385c61cc3d09730962fae5f755b021"
+    },
+    "intro.md": {
+      "sourceHash": "sha256:65e11d1bb06e20c2e5f4c8123112339bb4b0f54b2dc53a0ee6b335c494c580d6",
+      "translatedHash": "sha256:bf9fdc872b9fcd8d7c31e2298f442a5dc0e41f3699dbd85193e09a3da119e1c8"
+    },
+    "pricing.md": {
+      "sourceHash": "sha256:5eda1f8381b8cbe6ccd7c725ef7375945607bce1a6f1427b5ce9b1236b5b87d5",
+      "translatedHash": "sha256:ef2aabc306dafbef9a896cfd868ec6d33e0aacd4094136d161b71ddc7c051f0b"
+    },
+    "sdks/go.md": {
+      "sourceHash": "sha256:7e7c785148f8685b4a7716ab3911feff2cd0270262cf6aa897b7a0126bb3582c",
+      "translatedHash": "sha256:b91ffed85cb5a70acb5606b6397d11e63e14e29e4a2394b4868ecfe51f923b43"
+    },
+    "sdks/index.mdx": {
+      "sourceHash": "sha256:4d7414a657e9fe0c7ce1c8ef3b712774eda3353e269c2beaf22831481d4012f7",
+      "translatedHash": "sha256:1e120584aea032db1c73993ecef825d139d48a6dd4f5bc11cc6e42a2b702897a"
+    },
+    "sdks/php.md": {
+      "sourceHash": "sha256:bf37839239555760d116cb2e75e48146d946c3965c53982236d3302581678108",
+      "translatedHash": "sha256:2a93c2aac75265edd0f21e2e9d86b9461b8d7e3a355a7e36721a30bda328af53"
+    },
+    "sdks/python.md": {
+      "sourceHash": "sha256:ad2552cbf0515fd600839b1890029c19571bc55501bd8533fb1110742e7ccbfd",
+      "translatedHash": "sha256:bec900b8712403fd40f9b2eab64a6a29061027c0b19d212c52ca7d105ef2edfb"
+    },
+    "sdks/typescript.md": {
+      "sourceHash": "sha256:ee28f610c9b6257429ba067fb68ec5eae625b69b0b70a0cc4089f77e3be34b42",
+      "translatedHash": "sha256:b7bf30252b34eeadebc9ffdf328de730c92581dcd8658be5580fba0c9a054dd6"
+    },
+    "terraform.md": {
+      "sourceHash": "sha256:1e823206b624d69b57dc4ee18918c17045be4b1b34850f1668dabf6531d2429c",
+      "translatedHash": "sha256:1093793fc2f374476fad86297c5a5e80067d1103628d57d1b4b0e947f8f3cc21"
+    },
+    "tour.mdx": {
+      "sourceHash": "sha256:4e6abba7317fddcbc33738740470b719ee03c5aaeca2f100639e34823765ef47",
+      "translatedHash": "sha256:be341d40f0d716e39704190f2b0417cd0ce7a79038b947c6c919581f54deb18f"
+    }
+  }
+}

@@ -1,0 +1,144 @@
+name: Crowdin
+
+# Syncs the translations with Crowdin (config: crowdin.yml at the root, guide:
+# wiki/conventions/crowdin.md).
+#
+# - upload: on every push to main that touches a locale file, sends the English
+#   sources and the translations committed with them. A code PR still adds its
+#   keys in every language (the parity tests require it), so Crowdin learns
+#   those translations instead of reporting the keys as untranslated.
+# - download: right after each upload, daily, and by hand (Actions → Crowdin →
+#   Run workflow, which uploads first), builds the translations and opens (or
+#   updates) one pull request on the `l10n_crowdin` branch. Running it after
+#   every upload keeps that PR in step with main: a PR built before a change
+#   landed on main would revert it. scripts/i18n-normalize.mjs rewrites the
+#   files in en's key order before the commit, so the PR shows changed
+#   strings, not keys Crowdin moved. It goes through CI like any other PR: a
+#   string left untranslated on Crowdin comes back as the English text, and
+#   untranslated-values.test.ts fails on it.
+#
+# Both jobs do nothing until the CROWDIN_PROJECT_ID and CROWDIN_PERSONAL_TOKEN
+# secrets exist, so forks and a repository without Crowdin stay green.
+#
+# CI_PAT, not GITHUB_TOKEN, opens the pull request: a PR pushed with
+# GITHUB_TOKEN would not trigger the CI workflow (see auto-merge.yml).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - crowdin.yml
+      - web/dash0/src/locales/*/*.json
+      - web/status0/src/locales/*/*.json
+      - server/internal/i18n/locales/*/*.json
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crowdin
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'fclairamb/solidping'
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check the Crowdin secrets
+        id: secrets
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+        run: |
+          if [ -n "$CROWDIN_PROJECT_ID" ] && [ -n "$CROWDIN_PERSONAL_TOKEN" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Crowdin secrets are not set; nothing to sync."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.ok == 'true'
+
+      - name: Upload sources and translations
+        if: steps.secrets.outputs.ok == 'true'
+        uses: crowdin/github-action@v3.6.1
+        with:
+          upload_sources: true
+          upload_translations: true
+          # Imported translations stay unapproved: a translation approved on
+          # Crowdin keeps precedence over the copy in the repository.
+          auto_approve_imported: false
+          import_eq_suggestions: false
+          download_translations: false
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+
+  download:
+    needs: upload
+    # always(): on the schedule the upload job is skipped, which must not skip this one.
+    if: always() && needs.upload.result != 'failure' && github.repository == 'fclairamb/solidping'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check the Crowdin secrets
+        id: secrets
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+          CI_PAT: ${{ secrets.CI_PAT }}
+        run: |
+          if [ -n "$CROWDIN_PROJECT_ID" ] && [ -n "$CROWDIN_PERSONAL_TOKEN" ] && [ -n "$CI_PAT" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Crowdin secrets (or CI_PAT) are not set; nothing to sync."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.ok == 'true'
+
+      - name: Download translations
+        if: steps.secrets.outputs.ok == 'true'
+        uses: crowdin/github-action@v3.6.1
+        with:
+          upload_sources: false
+          upload_translations: false
+          download_translations: true
+          push_translations: false
+          create_pull_request: false
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+
+      - name: Put the keys back in en's order
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          # The Crowdin action runs in a container and writes the files as root.
+          sudo chown -R "$(id -u):$(id -g)" .
+          node scripts/i18n-normalize.mjs
+
+      - name: Open or update the pull request
+        if: steps.secrets.outputs.ok == 'true'
+        uses: peter-evans/create-pull-request@v8.1.4
+        with:
+          token: ${{ secrets.CI_PAT }}
+          branch: l10n_crowdin
+          base: main
+          # Conventional commit: the PR title is the squash commit subject
+          # (pr-title.yml).
+          commit-message: "chore(i18n): sync translations from Crowdin"
+          title: "chore(i18n): sync translations from Crowdin"
+          body: |
+            Translations made on [Crowdin](https://crowdin.com/project/solidping), opened by `.github/workflows/crowdin.yml` and refreshed after every upload, so it never reverts what landed on main.
+
+            A failing `untranslated-values` test means a string is still untranslated on Crowdin: translate it there and the next run updates this PR.
+          labels: i18n
+          add-paths: |
+            web/dash0/src/locales
+            web/status0/src/locales
+            server/internal/i18n/locales

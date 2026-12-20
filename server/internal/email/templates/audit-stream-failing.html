@@ -1,0 +1,41 @@
+{{define "subject"}}🟠 {{t "alerts.auditStreamFailing.subject" "name" .IntegrationName}}{{end}}
+{{define "preheader"}}{{t "alerts.auditStreamFailing.preheader" "since" (date .Since)}}{{end}}
+{{template "base.html" .}}
+{{define "statusbanner"}}{{template "statusbanner-render" dict "Variant" "escalated" "Label" (t "alerts.auditStreamFailing.pill")}}{{end}}
+{{define "content"}}
+    {{- $name := nolink .IntegrationName}}
+    <h1>{{tHTML "alerts.auditStreamFailing.heading" "name" $name}}</h1>
+    {{if .Reminder}}<p><strong>{{t "alerts.auditStreamFailing.stillFailing" "duration" (duration .FailingFor)}}</strong></p>{{end}}
+    <p>{{tHTML "alerts.auditStreamFailing.lead" "org" .OrgName "name" (tHTML "alerts.emphasis" "text" $name) "type" .IntegrationType "since" (date .Since)}}</p>
+    <table class="details-table" role="presentation" cellpadding="0" cellspacing="0">
+        {{if .ReceiverURL}}<tr><td class="label">{{t "alerts.auditStreamFailing.receiver"}}</td><td class="value">{{nolink .ReceiverURL}}</td></tr>{{end}}
+        <tr><td class="label">{{t "alerts.auditStreamFailing.since"}}</td><td class="value">{{date .Since}}</td></tr>
+        <tr><td class="label">{{t "alerts.auditStreamFailing.waiting"}}</td><td class="value">{{if .PendingMore}}{{t "alerts.auditStreamFailing.waitingMore" "count" .PendingCount}}{{else}}{{tn "alerts.auditStreamFailing.waitingCount" .PendingCount}}{{end}}</td></tr>
+        {{if .LastErrorStatus}}<tr><td class="label">{{t "alerts.auditStreamFailing.status"}}</td><td class="value">HTTP {{.LastErrorStatus}}</td></tr>{{end}}
+    </table>
+    {{if .LastError}}<p>{{t "alerts.auditStreamFailing.lastError"}}</p>
+    <p class="fallback">{{nolink .LastError}}</p>{{end}}
+    <p>{{if .RetentionDays}}{{tn "alerts.auditStreamFailing.retention" .RetentionDays}}{{else}}{{t "alerts.auditStreamFailing.retentionForever"}}{{end}} {{t "alerts.auditStreamFailing.retrying"}}</p>
+    {{if .IntegrationURL}}
+    <div class="cta-wrap">{{template "button" dict "URL" .IntegrationURL "Label" (t "alerts.auditStreamFailing.open") "Variant" "primary"}}</div>
+    {{end}}
+{{end}}
+{{define "text"}}{{t "alerts.auditStreamFailing.heading" "name" .IntegrationName}}
+{{if .Reminder}}
+{{t "alerts.auditStreamFailing.stillFailing" "duration" (duration .FailingFor)}}
+{{end}}
+{{t "alerts.auditStreamFailing.lead" "org" .OrgName "name" .IntegrationName "type" .IntegrationType "since" (date .Since)}}
+{{if .ReceiverURL}}
+{{t "common.textField" "label" (t "alerts.auditStreamFailing.receiver") "value" .ReceiverURL}}{{end}}
+{{t "common.textField" "label" (t "alerts.auditStreamFailing.since") "value" (date .Since)}}
+{{t "common.textField" "label" (t "alerts.auditStreamFailing.waiting") "value" (or (and .PendingMore (t "alerts.auditStreamFailing.waitingMore" "count" .PendingCount)) (tn "alerts.auditStreamFailing.waitingCount" .PendingCount))}}{{if .LastErrorStatus}}
+{{t "common.textField" "label" (t "alerts.auditStreamFailing.status") "value" (printf "HTTP %v" .LastErrorStatus)}}{{end}}
+{{if .LastError}}
+{{t "alerts.auditStreamFailing.lastError"}}
+
+  {{.LastError}}
+{{end}}
+{{if .RetentionDays}}{{tn "alerts.auditStreamFailing.retention" .RetentionDays}}{{else}}{{t "alerts.auditStreamFailing.retentionForever"}}{{end}} {{t "alerts.auditStreamFailing.retrying"}}
+{{if .IntegrationURL}}
+{{.IntegrationURL}}
+{{end}}{{end}}

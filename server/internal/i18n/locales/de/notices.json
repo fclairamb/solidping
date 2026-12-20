@@ -59,6 +59,7 @@
     "allClear_other": "Alles in Ordnung: {count} Anomalien behoben",
     "anomalies_one": "{count} Plattform-Anomalie",
     "anomalies_other": "{count} Plattform-Anomalien",
+    "subjectTitle": ": {title}",
     "critical_one": ", davon {count} kritisch",
     "critical_other": ", davon {count} kritisch",
     "recovered_one": " (+{count} behoben)",
@@ -73,9 +74,16 @@
     "new": "NEU",
     "stillBroken": "BESTEHT WEITERHIN seit dem {date}",
     "fix": "Abhilfe: {remediation}",
+    "id": "ID: {fingerprint}",
     "recoveredTitle": "BEHOBEN",
-    "clearAgain": "{fingerprint}: wieder in Ordnung (erstmals erkannt am {date})",
-    "failuresTitle": "DETEKTORFEHLER (diese Anomalien konnten bei diesem Lauf NICHT geprüft werden)"
+    "clearAgain": "{title}: wieder in Ordnung (erstmals erkannt am {date}, ID: {fingerprint})",
+    "failuresTitle": "DETEKTORFEHLER (diese Anomalien konnten bei diesem Lauf NICHT geprüft werden)",
+    "title": {
+      "dark-region": "Region führt ihre Checks nicht aus",
+      "fleet-collapse": "Deutlich weniger Checks als am Vortag",
+      "stale-incidents": "Vorfälle hängen offen",
+      "stale-checks": "Checks laufen nicht mehr"
+    }
   },
   "aiRepair": {
     "subject": "Check repariert: {check}",
@@ -95,5 +103,26 @@
     "org": "Organisation: {org}",
     "prefixes": "Präfixe:  {prefixes}",
     "blocked": "Ihre Telefon- und WhatsApp-Bestätigungscodes werden für die nächsten {minutes} Minuten abgelehnt."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "Der serverweite {sink}-Audit-Stream schlägt fehl",
+      "reminderSubject": "Erinnerung: Der serverweite {sink}-Audit-Stream schlägt weiterhin fehl",
+      "intro": "Der serverweite {sink}-Audit-Stream kann keine Audit-Ereignisse an seinen Collector liefern. Die Zustellung wird mit wachsendem Abstand wiederholt; solange die Ereignisse aufbewahrt werden, geht nichts verloren.",
+      "since": "Fehlerhaft seit: {since}",
+      "lastError": "Letzter Fehler: {error}",
+      "pending": "Wartend:        {count} Ereignis(se)",
+      "retention": "Audit-Ereignisse werden nach {days} Tagen gelöscht: bis dahin nicht zugestellte Ereignisse gehen verloren."
+    },
+    "recovered": {
+      "subject": "Der serverweite {sink}-Audit-Stream liefert wieder",
+      "intro": "Der serverweite {sink}-Audit-Stream liefert wieder Audit-Ereignisse an seinen Collector. Die wartenden Ereignisse werden der Reihe nach gesendet.",
+      "outage": "Fehlerhaft von {since} bis {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Audit-Ereignisse wurden gelöscht, bevor der serverweite {sink}-Audit-Stream sie liefern konnte",
+      "intro": "Die Audit-Aufbewahrung ({days} Tage) hat Ereignisse gelöscht, die der serverweite {sink}-Audit-Stream noch nicht geliefert hatte. Der Stream setzt nach ihnen fort.",
+      "range": "Verlorene Ereignisse, erstellt zwischen {from} und {to}."
+    }
   }
 }

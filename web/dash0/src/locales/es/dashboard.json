@@ -45,19 +45,33 @@
   "onboarding": {
     "title": "Primeros pasos",
     "progress": "{{done}} de {{total}} completado",
-    "dismiss": "Ocultar la lista de primeros pasos",
+    "minimize": "Minimizar en la barra lateral",
     "doneLabel": "Completado",
     "todoLabel": "Pendiente",
     "nextUp": "Siguiente",
-    "reenableHint": "¿La ocultaste sin querer? Vuelve a mostrarla desde Cuenta → Perfil.",
+    "hideForever": "No volver a mostrar",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "«Primeros pasos» está ahora en la barra lateral.",
+    "minimizedToastMenu": "«Primeros pasos» está ahora en el menú.",
+    "minimizedToastAction": "No volver a mostrarla",
+    "hiddenToast": "«Primeros pasos» está oculta. Vuelve a mostrarla desde Cuenta › Perfil.",
+    "hiddenToastAction": "Abrir mi perfil",
+    "saveFailed": "No se pudo guardar la guía de primeros pasos.",
     "allSet": {
       "title": "Todo listo",
       "body": "Todo está configurado: esta lista no volverá por sí sola."
     },
     "steps": {
       "check": {
-        "title": "Crea tu primera comprobación",
-        "description": "Elige qué monitorizar: una URL, un host, un certificado.",
+        "title": "Monitoriza algo tuyo",
+        "description": "Escribe una dirección y SolidPing empieza a comprobarla.",
+        "descriptionSamples_one": "La {{count}} comprobación de esta página es un ejemplo. Escribe una dirección tuya y SolidPing empieza a comprobarla.",
+        "descriptionSamples_other": "Las {{count}} comprobaciones de esta página son ejemplos. Escribe una dirección tuya y SolidPing empieza a comprobarla.",
+        "inputLabel": "Dirección a monitorizar",
+        "placeholder": "https://example.com",
+        "submit": "Empezar a monitorizar",
+        "submitting": "Iniciando…",
+        "otherTypes": "Otros tipos de comprobación",
         "cta": "Ver comprobaciones"
       },
       "alerts": {
@@ -137,24 +151,19 @@
     "badgeNeedsAction": "Requiere acción"
   },
   "glance": {
-    "title": "Comprobaciones de un vistazo",
-    "footer_one": "Ver {{count}} comprobación →",
-    "footer_other": "Ver las {{count}} comprobaciones →",
+    "title": "Comprobaciones",
     "since": "desde hace {{time}}",
-    "description": "Vista previa del estado de la flota y telemetría de respuesta en directo",
-    "viewAll": "Ver todo ({{count}})",
-    "rows": "Filas mostradas"
+    "description": "Primero las comprobaciones con fallos, luego las demás por nombre",
+    "manage": "Gestionar comprobaciones",
+    "loadingMore": "Cargando más comprobaciones…",
+    "allShown_one": "{{count}} comprobación mostrada",
+    "allShown_other": "Las {{count}} comprobaciones mostradas"
   },
   "activeIncidents": {
     "title": "Incidentes activos",
     "footer": "Ver todos los incidentes →",
     "empty": "Sin incidentes activos",
     "untitled": "Incidente sin título"
-  },
-  "recentActivity": {
-    "title": "Actividad reciente",
-    "footer": "Ver todos los eventos →",
-    "empty": "Sin actividad reciente"
   },
   "errors": {
     "section": "Error al cargar.",
@@ -191,5 +200,17 @@
     "24h": "24 h",
     "7d": "7 días",
     "30d": "30 días"
+  },
+  "samples": {
+    "count_one": "{{count}} comprobación de muestra",
+    "count_other": "{{count}} comprobaciones de muestra",
+    "paused_one": "{{count}} no se pudo ejecutar aquí",
+    "paused_other": "{{count}} no se pudieron ejecutar aquí"
+  },
+  "filters": {
+    "badge": "Filtrado",
+    "noMatchTitle": "Ninguna comprobación coincide con estos filtros",
+    "noMatchDescription": "Restablece los filtros para ver todas las comprobaciones de la organización.",
+    "allChecks": "todas las comprobaciones"
   }
 }

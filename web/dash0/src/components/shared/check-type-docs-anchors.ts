@@ -57,11 +57,13 @@ export const checkTypeDocsAnchors: Partial<Record<string, string>> = {
   kafka: "kafka",
   rabbitmq: "rabbitmq",
   mqtt: "mqtt",
+  "mqtt-listen": "mqtt-listening",
   sip: "sip-voip",
   ntp: "ntp-time-server",
   snmp: "snmp",
   prometheus: "prometheus-metric",
   docker: "docker",
+  "lan-scan": "lan-scan",
   systemd: "systemd",
   host: "host",
   a2s: "a2s-game-server-source--steam",
@@ -74,7 +76,7 @@ export const checkTypeDocsAnchors: Partial<Record<string, string>> = {
   browser: "browser",
 };
 
-const checkTypesDocsBaseHref = "/docs/features/check-types";
+const checkTypesDocsBaseHref = "https://docs.solidping.io/features/check-types";
 
 /**
  * docsHrefForType returns the per-type deep link into the check-types docs

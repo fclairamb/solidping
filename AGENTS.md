@@ -7,14 +7,19 @@ Agent instructions for every coding agent (Claude Code, Codex, Cursor, Copilot, 
 - **Dashboard**: React + TanStack Router (see `web/dash0/AGENTS.md` for details)
 - **Infrastructure**: Docker Compose with PostgreSQL for monitoring data storage
 - **Monitoring**: Multi-protocol ping/health checking with distributed worker system
-- **Docs site**: Docusaurus in `web/docs/` (baseUrl `/docs/`), embedded in the Go binary.
-  - Served at `/docs` on every host (like `/d`, `/s`). `docs.solidping.io` redirects its root into `/docs` (`server.docs_host` / `SP_DOCS_HOST`).
+- **Docs site**: Docusaurus in `web/docs/` (baseUrl `/`).
+  - All the documentation lives here, in `web/docs/`: a feature and its docs go in the same PR.
+  - Published as a static site on `https://docs.solidping.io` (GitHub Pages, `.github/workflows/docs-deploy.yml`) on each release tag, and only then: a docs change on `main` reaches the site with the next release. It is not embedded in the binary.
+  - The published docs describe the latest release, and self-hosted readers may run an older one. A page or section about a feature states the version that introduced it (`Since v0.70`). Never announce a version that is not released.
+  - Images and videos live in `web/docs/static/`, compressed before the commit: an image at most 300 KB, a video at most 3 MB (`make lint-docs-media`, run by CI).
+  - The server keeps the old addresses alive: `/docs/<page>` answers a 301 to `https://docs.solidping.io/<page>` (`server.docs_host` / `SP_DOCS_HOST`, `redirectToDocsSite`). Link `docs.solidping.io` in new text.
   - The API reference is generated at build from `server/internal/app/openapi/openapi.yaml`. The OpenAPI explorer is at `/openapi`.
-  - `/docs/changelog` is generated at build from the root `CHANGELOG.md` (entry conventions: `wiki/conventions/changelog.md`).
-  - `llms.txt` / `llms-full.txt` come from `docusaurus-plugin-llms`. They are served at `/docs/` and at the root path `/` (same embedded file).
+  - `/changelog` is generated at build from the root `CHANGELOG.md` (entry conventions: `wiki/conventions/changelog.md`).
+  - `llms.txt` / `llms-full.txt` come from `docusaurus-plugin-llms`, at the root of the docs site. The server's `/llms.txt` and `/llms-full.txt` redirect to them.
   - The marketing site (`www.solidping.io`) is the separate `solidping-website` repo. Internal engineering notes live in `wiki/`.
   - Never put competitor comparisons in the docs site. They go in `wiki/competitors/` (one `{name}.md` each, indexed in `wiki/README.md`).
   - The only competitor-facing pages in `web/docs/` are the `migrate-from-*.md` import guides.
+  - Docs translations live in `web/docs/i18n/<locale>/` (hand-written pages only; API reference, changelog and internal stay English). Workflow, scripts and the `DOCS_LOCALES` build toggle: [`web/docs/i18n/README.md`](web/docs/i18n/README.md).
 
 ## Development workflow
 Laptop only: if a server already runs on port 4000, apply code changes directly (`make dev` / `make dev-test` hot-reload). Never stop or `pkill` that devloop: run anything else on another port and kill it by PID. `rtk` prefixes, the k8xp VPN and `gopass` are user-global setup, not part of the repo. The maintainer's dev instance (`solidping.k8xp.com`) and the prod fleet are operated from the private `k8xp` repo (`k8s/solidping/OPERATIONS.md`). When a git answer gates a decision (current branch, did a merge land), check it with plain `git`: `rtk git` has reported stale and even invented branch names. Sandboxes and Claude cloud sessions: see [Without Docker](#without-docker-cloud-sessions-ci-like-sandboxes).
@@ -102,6 +107,7 @@ Frontend rules:
 - camelCase for all JSON properties and query parameters.
 - Multi-value query params use the singular form, comma-separated (e.g. `?checkUid=a,b`).
 - Full endpoint list: `wiki/api-specification/`.
+- Every route under `/api/` is declared in `server/internal/app/openapi/openapi.yaml`, in the same PR: the SDKs, the Terraform provider and the Ansible collection are checked against it. `TestOpenAPI_EveryAPIRouteIsDocumented` enforces it; `internal/app/testdata/openapi_undocumented_routes.txt` is the older debt and may only shrink.
 
 ### Error shape
 ```json
@@ -119,7 +125,7 @@ curl -s -H "Authorization: Bearer $TOKEN" 'http://localhost:4000/api/v1/orgs/def
 
 ## Observability toggles
 
-`SP_PROMETHEUS_ENABLED` (default true), `SP_METRICS_SCRAPE_TOKEN` (unset means `/metrics` 404s), `SP_PROFILER_ENABLED` (default false), `SP_OTEL_ENABLED` (default false) are independent. Details: [wiki/runbooks/observability-toggles.md](wiki/runbooks/observability-toggles.md).
+`SP_PROMETHEUS_ENABLED` (default true), `SP_METRICS_SCRAPE_TOKEN` (unset means `/metrics` 404s), `SP_PROFILER_ENABLED` (default false), `SP_OTEL_ENABLED` (default false) are independent. `SP_OTEL_AUDIT_ENABLED` (default false) needs `SP_OTEL_ENABLED` but not `SP_OTEL_LOGS`. Details: [wiki/runbooks/observability-toggles.md](wiki/runbooks/observability-toggles.md).
 
 ## Testing
 - **Backend**: table-driven tests + testcontainers for integration (see `server/AGENTS.md`)
@@ -156,6 +162,9 @@ Exceptions:
 - Filename format: `YYYY-MM-DD-NN-title.md` (`NN` unique per day across `specs/todos/` and `specs/done/YYYY/MM/`)
 - Active: `specs/todos/`, Done: `specs/done/YYYY/MM/`, Backlog: `specs/backlog/`, Cancelled: `specs/cancelled/`
 - Never delete the `specs/todos/` directory itself, even when it is empty.
+
+## Before fixing an issue
+Check that nobody already works on it: `gh pr list --state open --search "<issue number>"`, and the issue's labels. An `autopilot` label means autopilot owns it and opens its own PR (on 2026-12-14 a parallel session duplicated autopilot's #1469 as #1470). Push to that PR instead of opening another.
 
 ## Batch branches
 `/implement-todos` integrates each spec on the branch of the PR that delivers it: the batch PR (`feat/todos-<date>`, a draft until all its specs are done), or the PR of a spec filed with `/todo --own` or `--group`.

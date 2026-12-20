@@ -106,3 +106,75 @@ func (e *testEnv) mustFirstCheck(t *testing.T) string {
 
 	return list[0].UID
 }
+
+// insertOrgAgentSeen writes an active org agent bound to region, last seen at
+// seenAt, with the idle window it declared (nil: none).
+func (e *testEnv) insertOrgAgentSeen(t *testing.T, region string, seenAt time.Time, maxIdleSeconds *int) {
+	t.Helper()
+
+	agent := models.NewAgent(e.org.UID, region, "phone", "", "age1test", "fp")
+	agent.Ed25519PublicKey = "ed-" + agent.UID
+	agent.LastSeenAt = &seenAt
+	agent.Parameters = &models.AgentParameters{MaxIdleSeconds: maxIdleSeconds}
+
+	_, err := e.db.DB().NewInsert().Model(agent).Exec(t.Context())
+	require.NoError(t, err)
+}
+
+// A private region served only by an agent that declared a sleep window, and
+// silent for less than that window, explains its stale checks: the agent is
+// asleep as announced, not stuck (issue #1395). The awake rows are the
+// positive controls: the same stale check with an agent that checked in a
+// minute ago is still a platform bug, with or without an idle window.
+func TestStaleChecksDetector_AgentAsleepWithinItsIdleWindow(t *testing.T) {
+	t.Parallel()
+
+	tenMinutes := 600
+
+	tests := []struct {
+		name           string
+		silentFor      time.Duration
+		maxIdleSeconds *int
+		wantReported   bool
+		wantDark       bool
+	}{
+		{name: "asleep within its 600s window", silentFor: 7 * time.Minute, maxIdleSeconds: &tenMinutes},
+		{name: "awake with a 600s window", silentFor: time.Minute, maxIdleSeconds: &tenMinutes, wantReported: true},
+		{name: "awake without a window", silentFor: time.Minute, wantReported: true},
+		{name: "silent past its liveness window", silentFor: time.Hour, maxIdleSeconds: &tenMinutes, wantDark: true},
+		{name: "silent without a window", silentFor: 7 * time.Minute, wantDark: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			env := newTestEnv(t)
+
+			env.insertOrgAgentSeen(t, privateX, time.Now().Add(-tt.silentFor), tt.maxIdleSeconds)
+
+			checkUID := env.createOrgCheck(t, env.org.Slug, []string{privateX})
+			env.setJobScheduledAt(t, checkUID, time.Now().Add(-5*time.Minute))
+			env.markStale(t, checkUID)
+
+			report := env.watchdog.Evaluate(t.Context(), enabledConfig())
+			r.Empty(report.Failed)
+
+			stale := findAnomaly(report.Anomalies, watchdog.DetectorStaleChecks)
+			if tt.wantReported {
+				r.NotNil(stale)
+				r.Equal(1, stale.Count)
+				r.Contains(stale.Detail, "acme/")
+			} else {
+				r.Nil(stale, "the check's silence is explained")
+				r.Zero(report.StaleChecks)
+			}
+
+			if !tt.wantDark {
+				r.Nil(findAnomaly(report.Anomalies, watchdog.DetectorDarkRegion),
+					"a region with a live agent is not dark")
+			}
+		})
+	}
+}

@@ -164,6 +164,7 @@ func manualReaderAgentEnvVars() []string {
 		"SP_AGENT_REGION_KEYS",
 		"SP_AGENT_REGION_KEYS_FILE",
 		"SP_AGENT_DISCOVERY_ENABLED",
+		"SP_AGENT_CHECK_DISCOVERY_ENABLED",
 		"SP_AGENT_DISCOVERY_CIDRS",
 		"SP_AGENT_REWRAP_ENABLED",
 		"SP_AGENT_ALLOW_INSECURE_SERVER",
@@ -173,6 +174,7 @@ func manualReaderAgentEnvVars() []string {
 		"SP_AGENT_WRAPPER_NAME",
 		"SP_AGENT_WRAPPER_VERSION",
 		"SP_AGENT_OS_NAME",
+		"SP_AGENT_MAX_IDLE",
 		"SP_RUNS_IN_IMAGE",
 		// applyAgentsEnv: the server side of the agents (spec 2026-11-22-04).
 		"SP_AGENTS_AUTO_UPGRADE",
@@ -188,6 +190,8 @@ func manualReaderServerEnvVars() []string {
 		// Bare reads in Load itself.
 		"SP_REDIRECTS",
 		"SP_RUN_MODE",
+		EnvSampleChecks,
+		EnvCheckTemplateSharing,
 		"SP_REGION",
 		// Entitlements runaway caps — underscores collapse to dots under the
 		// env provider, so Load reads these by hand (see envInt calls).
@@ -241,12 +245,6 @@ func manualReaderServerEnvVars() []string {
 		"SP_AUTH_PASSWORD_BCRYPT_COST",
 		"SP_AUTH_PASSWORD_REHASH_ON_LOGIN",
 		"SP_AUTH_PASSWORD_ARGON2_AUTO_PROFILE",
-		// applyAuditEnv — every audit key is snake_case, so koanf's env loader
-		// cannot reach any of them (see AuditConfig).
-		"SP_AUDIT_CAPTURE_IP",
-		"SP_AUDIT_RETENTION_DAYS",
-		"SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES",
-		"SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR",
 		// applyJobsEnv
 		"SP_EMAIL_MAX_CONCURRENT_SENDS",
 		"SP_EMAIL_MAX_SENDS_PER_SECOND",
@@ -261,7 +259,8 @@ func manualReaderServerEnvVars() []string {
 		"SP_AUTH_ACCESS_TOKEN_EXPIRY",
 		"SP_AUTH_REFRESH_TOKEN_EXPIRY",
 		"SP_AUTH_IMPERSONATION_ENABLED",
-		"SP_AUTH_AUTO_PERSONAL_ORG",
+		"SP_AUTH_APP_REDIRECT_URIS",
+		"SP_AUTH_AUTO_PERSONAL_ORG", "SP_AUTH_REQUIRE_TWO_FACTOR",
 		"SP_AUTH_ADMIN_EMAIL",
 		"SP_ADMIN_EMAIL",
 		"SP_AUTH_ADMIN_PASSWORD",
@@ -289,7 +288,27 @@ func manualReaderServerEnvVars() []string {
 		"SP_ENCRYPTION_AUTO_MIGRATE",
 		"SP_ENCRYPTION_GENERATE_KEY",
 	}, append(manualReaderSchedulingEnvVars(),
-		append(manualReaderWorkerPoolEnvVars(), manualReaderACMEEnvVars()...)...)...)
+		append(manualReaderWorkerPoolEnvVars(),
+			append(manualReaderACMEEnvVars(), manualReaderAuditEnvVars()...)...)...)...)
+}
+
+// manualReaderAuditEnvVars: applyAuditEnv and applyAuditSyslogEnv.
+func manualReaderAuditEnvVars() []string {
+	return []string{
+		// applyAuditEnv — every audit key is snake_case, so koanf's env loader
+		// cannot reach any of them (see AuditConfig).
+		"SP_AUDIT_CAPTURE_IP",
+		"SP_AUDIT_RETENTION_DAYS",
+		EnvAuditRetentionMaxDays,
+		"SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES",
+		"SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR",
+		// applyAuditSyslogEnv: the multi-word SP_AUDIT_SYSLOG_* keys.
+		EnvAuditSyslogCAFile,
+		EnvAuditSyslogClientCertFile,
+		EnvAuditSyslogClientKeyFile,
+		EnvAuditSyslogServerName,
+		EnvAuditSyslogAppName,
+	}
 }
 
 // manualReaderSchedulingEnvVars lists the names applySchedulingEnv reads.
@@ -320,6 +339,7 @@ func manualReaderWorkerPoolEnvVars() []string {
 		"SP_SERVER_CHECK_WORKER_NB",
 		"SP_SERVER_JOB_WORKER_NB",
 		"SP_SERVER_CHECK_WORKER_FETCH_MAX_AHEAD",
+		"SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL",
 	}
 }
 
@@ -349,6 +369,7 @@ func manualReaderPlatformEnvVars() []string {
 		"SP_DB_MAX_IDLE_CONNS",
 		"SP_DB_CONN_MAX_LIFETIME",
 		"SP_DB_CONN_MAX_IDLE_TIME",
+		"SP_DB_READ_TIMEOUT",
 		// applyDBSlowQueryEnv
 		"SP_DB_SLOW_QUERY_THRESHOLD",
 		// applyMigrationGuardModeEnv
@@ -376,6 +397,7 @@ func manualReaderPlatformEnvVars() []string {
 		// and come from the reflection set; these two have snake_case segments.
 		"SP_POSTHOG_PROJECT_API_KEY",
 		"SP_POSTHOG_PERSONAL_API_KEY",
+		"SP_POSTHOG_REQUIRE_CONSENT",
 		// applySentryEnv — sentry.dsn / sentry.environment / sentry.debug are
 		// koanf-reachable (single-word segments) and come from the reflection
 		// set; only traces_sample_rate has a snake_case segment.

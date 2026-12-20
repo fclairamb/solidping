@@ -45,19 +45,33 @@
   "onboarding": {
     "title": "Erste Schritte",
     "progress": "{{done}} von {{total}} erledigt",
-    "dismiss": "Die Erste-Schritte-Liste ausblenden",
+    "minimize": "In die Seitenleiste minimieren",
     "doneLabel": "Erledigt",
     "todoLabel": "Noch offen",
     "nextUp": "Nächster",
-    "reenableHint": "Versehentlich ausgeblendet? Unter Konto → Profil wieder einblenden.",
+    "hideForever": "Nicht mehr anzeigen",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "„Erste Schritte“ finden Sie jetzt in der Seitenleiste.",
+    "minimizedToastMenu": "„Erste Schritte“ finden Sie jetzt im Menü.",
+    "minimizedToastAction": "Nicht mehr anzeigen",
+    "hiddenToast": "„Erste Schritte“ ist ausgeblendet. Unter Konto › Profil können Sie es wieder einblenden.",
+    "hiddenToastAction": "Mein Profil öffnen",
+    "saveFailed": "„Erste Schritte“ konnte nicht gespeichert werden.",
     "allSet": {
       "title": "Alles eingerichtet",
       "body": "Alles ist verbunden – diese Liste kommt von selbst nicht zurück."
     },
     "steps": {
       "check": {
-        "title": "Ersten Check anlegen",
-        "description": "Wählen Sie, was überwacht werden soll – eine URL, einen Host, ein Zertifikat.",
+        "title": "Überwachen Sie etwas Eigenes",
+        "description": "Geben Sie eine Adresse ein, und SolidPing beginnt, sie zu prüfen.",
+        "descriptionSamples_one": "Der {{count}} Check auf dieser Seite ist ein Beispiel. Geben Sie eine Ihrer Adressen ein, und SolidPing beginnt, sie zu prüfen.",
+        "descriptionSamples_other": "Die {{count}} Checks auf dieser Seite sind Beispiele. Geben Sie eine Ihrer Adressen ein, und SolidPing beginnt, sie zu prüfen.",
+        "inputLabel": "Zu überwachende Adresse",
+        "placeholder": "https://example.com",
+        "submit": "Überwachung starten",
+        "submitting": "Wird gestartet…",
+        "otherTypes": "Andere Check-Typen",
         "cta": "Checks ansehen"
       },
       "alerts": {
@@ -137,24 +151,19 @@
     "badgeNeedsAction": "Handlungsbedarf"
   },
   "glance": {
-    "title": "Checks auf einen Blick",
-    "footer_one": "{{count}} Check anzeigen →",
-    "footer_other": "Alle {{count}} Checks anzeigen →",
+    "title": "Checks",
     "since": "seit {{time}}",
-    "description": "Zustand der Flotte auf einen Blick und Live-Antwortzeiten",
-    "viewAll": "Alle anzeigen ({{count}})",
-    "rows": "Angezeigte Zeilen"
+    "description": "Fehlerhafte Checks zuerst, danach die übrigen nach Name",
+    "manage": "Checks verwalten",
+    "loadingMore": "Weitere Checks werden geladen…",
+    "allShown_one": "{{count}} Check angezeigt",
+    "allShown_other": "Alle {{count}} Checks angezeigt"
   },
   "activeIncidents": {
     "title": "Aktive Vorfälle",
     "footer": "Alle Vorfälle anzeigen →",
     "empty": "Keine aktiven Vorfälle",
     "untitled": "Vorfall ohne Titel"
-  },
-  "recentActivity": {
-    "title": "Letzte Aktivitäten",
-    "footer": "Alle Ereignisse anzeigen →",
-    "empty": "Keine letzten Aktivitäten"
   },
   "errors": {
     "section": "Laden fehlgeschlagen.",
@@ -191,5 +200,17 @@
     "24h": "24 Std.",
     "7d": "7 Tage",
     "30d": "30 Tage"
+  },
+  "samples": {
+    "count_one": "{{count}} Beispiel-Check",
+    "count_other": "{{count}} Beispiel-Checks",
+    "paused_one": "{{count}} konnte hier nicht ausgeführt werden",
+    "paused_other": "{{count}} konnten hier nicht ausgeführt werden"
+  },
+  "filters": {
+    "badge": "Gefiltert",
+    "noMatchTitle": "Kein Check entspricht diesen Filtern",
+    "noMatchDescription": "Setzen Sie die Filter zurück, um alle Checks der Organisation zu sehen.",
+    "allChecks": "alle Checks"
   }
 }

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -32,17 +33,21 @@ import (
 var errInvalidStatus = errors.New("invalid status filter token")
 
 // parseStatusFilter accepts a comma-separated list of status tokens
-// (up/down/created/validating/degraded/warning/stale) and returns the matching
-// CheckStatus values.
-func parseStatusFilter(s string) ([]models.CheckStatus, error) {
+// (up/down/created/validating/degraded/warning/stale/disabled) and returns the
+// matching CheckStatus values, plus whether `disabled` was asked for (it filters
+// on `enabled`, not on the status column).
+func parseStatusFilter(s string) ([]models.CheckStatus, bool, error) {
 	parts := strings.Split(s, ",")
 	out := make([]models.CheckStatus, 0, len(parts))
+	disabled := false
 
 	for _, raw := range parts {
 		token := strings.TrimSpace(strings.ToLower(raw))
 		switch token {
 		case "":
 			continue
+		case "disabled":
+			disabled = true
 		case "created":
 			out = append(out, models.CheckStatusCreated)
 		case "up":
@@ -58,11 +63,11 @@ func parseStatusFilter(s string) ([]models.CheckStatus, error) {
 		case models.WireStatusStale:
 			out = append(out, models.CheckStatusStale)
 		default:
-			return nil, fmt.Errorf("%w: %s", errInvalidStatus, token)
+			return nil, false, fmt.Errorf("%w: %s", errInvalidStatus, token)
 		}
 	}
 
-	return out, nil
+	return out, disabled, nil
 }
 
 const (
@@ -247,7 +252,7 @@ func parseTypeFilter(typeParam string) ([]string, error) {
 
 // ParseStatusFilter is parseStatusFilter for other list endpoints that take the
 // same `status` parameter (label suggestions).
-func ParseStatusFilter(statusParam string) ([]models.CheckStatus, error) {
+func ParseStatusFilter(statusParam string) ([]models.CheckStatus, bool, error) {
 	return parseStatusFilter(statusParam)
 }
 
@@ -279,6 +284,41 @@ func ParseLabelsFilter(labelsParam string) (map[string]string, error) {
 	return out, nil
 }
 
+// ParseCheckFilter parses the list filters GET /checks and GET /checks/stats
+// share (spec 2026-12-18-12): `q`, `status`, `type`, `checkGroupUid` and
+// `labels`. An unknown status token, too many types or too many label pairs is
+// an error the handlers answer with a 400.
+func ParseCheckFilter(query url.Values) (CheckFilter, error) {
+	var filter CheckFilter
+
+	labels, err := ParseLabelsFilter(query.Get("labels"))
+	if err != nil {
+		return CheckFilter{}, err
+	}
+
+	filter.Labels = labels
+
+	if checkGroupUID := query.Get("checkGroupUid"); checkGroupUID != "" {
+		filter.CheckGroupUID = &checkGroupUID
+	}
+
+	filter.Query = strings.Join(checkfilter.SearchTerms(query.Get("q")), " ")
+
+	filter.Types, err = parseTypeFilter(query.Get(fieldType))
+	if err != nil {
+		return CheckFilter{}, err
+	}
+
+	if statusParam := query.Get("status"); statusParam != "" {
+		filter.Statuses, filter.StatusDisabled, err = parseStatusFilter(statusParam)
+		if err != nil {
+			return CheckFilter{}, err
+		}
+	}
+
+	return filter, nil
+}
+
 // GetCheckStats handles GET /api/v1/orgs/{org}/checks/stats: the org-wide
 // aggregate check counters (spec 2026-08-02-06, GitHub issue #172).
 //
@@ -303,6 +343,11 @@ func ParseLabelsFilter(labelsParam string) (map[string]string, error) {
 // `with` the response carries every field, as it always did. The availability
 // part is cached for defaultAvailabilityStatsTTL (5 minutes).
 //
+// The list filters of GET /checks (`q`, `status`, `type`, `checkGroupUid`,
+// `labels`, parsed by ParseCheckFilter) narrow both parts to the checks the
+// list returns for them (spec 2026-12-18-12). Without them the response is
+// the org-wide one, from the same caches as before.
+//
 // Route ordering note: this MUST stay registered ahead of
 // GET /orgs/:org/checks/:checkUid, or "stats" is captured as a check UID.
 func (h *Handler) GetCheckStats(writer http.ResponseWriter, req *http.Request) error {
@@ -315,7 +360,12 @@ func (h *Handler) GetCheckStats(writer http.ResponseWriter, req *http.Request) e
 		})
 	}
 
-	stats, err := h.svc.GetCheckStatsParts(req.Context(), orgSlug, parts)
+	filter, err := ParseCheckFilter(req.URL.Query())
+	if err != nil {
+		return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	}
+
+	stats, err := h.svc.GetCheckStatsParts(req.Context(), orgSlug, parts, &filter)
 	if err != nil {
 		return h.handleListError(writer, req, err)
 	}
@@ -379,18 +429,26 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 				opts.IncludeLastResult = true
 			case "last_status_change":
 				opts.IncludeLastStatusChange = true
+			case "discovery":
+				opts.IncludeDiscovery = true
 			}
 		}
 	}
 
-	// Parse the "labels" query parameter (format: key1:value1,key2:value2)
-	labels, labelsErr := ParseLabelsFilter(query.Get("labels"))
-	if labelsErr != nil {
+	// The filters GET /checks/stats shares: q, status, type, checkGroupUid
+	// and labels (format: key1:value1,key2:value2).
+	filter, filterErr := ParseCheckFilter(query)
+	if filterErr != nil {
 		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, labelsErr.Error(), labelsErr)
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, filterErr.Error(), filterErr)
 	}
 
-	opts.Labels = labels
+	opts.Labels = filter.Labels
+	opts.CheckGroupUID = filter.CheckGroupUID
+	opts.Query = filter.Query
+	opts.Types = filter.Types
+	opts.Statuses = filter.Statuses
+	opts.StatusDisabled = filter.StatusDisabled
 
 	// Parse cursor
 	opts.Cursor = query.Get("cursor")
@@ -413,46 +471,35 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 		opts.Limit = limit
 	}
 
-	// Parse checkGroupUid filter
-	if checkGroupUID := query.Get("checkGroupUid"); checkGroupUID != "" {
-		opts.CheckGroupUID = &checkGroupUID
-	}
-
-	// Parse search query
-	opts.Query = strings.Join(checkfilter.SearchTerms(query.Get("q")), " ")
-
-	types, typesErr := parseTypeFilter(query.Get(fieldType))
-	if typesErr != nil {
-		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, typesErr.Error(), typesErr)
-	}
-
-	opts.Types = types
-
 	// Parse internal filter
 	if internalParam := query.Get("internal"); internalParam != "" {
 		opts.Internal = &internalParam
 	}
 
-	// Parse status filter (comma-separated: up,down,created,validating,degraded,warning)
-	if statusParam := query.Get("status"); statusParam != "" {
-		statuses, err := parseStatusFilter(statusParam)
-		if err != nil {
-			return h.WriteErrorErr(
-				writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
-		}
-		opts.Statuses = statuses
+	// The first-boot sample filter (spec 2026-12-16-21) and the template
+	// filter (spec 2026-12-17-30).
+	sample, sampleErr := parseOptionalBoolFilter(query.Get("sample"))
+	template, templateErr := parseOptionalBoolFilter(query.Get("template"))
+	// The checks gone from the source that listed them (spec 2026-12-19-03).
+	gone, goneErr := parseGoneFromSource(query.Get("goneFromSource"))
+
+	if filterErr := errors.Join(sampleErr, templateErr, goneErr); filterErr != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, filterErr.Error(), filterErr)
 	}
 
-	// Parse sort ordering (opt-in). "group" and "targetHost" are recognized
-	// today; any other non-empty value is a validation error rather than a
-	// silently-ignored no-op. Empty/absent keeps the default created_at DESC
+	opts.Sample, opts.Template = sample, template
+	opts.GoneFromSource = gone
+
+	// Parse sort ordering (opt-in). "group", "targetHost" and "attention" are
+	// recognized; any other non-empty value is a validation error rather than
+	// a silently-ignored no-op. Empty/absent keeps the default created_at DESC
 	// ordering.
 	if sortParam := query.Get("sort"); sortParam != "" {
-		if sortParam != "group" && sortParam != "targetHost" {
+		if sortParam != "group" && sortParam != "targetHost" && sortParam != sortAttention {
 			return h.WriteError(
 				writer, http.StatusBadRequest, base.ErrorCodeValidationError,
-				"Invalid sort parameter: only \"group\" or \"targetHost\" is supported")
+				"Invalid sort parameter: only \"group\", \"targetHost\" or \"attention\" is supported")
 		}
 		opts.Sort = sortParam
 	}
@@ -474,6 +521,12 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 const teamForbiddenMessage = "Your teams do not give you the edit right on this check. " +
 	"A team edits the checks of the groups it is linked to and of their sub-groups; " +
 	"a check outside them needs the user role."
+
+// discoveryCtx marks the request context with whether the caller may change
+// the discovery settings of a check: the admin role (spec 2026-12-19-02).
+func (h *Handler) discoveryCtx(ctx context.Context, req *http.Request) context.Context {
+	return WithDiscoveryEditor(ctx, h.orgRoleAtLeast(req, models.MemberRoleAdmin))
+}
 
 // setCanEdit fills canEdit on a check answered to the caller (spec
 // 2026-12-08-03).
@@ -528,7 +581,7 @@ func (h *Handler) CreateCheck(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	check, err := h.svc.CreateCheck(req.Context(), orgSlug, createReq)
+	check, err := h.svc.CreateCheck(h.discoveryCtx(req.Context(), req), orgSlug, createReq)
 	if err != nil {
 		return h.handleCreateError(writer, req, err)
 	}
@@ -567,8 +620,9 @@ func (h *Handler) GetCheck(writer http.ResponseWriter, req *http.Request) error 
 	orgSlug := httpx.Param(req, "org")
 	identifier := httpx.Param(req, "checkUid")
 
-	// Parse the "with" query parameter
-	opts := GetCheckOptions{}
+	// Parse the "with" query parameter. The discovery object of a promoted
+	// check is always on this route (spec 2026-12-19-03).
+	opts := GetCheckOptions{IncludeDiscovery: true}
 	withParam := req.URL.Query().Get("with")
 	if withParam != "" {
 		parts := strings.Split(withParam, ",")
@@ -607,7 +661,7 @@ func (h *Handler) UpdateCheck(writer http.ResponseWriter, req *http.Request) err
 		})
 	}
 
-	check, err := h.svc.UpdateCheck(req.Context(), orgSlug, identifier, &updateReq)
+	check, err := h.svc.UpdateCheck(h.discoveryCtx(req.Context(), req), orgSlug, identifier, &updateReq)
 	if err != nil {
 		return h.handleUpdateError(writer, req, err)
 	}
@@ -695,7 +749,7 @@ func (h *Handler) UpsertCheck(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	check, created, err := h.svc.UpsertCheck(req.Context(), orgSlug, slug, &upsertReq)
+	check, created, err := h.svc.UpsertCheck(h.discoveryCtx(req.Context(), req), orgSlug, slug, &upsertReq)
 	if err != nil {
 		return h.handleUpsertError(writer, req, err)
 	}
@@ -800,7 +854,7 @@ func (h *Handler) BulkUpdateChecks(writer http.ResponseWriter, req *http.Request
 		})
 	}
 
-	resp, err := h.svc.BulkUpdateChecks(req.Context(), orgSlug, &body)
+	resp, err := h.svc.BulkUpdateChecks(h.discoveryCtx(req.Context(), req), orgSlug, &body)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):
@@ -919,7 +973,7 @@ func (h *Handler) ImportChecks(writer http.ResponseWriter, req *http.Request) er
 		})
 	}
 
-	result, err := h.svc.ImportChecks(req.Context(), orgSlug, doc, dryRun)
+	result, err := h.svc.ImportChecks(h.discoveryCtx(req.Context(), req), orgSlug, doc, dryRun)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):
@@ -973,7 +1027,7 @@ func (h *Handler) ApplyChecks(writer http.ResponseWriter, req *http.Request) err
 		}
 	}
 
-	result, err := h.svc.ApplyChecks(req.Context(), orgSlug, doc, opts)
+	result, err := h.svc.ApplyChecks(h.discoveryCtx(req.Context(), req), orgSlug, doc, opts)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrOrganizationNotFound):
@@ -1022,12 +1076,19 @@ func (h *Handler) writeInternalFieldError(writer http.ResponseWriter) error {
 // is: a team right that does not cover the check (spec 2026-12-08-03) and the
 // demo's read-only catalog.
 func (h *Handler) writeAccessError(writer http.ResponseWriter, request *http.Request, err error) (bool, error) {
+	if handled, templateErr := h.writeTemplateError(writer, request, err); handled {
+		return true, templateErr
+	}
+
 	switch {
 	case errors.Is(err, teamaccess.ErrForbidden):
 		return true, h.WriteErrorErr(
 			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
 	case errors.Is(err, ErrDemoReadOnly):
 		return true, h.writeDemoReadOnlyError(writer, request, err)
+	case errors.Is(err, ErrDiscoveryAdminOnly):
+		return true, h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, ErrDiscoveryAdminOnly.Error(), err)
 	default:
 		return false, nil
 	}
@@ -1069,8 +1130,7 @@ func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Re
 		return h.WriteErrorErr(
 			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	case isCheckFieldValidationError(err):
-		return h.WriteErrorErr(
-			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		return h.writeCheckFieldValidationError(writer, request, err)
 	case errors.Is(err, ErrSlugConflict):
 		return h.WriteValidationError(writer, "Slug already exists", []base.ValidationErrorField{
 			{
@@ -1151,8 +1211,7 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 		return h.WriteErrorErr(
 			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	case isCheckFieldValidationError(err):
-		return h.WriteErrorErr(
-			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		return h.writeCheckFieldValidationError(writer, request, err)
 	case errors.Is(err, ErrSlugConflict):
 		return h.WriteValidationError(writer, "Slug already exists", []base.ValidationErrorField{
 			{
@@ -1182,8 +1241,6 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 // bounds) that should surface as a 400 VALIDATION_ERROR rather than a 500.
 // These are returned (possibly wrapped) by CreateCheck / UpdateCheck.
 func isCheckFieldValidationError(err error) bool {
-	var periodErr *periodBoundError
-
 	return models.IsLabelValidationError(err) ||
 		errors.Is(err, ErrCheckGroupNotFound) ||
 		errors.Is(err, errIncidentPeriodOutOfRange) ||
@@ -1202,11 +1259,77 @@ func isCheckFieldValidationError(err error) bool {
 		// Placement (spec 2026-09-25-06): a contradictory or unplaceable
 		// placement request is the caller's to fix.
 		isPlacementError(err) ||
-		errors.As(err, &periodErr)
+		isNamedFieldError(err)
+}
+
+// isNamedFieldError reports the errors that name their request field: a
+// malformed or out-of-bounds duration, and `"sample": true`.
+func isNamedFieldError(err error) bool {
+	return isDurationFieldError(err) || errors.Is(err, errSampleNotSettable)
+}
+
+// isDurationFieldError reports a period outside its type's bounds, or a
+// malformed period / regionSpread (issue #1440).
+func isDurationFieldError(err error) bool {
+	return errors.As(err, new(*periodBoundError)) || errors.As(err, new(*durationFieldError))
+}
+
+// writeCheckFieldValidationError answers an isCheckFieldValidationError error
+// with a 400 VALIDATION_ERROR. A malformed duration (issue #1440) also names
+// its field, so a client can point at it.
+func (h *Handler) writeCheckFieldValidationError(
+	writer http.ResponseWriter, request *http.Request, err error,
+) error {
+	// A placement rejection carries a machine-readable finding: the dashboard
+	// localizes it by rule (`checks:validation.placement.<rule>`), while curl
+	// and CLI users keep the English message verbatim in fields[0].message.
+	if isPlacementError(err) {
+		return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+			Title: "Invalid placement",
+			Code:  string(base.ErrorCodeValidationError),
+			Fields: []base.ValidationErrorField{{
+				Name:    placementFieldOf(err),
+				Message: err.Error(),
+				Code:    CodeInvalidPlacement,
+				Rule:    placementRuleOf(err),
+			}},
+		})
+	}
+
+	if errors.Is(err, errSampleNotSettable) {
+		return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+			Title:  "Invalid " + sampleFieldName,
+			Code:   string(base.ErrorCodeValidationError),
+			Fields: []base.ValidationErrorField{{Name: sampleFieldName, Message: err.Error()}},
+		})
+	}
+
+	var fieldErr *durationFieldError
+	if !errors.As(err, &fieldErr) {
+		return h.WriteErrorErr(
+			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	}
+
+	return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+		Title: "Invalid " + fieldErr.Field,
+		Code:  string(base.ErrorCodeValidationError),
+		Fields: []base.ValidationErrorField{
+			{Name: fieldErr.Field, Message: fieldErr.Error(), Code: fieldErr.Code},
+		},
+	})
 }
 
 // handleUpsertError handles errors from UpsertCheck.
 func (h *Handler) handleUpsertError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, templateErr := h.writeTemplateError(writer, request, err); handled {
+		return templateErr
+	}
+
+	if errors.Is(err, ErrDiscoveryAdminOnly) {
+		return h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, ErrDiscoveryAdminOnly.Error(), err)
+	}
+
 	if handled, sealErr := h.writeSealingError(writer, request, err); handled {
 		return sealErr
 	}
@@ -1241,8 +1364,7 @@ func (h *Handler) handleUpsertError(writer http.ResponseWriter, request *http.Re
 			},
 		})
 	case isCheckFieldValidationError(err):
-		return h.WriteErrorErr(
-			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		return h.writeCheckFieldValidationError(writer, request, err)
 	default:
 		return h.WriteInternalError(writer, request, err)
 	}
@@ -1260,7 +1382,8 @@ func (h *Handler) handleDeleteError(writer http.ResponseWriter, request *http.Re
 		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
 			{Name: demoFieldName(err), Message: err.Error()},
 		})
-	case errors.Is(err, ErrTunnelInUse):
+	case errors.Is(err, ErrTunnelInUse), errors.Is(err, ErrBrokerCheckInUse),
+		errors.Is(err, ErrDiscoverySourceInUse):
 		return h.WriteErrorErr(
 			writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrOrganizationNotFound):
@@ -1276,6 +1399,10 @@ func (h *Handler) handleDeleteError(writer http.ResponseWriter, request *http.Re
 
 // handleCloneError handles errors from CloneCheck.
 func (h *Handler) handleCloneError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, templateErr := h.writeTemplateError(writer, request, err); handled {
+		return templateErr
+	}
+
 	// A clone re-runs the config rules on the copied config (spec
 	// 2026-10-16-03), so a refused one answers like create does.
 	if configErr := checkerdef.IsConfigError(err); configErr != nil {

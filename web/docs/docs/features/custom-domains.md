@@ -134,6 +134,9 @@ itself:
   squatting and protects Let's Encrypt's failed-validation rate limit.
 - Certificates, private keys and the ACME account live in the database
   (`tls_storage`), so every replica shares them and a restart never re-issues.
+  With a master key configured they are encrypted at rest (see
+  [Security & Encryption](/configuration/security)); without one they stay in
+  plaintext.
 - Your installation's own hostname gets a certificate too, so a self-hoster does
   not need any reverse proxy at all.
 

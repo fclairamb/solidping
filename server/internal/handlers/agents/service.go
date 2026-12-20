@@ -247,7 +247,7 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 		return nil, err
 	}
 
-	cutoff := regions.LivenessCutoff(s.now())
+	now := s.now()
 	data := make([]PrivateRegionResponse, 0, len(defs))
 
 	for i := range defs {
@@ -258,7 +258,7 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 			return nil, listErr
 		}
 
-		online := onlineAgents(active, cutoff)
+		online := onlineAgents(active, now)
 
 		row := PrivateRegionResponse{
 			Slug:               defs[i].Slug,
@@ -751,6 +751,13 @@ type AgentResponse struct {
 	// liveness monitor uses (spec 2026-09-25-05). Computed server-side so the
 	// page and the monitor can never disagree.
 	Online bool `json:"online"`
+	// MaxIdleSeconds is the idle window the agent set with set_parameter
+	// (spec 2026-12-10-02): the longest it lets the link stay silent. Null
+	// when it never set one (the server then pings every 30 seconds).
+	MaxIdleSeconds *int `json:"maxIdleSeconds"`
+	// OfflineAfterSeconds is how long the agent may stay silent before it
+	// counts as offline: max(5 minutes, 5 × maxIdleSeconds).
+	OfflineAfterSeconds int `json:"offlineAfterSeconds"`
 }
 
 // ListAgentsResponse wraps the agent list.
@@ -781,7 +788,7 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 	}
 
 	caps := capsByAgent(rows, workerCaps)
-	cutoff := regions.LivenessCutoff(s.now())
+	now := s.now()
 	data := make([]AgentResponse, 0, len(rows))
 
 	windows, err := sealing.RegionWindows(ctx, s.db, org.UID)
@@ -823,7 +830,9 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			ImageVersion:                 versions[row.UID].imageVersion,
 			System:                       versions[row.UID].system,
 			UpgradeIgnored:               versions[row.UID].upgradeIgnored,
-			Online:                       regions.IsAgentLive(row.Status, row.LastSeenAt, cutoff),
+			Online:                       regions.IsAgentLive(row.Status, row.LastSeenAt, row.MaxIdleSeconds(), now),
+			MaxIdleSeconds:               row.MaxIdleSeconds(),
+			OfflineAfterSeconds:          offlineAfterSeconds(row.MaxIdleSeconds()),
 		})
 
 		hybridKeyState(&data[len(data)-1], row, windows)
@@ -996,26 +1005,28 @@ func (s *Service) ListAllAgents(ctx context.Context) (*ListAgentsResponse, error
 		}
 
 		data = append(data, AgentResponse{
-			UID:              row.UID,
-			Name:             row.Name,
-			Kind:             row.Kind,
-			Org:              orgSlug,
-			Region:           row.Region,
-			Fingerprint:      row.Fingerprint,
-			Status:           row.Status,
-			LastSeenAt:       row.LastSeenAt,
-			EnrolledAt:       row.EnrolledAt,
-			RevokedAt:        row.RevokedAt,
-			Version:          versions[row.UID].version,
-			VersionPinned:    versions[row.UID].pinned,
-			VersionSupported: versionSupported(versions[row.UID].version),
-			Outdated:         versionOutdated(versions[row.UID].version),
-			MinVersion:       agentcrypto.MinAgentVersion,
-			Runtime:          versions[row.UID].runtime,
-			SelfUpdated:      versions[row.UID].selfUpdated,
-			ImageVersion:     versions[row.UID].imageVersion,
-			System:           versions[row.UID].system,
-			UpgradeIgnored:   versions[row.UID].upgradeIgnored,
+			UID:                 row.UID,
+			Name:                row.Name,
+			Kind:                row.Kind,
+			Org:                 orgSlug,
+			Region:              row.Region,
+			Fingerprint:         row.Fingerprint,
+			Status:              row.Status,
+			LastSeenAt:          row.LastSeenAt,
+			EnrolledAt:          row.EnrolledAt,
+			RevokedAt:           row.RevokedAt,
+			Version:             versions[row.UID].version,
+			VersionPinned:       versions[row.UID].pinned,
+			VersionSupported:    versionSupported(versions[row.UID].version),
+			Outdated:            versionOutdated(versions[row.UID].version),
+			MinVersion:          agentcrypto.MinAgentVersion,
+			Runtime:             versions[row.UID].runtime,
+			SelfUpdated:         versions[row.UID].selfUpdated,
+			ImageVersion:        versions[row.UID].imageVersion,
+			System:              versions[row.UID].system,
+			UpgradeIgnored:      versions[row.UID].upgradeIgnored,
+			MaxIdleSeconds:      row.MaxIdleSeconds(),
+			OfflineAfterSeconds: offlineAfterSeconds(row.MaxIdleSeconds()),
 		})
 	}
 
@@ -1265,12 +1276,18 @@ func hybridKeyState(out *AgentResponse, row *models.Agent, windows map[string]se
 	}
 }
 
-// onlineAgents counts the agents seen within the liveness window.
-func onlineAgents(active []*models.Agent, cutoff time.Time) int {
+// offlineAfterSeconds is the liveness window of an agent with this idle
+// window, in seconds.
+func offlineAfterSeconds(maxIdleSeconds *int) int {
+	return int(regions.LivenessWindow(maxIdleSeconds) / time.Second)
+}
+
+// onlineAgents counts the agents seen within their liveness window.
+func onlineAgents(active []*models.Agent, now time.Time) int {
 	online := 0
 
 	for _, agent := range active {
-		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
+		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 			online++
 		}
 	}

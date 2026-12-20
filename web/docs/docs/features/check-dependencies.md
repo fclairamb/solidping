@@ -86,4 +86,5 @@ checks:
 The same edges can be managed through the API:
 `GET`, `POST`, `PATCH` and `DELETE` on
 `/api/v1/orgs/{org}/checks/{check}/dependencies`, and the whole org's graph with
-`GET /api/v1/orgs/{org}/dependencies`.
+`GET /api/v1/orgs/{org}/dependencies` (add `?format=mermaid` for a Mermaid
+flowchart, see [Export to Mermaid](./dependency-tree.md#export-to-mermaid)).

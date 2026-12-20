@@ -1,11 +1,14 @@
 import type { SealedSecrets } from "@/lib/sealing";
+import { ONBOARDING_STALE_MS } from "@/lib/onboarding-checklist";
 import { useMemo } from "react";
 import {
+  keepPreviousData,
   useQueries,
   useQuery,
   useInfiniteQuery,
   useMutation,
   useQueryClient,
+  type UseQueryResult,
 } from "@tanstack/react-query";
 import {
   AIGenerationFailedError,
@@ -142,8 +145,17 @@ export interface RegionalIssue {
  */
 export type CheckPlacement = "pinned" | "auto";
 
+/** States of a first-boot sample check (spec 2026-12-16-21). */
+export type SampleState = "pending" | "ok" | "unavailable";
+
 export interface Check {
   uid: string;
+  /**
+   * Where a promoted check comes from (spec 2026-12-19-03): always on the
+   * detail answer, on a list with `with=discovery`. Absent on a check no
+   * discovered row points to.
+   */
+  discovery?: CheckDiscovery;
   /**
    * Whether the caller may edit the check (team rights, spec 2026-12-08-03).
    * Absent on responses that do not depend on the caller: treat as true.
@@ -193,6 +205,7 @@ export interface Check {
     | "grpc"
     | "kafka"
     | "mqtt"
+    | "mqtt-listen"
     | "a2s"
     | "minecraft"
     | "rabbitmq"
@@ -271,6 +284,21 @@ export interface Check {
   labels?: Record<string, string>;
   enabled?: boolean;
   internal?: boolean;
+  /**
+   * True for a check the server seeded at first boot so the dashboard is not
+   * empty; absent for an ordinary check (spec 2026-12-16-21).
+   */
+  sample?: boolean;
+  /**
+   * A sample's state: `pending` until its first success, `ok` once it worked,
+   * `unavailable` when it never worked here and was paused. Absent when
+   * `sample` is.
+   */
+  sampleState?: SampleState;
+  /** Set on a check template (spec 2026-12-17-30): it never runs. */
+  template?: CheckTemplateInfo;
+  /** Set on a check made from a template. */
+  templateSource?: CheckTemplateSource;
   period?: string;
   /**
    * Degraded detection (spec 2026-09-22-03): one rule primitive, "M of the last
@@ -308,6 +336,8 @@ export interface Check {
     | "unknown";
   /** When the check entered its current status (spec 2026-09-25-02). */
   statusChangedAt?: string;
+  /** When the check was last disabled; absent while it is enabled. */
+  disabledAt?: string;
   /**
    * Newest REAL result across every region — never an abandoned or lifecycle
    * row. What "last checked" and "No data since" read.
@@ -438,6 +468,7 @@ export interface CreateCheckRequest {
     | "grpc"
     | "kafka"
     | "mqtt"
+    | "mqtt-listen"
     | "a2s"
     | "minecraft"
     | "rabbitmq"
@@ -526,6 +557,8 @@ export interface UpdateCheckRequest {
   regionSpread?: string;
   labels?: Record<string, string>;
   enabled?: boolean;
+  /** `false` turns a first-boot sample into a regular check; `true` is refused. */
+  sample?: boolean;
   /* No `internal` — read-only, same as on create (spec 2026-08-27-01). */
   period?: string;
   reopenCooldownMultiplier?: number | null;
@@ -565,6 +598,8 @@ export interface OrgResult {
   region?: string;
   metrics?: Record<string, unknown>;
   output?: Record<string, unknown>;
+  /** Raw rows only, with=failureReason: one-line cause of a failed result. */
+  failureReason?: string;
   /** Rollup rows only: detail of this bucket was archived (true) or compacted
    * with archiving off (false). Absent when unknown. */
   archived?: boolean;
@@ -874,6 +909,12 @@ function buildChecksUrl(
     type?: string;
     checkGroupUid?: string;
     internal?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
+    /** "true": only the check templates (spec 2026-12-17-30). */
+    template?: string;
+    /** "true": only the checks their discovery source no longer lists. */
+    goneFromSource?: string;
     status?: string;
     limit?: number;
     cursor?: string;
@@ -890,6 +931,9 @@ function buildChecksUrl(
   if (options?.checkGroupUid)
     params.set("checkGroupUid", options.checkGroupUid);
   if (options?.internal) params.set("internal", options.internal);
+  if (options?.sample) params.set("sample", options.sample);
+  if (options?.template) params.set("template", options.template);
+  if (options?.goneFromSource) params.set("goneFromSource", options.goneFromSource);
   if (options?.status) params.set("status", options.status);
   if (options?.limit) params.set("limit", options.limit.toString());
   if (options?.cursor) params.set("cursor", options.cursor);
@@ -908,8 +952,13 @@ export function useChecks(
     /** Comma-separated check types, e.g. "ssh" or "http,tcp". */
     type?: string;
     checkGroupUid?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
+    /** "true": only the check templates. */
+    template?: string;
     limit?: number;
   },
+  queryOptions?: { enabled?: boolean },
 ) {
   return useQuery({
     queryKey: ["checks", org, options],
@@ -918,8 +967,17 @@ export function useChecks(
       const response = await apiFetch<ChecksListResponse>(path);
       return response.data || [];
     },
-    enabled: !!org,
+    enabled: !!org && (queryOptions?.enabled ?? true),
   });
+}
+
+/**
+ * The org's first-boot sample checks (spec 2026-12-16-22), at most 15 of
+ * them, so one page holds them all. Pass `enabled` from the `samples` stat so
+ * an org without samples never makes the request.
+ */
+export function useSampleChecks(org: string, enabled: boolean) {
+  return useChecks(org, { with: "last_result", sample: "true", limit: 100 }, { enabled });
 }
 
 /**
@@ -956,6 +1014,8 @@ export interface CheckStats {
   availability30d: number | null;
   /** Creation time of the oldest enabled check; null when there is none. */
   oldestEnabledCheckCreatedAt: string | null;
+  /** Checks seeded as samples at first boot, whatever their state. */
+  samples: number;
 }
 
 /** The `counts` part of {@link CheckStats}: everything but availability. */
@@ -973,9 +1033,46 @@ export type CheckStatsAvailability = Pick<
 /** A part of GET /orgs/:org/checks/stats, selected with `?with=`. */
 export type CheckStatsPart = "counts" | "availability";
 
-/** URL of one part of the org's check stats. */
-export function checkStatsUrl(org: string, part: CheckStatsPart): string {
-  return `/api/v1/orgs/${org}/checks/stats?with=${part}`;
+/**
+ * The checks-list filters GET /orgs/:org/checks/stats takes (spec
+ * 2026-12-18-12): the same params, with the same meaning, as GET /checks, so
+ * a filtered total equals the filtered list's `pagination.total`.
+ */
+export interface CheckStatsFilter {
+  q?: string;
+  status?: string;
+  type?: string;
+  checkGroupUid?: string;
+  labels?: string;
+}
+
+/** The filter's set params only; undefined when none is set. */
+function activeCheckStatsFilter(filter?: CheckStatsFilter): CheckStatsFilter | undefined {
+  if (!filter) return undefined;
+  const out: CheckStatsFilter = {};
+  for (const key of ["q", "status", "type", "checkGroupUid", "labels"] as const) {
+    if (filter[key]) out[key] = filter[key];
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** URL of one part of the org's check stats, narrowed by an optional filter. */
+export function checkStatsUrl(org: string, part: CheckStatsPart, filter?: CheckStatsFilter): string {
+  const params = new URLSearchParams({ with: part });
+  for (const [key, value] of Object.entries(activeCheckStatsFilter(filter) ?? {})) {
+    params.set(key, value);
+  }
+  return `/api/v1/orgs/${org}/checks/stats?${params.toString()}`;
+}
+
+/**
+ * Query key of one part of the check stats. The unfiltered key is unchanged
+ * (["check-stats", org, part]); a filter appends its set params, so the
+ * ["check-stats", org] prefix the check mutations invalidate covers both.
+ */
+function checkStatsKey(org: string, part: CheckStatsPart, filter?: CheckStatsFilter) {
+  const active = activeCheckStatsFilter(filter);
+  return active ? ["check-stats", org, part, active] : ["check-stats", org, part];
 }
 
 /**
@@ -985,17 +1082,23 @@ export function checkStatsUrl(org: string, part: CheckStatsPart): string {
  * the other dashboard queries use. The availability percentages are a
  * separate, slower request: {@link useCheckStatsAvailability}
  * (fclairamb/solidping-business#140).
+ *
+ * With a `filter`, the counters describe the checks GET /checks returns for
+ * it (computed on every request server-side), and the previous figures stay
+ * on screen while a new filter loads.
  */
 export function useCheckStatsCounts(
   org: string,
-  options?: { refetchInterval?: number },
+  options?: { refetchInterval?: number; enabled?: boolean; filter?: CheckStatsFilter },
 ) {
+  const filtered = !!activeCheckStatsFilter(options?.filter);
   return useQuery({
-    queryKey: ["check-stats", org, "counts"],
+    queryKey: checkStatsKey(org, "counts", options?.filter),
     queryFn: async () =>
-      apiFetch<CheckStatsCounts>(checkStatsUrl(org, "counts")),
-    enabled: !!org,
+      apiFetch<CheckStatsCounts>(checkStatsUrl(org, "counts", options?.filter)),
+    enabled: (options?.enabled ?? true) && !!org,
     refetchInterval: options?.refetchInterval,
+    placeholderData: filtered ? keepPreviousData : undefined,
   });
 }
 
@@ -1003,17 +1106,20 @@ export function useCheckStatsCounts(
  * Fetches the org's 24h / 7d / 30d availability (`?with=availability`). It
  * folds 30 days of results and can take seconds on a cold server cache (kept
  * 5 minutes), so the dashboard renders it on its own, after the counters.
+ * A `filter` restricts it to the matching checks (spec 2026-12-18-12).
  */
 export function useCheckStatsAvailability(
   org: string,
-  options?: { refetchInterval?: number },
+  options?: { refetchInterval?: number; enabled?: boolean; filter?: CheckStatsFilter },
 ) {
+  const filtered = !!activeCheckStatsFilter(options?.filter);
   return useQuery({
-    queryKey: ["check-stats", org, "availability"],
+    queryKey: checkStatsKey(org, "availability", options?.filter),
     queryFn: async () =>
-      apiFetch<CheckStatsAvailability>(checkStatsUrl(org, "availability")),
-    enabled: !!org,
+      apiFetch<CheckStatsAvailability>(checkStatsUrl(org, "availability", options?.filter)),
+    enabled: (options?.enabled ?? true) && !!org,
     refetchInterval: options?.refetchInterval,
+    placeholderData: filtered ? keepPreviousData : undefined,
   });
 }
 
@@ -1027,9 +1133,16 @@ export function useInfiniteChecks(
     type?: string;
     checkGroupUid?: string;
     internal?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
+    /** "true": only the check templates. */
+    template?: string;
+    /** "true": only the checks their discovery source no longer lists. */
+    goneFromSource?: string;
     status?: string;
     limit?: number;
-    /** Opt-in ordering; "group" loads in the page's display order. */
+    /** Opt-in ordering: "group" loads in the page's display order,
+     * "attention" in the dashboard's (failing checks first). */
     sort?: string;
   },
   /**
@@ -1127,6 +1240,7 @@ export function useCreateCheck(org: string) {
       // gate reads this query, so it must not wait out its own poll/TTL
       // window to notice (spec 2026-09-01-01).
       queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -1145,6 +1259,9 @@ export function useUpdateCheck(org: string, uid: string) {
       queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
       queryClient.invalidateQueries({ queryKey: ["check", org, uid] });
       queryClient.invalidateQueries({ queryKey: ["incidents", org] });
+      // checkGroupUid may have moved: keep the rail's Ungrouped counter (issue
+      // 1617) in step with the list instead of waiting for its 30s refetch.
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }
@@ -1278,6 +1395,323 @@ export function useCloneCheck(org: string) {
   });
 }
 
+/** The projection of the `solidping-template` label on a template. */
+export interface CheckTemplateInfo {
+  visibility: string;
+  /** Secrets a check made from it has to provide: `password`, `secrets.PASSWORD`. */
+  expectedSecrets?: string[];
+}
+
+/** Where a check made from a template comes from. */
+export interface CheckTemplateSource {
+  kind: "linked" | "source";
+  /** `<org>/<slug>`. */
+  ref: string;
+  hash?: string;
+  /** On a linked check read alone (spec 2026-12-17-31). */
+  state?: TemplateLinkState;
+}
+
+/** A linked check against its template (spec 2026-12-17-31). */
+export type TemplateLinkState = "upToDate" | "behind" | "orphan";
+
+export interface LinkedCheck {
+  uid: string;
+  slug: string;
+  name: string;
+  /** The slug of the check's organization. */
+  organization: string;
+  state: TemplateLinkState;
+}
+
+export interface LinkedChecksResponse {
+  template: string;
+  hash: string;
+  data: LinkedCheck[];
+  /** Linked checks in organizations the caller is not a member of. */
+  hiddenCount: number;
+}
+
+export type TemplatePropagationAction =
+  | "update"
+  | "none"
+  | "needsReview"
+  | "skipped"
+  | "updated"
+  | "failed";
+
+export interface TemplateChange {
+  path: string;
+  from: string;
+  to: string;
+}
+
+export interface TemplateConflict {
+  path: string;
+  ours: string;
+  theirs: string;
+}
+
+export interface TemplatePropagationEntry {
+  uid: string;
+  slug: string;
+  name: string;
+  organization: string;
+  state: TemplateLinkState;
+  action: TemplatePropagationAction;
+  reason?: "noAccess" | "notSelected" | "baseNotFound";
+  changes: TemplateChange[];
+  conflicts: TemplateConflict[];
+  error?: string;
+}
+
+export interface TemplatePropagationResult {
+  template: string;
+  hash: string;
+  dryRun: boolean;
+  checks: TemplatePropagationEntry[];
+  hiddenCount: number;
+  updated: number;
+  failed: number;
+}
+
+/** GET /checks/:checkUid/template/linked: the checks following a template. */
+export function useTemplateLinkedChecks(org: string, checkUid: string, enabled = true) {
+  return useQuery({
+    queryKey: ["templateLinked", org, checkUid],
+    queryFn: () => apiFetch<LinkedChecksResponse>(`/api/v1/orgs/${org}/checks/${checkUid}/template/linked`),
+    enabled: enabled && !!org && !!checkUid,
+  });
+}
+
+/** POST /checks/:checkUid/template/propagate?dryRun=true: the plan. */
+export function useTemplatePropagationPlan(org: string, checkUid: string) {
+  return useQuery({
+    queryKey: ["templatePlan", org, checkUid],
+    queryFn: () =>
+      apiFetch<TemplatePropagationResult>(
+        `/api/v1/orgs/${org}/checks/${checkUid}/template/propagate?dryRun=true`,
+        { method: "POST", body: JSON.stringify({}) },
+      ),
+    enabled: !!org && !!checkUid,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** POST /checks/:checkUid/template/propagate: updates the listed checks. */
+export function usePropagateTemplate(org: string, checkUid: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUids: string[]) =>
+      apiFetch<TemplatePropagationResult>(`/api/v1/orgs/${org}/checks/${checkUid}/template/propagate`, {
+        method: "POST",
+        body: JSON.stringify({ checkUids }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["templateLinked"] });
+      queryClient.invalidateQueries({ queryKey: ["check"] });
+      queryClient.invalidateQueries({ queryKey: ["checks"] });
+    },
+  });
+}
+
+/** DELETE /checks/:checkUid/template-link: the check becomes a copy. */
+export function useDetachTemplateLink(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUid: string) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/${checkUid}/template-link`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["templateLinked"] });
+    },
+  });
+}
+
+export interface SaveAsTemplateRequest {
+  name?: string;
+  slug?: string;
+  description?: string;
+}
+
+/** POST /checks/:checkUid/template (spec 2026-12-17-30). */
+export function useSaveAsTemplate(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ checkUid, body }: { checkUid: string; body: SaveAsTemplateRequest }) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/${checkUid}/template`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
+      queryClient.invalidateQueries({ queryKey: ["checkTemplates"] });
+    },
+  });
+}
+
+/** POST /checks/from-template: the create body plus the template address. */
+export function useCreateCheckFromTemplate(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (
+      body: Record<string, unknown> & { template: string; linked?: boolean; document?: unknown; hash?: string },
+    ) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/from-template`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
+    },
+  });
+}
+
+/** A template's visibility (spec 2026-12-17-32). */
+export type TemplateVisibility = "private" | "link" | "listed";
+
+/** The `template` object of a template document, and of a resolve. */
+export interface TemplateDocumentMeta {
+  ref?: string;
+  hash: string;
+  name?: string;
+  description?: string;
+  type?: string;
+  /** Paths in the check: `config.secrets.PASSWORD`. */
+  expectedSecrets?: string[];
+  updatedAt?: string;
+}
+
+/** A template document: an export document holding one check. */
+export interface TemplateDocument {
+  version: number;
+  organization?: string;
+  defaults?: { period?: string; [key: string]: unknown };
+  checks: {
+    name?: string;
+    slug?: string;
+    description?: string;
+    type: string;
+    period?: string;
+    config?: Record<string, unknown>;
+  }[];
+  template?: TemplateDocumentMeta;
+}
+
+/** A template read for review: nothing is created. */
+export interface ResolvedTemplate {
+  document: TemplateDocument;
+  template: TemplateDocumentMeta;
+}
+
+/** The body of a resolve: a template address, or a pasted document. */
+export type ResolveTemplateBody = { source: string } | { document: unknown };
+
+/** POST /check-templates/resolve (spec 2026-12-17-32). */
+export function resolveTemplate(org: string, body: ResolveTemplateBody): Promise<ResolvedTemplate> {
+  return apiFetch<ResolvedTemplate>(`/api/v1/orgs/${org}/check-templates/resolve`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+/** A template resolved for review, from its address or a pasted document. */
+export function useResolvedTemplate(org: string, body: ResolveTemplateBody | undefined) {
+  return useQuery({
+    queryKey: ["resolvedTemplate", org, body],
+    queryFn: () => resolveTemplate(org, body!),
+    enabled: !!body,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+/** The public read of a template of this instance shared by link. */
+export function useSharedTemplate(ref: { org: string; slug: string } | undefined) {
+  return useQuery({
+    queryKey: ["sharedTemplate", ref?.org, ref?.slug],
+    queryFn: () =>
+      apiFetch<TemplateDocument>(`/api/v1/orgs/${ref!.org}/check-templates/${ref!.slug}`, {
+        skipAuth: true,
+        suppress401Redirect: true,
+      }),
+    enabled: !!ref,
+    retry: false,
+  });
+}
+
+/** The document a template is downloaded as, whatever its visibility. */
+export async function downloadTemplateDocument(org: string, checkUid: string): Promise<string> {
+  const response = await apiFetchResponse(`/api/v1/orgs/${org}/checks/${checkUid}/template/document`);
+  return response.text();
+}
+
+/** PUT /checks/:checkUid/template/visibility (spec 2026-12-17-32). */
+export function useSetTemplateVisibility(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ checkUid, visibility }: { checkUid: string; visibility: TemplateVisibility }) =>
+      apiFetch<Check>(`/api/v1/orgs/${org}/checks/${checkUid}/template/visibility`, {
+        method: "PUT",
+        body: JSON.stringify({ visibility }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+    },
+  });
+}
+
+/** Splits a template address `<org>/<slug>`; undefined when malformed. */
+export function parseTemplateRef(ref: string | undefined): { org: string; slug: string } | undefined {
+  if (!ref) return undefined;
+  const parts = ref.split("/");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return undefined;
+  return { org: parts[0], slug: parts[1] };
+}
+
+/** The template at `<org>/<slug>`, read in its own organization. */
+export function useCheckTemplate(ref: string | undefined) {
+  const parsed = parseTemplateRef(ref);
+
+  return useQuery({
+    queryKey: ["checkTemplate", ref],
+    queryFn: () => apiFetch<Check>(`/api/v1/orgs/${parsed!.org}/checks/${parsed!.slug}`),
+    enabled: !!parsed,
+    retry: false,
+  });
+}
+
+/** The templates of the given organizations, each with its organization. */
+export function useCheckTemplates(orgSlugs: string[]) {
+  return useQuery({
+    queryKey: ["checkTemplates", orgSlugs],
+    queryFn: async () => {
+      const lists = await Promise.all(
+        orgSlugs.map(async (slug) => {
+          try {
+            const response = await apiFetch<ChecksListResponse>(
+              buildChecksUrl(slug, { template: "true", limit: 100 }),
+            );
+            return (response.data ?? []).map((check) => ({ org: slug, check }));
+          } catch {
+            return [];
+          }
+        }),
+      );
+      return lists.flat();
+    },
+    enabled: orgSlugs.length > 0,
+  });
+}
+
 /** Filters of the checks list that scope a bulk action. */
 export interface BulkCheckFilters {
   q?: string;
@@ -1285,6 +1719,7 @@ export interface BulkCheckFilters {
   status?: string;
   labels?: string;
   internal?: string;
+  sample?: string;
 }
 
 /** Every check matching the list's filters, all pages walked (spec
@@ -1370,6 +1805,32 @@ export function useBulkUpdateChecks(org: string) {
       queryClient.invalidateQueries({ queryKey: ["check", org] });
       queryClient.invalidateQueries({ queryKey: ["checksMatching", org] });
       queryClient.invalidateQueries({ queryKey: ["bulkUpdateChecksPreview", org] });
+      // A bulk move to group "none" changes the rail's Ungrouped counter
+      // (issue 1617).
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+    },
+  });
+}
+
+/**
+ * Turns samples into regular checks (spec 2026-12-16-22): the bulk PATCH with
+ * `sample: false`, which only clears the marker. Nothing else changes, so a
+ * paused sample stays disabled.
+ */
+export function useKeepSampleChecks(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUids: string[]) =>
+      apiFetch<BulkUpdateChecksResponse>(`/api/v1/orgs/${org}/checks`, {
+        method: "PATCH",
+        body: JSON.stringify({ checkUids, changes: { sample: false } }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }
@@ -1410,7 +1871,7 @@ export function useDeleteSelectedChecks(org: string) {
       queryClient.invalidateQueries({ queryKey: ["check", org] });
       queryClient.invalidateQueries({ queryKey: ["checksMatching", org] });
       queryClient.invalidateQueries({ queryKey: ["bulkDeleteChecksPreview", org] });
-      queryClient.invalidateQueries({ queryKey: ["checkStats", org] });
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }
@@ -1842,6 +2303,8 @@ export interface TestRunConfig {
   env?: Record<string, string>;
   /** Only the secrets the operator typed: stored ones never come back. */
   secrets?: Record<string, string>;
+  /** Holds the run to these hosts, as the saved check (spec 2026-12-17-33). */
+  allowedHosts?: string[];
 }
 
 export interface TestRunResponse {
@@ -1860,6 +2323,20 @@ export function useTestRunCheck(org: string) {
       apiFetch<TestRunResponse>(`/api/v1/orgs/${org}/checks/test-run`, {
         method: "POST",
         body: JSON.stringify({ type: "js", config }),
+      }),
+  });
+}
+
+/**
+ * Proposes the `allowedHosts` of a js script (spec 2026-12-17-33): the hosts
+ * it contacts, an env value's host as `env:KEY`. Nothing runs.
+ */
+export function useSuggestAllowedHosts(org: string) {
+  return useMutation({
+    mutationFn: (body: { script: string; env?: Record<string, string> }) =>
+      apiFetch<{ allowedHosts: string[] }>(`/api/v1/orgs/${org}/checks/js/allowed-hosts`, {
+        method: "POST",
+        body: JSON.stringify(body),
       }),
   });
 }
@@ -1903,6 +2380,7 @@ export function useDeleteCheck(org: string) {
       // flip the dashboard back to the empty-org hero without waiting out
       // the stats query's own poll/TTL window (spec 2026-09-01-01).
       queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -2152,6 +2630,10 @@ export function useDeleteCheckGroup(org: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["checkGroups", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      // Deleting a group re-homes its direct checks to ungrouped, so the
+      // check-stats aggregates (the group rail's Ungrouped badge, issue
+      // 1617) would otherwise lag up to their refetch interval.
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }
@@ -2314,6 +2796,21 @@ export function useDependencyGraph(
     enabled: (opts?.enabled ?? true) && !!org,
     staleTime: 30_000,
   });
+}
+
+/**
+ * fetchDependencyGraphMermaid returns the org dependency graph as Mermaid
+ * flowchart code. The server renders it (?format=mermaid), the same text the
+ * `sp checks deps graph --format mermaid` CLI prints.
+ */
+export async function fetchDependencyGraphMermaid(
+  org: string,
+  opts?: { includeIsolated?: boolean },
+): Promise<string> {
+  const params = new URLSearchParams({ format: "mermaid" });
+  if (opts?.includeIsolated) params.set("includeIsolated", "true");
+  const response = await apiFetchResponse(`/api/v1/orgs/${org}/dependencies?${params}`);
+  return response.text();
 }
 
 // Results hooks
@@ -2609,41 +3106,85 @@ export interface OrgAvailabilityBucketsResponse {
   windowEnd: string;
 }
 
+/** The window of the dashboard strips: what every per-page request shares. */
+export interface OrgAvailabilityBucketsWindow {
+  from: string;
+  to: string;
+  bucketSeconds: number;
+}
+
 /**
- * Bucketed availability for several checks at once (the dashboard glance
- * strips). Server-side because the trailing day lives in raw rows that the
- * hour-tier results query never returns.
+ * Query key of one strips request: the org, the window, and the UIDs of one
+ * page of checks. Keyed per page so loading page 3 leaves the cache entries
+ * (and the polling) of pages 1 and 2 untouched.
  */
-export function useOrgAvailabilityBuckets(
+export function orgAvailabilityBucketsKey(
   org: string,
   checkUids: string[],
-  query: { from: string; to: string; bucketSeconds: number },
+  query: OrgAvailabilityBucketsWindow,
+) {
+  return [
+    "orgAvailabilityBuckets",
+    org,
+    checkUids.join(","),
+    query.from,
+    query.to,
+    query.bucketSeconds,
+  ] as const;
+}
+
+/**
+ * Merges the per-page strips requests into one view. Module-level, so its
+ * identity is stable and react-query only recomputes it when a page changes.
+ */
+function combineOrgAvailabilityBuckets(
+  results: Array<UseQueryResult<OrgAvailabilityBucketsResponse>>,
+) {
+  return {
+    data: Object.assign(
+      {},
+      ...results.map((r) => r.data?.data ?? {}),
+    ) as OrgAvailabilityBucketsResponse["data"],
+    isRefetching: results.some((r) => r.isRefetching),
+    dataUpdatedAt: Math.max(0, ...results.map((r) => r.dataUpdatedAt || 0)),
+    refetch: () => {
+      for (const r of results) void r.refetch();
+    },
+  };
+}
+
+/**
+ * Bucketed availability of the dashboard strips, one request per page of
+ * checks (spec 2026-12-18-10): GET /availability/buckets takes at most 100
+ * check UIDs, and the dashboard list loads 50 checks a page. Server-side
+ * because the trailing day lives in raw rows that the hour-tier results query
+ * never returns. The returned `data` merges every page.
+ */
+export function useOrgAvailabilityBucketsPages(
+  org: string,
+  uidPages: string[][],
+  query: OrgAvailabilityBucketsWindow,
   options?: { refetchInterval?: number; enabled?: boolean },
 ) {
-  const uidKey = checkUids.join(",");
-  return useQuery<OrgAvailabilityBucketsResponse>({
-    queryKey: [
-      "orgAvailabilityBuckets",
-      org,
-      uidKey,
-      query.from,
-      query.to,
-      query.bucketSeconds,
-    ],
-    queryFn: () => {
-      const params = new URLSearchParams({
-        from: query.from,
-        to: query.to,
-        bucket: String(query.bucketSeconds),
-        checks: uidKey,
-      });
-      return apiFetch<OrgAvailabilityBucketsResponse>(
-        `/api/v1/orgs/${org}/availability/buckets?${params.toString()}`,
-      );
-    },
-    enabled:
-      (options?.enabled ?? true) && !!org && checkUids.length > 0 && !!query.from,
-    refetchInterval: options?.refetchInterval,
+  return useQueries({
+    queries: uidPages.map((checkUids) => ({
+      queryKey: orgAvailabilityBucketsKey(org, checkUids, query),
+      queryFn: () => {
+        const params = new URLSearchParams({
+          from: query.from,
+          to: query.to,
+          bucket: String(query.bucketSeconds),
+          checks: checkUids.join(","),
+        });
+        return apiFetch<OrgAvailabilityBucketsResponse>(
+          `/api/v1/orgs/${org}/availability/buckets?${params.toString()}`,
+        );
+      },
+      enabled:
+        (options?.enabled ?? true) && !!org && checkUids.length > 0 && !!query.from,
+      refetchInterval: options?.refetchInterval,
+    })),
+    combine: combineOrgAvailabilityBuckets,
   });
 }
 
@@ -3596,6 +4137,9 @@ export interface TokenInfo {
   lastUsedAt?: string;
   lastActiveAt?: string;
   expiresAt?: string;
+  // Scopes of a PAT ("mcp", "mcp:read", "evidence:read"); absent on a
+  // full-access token.
+  scopes?: string[];
   // The following are populated for `refresh`-type rows (sessions) only —
   // always undefined/false for PATs.
   isCurrent?: boolean;
@@ -3616,6 +4160,37 @@ export type SessionInfo = TokenInfo;
 export interface CreateTokenRequest {
   name: string;
   expiresAt?: string;
+  // Empty: full access (the owner's role). ["evidence:read"]: a read-only
+  // evidence token, admins and owners only (spec 2026-12-16-33).
+  scopes?: string[];
+}
+
+// The scope of a read-only evidence token (spec 2026-12-16-33).
+export const EVIDENCE_SCOPE = "evidence:read";
+
+// One evidence token of the organization, metadata only.
+export interface EvidenceToken {
+  uid: string;
+  name: string;
+  ownerUid: string;
+  ownerEmail: string;
+  createdAt: string;
+  lastUsedAt?: string | null;
+  expiresAt?: string | null;
+}
+
+// The organization's evidence tokens, every member's (admin only).
+export function useEvidenceTokens(org: string, enabled = true) {
+  return useQuery({
+    queryKey: ["evidence-tokens", org],
+    queryFn: async () => {
+      const response = await apiFetch<{ data?: EvidenceToken[] }>(
+        `/api/v1/orgs/${org}/evidence/tokens`,
+      );
+      return response.data || [];
+    },
+    enabled: !!org && enabled,
+  });
 }
 
 export interface CreateTokenResponse {
@@ -3653,6 +4228,7 @@ export function useCreateToken(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tokens", org] });
+      queryClient.invalidateQueries({ queryKey: ["evidence-tokens", org] });
     },
   });
 }
@@ -3673,6 +4249,13 @@ export interface DeviceConsentInfo {
   requesterUserAgent?: string;
   /** IP of the approving browser, for the "different network" hint. */
   approverIp?: string;
+  /**
+   * A first-party app (the browser extension) receives the result on its
+   * redirect URI (spec 2026-12-18-01): no code comparison, no confirmation.
+   */
+  redirectMode?: boolean;
+  redirectVerified?: boolean;
+  extensionId?: string;
 }
 
 export interface DeviceConsentRequest {
@@ -3701,7 +4284,7 @@ export function useRespondToDeviceConsent() {
 
   return useMutation({
     mutationFn: (request: DeviceConsentRequest) =>
-      apiFetch<{ approved: boolean }>("/api/v1/auth/device/consent", {
+      apiFetch<{ approved: boolean; redirectTo?: string }>("/api/v1/auth/device/consent", {
         method: "POST",
         body: JSON.stringify(request),
       }),
@@ -3723,6 +4306,7 @@ export function useRevokeToken() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tokens"] });
+      queryClient.invalidateQueries({ queryKey: ["evidence-tokens"] });
     },
   });
 }
@@ -3829,10 +4413,22 @@ export interface StatusPageSettings {
   availability?: AvailabilitySettings;
   theme?: StatusPageTheme;
   subscriptions?: StatusPageSubscriptionsSettings;
+  recentUpdates?: StatusPageRecentUpdatesSettings;
+  pastIncidents?: StatusPagePastIncidentsSettings;
 }
 
 /** `hidden` removes the visitor subscription widget from the public page. */
 export interface StatusPageSubscriptionsSettings {
+  hidden?: boolean;
+}
+
+/** `hidden` removes the Recent updates timeline (and Show older updates). */
+export interface StatusPageRecentUpdatesSettings {
+  hidden?: boolean;
+}
+
+/** `hidden` removes the collapsed Show past incidents history section. */
+export interface StatusPagePastIncidentsSettings {
   hidden?: boolean;
 }
 
@@ -3887,6 +4483,8 @@ export interface StatusPage {
   showResponseTime: boolean;
   historyDays: number;
   historyPeriod: StatusPagePeriod;
+  /** How often the public page refreshes, in seconds; 0 = off. */
+  refreshIntervalSeconds: number;
   /** The page's own language (en, fr, de, es, zh); absent means English. */
   language?: string;
   /**
@@ -4079,6 +4677,7 @@ export interface CreateStatusPageRequest {
   showResponseTime?: boolean;
   historyDays?: number;
   historyPeriod?: StatusPagePeriod;
+  refreshIntervalSeconds?: number;
   autoPublish?: boolean;
   autoPublishDelaySeconds?: number;
   autoResolve?: "always" | "if_untouched" | "never";
@@ -4092,7 +4691,11 @@ export interface CreateStatusPageRequest {
    * the page itself.
    */
   checkUids?: string[];
-  settings?: { subscriptions?: StatusPageSubscriptionsSettings };
+  settings?: {
+    subscriptions?: StatusPageSubscriptionsSettings;
+    recentUpdates?: StatusPageRecentUpdatesSettings;
+    pastIncidents?: StatusPagePastIncidentsSettings;
+  };
 }
 
 export interface UpdateStatusPageRequest {
@@ -4113,6 +4716,7 @@ export interface UpdateStatusPageRequest {
   showResponseTime?: boolean;
   historyDays?: number;
   historyPeriod?: StatusPagePeriod;
+  refreshIntervalSeconds?: number;
   autoPublish?: boolean;
   autoPublishDelaySeconds?: number;
   autoResolve?: "always" | "if_untouched" | "never";
@@ -4131,6 +4735,8 @@ export interface UpdateStatusPageRequest {
     availability?: AvailabilitySettings | null;
     theme?: StatusPageTheme | null;
     subscriptions?: StatusPageSubscriptionsSettings | null;
+    recentUpdates?: StatusPageRecentUpdatesSettings | null;
+    pastIncidents?: StatusPagePastIncidentsSettings | null;
   } | null;
 }
 
@@ -4184,6 +4790,37 @@ export interface UpdateResourceRequest {
   position?: number;
 }
 
+// Getting-started guide progress (spec 2026-12-16-10). The server derives
+// every step from the resources that exist; the mutations that can flip a
+// step invalidate ["onboarding-progress", org].
+export interface OnboardingProgressStep {
+  /** An open list: a client ignores an id it does not know. */
+  id: string;
+  done: boolean;
+}
+
+export interface OnboardingProgress {
+  steps: OnboardingProgressStep[];
+  doneCount: number;
+  totalCount: number;
+}
+
+export function useOnboardingProgress(org: string, opts?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["onboarding-progress", org],
+    queryFn: () =>
+      apiFetch<OnboardingProgress>(`/api/v1/orgs/${org}/onboarding`),
+    enabled: (opts?.enabled ?? true) && !!org,
+    staleTime: ONBOARDING_STALE_MS,
+    // Spec 2026-12-16-11: a step done outside this tab (a channel created
+    // through the API, from a terminal or another tab) publishes no live
+    // event, so the guide refetches when the user comes back to the tab,
+    // fresh or not. One small request per return to the tab; the stale time
+    // still spares page-to-page navigation.
+    refetchOnWindowFocus: "always",
+  });
+}
+
 // Status Page hooks
 export function useStatusPages(org: string, opts?: ListQueryOptions) {
   return useQuery({
@@ -4228,6 +4865,7 @@ export function useCreateStatusPage(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["statusPages", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -4365,6 +5003,7 @@ export function useDeleteStatusPage(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["statusPages", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5039,6 +5678,7 @@ export function useCreateInvitation(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invitations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5052,6 +5692,7 @@ export function useRevokeInvitation(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invitations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5206,6 +5847,287 @@ export function useMembers(org: string, opts?: ListQueryOptions) {
   });
 }
 
+// --- Access review (spec 2026-12-13-11) ---
+
+export interface AccessReviewUserRef {
+  uid: string;
+  email: string;
+}
+
+export interface AccessReviewCredentials {
+  active: number;
+  lastUsedAt: string | null;
+}
+
+export interface AccessReviewRow {
+  userUid: string;
+  email: string;
+  name: string;
+  role: MemberRole;
+  roleSource: string | null;
+  signInMethods: string[];
+  twoFactor: { enabled: boolean; totp: boolean; passkeys: number };
+  joinedAt: string;
+  userCreatedAt: string;
+  lastSignInAt: string | null;
+  lastActiveAt: string | null;
+  tokens: AccessReviewCredentials;
+  oauthGrants: AccessReviewCredentials;
+  invitedBy: AccessReviewUserRef | null;
+}
+
+export interface AccessReviewLast {
+  completedAt: string;
+  completedBy: AccessReviewUserRef | null;
+}
+
+export interface AccessReviewResponse {
+  data: AccessReviewRow[];
+  lastReview: AccessReviewLast | null;
+  generatedAt: string;
+}
+
+export function useAccessReview(org: string) {
+  return useQuery({
+    queryKey: ["access-review", org],
+    queryFn: () =>
+      apiFetch<AccessReviewResponse>(`/api/v1/orgs/${org}/access-review`),
+    enabled: Boolean(org),
+    // A non-admin gets a 403: show Permission Denied, never retry.
+    retry: false,
+  });
+}
+
+export function useCompleteAccessReview(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (note: string) =>
+      apiFetch<{ lastReview: AccessReviewLast }>(
+        `/api/v1/orgs/${org}/access-review/complete`,
+        { method: "POST", body: JSON.stringify(note ? { note } : {}) },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["access-review", org] });
+    },
+  });
+}
+
+/**
+ * Downloads the access review as CSV. Authenticated, so it is fetched with the
+ * session token and handed to the browser as a blob, named by the server.
+ */
+export async function downloadAccessReviewCSV(org: string): Promise<void> {
+  const token = getToken();
+  const response = await fetch(`/api/v1/orgs/${org}/access-review?format=csv`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    throw new Error(i18n.t("accessReview.exportFailed", { ns: "org" }));
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const filename =
+    /filename="([^"]+)"/.exec(disposition)?.[1] ?? `access-review-${org}.csv`;
+  const url = URL.createObjectURL(await response.blob());
+
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Downloads the evidence pack of a period (spec 2026-12-13-12). Authenticated
+ * with the session token, so it is fetched and handed to the browser as a blob
+ * named by the server; `from` and `to` are plain dates read in `timezone`.
+ */
+export async function downloadEvidencePack(
+  org: string,
+  range: { from: string; to: string },
+  timezone: string,
+): Promise<void> {
+  const query = new URLSearchParams({ from: range.from, to: range.to, timezone });
+  await downloadFile(
+    `/api/v1/orgs/${org}/evidence-pack?${query.toString()}`,
+    `solidping-evidence-${org}.zip`,
+  );
+}
+
+// Fetches an authenticated file and hands it to the browser as a download.
+// A failure throws the API's message, or the generic "download failed".
+async function downloadFile(url: string, fallbackName: string): Promise<void> {
+  const token = getToken();
+  const response = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    let message = i18n.t("compliance.downloadFailed", { ns: "org" });
+    try {
+      const body = (await response.json()) as { title?: string; detail?: string };
+      message = body.detail || body.title || message;
+    } catch {
+      // The failure had no JSON body: keep the generic message.
+    }
+    throw new Error(message);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
+  const objectUrl = URL.createObjectURL(await response.blob());
+
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Monitoring coverage report (spec 2026-12-16-30, screen: 2026-12-16-31).
+// The routing, policy and member sections are a snapshot of now; the disabled
+// checks cover the period.
+
+export type CoverageRouting = "paged" | "channel_only" | "none";
+
+export type CoverageReason = "no_policy" | "policy_reaches_nobody" | "policy_reaches_no_person";
+
+export type CoverageGapKind =
+  | "no_steps"
+  | "empty_step"
+  | "user_gone"
+  | "schedule_gone"
+  | "schedule_empty"
+  | "schedule_not_started"
+  | "integration_off"
+  | "severity_skips_people";
+
+export interface CoverageSummary {
+  checks: number;
+  checksPaged: number;
+  checksChannelOnly: number;
+  checksUnrouted: number;
+  policies: number;
+  policiesWithGaps: number;
+  policiesReachingNobody: number;
+  members: number;
+  membersUnreached: number;
+  checksDisabledInPeriod: number;
+  disabledSecondsTotal: number;
+}
+
+export interface CoverageCheckRouting {
+  checkUid: string;
+  name: string;
+  type: string;
+  routing: CoverageRouting;
+  policyUid?: string;
+  policyName?: string;
+  policySource: string;
+  channels: string[];
+  reason?: CoverageReason;
+}
+
+export interface CoverageGap {
+  /** 1-based; 0 for a gap of the whole policy. */
+  step: number;
+  kind: CoverageGapKind;
+  detail: string;
+}
+
+export interface CoveragePolicy {
+  policyUid: string;
+  name: string;
+  reachesPerson: boolean;
+  reachesAnyone: boolean;
+  gaps: CoverageGap[];
+  usedBy: { checks: number; groups: number; orgDefault: boolean };
+  unused: boolean;
+}
+
+export interface CoverageMember extends MemberCoverage {
+  coveredBy: string;
+  unreached: boolean;
+  hasUnusedMethods: boolean;
+}
+
+export interface CoverageDisabledInterval {
+  from: string;
+  to: string | null;
+  disabledBy: string;
+  enabledBy: string;
+  startedBeforePeriod?: boolean;
+}
+
+export interface CoverageDisabledCheck {
+  checkUid: string;
+  name: string;
+  disabledSeconds: number;
+  currentlyDisabled: boolean;
+  historyTruncated: boolean;
+  /** The oldest kept version when historyTruncated. */
+  historyStartsAt?: string;
+  notes?: string;
+  intervals: CoverageDisabledInterval[];
+}
+
+export interface MonitoringCoverageReport {
+  period: { from: string; to: string };
+  generatedAt: string;
+  summary: CoverageSummary;
+  checks: CoverageCheckRouting[];
+  policies: CoveragePolicy[];
+  members: CoverageMember[];
+  disabledChecks: CoverageDisabledCheck[];
+}
+
+function coverageQuery(range: { from: string; to: string }, timezone: string, format?: string) {
+  const query = new URLSearchParams({ from: range.from, to: range.to, timezone });
+  if (format) query.set("format", format);
+  return query.toString();
+}
+
+export function useMonitoringCoverage(
+  org: string,
+  range: { from: string; to: string },
+  timezone: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["monitoring-coverage", org, range.from, range.to, timezone],
+    queryFn: () =>
+      apiFetch<MonitoringCoverageReport>(
+        `/api/v1/orgs/${org}/monitoring-coverage?${coverageQuery(range, timezone)}`,
+      ),
+    enabled: enabled && Boolean(org),
+    retry: false,
+  });
+}
+
+/** Downloads the report as the coverage.csv of the evidence pack. */
+export async function downloadMonitoringCoverageCsv(
+  org: string,
+  range: { from: string; to: string },
+  timezone: string,
+): Promise<void> {
+  await downloadFile(
+    `/api/v1/orgs/${org}/monitoring-coverage?${coverageQuery(range, timezone, "csv")}`,
+    `solidping-coverage-${org}.csv`,
+  );
+}
+
 export function useUpdateMember(org: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -5229,6 +6151,7 @@ export function useRemoveMember(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["members", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5436,6 +6359,20 @@ export interface OrgSettings {
   // `optional` or `required` browser sealing of check secrets (spec
   // 2026-11-08-01). Always present.
   browserSealingMode?: "optional" | "required";
+  // Org-wide two-factor requirement (spec 2026-12-13-10). Always present;
+  // true when the server switch enforces it.
+  requireTwoFactor?: boolean;
+  // The server switch (auth.require_two_factor) enforces it: the toggle is locked.
+  requireTwoFactorEnforcedByServer?: boolean;
+  // Members with no second factor: blocked, or blocked once it is turned on.
+  membersWithoutTwoFactor?: number;
+  // Audit log retention (spec 2026-12-16-32): the effective number of days
+  // (0 = kept for ever), whether the org raised it, the server window and the
+  // highest value an owner may set.
+  auditRetentionDays?: number;
+  auditRetentionSource?: "organization" | "server";
+  auditRetentionDefaultDays?: number;
+  auditRetentionMaxDays?: number;
 }
 
 export function useOrgSettings(org: string, options: { enabled?: boolean } = {}) {
@@ -5495,6 +6432,12 @@ export interface UpdateOrgSettingsRequest {
   // omit to leave it untouched.
   reminderIntervalSeconds?: number;
   browserSealingMode?: "optional" | "required";
+  // Turns the org-wide two-factor requirement on or off; 409 when the caller
+  // has no second factor (on) or the server enforces it (off).
+  requireTwoFactor?: boolean;
+  // Owners only: 0 goes back to the server window, otherwise above the window
+  // and at most the maximum.
+  auditRetentionDays?: number;
 }
 
 export function useUpdateOrgSettings(org: string) {
@@ -5830,6 +6773,99 @@ export function useSchedulingLaneLoad() {
   });
 }
 
+// Worker capacity (super-admin): the daily scheduling review's per-region
+// sizing, run now as a dry run, and the verdicts of the last daily review.
+export type CapacityVerdict = "add" | "remove" | "ok" | "unknown";
+
+export type CapacityAdviceCode =
+  | "no_worker"
+  | "pool_unreported"
+  | "raise_pool"
+  | "add_worker"
+  | "remove_worker"
+  | "lower_pool"
+  | "ok";
+
+export interface RegionCapacity {
+  region: string;
+  workers: number;
+  capacity: number;
+  fastLaneReserved: number;
+  avgBusy: number;
+  peakBusy: number;
+  /** Busiest second of the slow-lane checks alone (absent from older servers). */
+  slowPeakBusy?: number;
+  delayP95Ms: number;
+  verdict: CapacityVerdict;
+  recommendedCapacity: number;
+  advice: string;
+  adviceCode?: CapacityAdviceCode;
+  poolPerWorker?: number;
+  capacityWithoutLargest?: number;
+  neededWithoutLargest?: number;
+  busiestSeconds?: { second: number; load: number }[];
+  minutePeaks?: number[];
+}
+
+export interface SchedulingLoadStats {
+  mean: number;
+  peak: number;
+  peakRatio: number;
+  excess: number;
+  crowdedSeconds: number;
+}
+
+export interface SchedulingReview {
+  at: string;
+  checks: number;
+  movableChecks: number;
+  dryRun: boolean;
+  spread: {
+    moves: { checkUid: string; from: number; to: number; delta: number }[] | null;
+    before: Record<string, SchedulingLoadStats>;
+    after: Record<string, SchedulingLoadStats>;
+    dropped: boolean;
+  };
+  sizing: RegionCapacity[] | null;
+}
+
+export interface LastSchedulingReview {
+  at: string;
+  regions: {
+    region: string;
+    verdict: CapacityVerdict;
+    adviceCode?: CapacityAdviceCode;
+    advice: string;
+  }[];
+}
+
+export function useSchedulingReview() {
+  return useQuery({
+    queryKey: ["mgmt-scheduling-review"],
+    queryFn: async () => {
+      const response = await apiFetch<{ data: SchedulingReview }>(
+        "/api/mgmt/scheduling/review",
+      );
+      return response.data;
+    },
+    refetchInterval: 60000,
+  });
+}
+
+export function useLastSchedulingReview(enabled: boolean) {
+  return useQuery({
+    queryKey: ["mgmt-scheduling-review-last"],
+    queryFn: async () => {
+      const response = await apiFetch<{ data: LastSchedulingReview | null }>(
+        "/api/mgmt/scheduling/review/last",
+      );
+      return response.data;
+    },
+    enabled,
+    staleTime: 15 * 60 * 1000,
+  });
+}
+
 export function useSetSystemParameter() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -5994,6 +7030,99 @@ export function useRegions(org: string) {
   });
 }
 
+// Region management (spec 2026-12-14-01).
+
+/** An org's default regions: its own list (empty when it inherits) and the
+ * list it inherits (the system default regions, else every cloud region). */
+export interface OrgDefaultRegions {
+  regions: string[];
+  inherited: string[];
+}
+
+export function useOrgDefaultRegions(org: string, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: ["org-default-regions", org],
+    queryFn: () => apiFetch<OrgDefaultRegions>(`/api/v1/orgs/${org}/regions/defaults`),
+    // Admin-only endpoint.
+    enabled: !!org && (options.enabled ?? true),
+  });
+}
+
+export function useSetOrgDefaultRegions(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (regions: string[]) =>
+      apiFetch<OrgDefaultRegions>(`/api/v1/orgs/${org}/regions/defaults`, {
+        method: "PUT",
+        body: JSON.stringify({ regions }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["org-default-regions", org] });
+      queryClient.invalidateQueries({ queryKey: ["regions", org] });
+    },
+  });
+}
+
+/** The cloud region list and the system default regions (super admin). */
+export interface SystemRegionConfig {
+  regions: { slug: string; emoji: string; name: string }[];
+  defaultRegions: string[];
+  /** SP_REGIONS is set: the server rewrites the list from it at every boot. */
+  managedByEnv?: boolean;
+}
+
+export function useSystemRegionConfig() {
+  return useQuery({
+    queryKey: ["system-regions"],
+    queryFn: () => apiFetch<SystemRegionConfig>("/api/v1/system/regions"),
+  });
+}
+
+export function useSetSystemRegionConfig() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (config: Omit<SystemRegionConfig, "managedByEnv">) =>
+      apiFetch<SystemRegionConfig>("/api/v1/system/regions", {
+        method: "PUT",
+        body: JSON.stringify(config),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["system-regions"] });
+      queryClient.invalidateQueries({ queryKey: ["system-region-health"] });
+      queryClient.invalidateQueries({ queryKey: ["regions"] });
+      queryClient.invalidateQueries({ queryKey: ["org-default-regions"] });
+    },
+  });
+}
+
+/** One row of GET /system/regions/health. */
+export interface RegionHealthRow {
+  slug: string;
+  /** Owning org of a private (`@`) region; absent for a cloud region. */
+  organization?: string;
+  declared: boolean;
+  liveWorkers: number;
+  awakeWorkers: number;
+  lastWorkerSeenAt: string | null;
+  checksReferencing: number;
+  jobs: number;
+  jobsOverdue: number;
+  oldestOverdueAt: string | null;
+  /** Something depends on the region and nothing live serves it. */
+  ghost: boolean;
+}
+
+export function useSystemRegionHealth() {
+  return useQuery({
+    queryKey: ["system-region-health"],
+    queryFn: () =>
+      apiFetch<{ regions: RegionHealthRow[]; ghostCount: number; generatedAt: string }>(
+        "/api/v1/system/regions/health",
+      ),
+    refetchInterval: 60_000,
+  });
+}
+
 export interface SampleConfig {
   name: string;
   slug: string;
@@ -6050,6 +7179,13 @@ export interface CheckTypeInfo {
   targetFields?: string[];
   /** Set on a type loaded from a server plugin (spec 2026-10-17-05). */
   plugin?: { name: string; version: string };
+  /**
+   * True when the type lists what its target holds (spec 2026-12-19-02): a
+   * check of the type may carry the `discovery` config key.
+   */
+  supportsDiscovery?: boolean;
+  /** Default of `discovery.goneAfter` for the type. */
+  defaultGoneAfter?: number;
 }
 
 /** A check type's config JSON Schema (GET /api/v1/orgs/:org/check-types/:type/schema). */
@@ -6601,6 +7737,8 @@ export type ConnectionType =
   | "telegram-bot"
   | "ntfy"
   | "gotify"
+  | "waha"
+  | "mqtt"
   | "matrix"
   | "zulip"
   | "pagerduty"
@@ -6610,7 +7748,9 @@ export type ConnectionType =
   | "kubernetes"
   | "twilio"
   | "smsfactor"
-  | "a2a";
+  | "a2a"
+  | "otlp-logs"
+  | "syslog";
 
 // Capabilities mirror the backend capability registry
 // (server/internal/db/models/integration.go `CapabilitiesFor`). The two flags
@@ -6624,6 +7764,8 @@ export interface IntegrationCapabilities {
 
 const NOTIFY: IntegrationCapabilities = { canNotify: true, canSource: false };
 const SOURCE: IntegrationCapabilities = { canNotify: false, canSource: true };
+/** An audit log destination: it only streams the audit trail (lib/audit-stream.ts). */
+const AUDIT_ONLY: IntegrationCapabilities = { canNotify: false, canSource: false };
 
 export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   slack: NOTIFY,
@@ -6638,6 +7780,8 @@ export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   "telegram-bot": NOTIFY,
   ntfy: NOTIFY,
   gotify: NOTIFY,
+  waha: NOTIFY,
+  mqtt: NOTIFY,
   matrix: NOTIFY,
   zulip: NOTIFY,
   pagerduty: NOTIFY,
@@ -6648,6 +7792,8 @@ export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   twilio: NOTIFY,
   smsfactor: NOTIFY,
   a2a: NOTIFY,
+  "otlp-logs": AUDIT_ONLY,
+  syslog: AUDIT_ONLY,
 };
 
 /** Whether an integration type can receive notifications (act as a channel). */
@@ -6673,9 +7819,61 @@ export interface Integration {
     eventType: string;
     error: string;
     httpStatusCode?: number;
+    /** What failed: an incident notification or the audit stream. */
+    source?: "notification" | "audit_stream";
   };
+  /** Names of the sealed webhook headers (values are never returned). */
+  secretHeaderNames?: string[];
+  /** Audit event delivery of this integration, when a stream row exists. */
+  auditStream?: AuditStream;
+  /** "server" when the operator's integration policy forbids this type: it does not send. */
+  disabledReason?: string;
+  /**
+   * True when credential settings (webhook URLs, header values, signing
+   * secrets) were masked because the caller is not an org admin: they are
+   * shown as read-only text.
+   */
+  masked?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export type AuditStreamState = "active" | "failing" | "paused" | "stopping";
+
+/** Delivery state of an audit stream (spec 2026-12-16-02 §10). */
+export interface AuditStreamStatus {
+  state: AuditStreamState;
+  /** integration_disabled or type_disabled_on_server when paused. */
+  pausedReason?: "integration_disabled" | "type_disabled_on_server";
+  /** disabled, integration_disabled or integration_deleted when stopping. */
+  stopReason?: string;
+  lastSuccessAt?: string;
+  lastEventAt?: string;
+  consecutiveFailures: number;
+  failingSince?: string;
+  nextAttemptAt: string;
+  lastError?: {
+    at: string;
+    eventUid?: string;
+    eventType?: string;
+    error: string;
+    httpStatusCode?: number;
+  };
+  /** Events waiting, capped at 1000 (detail endpoint only). */
+  pendingCount?: number;
+  oldestPendingAt?: string;
+}
+
+export interface AuditStream {
+  enabled: boolean;
+  categories: string[];
+  status?: AuditStreamStatus;
+}
+
+/** The auditStream block of a create or a PATCH. */
+export interface AuditStreamRequest {
+  enabled: boolean;
+  categories: string[];
 }
 
 export interface CreateIntegrationRequest {
@@ -6684,6 +7882,7 @@ export interface CreateIntegrationRequest {
   enabled?: boolean;
   isDefault?: boolean;
   settings?: Record<string, unknown>;
+  auditStream?: AuditStreamRequest;
 }
 
 export interface UpdateIntegrationRequest {
@@ -6691,6 +7890,7 @@ export interface UpdateIntegrationRequest {
   enabled?: boolean;
   isDefault?: boolean;
   settings?: Record<string, unknown>;
+  auditStream?: AuditStreamRequest;
 }
 
 export function useIntegrations(org: string, opts?: ListQueryOptions) {
@@ -6726,6 +7926,7 @@ export function useCreateIntegration(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -6741,6 +7942,7 @@ export function useUpdateIntegration(org: string, uid: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
       queryClient.invalidateQueries({ queryKey: ["integration", org, uid] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -6754,6 +7956,7 @@ export function useDeleteIntegration(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -6804,6 +8007,80 @@ export function useTestIntegration(org: string) {
         `/api/v1/orgs/${org}/integrations/${integrationUid}/test`,
         { method: "POST" },
       ),
+  });
+}
+
+/** Sends one synthetic audit event through the integration's sink. Works
+ *  whether or not the stream is enabled; inspect `success`. */
+export function useTestAuditStream(org: string, integrationUid: string) {
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<IntegrationTestResult>(
+        `/api/v1/orgs/${org}/integrations/${integrationUid}/audit-stream/test`,
+        { method: "POST" },
+      ),
+  });
+}
+
+function useAuditStreamAction(
+  org: string,
+  integrationUid: string,
+  action: "retry" | "skip",
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<void>(
+        `/api/v1/orgs/${org}/integrations/${integrationUid}/audit-stream/${action}`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["integration", org, integrationUid],
+      });
+      queryClient.invalidateQueries({ queryKey: ["integrations", org] });
+    },
+  });
+}
+
+/** Asks the engine to try the failing stream again at the next sweep. */
+export function useRetryAuditStream(org: string, integrationUid: string) {
+  return useAuditStreamAction(org, integrationUid, "retry");
+}
+
+/** Moves the stream cursor to now: the waiting events are not delivered. */
+export function useSkipAuditStream(org: string, integrationUid: string) {
+  return useAuditStreamAction(org, integrationUid, "skip");
+}
+
+/** A server-wide audit stream (spec 2026-12-16-07 §4), set up by the environment. */
+export interface SystemAuditStream {
+  sink: "otlp" | "syslog";
+  categories: string[];
+  status: AuditStreamStatus;
+}
+
+/** The server-wide audit streams, for the server section (super admin). */
+export function useSystemAuditStreams() {
+  return useQuery({
+    queryKey: ["system", "audit-streams"],
+    queryFn: () =>
+      apiFetch<{ data: SystemAuditStream[] }>("/api/v1/system/audit-streams").then(
+        (res) => res.data ?? [],
+      ),
+    refetchInterval: 30_000,
+  });
+}
+
+/** Asks the engine to try a failing server-wide stream again at the next sweep. */
+export function useRetrySystemAuditStream() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sink: string) =>
+      apiFetch<void>(`/api/v1/system/audit-streams/${sink}/retry`, { method: "POST" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["system", "audit-streams"] });
+    },
   });
 }
 
@@ -6889,45 +8166,6 @@ export function useFreeboxPairingStatus(
       ),
     enabled: enabled && !!org && !!connectionUid,
     refetchInterval: 2000,
-  });
-}
-
-// Freebox LAN-discovery types and hooks. The endpoint surfaces hosts
-// currently visible to a paired Freebox so the operator can pre-fill
-// an ICMP check without typing an IP — see spec
-// `2026-05-24-08-freebox-lan-discovery.md`.
-
-export interface FreeboxLanHost {
-  id: string;
-  name: string;
-  ip: string;
-  hostType: string;
-  reachable: boolean;
-  lastSeen?: string;
-}
-
-export interface ListFreeboxLanHostsResponse {
-  data: FreeboxLanHost[];
-}
-
-// useFreeboxLanHosts polls the LAN-browser endpoint on demand. We do
-// not auto-refresh — the dashboard opens the picker, gets a snapshot,
-// and the user moves on. A manual refetch is one click away.
-export function useFreeboxLanHosts(
-  org: string,
-  connectionUid: string | undefined,
-  enabled: boolean,
-) {
-  return useQuery({
-    queryKey: ["freeboxLanHosts", org, connectionUid],
-    queryFn: async () => {
-      const response = await apiFetch<ListFreeboxLanHostsResponse>(
-        `/api/v1/orgs/${org}/integrations/freebox/${connectionUid}/lan-hosts`,
-      );
-      return response.data || [];
-    },
-    enabled: enabled && !!org && !!connectionUid,
-    staleTime: 30_000,
   });
 }
 
@@ -7607,45 +8845,7 @@ export function useDeleteStatusUpdate(org: string) {
 
 // ── Discovery ─────────────────────────────────────────────────────────────────
 
-export interface DiscoveryScan {
-  uid: string;
-  type: string;
-  status: string;
-  config: Record<string, unknown>;
-  scheduledAt: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// DiscoveryScanProgress is the uniform progress block returned alongside every
-// scan: chunk counts, an overall derived status, and the group/check roll-up
-// counts. Non-chunked scans report totalChunks=1.
-export interface DiscoveryScanProgress {
-  totalChunks: number;
-  completedChunks: number;
-  failedChunks: number;
-  runningChunks: number;
-  pendingChunks: number;
-  derivedStatus: "pending" | "running" | "success" | "failed";
-  groupCount: number;
-  checkCount: number;
-  /** Private region (@slug) an agent-run scan runs from; absent for the server. */
-  region?: string;
-  /** Error code of an agent-run scan's latest failed chunk. */
-  lastErrorCode?: string;
-}
-
 export type DiscoverySource = "lan" | "freebox" | "container" | "kubernetes";
-
-// DiscoveryType is a registered discovery type returned by GET /discovery/types,
-// driving the registry-aware type picker.
-export interface DiscoveryType {
-  type: string;
-  source: DiscoverySource;
-  /** False when the server may not run this type (lan under an enforcing
-   * egress policy): the scan then needs a private region. Absent = available. */
-  serverAvailable?: boolean;
-}
 
 // DiscoveredCheck is one suggested check produced by a scan. Rows are grouped for
 // display by groupKey; the stored unit is the check.
@@ -7665,15 +8865,75 @@ export interface DiscoveredCheck {
   metadata?: Record<string, unknown>;
   promotedToCheckUid?: string;
   discoveredAt: string;
+  /** new, promoted, gone or dismissed (spec 2026-12-19-02). */
+  state?: DiscoveredCheckState;
+  /** The check that listed the thing; absent on a row found by a scan. */
+  sourceCheckUid?: string;
+  /** What promotion applies towards the source: through, depends or autonomous. */
+  relation?: DiscoveryRelation;
+  lastSeenAt?: string;
+  missingSince?: string;
+  missedListings?: number;
+  goneAt?: string;
+  dismissedAt?: string;
+  reconcileError?: string;
 }
 
-// StartDiscoveryScanRequest is the generic scan-start body: a registered type
-// plus its type-specific parameters.
-export interface StartDiscoveryScanRequest {
-  type: string;
-  parameters: Record<string, unknown>;
-  /** Private region (@slug) to run a lan scan from; omitted = the server. */
-  region?: string;
+export type DiscoveredCheckState = "new" | "promoted" | "gone" | "dismissed";
+export type DiscoveryRelation = "through" | "depends" | "autonomous";
+
+/** Where a promoted check comes from and how it stands with its source. */
+export interface CheckDiscovery {
+  sourceCheckUid: string;
+  sourceRegion: string;
+  relation: DiscoveryRelation | "";
+  lastSeenAt: string | null;
+  missingSince: string | null;
+  /** Set once the thing missed discovery.goneAfter listings in a row. */
+  goneAt: string | null;
+  /** Why discovery could not update the check ("managed" under config-as-code). */
+  reconcileError: string | null;
+  /** The fields discovery owns that a person changed: it leaves them alone. */
+  handEdited: string[];
+}
+
+/** The listing state of a source check in one region. */
+export interface DiscoverySourceRegion {
+  region: string;
+  lastStartedAt?: string;
+  lastSucceededAt?: string;
+  /**
+   * no_capable_worker, list_failed, payload_rejected, inventory_full,
+   * not_supported; for a LAN listing quota_exceeded, discovery_disabled,
+   * discovery_not_allowed, egress_refused; FREEBOX_NOT_GRANTED.
+   */
+  error?: string;
+  itemCount?: number;
+  /** False when the last listing was partial. */
+  complete?: boolean;
+  /** Rows by state: new, promoted, gone, dismissed. */
+  counts: Partial<Record<DiscoveredCheckState, number>>;
+}
+
+/** A check with discovery on, and its listing state per region. */
+export interface DiscoverySourceInfo {
+  check: {
+    uid: string;
+    slug: string;
+    name: string;
+    type: string;
+    /** periodic, or manual: lists only on "Discover now" (spec 2026-12-19-05). */
+    schedule?: "periodic" | "manual";
+  };
+  regions: DiscoverySourceRegion[];
+}
+
+/** What "Discover now" did in a region. */
+export interface DiscoveryRunOutcome {
+  region: string;
+  started: boolean;
+  /** listing_active, no_capable_worker, not_due or discovery_off. */
+  reason?: string;
 }
 
 // PromoteChecksRequest promotes one or more discovered checks into real checks.
@@ -7684,92 +8944,8 @@ export interface PromoteChecksRequest {
     name?: string;
     period?: string;
   };
-}
-
-export function useDiscoveryTypes(org: string) {
-  return useQuery({
-    queryKey: ["discoveryTypes", org],
-    queryFn: () =>
-      apiFetch<{ data: DiscoveryType[] }>(
-        `/api/v1/orgs/${org}/discovery/types`,
-      ),
-    select: (res) => res?.data ?? [],
-  });
-}
-
-export function useStartDiscoveryScan(org: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (req: StartDiscoveryScanRequest) =>
-      apiFetch<{ data: DiscoveryScan; progress?: DiscoveryScanProgress }>(
-        `/api/v1/orgs/${org}/discovery/scans`,
-        {
-          method: "POST",
-          body: JSON.stringify(req),
-        },
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["discoveryScans", org] });
-    },
-  });
-}
-
-export function useListDiscoveryScans(org: string) {
-  return useQuery({
-    queryKey: ["discoveryScans", org],
-    queryFn: () =>
-      apiFetch<{ data: DiscoveryScan[] }>(
-        `/api/v1/orgs/${org}/discovery/scans`,
-      ),
-    select: (res) => res?.data ?? [],
-  });
-}
-
-// scanIsActive returns true while a scan (by its derived status, falling back to
-// the plan job's own status for legacy/standalone jobs) is still in flight.
-function scanIsActive(
-  scan?: DiscoveryScan,
-  progress?: DiscoveryScanProgress,
-): boolean {
-  const status = progress?.derivedStatus ?? scan?.status;
-  return status === "pending" || status === "running";
-}
-
-// useDiscoveryScan returns the plan job plus its derived fan-out progress block
-// (when present). It polls every 3s while the scan is active so the progress
-// indicator and host table update as chunks finish.
-export function useDiscoveryScan(org: string, jobUid: string) {
-  return useQuery({
-    queryKey: ["discoveryScan", org, jobUid],
-    queryFn: () =>
-      apiFetch<{ data: DiscoveryScan; progress?: DiscoveryScanProgress }>(
-        `/api/v1/orgs/${org}/discovery/scans/${jobUid}`,
-      ),
-    select: (res) => ({ scan: res?.data, progress: res?.progress }),
-    enabled: !!jobUid,
-    refetchInterval: (query) => {
-      const data = query.state.data;
-      return scanIsActive(data?.data, data?.progress) ? 3000 : false;
-    },
-  });
-}
-
-// useCancelScan stops a running fan-out scan: cancels the plan job (if pending)
-// and drops every pending child chunk. Running children finish naturally.
-export function useCancelScan(org: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (jobUid: string) =>
-      apiFetch<void>(`/api/v1/orgs/${org}/discovery/scans/${jobUid}/cancel`, {
-        method: "POST",
-      }),
-    onSuccess: (_data, jobUid) => {
-      queryClient.invalidateQueries({
-        queryKey: ["discoveryScan", org, jobUid],
-      });
-      queryClient.invalidateQueries({ queryKey: ["discoveryScans", org] });
-    },
-  });
+  /** Per row uid: promote a "depends" row as "autonomous" (spec 2026-12-19-02). */
+  relations?: Record<string, "autonomous">;
 }
 
 // useListDiscoveredChecks returns the suggested checks for a scan (or org). The
@@ -7782,11 +8958,21 @@ export function useListDiscoveredChecks(
     group?: string;
     promoted?: boolean;
     source?: string;
+    /** The rows a check found (admin only). */
+    sourceCheckUid?: string;
+    /** Only the rows of past scans, found by no check (spec 2026-12-19-05). */
+    fromScans?: boolean;
+    /** Comma-separated states; omitted = new, promoted and gone. */
+    state?: string;
   },
   pollWhileActive = false,
+  enabled = true,
 ) {
   const params = new URLSearchParams();
   if (opts?.jobUid) params.set("jobUid", opts.jobUid);
+  if (opts?.sourceCheckUid) params.set("sourceCheckUid", opts.sourceCheckUid);
+  if (opts?.fromScans) params.set("fromScans", "true");
+  if (opts?.state) params.set("state", opts.state);
   if (opts?.group) params.set("group", opts.group);
   if (opts?.promoted !== undefined)
     params.set("promoted", String(opts.promoted));
@@ -7801,6 +8987,7 @@ export function useListDiscoveredChecks(
       ),
     select: (res) => res?.data ?? [],
     refetchInterval: pollWhileActive ? 3000 : false,
+    enabled: !!org && enabled,
   });
 }
 
@@ -7818,6 +9005,7 @@ export function usePromoteChecks(org: string) {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["discoveryChecks", org] });
+      queryClient.invalidateQueries({ queryKey: ["discoverySources", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
     },
   });
@@ -7852,6 +9040,77 @@ export function useDismissGroup(org: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["discoveryChecks", org] });
+    },
+  });
+}
+
+// useDismissChecks dismisses several discovered checks one by one: the rows
+// of a group on the suggestions of a check, which the group dismissal of a
+// scan does not scope to a source.
+export function useDismissChecks(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (uids: string[]) => {
+      for (const uid of uids) {
+        await apiFetch<void>(`/api/v1/orgs/${org}/discovery/checks/${uid}`, {
+          method: "DELETE",
+        });
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["discoveryChecks", org] });
+      queryClient.invalidateQueries({ queryKey: ["discoverySources", org] });
+    },
+  });
+}
+
+// useRestoreDiscoveredCheck clears the dismissal of a discovered check.
+export function useRestoreDiscoveredCheck(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (uid: string) =>
+      apiFetch<{ data: DiscoveredCheck }>(
+        `/api/v1/orgs/${org}/discovery/checks/${uid}/restore`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["discoveryChecks", org] });
+      queryClient.invalidateQueries({ queryKey: ["discoverySources", org] });
+    },
+  });
+}
+
+// useDiscoverySources lists the checks with discovery on and their listing
+// state per region (admin only); one check when checkUid is set.
+export function useDiscoverySources(
+  org: string,
+  opts?: { checkUid?: string; enabled?: boolean; refetchInterval?: number | false },
+) {
+  const qs = opts?.checkUid ? `?checkUid=${encodeURIComponent(opts.checkUid)}` : "";
+  return useQuery({
+    queryKey: ["discoverySources", org, opts?.checkUid ?? null],
+    queryFn: () =>
+      apiFetch<{ data: DiscoverySourceInfo[] }>(
+        `/api/v1/orgs/${org}/discovery/sources${qs}`,
+      ),
+    select: (res) => res?.data ?? [],
+    enabled: !!org && (opts?.enabled ?? true),
+    refetchInterval: opts?.refetchInterval,
+  });
+}
+
+// useRunDiscovery starts a listing of a check now ("Discover now"), in every
+// region it runs in. 202 with the outcome per region, 409 when discovery is off.
+export function useRunDiscovery(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (checkUid: string) =>
+      apiFetch<{ data: DiscoveryRunOutcome[] }>(
+        `/api/v1/orgs/${org}/checks/${checkUid}/discovery/run`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["discoverySources", org] });
     },
   });
 }
@@ -9087,6 +10346,12 @@ export interface AgentInfo {
    * location's liveness monitor uses, computed server-side (spec
    * 2026-09-25-05). */
   online?: boolean;
+  /** Idle window the agent set (set-parameter, spec 2026-12-10-02): the
+   * longest silence it wants on its connection. Null when none. */
+  maxIdleSeconds?: number | null;
+  /** How long the agent may stay silent before it counts as offline:
+   * max(5 min, 5 x maxIdleSeconds). */
+  offlineAfterSeconds?: number;
 }
 
 export interface EnrollmentToken {
@@ -9601,6 +10866,34 @@ export function useUpdateIncidentPublication(
   });
 }
 
+/**
+ * Resolves publications by hand, whatever their page — the incident page's
+ * "Also resolve the publication" option. A plain state change: no update text.
+ */
+export function useResolveIncidentPublication(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      statusPageUid,
+      uid,
+    }: {
+      statusPageUid: string;
+      uid: string;
+    }) =>
+      apiFetch<IncidentPublication>(
+        `/api/v1/orgs/${org}/status-pages/${statusPageUid}/incidents/${uid}`,
+        { method: "PATCH", body: JSON.stringify({ state: "resolved" }) },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["incidentPublications", org] });
+      queryClient.invalidateQueries({
+        queryKey: ["incidentPublicationsForIncident", org],
+      });
+    },
+  });
+}
+
 export interface AppendPublicationUpdateRequest {
   kind: string;
   title?: string;
@@ -9633,6 +10926,9 @@ export function useAppendPublicationUpdate(
       });
       queryClient.invalidateQueries({
         queryKey: ["incidentPublications", org, statusPageUid],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["incidentPublicationsForIncident", org],
       });
     },
   });
@@ -10066,6 +11362,7 @@ export function useCreateReportSchedule(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10082,6 +11379,7 @@ export function useUpdateReportSchedule(org: string, uid: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
       queryClient.invalidateQueries({ queryKey: ["reportSchedule", org, uid] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10096,6 +11394,7 @@ export function useDeleteReportSchedule(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10119,13 +11418,19 @@ export function useTestReportSchedule(org: string) {
 // caps the value size, so this is deliberately not a general key-value store.
 // ---------------------------------------------------------------------------
 
-/** Value stored under `onboarding.<org>` once the checklist is dismissed. */
+/**
+ * Value stored under `onboarding.<org>` (spec 2026-12-16-11). No entry: the
+ * guide is expanded on the dashboard and listed in the sidebar.
+ */
 export interface OnboardingUiState {
+  /** The card's "X": the card is gone, the sidebar entry stays. */
+  minimizedAt?: string;
+  /** Hidden for good: by hand, or by the guide once every step is done. */
   dismissedAt?: string;
 }
 
 /** Query key for one ui-state entry, shared by the read and the mutations. */
-function uiStateQueryKey(key: string) {
+export function uiStateQueryKey(key: string) {
   return ["uiState", key] as const;
 }
 
@@ -10193,6 +11498,12 @@ export function useDeleteUiState(key: string) {
 
 /** User-global ui-state key of the one-time GitHub star prompt. */
 export const GITHUB_STAR_UI_STATE_KEY = "github-star";
+
+/** User-global ui-state key of the sidebar "Star on GitHub" link. */
+export const GITHUB_STAR_LINK_UI_STATE_KEY = "github-star.link";
+
+/** Per-user map `group -> expanded` of the sidebar navigation groups. */
+export const SIDEBAR_GROUPS_UI_STATE_KEY = "sidebar.groups";
 
 /** The ui-state key holding a user's getting-started checklist dismissal. */
 export function onboardingUiStateKey(org: string) {

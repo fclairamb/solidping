@@ -19,6 +19,7 @@ import {
   activeIncidents,
   isStale,
   pollIntervalMs,
+  tvPollIntervalMs,
   resolveTvState,
   type TvState,
 } from "@/lib/tv-board";
@@ -109,16 +110,19 @@ export function TvPage({ org, slug }: { org: string; slug?: string }) {
   const slugQuery = usePublicStatusPage(org, slug ?? "", {
     kioskToken: token,
     refetchInterval: interval,
+    capToPageInterval: true,
     include: [],
   });
   const defaultQuery = useDefaultStatusPage(slug ? "" : org, {
     kioskToken: token,
     refetchInterval: interval,
+    capToPageInterval: true,
     include: [],
   });
 
   const pageQuery = slug ? slugQuery : defaultQuery;
   const page: StatusPage | undefined = pageQuery.data;
+  const historyInterval = tvPollIntervalMs(state, page?.refreshIntervalSeconds);
 
   // The history endpoint has no slug-free variant, so the default-page route
   // can only poll it once the page has resolved its own slug. The slug route —
@@ -133,7 +137,7 @@ export function TvPage({ org, slug }: { org: string; slug?: string }) {
     // it, but a wallboard renders "days since last incident" from it and would
     // otherwise still be counting from a resolution that has since been
     // superseded.
-    refetchInterval: interval,
+    refetchInterval: historyInterval,
   });
 
   const incidents: PublicIncident[] | undefined = historyQuery.data?.data;

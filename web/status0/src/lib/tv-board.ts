@@ -8,6 +8,7 @@
  */
 
 import type { PublicIncident, StatusPage } from "@/api/hooks";
+import { capToPageInterval } from "./refresh-interval";
 import { impactStatus } from "./status-style";
 
 /**
@@ -189,6 +190,18 @@ export function isStale(
  */
 export function pollIntervalMs(state: TvState): number {
   return state === "operational" ? 30_000 : 15_000;
+}
+
+/**
+ * `pollIntervalMs`, never slower than the page's own refresh interval
+ * (`refreshIntervalSeconds`, spec 2026-12-12-01). A page set to off (0) does
+ * not stop TV polling: the board keeps its adaptive cadence.
+ */
+export function tvPollIntervalMs(
+  state: TvState,
+  pageSeconds: number | undefined,
+): number {
+  return capToPageInterval(pollIntervalMs(state), pageSeconds);
 }
 
 /**

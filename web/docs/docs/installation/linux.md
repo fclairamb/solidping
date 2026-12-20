@@ -7,6 +7,50 @@ title: Linux Binary
 
 SolidPing can be run directly as a binary on Linux systems. This is useful for environments where Docker is not available or when you want maximum control over the deployment.
 
+## Quick install
+
+One line, on Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine and Arch:
+
+```bash
+curl -fsSL https://solidping.io/install.sh | sh
+```
+
+Without curl (the `alpine` image has only BusyBox `wget`):
+
+```sh
+wget -qO- https://solidping.io/install.sh | sh
+```
+
+To read the script before running it:
+
+```bash
+curl -fsSLo install.sh https://solidping.io/install.sh
+less install.sh
+sh install.sh
+```
+
+Options (pass them after `sh -s --` when piping):
+
+| Flag | Effect |
+|---|---|
+| `--client` | Install the client only, not the server |
+| `--no-start` | Install without starting the service |
+| `--port <port>` | Port the service listens on |
+| `--admin-email <email>` | Email of the initial admin account |
+| `--method binary` | Install the release binary instead of the distribution package |
+| `--uninstall` | Remove SolidPing |
+| `--purge` | With `--uninstall`, also delete its data and configuration |
+
+```bash
+curl -fsSL https://solidping.io/install.sh | sh -s -- --port 8080 --no-start
+```
+
+`solidping.io/install.sh` redirects to the script published on
+`pkg.solidping.io`, next to the signed package repositories. The script detects
+your distribution, adds its signed repository, installs the package with the
+system package manager (which verifies the signatures), and starts the service.
+The sections below are the manual steps and the reference.
+
 ## Download
 
 Download the latest release from GitHub:
@@ -93,9 +137,23 @@ sudo rc-update add solidping
 sudo rc-service solidping start
 ```
 
+Alpine installs no `sudo` by default: run these as root, or with `doas`. The service is an OpenRC
+script, `/etc/init.d/solidping`. The `alpine` container image has no OpenRC, so the script can't
+run there (the shell reports it as `not found`, for want of `/sbin/openrc-run`): run the server in
+the foreground instead, as shown below.
+
 ### After installing
 
 SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`) moves it to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
+
+In a container, with no systemd or OpenRC running, the service can't start. Run the server in the
+foreground, as the service would (as `solidping`, in its data folder, with `config.env`):
+
+```sh
+su -s /bin/sh -c 'cd /var/lib/solidping; export HOME=/var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping serve' solidping
+```
+
+Without `su` (the `fedora` image), `sudo -u solidping sh -c '...'` with the same quoted command. The package and `install.sh` print the variant that works on the system.
 
 ## Arch Linux
 

@@ -14,6 +14,14 @@ func TestFromAcceptLanguage(t *testing.T) {
 
 	r.Equal("fr", i18n.FromAcceptLanguage("fr-FR,fr;q=0.9,en;q=0.8"))
 	r.Equal("de", i18n.FromAcceptLanguage("ja, de;q=0.5"))
+	// Portuguese keeps its region: a Brazilian browser must not get pt-PT.
+	r.Equal("pt-BR", i18n.FromAcceptLanguage("pt-BR,pt;q=0.9,en;q=0.8"))
+	r.Equal("pt-PT", i18n.FromAcceptLanguage("pt-PT,pt;q=0.9"))
+	r.Equal("pt-PT", i18n.FromAcceptLanguage("pt"))
+	r.Equal("pt-PT", i18n.FromAcceptLanguage("pt-AO,en;q=0.5"))
+	r.Equal("pt-BR", i18n.FromAcceptLanguage("es;q=0.4, pt_BR;q=0.9"), "by weight, and _ is a separator")
+	r.Equal("ru", i18n.FromAcceptLanguage("ru-RU,ru;q=0.9,en;q=0.8"))
+	r.Equal("ru", i18n.FromAcceptLanguage("ru"))
 	r.Empty(i18n.FromAcceptLanguage("ja"))
 	r.Empty(i18n.FromAcceptLanguage(""))
 	r.Empty(i18n.FromAcceptLanguage(";;;=="))

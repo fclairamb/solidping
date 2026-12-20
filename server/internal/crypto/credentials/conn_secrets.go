@@ -27,9 +27,18 @@ const (
 //
 //nolint:gochecknoglobals // registry of secret-key declarations; treated as a constant lookup table
 var connectionSecretFields = map[models.ConnectionType][]string{
-	models.ConnectionTypeSlack:   {"access_token"},
-	models.ConnectionTypeWebhook: {secretKeyAuthToken, "signingSecret", "signingSecretPrevious"},
-	models.ConnectionTypeEmail:   {"smtp_password"},
+	models.ConnectionTypeSlack: {"access_token"},
+	// Webhook: secretHeaders is the map of custom headers sealed at rest (a
+	// SIEM collector's Authorization, spec 2026-12-16-02); the plain
+	// `headers` map stays public.
+	models.ConnectionTypeWebhook: {secretKeyAuthToken, "signingSecret", "signingSecretPrevious", "secretHeaders"},
+	// OTLP logs: the sealed request headers (the vendor API key). The URL,
+	// plain headers, compression and service name stay public.
+	models.ConnectionTypeOTLPLogs: {"secretHeaders"},
+	// Syslog: the PEM private key of mutual TLS. The certificates, host and
+	// message settings stay public.
+	models.ConnectionTypeSyslog: {"clientKey"},
+	models.ConnectionTypeEmail:  {"smtp_password"},
 	// ntfy: auth_token is the canonical key. accessToken is the legacy name
 	// the sender read from 2026-03-29 to 2026-10-09 and still reads as a
 	// fallback, so it is a live bearer credential too.
@@ -38,6 +47,11 @@ var connectionSecretFields = map[models.ConnectionType][]string{
 	// endpoint URL, same reasoning as the webhook/Discord/GoogleChat/
 	// Mattermost/MSTeams URLs above).
 	models.ConnectionTypeGotify: {"app_token"},
+	// WAHA: the optional WAHA server API key (X-Api-Key). server_url, session
+	// and chat_id stay public so the dashboard can render them on the edit form.
+	models.ConnectionTypeWaha: {"api_key"},
+	// MQTT: the broker password. broker_url, username and topic stay public.
+	models.ConnectionTypeMQTT: {"password"},
 	// Matrix: the bot/dedicated user's access token. homeserverUrl and roomId
 	// stay public so the dashboard can render them on the edit form (same
 	// reasoning as the webhook/Discord/GoogleChat/Mattermost/MSTeams URLs
@@ -114,6 +128,68 @@ var providerSecretFields = map[models.ProviderType][]string{
 func ProviderSecretFields(providerType models.ProviderType) []string {
 	fields, ok := providerSecretFields[providerType]
 	if !ok {
+		return nil
+	}
+
+	out := make([]string, len(fields))
+	copy(out, fields)
+
+	return out
+}
+
+// connectionURLCredentialFields enumerates, per IntegrationConnection type, the
+// public settings keys whose value is a URL that is itself a credential:
+// whoever holds a Slack / Discord / Google Chat / Mattermost / Teams webhook
+// URL can post into the channel. They stay in plain text at rest (see
+// connectionSecretFields), but only an org admin reads them in full over the
+// API: everybody else gets the scheme and host (spec 2026-12-18-13).
+//
+// zulip.site_url, ntfy.server_url and gotify.server_url are server addresses,
+// not credentials (their token is a sealed key), so they are not listed.
+//
+//nolint:gochecknoglobals // registry of credential-key declarations; treated as a constant lookup table
+var connectionURLCredentialFields = map[models.ConnectionType][]string{
+	models.ConnectionTypeDiscord:      {settingsKeyWebhookURL},
+	models.ConnectionTypeGoogleChat:   {settingsKeyWebhookURL},
+	models.ConnectionTypeMattermost:   {settingsKeyWebhookURL},
+	models.ConnectionTypeMSTeams:      {settingsKeyWebhookURL},
+	models.ConnectionTypeSlackWebhook: {settingsKeyWebhookURL},
+	// The generic webhook URL can carry a token in its path or query.
+	models.ConnectionTypeWebhook: {settingsKeyURL},
+}
+
+// connectionCredentialHeaderFields enumerates, per type, the public settings
+// keys holding a map of HTTP headers whose values are shown to admins only
+// (the names stay readable). The generic webhook's plain `headers` can carry
+// an Authorization value set before secretHeaders existed.
+//
+//nolint:gochecknoglobals // registry of credential-key declarations; treated as a constant lookup table
+var connectionCredentialHeaderFields = map[models.ConnectionType][]string{
+	models.ConnectionTypeWebhook: {"headers"},
+}
+
+// Settings keys of the credential URLs: the chat webhook URL and the generic
+// webhook URL.
+const (
+	settingsKeyWebhookURL = "webhook_url"
+	settingsKeyURL        = "url"
+)
+
+// ConnectionURLCredentialFields returns the public settings keys of a
+// connection type whose URL value is a credential, nil when it has none.
+func ConnectionURLCredentialFields(connType models.ConnectionType) []string {
+	return cloneFields(connectionURLCredentialFields[connType])
+}
+
+// ConnectionCredentialHeaderFields returns the public settings keys of a
+// connection type holding a header map whose values are credentials, nil when
+// it has none.
+func ConnectionCredentialHeaderFields(connType models.ConnectionType) []string {
+	return cloneFields(connectionCredentialHeaderFields[connType])
+}
+
+func cloneFields(fields []string) []string {
+	if len(fields) == 0 {
 		return nil
 	}
 

@@ -1,10 +1,13 @@
 # Production install: SolidPing + PostgreSQL, released image, persistent volumes.
 #
 #   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+#   echo "SP_ADMIN_PASSWORD=solidpass" >> .env
 #   docker compose up -d
 #
 # Then open http://localhost:4000 and sign in as admin@solidping.io with the
-# password printed once at the first start:
+# SP_ADMIN_PASSWORD value; the first login asks for a new password. Without
+# SP_ADMIN_PASSWORD, the password is generated and printed once at the first
+# start:
 #   docker compose logs solidping | grep "First login"
 #
 # No credential has a default: `docker compose up` refuses to start until .env
@@ -15,10 +18,10 @@
 # volume (/data/encryption.key). Back that volume up separately from the
 # database: losing the key loses the stored credentials. To manage the key
 # yourself, set SP_ENCRYPTION_MASTER_KEY in .env (openssl rand -base64 32).
-# See https://solidping.io/docs/configuration/security
+# See https://docs.solidping.io/configuration/security
 #
 # Every other setting is an optional SP_ variable, see
-# https://solidping.io/docs/configuration/ (add them under `environment:` or
+# https://docs.solidping.io/configuration/ (add them under `environment:` or
 # in .env and reference them here).
 #
 # Browser checks (headless Chrome) are one flag away:
@@ -59,6 +62,9 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/solidping?sslmode=disable
+      # First password of admin@solidping.io, read when the account is created
+      # (and to recover it until it is changed). Empty: generated and logged.
+      SP_ADMIN_PASSWORD: ${SP_ADMIN_PASSWORD:-}
       # Encrypts stored secrets. Keep it stable: a different key cannot read them.
       # A key set in .env wins; otherwise the server generates one in the file.
       SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:-}
@@ -71,9 +77,13 @@ services:
       # Uploads (org logos, status-page assets, incident screenshots) and the
       # generated encryption key.
       - solidping-data:/data
-    # ICMP checks need a raw socket; drop this block if you never use ping checks.
-    cap_add:
-      - NET_RAW
+    # ICMP (ping) checks: the image runs as a non-root user and its binary
+    # carries CAP_NET_RAW as a file capability, so it pings with no flag unless
+    # NET_RAW is dropped or no-new-privileges is set. This range keeps ICMP
+    # working in those cases too (unprivileged socket, needs its group inside
+    # the range; Docker sets it by default on most hosts, not all).
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
     healthcheck:
       test: ["CMD", "/app/solidping", "healthcheck"]
       interval: 30s
@@ -87,7 +97,7 @@ services:
   # No published port: CDP is unauthenticated, keep it on the compose network.
   browser:
     # Keep in sync with Dockerfile.chrome (renovate bumps both).
-    image: chromedp/headless-shell:159.0.8154.59
+    image: chromedp/headless-shell:160.0.8195.19
     restart: unless-stopped
     profiles: ["browser"]
     # Replaces the image's run.sh, which word-splits its arguments. Chrome only

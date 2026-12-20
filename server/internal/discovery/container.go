@@ -76,12 +76,18 @@ func ListContainers(ctx context.Context, endpoint string, timeout time.Duration)
 
 	summaries := listed.Items
 
+	return MapContainerSummaries(summaries), nil
+}
+
+// MapContainerSummaries maps the answer of a Docker container list. Shared
+// by the container scan and the docker checker's listing (spec 2026-12-19-02).
+func MapContainerSummaries(summaries []container.Summary) []DiscoveredContainer {
 	out := make([]DiscoveredContainer, 0, len(summaries))
 	for i := range summaries {
 		out = append(out, mapSummary(&summaries[i]))
 	}
 
-	return out, nil
+	return out
 }
 
 // containerClientOpts builds the Docker client options for endpoint. With no
@@ -111,7 +117,7 @@ func containerClientOpts(ctx context.Context, endpoint string) ([]client.Opt, er
 		return opts, nil
 	}
 
-	if hostURL.Scheme != "tcp" {
+	if hostURL.Scheme != schemeTCPLower {
 		denied := &egress.DeniedError{Host: endpoint}
 		egress.RecordDenial(ctx, denied)
 
@@ -136,6 +142,7 @@ func mapSummary(summary *container.Summary) DiscoveredContainer {
 			PrivatePort: summary.Ports[i].PrivatePort,
 			PublicPort:  summary.Ports[i].PublicPort,
 			Type:        summary.Ports[i].Type,
+			IP:          portIP(summary.Ports[i]),
 		})
 	}
 
@@ -148,6 +155,15 @@ func mapSummary(summary *container.Summary) DiscoveredContainer {
 		HealthStatus: parseHealthStatus(summary.Status),
 		Ports:        ports,
 	}
+}
+
+// portIP is the host address a port is published on, "" when unset.
+func portIP(port container.PortSummary) string {
+	if !port.IP.IsValid() {
+		return ""
+	}
+
+	return port.IP.String()
 }
 
 // containerName returns the first name with its leading slash stripped (Docker

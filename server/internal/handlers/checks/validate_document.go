@@ -401,7 +401,7 @@ func validateCheckType(where string, check *ExportCheck, secretsStripped bool, t
 	}
 
 	// Shared, type-agnostic config keys the per-type Validate never sees.
-	if err := validateIPVersionConfig(check.Type, check.Config); err != nil {
+	if err := checkerdef.ValidateIPVersionConfig(check.Type, check.Config); err != nil {
 		issues = append(issues, configIssue(where, err))
 	}
 

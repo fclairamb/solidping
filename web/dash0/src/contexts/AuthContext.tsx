@@ -19,6 +19,7 @@ import {
   getExpiresAt,
   getExpiresInSeconds,
   redirectToPasswordChange,
+  redirectToTwoFactorEnrollment,
   setLoggingOut,
 } from "@/api/client";
 import { refreshAccessToken, refreshWithOutcome, shouldRefreshNow } from "@/lib/token-refresh";
@@ -108,6 +109,10 @@ export interface LoginResult {
   // first: applyLoginResponse already sent the browser to that screen, so the
   // caller must not navigate anywhere else.
   mustChangePassword?: boolean;
+  // Set when the session was stored but the org requires a second factor the
+  // account does not have: applyLoginResponse already sent the browser to the
+  // enrolment page, so the caller must not navigate anywhere else.
+  twoFactorEnrollmentRequired?: boolean;
 }
 
 // RenamedOrgSession is the session half of the PATCH /orgs/:org response.
@@ -141,6 +146,8 @@ export interface DeletedOrgSession {
     mustChangeEmail?: boolean;
     // See User.preferences.
     preferences?: UserPreferences;
+    // See SessionUser.twoFactorEnrollmentRequired.
+    twoFactorEnrollmentRequired?: boolean;
   };
   organization?: SessionOrganization;
   organizations?: OrganizationSummary[];
@@ -268,6 +275,8 @@ interface AuthResponse {
     mustChangeEmail?: boolean;
     // See User.preferences.
     preferences?: UserPreferences;
+    // See SessionUser.twoFactorEnrollmentRequired.
+    twoFactorEnrollmentRequired?: boolean;
   };
   organization?: SessionOrganization;
   organizations?: OrganizationSummary[];
@@ -299,6 +308,8 @@ interface MeResponse {
     mustChangeEmail?: boolean;
     // See User.preferences.
     preferences?: UserPreferences;
+    // See SessionUser.twoFactorEnrollmentRequired.
+    twoFactorEnrollmentRequired?: boolean;
   };
   // Optional — a zero-org session (a user who belongs to no organization yet)
   // gets a 200 from /auth/me with no organization. Mirrors the sibling
@@ -335,6 +346,9 @@ interface SessionUser {
   demo?: boolean;
   mustChangeEmail?: boolean;
   preferences?: UserPreferences;
+  // The org of this session requires two-factor authentication and the
+  // account has none yet (spec 2026-12-13-10).
+  twoFactorEnrollmentRequired?: boolean;
 }
 
 // Delays before retrying /auth/me on a cold page load. A returning visitor's
@@ -565,6 +579,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // rotation screen.
       if (data.user.mustChangePassword) {
         redirectToPasswordChange();
+      } else if (data.user.twoFactorEnrollmentRequired) {
+        // Same for an org that requires two-factor authentication: a restored
+        // tab goes to the enrolment page rather than into a wall of 403s.
+        redirectToTwoFactorEnrollment(data.organization?.slug);
       }
       setUser(toUser(data.user, data.impersonation ?? null));
       // Update org from server response. An org-less token clears it: a slug
@@ -651,6 +669,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionOrganization(data.organization ?? null);
 
     setUser(toUser(data.user));
+
+    // The org signed into requires a second factor this account lacks (spec
+    // 2026-12-13-10): the session is stored, the browser goes to enrol.
+    if (data.user.twoFactorEnrollmentRequired) {
+      setOrganizations(data.organizations || []);
+      redirectToTwoFactorEnrollment(resolvedOrg);
+      return {
+        loginAction: "",
+        organizations: data.organizations || [],
+        resolvedOrg,
+        twoFactorEnrollmentRequired: true,
+      };
+    }
 
     const orgs = data.organizations || [];
     if (orgs.length > 0) {

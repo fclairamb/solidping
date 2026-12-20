@@ -74,7 +74,11 @@ func TestResolveKeyGitHubStar(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, KeyGitHubStar, got)
 
-	for _, key := range []string{"github-star.x", "github-starX", "GitHub-Star", "github-star."} {
+	got, err = svc.ResolveKey(t.Context(), "github-star.link")
+	require.NoError(t, err)
+	require.Equal(t, KeyGitHubStarLink, got)
+
+	for _, key := range []string{"github-star.x", "github-starX", "GitHub-Star", "github-star.", "github-star.link.x"} {
 		_, err := svc.ResolveKey(t.Context(), key)
 		require.ErrorIs(t, err, ErrInvalidKey, "key %q must be rejected", key)
 	}
@@ -90,6 +94,21 @@ func TestResolveKeyAcquisition(t *testing.T) {
 	require.Equal(t, KeyAcquisition, got)
 
 	for _, key := range []string{"acquisition.x", "acquisitions", "Acquisition", "acquisition."} {
+		_, err := svc.ResolveKey(t.Context(), key)
+		require.ErrorIs(t, err, ErrInvalidKey, "key %q must be rejected", key)
+	}
+}
+
+func TestResolveKeyAcceptsSidebarGroups(t *testing.T) {
+	t.Parallel()
+
+	svc := NewService(nil)
+
+	got, err := svc.ResolveKey(t.Context(), "sidebar.groups")
+	require.NoError(t, err)
+	require.Equal(t, KeySidebarGroups, got)
+
+	for _, key := range []string{"sidebar.groups.x", "sidebar", "Sidebar.groups", "sidebar.group"} {
 		_, err := svc.ResolveKey(t.Context(), key)
 		require.ErrorIs(t, err, ErrInvalidKey, "key %q must be rejected", key)
 	}

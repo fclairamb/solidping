@@ -1,0 +1,74 @@
+{
+  "list": {
+    "title": "Políticas de escalonamento",
+    "subtitle": "Orquestração reutilizável de etapas de acionamento com atrasos e cancelamento ao confirmar/silenciar/resolver.",
+    "create": "Nova política",
+    "empty": "Crie uma para começar a acionar em incidentes.",
+    "repeats": "Repete {{count}}× a cada {{duration}}",
+    "editToSeeSteps": "Abra para ver as etapas.",
+    "searchPlaceholder": "Pesquisar por nome…",
+    "noMatches": "Nenhuma política corresponde à sua pesquisa.",
+    "silentBadge": "0 etapas — silenciosa",
+    "deleteUsage": "Usada por {{checks}} monitores e {{groups}} grupos — eles voltarão ao escalonamento herdado.",
+    "col": {
+      "name": "Nome",
+      "description": "Descrição",
+      "repeats": "Repetições",
+      "steps": "Etapas",
+      "usedBy": "Usada por"
+    },
+    "usedChecks_one": "{{count}} monitor",
+    "usedChecks_other": "{{count}} monitores",
+    "usedGroups_one": "{{count}} grupo",
+    "usedGroups_other": "{{count}} grupos",
+    "unused": "Não usada",
+    "emptyTitle": "Ainda não há políticas de escalonamento",
+    "stepsLabel_one": "etapa",
+    "stepsLabel_other": "etapas",
+    "silentBadgeTooltip": "Política sem etapas — não aciona ninguém"
+  },
+  "new": {
+    "title": "Nova política de escalonamento"
+  },
+  "editor": {
+    "basics": "Informações básicas",
+    "name": "Nome",
+    "description": "Descrição",
+    "steps": "Etapas",
+    "step": "Etapa",
+    "delaySeconds": "Atraso (s)",
+    "addStep": "Adicionar etapa",
+    "repeat": "Repetir",
+    "repeatMax": "Máximo de repetições (0 = sem repetição)",
+    "repeatAfterSeconds": "Repetir após (s)",
+    "create": "Criar política",
+    "deleteConfirm": "Excluir esta política de escalonamento? Os incidentes abertos que a referenciarão serão verificados primeiro.",
+    "targetUidPlaceholder": "UID de destino",
+    "loadingTargets": "Carregando…",
+    "pickSchedule": "Escolher um plantão",
+    "pickUser": "Escolher um usuário",
+    "pickConnection": "Escolher um canal",
+    "noSchedules": "Ainda não há plantões —",
+    "noMembers": "Sem membros nesta organização.",
+    "noConnections": "Ainda não há canais —",
+    "createSchedule": "criar um",
+    "createConnection": "criar um",
+    "targetMissing": "O {{kind}} selecionado anteriormente não existe mais. Escolha outro ou remova este destino.",
+    "targetMissingShort": "ausente",
+    "namePlaceholder": "Acionamento de produção"
+  },
+  "targets": {
+    "user": "Usuário",
+    "schedule": "Plantão",
+    "connection": "Conexão de notificação",
+    "all_admins": "Todos os administradores"
+  },
+  "timeline": {
+    "title": "Linha do tempo de escalonamento",
+    "fired": "Acionado",
+    "pending": "Pendente",
+    "failed": "Falha no escalonamento",
+    "stepSuffix": "· etapa {{step}}",
+    "cycleSuffix": "· ciclo {{cycle}}"
+  }
+}

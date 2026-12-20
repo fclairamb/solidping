@@ -3,6 +3,7 @@ package tasks_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -229,6 +230,42 @@ func TestLoopOldServerSleeps(t *testing.T) {
 	r.GreaterOrEqual(time.Since(started), 20*time.Millisecond, "it slept between claims")
 }
 
+// TestLoopIdleDelayFunc: an agent's idle window replaces the idle delay once
+// known; 0 keeps IdleDelay.
+func TestLoopIdleDelayFunc(t *testing.T) {
+	t.Parallel()
+
+	executor := fakeExecutor{run: func(context.Context, *workertasks.Claim, tasks.Reporter) error { return nil }}
+
+	for _, tc := range []struct {
+		name    string
+		window  time.Duration
+		claimed func(r *require.Assertions, claims int32)
+	}{
+		{name: "no window", window: 0, claimed: func(r *require.Assertions, claims int32) {
+			r.Greater(claims, int32(5), "the 10ms idle delay polls often")
+		}},
+		{name: "window", window: time.Hour, claimed: func(r *require.Assertions, claims int32) {
+			r.Equal(int32(1), claims, "one claim, then a sleep of the window")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			client := &fakeClient{}
+			loop := newLoop(client, executor)
+			loop.IdleDelayFunc = func() time.Duration { return tc.window }
+
+			ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+			defer cancel()
+
+			loop.Run(ctx)
+			tc.claimed(r, client.claims.Load())
+		})
+	}
+}
+
 func TestRegistryCapabilities(t *testing.T) {
 	t.Parallel()
 
@@ -236,4 +273,205 @@ func TestRegistryCapabilities(t *testing.T) {
 
 	tasks.Register(fakeExecutor{})
 	r.Contains(tasks.Capabilities(), "fake-cap")
+}
+
+var errClaimRefused = errors.New("connection refused")
+
+// claimStep is one scripted answer of signalClient.Claim.
+type claimStep struct {
+	claim *workertasks.Claim
+	err   error
+	// during runs inside Claim, before it answers.
+	during func()
+}
+
+// signalClient is a Signaler whose claims follow a script (nil, nil once it
+// is exhausted).
+type signalClient struct {
+	fakeClient
+
+	queue   *tasks.SignalQueue
+	signals bool
+
+	scriptMu sync.Mutex
+	script   []claimStep
+}
+
+func newSignalClient(signals bool, script ...claimStep) *signalClient {
+	return &signalClient{queue: tasks.NewSignalQueue(), signals: signals, script: script}
+}
+
+func (c *signalClient) TaskSignals() <-chan []string { return c.queue.C() }
+func (c *signalClient) SignalsTasks() bool           { return c.signals }
+
+func (c *signalClient) add(steps ...claimStep) {
+	c.scriptMu.Lock()
+	defer c.scriptMu.Unlock()
+
+	c.script = append(c.script, steps...)
+}
+
+func (c *signalClient) Claim(_ context.Context, _ []string) (*workertasks.Claim, error) {
+	c.claims.Add(1)
+
+	c.scriptMu.Lock()
+
+	if len(c.script) == 0 {
+		c.scriptMu.Unlock()
+
+		return nil, nil //nolint:nilnil // no task
+	}
+
+	step := c.script[0]
+	c.script = c.script[1:]
+	c.scriptMu.Unlock()
+
+	if step.during != nil {
+		step.during()
+	}
+
+	return step.claim, step.err
+}
+
+func finishingExecutor() fakeExecutor {
+	return fakeExecutor{run: func(ctx context.Context, _ *workertasks.Claim, rep tasks.Reporter) error {
+		return rep.Finish(ctx, nil)
+	}}
+}
+
+// startLoop runs the loop until the test ends.
+func startLoop(t *testing.T, loop *tasks.Loop) {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	stopped := make(chan struct{})
+
+	go func() {
+		loop.Run(ctx)
+		close(stopped)
+	}()
+
+	t.Cleanup(func() {
+		cancel()
+		<-stopped
+	})
+}
+
+func TestLoopSignaledIdleSendsNoClaim(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	client := newSignalClient(true, claimStep{claim: &workertasks.Claim{UID: "t1"}})
+	startLoop(t, newLoop(client, finishingExecutor()))
+
+	// Ten idle periods, and a signal for another kind: no claim.
+	client.queue.Push([]string{"other"})
+	time.Sleep(100 * time.Millisecond)
+	r.Zero(client.claims.Load())
+
+	// Positive control: one signal is exactly one drain, the task then the
+	// empty answer that ends it.
+	client.queue.Push([]string{"fake"})
+	r.Eventually(func() bool { return client.finished.Load() == 1 && client.claims.Load() == 2 },
+		2*time.Second, 5*time.Millisecond)
+
+	time.Sleep(100 * time.Millisecond)
+	r.Equal(int32(2), client.claims.Load())
+}
+
+func TestLoopSignalWhileBusyClaimsWhenSlotFrees(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	release := make(chan struct{})
+	started := make(chan struct{}, 2)
+	client := newSignalClient(true, claimStep{claim: &workertasks.Claim{UID: "t1"}})
+
+	blocking := fakeExecutor{run: func(ctx context.Context, _ *workertasks.Claim, rep tasks.Reporter) error {
+		started <- struct{}{}
+		<-release
+
+		return rep.Finish(ctx, nil)
+	}}
+	startLoop(t, newLoop(client, blocking))
+
+	client.queue.Push(nil)
+	<-started
+
+	// The only slot is busy: the signal waits for it.
+	client.add(claimStep{claim: &workertasks.Claim{UID: "t2"}})
+	client.queue.Push(nil)
+	time.Sleep(50 * time.Millisecond)
+	r.Equal(int32(1), client.claims.Load())
+
+	close(release)
+	r.Eventually(func() bool { return client.finished.Load() == 2 }, 2*time.Second, 5*time.Millisecond)
+}
+
+func TestLoopSignalDuringEmptyClaimIsKept(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	client := newSignalClient(true)
+	client.add(
+		claimStep{during: func() {
+			// A task created while this claim is in flight: its signal
+			// reaches the dispatcher before the claim answers nothing.
+			client.queue.Push(nil)
+			time.Sleep(50 * time.Millisecond)
+		}},
+		claimStep{claim: &workertasks.Claim{UID: "t1"}},
+	)
+
+	startLoop(t, newLoop(client, finishingExecutor()))
+	client.queue.Push(nil)
+
+	r.Eventually(func() bool { return client.finished.Load() == 1 }, 2*time.Second, 5*time.Millisecond)
+}
+
+func TestLoopSignaledClaimErrorRetries(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	client := newSignalClient(true,
+		claimStep{err: errClaimRefused},
+		claimStep{claim: &workertasks.Claim{UID: "t1"}},
+	)
+
+	startLoop(t, newLoop(client, finishingExecutor()))
+	client.queue.Push(nil)
+
+	r.Eventually(func() bool { return client.finished.Load() == 1 && client.claims.Load() == 3 },
+		2*time.Second, 5*time.Millisecond)
+}
+
+func TestLoopSignaledNotSupportedEndsDrain(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	client := newSignalClient(true, claimStep{err: tasks.ErrNotSupported})
+
+	startLoop(t, newLoop(client, finishingExecutor()))
+	client.queue.Push(nil)
+
+	r.Eventually(func() bool { return client.claims.Load() == 1 }, 2*time.Second, 5*time.Millisecond)
+	time.Sleep(50 * time.Millisecond)
+	r.Equal(int32(1), client.claims.Load())
+}
+
+func TestLoopPollsWithoutServerSignal(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	// A Signaler whose server did not announce the signal, and a plain client:
+	// both poll on the timer.
+	unsignaled := newSignalClient(false)
+	startLoop(t, newLoop(unsignaled, finishingExecutor()))
+
+	plain := &fakeClient{}
+	startLoop(t, newLoop(plain, finishingExecutor()))
+
+	r.Eventually(func() bool { return unsignaled.claims.Load() >= 3 && plain.claims.Load() >= 3 },
+		2*time.Second, 5*time.Millisecond)
 }

@@ -114,10 +114,24 @@ func newJobPublicationService(jctx *jobdef.JobContext) *incidentpublications.Ser
 		svc.SetSubscriberNotifier(statussubscribers.NewNotifier(
 			jctx.DBService, jctx.Services.EmailSender, jctx.Services.EmailFormatter,
 			baseURL, jctx.Logger, jctx.Services.Credentials, egressGuardFrom(jctx),
+			tokenSecretFromConfig(jctx),
 		))
 	}
 
 	return svc
+}
+
+// tokenSecretFromConfig returns the HMAC key of the subscriber unsubscribe
+// link tokens from the job's config snapshot; nil when the job runs without
+// one. A nil secret yields tokens that verify nowhere, which matches the
+// pre-migration behavior of a config-less job: it has no base URL either, so
+// the mails it could send are unusable regardless.
+func tokenSecretFromConfig(jctx *jobdef.JobContext) []byte {
+	if jctx.AppConfig == nil {
+		return nil
+	}
+
+	return []byte(jctx.AppConfig.Auth.JWTSecret)
 }
 
 // IncidentPublishScheduler enqueues the debounce job. It satisfies

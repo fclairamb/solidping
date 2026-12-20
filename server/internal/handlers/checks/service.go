@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/tls"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -32,6 +33,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sloghook"
+	"github.com/fclairamb/solidping/server/internal/egress"
 	entcore "github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -284,12 +286,12 @@ func applyRegionSpreadUpdate(update *models.CheckUpdate, raw string, effectivePe
 		return nil
 	}
 
-	var spread timeutils.Duration
-	if err := spread.Scan(raw); err != nil {
+	spread, err := scanRegionSpread(raw)
+	if err != nil {
 		return err
 	}
 
-	if err := validateRegionSpread(time.Duration(spread), effectivePeriod); err != nil {
+	if err = validateRegionSpread(time.Duration(spread), effectivePeriod); err != nil {
 		return err
 	}
 
@@ -646,6 +648,9 @@ type Service struct {
 	// availabilityCache caches the availability part of GetCheckStats
 	// (fclairamb/solidping-business#140). Zero value is usable.
 	availabilityCache availabilityStatsCache
+	// filteredAvailability caches the availability of filtered stats
+	// requests (spec 2026-12-18-12), bounded. Zero value is usable.
+	filteredAvailability filteredAvailabilityCache
 	// availabilityStatsTTL overrides defaultAvailabilityStatsTTL. Zero = use
 	// the default; only tests set it.
 	availabilityStatsTTL time.Duration
@@ -676,6 +681,10 @@ type Service struct {
 	// incident closed (spec 2026-10-08-02). nil = not wired: the incidents
 	// still resolve, silently. See SetCheckDeletedIncidentNotifier.
 	checkDeletedNotifier CheckDeletedIncidentNotifier
+	// maintenanceCache drops the maintenance-window resolver's cache after a
+	// write that changes which windows cover a check (issue #1627). Optional;
+	// nil = not wired (most unit tests). See SetMaintenanceCacheInvalidator.
+	maintenanceCache MaintenanceCacheInvalidator
 	// deploymentMode gates checker types that hand a shared SaaS worker a
 	// local-machine primitive (spec 2026-09-25-22, docker's local socket).
 	// Zero value "" behaves like self-hosted (no gate) — only tests and paths
@@ -700,6 +709,14 @@ type Service struct {
 	// default list applies. See SetDockerSocketAllowlist.
 	dockerSocketAllowlist    []string
 	dockerSocketAllowlistSet bool
+	// templateSharingDisabled is checks.template_sharing turned off (spec
+	// 2026-12-17-32): no template can be shared, the public reads answer 404.
+	templateSharingDisabled bool
+	// egressGuard returns the policy a template URL is fetched under. nil =
+	// not wired: every destination is allowed. See SetEgressGuard.
+	egressGuard func() *egress.Guard
+	// templateFetchTLS is the TLS config of the template fetcher; tests only.
+	templateFetchTLS *tls.Config
 }
 
 // StatusPageReconciler re-materializes the org's selector-driven status page
@@ -742,6 +759,26 @@ type TaskCanceler interface {
 // 2026-10-22-03). Unwired, the run is canceled at its next slice's claim.
 func (s *Service) SetTaskCanceler(tasks TaskCanceler) {
 	s.tasks = tasks
+}
+
+// MaintenanceCacheInvalidator drops the process's cached maintenance-window
+// definitions (issue #1627). Kept local so checks does not import the handler
+// package that owns the shared resolver.
+type MaintenanceCacheInvalidator interface {
+	InvalidateAll()
+}
+
+// SetMaintenanceCacheInvalidator wires the shared maintenance resolver, so a
+// check moved into or out of a group re-resolves its windows on the next probe
+// (issue #1627). Optional: an unwired Service relies on the 60 s CacheTTL.
+func (s *Service) SetMaintenanceCacheInvalidator(inv MaintenanceCacheInvalidator) {
+	s.maintenanceCache = inv
+}
+
+func (s *Service) invalidateMaintenanceCache() {
+	if s.maintenanceCache != nil {
+		s.maintenanceCache.InvalidateAll()
+	}
 }
 
 // cancelRuns cancels the check's run in progress, if any, and reports
@@ -1074,6 +1111,11 @@ type CheckResponse struct {
 	// check uses the default period/region_count spread.
 	RegionSpread *string           `json:"regionSpread,omitempty"`
 	Labels       map[string]string `json:"labels,omitempty"`
+	// Template is set on a check template, TemplateSource on a check made
+	// from one: read-only projections of the reserved template labels (spec
+	// 2026-12-17-30).
+	Template       *TemplateInfo       `json:"template,omitempty"`
+	TemplateSource *TemplateSourceInfo `json:"templateSource,omitempty"`
 	// Status is the synthesized check-level status: "up", "down",
 	// "validating" (failure observed but threshold not crossed), "created",
 	// or "degraded". Distinct from LastResult.Status, which echoes the raw
@@ -1083,6 +1125,9 @@ type CheckResponse struct {
 	// status_changed_at). Always emitted when set, so a "down for 12 min" /
 	// "no data since 13:41" timer never depends on with=last_status_change.
 	StatusChangedAt *time.Time `json:"statusChangedAt,omitempty"`
+	// DisabledAt is when the check was last disabled. Omitted while it is
+	// enabled.
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
 	// LastResultAt is the newest REAL result across every region (never an
 	// abandoned or lifecycle row) — the fact the freshness rule measures
 	// (spec 2026-09-25-02). Omitted for a check that never produced one.
@@ -1104,8 +1149,12 @@ type CheckResponse struct {
 	// RegionalIssue is set (detail, with=region_freshness) while some, but
 	// fewer than the quorum, of the check's regions are failing: the check is
 	// `warning` and no incident opens.
-	RegionalIssue    *RegionalIssueResponse    `json:"regionalIssue,omitempty"`
-	LastResult       *LastResultResponse       `json:"lastResult,omitempty"`
+	RegionalIssue *RegionalIssueResponse `json:"regionalIssue,omitempty"`
+	LastResult    *LastResultResponse    `json:"lastResult,omitempty"`
+	// Discovery is where a check promoted from a listing comes from, and how
+	// it stands with its source (spec 2026-12-19-03): on the single-check
+	// route, and on the list with with=discovery.
+	Discovery        *CheckDiscovery           `json:"discovery,omitempty"`
 	LastStatusChange *LastStatusChangeResponse `json:"lastStatusChange,omitempty"`
 	CreatedAt        *time.Time                `json:"createdAt,omitempty"`
 	// CreatedBy is the users.uid of whoever created the check, omitted when
@@ -1165,6 +1214,12 @@ type CheckResponse struct {
 	// or when no flap state has accumulated (no outage yet, or the rolling
 	// window has since lapsed).
 	FlapState *FlapStateResponse `json:"flapState,omitempty"`
+
+	// Sample is true for a check the server seeded at first boot, omitted for
+	// an ordinary check; SampleState is then pending, ok or unavailable (spec
+	// 2026-12-16-21).
+	Sample      bool    `json:"sample,omitempty"`
+	SampleState *string `json:"sampleState,omitempty"`
 
 	// Wall-clock incident-tracking periods (seconds), per spec 2026-05-08-02.
 	// 0 means "open / resolve immediately on first signal".
@@ -1306,9 +1361,15 @@ func StatusChangeLabel(status string) string {
 type ListChecksOptions struct {
 	IncludeLastResult       bool
 	IncludeLastStatusChange bool
-	Labels                  map[string]string
-	CheckGroupUID           *string
-	Query                   string
+	// IncludeDiscovery attaches the discovery object (with=discovery, spec
+	// 2026-12-19-03). One query.
+	IncludeDiscovery bool
+	// GoneFromSource keeps the checks whose thing is gone from the source
+	// that listed it (`?goneFromSource=true`).
+	GoneFromSource bool
+	Labels         map[string]string
+	CheckGroupUID  *string
+	Query          string
 	// Types optionally restricts the listing to given check types (`?type=ssh`).
 	// The dashboard's tunnel selector needs "the org's ssh checks" and there is
 	// no other primitive for it; comma-separated multi-value, per the API's
@@ -1316,13 +1377,23 @@ type ListChecksOptions struct {
 	Types    []string
 	Internal *string
 	Statuses []models.CheckStatus
+	// StatusDisabled also matches disabled checks (`?status=disabled`).
+	StatusDisabled bool
+	// Sample filters on the first-boot sample marker (`?sample=true|false`,
+	// spec 2026-12-16-21); nil lists both.
+	Sample *bool
+	// Template lists the templates only (`?template=true`, spec
+	// 2026-12-17-30); nil or false leaves them out.
+	Template *bool
 	Cursor   string
 	Limit    int
 	// Sort opts into an alternate ordering. "group" = group sort_order asc,
 	// ungrouped last, then created_at DESC / uid DESC within a bucket.
 	// "targetHost" = targetHost ascending, none-of-host/url/target last, then
-	// name ascending. Empty = the default created_at DESC ordering. The
-	// handler validates the value.
+	// name ascending. "attention" = the dashboard order: enabled checks that
+	// need attention first (latest status change first), then healthy enabled
+	// checks by name, then disabled checks by name. Empty = the default
+	// created_at DESC ordering. The handler validates the value.
 	Sort string
 }
 
@@ -1346,6 +1417,9 @@ type GetCheckOptions struct {
 	// IncludeRegionFreshness attaches the per-region newest real result
 	// (with=region_freshness, spec 2026-09-25-02). One grouped query.
 	IncludeRegionFreshness bool
+	// IncludeDiscovery attaches the discovery object of a promoted check
+	// (spec 2026-12-19-03). One query.
+	IncludeDiscovery bool
 }
 
 // ListChecks retrieves checks for an organization with pagination and filtering.
@@ -1360,6 +1434,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 
 	sortByGroup := opts.Sort == "group"
 	sortByTargetHost := opts.Sort == "targetHost"
+	sortByAttention := opts.Sort == sortAttention
 
 	// Build filter
 	filter := &models.ListChecksFilter{
@@ -1369,15 +1444,24 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		Types:            opts.Types,
 		Internal:         opts.Internal,
 		Statuses:         opts.Statuses,
+		StatusDisabled:   opts.StatusDisabled,
+		Sample:           opts.Sample,
+		Template:         opts.Template,
+		GoneFromSource:   opts.GoneFromSource,
 		Limit:            opts.Limit,
 		SortByGroup:      sortByGroup,
 		SortByTargetHost: sortByTargetHost,
+		SortByAttention:  sortByAttention,
 	}
 
 	// Parse cursor. sort=group and sort=targetHost each carry their own
 	// composite cursor; the default ordering keeps the two-part cursor.
 	if opts.Cursor != "" {
-		if cursorErr := s.applyListCursor(filter, opts.Cursor, sortByGroup, sortByTargetHost); cursorErr != nil {
+		if sortByAttention {
+			if cursorErr := s.applyAttentionCursor(filter, opts.Cursor); cursorErr != nil {
+				return nil, cursorErr
+			}
+		} else if cursorErr := s.applyListCursor(filter, opts.Cursor, sortByGroup, sortByTargetHost); cursorErr != nil {
 			return nil, cursorErr
 		}
 	}
@@ -1420,6 +1504,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 					labelMap[label.Key] = label.Value
 				}
 				responses[i].Labels = labelMap
+				applyTemplateProjection(&responses[i], checks[i])
 			}
 		}
 	}
@@ -1454,6 +1539,17 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		}
 	}
 
+	if opts.IncludeDiscovery {
+		found, discErr := s.discoveryOf(ctx, checks)
+		if discErr != nil {
+			return nil, discErr
+		}
+
+		for i := range responses {
+			responses[i].Discovery = found[checks[i].UID]
+		}
+	}
+
 	// Build next cursor. sort=group emits the composite cursor carrying the
 	// last row's effective group sort key (scanned into GroupSortKey by the
 	// store) so the next page resumes at the right group boundary. sort=
@@ -1463,6 +1559,8 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 	if hasMore && len(checks) > 0 {
 		lastCheck := checks[len(checks)-1]
 		switch {
+		case sortByAttention:
+			nextCursor = s.encodeAttentionCursor(lastCheck)
 		case sortByGroup:
 			nextCursor = s.encodeGroupCursor(lastCheck.GroupSortKey, lastCheck.CreatedAt, lastCheck.UID)
 		case sortByTargetHost:
@@ -1630,6 +1728,68 @@ func (s *Service) decodeTargetHostCursor(cursor string) (string, string, string,
 	}
 
 	return payload.Host, payload.Name, payload.UID, nil
+}
+
+// sortAttention is the sort value of the dashboard order (spec 2026-12-18-10).
+const sortAttention = "attention"
+
+// attentionCursorPayload is the composite sort=attention cursor: the bucket,
+// the status change time (bucket 0 only, nil when the row has none), the name
+// key (buckets 1 and 2 only), then uid. JSON-encoded because the name key is
+// user-controlled text. Sort carries "attention" so the cursor of another sort
+// (the JSON sort=targetHost one included) is refused rather than misread.
+type attentionCursorPayload struct {
+	Sort      string     `json:"s"`
+	Bucket    int        `json:"b"`
+	ChangedAt *time.Time `json:"t,omitempty"`
+	NameKey   string     `json:"n,omitempty"`
+	UID       string     `json:"u"`
+}
+
+// encodeAttentionCursor encodes the sort=attention cursor of the last row of
+// a page, from the keys the store selected (AttentionBucket, AttentionNameKey).
+func (s *Service) encodeAttentionCursor(last *models.Check) string {
+	payload := attentionCursorPayload{Sort: sortAttention, Bucket: last.AttentionBucket, UID: last.UID}
+	if last.AttentionBucket == 0 {
+		payload.ChangedAt = last.StatusChangedAt
+	} else {
+		payload.NameKey = last.AttentionNameKey
+	}
+
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return ""
+	}
+
+	return base64.URLEncoding.EncodeToString(encoded)
+}
+
+// applyAttentionCursor decodes a sort=attention cursor into the filter. Any
+// other cursor, or a malformed one, is ErrInvalidCursor.
+func (s *Service) applyAttentionCursor(filter *models.ListChecksFilter, cursor string) error {
+	decoded, err := base64.URLEncoding.DecodeString(cursor)
+	if err != nil {
+		return ErrInvalidCursor
+	}
+
+	var payload attentionCursorPayload
+	if err := json.Unmarshal(decoded, &payload); err != nil {
+		return ErrInvalidCursor
+	}
+
+	if payload.Sort != sortAttention || payload.UID == "" || payload.Bucket < 0 || payload.Bucket > 2 {
+		return ErrInvalidCursor
+	}
+
+	bucket := payload.Bucket
+	nameKey := payload.NameKey
+	uid := payload.UID
+	filter.CursorAttentionBucket = &bucket
+	filter.CursorAttentionChangedAt = payload.ChangedAt
+	filter.CursorAttentionNameKey = &nameKey
+	filter.CursorUID = &uid
+
+	return nil
 }
 
 // CreateCheckRequest represents a request to create a new check.
@@ -1827,8 +1987,8 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 	// floor. See NewCheck's own comment for why NewCheck keeps that flat
 	// constant instead of resolving it there.
 	if req.Period != nil && *req.Period != "" {
-		var duration timeutils.Duration
-		if err := duration.Scan(*req.Period); err != nil { //nolint:govet
+		duration, err := scanPeriod(*req.Period) //nolint:govet
+		if err != nil {
 			return CheckResponse{}, err
 		}
 		check.Period = duration
@@ -1845,8 +2005,8 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 	// Set the optional inter-region spread override (spec 2026-07-20-05).
 	// Empty string = default. Bound already checked above.
 	if req.RegionSpread != nil && *req.RegionSpread != "" {
-		var spread timeutils.Duration
-		if err := spread.Scan(*req.RegionSpread); err != nil { //nolint:govet
+		spread, err := scanRegionSpread(*req.RegionSpread) //nolint:govet
+		if err != nil {
 			return CheckResponse{}, err
 		}
 		check.RegionSpread = &spread
@@ -1935,6 +2095,8 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 		// Don't fail check creation for event emission errors
 	}
 
+	s.announceTaskJobs(ctx, check.Type, check.UID)
+
 	// Activation funnel: idempotent — only fires for the org's first check.
 	// A check the server created on its own (a private location's liveness
 	// monitor) is not the org activating anything.
@@ -1948,6 +2110,7 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 	response := s.convertCheckToResponse(check)
 	if len(req.Labels) > 0 {
 		response.Labels = req.Labels
+		applyTemplateProjection(&response, check)
 	}
 
 	// The check is already written at this point — a region-capability mismatch
@@ -2011,6 +2174,10 @@ func (s *Service) GetCheck(
 			labelMap[label.Key] = label.Value
 		}
 		response.Labels = labelMap
+		applyTemplateProjection(&response, check)
+		// Detail-only: the state of a linked check against its template
+		// (spec 2026-12-17-31).
+		s.attachTemplateLinkState(ctx, &response)
 	}
 
 	// Fetch last result if requested
@@ -2030,20 +2197,41 @@ func (s *Service) GetCheck(
 		response.LastStatusChange = lastStatusChangeOf(check)
 	}
 
+	if err := s.attachDetailExtras(ctx, check, opts, &response); err != nil {
+		return CheckResponse{}, err
+	}
+
+	return response, nil
+}
+
+// attachDetailExtras attaches the optional parts of the single-check route
+// that cost a query: the region freshness and the discovery object.
+func (s *Service) attachDetailExtras(
+	ctx context.Context, check *models.Check, opts GetCheckOptions, response *CheckResponse,
+) error {
 	if opts.IncludeRegionFreshness {
 		freshness, freshErr := s.regionFreshness(ctx, check)
 		if freshErr != nil {
-			return CheckResponse{}, freshErr
+			return freshErr
 		}
 
 		response.RegionFreshness = freshness
 
-		if statesErr := s.attachRegionStates(ctx, check, &response); statesErr != nil {
-			return CheckResponse{}, statesErr
+		if statesErr := s.attachRegionStates(ctx, check, response); statesErr != nil {
+			return statesErr
 		}
 	}
 
-	return response, nil
+	if opts.IncludeDiscovery {
+		found, discErr := s.discoveryOf(ctx, []*models.Check{check})
+		if discErr != nil {
+			return discErr
+		}
+
+		response.Discovery = found[check.UID]
+	}
+
+	return nil
 }
 
 // regionFreshness builds the per-region freshness list: every region that
@@ -2131,6 +2319,9 @@ type UpdateCheckRequest struct {
 	Internal *bool              `json:"internal,omitempty"`
 	Period   *string            `json:"period,omitempty"`
 	Labels   *map[string]string `json:"labels,omitempty"`
+	// Sample false keeps a first-boot sample: it becomes an ordinary check
+	// (spec 2026-12-16-21). true is refused: a check cannot become a sample.
+	Sample *bool `json:"sample,omitempty"`
 
 	// RegionSpread is the optional inter-region scheduling offset override
 	// (spec 2026-07-20-05). A duration string sets it; an explicit empty
@@ -2362,6 +2553,17 @@ func (s *Service) prepareCheckUpdate(
 		}
 	}
 
+	// The reserved template labels, and what a template refuses (spec
+	// 2026-12-17-30).
+	storedLabels, err := s.storedLabelMap(ctx, check.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	if templateErr := templateRules(ctx, check, storedLabels, req); templateErr != nil {
+		return nil, templateErr
+	}
+
 	// Build update object
 	update := models.CheckUpdate{}
 	if req.CheckGroupUID != nil {
@@ -2445,10 +2647,8 @@ func (s *Service) prepareCheckUpdate(
 		// 2026-07-18-07, decisions 1–2). When req.Config is set, applyConfigUpdate
 		// already ran this against the new regions; here we run it against the
 		// unchanged stored config (its tunnelCheckUid is on the public side).
-		if tunnelErr := s.validateTunnelConfig(
-			withTunnelSelf(ctx, check.UID), check.OrganizationUID, check.Type, check.Config, check.Regions,
-		); tunnelErr != nil {
-			return nil, tunnelErr
+		if refErr := s.validateReferencesOnRegionChange(ctx, check); refErr != nil {
+			return nil, refErr
 		}
 	}
 	// Guard the SSH check's own side: narrowing its regions (or making it
@@ -2466,9 +2666,12 @@ func (s *Service) prepareCheckUpdate(
 	if req.Enabled != nil {
 		update.Enabled = req.Enabled
 	}
+	if sampleErr := planSampleUpdate(check, req, configBefore, &update); sampleErr != nil {
+		return nil, sampleErr
+	}
 	if req.Period != nil {
-		var duration timeutils.Duration
-		if errScan := duration.Scan(*req.Period); errScan != nil {
+		duration, errScan := scanPeriod(*req.Period)
+		if errScan != nil {
 			return nil, errScan
 		}
 		// Enforce per-type period bounds on the new value (spec
@@ -2600,6 +2803,14 @@ func (s *Service) writeCheckUpdate(
 		return CheckResponse{}, errUpdate
 	}
 
+	// A group assignment/removal changes which maintenance windows cover this
+	// check: drop the resolver cache so the next probe is tagged against the
+	// new membership (issue #1627). Non-nil covers "" (remove from group) too;
+	// writes are rare, so no old/new comparison is needed.
+	if update.CheckGroupUID != nil {
+		s.invalidateMaintenanceCache()
+	}
+
 	// Turning degraded detection off closes the open degraded incident in the
 	// same request: the evaluator no longer sweeps this check, so nothing else
 	// ever would. Every write path (PATCH, /apply, import, MCP update_check)
@@ -2628,6 +2839,11 @@ func (s *Service) writeCheckUpdate(
 		if reconcileErr := s.reconcileCheckJobs(ctx, updatedCheck, relevel); reconcileErr != nil {
 			return CheckResponse{}, fmt.Errorf("failed to reconcile check jobs: %w", reconcileErr)
 		}
+	}
+
+	// Discovery turned off by this save (spec 2026-12-19-02, section 12).
+	if req.Config != nil {
+		s.discoveryTurnedOff(ctx, check.UID, configBefore, check.Config)
 	}
 
 	// check.Config holds the stored public config once applyConfigUpdate ran.
@@ -2664,16 +2880,8 @@ func (s *Service) writeCheckUpdate(
 	}
 
 	// Fetch and attach labels
-	labels, err := s.db.GetLabelsForCheck(ctx, check.UID)
-	if err != nil {
-		return CheckResponse{}, fmt.Errorf("failed to get labels: %w", err)
-	}
-	if len(labels) > 0 {
-		labelMap := make(map[string]string)
-		for _, label := range labels {
-			labelMap[label.Key] = label.Value
-		}
-		response.Labels = labelMap
+	if labelErr := s.attachResponseLabels(ctx, &response, updatedCheck); labelErr != nil {
+		return CheckResponse{}, labelErr
 	}
 
 	// Labels are replaced wholesale by UpdateCheck (SetCheckLabels), so this is
@@ -2755,6 +2963,11 @@ func (s *Service) UpsertCheck(
 	// which enforce ownership and the payload rules themselves. Repeating them
 	// here would be a second copy to keep in step.
 	if existingCheck != nil {
+		// A template's type stays once checks follow it (spec 2026-12-17-31).
+		if typeErr := s.assertTemplateTypeKept(ctx, org, existingCheck, req.Type); typeErr != nil {
+			return CheckResponse{}, false, typeErr
+		}
+
 		// Check exists - update it
 		updateReq := UpdateCheckRequest{
 			Name:          &req.Name,
@@ -3062,6 +3275,18 @@ func (s *Service) assertCheckDeletable(ctx context.Context, check *models.Check)
 		return demoErr
 	}
 
+	// Refuse to delete a broker check other checks listen through (spec
+	// 2026-12-13-07): they would all stop hearing their topics.
+	if brokerErr := s.assertNotUsedAsBroker(ctx, check); brokerErr != nil {
+		return brokerErr
+	}
+
+	// Refuse to delete a check another one was promoted from with the
+	// relation "through" (spec 2026-12-19-02): it runs through it.
+	if sourceErr := s.assertNotDiscoverySource(ctx, check); sourceErr != nil {
+		return sourceErr
+	}
+
 	// Refuse to delete a bastion other checks tunnel through — they would all
 	// start failing on their next execution with no explanation.
 	return s.assertNotUsedAsTunnel(ctx, check)
@@ -3110,17 +3335,21 @@ func (s *Service) deleteCheckRow(ctx context.Context, org *models.Organization, 
 
 	s.notifyCheckDeletedIncidents(ctx, org.UID, check, activeIncidents)
 
+	// Discovery: its rows as a source go, its row as a promoted check becomes
+	// dismissed (spec 2026-12-19-02, section 12).
+	s.releaseDiscovery(ctx, check.UID)
+
 	s.reapCheckAttachments(ctx, org.UID, check.UID)
 
 	// The check just left the in-scope set — bust the stats cache so the
 	// next fetch recomputes instead of riding out the TTL (spec
 	// 2026-09-01-01). ApplyChecks' prune path calls this same method, so
 	// bulk deletes are covered too.
-	s.checkStats.invalidate(org.UID)
+	s.invalidateCheckStats(org.UID)
 
 	// Emit check.deleted event (actor-attributed — see emitEvent).
 	event := audit.NewEvent(ctx, org.UID, models.EventTypeCheckDeleted,
-		audit.Target{Type: "check", UID: check.UID, Name: checkDisplayName(check)},
+		audit.Target{Type: KindCheck, UID: check.UID, Name: checkDisplayName(check)},
 		models.JSONMap{
 			eventPayloadCheckUIDKey:  check.UID,
 			eventPayloadCheckSlugKey: check.Slug,
@@ -3384,7 +3613,11 @@ func (s *Service) insertCheckResolvingSlugRace(
 		// The single chokepoint both CreateCheck and CloneCheck funnel
 		// through — busting here covers create, upsert-create, import,
 		// apply, and clone in one place (spec 2026-09-01-01).
-		s.checkStats.invalidate(orgUID)
+		s.invalidateCheckStats(orgUID)
+
+		// Its listing state, when it lists what its target holds (spec
+		// 2026-12-19-02).
+		s.syncDiscoveryStates(ctx, check)
 	}
 
 	return err
@@ -3519,9 +3752,41 @@ func mergeChecksByUID(first, second []*models.Check) []*models.Check {
 // Syncing the dispatch payload (config, secrets, plan weight) and re-leveling
 // the schedule are two separate decisions — see the scheduleChanged /
 // contentChanged split below (spec 2026-08-29-09).
+func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, relevel bool) error {
+	if err := s.reconcileJobRows(ctx, check, relevel); err != nil {
+		return err
+	}
+
+	// The listing state follows the job rows (spec 2026-12-19-02).
+	s.syncDiscoveryStates(ctx, check)
+
+	s.announceTaskJobs(ctx, check.Type, check.UID)
+
+	return nil
+}
+
+// announceTaskJobs tells the workers about a crawl check's jobs (spec
+// 2026-12-19-01): workers claim worker tasks only on a signal, and a crawl
+// job only becomes a task inside a claim. Best-effort.
+func (s *Service) announceTaskJobs(ctx context.Context, checkType, checkUID string) {
+	if s.eventNotifier == nil || checkType != string(checkerdef.CheckTypeCrawl) {
+		return
+	}
+
+	jobs, err := s.db.ListCheckJobsByCheckUID(ctx, checkUID)
+	if err != nil {
+		slog.WarnContext(ctx, "Failed to list the jobs of a crawl check to announce", "check", checkUID, "error", err)
+
+		return
+	}
+
+	workertasks.AnnounceJobs(ctx, s.eventNotifier, jobs)
+}
+
+// reconcileJobRows is the check_jobs half of reconcileCheckJobs.
 //
 //nolint:cyclop,gocognit,funlen // Reconciliation handles multiple update paths
-func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, relevel bool) error {
+func (s *Service) reconcileJobRows(ctx context.Context, check *models.Check, relevel bool) error {
 	existingJobs, err := s.db.ListCheckJobsByCheckUID(ctx, check.UID)
 	if err != nil {
 		return fmt.Errorf("failed to list check jobs: %w", err)
@@ -3938,6 +4203,7 @@ func (s *Service) convertCheckToResponse(check *models.Check) CheckResponse {
 		RegionSpread:              regionSpreadStr,
 		Status:                    check.Status.String(),
 		StatusChangedAt:           check.StatusChangedAt,
+		DisabledAt:                check.DisabledAt,
 		LastResultAt:              check.LastResultAt,
 		StaleThresholdSeconds:     int(check.StaleThreshold().Seconds()),
 		CreatedAt:                 &check.CreatedAt,
@@ -3958,6 +4224,8 @@ func (s *Service) convertCheckToResponse(check *models.Check) CheckResponse {
 		DegradedSlowWindow:        check.EffectiveDegradedSlowWindow(),
 		SlowThresholdMs:           check.EffectiveSlowThresholdMs(),
 		DegradedEnabled:           check.DegradedEnabled,
+		Sample:                    check.IsSample(),
+		SampleState:               check.SampleState,
 	}
 
 	failQuorumResponse(check, &response)
@@ -4755,7 +5023,7 @@ func (s *Service) importChecks(
 		action, changes, importErr := s.importSingleCheck(ctx, &importItem{
 			org: org, orgSlug: orgSlug, entry: &doc.Checks[i], index: i, dryRun: dryRun,
 			groupByName: groupByName, pendingCreates: pendingCreates, caveats: caveats,
-			snapshot: snapshot, diffOpts: diffOpts,
+			snapshot: snapshot, diffOpts: diffOpts, notes: &result.Warnings,
 		})
 		if importErr != nil {
 			result.Errors = append(result.Errors, *importErr)
@@ -5125,6 +5393,10 @@ func (s *Service) importSingleCheck(
 		}
 	}
 
+	if note := s.reconcileImportTemplateLabels(ctx, org.UID, exportedCheck); note != "" && item.notes != nil {
+		*item.notes = append(*item.notes, fmt.Sprintf("check %q: %s", exportedCheck.Slug, note))
+	}
+
 	upsertReq := buildImportUpsertRequest(exportedCheck, checkGroupUID)
 
 	// Computed from the PRE-write snapshot, so a real run reports the same
@@ -5207,6 +5479,9 @@ type importItem struct {
 	caveats        *caveatSet
 	snapshot       *orgCheckSnapshot
 	diffOpts       diffOptions
+	// notes collects the plan notes of the document (the reserved template
+	// labels kept or dropped, spec 2026-12-17-30).
+	notes *[]string
 }
 
 // planImportAction decides update-vs-unchanged for one entry against the
@@ -5450,6 +5725,8 @@ func (s *Service) remintServerManagedFields(ctx context.Context, orgUID string, 
 // copied; status-page and maintenance-window references are not copied
 // either. Labels and check_connections (with their per-check setting
 // overrides) are re-linked to the new check.
+//
+//nolint:cyclop // one branch per refusal, plus the template rule
 func (s *Service) CloneCheck(
 	ctx context.Context, orgSlug, sourceIdentifier string, req *CloneCheckRequest,
 ) (CheckResponse, error) {
@@ -5472,6 +5749,12 @@ func (s *Service) CloneCheck(
 
 	clone := s.cloneBuildCheck(org.UID, source, req, finalSlug)
 	clone.CreatedBy = createdByForCaller(ctx)
+
+	// The clone of a template is a template (it copies the label): it never
+	// runs (spec 2026-12-17-30).
+	if templateErr := s.cloneTemplateRule(ctx, source, clone, req); templateErr != nil {
+		return CheckResponse{}, templateErr
+	}
 
 	// Cloning is deliberately NOT ownership-gated, unlike PATCH and DELETE: it
 	// mutates nothing, and the spec's own rule ("cloning a seeded check
@@ -5527,6 +5810,8 @@ func (s *Service) CloneCheck(
 		for _, lbl := range labels {
 			response.Labels[lbl.Key] = lbl.Value
 		}
+
+		applyTemplateProjection(&response, clone)
 	}
 
 	// A clone is a new check with the source's labels, so it can match a
@@ -6401,7 +6686,7 @@ func (s *Service) loadDecryptedConfig(ctx context.Context, check *models.Check) 
 
 // mergePatchConfig applies the PATCH-merge rule: existing secret values
 // are preserved unless the request explicitly sends them. Sending a key
-// with null or empty-string clears it.
+// with null, an empty string or an empty collection clears it.
 func mergePatchConfig(existing, patch map[string]any, secretFields []string) map[string]any {
 	merged := make(map[string]any, max(len(existing), len(patch)))
 
@@ -6420,7 +6705,11 @@ func mergePatchConfig(existing, patch map[string]any, secretFields []string) map
 
 	for key, val := range patch {
 		if _, isSecret := secretSet[key]; isSecret {
-			if val == nil || val == "" {
+			// An empty map ({}) is how the dashboard clears a map-valued
+			// secret (secretHeaders, secretMetadata, secrets); treat it like
+			// null/"" so the key is gone instead of lingering as a private
+			// placeholder with nothing behind it.
+			if !hasSecretValue(val) {
 				delete(merged, key)
 				continue
 			}

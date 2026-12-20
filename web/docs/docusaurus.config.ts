@@ -3,11 +3,11 @@ import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
 
-// SolidPing documentation site — canonical URL https://solidping.io/docs/.
-// This is the docs-only half of the former solidping-website Docusaurus site;
-// the marketing landing, blog, and SaaS/legal pages stay on www.solidping.io.
-// Docs live under baseUrl '/docs/' with routeBasePath '/', so a page is
-// solidping.io/docs/<page>. docs.solidping.io only redirects into it.
+// SolidPing documentation site, published as a static site on
+// https://docs.solidping.io (GitHub Pages). It is not part of the server
+// binary: the server redirects /docs/<page> to docs.solidping.io/<page>.
+// The marketing landing, blog, and SaaS/legal pages are on www.solidping.io.
+// baseUrl is '/' and routeBasePath is '/', so a page is docs.solidping.io/<page>.
 //
 // The API reference under /api is generated at build time from the canonical
 // spec at ../../server/internal/app/openapi/openapi.yaml (relative path, same
@@ -35,18 +35,42 @@ function isGeneratedApiCategory(item: { type: string; items?: unknown[] }): bool
   );
 }
 
+// Locale set the site knows how to build. Matches the dashboard's supported
+// languages (web/dash0/src/locales) so docs and product agree on codes.
+const ALLOWED_LOCALES = ["en", "fr", "de", "es", "pt-BR", "pt-PT", "zh"] as const;
+
+// Which locales this build includes. Defaults to English-only to keep local
+// builds fast; docs.solidping.io is published with every translated locale
+// (DOCS_LOCALES in .github/workflows/docs-deploy.yml). Unknown codes fail the
+// build instead of silently skipping a language.
+function docsLocalesFromEnv(): string[] {
+  const requested = (process.env.DOCS_LOCALES ?? "en")
+    .split(",")
+    .map((locale) => locale.trim())
+    .filter((locale) => locale !== "");
+
+  const unknown = requested.filter((locale) => !(ALLOWED_LOCALES as readonly string[]).includes(locale));
+  if (unknown.length > 0) {
+    throw new Error(
+      `DOCS_LOCALES contains unsupported locale(s): ${unknown.join(", ")}. ` +
+        `Supported: ${ALLOWED_LOCALES.join(", ")}`,
+    );
+  }
+
+  // "en" is the defaultLocale and must always be present and first.
+  return Array.from(new Set<string>(["en", ...requested]));
+}
+
+const docsLocales = docsLocalesFromEnv();
+
 const config: Config = {
   title: "SolidPing Docs",
   tagline: "Documentation for SolidPing — open-source uptime monitoring & alerting",
   favicon: "img/favicon.ico",
 
-  // Canonical origin for sitemap, canonical links and llms.txt: link
-  // https://solidping.io/docs/..., never docs.solidping.io (a redirect only).
-  url: "https://solidping.io",
-  // Docs are served at the /docs path on every host (like /d and /s),
-  // so they work on the main domain (solidping.io/docs) with no extra infra.
-  // docs.solidping.io redirects its root into /docs (see handlerWithDocsHost).
-  baseUrl: "/docs/",
+  // Canonical origin for sitemap, canonical links and llms.txt.
+  url: "https://docs.solidping.io",
+  baseUrl: "/",
 
   organizationName: "fclairamb",
   projectName: "solidping",
@@ -55,9 +79,8 @@ const config: Config = {
   onBrokenLinks: "throw",
 
   customFields: {
-    // Hosts that serve this documentation but NOT the API: handlerWithDocsHost
-    // (server/internal/app/server.go) redirects every non-/docs path on them
-    // into /docs, so docs.solidping.io/api/v1/... never reaches an API. The
+    // Hosts that serve this documentation but NOT the API: the site is static,
+    // so docs.solidping.io/api/v1/... never reaches an API. The
     // swizzled Base URL control (src/theme/ApiExplorer/Server) reads this to
     // decide whether to prefer the current origin or the spec's declared cloud
     // server. Comma-separated SP_DOCS_HOSTS lets a fork or a staging docs host
@@ -78,7 +101,18 @@ const config: Config = {
 
   i18n: {
     defaultLocale: "en",
-    locales: ["en"],
+    locales: docsLocales,
+    // Keep Docusaurus's default prefix behaviour: English stays at /<page>
+    // (no prefix) and every other locale is served under /<locale>/<page>.
+    localeConfigs: {
+      en: { label: "English", direction: "ltr", htmlLang: "en" },
+      fr: { label: "Français", direction: "ltr", htmlLang: "fr" },
+      de: { label: "Deutsch", direction: "ltr", htmlLang: "de" },
+      es: { label: "Español", direction: "ltr", htmlLang: "es" },
+      "pt-BR": { label: "Português (Brasil)", direction: "ltr", htmlLang: "pt-BR" },
+      "pt-PT": { label: "Português (Portugal)", direction: "ltr", htmlLang: "pt-PT" },
+      zh: { label: "简体中文", direction: "ltr", htmlLang: "zh-Hans" },
+    },
   },
 
   presets: [
@@ -89,7 +123,7 @@ const config: Config = {
           sidebarPath: "./sidebars.ts",
           // Render API reference pages with the OpenAPI theme component.
           docItemComponent: "@theme/ApiItem",
-          // Docs ARE the site — serve them at the root, not under /docs.
+          // Docs ARE the site: serve them at the root.
           routeBasePath: "/",
           editUrl: "https://github.com/fclairamb/solidping/tree/main/web/docs/",
           // Drop the autogenerated category for docs/api. The reference is
@@ -122,6 +156,19 @@ const config: Config = {
 
   plugins: [
     [
+      // Pages that moved keep their old URL alive: the plugin writes a small
+      // HTML page at each "from" path that sends the reader on to the new one
+      // (the site is static files, so there is no server-side redirect table
+      // to put them in).
+      "@docusaurus/plugin-client-redirects",
+      {
+        redirects: [
+          { from: "/features/3d-printers", to: "/guides/3d-printers" },
+          { from: "/features/prefill-check-links", to: "/guides/prefill-check-links" },
+        ],
+      },
+    ],
+    [
       "docusaurus-plugin-llms",
       {
         generateLLMsTxt: true,
@@ -132,7 +179,7 @@ const config: Config = {
         ignoreFiles: [],
         title: "SolidPing",
         description:
-          "SolidPing is an open-source uptime monitoring and alerting platform: 47 check types (HTTP, TCP, DNS, SSL, databases, message queues, gRPC, Kubernetes and more), distributed workers, status pages, on-call and 16 notification channels. Free to self-host (AGPL-3.0), or hosted at solidping.io.",
+          "SolidPing is an open-source uptime monitoring and alerting platform: 49 check types (HTTP, TCP, DNS, SSL, databases, message queues, gRPC, Kubernetes and more), distributed workers, status pages, on-call and 16 notification channels. Free to self-host (AGPL-3.0), or hosted at solidping.io.",
         includeBlog: false,
       },
     ],
@@ -150,7 +197,7 @@ const config: Config = {
             // The intro page is generated, so its slug has to come from the
             // generator. This template is the plugin's built-in info template
             // plus `slug: /api`, which is what puts the landing page at
-            // /docs/api instead of /docs/api/solidping-api.
+            // /api instead of /api/solidping-api.
             infoTemplate: "./templates/openapi-info.mustache",
             sidebarOptions: {
               // One sidebar category per tag instead of 276 alphabetical pages.
@@ -203,8 +250,8 @@ const config: Config = {
     },
     // The www.solidping.io navbar (styles copied into src/css/custom.css,
     // which also tags the brand "Docs"), with the docs' own sections on the
-    // left. "Start free" only shows on the cloud's own docs, not on the copy
-    // inside every self-hosted binary: src/clientModules/deployment.ts.
+    // left. "Start free" only shows on a known docs host or a SaaS
+    // instance: src/clientModules/deployment.ts.
     navbar: {
       title: "SolidPing",
       logo: {
@@ -220,11 +267,16 @@ const config: Config = {
           position: "left",
           // Every doc page except the API reference and the changelog, which
           // have their own entries. Matched against the full path, baseUrl
-          // included; the landing page (/docs/) matches none of the three.
-          activeBaseRegex: "^/docs/(?!api(/|$)|changelog$|search$).",
+          // included; the landing page (/) matches none of the three.
+          activeBaseRegex: "^/(?!api(/|$)|changelog$|search$).",
         },
         { to: "/api", label: "API", position: "left", activeBasePath: "api" },
         { to: "/changelog", label: "Changelog", position: "left" },
+        // Only rendered on multi-locale builds, so the English-only self-hosted
+        // binary keeps today's navbar. Switching preserves the current path.
+        ...(docsLocales.length > 1
+          ? [{ type: "localeDropdown" as const, position: "right" as const }]
+          : []),
         { type: "search", position: "right" },
         {
           href: "https://www.solidping.io",

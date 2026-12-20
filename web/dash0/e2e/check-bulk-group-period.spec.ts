@@ -93,8 +93,11 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
       const viewport = page.viewportSize();
       const barBox = await bar.boundingBox();
       expect(barBox!.y + barBox!.height).toBeGreaterThan(viewport!.height - 40);
-      // Over the page's column, not over the sidebar.
-      expect(barBox!.x).toBeGreaterThanOrEqual(before!.x - 1);
+      // Over the page's column, not over the sidebar. Measured against the
+      // sidebar, not the first row: when the org has check groups, the group
+      // rail sits between the two and pushes the rows right of the bar.
+      const sidebar = await page.getByTestId("app-sidebar").boundingBox();
+      expect(barBox!.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width - 1);
 
       // Automatic placement is an option of the "Set regions" menu.
       await page.getByTestId("checks-bulk-set-regions-button").click();
@@ -127,7 +130,10 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
 
       await page.getByTestId("checks-bulk-move-group-button").click();
       await page.getByTestId("move-group-select").click();
-      await page.getByRole("option", { name: `${marker} target` }).click();
+      // A searchable list, like the other group pickers (solidping-business#191).
+      await page.getByTestId("check-group-picker-search").fill(`${marker} target`);
+      await expect(page.getByRole("button", { name: `${marker} source` })).toBeHidden();
+      await page.getByRole("button", { name: `${marker} target` }).click();
       await page.getByTestId("move-group-confirm").click();
       await expect(page.getByTestId("move-group-dialog")).toBeHidden();
 
@@ -136,7 +142,9 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
       }
       expect((await getCheck(page, token, loose[0])).checkGroupUid ?? "").toBe("");
 
-      // The selection survives the move: change the period of the same two.
+      // The move clears the selection: tick the same two again for the period.
+      await expect(page.getByTestId("checks-bulk-bar")).toBeHidden();
+      await page.getByTestId("group-select-checkbox").first().click();
       await expect(page.getByTestId("checks-bulk-bar")).toContainText("2 selected");
       await page.getByTestId("checks-bulk-set-period-button").click();
       await page.getByTestId("set-period-input").fill("7");
@@ -148,8 +156,56 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
         await expect.poll(async () => (await getCheck(page, token, uid)).period).toBe("00:07:00");
       }
       expect((await getCheck(page, token, loose[0])).period).not.toBe("00:07:00");
+      // Setting the period clears the selection too.
+      await expect(page.getByTestId("checks-bulk-bar")).toBeHidden();
     } finally {
       await cleanup(page, token, [...grouped, ...loose], [sourceGroup, targetGroup]);
+    }
+  });
+
+  test("a second move only takes the newly ticked check, not the ones already moved", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const marker = `BulkTwice${Date.now()}`;
+    const groupA = await createGroup(page, token, `${marker} A`);
+    const groupB = await createGroup(page, token, `${marker} B`);
+    const checks = await createChecks(page, token, marker, 3);
+
+    const moveTo = async (groupName: string) => {
+      await page.getByTestId("checks-bulk-move-group-button").click();
+      await page.getByTestId("move-group-select").click();
+      await page.getByTestId("check-group-picker-search").fill(groupName);
+      await page.getByRole("button", { name: groupName }).click();
+      await page.getByTestId("move-group-confirm").click();
+      await expect(page.getByTestId("move-group-dialog")).toBeHidden();
+    };
+
+    try {
+      await english(page);
+      await page.goto(`orgs/test/checks?q=${marker}`);
+      await expect(page.getByTestId("check-row")).toHaveCount(3);
+
+      const row = (uid: string) => page.locator(`[data-testid="check-row"][data-check-uid="${uid}"]`);
+      await row(checks[0]).getByTestId("check-row-checkbox").click();
+      await row(checks[1]).getByTestId("check-row-checkbox").click();
+      await expect(page.getByTestId("checks-bulk-bar")).toContainText("2 selected");
+      await moveTo(`${marker} A`);
+      for (const uid of checks.slice(0, 2)) {
+        await expect.poll(async () => (await getCheck(page, token, uid)).checkGroupUid).toBe(groupA);
+      }
+      await expect(page.getByTestId("checks-bulk-bar")).toBeHidden();
+
+      await row(checks[2]).getByTestId("check-row-checkbox").click();
+      await expect(page.getByTestId("checks-bulk-bar")).toContainText("1 selected");
+      await moveTo(`${marker} B`);
+      await expect.poll(async () => (await getCheck(page, token, checks[2])).checkGroupUid).toBe(groupB);
+      for (const uid of checks.slice(0, 2)) {
+        expect((await getCheck(page, token, uid)).checkGroupUid).toBe(groupA);
+      }
+    } finally {
+      await cleanup(page, token, checks, [groupA, groupB]);
     }
   });
 });

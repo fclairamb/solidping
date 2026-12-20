@@ -141,3 +141,14 @@ func TestStatusPagesThemeCommands(t *testing.T) {
 	require.Error(t, coverRun(t, nil,
 		"status-pages", "update", cuid, "--theme-file", bad))
 }
+
+//nolint:paralleltest // coverRun swaps process-global stdio and HOME
+func TestStatusPagesRefreshIntervalFlag(t *testing.T) {
+	page := `{"data":{"uid":"` + cuid + `","name":"n","slug":"s","visibility":"public","enabled":true,` +
+		`"refreshIntervalSeconds":15}}`
+
+	require.NoError(t, coverRun(t, []coverRoute{{"", "", 201, page}},
+		"status-pages", "create", "--name", "n", "--slug", "s", "--refresh-interval", "15"))
+	require.NoError(t, coverRun(t, []coverRoute{{"", "", 200, page}},
+		"status-pages", "update", cuid, "--refresh-interval", "0"))
+}

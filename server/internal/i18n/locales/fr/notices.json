@@ -59,6 +59,7 @@
     "allClear_other": "Tout est rentré dans l'ordre : {count} anomalies résolues",
     "anomalies_one": "{count} anomalie de la plateforme",
     "anomalies_other": "{count} anomalies de la plateforme",
+    "subjectTitle": " : {title}",
     "critical_one": ", dont {count} critique",
     "critical_other": ", dont {count} critiques",
     "recovered_one": " (+{count} résolue)",
@@ -73,9 +74,16 @@
     "new": "NOUVELLE",
     "stillBroken": "TOUJOURS EN COURS depuis le {date}",
     "fix": "correctif : {remediation}",
+    "id": "id : {fingerprint}",
     "recoveredTitle": "RÉSOLUES",
-    "clearAgain": "{fingerprint} : résolue (détectée pour la première fois le {date})",
-    "failuresTitle": "ÉCHECS DES DÉTECTEURS (ces anomalies n'ont PAS pu être évaluées lors de cette exécution)"
+    "clearAgain": "{title} : résolue (détectée pour la première fois le {date}, id : {fingerprint})",
+    "failuresTitle": "ÉCHECS DES DÉTECTEURS (ces anomalies n'ont PAS pu être évaluées lors de cette exécution)",
+    "title": {
+      "dark-region": "Région qui n'exécute plus ses checks",
+      "fleet-collapse": "Beaucoup moins de checks exécutés que la veille",
+      "stale-incidents": "Incidents bloqués ouverts",
+      "stale-checks": "Checks qui ne s'exécutent plus"
+    }
   },
   "aiRepair": {
     "subject": "Contrôle réparé : {check}",
@@ -95,5 +103,26 @@
     "org": "Org :       {org}",
     "prefixes": "Préfixes : {prefixes}",
     "blocked": "Ses codes de vérification par téléphone et WhatsApp sont refusés pendant les {minutes} prochaines minutes."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "Le flux d'audit {sink} du serveur est en échec",
+      "reminderSubject": "Rappel : le flux d'audit {sink} du serveur est toujours en échec",
+      "intro": "Le flux d'audit {sink} du serveur n'arrive pas à remettre les événements d'audit à son collecteur. La remise est retentée avec un délai croissant ; rien n'est perdu tant que les événements sont conservés.",
+      "since": "En échec depuis : {since}",
+      "lastError": "Dernière erreur : {error}",
+      "pending": "En attente :      {count} événement(s)",
+      "retention": "Les événements d'audit sont supprimés après {days} jours : ceux qui ne sont pas remis d'ici là sont perdus."
+    },
+    "recovered": {
+      "subject": "Le flux d'audit {sink} du serveur remet de nouveau les événements",
+      "intro": "Le flux d'audit {sink} du serveur remet de nouveau les événements d'audit à son collecteur. Les événements en attente sont envoyés dans l'ordre.",
+      "outage": "En échec du {since} au {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Des événements d'audit ont été supprimés avant que le flux d'audit {sink} du serveur ne les remette",
+      "intro": "La durée de conservation de l'audit ({days} jours) a supprimé des événements que le flux d'audit {sink} du serveur n'avait pas encore remis. Le flux reprend après eux.",
+      "range": "Événements perdus créés entre le {from} et le {to}."
+    }
   }
 }

@@ -14,6 +14,7 @@ import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { ApiError } from "@/api/client";
 import { useProviders, useRegister } from "@/api/hooks";
 import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
+import { SignupLegalNotice } from "@/components/auth/signup-legal-notice";
 import { signUpProviders } from "@/lib/sign-up-providers";
 import { clearSignupAttribution, readSignupAttribution } from "@/lib/attribution";
 import { browserTimezone } from "@/lib/languages";
@@ -224,6 +225,8 @@ function RegisterPage() {
               {t("auth:signIn")}
             </Link>
           </div>
+
+          <SignupLegalNotice />
         </CardContent>
       </Card>
     </AuthSplitLayout>

@@ -22,6 +22,10 @@ type CheckLiveState struct {
 	// and the result, and quorum must count the CURRENT regions only.
 	Regions    []string `bun:"regions,type:text[],array"`
 	FailQuorum *string  `bun:"fail_quorum"`
+	// SampleState is re-read so a sample the user kept (or the server paused)
+	// between the claim and the result is judged on its current marker
+	// (spec 2026-12-16-21).
+	SampleState *string `bun:"sample_state"`
 }
 
 // Apply copies the live state onto an in-memory check.
@@ -33,6 +37,7 @@ func (s *CheckLiveState) Apply(check *Check) {
 	check.FirstSuccessSinceFailureAt = s.FirstSuccessSinceFailureAt
 	check.Regions = s.Regions
 	check.FailQuorum = s.FailQuorum
+	check.SampleState = s.SampleState
 }
 
 // RegionLastResult is the newest real result of one check in one region

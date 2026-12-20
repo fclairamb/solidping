@@ -302,7 +302,7 @@ function StatusUpdatesIndexPage() {
         icon={Megaphone}
         title={t("statusUpdates:title")}
         description={t("statusUpdates:subtitle")}
-        docsHref="/docs/features/status-pages"
+        docsHref="https://docs.solidping.io/features/status-pages"
         actions={
           <Link to="/orgs/$org/status-updates/new" params={{ org }}>
             <Button data-testid="status-updates-new">

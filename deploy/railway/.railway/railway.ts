@@ -1,5 +1,5 @@
 // SolidPing on Railway: one service from the published image, SQLite on a volume.
-// Docs: https://solidping.io/docs/installation/railway
+// Docs: https://docs.solidping.io/installation/railway
 //
 // Apply from deploy/railway/:
 //   npm install railway && railway config plan && railway config apply
@@ -9,7 +9,7 @@ export default defineRailway(() => {
   const data = volume("solidping-data");
 
   const solidping = service("solidping", {
-    source: image("ghcr.io/fclairamb/solidping:0.67"),
+    source: image("ghcr.io/fclairamb/solidping:0.72"),
     env: {
       // Railway mounts volumes owned by root and the image runs as the
       // distroless nonroot user, which then cannot write the SQLite file.

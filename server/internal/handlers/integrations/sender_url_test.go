@@ -173,12 +173,14 @@ func TestCreateIntegration_RejectsNonPublicSenderURL_OtherSenderTypes(t *testing
 		settings map[string]any
 	}{
 		{"gotify", map[string]any{"server_url": "http://169.254.169.254", "app_token": "tok"}},
+		{"waha", map[string]any{"server_url": "http://169.254.169.254", "chat_id": "+33612345678"}},
 		{"ntfy", map[string]any{"serverUrl": "http://169.254.169.254", "topic": "alerts"}},
 		{"matrix", map[string]any{
 			"homeserverUrl": "http://169.254.169.254", "accessToken": "tok", "roomId": "!r:x",
 		}},
 		{"googlechat", map[string]any{"webhook_url": "http://169.254.169.254/hook"}},
 		{"mattermost", map[string]any{"webhook_url": "http://169.254.169.254/hook"}},
+		{"mqtt", map[string]any{"broker_url": "mqtt://169.254.169.254"}},
 	}
 
 	for _, tc := range cases {
@@ -386,4 +388,46 @@ func TestDiscordWebhook_CreateAndUpdateValidation(t *testing.T) {
 			r.ErrorIs(err, integrations.ErrInvalidSettings)
 		})
 	}
+}
+
+// TestMQTTIntegration_CreateAndUpdateValidation covers the MQTT broker URL,
+// which is not an http(s) URL and has its own validator: a public mqtts://
+// broker saves, a websocket URL, a wildcard topic prefix, a QoS of 2 or a
+// private broker on update are all refused.
+func TestMQTTIntegration_CreateAndUpdateValidation(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	svc, org, ctx := newGuardedSenderURLSvc(t, egress.New(false))
+
+	created, err := svc.CreateIntegration(ctx, org.Slug, integrations.CreateIntegrationRequest{
+		Type: "mqtt",
+		Name: "home",
+		Settings: map[string]any{
+			"broker_url": "mqtts://203.0.113.10", "username": "solidping", "password": "s3cret", "qos": 1,
+		},
+	})
+	r.NoError(err)
+
+	for _, settings := range []map[string]any{
+		{"broker_url": "ws://203.0.113.10"},
+		{"broker_url": "mqtt://203.0.113.10", "state_topic": "home/#"},
+		{"broker_url": "mqtt://203.0.113.10", "state_topic": "home/$org/state"},
+		{"broker_url": "mqtt://203.0.113.10", "qos": 2},
+	} {
+		_, badErr := svc.CreateIntegration(ctx, org.Slug, integrations.CreateIntegrationRequest{
+			Type: "mqtt", Name: "bad", Settings: settings,
+		})
+		r.ErrorIs(badErr, integrations.ErrInvalidSettings, settings)
+	}
+
+	_, err = svc.UpdateIntegration(ctx, org.Slug, created.UID, integrations.UpdateIntegrationRequest{
+		Settings: map[string]any{"broker_url": "mqtt://192.168.1.10"},
+	})
+	r.ErrorIs(err, integrations.ErrInvalidSettings)
+
+	after, err := svc.GetIntegration(ctx, org.Slug, created.UID)
+	r.NoError(err)
+	r.Equal("mqtts://203.0.113.10", after.Settings["broker_url"])
+	r.NotEqual("s3cret", after.Settings["password"], "the broker password is never returned in clear")
 }

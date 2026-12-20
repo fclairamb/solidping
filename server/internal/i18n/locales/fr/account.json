@@ -206,5 +206,12 @@
   },
   "personalOrg": {
     "name": "L'organisation de {firstName}"
+  },
+  "twoFactorRequired": {
+    "subject": "{org} exige désormais la double authentification",
+    "preheader": "Configurez une application d'authentification ou une clé d'accès pour continuer à l'utiliser.",
+    "title": "La double authentification est désormais obligatoire",
+    "body": "{org} exige désormais la double authentification pour tous ses membres. Tant que vous n'avez pas configuré une application d'authentification ou une clé d'accès, vous ne pouvez pas utiliser cette organisation sur SolidPing.",
+    "cta": "Configurer la double authentification"
   }
 }

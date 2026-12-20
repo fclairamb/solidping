@@ -1,6 +1,7 @@
 // Package i18n localizes the text SolidPing renders on the server: emails
-// first (spec 2026-10-21-01), in English, French, German, Spanish and Simplified
-// Chinese, the same set as the dashboard.
+// first (spec 2026-10-21-01), in English, French, German, Spanish, Simplified
+// Chinese, Russian and Portuguese (Brazil and Portugal), the same set as the
+// dashboard.
 //
 // A Locale is a language plus a timezone. Its zero value is English in UTC,
 // which is also what every unknown or unset preference falls back to. Strings
@@ -19,36 +20,112 @@ import (
 	"time"
 )
 
-// Supported language codes.
+// Supported language codes. Portuguese ships as two regional variants; the
+// other languages are single codes.
 const (
-	LangEnglish = "en"
-	LangFrench  = "fr"
-	LangGerman  = "de"
-	LangSpanish = "es"
-	LangChinese = "zh"
+	LangEnglish      = "en"
+	LangFrench       = "fr"
+	LangGerman       = "de"
+	LangSpanish      = "es"
+	LangChinese      = "zh"
+	LangRussian      = "ru"
+	LangPortugueseBR = "pt-BR"
+	LangPortuguesePT = "pt-PT"
 )
+
+// normalizeEntry is one row of the resolution table behind Normalize: a
+// supported code, its primary language subtag, and whether it is the default
+// region of that language (a bare or foreign-region tag resolves there).
+// Portuguese is the only language with a regional split today; a third
+// regional variant later is one more table row.
+type normalizeEntry struct {
+	code            string
+	lang            string
+	isDefaultRegion bool
+}
+
+// normalizeTable enumerates every supported code. Order does not matter.
+//
+//nolint:gochecknoglobals // constant resolution table; Go has no const slices.
+var normalizeTable = []normalizeEntry{
+	{LangEnglish, "en", false},
+	{LangFrench, "fr", false},
+	{LangGerman, "de", false},
+	{LangSpanish, "es", false},
+	{LangChinese, "zh", false},
+	{LangRussian, "ru", false},
+	{LangPortugueseBR, "pt", false},
+	{LangPortuguesePT, "pt", true},
+}
 
 // Supported lists every language a catalog exists for, English first. Same
 // set as dash0 and status0.
 func Supported() []string {
-	return []string{LangEnglish, LangFrench, LangGerman, LangSpanish, LangChinese}
+	return []string{
+		LangEnglish, LangFrench, LangGerman, LangSpanish, LangChinese,
+		LangRussian, LangPortugueseBR, LangPortuguesePT,
+	}
 }
 
-// Normalize maps a BCP 47 tag ("fr-FR", "FR_ca", " de ") to a supported
-// language code, or "" when the language is not supported. Only the primary
-// subtag counts, case-insensitively.
+// Normalize maps a BCP 47 tag ("fr-FR", "pt_BR", " de ") to a supported
+// language code, or "" when the language is not supported. Region-aware:
+//
+//   - an exact lang-REGION match wins ("pt-BR" stays "pt-BR");
+//   - a script subtag and anything after it are dropped ("zh-Hans-TW" → "zh");
+//   - a language with a default region resolves there ("pt", "pt-AO" → "pt-PT");
+//   - otherwise only the primary subtag counts ("fr-CA" → "fr").
+//
+// Case-insensitive; "_" separates subtags like "-".
 func Normalize(tag string) string {
-	lang := strings.ToLower(strings.TrimSpace(tag))
-	if idx := strings.IndexAny(lang, "-_"); idx >= 0 {
-		lang = lang[:idx]
+	// Canonical form: trimmed, "-"-separated, lowercase language subtag,
+	// uppercase region subtag.
+	parts := strings.Split(strings.ReplaceAll(strings.TrimSpace(tag), "_", "-"), "-")
+	for i, part := range parts {
+		if i == 0 {
+			parts[i] = strings.ToLower(part)
+		} else {
+			parts[i] = strings.ToUpper(part)
+		}
 	}
 
-	switch lang {
-	case LangEnglish, LangFrench, LangGerman, LangSpanish, LangChinese:
-		return lang
-	default:
-		return ""
+	// Drop a 4-letter script subtag and anything after it ("zh-Hans-CN" →
+	// ["zh"]). Four letters cannot be a region.
+	for i, part := range parts {
+		if i > 0 && len(part) == 4 {
+			parts = parts[:i]
+
+			break
+		}
 	}
+
+	// Exact lang-REGION match wins, whatever follows the region
+	// ("pt-BR-u-nu-latn" stays "pt-BR").
+	if len(parts) >= 2 {
+		full := parts[0] + "-" + parts[1]
+		for i := range normalizeTable {
+			if normalizeTable[i].code == full {
+				return normalizeTable[i].code
+			}
+		}
+	}
+
+	primary := parts[0]
+
+	// A language with a default region resolves there (bare "pt" → "pt-PT").
+	for i := range normalizeTable {
+		if normalizeTable[i].isDefaultRegion && normalizeTable[i].lang == primary {
+			return normalizeTable[i].code
+		}
+	}
+
+	// Plain language match.
+	for i := range normalizeTable {
+		if normalizeTable[i].code == primary {
+			return normalizeTable[i].code
+		}
+	}
+
+	return ""
 }
 
 // ErrUnknownTimezone is returned by ParseTimezone for a name the tz database
@@ -127,7 +204,7 @@ func New(locale, timezone string) Locale {
 	return out
 }
 
-// Lang is the language code: "en", "fr", "de", "es" or "zh".
+// Lang is the language code: "en", "fr", "de", "es", "zh", "pt-BR" or "pt-PT".
 func (l Locale) Lang() string {
 	if l.lang == "" {
 		return LangEnglish

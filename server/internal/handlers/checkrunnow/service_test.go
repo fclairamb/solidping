@@ -2,6 +2,7 @@ package checkrunnow_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -14,6 +15,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/checkrunnow"
+	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 type env struct {
@@ -512,4 +515,46 @@ func TestRunNowWorkerClaimsBetweenReadAndRequest(t *testing.T) {
 	again, err := l.jobsvc.ClaimJobsForCheck(t.Context(), l.worker.UID, &l.region, l.check.UID)
 	r.NoError(err)
 	r.Len(again, 1, "and honored after the release")
+}
+
+// A crawl runs as a worker task, claimed only on a signal: run-now announces
+// it to the workers of its region (spec 2026-12-19-01).
+func TestRunNowAnnouncesCrawlTasks(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := newEnv(t)
+
+	events := notifier.NewLocalEventNotifier()
+	t.Cleanup(func() { _ = events.Close() })
+
+	listened := events.Listen(workertasks.EventTaskAvailable)
+	svc := checkrunnow.NewService(e.db, events, nil)
+
+	check := e.check(t, "crawl", "crawl", []string{"@lab"}, true)
+	r.Equal(models.LaneBulk, e.jobs(t, check.UID)["@lab"].Lane)
+
+	_, err := svc.RunNow(t.Context(), e.org.Slug, check.UID)
+	r.NoError(err)
+
+	var sig workertasks.Signal
+
+	select {
+	case payload := <-listened:
+		r.NoError(json.Unmarshal([]byte(payload), &sig))
+	case <-time.After(2 * time.Second):
+		t.Fatal("run-now announced no worker task")
+	}
+
+	r.Equal(workertasks.Signal{Org: e.org.UID, Region: "@lab", Kind: "crawl"}, sig)
+
+	// A check that is not a crawl announces nothing.
+	other := e.check(t, "http", "http", []string{"@lab"}, true)
+	_, err = svc.RunNow(t.Context(), e.org.Slug, other.UID)
+	r.NoError(err)
+
+	select {
+	case payload := <-listened:
+		t.Fatalf("unexpected announcement %s", payload)
+	case <-time.After(50 * time.Millisecond):
+	}
 }

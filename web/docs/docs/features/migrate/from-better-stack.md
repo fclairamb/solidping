@@ -64,7 +64,7 @@ Drop `&dryRun=true` to apply. The endpoint requires an **organization admin** to
 | `check_frequency` | check period |
 | `request_timeout` | checker timeout |
 | `http_method`, `request_body` | HTTP method and body |
-| `request_headers` | HTTP headers — credential-looking ones (`Authorization`, `X-Api-Key`, …) land in the **encrypted** secret-headers field |
+| `request_headers` | HTTP headers — credential-looking ones (`Authorization`, `Cookie`, `X-Api-Key`, any `token` / `secret` / `password` header) land in the **encrypted** secret-headers field, with one import warning each |
 | `required_keyword` | body must / must not contain |
 | `expected_status_codes` | expected status codes |
 | `paused` | the check is imported **disabled** |
@@ -74,7 +74,7 @@ Drop `&dryRun=true` to apply. The endpoint requires an **organization admin** to
 In Better Stack an **unset** `ip_version` means *monitor over both IPv4 and
 IPv6*. In SolidPing a check probes **one** family — `auto` means "pick one",
 exactly as it always has (see
-[IP version](/docs/features/check-types#ip-version)).
+[IP version](/features/check-types#ip-version)).
 
 Monitors that pinned `ipv4` or `ipv6` are imported pinned. Monitors that left it
 unset are imported as `auto`, and the import preview says how many — because
@@ -87,7 +87,7 @@ its own warning rather than dropped quietly.
 
 ### Heartbeats
 
-Every heartbeat becomes a SolidPing [heartbeat check](/docs/features/check-types):
+Every heartbeat becomes a SolidPing [heartbeat check](/features/check-types):
 
 | Better Stack | SolidPing |
 |---|---|
@@ -118,7 +118,7 @@ Reported as warnings on the import preview:
 - **`ssl_expiration` / `domain_expiration`** — in SolidPing these are dedicated
   `ssl` and `domain` checks; add one per host.
 - **Escalation policies and on-call schedules** — configure SolidPing
-  [on-call](/docs/features/on-call) separately.
+  [on-call](/features/on-call) separately.
 
 ## After the import
 

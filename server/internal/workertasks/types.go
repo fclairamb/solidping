@@ -71,6 +71,10 @@ var (
 	ErrNoStateStore = errors.New("worker task state store not configured")
 	// ErrUnknownKind means no kind is registered under the task's name.
 	ErrUnknownKind = errors.New("unknown worker task kind")
+	// ErrStepRejected means the kind's AcceptStep refused the step's output:
+	// the slice was failed with the kind's code, nothing of the step was
+	// recorded. The agent route answers 422.
+	ErrStepRejected = errors.New("worker task step rejected")
 	// ErrCancelTask is what a kind's PrepareClaim returns (wrapped or not)
 	// when the task has no reason to run any more (its check was paused or
 	// deleted): the claim cancels it instead of handing it out.
@@ -123,6 +127,13 @@ type TaskKind struct {
 	// Fail records a terminal failure decided by the mechanism (attempts,
 	// slice failures, missing state). Optional.
 	Fail func(ctx context.Context, task *models.WorkerTask, errorCode string) error
+	// AcceptStep validates and records the output a non-final slice sends
+	// (StepRequest.Output) before its state is stored. A non-empty code fails
+	// the slice with it, as FailSlice does, and Step returns ErrStepRejected;
+	// an error records nothing. Optional: a kind without it never reads the
+	// output. Unlike Step, a page recorded here cannot be lost while the
+	// task moves on (spec 2026-12-19-02).
+	AcceptStep func(ctx context.Context, task *models.WorkerTask, req StepRequest) (errorCode string, err error)
 	// Step runs after a non-final slice was recorded, with the task as it
 	// was claimed (UnitsGranted is the slice's grant). Optional, best-effort:
 	// its error is logged.
@@ -130,6 +141,34 @@ type TaskKind struct {
 	// End runs once the task reached a terminal status (done, failed or
 	// canceled), after Complete or Fail. Optional, best-effort.
 	End func(ctx context.Context, task *models.WorkerTask)
+	// Due reports the kind's work that is not a task yet and that its
+	// Materialize would turn into one (due crawl jobs): the groups claimable
+	// at current, scoped to identity when it is set, and the earliest later
+	// moment more work becomes due (zero: none known). The watchers and the
+	// after-hello check of an agent connection read it. Optional.
+	Due func(ctx context.Context, idb bun.IDB, identity *WorkerIdentity, current time.Time) ([]Group, time.Time, error)
+}
+
+// Group is claimable work of one kind for the workers of one org and region,
+// claimable since Since.
+type Group struct {
+	Org    string
+	Region string
+	Kind   string
+	Since  time.Time
+}
+
+// NewGroup builds the group of org's work in region (org is dropped for a
+// cloud region, whose workers serve every org).
+func NewGroup(org, region, kind string, since time.Time) Group {
+	sig := signalFor(org, region, kind)
+
+	return Group{Org: sig.Org, Region: sig.Region, Kind: kind, Since: since.UTC()}
+}
+
+// Signal is the signal announcing the group.
+func (g Group) Signal() Signal {
+	return Signal{Org: g.Org, Region: g.Region, Kind: g.Kind}
 }
 
 // Claim is what a worker receives for one slice. It is also the wire body of
@@ -161,6 +200,9 @@ type StepRequest struct {
 	State    json.RawMessage `json:"state"`
 	Progress models.JSONMap  `json:"progress,omitempty"`
 	Units    int             `json:"units,omitempty"`
+	// Output is what the slice produced, for the kind's AcceptStep. The
+	// mechanism never stores it.
+	Output json.RawMessage `json:"output,omitempty"`
 }
 
 // FailRequest is a failed slice's report.
@@ -173,8 +215,10 @@ type HeartbeatResponse struct {
 	LeaseUntil time.Time `json:"leaseUntil"`
 }
 
-// CancelFilter selects the tasks to cancel: those of one check or one job.
+// CancelFilter selects the tasks to cancel: those of one check or one job,
+// of one kind when Kind is set.
 type CancelFilter struct {
 	CheckUID string
 	JobUID   string
+	Kind     string
 }

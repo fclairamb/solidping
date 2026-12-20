@@ -16,7 +16,7 @@ none of them.
 |---------|--------|
 | Public status pages (`/s/…` and custom domains) | Full policy, first-party fetches only (see below) |
 | Dashboard (`/d/…`) | Full policy, tuned to what the dashboard loads |
-| Docs (`/docs`), API explorer (`/openapi`), acknowledge / unsubscribe / subscription pages, not-found page | Framing protection only |
+| API explorer (`/openapi`), acknowledge / unsubscribe / subscription pages, not-found page | Framing protection only |
 
 ### Status pages
 

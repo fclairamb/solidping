@@ -284,6 +284,18 @@ export async function fetchRecipients(
 }
 
 /**
+ * Whether a config value carries something worth keeping or sealing: defined,
+ * non-null, non-empty string, and not an empty plain object. Mirrors the
+ * server's hasSecretValue, so `secretHeaders: {}` is a clear on both sides.
+ */
+export function hasConfigValue(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return false;
+  if (typeof value !== "object") return true;
+  if (Array.isArray(value)) return value.length > 0;
+  return Object.keys(value as object).length > 0;
+}
+
+/**
  * Splits the browser-sealed secrets out of a check config: every declared
  * secret field carrying a value. HTTP's username/password are folded into
  * `basicAuth`, as the server does, so the username never leaves in plaintext
@@ -296,11 +308,7 @@ export function splitSecrets(
 ): { publicConfig: Record<string, unknown>; secrets: Record<string, unknown> } {
   const publicConfig: Record<string, unknown> = { ...config };
   const secrets: Record<string, unknown> = {};
-  const hasValue = (v: unknown) =>
-    v !== undefined &&
-    v !== null &&
-    v !== "" &&
-    !(typeof v === "object" && !Array.isArray(v) && Object.keys(v as object).length === 0);
+  const hasValue = hasConfigValue;
 
   if ((type === "http" || type === "health") && secretFields.includes("basicAuth")) {
     const username = publicConfig.username;

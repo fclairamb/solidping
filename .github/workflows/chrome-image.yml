@@ -22,6 +22,14 @@ on:
   # Playwright's Chrome); renovate waits for it before automerging (#1260).
   pull_request:
     paths: [Dockerfile.chrome]
+  # Weekly rebuild of the pinned release on a fresh pull of its headless-shell
+  # tag. chromedp re-pushes the same numbered tag when its Debian base gets
+  # security updates (160.0.8195.19 on 2026-12-14), and the tag name does not
+  # change, so renovate opens no PR and latest-chrome would keep the old
+  # openssl, glibc and zstd until the next release (nightly Trivy alerts on
+  # image-latest-chrome). Monday, after the nightly scan.
+  schedule:
+    - cron: "17 5 * * 1"
   workflow_dispatch:
     inputs:
       version:

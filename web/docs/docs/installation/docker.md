@@ -17,12 +17,22 @@ under `/data`, so a single mounted volume is enough:
 
 ```bash
 docker run -d \
+  --pull always \
   --name solidping \
   --hostname solidping \
   -p 4000:4000 \
   -v solidping-data:/data \
+  -e SP_ADMIN_PASSWORD='solidpass' \
   ghcr.io/fclairamb/solidping:latest
 ```
+
+`SP_ADMIN_PASSWORD` is the password of the first login (see
+[Accessing the Dashboard](#accessing-the-dashboard)). Leave it out and one is
+generated and printed in the logs instead.
+
+`--pull always` makes Docker check the registry for a newer image. Without it,
+`docker run` reuses any `latest` image already on the machine, which can be
+several releases old.
 
 `--hostname` keeps the worker's name the same when the container is recreated
 (on each upgrade). Without it, the name is the container ID: each recreate
@@ -37,12 +47,14 @@ default to `/data/files`, so keep mounting `/data`:
 
 ```bash
 docker run -d \
+  --pull always \
   --name solidping \
   --hostname solidping \
   -p 4000:4000 \
   -v solidping-data:/data \
   -e SP_DB_TYPE=postgres \
   -e SP_DB_URL="postgresql://user:password@host:5432/solidping" \
+  -e SP_ADMIN_PASSWORD='solidpass' \
   ghcr.io/fclairamb/solidping:latest
 ```
 
@@ -53,6 +65,7 @@ the URL host empty: the socket **directory** goes in the `host` parameter.
 
 ```bash
 docker run -d \
+  --pull always \
   --name solidping \
   --hostname solidping \
   -p 4000:4000 \
@@ -89,6 +102,12 @@ creates a missing host directory as `root:root`, which that user cannot write.
 SolidPing then refuses to start with `data directory not writable`. Older
 versions reported `unable to open database file (14)` instead.
 
+This applies with PostgreSQL too: `/data/files` still holds uploads and the
+[agent image cache](../configuration/file-storage.md#what-it-holds). There the
+server starts anyway, and logs `agent image cache disabled: the file storage
+directory is not writable` (older versions: `could not cache an agent image
+layer ... permission denied`).
+
 Fix it in one of three ways:
 
 - Give the directory to the container's user: `sudo chown -R 65532:65532 /srv/solidping`.
@@ -100,6 +119,7 @@ Fix it in one of three ways:
 
 | Variable | Image default | Bare-binary default | Description |
 |----------|---------|---------|-------------|
+| `SP_ADMIN_PASSWORD` | - | - | First password of `admin@solidping.io`, asked to change at the first login. Unset: generated and printed once in the logs |
 | `SP_DB_TYPE` | `sqlite` | `sqlite` | Database type: `postgres`, `sqlite`, `sqlite-memory` |
 | `SP_DB_URL` | - | - | PostgreSQL connection string (required if `SP_DB_TYPE=postgres`) |
 | `SP_DB_DIR` | `/data` | `.` | Directory for SQLite database file |
@@ -144,6 +164,7 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:solidping@postgres:5432/solidping?sslmode=disable
+      SP_ADMIN_PASSWORD: ${SP_ADMIN_PASSWORD:-}
     volumes:
       - solidping-data:/data
     depends_on:
@@ -155,10 +176,12 @@ volumes:
   solidping-data:
 ```
 
-Start the services:
+Choose the first admin password in a `.env` file next to it, then start the
+services:
 
 ```bash
-docker-compose up -d
+echo "SP_ADMIN_PASSWORD=solidpass" > .env
+docker compose up -d
 ```
 
 ## Accessing the Dashboard
@@ -167,12 +190,13 @@ Once running, access the dashboard at [http://localhost:4000](http://localhost:4
 
 **First login:**
 - Email: `admin@solidping.io`
-- Password: generated at the first start and printed once in the logs:
-  `docker logs <container> 2>&1 | grep "First login"` (Compose:
-  `docker compose logs solidping | grep "First login"`)
+- Password: the value of `SP_ADMIN_PASSWORD`
 
-To choose the first password yourself, set `SP_ADMIN_PASSWORD` before the first
-start. Lost the generated one? Restart with `SP_ADMIN_PASSWORD` set: see
+`SP_ADMIN_PASSWORD` is read when the account is created, on the first start.
+Without it, SolidPing generates a password and prints it once in the logs:
+`docker logs <container> 2>&1 | grep "First login"` (Compose:
+`docker compose logs solidping | grep "First login"`). Lost it? Restart with
+`SP_ADMIN_PASSWORD` set: see
 [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
 
 :::warning First login sets a new password
@@ -192,21 +216,41 @@ The same screen asks for your own email address while the account still uses
 
 ## Updating
 
-To update to the latest version:
+`latest` is the latest stable release. To update to it:
 
 ```bash
 docker pull ghcr.io/fclairamb/solidping:latest
-docker stop solidping
-docker rm solidping
+docker rm -f solidping
 # Run the docker run command again
 ```
+
+The data lives on the `solidping-data` volume, so it survives the new
+container. Migrations run on the first start of the new version.
+
+The container images also enable encryption at rest by default: on the first
+start of the new image the server generates a master key at
+`/data/encryption.key` (unless one already exists) and encrypts every
+credential still stored in plaintext, in place. Back that key file up apart
+from the database — losing it loses the encrypted secrets. See
+[Security & Encryption](/configuration/security#the-official-container-images-generate-the-key-by-default).
 
 Or with Docker Compose:
 
 ```bash
-docker-compose pull
-docker-compose up -d
+docker compose pull
+docker compose up -d
 ```
+
+### Image tags
+
+| Tag | Content |
+|---|---|
+| `latest` | The latest stable release, moved on every release |
+| `X.Y` (e.g. `0.68`) | The latest patch of a minor version: pin it to upgrade on your own schedule |
+| `X.Y.Z` (e.g. `0.68.0`) | One exact release, never moved |
+| `nightly` | Built from `main` every night, for testing what comes next. Not for production |
+
+The same tags are published on Docker Hub (`fclairamb/solidping`).
 
 ## Browser checks (headless Chrome) {#browser-checks}
 
@@ -225,6 +269,11 @@ image. No extra flag is needed: no `--shm-size`, no added capability. With
 Docker Compose, `docker compose --profile browser up -d` does the same with a
 separate Chrome container, see
 [Docker Compose](./docker-compose.md#browser-checks-headless-chrome).
+
+The `latest-chrome`, `<major>.<minor>-chrome` and `<version>-chrome` tags of the
+latest release are rebuilt every Monday on a fresh pull of the headless Chrome
+base, so its OS security updates arrive without waiting for the next SolidPing
+release. Pull the image again to get them.
 
 :::warning Trust boundary
 The `-chrome` image runs Chrome **without its sandbox** (a default container

@@ -16,17 +16,22 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
-// jobGoneBackend rejects every submitted result as if the job had been deleted
-// while it ran, and counts the submissions.
+// jobGoneBackend rejects every submitted result with err (by default as if
+// the job had been deleted while it ran), and counts the submissions.
 type jobGoneBackend struct {
 	*claimFailBackend
 	submits atomic.Int32
+	err     error
 }
 
 func (b *jobGoneBackend) SubmitResult(
 	context.Context, *models.CheckJob, string, *backend.SubmitResultRequest,
 ) error {
 	b.submits.Add(1)
+
+	if b.err != nil {
+		return fmt.Errorf("submit: %w", b.err)
+	}
 
 	return fmt.Errorf("submit: %w", backend.ErrJobGone)
 }
@@ -36,9 +41,34 @@ func (b *jobGoneBackend) SubmitResult(
 // the next jobs.
 func TestRunnerLoopDropsResultOfGoneJobQuietly(t *testing.T) {
 	t.Parallel()
+
+	logs := runTwoRejectedJobs(t, nil)
+	require.Contains(t, logs, "Result dropped: job no longer exists")
+	require.Zero(t, countLevel(logs, "ERROR"))
+}
+
+// TestRunnerLoopLogsReclaimedLeaseAsInfo: a result the server stored after the
+// job's lease was re-claimed (a phone held back by Android) is an INFO line,
+// not an "Error executing job", and the runner keeps serving.
+func TestRunnerLoopLogsReclaimedLeaseAsInfo(t *testing.T) {
+	t.Parallel()
+
+	logs := runTwoRejectedJobs(t, backend.ErrLeaseReclaimed)
+	require.Contains(t, logs, "Result recorded late: the job was re-claimed meanwhile")
+	require.Zero(t, countLevel(logs, "ERROR"))
+
+	// Positive control: any other submit error is still an ERROR.
+	logs = runTwoRejectedJobs(t, backend.ErrServerError)
+	require.Contains(t, logs, "Error executing job")
+}
+
+// runTwoRejectedJobs runs two jobs through a runner whose backend rejects
+// every result with submitErr (nil: job gone), and returns the logs.
+func runTwoRejectedJobs(t *testing.T, submitErr error) string {
+	t.Helper()
 	r := require.New(t)
 
-	fake := &jobGoneBackend{claimFailBackend: newClaimFailBackend(nil)}
+	fake := &jobGoneBackend{claimFailBackend: newClaimFailBackend(nil), err: submitErr}
 	worker := newCheckWorker(&config.Config{}, fake)
 	worker.setWorker(models.NewWorker("w", "W"))
 
@@ -75,6 +105,5 @@ func TestRunnerLoopDropsResultOfGoneJobQuietly(t *testing.T) {
 		t.Fatal("runner did not stop")
 	}
 
-	r.Contains(logs.String(), "Result dropped: job no longer exists")
-	r.Zero(countLevel(logs.String(), "ERROR"))
+	return logs.String()
 }

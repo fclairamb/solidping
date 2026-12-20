@@ -1,70 +1,25 @@
 {
   "title": "网络发现",
-  "subtitle": "扫描网络，发现可以监控的主机",
-  "newScan": "开始新扫描",
-  "noScans": "还没有扫描",
-  "noScansDescription": "开始扫描，发现网络中的主机。",
-  "scanStarted": "发现扫描已开始",
-  "scanFailed": "启动扫描失败",
-  "scanAlreadyRunning": "这个组织已有发现扫描在运行。请停止它或等待完成。",
-  "scanNotAvailable": "此服务器上不支持这个发现来源。",
-  "scanStatus": {
-    "pending": "等待中",
-    "running": "运行中",
-    "success": "已完成",
-    "failed": "失败"
-  },
-  "scans": "扫描",
-  "hosts": "发现的主机",
-  "suggestedChecks": "建议的监控项",
+  "subtitle": "清点其目标内容的检查会为发现的内容建议检查",
+  "newListingCheck": "新建清点检查",
   "noChecks": "还没有发现监控项",
   "noChecksDescription": "开始扫描以发现建议的监控项，或等待当前扫描完成。",
   "group": "分组",
   "selectAllInGroup": "选择分组内全部",
   "promoteSelected": "将所选转为监控项（{{count}}）",
-  "suggestedCheckName": "建议的监控项",
   "ip": "IP 地址",
   "hostname": "主机名",
-  "openPorts": "开放端口",
   "icmpReachable": "ICMP",
   "status": "状态",
   "promoted": "已转为监控项",
   "pending": "待处理",
   "dismiss": "忽略",
   "dismissGroup": "忽略分组",
-  "promote": "转为监控项",
   "dismissed": "已忽略",
   "dismissFailed": "忽略失败",
-  "newScanTitle": "开始网络发现扫描",
-  "cidrsLabel": "CIDR 范围",
-  "cidrsPlaceholder": "192.168.1.0/24\n10.0.0.0/24",
-  "cidrsHelp": "每行一个 CIDR 范围。较大的范围会被拆成有界的分块，逐步扫描。",
-  "stopScan": "停止扫描",
-  "stopScanConfirm": "停止这次扫描？等待中的分块会被丢弃，已在运行的分块会执行完。",
-  "scanStopped": "扫描已停止",
-  "stopScanFailed": "停止扫描失败",
-  "progress": "进度",
-  "chunksProgress": "{{completed}} / {{total}} 个分块",
-  "groupsFound": "{{count}} 个分组",
-  "checksFound": "{{count}} 个建议的监控项",
   "confirmation": "我确认我拥有所列网络的扫描权限，或已获得相应许可。",
   "advanced": "高级选项",
-  "portsLabel": "端口",
-  "portsHelp": "逗号分隔的端口号。留空则使用默认值。",
-  "timeoutLabel": "探测超时",
-  "timeoutHelp": "单次探测超时（例如 1s、500ms）。默认：1s",
-  "concurrencyLabel": "并发数",
-  "concurrencyHelp": "并发探测数量。默认：64",
-  "methodContainer": "容器",
-  "containerHosts": "容器主机",
-  "containerHostsHelp": "每行一个 Docker 兼容端点，例如 unix:///var/run/docker.sock 或 tcp://10.0.0.5:2375。对于不是运行工作节点的那台主机，请使用 tcp:// 端点。",
-  "selectCluster": "选择 Kubernetes 集群",
-  "noClusters": "没有 Kubernetes 集群连接",
-  "clusterNamespaces": "命名空间（可选）",
-  "clusterNamespacesHelp": "逗号分隔的待扫描命名空间。留空则扫描所有可见命名空间。",
   "replicaCount": "{{ready}}/{{desired}} 就绪",
-  "workerNote": "注意：发现扫描在进程内工作节点上运行，或从选定的私有位置运行。",
-  "startScan": "开始扫描",
   "cancel": "取消",
   "name": "监控项名称",
   "slug": "Slug",
@@ -73,10 +28,6 @@
   "promoted_failed": "创建监控项失败",
   "back": "返回",
   "refresh": "刷新",
-  "scanDetails": "扫描详情",
-  "details": "详情",
-  "allNamespaces": "所有命名空间",
-  "startedAt": "开始时间",
   "source": "来源",
   "sourceLabel": {
     "lan": "LAN",
@@ -84,35 +35,164 @@
     "container": "容器",
     "kubernetes": "Kubernetes"
   },
-  "filterBySource": "按来源筛选",
-  "allSources": "所有来源",
-  "scanMethod": "扫描方式",
   "method": {
     "lan": "IP 范围（LAN）",
     "freebox": "Freebox",
     "container": "容器",
     "kubernetes": "Kubernetes"
   },
-  "selectFreeboxChannel": "选择 Freebox 连接",
-  "noFreeboxChannels": "没有已配对的 Freebox 连接",
-  "largeRangeWarning": "范围较大：约 {{hosts}} 个地址、{{chunks}} 个分块。这次扫描可能耗时很久（数小时到数天）。",
-  "scanRegionUnavailable": "这个位置没有就绪的代理可以扫描。请在其代理上设置 SP_AGENT_DISCOVERY_ENABLED。",
-  "scanQuotaExceeded": "这个组织从私有位置扫描地址的每日上限已用完。请明天（UTC）再试。",
-  "regionLabel": "运行位置",
-  "regionPlaceholder": "选择位置",
-  "regionServer": "服务器（默认）",
-  "regionDiscoveryOff": "未启用发现（请在其代理上设置 SP_AGENT_DISCOVERY_ENABLED）",
-  "regionHelp": "从服务器扫描，或从私有位置扫描，以访问服务器无法到达的网络。",
-  "regionRequiredHelp": "这台服务器无法扫描 LAN，请选择私有位置。",
-  "workerNoteRegion": "这次扫描从 {{region}} 运行，使用该代理的网络。只能扫描其操作员允许的范围。",
   "runsFrom": "从 {{region}} 运行",
-  "failedChunks_one": "{{count}} 个分块失败",
-  "failedChunks_other": "{{count}} 个分块失败",
-  "promoteRegionNote": "从这次扫描创建的监控项将从 {{region}} 运行。",
-  "chunkError": {
-    "DISCOVERY_NOT_ALLOWED": "该范围超出了代理操作员允许的范围（SP_AGENT_DISCOVERY_CIDRS）。",
-    "DISCOVERY_DISABLED": "代理未启用发现（SP_AGENT_DISCOVERY_ENABLED）。",
-    "DISCOVERY_EGRESS_REFUSED": "代理的出口策略拒绝了这次扫描。",
-    "DISCOVERY_INVALID_CHUNK": "代理认为该分块无效并拒绝了它。"
+  "dismissConfirmTitle": "忽略此建议？",
+  "dismissGroupConfirmTitle": "忽略此分组的建议？",
+  "restore": "恢复",
+  "restored": "建议已恢复",
+  "restoreFailed": "恢复建议失败",
+  "state": {
+    "gone": "已消失"
+  },
+  "tabs": {
+    "suggested": "建议",
+    "new": "新建议",
+    "promoted": "已转为监控项",
+    "gone": "已消失",
+    "dismissed": "已忽略"
+  },
+  "relation": {
+    "label": "与来源的关系",
+    "depends": "依赖来源",
+    "autonomous": "独立",
+    "through": "通过来源运行"
+  },
+  "form": {
+    "toggle": "为此监控项发现的内容建议监控项",
+    "adminsOnly": "仅限管理员",
+    "hintDocker": "此监控项还会列出该 Docker 端点的容器，并在“发现”中为它们建议监控项。不会自动创建任何内容：由管理员将建议转为监控项，转换后的监控项依赖此监控项。",
+    "hintGeneric": "此监控项还会列出其目标包含的内容，并在“发现”中建议监控项。不会自动创建任何内容：由管理员将建议转为监控项，转换后的监控项依赖此监控项。",
+    "readOnly": "只有管理员可以更改此设置。保存监控项时它保持不变。",
+    "period": "清点间隔",
+    "periods": {
+      "5m": "5 分钟",
+      "15m": "15 分钟",
+      "1h": "1 小时",
+      "6h": "6 小时",
+      "24h": "24 小时"
+    },
+    "goneAfter": "判定消失",
+    "goneAfterSuffix_other": "次清点未出现后",
+    "goneHint_other": "连续 {{count}} 次清点中都不存在的内容（此处为 {{duration}}）会被标记为已消失。对于时有时无的内容，请调高此值。",
+    "whereServer": "此监控项从其运行的区域进行清点。",
+    "whereRegions": "此监控项从 {{regions}} 进行清点，使用该位置的代理。",
+    "noCapableAgent": "{{regions}} 没有代理支持从监控项发现：在代理升级或获准之前，此监控项不会在那里清点（SP_AGENT_CHECK_DISCOVERY_ENABLED）。",
+    "when": "何时",
+    "schedulePeriodic": "按计划",
+    "scheduleManual": "仅在我请求时",
+    "manualHint": "仅当管理员点击“立即发现”时，检查才会清点。它发现的任何内容都不会被标记为消失。"
+  },
+  "sources": {
+    "title": "来自监控项",
+    "empty": "还没有监控项列出其目标包含的内容。发现功能在监控项的表单中开启。",
+    "emptyDocs": "工作原理",
+    "notListing": "未在清点：{{reason}}",
+    "errors": {
+      "no_capable_worker": "没有代理可以清点",
+      "list_failed": "上次清点失败",
+      "payload_rejected": "代理发送的清点无效",
+      "inventory_full": "组织的建议过多",
+      "not_supported": "此类型不支持清点",
+      "quota_exceeded": "每日地址配额已用完",
+      "discovery_disabled": "代理不允许 LAN 扫描 (SP_AGENT_DISCOVERY_ENABLED)",
+      "discovery_not_allowed": "该范围不在代理允许的范围内 (SP_AGENT_DISCOVERY_CIDRS)",
+      "egress_refused": "出站策略拒绝该范围",
+      "FREEBOX_NOT_GRANTED": "Freebox 连接未授权"
+    },
+    "incomplete": "不完整",
+    "neverListed": "尚未清点",
+    "itemCount_other": "{{count}} 项",
+    "server": "服务器",
+    "columns": {
+      "check": "监控项",
+      "runsFrom": "运行位置",
+      "lastListing": "上次清点"
+    }
+  },
+  "suggestions": {
+    "title": "{{name}} 的建议",
+    "off": "此监控项的发现功能已关闭。请在监控项的表单中开启。",
+    "openCheck": "打开监控项",
+    "empty": {
+      "new": "没有新建议",
+      "promoted": "没有已转换的建议",
+      "gone": "没有已消失的内容",
+      "dismissed": "没有已忽略的建议"
+    },
+    "emptyDescription": "使用“立即发现”可以立即重新清点，无需等待间隔。",
+    "goneNote": "已消失的监控项会继续运行。如果该内容再次出现在清点中，标记会自动清除。"
+  },
+  "discoverNow": {
+    "button": "立即发现",
+    "listing": "清点中…",
+    "started": "清点已开始",
+    "listingActive": "已有清点在进行中",
+    "notStarted": "未开始清点：{{reason}}",
+    "reasons": {
+      "no_capable_worker": "没有代理可以清点",
+      "not_due": "尚未到时间",
+      "discovery_off": "此监控项的发现功能已关闭",
+      "listing_active": "已有清点在进行中"
+    },
+    "off": "此监控项的发现功能已关闭",
+    "failed": "开始清点失败"
+  },
+  "sourceCard": {
+    "title": "发现",
+    "suggestions": "查看建议",
+    "counts": {
+      "listed": "已清点",
+      "new": "新建议",
+      "promoted": "已转换",
+      "gone": "已消失"
+    },
+    "lastListing": "从 {{region}} 的上次清点：",
+    "dependents": "依赖此监控项的监控项",
+    "noDependents": "还没有建议被转为监控项。",
+    "goneSince": "消失于"
+  },
+  "promotedCard": {
+    "title": "发现",
+    "foundBy": "发现者",
+    "lastSeen": "最后出现",
+    "inStep": "保持同步",
+    "keptInStep": "来源变化时，发现功能会更新此监控项",
+    "notUpdated": "发现功能不再更新：{{fields}} 已被手动修改",
+    "fields": {
+      "name": "名称",
+      "config": {
+        "containerName": "容器名称",
+        "port": "端口",
+        "url": "目标 URL"
+      }
+    },
+    "managed": "发现功能不更新：此监控项以代码方式管理。",
+    "reconcileError": "发现功能无法更新此监控项：{{message}}"
+  },
+  "gone": {
+    "title": "已从来源消失",
+    "descriptionPrefix": "来源",
+    "description_other": "不再列出此内容：连续 {{count}} 次清点中都没有它",
+    "keepsRunning": "此监控项会继续运行。如果该内容重新出现，此提示会消失。",
+    "pause": "暂停",
+    "delete": "删除监控项",
+    "badge": "已从来源消失",
+    "filter": "已从来源消失",
+    "listNotice": "正在显示发现来源不再列出的监控项。",
+    "showAll": "显示所有监控项"
+  },
+  "pastScans": {
+    "title": "来自以往扫描",
+    "description": "由早期版本的扫描发现。扫描已移除：由清点检查取代。这些建议仍可提升或忽略。"
+  },
+  "schedule": {
+    "every": "每 {{period}} 清点一次",
+    "onDemand": "按需清点"
   }
 }

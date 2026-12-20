@@ -2,6 +2,7 @@ package jobtypes
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/entitlements"
+	"github.com/fclairamb/solidping/server/internal/escalationcoverage"
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/i18n/recipient"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
@@ -36,9 +38,6 @@ var (
 	// ErrMissingStepUID is returned when the step UID is missing from the
 	// job config.
 	ErrMissingStepUID = errors.New("stepUid is required")
-	// ErrEscalationStepNotFound is returned when the step row no longer
-	// exists (policy was hard-deleted, edited, etc.).
-	ErrEscalationStepNotFound = errors.New("escalation step not found")
 	// ErrOnCallResolverNotWired is returned when an escalation step with
 	// a schedule target fires before the on-call resolver has been wired.
 	// In practice this only happens if the server boot order is broken.
@@ -117,8 +116,16 @@ func (r *EscalationStepJobRun) Run(ctx context.Context, jctx *jobdef.JobContext)
 	)
 
 	step, err := jctx.DBService.GetEscalationPolicyStep(ctx, r.config.StepUID)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Expected: the policy was edited or deleted while steps of an open
+		// incident were still queued. Nothing left to page.
+		log.InfoContext(ctx, "escalation step skipped: step no longer exists")
+
+		return nil
+	}
+
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrEscalationStepNotFound, err)
+		return fmt.Errorf("load escalation step: %w", err)
 	}
 
 	policy, err := jctx.DBService.GetEscalationPolicy(ctx, "", step.PolicyUID)
@@ -420,21 +427,7 @@ const (
 // severity) allows everything; otherwise any person-deliverable token opens the
 // gate, and per-route filtering below narrows to specific contact types.
 func severityAllowsPersonTargets(filter map[string]bool) bool {
-	if filter == nil {
-		return true
-	}
-
-	for _, tok := range []string{
-		channelTokenEmail, channelTokenSMS, channelTokenVoice,
-		channelTokenPush, channelTokenCriticalPush, channelTokenWhatsApp,
-		channelTokenTelegram, channelTokenDiscord,
-	} {
-		if filter[tok] {
-			return true
-		}
-	}
-
-	return false
+	return escalationcoverage.SeverityAllowsPersonTargets(filter)
 }
 
 // severityAllowsEmail reports whether an email (or Slack DM, which historically
@@ -1594,7 +1587,7 @@ func (r *EscalationStepJobRun) buildEscalationEmailViewModel(
 		FailureReason:  incident.FailureReason(),
 		AckExpiresAt:   incident.StartedAt.Add(incidentlinks.AckTokenTTL),
 		DashboardURL:   escalationDashboardRootURL(baseURL),
-		DocsURL:        escalationDocsURL(baseURL),
+		DocsURL:        escalationDocsURL(),
 	}
 
 	check, checkErr := jctx.DBService.GetCheck(ctx, incident.OrganizationUID, incident.CheckUID)
@@ -1743,15 +1736,10 @@ func escalationDashboardRootURL(baseURL string) string {
 	return baseURL + config.DashboardBasePath
 }
 
-// escalationDocsURL returns the documentation root URL for the email footer
-// link, or "" when baseURL is empty.
-func escalationDocsURL(baseURL string) string {
-	baseURL = strings.TrimRight(baseURL, "/")
-	if baseURL == "" {
-		return ""
-	}
-
-	return baseURL + "/docs"
+// escalationDocsURL returns the documentation site root for the email footer
+// link.
+func escalationDocsURL() string {
+	return config.DocsSiteURL
 }
 
 // emitEscalationFailed records a soft failure for the timeline.

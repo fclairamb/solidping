@@ -135,31 +135,6 @@ func formatCheckLabels(labels map[string]string) string {
 	return strings.Join(parts, ", ")
 }
 
-// telegramEmojiPrefix translates the Slack-style shortcode the shared chat
-// title helper prefixes (":red_circle: ") into the emoji Telegram renders.
-// Telegram shows the shortcode literally — there is no emoji substitution — so
-// an unknown shortcode is dropped rather than leaked into the alert. Returns
-// the prefix ready to concatenate ("" or "🔴 ").
-func telegramEmojiPrefix(shortcode string) string {
-	// splitEmojiPrefix keeps the trailing space (":red_circle: "), so trim it.
-	switch strings.TrimSpace(shortcode) {
-	case ":red_circle:":
-		return "🔴 "
-	case ":warning:":
-		return "⚠️ "
-	case ":white_check_mark:":
-		return "✅ "
-	case ":repeat:":
-		return "🔁 "
-	case ":speech_balloon:":
-		return "💬 "
-	case ":alarm_clock:":
-		return "⏰ "
-	default:
-		return ""
-	}
-}
-
 var (
 	// ErrTelegramBotTokenNotConfigured is returned when the bot token is missing or blank.
 	ErrTelegramBotTokenNotConfigured = newConfigError("telegram bot token not configured", "bot token")
@@ -426,7 +401,7 @@ func (s *TelegramBotSender) buildBody(payload *Payload, html, showContext bool) 
 	// literal text in Telegram, so it is translated to the emoji itself (and
 	// dropped when unknown).
 	emoji, rest := splitEmojiPrefix(title)
-	prefix := telegramEmojiPrefix(emoji)
+	prefix := chatEmojiPrefix(emoji)
 
 	var builder strings.Builder
 

@@ -146,6 +146,9 @@ const DEFAULT_QUERY_ROOTS: Record<LiveEntity, Partial<Record<string, QueryRoot[]
       orgRoot("checks"),
       infiniteOrgRoot("checks"),
       orgRoot("check-stats"),
+      // The getting-started guide's "check" step (spec 2026-12-16-10): a
+      // check created from another tab or through the API ticks it.
+      orgRoot("onboarding-progress"),
       orgRoot("checkGroups"),
       // The dependency tree page (spec 2026-12-06-01 §"Live updates"): a
       // status transition or an incident state change must recolour the

@@ -1,6 +1,7 @@
 package checkmqtt_test
 
 import (
+	"bytes"
 	"context"
 	"net"
 	"testing"
@@ -24,6 +25,7 @@ type fakeBroker struct {
 	noEcho     bool // acknowledges a PUBLISH but never delivers it
 	wrongEcho  bool // delivers another payload
 	dropOnPub  bool // closes the connection on PUBLISH
+	bigEcho    bool // delivers a payload over the client's incoming packet cap
 }
 
 func (b *fakeBroker) start(t *testing.T) (string, int) {
@@ -111,6 +113,13 @@ func (b *fakeBroker) serve(conn net.Conn) {
 				out.Payload = []byte("something else")
 			}
 
+			if b.bigEcho {
+				// Let the PUBACK complete the publish token first.
+				time.Sleep(100 * time.Millisecond)
+
+				out.Payload = bytes.Repeat([]byte("a"), bigPayloadSize)
+			}
+
 			_ = out.Write(conn)
 		case *packets.PingreqPacket:
 			_ = packets.NewControlPacket(packets.Pingresp).Write(conn)
@@ -180,6 +189,10 @@ func TestExecuteAgainstFakeBroker(t *testing.T) {
 		{
 			name: "message never delivered", broker: &fakeBroker{noEcho: true},
 			wantStatus: checkerdef.StatusTimeout, wantError: "message roundtrip timeout",
+		},
+		{
+			name: "message over the size limit", broker: &fakeBroker{bigEcho: true},
+			wantStatus: checkerdef.StatusDown, wantError: "larger than the 1 MiB limit",
 		},
 		{
 			name: "another message delivered", broker: &fakeBroker{wrongEcho: true},

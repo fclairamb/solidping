@@ -14,18 +14,30 @@
 # this line says X.Y.Z, and chrome-image.yml builds what this line says. Never
 # `latest`: the file alone must tell which SolidPing a -chrome image contains.
 # x-release-please-start-version
-ARG SOLIDPING_VERSION=0.67.1
+ARG SOLIDPING_VERSION=0.72.0
 # x-release-please-end
 
 FROM ghcr.io/fclairamb/solidping:${SOLIDPING_VERSION} AS app
 
+# Give the binary its cap_net_raw+p file capability (raw ICMP sockets for the
+# non-root user, see Dockerfile). Applied here rather than trusted from the
+# release image: older releases (the weekly rebuild, workflow_dispatch) predate
+# it. setcap only writes an xattr, so it runs natively on the BUILD platform
+# with no emulation for the arm64 image; getcap fails the build if it is lost.
+FROM --platform=$BUILDPLATFORM debian:trixie-slim AS netraw
+RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=app /app/solidping /app/solidping
+RUN setcap cap_net_raw+p /app/solidping \
+    && getcap /app/solidping | grep -q cap_net_raw
+
 # Renovate keeps this tag on the numbered tag `stable` points to, like the
 # `browser` service of docker-compose.yml: bump them together.
-FROM chromedp/headless-shell:159.0.8154.59
+FROM chromedp/headless-shell:160.0.8195.19
 
 WORKDIR /app
 
-COPY --from=app /app/solidping /app/solidping
+COPY --from=netraw /app/solidping /app/solidping
 COPY --from=app --chown=65532:65532 /data /data
 # The distroless base carries tzdata, headless-shell may not.
 COPY --from=app /usr/share/zoneinfo /usr/share/zoneinfo
@@ -50,9 +62,16 @@ EOF
 
 # Same environment as Dockerfile, plus the local Chrome. No CDP URL: the
 # checker starts this Chrome for each check.
+# Same encryption defaults as Dockerfile: a generated master key in
+# /data/encryption.key protects a DB dump/backup, not theft of the whole
+# volume. Supply SP_ENCRYPTION_MASTER_KEY (or an external key file) where
+# volume theft is in scope; to opt out set BOTH SP_ENCRYPTION_GENERATE_KEY=false
+# and SP_ENCRYPTION_MASTER_KEY_FILE= (empty).
 ENV SP_DB_TYPE=sqlite \
     SP_DB_DIR=/data \
     SP_FILESTORAGE_LOCAL_ROOT=/data/files \
+    SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key \
+    SP_ENCRYPTION_GENERATE_KEY=true \
     SP_RUNS_IN_IMAGE=true \
     SP_CHECKERS_BROWSER_CHROME_PATH=/usr/local/bin/chrome \
     HOME=/tmp

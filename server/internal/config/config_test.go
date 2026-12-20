@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -467,6 +468,72 @@ func TestLoad_DockerImageEnvVars(t *testing.T) {
 	r.Equal(DatabaseTypeSQLite, cfg.Database.Type)
 	r.Equal("/data", cfg.Database.Dir)
 	r.Equal("/data/files", cfg.FileStorage.LocalRoot)
+}
+
+// dockerImageEnv parses the ENV block of a Dockerfile: the line starting with
+// "ENV " plus every continuation line ending in a backslash, split into
+// KEY=value pairs.
+func dockerImageEnv(t *testing.T, path string) map[string]string {
+	t.Helper()
+	r := require.New(t)
+	content, err := os.ReadFile(path)
+	r.NoError(err)
+
+	env := map[string]string{}
+	inBlock := false
+
+	for _, line := range strings.Split(string(content), "\n") {
+		if !inBlock {
+			if strings.HasPrefix(line, "ENV ") {
+				inBlock = true
+				pairs := strings.Split(strings.TrimSuffix(strings.TrimPrefix(line, "ENV "), "\\"), " ")
+				for _, kv := range pairs {
+					if key, value, found := strings.Cut(kv, "="); found {
+						env[key] = value
+					}
+				}
+			}
+
+			continue
+		}
+
+		inBlock = strings.HasSuffix(line, "\\")
+		for _, kv := range strings.Split(strings.TrimSuffix(line, "\\"), " ") {
+			if key, value, found := strings.Cut(kv, "="); found {
+				env[key] = value
+			}
+		}
+	}
+
+	return env
+}
+
+// TestLoad_DockerImageEncryptionEnvVars is the encryption counterpart of
+// TestLoad_DockerImageEnvVars: it parses the real ENV block of BOTH the root
+// Dockerfile and Dockerfile.chrome (the images installers and agents actually
+// run) and asserts the encryption defaults issue #1633 asks for — a generated
+// master key at /data/encryption.key — land on the Encryption config through
+// a full Load(), the path production takes at startup.
+func TestLoad_DockerImageEncryptionEnvVars(t *testing.T) {
+	for _, dockerfile := range []string{"../../../Dockerfile", "../../../Dockerfile.chrome"} {
+		t.Run(filepath.Base(filepath.Dir(dockerfile))+"/"+filepath.Base(dockerfile), func(t *testing.T) {
+			r := require.New(t)
+
+			env := dockerImageEnv(t, dockerfile)
+			r.Equal("/data/encryption.key", env["SP_ENCRYPTION_MASTER_KEY_FILE"])
+			r.Equal("true", env["SP_ENCRYPTION_GENERATE_KEY"])
+
+			for key, value := range env {
+				t.Setenv(key, value)
+			}
+
+			cfg, err := Load()
+			r.NoError(err)
+			r.Equal("/data/encryption.key", cfg.Encryption.MasterKeyFile)
+			r.True(cfg.Encryption.GenerateKey)
+			r.Empty(cfg.Encryption.MasterKey, "no explicit key is baked into the images")
+		})
+	}
 }
 
 // TestLoad_ArchiveEnabled covers the Vortex archive switch (spec 2026-11-25-01):
@@ -1294,12 +1361,14 @@ func TestApplyJobsEnv(t *testing.T) {
 
 	t.Setenv("SP_JOBS_STUCK_TIMEOUT", "42m")
 	t.Setenv("SP_JOBS_REAPER_INTERVAL", "30s")
+	t.Setenv("SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL", "2s")
 
 	cfg := JobsConfig{StuckTimeout: 15 * time.Minute, ReaperInterval: time.Minute}
 	applyJobsEnv(&cfg)
 
 	r.Equal(42*time.Minute, cfg.StuckTimeout)
 	r.Equal(30*time.Second, cfg.ReaperInterval)
+	r.Equal(2*time.Second, cfg.AuditStreamSweepInterval)
 }
 
 // TestApplyJobsEnv_InvalidKeepsExisting confirms an unparsable duration leaves
@@ -2169,6 +2238,26 @@ func TestApplyAuditEnvRetention(t *testing.T) {
 	}
 }
 
+func TestApplyAuditEnvRetentionMax(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		value  string
+		expect int
+	}{
+		{"unset", "", DefaultAuditRetentionMaxDays},
+		{"positive", "730", 730},
+		{"garbage", "abc", DefaultAuditRetentionMaxDays},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(EnvAuditRetentionMaxDays, tc.value)
+
+			cfg := AuditConfig{RetentionMaxDays: DefaultAuditRetentionMaxDays}
+			applyAuditEnv(&cfg)
+			require.Equal(t, tc.expect, cfg.RetentionMaxDays)
+		})
+	}
+}
+
 func TestAuditRetentionYAMLZeroSurvives(t *testing.T) {
 	t.Parallel()
 
@@ -2233,6 +2322,31 @@ func TestApplyAgentsEnvAutoUpgrade(t *testing.T) {
 	t.Setenv("SP_AGENTS_AUTO_UPGRADE", "true")
 	applyAgentsEnv(&cfg)
 	r.True(cfg.AutoUpgrade())
+}
+
+// TestApplySampleChecksEnv: a fresh install seeds sample checks by default and
+// SP_SAMPLE_CHECKS=false turns them off.
+func TestApplySampleChecksEnv(t *testing.T) {
+	r := require.New(t)
+
+	cfg := &Config{}
+	applySampleChecksEnv(cfg)
+	r.True(cfg.SampleChecks(), "on by default")
+
+	t.Setenv(EnvSampleChecks, "not-a-bool")
+	applySampleChecksEnv(cfg)
+	r.True(cfg.SampleChecks(), "an unparseable value keeps the default")
+
+	t.Setenv(EnvSampleChecks, "false")
+	applySampleChecksEnv(cfg)
+	r.False(cfg.SampleChecks())
+
+	t.Setenv(EnvSampleChecks, "true")
+	applySampleChecksEnv(cfg)
+	r.True(cfg.SampleChecks())
+
+	var nilCfg *Config
+	r.True(nilCfg.SampleChecks(), "no config keeps the default")
 }
 
 // TestApplyAgentEnvIgnoreVersionDrift: an agent in the image follows the
@@ -2301,6 +2415,35 @@ func TestApplyAgentEnvWrapper(t *testing.T) {
 	r.Equal("Android 14", cfg.OSName)
 }
 
+// TestApplyAgentEnvMaxIdle: SP_AGENT_MAX_IDLE takes a duration or seconds;
+// unset asks for no idle window, anything else fails validation.
+func TestApplyAgentEnvMaxIdle(t *testing.T) {
+	r := require.New(t)
+
+	cfg := AgentConfig{}
+	applyAgentSecurityEnv(&cfg)
+	window, err := cfg.MaxIdleWindow()
+	r.NoError(err)
+	r.Zero(window)
+
+	t.Setenv("SP_AGENT_MAX_IDLE", " 4m ")
+	applyAgentSecurityEnv(&cfg)
+	window, err = cfg.MaxIdleWindow()
+	r.NoError(err)
+	r.Equal(4*time.Minute, window)
+
+	for value, want := range map[string]time.Duration{"240": 4 * time.Minute, "90s": 90 * time.Second} {
+		window, err = (&AgentConfig{MaxIdle: value}).MaxIdleWindow()
+		r.NoError(err)
+		r.Equal(want, window, value)
+	}
+
+	for _, value := range []string{"0", "-3", "soon", "10ms"} {
+		_, err = (&AgentConfig{MaxIdle: value}).MaxIdleWindow()
+		r.ErrorIs(err, ErrInvalidAgentMaxIdle, value)
+	}
+}
+
 // TestApplyAgentEnvPinnedOutsideImage: a binary agent cannot upgrade by
 // restarting, so it is pinned unless the operator opts in (issue #1110).
 func TestApplyAgentEnvPinnedOutsideImage(t *testing.T) {
@@ -2346,4 +2489,37 @@ func TestApplyEmailEnv_MaxSendsPerSecond(t *testing.T) {
 			require.Equal(t, tt.want, cfg.MaxSendsPerSecond)
 		})
 	}
+}
+
+// TestApplyAuthEnv_RequireTwoFactor: SP_AUTH_REQUIRE_TWO_FACTOR reaches the
+// snake_case auth.require_two_factor field (spec 2026-12-13-10).
+func TestApplyAuthEnv_RequireTwoFactor(t *testing.T) {
+	r := require.New(t)
+
+	cfg := AuthConfig{}
+	t.Setenv(EnvAuthRequireTwoFactor, "true")
+	applyAuthEnv(&cfg)
+	r.True(cfg.RequireTwoFactor)
+
+	t.Setenv(EnvAuthRequireTwoFactor, "garbage")
+	applyAuthEnv(&cfg)
+	r.True(cfg.RequireTwoFactor, "an unparseable value keeps the existing setting")
+
+	t.Setenv(EnvAuthRequireTwoFactor, "false")
+	applyAuthEnv(&cfg)
+	r.False(cfg.RequireTwoFactor)
+}
+
+func TestLoad_DatabaseReadTimeout(t *testing.T) {
+	r := require.New(t)
+
+	cfg, err := Load()
+	r.NoError(err)
+	r.Equal(dbReadTimeoutDefault, cfg.Database.ReadTimeout)
+
+	t.Setenv("SP_DB_READ_TIMEOUT", "45s")
+
+	cfg, err = Load()
+	r.NoError(err)
+	r.Equal(45*time.Second, cfg.Database.ReadTimeout)
 }

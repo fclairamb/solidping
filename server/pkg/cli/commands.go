@@ -427,8 +427,23 @@ func GetCommands() []*cli.Command {
 							Action: checksDepsUpdateAction,
 						},
 						{
-							Name:   "graph",
-							Usage:  "Show the org-wide dependency graph",
+							Name:  "graph",
+							Usage: "Show the org-wide dependency graph",
+							Flags: []cli.Flag{
+								&cli.StringFlag{
+									Name:  flagFormat,
+									Usage: "table (default) or mermaid: a Mermaid flowchart to paste in docs or give to an AI agent",
+									Value: depsGraphFormatTable,
+								},
+								&cli.BoolFlag{
+									Name:  flagStatus,
+									Usage: "With --format mermaid, color down, degraded, open-incident and disabled checks",
+								},
+								&cli.BoolFlag{
+									Name:  flagIncludeIsolated,
+									Usage: "Include checks that have no dependency",
+								},
+							},
 							Action: checksDepsGraphAction,
 						},
 					},
@@ -1199,55 +1214,11 @@ func GetCommands() []*cli.Command {
 		{
 			Name:    "discovery",
 			Aliases: []string{"discover"},
-			Usage:   "Network discovery scans and suggested checks",
+			Usage:   "Checks found by listing checks (lan-scan, docker, kubernetes, freebox_line)",
 			Commands: []*cli.Command{
 				{
-					Name:   "types",
-					Usage:  "List registered discovery types",
-					Action: discoveryTypesAction,
-				},
-				{
-					Name:  "scans",
-					Usage: "Manage discovery scans",
-					Commands: []*cli.Command{
-						{
-							Name:   flagList,
-							Usage:  "List discovery scans",
-							Action: discoveryScansListAction,
-						},
-						{
-							Name:  cmdCreate,
-							Usage: "Start a new discovery scan",
-							Flags: []cli.Flag{
-								&cli.StringFlag{
-									Name:     flagType,
-									Usage:    "Discovery type (see `sp discovery types`)",
-									Required: true,
-								},
-								&cli.StringFlag{
-									Name:  "params",
-									Usage: "Type-specific parameters as a JSON object",
-								},
-							},
-							Action: discoveryScansCreateAction,
-						},
-						{
-							Name:      flagGet,
-							Usage:     "Get a discovery scan by UID",
-							ArgsUsage: argUID,
-							Action:    discoveryScansGetAction,
-						},
-						{
-							Name:      cmdCancel,
-							Usage:     "Cancel a running discovery scan",
-							ArgsUsage: argUID,
-							Action:    discoveryScansCancelAction,
-						},
-					},
-				},
-				{
 					Name:  flagCheck,
-					Usage: "Manage suggested checks from scans",
+					Usage: "Manage suggested checks",
 					Commands: []*cli.Command{
 						{
 							Name:  flagList,
@@ -1255,7 +1226,7 @@ func GetCommands() []*cli.Command {
 							Flags: []cli.Flag{
 								&cli.StringFlag{
 									Name:  "job-uid",
-									Usage: "Filter to one scan's checks",
+									Usage: "Filter to one past scan's checks",
 								},
 								&cli.StringFlag{
 									Name:  "group",
@@ -1344,6 +1315,7 @@ func GetCommands() []*cli.Command {
 						&cli.BoolFlag{Name: flagHideAvailability, Usage: "Hide the availability chart"},
 						&cli.BoolFlag{Name: flagShowResponseTime, Usage: "Show the response-time chart"},
 						&cli.BoolFlag{Name: flagHideResponseTime, Usage: "Hide the response-time chart"},
+						&cli.IntFlag{Name: flagRefreshInterval, Usage: refreshIntervalUsage},
 					},
 					Action: statusPagesCreateAction,
 				},
@@ -1383,6 +1355,7 @@ func GetCommands() []*cli.Command {
 						&cli.BoolFlag{Name: flagHideAvailability, Usage: "Hide the availability chart"},
 						&cli.BoolFlag{Name: flagShowResponseTime, Usage: "Show the response-time chart"},
 						&cli.BoolFlag{Name: flagHideResponseTime, Usage: "Hide the response-time chart"},
+						&cli.IntFlag{Name: flagRefreshInterval, Usage: refreshIntervalUsage},
 					},
 					Action: statusPagesUpdateAction,
 				},

@@ -74,6 +74,9 @@ const (
 	// frontend's pointer to the check scheduling page: a client that sees this
 	// code renders the "review scheduling" link, without parsing the message.
 	CodeOrgRateOverLimit = "ORG_RATE_OVER_LIMIT"
+	// CodeListenPeriodTight is the warning of a listening check whose period
+	// is under three periods of its broker check (spec 2026-12-13-07).
+	CodeListenPeriodTight = "LISTEN_PERIOD_TIGHT"
 	// CodeInternalNotWritable is the machine code for the internal-field
 	// refusal (spec 2026-08-27-01 / 2026-08-28-14).
 	CodeInternalNotWritable = "INTERNAL_NOT_WRITABLE"
@@ -220,8 +223,11 @@ type requestFieldValues struct {
 // in the list, CreateCheck's typed error (Err) — so mapping back never has to
 // re-derive it from the message.
 type requestFieldFinding struct {
-	Name    string
-	Code    string
+	Name string
+	Code string
+	// Rule names the specific rule behind the finding (wire contract with the
+	// dashboard); empty when the code alone is the contract.
+	Rule    string
 	Message string
 	Err     error
 }
@@ -265,14 +271,14 @@ func appendRegionSpreadFinding(findings []requestFieldFinding, values *requestFi
 		return findings
 	}
 
-	var spread timeutils.Duration
-	if err := spread.Scan(*values.RegionSpread); err != nil {
+	spread, err := scanRegionSpread(*values.RegionSpread)
+	if err != nil {
 		return append(findings, requestFieldFinding{
 			Name: fieldRegionSpread, Code: CodeInvalidRegionSpread, Message: err.Error(), Err: err,
 		})
 	}
 
-	if err := validateRegionSpread(time.Duration(spread), values.RegionSpreadPeriod); err != nil {
+	if err = validateRegionSpread(time.Duration(spread), values.RegionSpreadPeriod); err != nil {
 		return append(findings, requestFieldFinding{
 			Name: fieldRegionSpread, Code: CodeInvalidRegionSpread, Message: err.Error(), Err: err,
 		})
@@ -358,8 +364,13 @@ type validateFindings struct {
 }
 
 func (f *validateFindings) addError(name, code, message string) {
+	f.addErrorRule(name, code, message, "")
+}
+
+// addErrorRule adds a field finding that carries a machine-readable rule.
+func (f *validateFindings) addErrorRule(name, code, message, rule string) {
 	f.fields = append(f.fields, base.ValidationErrorField{
-		Name: name, Message: message, Severity: base.SeverityError, Code: code,
+		Name: name, Message: message, Severity: base.SeverityError, Code: code, Rule: rule,
 	})
 }
 
@@ -412,11 +423,61 @@ func (f *validateFindings) response() ValidateCheckResponse {
 func (s *Service) configValidationErrors(
 	ctx context.Context, orgUID, checkType string, effective map[string]any, checkRegions []string,
 ) []error {
-	var errs []error
-
 	if effective == nil {
 		return nil
 	}
+
+	errs := s.orgFreeValidationErrors(checkType, effective, checkRegions)
+
+	if orgUID == "" {
+		return errs
+	}
+
+	// Tunnel reference rules (existence, type, fingerprint, chaining, regions —
+	// spec 2026-07-18-07).
+	if err := s.validateTunnelConfig(ctx, orgUID, checkType, effective, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
+	// An mqtt check's MQTT integration reference (issue #1410).
+	if err := s.validateMQTTConnectionConfig(ctx, orgUID, checkType, effective); err != nil {
+		errs = append(errs, err)
+	}
+
+	// Listening through a broker check (spec 2026-12-13-07): both ends of
+	// the `brokerCheckUid` reference.
+	if err := s.validateBrokerConfig(ctx, orgUID, checkType, effective, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
+	// Send-mode SMTP reference validation (spec 2026-08-19-04).
+	if err := s.validateSMTPDeliveryConfig(ctx, orgUID, checkType, effective); err != nil {
+		errs = append(errs, err)
+	}
+
+	// A connection-backed check (freebox_line, kubernetes) may only name one
+	// of the org's own connections, of the type it expects.
+	if err := s.validateConnectionReference(ctx, orgUID, checkType, effective); err != nil {
+		errs = append(errs, err)
+	}
+
+	// A private-location monitor may only watch one of the org's own private
+	// locations (spec 2026-09-25-05).
+	if err := s.validatePrivateLocationConfig(ctx, orgUID, checkType, effective); err != nil {
+		errs = append(errs, err)
+	}
+
+	if err := validateMultiStepPlacement(checkType, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
+	return errs
+}
+
+// orgFreeValidationErrors runs the rules of configValidationErrors that need no
+// organization, in order.
+func (s *Service) orgFreeValidationErrors(checkType string, effective map[string]any, checkRegions []string) []error {
+	var errs []error
 
 	// Uniform per-check timeout cap (spec 2026-07-11-05).
 	if err := validateConfigTimeout(effective); err != nil {
@@ -424,7 +485,7 @@ func (s *Service) configValidationErrors(
 	}
 
 	// Uniform per-check address-family rule (spec 2026-08-09-02).
-	if err := validateIPVersionConfig(checkType, effective); err != nil {
+	if err := checkerdef.ValidateIPVersionConfig(checkType, effective); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -451,32 +512,13 @@ func (s *Service) configValidationErrors(
 	// A plugin type this deployment's activation gate turns off (an unsafe
 	// exec/nagios type on a SaaS cloud node, spec 2026-10-17-05 §19) has no
 	// cloud worker to run it.
-	if err := s.validatePluginActivation(checkType, checkRegions); err != nil {
+	if err := s.validateTypeActivation(checkType, checkRegions); err != nil {
 		errs = append(errs, err)
 	}
 
-	if orgUID == "" {
-		return errs
-	}
-
-	// Tunnel reference rules (existence, type, fingerprint, chaining, regions —
-	// spec 2026-07-18-07).
-	if err := s.validateTunnelConfig(ctx, orgUID, checkType, effective, checkRegions); err != nil {
-		errs = append(errs, err)
-	}
-
-	// Send-mode SMTP reference validation (spec 2026-08-19-04).
-	if err := s.validateSMTPDeliveryConfig(ctx, orgUID, checkType, effective); err != nil {
-		errs = append(errs, err)
-	}
-
-	// A private-location monitor may only watch one of the org's own private
-	// locations (spec 2026-09-25-05).
-	if err := s.validatePrivateLocationConfig(ctx, orgUID, checkType, effective); err != nil {
-		errs = append(errs, err)
-	}
-
-	if err := validateMultiStepPlacement(checkType, checkRegions); err != nil {
+	// The generic `discovery` key (spec 2026-12-19-02): a type that lists,
+	// values in range, never with a tunnel.
+	if err := checkerdef.ValidateDiscoveryConfig(checkType, effective); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -600,7 +642,7 @@ func (s *Service) validateLocalSocketConfig(cfg checkerdef.Config, checkRegions 
 
 // validateRegionGates runs the type gates that depend only on where a check
 // runs: host-local checks in SaaS (and their socket allowlist) and disabled
-// plugin types. A region-only PATCH runs them on its own, since it skips the
+// check types. A region-only PATCH runs them on its own, since it skips the
 // config validators; storedConfig is the check's current config, which says
 // whether the check is host-local.
 func (s *Service) validateRegionGates(checkType string, storedConfig map[string]any, checkRegions []string) error {
@@ -613,16 +655,17 @@ func (s *Service) validateRegionGates(checkType string, storedConfig map[string]
 		return err
 	}
 
-	return s.validatePluginActivation(checkType, checkRegions)
+	return s.validateTypeActivation(checkType, checkRegions)
 }
 
-// validatePluginActivation rejects a check of a server-loaded plugin type the
-// activation gate disables, unless every resolved region is a private
+// validateTypeActivation rejects a check of a known type the server's
+// activation gate disables (checkers.enabled / checkers.disabled, plus the
+// SaaS unsafe-plugin rule), unless every resolved region is a private
 // location: the org's own agent runs it there under its own host's config.
 // An agent-reported type is not a server type, so it never reaches the gate.
-func (s *Service) validatePluginActivation(checkType string, checkRegions []string) error {
-	ct := checkerdef.CheckType(checkType)
-	if s.activation == nil || !ct.IsPlugin() || !configregistry.IsKnownType(ct) || s.activation.IsTypeEnabled(ct, nil) {
+func (s *Service) validateTypeActivation(checkType string, checkRegions []string) error {
+	typ := checkerdef.CheckType(checkType)
+	if s.activation == nil || !configregistry.IsKnownType(typ) || s.activation.IsTypeEnabled(typ, nil) {
 		return nil
 	}
 
@@ -632,7 +675,13 @@ func (s *Service) validatePluginActivation(checkType string, checkRegions []stri
 		return nil
 	}
 
-	return checkerdef.NewConfigError("type", ErrPluginTypeDisabled.Error())
+	if typ.IsPlugin() {
+		return checkerdef.NewConfigError("type", ErrPluginTypeDisabled.Error())
+	}
+
+	return checkerdef.NewConfigError("type", fmt.Sprintf(
+		"the %s check type is disabled on this deployment: "+
+			"pin the check to one of your private locations to run it on your own agent", checkType))
 }
 
 // firstConfigValidationError is the write paths' view of
@@ -644,7 +693,8 @@ func (s *Service) firstConfigValidationError(
 		return errs[0]
 	}
 
-	return nil
+	// Only an admin adds, changes or removes the discovery settings.
+	return s.validateDiscoveryGate(ctx, orgUID, effective)
 }
 
 // ValidateCheck validates a check configuration without persisting it.
@@ -706,6 +756,7 @@ func (s *Service) ValidateCheck(
 		)
 
 		s.orgRateWarning(ctx, orgUID, req, period, proposedRegions, findings)
+		s.listenPeriodWarning(ctx, orgUID, req.Type, effective, period, findings)
 	}
 
 	return findings.response(), nil
@@ -843,7 +894,7 @@ func validateRequestFieldFindings(req *ValidateCheckRequest, period time.Duratio
 		Placement:                 validatePlacementRequest(req),
 	})
 	for i := range fieldFindings {
-		findings.addError(fieldFindings[i].Name, fieldFindings[i].Code, fieldFindings[i].Message)
+		findings.addErrorRule(fieldFindings[i].Name, fieldFindings[i].Code, fieldFindings[i].Message, fieldFindings[i].Rule)
 	}
 }
 

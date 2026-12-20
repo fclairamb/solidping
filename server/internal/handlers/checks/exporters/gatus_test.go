@@ -3,8 +3,10 @@ package exporters_test
 import (
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -169,7 +171,7 @@ func TestGatusExportMapping(t *testing.T) {
 	joined := strings.Join(res.Warnings, "\n")
 
 	r.Contains(joined, `"login": skipped: browser checks have no Gatus equivalent`)
-	r.Contains(joined, `body_pattern "a(b|c)" dropped`)
+	r.Contains(joined, `"body_pattern" "a(b|c)" dropped`)
 	r.Contains(joined, "headers_pattern")
 	r.Contains(joined, "1 notification channel(s)")
 }
@@ -181,4 +183,112 @@ func TestGatusExportNothing(t *testing.T) {
 		Checks: []checks.ExportCheck{{Name: "x", Slug: "x", Type: "browser"}},
 	})
 	require.ErrorIs(t, err, exporters.ErrNothingToExport)
+}
+
+// TestGatusExportLineBreakInjection checks that a config key carrying a YAML
+// line break cannot end the header comment and inject a root key.
+func TestGatusExportLineBreakInjection(t *testing.T) {
+	t.Parallel()
+
+	for _, brk := range []string{"\r", "\u0085", "\u2028", "\u2029"} {
+		t.Run(strconv.QuoteToASCII(brk), func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+
+			doc := &checks.ExportDocument{
+				Organization: "acme" + brk + "org: x",
+				Checks: []checks.ExportCheck{{
+					Name: "API", Slug: "api", Type: "http", Enabled: true, Period: "00:00:30",
+					Config: map[string]any{
+						"url":                        "https://api.acme.com/health",
+						"x" + brk + "injected: true": "v",
+					},
+				}},
+			}
+
+			out, _ := exportYAML(t, doc)
+
+			var root map[string]any
+			r.NoError(yaml.Unmarshal([]byte(out), &root))
+			r.NotContains(root, "injected")
+			r.Len(root, 1)
+			r.Contains(root, "endpoints")
+			assertCommentHeaderClean(t, out)
+		})
+	}
+}
+
+// TestGatusRenderSanitizesWarnings feeds raw warnings straight to the renderer:
+// the comment sanitizer is the guard, whatever the warning holds.
+func TestGatusRenderSanitizesWarnings(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	res := &exporters.GatusResult{
+		Config: exporters.GatusConfig{Endpoints: []exporters.GatusEndpoint{{Name: "a", URL: "https://acme.com"}}},
+		Warnings: []string{
+			"cr\rmaintenance: {enabled: true}",
+			"nel\u0085a: 1", "ls\u2028b: 2", "ps\u2029c: 3", "lf\nd: 4", "bom\ufeffe", "bell\af",
+		},
+	}
+
+	out, err := exporters.RenderGatusYAML(res, "acme")
+	r.NoError(err)
+
+	var root map[string]any
+	r.NoError(yaml.Unmarshal(out, &root))
+	r.Equal([]string{"endpoints"}, mapKeys(root))
+	r.Contains(string(out), "#   - cr maintenance: {enabled: true}\n")
+	assertCommentHeaderClean(t, string(out))
+}
+
+func TestGatusExportUnknownKeyWarning(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	doc := &checks.ExportDocument{
+		Checks: []checks.ExportCheck{{
+			Name: "API", Slug: "api", Type: "http", Enabled: true, Period: "00:00:30",
+			Config: map[string]any{"url": "https://api.acme.com/health", "fooBar": "v"},
+		}},
+	}
+
+	out, res := exportYAML(t, doc)
+
+	r.Contains(strings.Join(res.Warnings, "\n"),
+		`"api": settings with no Gatus equivalent were dropped: "fooBar"`)
+
+	var cfg exporters.GatusConfig
+	r.NoError(yaml.Unmarshal([]byte(out), &cfg))
+	r.Len(cfg.Endpoints, 1)
+	r.Equal("https://api.acme.com/health", cfg.Endpoints[0].URL)
+}
+
+func mapKeys(m map[string]any) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+
+	return keys
+}
+
+// assertCommentHeaderClean checks that the lines before the first YAML line
+// hold no line-break, control or format rune.
+func assertCommentHeaderClean(t *testing.T, out string) {
+	t.Helper()
+
+	for _, line := range strings.Split(out, "\n") {
+		if line != "" && !strings.HasPrefix(line, "#") {
+			return
+		}
+
+		for _, r := range line {
+			require.False(t, unicode.IsControl(r) || unicode.Is(unicode.Cf, r) ||
+				r == '\u0085' || r == '\u2028' || r == '\u2029', "header rune %U in %q", r, line)
+		}
+	}
 }

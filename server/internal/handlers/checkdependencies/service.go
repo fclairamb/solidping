@@ -12,6 +12,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/pkg/depgraph"
 )
 
 // Sentinel errors returned by the service. The handler maps them to error codes.
@@ -160,6 +161,30 @@ type GraphResponse struct {
 	Edges []GraphEdge `json:"edges"`
 }
 
+// Mermaid renders the graph as a Mermaid flowchart (depgraph.Mermaid).
+func (g GraphResponse) Mermaid(opts depgraph.MermaidOptions) string {
+	nodes := make([]depgraph.Node, 0, len(g.Nodes))
+	for i := range g.Nodes {
+		n := &g.Nodes[i]
+		nodes = append(nodes, depgraph.Node{
+			UID:          n.UID,
+			Slug:         n.Slug,
+			Name:         n.Name,
+			Status:       n.Status,
+			Enabled:      n.Enabled,
+			OpenIncident: n.OpenIncident,
+		})
+	}
+
+	edges := make([]depgraph.Edge, 0, len(g.Edges))
+	for i := range g.Edges {
+		e := &g.Edges[i]
+		edges = append(edges, depgraph.Edge{ParentUID: e.ParentCheckUID, ChildUID: e.ChildCheckUID, Kind: e.Kind})
+	}
+
+	return depgraph.Mermaid(nodes, edges, opts)
+}
+
 // resolveCheck loads a check by uid or slug; missing → ErrCheckNotFound.
 func (s *Service) resolveCheck(ctx context.Context, orgUID, identifier string) (*models.Check, error) {
 	check, err := s.db.GetCheckByUidOrSlug(ctx, orgUID, identifier)
@@ -169,6 +194,12 @@ func (s *Service) resolveCheck(ctx context.Context, orgUID, identifier string) (
 		}
 
 		return nil, fmt.Errorf("get check: %w", err)
+	}
+
+	// A template never runs: it cannot be part of a dependency (spec
+	// 2026-12-17-30).
+	if db.IsTemplateCheck(ctx, s.db, check.UID) {
+		return nil, ErrCheckNotFound
 	}
 
 	return check, nil
@@ -434,6 +465,10 @@ func (s *Service) Create(
 		}
 
 		return DependencyResponse{}, fmt.Errorf("get parent: %w", err)
+	}
+
+	if db.IsTemplateCheck(ctx, s.db, parent.UID) {
+		return DependencyResponse{}, ErrCheckNotFound
 	}
 
 	if parent.OrganizationUID != orgUID {

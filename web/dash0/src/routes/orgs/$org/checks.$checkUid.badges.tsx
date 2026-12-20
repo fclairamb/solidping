@@ -477,7 +477,7 @@ function CheckBadgesPage() {
           icon={BadgeCheck}
           title={t("title")}
           description={t("subtitle")}
-          docsHref="/docs/features/status-badges"
+          docsHref="https://docs.solidping.io/features/status-badges"
           className="flex-wrap"
         />
         <Alert variant="warning" data-testid="badge-check-not-found">
@@ -495,7 +495,7 @@ function CheckBadgesPage() {
         icon={BadgeCheck}
         title={t("title")}
         description={t("subtitle")}
-        docsHref="/docs/features/status-badges"
+        docsHref="https://docs.solidping.io/features/status-badges"
         className="flex-wrap"
       />
 

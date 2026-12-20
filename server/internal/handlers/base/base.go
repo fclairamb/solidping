@@ -3,10 +3,10 @@ package base
 
 import (
 	"encoding/json"
-	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
-	"runtime"
+	"strconv"
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -18,17 +18,26 @@ type ErrorCode string
 
 // Standard error codes.
 const (
-	ErrorCodeInternalError        ErrorCode = "INTERNAL_ERROR"
-	ErrorCodeValidationError      ErrorCode = "VALIDATION_ERROR"
-	ErrorCodeNotFound             ErrorCode = "NOT_FOUND"
-	ErrorCodeMethodNotAllowed     ErrorCode = "METHOD_NOT_ALLOWED"
-	ErrorCodeUnauthorized         ErrorCode = "UNAUTHORIZED"
-	ErrorCodeForbidden            ErrorCode = "FORBIDDEN"
-	ErrorCodeConflict             ErrorCode = "CONFLICT"
-	ErrorCodeOrganizationNotFound ErrorCode = "ORGANIZATION_NOT_FOUND"
-	ErrorCodeUserNotFound         ErrorCode = "USER_NOT_FOUND"
-	ErrorCodeCheckNotFound        ErrorCode = "CHECK_NOT_FOUND"
-	ErrorCodeIntegrationNotFound  ErrorCode = "INTEGRATION_NOT_FOUND"
+	ErrorCodeInternalError    ErrorCode = "INTERNAL_ERROR"
+	ErrorCodeValidationError  ErrorCode = "VALIDATION_ERROR"
+	ErrorCodeNotFound         ErrorCode = "NOT_FOUND"
+	ErrorCodeMethodNotAllowed ErrorCode = "METHOD_NOT_ALLOWED"
+	ErrorCodeUnauthorized     ErrorCode = "UNAUTHORIZED"
+	ErrorCodeForbidden        ErrorCode = "FORBIDDEN"
+	ErrorCodeConflict         ErrorCode = "CONFLICT"
+	// ErrorCodeTemplateCannotRun refuses enabling or running a check template
+	// (spec 2026-12-17-30).
+	ErrorCodeTemplateCannotRun ErrorCode = "TEMPLATE_CANNOT_RUN"
+	// ErrorCodeTemplateHasLinkedChecks refuses changing the type of a
+	// template that has linked checks (spec 2026-12-17-31).
+	ErrorCodeTemplateHasLinkedChecks ErrorCode = "TEMPLATE_HAS_LINKED_CHECKS"
+	// ErrorCodeTemplateSharingDisabled refuses sharing a check template on an
+	// instance whose operator turned sharing off (spec 2026-12-17-32).
+	ErrorCodeTemplateSharingDisabled ErrorCode = "TEMPLATE_SHARING_DISABLED"
+	ErrorCodeOrganizationNotFound    ErrorCode = "ORGANIZATION_NOT_FOUND"
+	ErrorCodeUserNotFound            ErrorCode = "USER_NOT_FOUND"
+	ErrorCodeCheckNotFound           ErrorCode = "CHECK_NOT_FOUND"
+	ErrorCodeIntegrationNotFound     ErrorCode = "INTEGRATION_NOT_FOUND"
 	// ErrorCodeChannelNotFound is the prior name of ErrorCodeIntegrationNotFound,
 	// kept as a deprecated alias for one release cycle. PR-E removes it.
 	ErrorCodeChannelNotFound     ErrorCode = ErrorCodeIntegrationNotFound
@@ -124,6 +133,19 @@ const (
 	// user to the password-rotation form — which is still reachable and is the
 	// one action that clears the condition.
 	ErrorCodePasswordChangeRequired ErrorCode = "PASSWORD_CHANGE_REQUIRED"
+	// ErrorCodeTwoFactorRequired accompanies the 403 a member without a second
+	// factor gets on an organization that requires two-factor authentication
+	// (spec 2026-12-13-10). Like PASSWORD_CHANGE_REQUIRED it is not FORBIDDEN:
+	// the client routes the user to the enrolment page, which stays reachable.
+	ErrorCodeTwoFactorRequired ErrorCode = "TWO_FACTOR_REQUIRED"
+	// ErrorCodeTwoFactorRequiredForActor is the 409 an admin gets when turning
+	// on the org's two-factor requirement without a second factor of their own:
+	// they would lock themselves out.
+	ErrorCodeTwoFactorRequiredForActor ErrorCode = "TWO_FACTOR_REQUIRED_FOR_ACTOR"
+	// ErrorCodeTwoFactorEnforcedByServer is the 409 an admin gets when turning
+	// the org's two-factor requirement off while the server-wide switch
+	// (auth.require_two_factor) enforces it.
+	ErrorCodeTwoFactorEnforcedByServer ErrorCode = "TWO_FACTOR_ENFORCED_BY_SERVER"
 	// ErrorCodeDemoReadOnly accompanies the 403 a shared public-demo session
 	// gets for anything outside its four-route write allowlist (spec
 	// 2026-09-06-02). Deliberately NOT ErrorCodeForbidden: a client that
@@ -132,6 +154,11 @@ const (
 	// offering sign-up — the session is perfectly valid, it is the demo that
 	// is bounded.
 	ErrorCodeDemoReadOnly ErrorCode = "DEMO_READ_ONLY"
+	// ErrorCodeEvidenceTokenForbidden accompanies the 403 an evidence token
+	// (a PAT with the evidence:read scope, spec 2026-12-16-33) gets on any
+	// route outside the evidence API. 403 and not 401: the token is valid, the
+	// route is not for it.
+	ErrorCodeEvidenceTokenForbidden ErrorCode = "EVIDENCE_TOKEN_FORBIDDEN"
 	// ErrorCodeImpersonationForbidden accompanies the 403 a super admin gets
 	// for anything an impersonation token must never do (spec 2026-09-29-03):
 	// change the target's credentials, mint a token or a session for them, or
@@ -251,7 +278,7 @@ func (h *HandlerBase) WriteJSON(w http.ResponseWriter, status int, data interfac
 }
 
 func (h *HandlerBase) writeJSONError(
-	writer http.ResponseWriter, status int, code ErrorCode, message string, internalErr error, callDepth int,
+	writer http.ResponseWriter, status int, code ErrorCode, message string, internalErr error,
 ) error {
 	errResp := ErrorResponse{
 		Code:  string(code),
@@ -261,11 +288,6 @@ func (h *HandlerBase) writeJSONError(
 	// In development mode, include internal error details
 	if internalErr != nil {
 		errResp.Detail = internalErr.Error()
-	}
-
-	if callDepth > 0 {
-		_, file, line, _ := runtime.Caller(callDepth)
-		errResp.Source = fmt.Sprintf("%s:%d", file, line)
 	}
 
 	return h.WriteJSON(writer, status, errResp)
@@ -288,7 +310,7 @@ func (h *HandlerBase) WriteValidationError(
 // reports to Sentry: it carries no error to report, and every caller uses it
 // for an expected, client-visible outcome.
 func (h *HandlerBase) WriteError(w http.ResponseWriter, status int, code ErrorCode, message string) error {
-	return h.writeJSONError(w, status, code, message, nil, 0)
+	return h.writeJSONError(w, status, code, message, nil)
 }
 
 // WriteErrorErr writes an error response with an internal error. The request is
@@ -303,7 +325,7 @@ func (h *HandlerBase) WriteErrorErr(
 		errorreport.CaptureOnRequest(request, internalErr)
 	}
 
-	return h.writeJSONError(writer, status, code, message, internalErr, 0)
+	return h.writeJSONError(writer, status, code, message, internalErr)
 }
 
 // WriteInternalError writes a 500 internal server error response and reports the
@@ -313,16 +335,28 @@ func (h *HandlerBase) WriteErrorErr(
 // server broke", so taking the request is what makes every 500 visible without
 // each new handler having to remember. When no hub is on the context (a unit
 // test, a non-HTTP caller) the capture is a silent no-op.
-func (h *HandlerBase) WriteInternalError(w http.ResponseWriter, r *http.Request, err error) error {
-	errorreport.CaptureOnRequest(r, err)
+func (h *HandlerBase) WriteInternalError(writer http.ResponseWriter, req *http.Request, err error) error {
+	if kind := TransientDBErrorKind(err); kind != "" {
+		slog.WarnContext(req.Context(), "Database too slow, answering 503", "kind", kind, "path", req.URL.Path)
+		writer.Header().Set("Retry-After", strconv.Itoa(transientRetryAfterSeconds))
+
+		return h.writeJSONError(
+			writer,
+			http.StatusServiceUnavailable,
+			ErrorCodeServiceBusy,
+			"The service is busy, please try again in a few seconds",
+			err,
+		)
+	}
+
+	errorreport.CaptureOnRequest(req, err)
 
 	return h.writeJSONError(
-		w,
+		writer,
 		http.StatusInternalServerError,
 		ErrorCodeInternalError,
 		"Internal server error",
 		err,
-		0,
 	)
 }
 

@@ -1,5 +1,5 @@
 {{/* The no-JS snapshot of a public status page (issue #1296), rendered by status0_noscript.go. */}}
-{{define "head"}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}" /><style>
+{{define "head"}}<noscript>{{if .Refresh}}<meta http-equiv="refresh" content="{{.Refresh}}" />{{end}}<style>
 .sp-nojs{max-width:48rem;margin:0 auto;padding:2rem 1rem;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a}
 html,body{background:#f5f9fc!important}
 .sp-nojs header{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem}

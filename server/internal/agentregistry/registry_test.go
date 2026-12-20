@@ -95,7 +95,7 @@ func newFakeUpstream(t *testing.T) *fakeUpstream {
 }
 
 func newRegistry(upstream, serverVersion string) http.Handler {
-	return agentregistry.New(agentregistry.Config{
+	return agentregistry.New(&agentregistry.Config{
 		Upstream:           upstream,
 		UpstreamRepository: "acme/solidping",
 		Version:            func() string { return serverVersion },

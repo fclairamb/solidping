@@ -2,7 +2,7 @@
 # Never use this file as a production deployment: it ships publicly-known
 # credentials (the database passwords and the dev JWT secret below).
 # Production installs: docker-compose.yml next to this file, and
-# https://solidping.io/docs/installation/docker-compose
+# https://docs.solidping.io/installation/docker-compose
 #
 # Every command names this file: docker compose -f docker-compose.dev.yml up -d
 services:
@@ -29,7 +29,7 @@ services:
   # with `docker compose -f docker-compose.dev.yml --profile browser up -d`. The main image is distroless
   # and carries no Chrome on purpose; the checker talks CDP to this container.
   browser:
-    image: chromedp/headless-shell:159.0.8154.59
+    image: chromedp/headless-shell:160.0.8195.19
     container_name: solidping-browser
     profiles: ["browser"]
     # Loopback only, CDP is unauthenticated. `make dev` on macOS drives this

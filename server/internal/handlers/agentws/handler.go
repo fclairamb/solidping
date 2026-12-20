@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,6 +40,7 @@ import (
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	jsconfig "github.com/fclairamb/solidping/server/internal/checkers/checkjs/config"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
@@ -54,6 +56,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/sealing"
 	"github.com/fclairamb/solidping/server/internal/version"
+	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
 // Close codes (mirroring the realtimews conventions).
@@ -111,9 +114,12 @@ type Handler struct {
 	entitlements *entitlements.Service
 	events       notifier.EventNotifier
 	// creds opens a cloud job's server-side credential envelope so it can be
-	// re-sealed to a claiming system agent (seal-at-claim). Never used on the
-	// org-agent path, which stays zero-decrypt.
-	creds   credentials.Service
+	// re-sealed to a claiming system agent (seal-at-claim). On the org-agent
+	// path it only opens the MQTT integration an mqtt check names.
+	creds credentials.Service
+	// cfg carries the integration policy applied to the MQTT integration an
+	// mqtt check names (issue #1410). nil allows every type.
+	cfg     *config.Config
 	regions *regions.Service
 	// nonces is the reconnect-replay guard. It is the SHARED (database-backed)
 	// one in production — see agentcrypto.NonceGuard for why a per-process
@@ -149,10 +155,18 @@ type Handler struct {
 	// monitors re-ensures a private location's liveness monitor after an
 	// enrollment (spec 2026-09-25-05). Optional; nil skips it.
 	monitors LivenessMonitorEnsurer
+	// workerTasks signals claimable worker tasks to the agents (task_signal.go).
+	// Nil keeps them polling.
+	workerTasks *workertasks.Service
 	// pingInterval is the keepalive probe cadence (defaultPingInterval). A
 	// field rather than a constant only so tests can run probe cycles in
 	// milliseconds; see SetPingInterval.
 	pingInterval time.Duration
+	// maxIdleMin and maxIdleMax bound the idle window the pinger applies
+	// (agentcrypto.ParamMaxIdleSeconds; MinMaxIdle and MaxMaxIdle). Fields
+	// only so tests can run idle cycles in milliseconds; see SetMaxIdleBounds.
+	maxIdleMin time.Duration
+	maxIdleMax time.Duration
 	// legacyWarn throttles the v1 reconnect deprecation WARN to one line per
 	// agent per interval (nil: every reconnect logs).
 	legacyWarn *agentcrypto.DeprecationThrottle
@@ -218,12 +232,15 @@ func NewHandler(
 		entitlements: entSvc,
 		events:       events,
 		creds:        creds,
+		cfg:          cfg,
 		regions:      regions.NewService(dbService),
 		nonces:       agentcrypto.NewStoredNonceGuard(dbService, db.ErrAgentNonceReplayed),
 		reseal:       reseal,
 		conns:        newConnRegistry(),
 		logger:       slog.Default().With("component", "agent_ws"),
 		pingInterval: defaultPingInterval,
+		maxIdleMin:   agentcrypto.MinMaxIdle,
+		maxIdleMax:   agentcrypto.MaxMaxIdle,
 		rotationTTL:  agentcrypto.RotationChallengeTTL,
 		keyStrength:  credentials.SealingKeyStrength,
 		legacyWarn:   agentcrypto.NewDeprecationThrottle(agentcrypto.DefaultDeprecationLogInterval),
@@ -243,6 +260,22 @@ func (h *Handler) SetPingInterval(d time.Duration) {
 	if d > 0 {
 		h.pingInterval = d
 	}
+}
+
+// SetMaxIdleBounds overrides the bounds of the idle window the pinger applies
+// (agentcrypto.MinMaxIdle and MaxMaxIdle by default). The stored value keeps
+// the protocol bounds. It exists for tests, which run idle cycles in
+// milliseconds.
+func (h *Handler) SetMaxIdleBounds(lo, hi time.Duration) {
+	if lo > 0 && hi >= lo {
+		h.maxIdleMin, h.maxIdleMax = lo, hi
+	}
+}
+
+// pingerWindow is the idle window the pinger applies for a stored value
+// (nil: none, the legacy cadence).
+func (h *Handler) pingerWindow(maxIdleSeconds *int) time.Duration {
+	return agentcrypto.ClampMaxIdle(agentcrypto.MaxIdleOf(maxIdleSeconds), h.maxIdleMin, h.maxIdleMax)
 }
 
 // SetNonceGuard swaps the reconnect-replay guard. It exists for tests and for
@@ -803,6 +836,9 @@ type connState struct {
 	// rotationRequested is set once a rotate-key-request went down this
 	// connection: the rotation that follows is the admin's.
 	rotationRequested bool
+	// schedules hands the pinger a new schedule when the agent changes its
+	// idle window (parameters.go). Buffered 1: the latest schedule wins.
+	schedules chan pingerSchedule
 }
 
 // agentEgressReportInterval bounds how often a claim frame refreshes the
@@ -982,6 +1018,28 @@ func isDevBuild(v string) bool {
 	return v == "" || v == "dev"
 }
 
+// identityHello is the hello greeting an identified agent.
+func (h *Handler) identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFrame {
+	return agentcrypto.ServerFrame{
+		Type:       agentcrypto.MsgTypeHello,
+		Protocol:   agentcrypto.ProtocolVersion,
+		ServerTime: time.Now().UTC().Format(time.RFC3339),
+		AgentUID:   agent.UID,
+		WorkerUID:  workerUID,
+		Region:     agent.Region,
+		// Same rule as the agenttasks routes, which answer a system agent 403.
+		NoWorkerTasks: agent.IsSystem(),
+		// The agent claims worker tasks only on tasks-available (task_signal.go).
+		SignalsTasks:        h.signalsTasks(agent),
+		ServerVersion:       version.Get().Version,
+		MinAgentVersion:     agentcrypto.MinAgentVersion,
+		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
+		Parameters:          connectionParameters(agent),  // parameters.go
+		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
+		SealingKinds:        credentials.SupportedSealingKinds(),
+	}
+}
+
 // runAgentConnection sends hello (for reconnects) and serves frames until the
 // connection ends.
 //
@@ -994,25 +1052,6 @@ func isDevBuild(v string) bool {
 // clobber what the enroll frame (or a subsequent claim) already stored.
 //
 // bootID is the reconnecting agent's process ID (agents.HeaderBootID), empty
-// identityHello is the hello greeting an identified agent.
-func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFrame {
-	return agentcrypto.ServerFrame{
-		Type:       agentcrypto.MsgTypeHello,
-		Protocol:   agentcrypto.ProtocolVersion,
-		ServerTime: time.Now().UTC().Format(time.RFC3339),
-		AgentUID:   agent.UID,
-		WorkerUID:  workerUID,
-		Region:     agent.Region,
-		// Same rule as the agenttasks routes, which answer a system agent 403.
-		NoWorkerTasks:       agent.IsSystem(),
-		ServerVersion:       version.Get().Version,
-		MinAgentVersion:     agentcrypto.MinAgentVersion,
-		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
-		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
-		SealingKinds:        credentials.SupportedSealingKinds(),
-	}
-}
-
 // on the enroll path, which already recorded it (spec 2026-11-14-03).
 func (h *Handler) runAgentConnection(
 	ctx context.Context, conn *websocket.Conn, live *liveness, agent *models.Agent, enrollReport *versionReport,
@@ -1042,7 +1081,12 @@ func (h *Handler) runAgentConnection(
 		// ensureWorkerRow stored the enroll frame's version already.
 		version:   enrollReport.version,
 		keepalive: keepalive{sensor: live},
+		schedules: make(chan pingerSchedule, 1),
 	}
+
+	// The worker row carries the agent's parameters too (liveness of the
+	// row): a row recreated since the agent set them starts without them.
+	h.syncWorkerParameters(ctx, agent, workerUID)
 
 	// The enroll frame's version feeds the rolling upgrade (spec
 	// 2026-11-22-04); a reconnect reports its version on the first claim.
@@ -1068,22 +1112,34 @@ func (h *Handler) runAgentConnection(
 	hints := h.events.Listen("check.created")
 	defer h.events.Unlisten("check.created", hints)
 
+	// Same reason for the worker-task signals (task_signal.go).
+	taskSignals, unsubscribeTasks := h.subscribeTaskSignals(agent)
+	defer unsubscribeTasks()
+
 	// Reconnects have not seen a hello-with-identity yet; enrollment
 	// connections got theirs in the enrolled frame — a second hello echoing
 	// the identity is harmless and keeps the protocol uniform.
-	if err := wsjson.Write(ctx, conn, identityHello(agent, workerUID)); err != nil {
+	if err := wsjson.Write(ctx, conn, h.identityHello(agent, workerUID)); err != nil {
 		return
 	}
 
 	_ = h.dbService.UpdateAgentLastSeen(ctx, agent.UID, time.Now())
 
-	h.recordConnectionEvent(ctx, agent, models.EventTypeAgentConnected, "")
+	// One ID per connection, carried by both its agent.connected and its
+	// agent.disconnected events, so the events page can tell which
+	// connection closed when an agent reconnects before its previous
+	// connection's teardown is recorded.
+	connID := newConnectionID()
+
+	h.recordConnectionEvent(ctx, agent, connID, models.EventTypeAgentConnected, "")
 
 	loopCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	// Close (server shutdown) ends this connection like a canceled request.
 	defer h.cancelOnClose(cancel)()
+
+	go h.forwardTaskSignals(loopCtx, agent, taskSignals, outbound)
 
 	// Buffered: see framesBufferSize — the reader must never park behind a
 	// busy loop, because Read is where liveness is observed.
@@ -1093,7 +1149,10 @@ func (h *Handler) runAgentConnection(
 	go readFrames(loopCtx, conn, live, frames, readErr)
 
 	probes := make(chan probeResult)
-	go runPinger(loopCtx, conn, live, h.pingInterval, probes)
+	// An agent that set an idle window is probed only after that much
+	// silence; any other keeps the fixed legacy cadence. A set-parameter frame
+	// changes the schedule through state.schedules.
+	go runPinger(loopCtx, conn, live, h.pingerScheduleFor(agent.MaxIdleSeconds()), state.schedules, probes)
 
 	upgradeTick, stopUpgradeTick := h.upgradeTicker()
 	defer stopUpgradeTick()
@@ -1108,23 +1167,33 @@ func (h *Handler) runAgentConnection(
 		upgrade:  upgradeTick,
 	})
 
-	h.finishConnection(ctx, agent, reason)
+	h.finishConnection(ctx, agent, connID, reason)
 }
 
+// newConnectionID returns a short random ID for one agent connection: 8 hex
+// characters, enough to tell apart the connections of one agent on the
+// events page (it is not a key anywhere).
+func newConnectionID() string {
+	return strings.ReplaceAll(uuid.NewString(), "-", "")[:connectionIDLen]
+}
+
+// connectionIDLen is the length of newConnectionID's IDs.
+const connectionIDLen = 8
+
 // finishConnection records why an agent connection ended.
-func (h *Handler) finishConnection(ctx context.Context, agent *models.Agent, reason string) {
+func (h *Handler) finishConnection(ctx context.Context, agent *models.Agent, connID, reason string) {
 	prommetrics.RecordAgentWSClosed(reason)
 
 	if reason == models.AgentDisconnectReasonServerShutdown {
 		// The process is going away: nothing would wait for a detached write,
 		// and the connection path is ending anyway, so record synchronously
 		// (still bounded by connectionEventTimeout).
-		h.writeConnectionEvent(ctx, agent, models.EventTypeAgentDisconnected, reason)
+		h.writeConnectionEvent(ctx, agent, connID, models.EventTypeAgentDisconnected, reason)
 
 		return
 	}
 
-	h.recordConnectionEvent(ctx, agent, models.EventTypeAgentDisconnected, reason)
+	h.recordConnectionEvent(ctx, agent, connID, models.EventTypeAgentDisconnected, reason)
 }
 
 // readFrames is the connection's reader: it decodes client frames and hands
@@ -1162,7 +1231,7 @@ func readFrames(
 // connection path. System agents serve shared cloud regions and have no org
 // to record into.
 func (h *Handler) recordConnectionEvent(
-	ctx context.Context, agent *models.Agent, eventType models.EventType, reason string,
+	ctx context.Context, agent *models.Agent, connID string, eventType models.EventType, reason string,
 ) {
 	if agent.IsSystem() || agent.OrgUID() == "" {
 		return
@@ -1174,7 +1243,7 @@ func (h *Handler) recordConnectionEvent(
 	go func() {
 		defer h.eventsWG.Done()
 
-		h.writeConnectionEvent(ctx, agent, eventType, reason)
+		h.writeConnectionEvent(ctx, agent, connID, eventType, reason)
 	}()
 }
 
@@ -1182,13 +1251,17 @@ func (h *Handler) recordConnectionEvent(
 // bounded by connectionEventTimeout on a context that survives ctx's
 // cancellation.
 func (h *Handler) writeConnectionEvent(
-	ctx context.Context, agent *models.Agent, eventType models.EventType, reason string,
+	ctx context.Context, agent *models.Agent, connID string, eventType models.EventType, reason string,
 ) {
 	if agent.IsSystem() || agent.OrgUID() == "" {
 		return
 	}
 
 	payload := models.JSONMap{models.AgentEventPayloadRegion: agent.Region}
+	if connID != "" {
+		payload[models.AgentEventPayloadConnectionID] = connID
+	}
+
 	if reason != "" {
 		payload[models.AgentEventPayloadReason] = reason
 	}
@@ -1323,8 +1396,25 @@ func disconnectReason(ctx context.Context, state *connState) string {
 
 // agentStillActive re-fetches the agent and closes the connection when it has
 // been revoked (or deleted). Shared by the keepalive probe and every frame handler.
+//
+// A lookup that fails for any other reason (a database hiccup, a timeout) says
+// nothing about revocation: the connection is kept and the next probe or frame
+// checks again, so a transient error never kicks a healthy agent off as
+// "agent revoked" (4403).
 func (h *Handler) agentStillActive(ctx context.Context, conn *websocket.Conn, state *connState) bool {
 	agent, err := h.dbService.GetAgent(ctx, state.agent.UID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		if ctx.Err() != nil {
+			// Shutdown: disconnectReason reports server_shutdown.
+			return false
+		}
+
+		h.logger.WarnContext(ctx, "agent revocation check failed, keeping the connection",
+			"agent", state.agent.UID, "region", state.agent.Region, "error", err)
+
+		return true
+	}
+
 	if err != nil || agent.Status != models.AgentStatusActive {
 		state.closeReason = models.AgentDisconnectReasonRevoked
 		_ = conn.Close(CloseForbidden, "agent revoked")
@@ -1358,6 +1448,10 @@ func (h *Handler) handleFrame(
 		return true
 	case agentcrypto.MsgTypeRotateKeyProof:
 		h.handleRotateKeyProof(ctx, conn, state, frame)
+
+		return true
+	case agentcrypto.MsgTypeSetParameter:
+		h.handleSetParameter(ctx, conn, state, frame)
 
 		return true
 	default:
@@ -1452,6 +1546,10 @@ func (h *Handler) handleClaim(
 			}
 		}
 
+		if h.dropUnsupportedJob(ctx, state, job) { // allowedHosts needs a capable agent (spec 2026-12-17-33)
+			continue
+		}
+
 		wireJob := agentcrypto.ToAgentJob(job)
 
 		// Seal-at-claim (spec 2026-07-27-01): a cloud job's secrets live in the
@@ -1465,6 +1563,10 @@ func (h *Handler) handleClaim(
 
 				continue
 			}
+		} else if sealErr := h.sealConnectionForOrgAgent(ctx, state.agent, job, &wireJob); sealErr != nil {
+			h.dropUnsealableJob(ctx, state, job, sealErr)
+
+			continue
 		}
 
 		// A tunneled job (`tunnelCheckUid` in its config) needs every hop of
@@ -1642,6 +1744,18 @@ func (h *Handler) sealJobForSystemAgent(
 		return refErr
 	}
 
+	// An mqtt check's connectionUid travels the same way (issue #1410): the
+	// broker settings of its integration go in the envelope, the reference
+	// stays in the wire config.
+	connOverlay, connErr := h.connectionOverlay(ctx, job)
+	if connErr != nil {
+		return connErr
+	}
+
+	for key, value := range connOverlay {
+		overlay[key] = value
+	}
+
 	sealed, err := h.sealSecretsFor(
 		ctx, agent, job.OrganizationUID, job.ConfigPrivate, overlay, "check", job.CheckUID)
 	if err != nil {
@@ -1649,6 +1763,71 @@ func (h *Handler) sealJobForSystemAgent(
 	}
 
 	wireJob.ConfigSealed = sealed
+
+	return nil
+}
+
+// connectionSource is what resolving an mqtt check's connectionUid reads.
+func (h *Handler) connectionSource() checkjobsvc.ConnectionSource {
+	return checkjobsvc.ConnectionSource{Store: h.dbService, Creds: h.creds, Config: h.cfg}
+}
+
+// connectionOverlay resolves the connectionUid of a job's config into the
+// broker settings of its MQTT integration (issue #1410). Empty for any job
+// without one.
+func (h *Handler) connectionOverlay(ctx context.Context, job *models.CheckJob) (map[string]any, error) {
+	return checkjobsvc.ConnectionOverlay(ctx, h.connectionSource(), job.OrganizationUID, job.Type, job.Config)
+}
+
+var (
+	// errConnectionWithSealedSecrets is a job that both names an MQTT
+	// integration and carries an envelope sealed at save: the server cannot
+	// add the integration's settings to an envelope it cannot open.
+	errConnectionWithSealedSecrets = errors.New(
+		"MQTT integration cannot be combined with credentials sealed for agents: remove them from the check")
+	// errConnectionNoAgentKey is an org agent with no sealing key to ship the
+	// integration's settings to.
+	errConnectionNoAgentKey = errors.New(
+		"MQTT integration settings cannot be sent to this agent: it has no sealing key, upgrade it")
+)
+
+// sealConnectionForOrgAgent ships the broker settings of an mqtt check's
+// integration to an organization's own agent (issue #1410). Such an agent
+// opens envelopes sealed to its own key, and the job of a check that takes its
+// broker from an integration carries no envelope of its own (its password is
+// the integration's), so the resolved settings are sealed to the agent here,
+// exactly as for a system agent. A job without connectionUid is untouched:
+// the zero-decrypt path of org agents stays as it is.
+func (h *Handler) sealConnectionForOrgAgent(
+	ctx context.Context, agent *models.Agent, job *models.CheckJob, wireJob *agentcrypto.AgentJob,
+) error {
+	overlay, err := h.connectionOverlay(ctx, job)
+	if err != nil {
+		return err
+	}
+
+	if len(overlay) == 0 {
+		return nil
+	}
+
+	if wireJob.ConfigSealed != nil && *wireJob.ConfigSealed != "" {
+		return errConnectionWithSealedSecrets
+	}
+
+	recipient := agent.SingleRecipientKey()
+	if recipient == "" {
+		return errConnectionNoAgentKey
+	}
+
+	sealed, sealErr := credentials.SealForRecipients([]string{recipient}, overlay)
+	if sealErr != nil {
+		h.logger.ErrorContext(ctx, "failed to seal MQTT integration settings for agent",
+			"error", sealErr, "check_uid", job.CheckUID, "agent", agent.UID)
+
+		return checkjobsvc.ErrSecretsUndecryptable
+	}
+
+	wireJob.ConfigSealed = &sealed
 
 	return nil
 }
@@ -1740,6 +1919,45 @@ func (h *Handler) dropUnsealableJob(
 	}
 }
 
+// errAgentLacksAllowedHosts is the result of a js job with allowedHosts
+// claimed by an agent too old to hold a script to it.
+const errAgentLacksAllowedHosts = "this agent does not support allowedHosts: " +
+	"upgrade it to run a JavaScript check that declares its allowed hosts"
+
+// agentRunsJob reports whether an agent reporting caps can run job as it is
+// configured.
+func agentRunsJob(caps []string, job *models.CheckJob) bool {
+	if job.Type != string(checkerdef.CheckTypeJS) || !jsconfig.HasAllowedHosts(job.Config) {
+		return true
+	}
+
+	return slices.Contains(caps, models.CapabilityJSAllowedHosts)
+}
+
+// dropUnsupportedJob records an explicit error result for a job the agent
+// cannot run as configured (which also releases the lease), instead of
+// dispatching it to run with less protection than it declares. It reports
+// whether the job was dropped.
+func (h *Handler) dropUnsupportedJob(ctx context.Context, state *connState, job *models.CheckJob) bool {
+	if agentRunsJob(state.caps, job) {
+		return false
+	}
+
+	h.logger.WarnContext(ctx, "not dispatching a js job with allowedHosts to an agent without the capability",
+		"check_uid", job.CheckUID, "job_uid", job.UID)
+
+	if _, err := h.workersSvc.SubmitResult(ctx, &workers.SubmitResultRequest{
+		JobUID:    job.UID,
+		WorkerUID: state.workerUID,
+		Status:    int(models.ResultStatusError),
+		Output:    map[string]any{checkerdef.OutputKeyError: errAgentLacksAllowedHosts},
+	}); err != nil {
+		h.logger.ErrorContext(ctx, "failed to record an undispatchable job", "error", err, "job_uid", job.UID)
+	}
+
+	return true
+}
+
 // dropTunnelJob records the decision-6 contract for a tunneled job whose tunnel
 // block could not be built: an explicit StatusError result naming the fix
 // (which also releases the lease via SubmitResult) instead of a half-armed
@@ -1829,7 +2047,24 @@ func (h *Handler) handleResult(
 		ExecStart:   frame.ExecStart,
 		FromProbe:   true,
 		ConfigPatch: frame.ConfigPatch,
+		AgentUID:    state.agent.UID,
 	})
+	if errors.Is(err, checkjobsvc.ErrJobClaimedByAnother) {
+		// SubmitResult already logged this one as a late agent result, with
+		// the agent and how late it was: answer the agent without a second
+		// WARN for the same event. The result is stored; only the lease went
+		// to a peer, so the agent gets CONFLICT, not INTERNAL_ERROR, and can
+		// tell this normal race from a server failure.
+		h.logger.DebugContext(ctx, "agent result answered: lease already re-claimed",
+			"agent", state.agent.UID, "job_uid", logPrefix(frame.JobUID))
+		_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
+			Type: agentcrypto.MsgTypeError, ID: frame.ID,
+			Code: string(base.ErrorCodeConflict), Title: leaseReclaimedReason,
+		})
+
+		return
+	}
+
 	if err != nil {
 		h.rejectResult(ctx, conn, state, frame, base.ErrorCodeInternalError, "result submission failed", err)
 
@@ -1877,6 +2112,10 @@ func (h *Handler) rejectResult(
 		Code: string(code), Title: reason,
 	})
 }
+
+// leaseReclaimedReason is the title of the error frame answering a result
+// that was stored after its lease expired and another worker re-claimed the job.
+const leaseReclaimedReason = "result recorded, but the job lease was re-claimed"
 
 // jobGoneReason is the title of the error frame answering a result whose job
 // no longer exists.

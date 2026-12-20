@@ -23,6 +23,7 @@ var accountTemplates = []string{
 	"registration.html", "welcome.html", "password-reset.html", "password-reset-sso.html",
 	"password-changed.html", "email-changed.html", "device-token-created.html", "passkey-added.html", "totp-enabled.html",
 	"totp-disabled.html",
+	"two-factor-required.html",
 	"discord-linked.html",
 	"telegram-linked.html",
 	"contact-added.html", "contact-verify-code.html",
@@ -87,7 +88,13 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Confirma tu cuenta de SolidPing",
 				"Este enlace de confirmación caduca en 3" + nbsp + "días.",
 			},
-			i18n.LangChinese: {"确认你的 SolidPing 账户", "此确认链接将在 3 天 后过期。"},
+			i18n.LangChinese:      {"确认你的 SolidPing 账户", "此确认链接将在 3 天 后过期。"},
+			i18n.LangPortugueseBR: {"Confirme sua conta SolidPing", "Este link de confirmação expira em 3 dias."},
+			i18n.LangPortuguesePT: {"Confirme a sua conta SolidPing", "Este link de confirmação expira em 3 dias."},
+			i18n.LangRussian: {
+				"Подтвердите аккаунт SolidPing",
+				"Срок действия этой ссылки подтверждения истекает через 3 д.",
+			},
 		},
 		"welcome.html": {
 			i18n.LangEnglish: {"Welcome to SolidPing", "Open your dashboard: " + fixtureDashboardURL},
@@ -95,6 +102,20 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangGerman:  {"Willkommen bei SolidPing", "Dashboard öffnen: " + fixtureDashboardURL},
 			i18n.LangSpanish: {"Bienvenido a SolidPing", "Abrir tu panel: " + fixtureDashboardURL},
 			i18n.LangChinese: {"欢迎使用 SolidPing", "打开仪表盘：" + fixtureDashboardURL},
+			i18n.LangPortugueseBR: {
+				"Bem-vindo ao SolidPing",
+				"Vamos ajudar você a manter seus serviços saudáveis e avisar no " +
+					"momento em que algo der errado.", //nolint:misspell // Portuguese copy
+			},
+			i18n.LangPortuguesePT: {
+				"Bem-vindo ao SolidPing",
+				"Vamos ajudar a manter os seus serviços saudáveis e avisar no " +
+					"momento em que algo falha.", //nolint:misspell // Portuguese copy
+			},
+			i18n.LangRussian: {
+				"Добро пожаловать в SolidPing",
+				"Мы поможем вам следить за работоспособностью ваших сервисов",
+			},
 		},
 		"password-reset.html": {
 			i18n.LangEnglish: {"Reset your SolidPing password", "This reset link expires in 1 hour."},
@@ -110,7 +131,13 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Restablece tu contraseña de SolidPing",
 				"Este enlace de restablecimiento caduca en 1" + nbsp + "hora.",
 			},
-			i18n.LangChinese: {"重置你的 SolidPing 密码", "此重置链接将在 1 小时 后过期。"},
+			i18n.LangChinese:      {"重置你的 SolidPing 密码", "此重置链接将在 1 小时 后过期。"},
+			i18n.LangPortugueseBR: {"Redefina sua senha do SolidPing", "Este link de redefinição expira em 1 hora."},
+			i18n.LangPortuguesePT: {"Reponha a sua palavra-passe do SolidPing", "Este link de reposição expira em 1 hora."},
+			i18n.LangRussian: {
+				"Сброс пароля SolidPing",
+				"Срок действия этой ссылки сброса истекает через 1 ч.",
+			},
 		},
 		"password-reset-sso.html": {
 			i18n.LangEnglish: {
@@ -130,6 +157,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Normalmente inicias sesión en SolidPing con GitHub o Google.",
 			},
 			i18n.LangChinese: {"重置你的 SolidPing 密码", "你通常使用 GitHub 或 Google 登录 SolidPing。"},
+			i18n.LangPortugueseBR: {
+				"Redefina sua senha do SolidPing",
+				"Normalmente você entra no SolidPing com GitHub ou Google.",
+			},
+			i18n.LangPortuguesePT: {
+				"Reponha a sua palavra-passe do SolidPing",
+				"Normalmente, inicia sessão no SolidPing com GitHub ou Google.",
+			},
+			i18n.LangRussian: {
+				"Сброс пароля SolidPing",
+				"Обычно вы входите в SolidPing через GitHub или Google.",
+			},
 		},
 		"password-changed.html": {
 			i18n.LangEnglish: {
@@ -140,6 +179,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangGerman:  {"Ihr SolidPing-Passwort wurde geändert", "am 5. Juli, 10:00 UTC geändert wurde."},
 			i18n.LangSpanish: {"Se ha cambiado tu contraseña de SolidPing", "se cambió el 5 jul, 10:00 UTC."},
 			i18n.LangChinese: {"你的 SolidPing 密码已更改", "你的 SolidPing 密码已于 7月5日 10:00 UTC 更改。"},
+			i18n.LangPortugueseBR: {
+				"Sua senha do SolidPing foi alterada",
+				"Esta é uma confirmação de que sua senha do SolidPing foi alterada em 5 jul, 10:00 UTC.",
+			},
+			i18n.LangPortuguesePT: {
+				"A sua palavra-passe do SolidPing foi alterada",
+				"Esta é uma confirmação de que a sua palavra-passe do SolidPing foi alterada em 5 jul, 10:00 UTC.",
+			},
+			i18n.LangRussian: {
+				"Ваш пароль SolidPing изменён",
+				"пароль вашего аккаунта SolidPing был изменён 5 июл., 10:00 UTC.",
+			},
 		},
 		"totp-disabled.html": {
 			i18n.LangEnglish: {
@@ -159,6 +210,49 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"El 5 jul, 10:00 UTC se desactivó la verificación en dos pasos",
 			},
 			i18n.LangChinese: {"你的 SolidPing 账户已关闭双重验证", "你的 SolidPing 账户已于 7月5日 10:00 UTC 关闭双重验证。"},
+			i18n.LangPortugueseBR: {
+				"A autenticação de dois fatores foi desativada na sua conta SolidPing",
+				"O login não pede mais um código de um aplicativo autenticador.",
+			},
+			i18n.LangPortuguesePT: {
+				"A autenticação de dois fatores foi desativada na sua conta SolidPing",
+				"O início de sessão deixa de pedir um código de uma aplicação autenticadora.",
+			},
+			i18n.LangRussian: {
+				"Для вашего аккаунта SolidPing отключена двухфакторная аутентификация",
+				"отключена двухфакторная аутентификация 5 июл., 10:00 UTC.",
+			},
+		},
+		"two-factor-required.html": {
+			i18n.LangEnglish: {
+				"Acme now requires two-factor authentication",
+				"Acme now requires two-factor authentication for all its members.",
+			},
+			i18n.LangFrench: {
+				"Acme exige désormais la double authentification",
+				"Acme exige désormais la double authentification pour tous ses membres.",
+			},
+			i18n.LangGerman: {
+				"Acme verlangt jetzt die Zwei-Faktor-Authentifizierung",
+				"Acme verlangt jetzt die Zwei-Faktor-Authentifizierung für alle Mitglieder.",
+			},
+			i18n.LangSpanish: {
+				"Acme ahora exige la verificación en dos pasos",
+				"Acme ahora exige la verificación en dos pasos a todos sus miembros.",
+			},
+			i18n.LangChinese: {"Acme 现在要求开启双重验证", "Acme 现在要求所有成员开启双重验证。"},
+			i18n.LangPortugueseBR: {
+				"Acme agora exige autenticação de dois fatores",
+				"A autenticação de dois fatores agora é obrigatória",
+			},
+			i18n.LangPortuguesePT: {
+				"Acme passa a exigir autenticação de dois fatores",
+				"A autenticação de dois fatores passa a ser obrigatória",
+			},
+			i18n.LangRussian: {
+				"Acme теперь требует двухфакторную аутентификацию",
+				"Acme теперь требует двухфакторную аутентификацию для всех своих участников.",
+			},
 		},
 		"totp-enabled.html": {
 			i18n.LangEnglish: {
@@ -178,6 +272,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"El 5 jul, 10:00 UTC se activó la verificación en dos pasos",
 			},
 			i18n.LangChinese: {"你的 SolidPing 账户已开启双重验证", "你的 SolidPing 账户已于 7月5日 10:00 UTC 开启双重验证。"},
+			i18n.LangPortugueseBR: {
+				"A autenticação de dois fatores foi ativada na sua conta SolidPing",
+				"Agora o login pede um código do aplicativo autenticador com o qual ela foi configurada.",
+			},
+			i18n.LangPortuguesePT: {
+				"A autenticação de dois fatores foi ativada na sua conta SolidPing",
+				"O início de sessão passa a pedir um código da aplicação autenticadora com que foi configurada.",
+			},
+			i18n.LangRussian: {
+				"Для вашего аккаунта SolidPing включена двухфакторная аутентификация",
+				"включена двухфакторная аутентификация 5 июл., 10:00 UTC.",
+			},
 		},
 		"discord-linked.html": {
 			i18n.LangEnglish: {
@@ -199,6 +305,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangChinese: {
 				"有 Discord 账户关联到你的 SolidPing 账户",
 				"一个 Discord 账户已于 7月5日 10:00 UTC 关联到你的 SolidPing 账户。",
+			},
+			i18n.LangPortugueseBR: {
+				"Uma conta Discord foi vinculada à sua conta SolidPing",
+				"Agora o login com Discord abre sua conta.",
+			},
+			i18n.LangPortuguesePT: {
+				"Foi vinculada uma conta Discord à sua conta SolidPing",
+				"O início de sessão com Discord abre agora a sua conta.",
+			},
+			i18n.LangRussian: {
+				"К вашему аккаунту SolidPing привязан аккаунт Discord",
+				"привязан аккаунт Discord 5 июл., 10:00 UTC.",
 			},
 		},
 		"telegram-linked.html": {
@@ -222,6 +340,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"有 Telegram 账户关联到你的 SolidPing 账户",
 				"一个 Telegram 账户已于 7月5日 10:00 UTC 关联到你的 SolidPing 账户。",
 			},
+			i18n.LangPortugueseBR: {
+				"Uma conta Telegram foi vinculada à sua conta SolidPing",
+				"Agora o login com Telegram abre sua conta.",
+			},
+			i18n.LangPortuguesePT: {
+				"Foi vinculada uma conta Telegram à sua conta SolidPing",
+				"O início de sessão com Telegram abre agora a sua conta.",
+			},
+			i18n.LangRussian: {
+				"К вашему аккаунту SolidPing привязан аккаунт Telegram",
+				"привязан аккаунт Telegram 5 июл., 10:00 UTC.",
+			},
 		},
 		"contact-added.html": {
 			i18n.LangEnglish: {
@@ -244,6 +374,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"你的 SolidPing 账户新增了一种通知方式",
 				"你于 7月5日 10:00 UTC 在 Acme Corp 中添加了通知方式 oncall@acme.com。",
 			},
+			i18n.LangPortugueseBR: {
+				"Um método de notificação foi adicionado à sua conta SolidPing",
+				"As páginas de incidentes desta organização agora também vão para lá.", //nolint:misspell // Portuguese copy
+			},
+			i18n.LangPortuguesePT: {
+				"Foi adicionado um método de notificação à sua conta SolidPing",
+				"As páginas de incidentes desta organização passam também a ir para lá.", //nolint:misspell // Portuguese copy
+			},
+			i18n.LangRussian: {
+				"В ваш аккаунт SolidPing добавлен способ уведомления",
+				"был добавлен oncall@acme.com.",
+			},
 		},
 		"contact-verify-code.html": {
 			i18n.LangEnglish: {
@@ -263,6 +405,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"La cuenta de SolidPing alice@acme.com ha pedido recibir las alertas",
 			},
 			i18n.LangChinese: {"你的 SolidPing 验证码：482913", "请求在此地址接收 Acme Corp 的故障告警。"},
+			i18n.LangPortugueseBR: {
+				"Seu código de verificação do SolidPing: 482913",
+				"Digite este código no SolidPing para confirmar:",
+			},
+			i18n.LangPortuguesePT: {
+				"O seu código de verificação do SolidPing: 482913",
+				"Introduza este código no SolidPing para confirmar:",
+			},
+			i18n.LangRussian: {
+				"Ваш код подтверждения SolidPing: 482913",
+				"Код действует 10 минут.",
+			},
 		},
 		"passkey-added.html": {
 			i18n.LangEnglish: {
@@ -285,6 +439,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"你的 SolidPing 账户新增了一个通行密钥",
 				"一个名为“iCloud Keychain”的通行密钥已于 7月5日 10:00 UTC 添加到你的 SolidPing 账户。",
 			},
+			i18n.LangPortugueseBR: {
+				"Uma chave de acesso foi adicionada à sua conta SolidPing",
+				"Uma chave de acesso chamada \"iCloud Keychain\" foi adicionada à sua conta SolidPing em 5 jul, 10:00 UTC.",
+			},
+			i18n.LangPortuguesePT: {
+				"Foi adicionada uma chave de acesso à sua conta SolidPing",
+				"Uma chave de acesso chamada «iCloud Keychain» foi adicionada à sua conta SolidPing em 5 jul, 10:00 UTC.",
+			},
+			i18n.LangRussian: {
+				"В ваш аккаунт SolidPing добавлен ключ доступа (passkey)",
+				"был добавлен в ваш аккаунт SolidPing 5 июл., 10:00 UTC.",
+			},
 		},
 		"device-token-created.html": {
 			i18n.LangEnglish: {
@@ -304,6 +470,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"La solicitud se abrió desde la dirección IP 203.0.113.7.",
 			},
 			i18n.LangChinese: {"有设备登录了你的 SolidPing 账户", "请求来自 IP 地址 203.0.113.7。"},
+			i18n.LangPortugueseBR: {
+				"Um dispositivo foi conectado à sua conta SolidPing",
+				"A solicitação foi aberta a partir do endereço IP 203.0.113.7.",
+			},
+			i18n.LangPortuguesePT: {
+				"Um dispositivo iniciou sessão na sua conta SolidPing",
+				"O pedido foi aberto a partir do endereço IP 203.0.113.7.",
+			},
+			i18n.LangRussian: {
+				"В ваш аккаунт SolidPing выполнен вход с устройства",
+				"получило API-токен для организации Acme Corp сроком на 90 дней.",
+			},
 		},
 		"email-changed.html": {
 			i18n.LangEnglish: {
@@ -322,7 +500,16 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Se ha cambiado tu correo de SolidPing",
 				"se cambió de alice@acme.com a alice@acme.org el 5 jul, 10:00 UTC.",
 			},
-			i18n.LangChinese: {"你的 SolidPing 邮箱地址已更改", "从 alice@acme.com 更改为 alice@acme.org"},
+			i18n.LangChinese:      {"你的 SolidPing 邮箱地址已更改", "从 alice@acme.com 更改为 alice@acme.org"},
+			i18n.LangPortugueseBR: {"Seu endereço de e-mail do SolidPing foi alterado", "Agora você entra com alice@acme.org."},
+			i18n.LangPortuguesePT: {
+				"O seu endereço de e-mail do SolidPing foi alterado",
+				"Agora inicia sessão com alice@acme.org.",
+			},
+			i18n.LangRussian: {
+				"Адрес электронной почты вашего аккаунта SolidPing изменён",
+				"был изменён с alice@acme.com на alice@acme.org 5 июл., 10:00 UTC.",
+			},
 		},
 		"invitation.html": {
 			i18n.LangEnglish: {
@@ -342,6 +529,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Alice Admin te ha invitado a unirte a Acme Corp en SolidPing como administrador.",
 			},
 			i18n.LangChinese: {"邀请你加入 SolidPing 上的 Acme Corp", "邀请你以管理员身份加入 SolidPing 上的 Acme Corp。"},
+			i18n.LangPortugueseBR: {
+				"Você foi convidado a entrar em Acme Corp no SolidPing",
+				"Alice Admin convidou você para entrar em Acme Corp no SolidPing como administrador.",
+			},
+			i18n.LangPortuguesePT: {
+				"Foi convidado a entrar em Acme Corp no SolidPing",
+				"Alice Admin convidou-o a entrar em Acme Corp no SolidPing como administrador.",
+			},
+			i18n.LangRussian: {
+				"Вас приглашают присоединиться к Acme Corp на SolidPing",
+				"приглашает вас присоединиться к Acme Corp на SolidPing в роли администратора.",
+			},
 		},
 		"membership-request-new.html": {
 			i18n.LangEnglish: {
@@ -361,6 +560,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"«I'd like to help monitor our new services.»",
 			},
 			i18n.LangChinese: {"Bob Builder 申请加入 Acme Corp", "“I'd like to help monitor our new services.”"},
+			i18n.LangPortugueseBR: {
+				"Nova solicitação de adesão de Bob Builder em Acme Corp",
+				"\"I'd like to help monitor our new services.\"",
+			},
+			i18n.LangPortuguesePT: {
+				"Novo pedido de adesão de Bob Builder a Acme Corp",
+				"«I'd like to help monitor our new services.»",
+			},
+			i18n.LangRussian: {
+				"Новая заявка на вступление от Bob Builder в Acme Corp",
+				"просит присоединиться к Acme Corp на SolidPing.",
+			},
 		},
 		"membership-request-decision.html": {
 			i18n.LangEnglish: {"Your request to join Acme Corp was approved", "You're now a member with role viewer."},
@@ -379,6 +590,18 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangChinese: {
 				"你加入 Acme Corp 的申请已获批准",
 				"角色为查看者。",
+			},
+			i18n.LangPortugueseBR: {
+				"Sua solicitação para entrar em Acme Corp foi aprovada",
+				"Agora você é membro com o papel leitor.",
+			},
+			i18n.LangPortuguesePT: {
+				"O seu pedido para entrar em Acme Corp foi aprovado",
+				"É agora membro com o papel de leitor.",
+			},
+			i18n.LangRussian: {
+				"Ваша заявка на вступление в Acme Corp одобрена",
+				"Теперь вы участник с ролью наблюдателя.",
 			},
 		},
 	}
@@ -431,34 +654,46 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 
 	roles := map[string]map[string]roleWords{
 		"admin": {
-			i18n.LangEnglish: {"as admin", "with role admin."},
-			i18n.LangFrench:  {"qu'administrateur", "avec le rôle administrateur."},
-			i18n.LangGerman:  {"als Admin", "mit der Rolle Admin."},
-			i18n.LangSpanish: {"como administrador", "con el rol administrador."},
-			i18n.LangChinese: {"以管理员身份", "角色为管理员"},
+			i18n.LangEnglish:      {"as admin", "with role admin."},
+			i18n.LangFrench:       {"qu'administrateur", "avec le rôle administrateur."},
+			i18n.LangGerman:       {"als Admin", "mit der Rolle Admin."},
+			i18n.LangSpanish:      {"como administrador", "con el rol administrador."},
+			i18n.LangChinese:      {"以管理员身份", "角色为管理员"},
+			i18n.LangPortugueseBR: {"como administrador", "com o papel administrador."},
+			i18n.LangPortuguesePT: {"como administrador", "com o papel de administrador."},
+			i18n.LangRussian:      {"в роли администратора", "с ролью администратора."},
 		},
 		"user": {
-			i18n.LangEnglish: {"as user", "with role user."},
-			i18n.LangFrench:  {"qu'utilisateur", "avec le rôle utilisateur."},
-			i18n.LangGerman:  {"als Benutzer", "mit der Rolle Benutzer."},
-			i18n.LangSpanish: {"como usuario", "con el rol usuario."},
-			i18n.LangChinese: {"以用户身份", "角色为用户"},
+			i18n.LangEnglish:      {"as user", "with role user."},
+			i18n.LangFrench:       {"qu'utilisateur", "avec le rôle utilisateur."},
+			i18n.LangGerman:       {"als Benutzer", "mit der Rolle Benutzer."},
+			i18n.LangSpanish:      {"como usuario", "con el rol usuario."},
+			i18n.LangChinese:      {"以用户身份", "角色为用户"},
+			i18n.LangPortugueseBR: {"como usuário", "com o papel usuário."},
+			i18n.LangPortuguesePT: {"como utilizador", "com o papel de utilizador."},
+			i18n.LangRussian:      {"в роли пользователя", "с ролью пользователя."},
 		},
 		"viewer": {
-			i18n.LangEnglish: {"as viewer", "with role viewer."},
-			i18n.LangFrench:  {"que lecteur", "avec le rôle lecteur."},
-			i18n.LangGerman:  {"als Betrachter", "mit der Rolle Betrachter."},
-			i18n.LangSpanish: {"como lector", "con el rol lector."},
-			i18n.LangChinese: {"以查看者身份", "角色为查看者"},
+			i18n.LangEnglish:      {"as viewer", "with role viewer."},
+			i18n.LangFrench:       {"que lecteur", "avec le rôle lecteur."},
+			i18n.LangGerman:       {"als Betrachter", "mit der Rolle Betrachter."},
+			i18n.LangSpanish:      {"como lector", "con el rol lector."},
+			i18n.LangChinese:      {"以查看者身份", "角色为查看者"},
+			i18n.LangPortugueseBR: {"como leitor", "com o papel leitor."},
+			i18n.LangPortuguesePT: {"como leitor", "com o papel de leitor."},
+			i18n.LangRussian:      {"в роли наблюдателя", "с ролью наблюдателя."},
 		},
 	}
 
 	rejectedSubjects := map[string]string{
-		i18n.LangEnglish: "Your request to join " + fixtureOrgName + " was rejected",
-		i18n.LangFrench:  "Votre demande d'adhésion à " + fixtureOrgName + " a été rejetée",
-		i18n.LangGerman:  "Ihre Anfrage zum Beitritt zu " + fixtureOrgName + " wurde abgelehnt",
-		i18n.LangSpanish: "Se ha rechazado tu solicitud para unirte a " + fixtureOrgName,
-		i18n.LangChinese: "你加入 " + fixtureOrgName + " 的申请被拒绝",
+		i18n.LangEnglish:      "Your request to join " + fixtureOrgName + " was rejected",
+		i18n.LangFrench:       "Votre demande d'adhésion à " + fixtureOrgName + " a été rejetée",
+		i18n.LangGerman:       "Ihre Anfrage zum Beitritt zu " + fixtureOrgName + " wurde abgelehnt",
+		i18n.LangSpanish:      "Se ha rechazado tu solicitud para unirte a " + fixtureOrgName,
+		i18n.LangChinese:      "你加入 " + fixtureOrgName + " 的申请被拒绝",
+		i18n.LangPortugueseBR: "Sua solicitação para entrar em " + fixtureOrgName + " foi rejeitada",
+		i18n.LangPortuguesePT: "O seu pedido para entrar em " + fixtureOrgName + " foi rejeitado",
+		i18n.LangRussian:      "Ваша заявка на вступление в " + fixtureOrgName + " отклонена",
 	}
 
 	for role, words := range roles {

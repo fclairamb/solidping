@@ -9,7 +9,6 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/db/models"
-	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 )
 
 // DryRunCaveat names one validation an import dry run provably cannot perform
@@ -133,6 +132,12 @@ func (s *Service) planCreateCheck(
 	// 2026-09-10-01).
 	if labelErr := models.ValidateLabels(req.Labels); labelErr != nil {
 		return nil, labelErr
+	}
+
+	// Only the template endpoints write a reserved template label (spec
+	// 2026-12-17-30).
+	if guardErr := guardTemplateLabels(ctx, nil, req.Labels); guardErr != nil {
+		return nil, guardErr
 	}
 
 	if !s.isKnownTypeFor(ctx, org.UID, req.Type) {
@@ -322,8 +327,8 @@ func (s *Service) planPeriod(
 	period := time.Duration(0)
 
 	if raw != nil && *raw != "" {
-		var duration timeutils.Duration
-		if scanErr := duration.Scan(*raw); scanErr != nil {
+		duration, scanErr := scanPeriod(*raw)
+		if scanErr != nil {
 			return 0, scanErr
 		}
 
@@ -362,8 +367,8 @@ func (s *Service) plannedUpdatePeriod(
 		return time.Duration(existing.Period), nil
 	}
 
-	var duration timeutils.Duration
-	if scanErr := duration.Scan(*req.Period); scanErr != nil {
+	duration, scanErr := scanPeriod(*req.Period)
+	if scanErr != nil {
 		return 0, scanErr
 	}
 
@@ -426,7 +431,8 @@ func (s *Service) planUpdateCheck(
 		return nameErr
 	}
 
-	if labelErr := models.ValidateLabels(req.Labels); labelErr != nil {
+	// The label rule, and the template rules (spec 2026-12-17-30).
+	if labelErr := s.planTemplateLabels(ctx, existing, req); labelErr != nil {
 		return labelErr
 	}
 

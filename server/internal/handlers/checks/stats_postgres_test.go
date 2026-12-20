@@ -87,6 +87,16 @@ func TestGetCheckStats_Postgres(t *testing.T) {
 		})
 	}
 
+	// The filters of spec 2026-12-18-12 on the production dialect.
+	t.Run("filters match the list", func(t *testing.T) {
+		t.Parallel()
+
+		org := models.NewOrganization("pgstats-filters", "PG Stats Filters Org")
+		require.NoError(t, dbSvc.CreateOrganization(t.Context(), org))
+
+		runFilteredStatsMatchList(t, svc, dbSvc, org)
+	})
+
 	// 250 checks must all be counted, well past the list endpoint's 100-row
 	// page clamp that made the dashboard's client-side counting wrong.
 	t.Run("beyond the 100-row page clamp", func(t *testing.T) {

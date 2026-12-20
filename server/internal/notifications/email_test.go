@@ -404,7 +404,7 @@ func TestEmailSender_Send_RendersIncidentTemplates(t *testing.T) {
 			r.Contains(msg.HTML, "https://solidping.example/d/orgs/acme/checks/check-1", "check name link (D3, by UID)")
 			r.Contains(msg.HTML, "https://solidping.example/d", "footer dashboard link")
 			r.NotContains(msg.HTML, ">Docs</a>", "the footer no longer links the docs")
-			r.Contains(msg.Text, "Docs: https://solidping.example/docs", "the plaintext footer still does")
+			r.Contains(msg.Text, "Docs: https://docs.solidping.io/", "the plaintext footer still does")
 			r.NotContains(msg.HTML, "{{", "no unresolved template syntax")
 			r.NotEmpty(msg.Text, "text alternative must be populated")
 			r.Contains(msg.Text, "https://solidping.example/d/orgs/acme/incidents/inc-42")

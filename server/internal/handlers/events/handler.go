@@ -3,6 +3,8 @@ package events
 
 import (
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -33,12 +35,45 @@ func (h *Handler) ListEvents(writer http.ResponseWriter, req *http.Request) erro
 
 	query := req.URL.Query()
 
-	// Parse query parameters
-	opts := ListEventsOptions{
-		Size: 20, // Default size
+	opts, err := parseFilters(req)
+	if err != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError,
+			"Invalid since/until parameter", err)
 	}
 
-	opts.Caller = callerFrom(req)
+	// Parse cursor
+	if cursor := query.Get("cursor"); cursor != "" {
+		opts.Cursor = cursor
+	}
+
+	// Parse limit (canonical) or size (deprecated alias). Default 20, max 100.
+	limit, err := base.ParsePageLimit(query, opts.Size, 100)
+	if err != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid limit parameter", err)
+	}
+	opts.Size = limit
+
+	opts.Ascending, err = base.ParseOrder(query)
+	if err != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid order parameter", err)
+	}
+
+	response, err := h.svc.ListEvents(req.Context(), orgSlug, &opts)
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, response)
+}
+
+// parseFilters reads the Audit-page filters shared by the paged listing and the
+// export, so the two cannot drift. Cursor, limit and order are the caller's.
+func parseFilters(req *http.Request) (ListEventsOptions, error) {
+	query := req.URL.Query()
+	opts := ListEventsOptions{Size: 20, Caller: callerFrom(req)}
 
 	// Parse eventType filter (comma-separated, exact match)
 	if typeParam := query.Get("eventType"); typeParam != "" {
@@ -88,9 +123,7 @@ func (h *Handler) ListEvents(writer http.ResponseWriter, req *http.Request) erro
 
 	since, until, err := parseTimeRange(query)
 	if err != nil {
-		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError,
-			"Invalid since/until parameter", err)
+		return opts, err
 	}
 
 	opts.Since = since
@@ -106,31 +139,132 @@ func (h *Handler) ListEvents(writer http.ResponseWriter, req *http.Request) erro
 		opts.IncidentUID = &incidentUID
 	}
 
-	// Parse cursor
-	if cursor := query.Get("cursor"); cursor != "" {
-		opts.Cursor = cursor
-	}
+	return opts, nil
+}
 
-	// Parse limit (canonical) or size (deprecated alias). Default 20, max 100.
-	limit, err := base.ParsePageLimit(query, opts.Size, 100)
+// exportFormat resolves the export format: the format parameter wins, then the
+// Accept header. Anything else is an error.
+func exportFormat(req *http.Request) (string, error) {
+	switch format := req.URL.Query().Get("format"); format {
+	case FormatCSV, FormatNDJSON:
+		return format, nil
+	case "":
+		mediaType, _, _ := strings.Cut(req.Header.Get("Accept"), ";")
+
+		switch strings.TrimSpace(mediaType) {
+		case "text/csv":
+			return FormatCSV, nil
+		case "application/x-ndjson":
+			return FormatNDJSON, nil
+		}
+
+		return "", errFormatRequired
+	default:
+		return "", errFormatInvalid
+	}
+}
+
+var (
+	errFormatRequired = errors.New("format is required: csv or ndjson")
+	errFormatInvalid  = errors.New("format must be csv or ndjson")
+	errSinceRequired  = errors.New("since is required")
+	errWindowTooLong  = errors.New("the since..until window must not exceed 366 days")
+)
+
+// ExportEvents handles GET /api/v1/orgs/:org/events/export: the audit trail over
+// a period as a streamed CSV or NDJSON attachment, oldest first.
+func (h *Handler) ExportEvents(writer http.ResponseWriter, req *http.Request) error {
+	orgSlug := httpx.Param(req, "org")
+
+	opts, err := parseFilters(req)
 	if err != nil {
 		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid limit parameter", err)
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError,
+			"Invalid since/until parameter", err)
 	}
-	opts.Size = limit
 
-	opts.Ascending, err = base.ParseOrder(query)
+	format, err := exportFormat(req)
 	if err != nil {
-		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid order parameter", err)
+		return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	}
 
-	response, err := h.svc.ListEvents(req.Context(), orgSlug, &opts)
+	if opts.Until == nil {
+		now := time.Now().UTC()
+		opts.Until = &now
+	}
+
+	switch {
+	case opts.Since == nil:
+		err = errSinceRequired
+	case opts.Until.Sub(*opts.Since) > MaxExportWindow:
+		err = errWindowTooLong
+	}
+
 	if err != nil {
-		return h.handleError(writer, req, err)
+		return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	}
 
-	return h.WriteJSON(writer, http.StatusOK, response)
+	var rows exportWriter
+
+	wrote := false
+
+	err = h.svc.ExportEvents(req.Context(), orgSlug, &ExportOptions{Filters: opts, Format: format},
+		func() error {
+			wrote = true
+
+			var startErr error
+
+			rows, startErr = beginExport(writer, orgSlug, format, &opts)
+
+			return startErr
+		},
+		func(batch []EventResponse) error {
+			if writeErr := rows.Write(batch); writeErr != nil {
+				return writeErr
+			}
+
+			_ = http.NewResponseController(writer).Flush() // best effort: not every wrapper can flush
+
+			return nil
+		})
+	if err == nil {
+		return nil
+	}
+
+	if wrote {
+		// Headers and rows are on the wire: a JSON error would corrupt the file.
+		// Log it and cut the connection so the truncation is visible.
+		slog.ErrorContext(req.Context(), "Audit log export aborted", "org", orgSlug, "error", err)
+
+		panic(http.ErrAbortHandler)
+	}
+
+	return h.handleError(writer, req, err)
+}
+
+type exportWriter interface {
+	Write(batch []EventResponse) error
+}
+
+// beginExport writes the attachment headers and returns the row writer.
+func beginExport(
+	writer http.ResponseWriter, orgSlug, format string, opts *ListEventsOptions,
+) (exportWriter, error) {
+	contentType := "text/csv; charset=utf-8"
+	if format == FormatNDJSON {
+		contentType = "application/x-ndjson"
+	}
+
+	writer.Header().Set("Content-Type", contentType)
+	writer.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="audit-log-%s-%s-%s.%s"`,
+		orgSlug, opts.Since.UTC().Format("20060102"), opts.Until.UTC().Format("20060102"), format))
+	writer.WriteHeader(http.StatusOK)
+
+	if format == FormatNDJSON {
+		return NewNDJSONWriter(writer), nil
+	}
+
+	return NewCSVWriter(writer)
 }
 
 // ListIncidentEvents handles GET /api/v1/orgs/:org/incidents/:uid/events.

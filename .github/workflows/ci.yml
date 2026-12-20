@@ -29,6 +29,11 @@ jobs:
   # ~28-minute E2E run to prove that prose did not break Go, so detect that case
   # once here and let every build job skip on it.
   #
+  # Docs-only pull requests (web/docs/, with or without wiki/) run the docs
+  # build and the few tests that read the docs pages (`docs` and `docs-tests`
+  # jobs), about 3 minutes, and skip the rest: web/docs/ is not an input to the
+  # binary either, since the docs are published as a static site.
+  #
   # Skipping is safe *specifically because* of how the `ci` gate below is
   # written: it runs with always() and fails only on 'failure' or 'cancelled',
   # so a skipped job satisfies it — the same property the release-please skip
@@ -39,7 +44,10 @@ jobs:
     runs-on: ubuntu-26.04
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     outputs:
+      # true: run the full pipeline.
       code: ${{ steps.filter.outputs.code }}
+      # true: run the docs build (the full pipeline, or a docs-only change).
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - name: Decide whether anything outside wiki/ changed
         id: filter
@@ -54,6 +62,7 @@ jobs:
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then
             echo "not a pull request — building everything"
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -66,6 +75,7 @@ jobs:
           if [[ -z "$files" ]]; then
             echo "could not determine changed files — building everything"
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -81,19 +91,31 @@ jobs:
           #
           # A rename out of wiki/ lists the destination path too, so a file
           # leaving wiki/ correctly counts as a code change.
+          #
+          # web/docs/ is the docs site: its files only feed the docs build and
+          # the tests that read the pages, so they do not start the full
+          # pipeline. An agent instruction file there would, like in wiki/.
           code=false
+          docs=false
           while IFS= read -r file; do
             if [[ -z "$file" ]]; then continue; fi
             case "$file" in
               wiki/AGENTS.md|wiki/CLAUDE.md) code=true ;;
+              web/docs/AGENTS.md|web/docs/CLAUDE.md) code=true ;;
               wiki/*) ;;
+              web/docs/*) docs=true ;;
               *) code=true ;;
             esac
           done <<< "$files"
 
+          if [[ "$code" == "true" ]]; then docs=true; fi
+
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
           if [[ "$code" == "true" ]]; then
-            echo "==> changes outside wiki/ — running the full pipeline"
+            echo "==> changes outside wiki/ and web/docs/ — running the full pipeline"
+          elif [[ "$docs" == "true" ]]; then
+            echo "==> docs-only change — running the docs build and the docs tests only"
           else
             echo "==> wiki-only change — skipping build, lint, test and E2E"
           fi
@@ -134,21 +156,6 @@ jobs:
           # matching the real build's layout (spec 2026-09-22-04).
           mkdir -p internal/app/status0res/assets
           head -c 16384 /dev/urandom | base64 > internal/app/status0res/assets/placeholder.js
-          mkdir -p internal/app/docsres && echo "placeholder" > internal/app/docsres/index.html
-          # Docusaurus emits 404.html into the real docs build; serveDocsFile
-          # falls back to it for an unknown path and only degrades to a plain
-          # http.Error when it is missing, so TestServeDocsFileResolutionAndHeaders
-          # sees text/plain instead of the 404 page without this.
-          echo "placeholder" > internal/app/docsres/404.html
-          # docusaurus-plugin-llms emits these into the real docs build; the
-          # root /llms.txt and /llms-full.txt routes resolve them out of the
-          # embedded FS, so they must exist here too or those tests 404.
-          echo "placeholder" > internal/app/docsres/llms.txt
-          echo "placeholder" > internal/app/docsres/llms-full.txt
-          # @easyops-cn/docusaurus-search-local emits this lunr index into the
-          # real docs build; TestEmbeddedDocsContainSearchIndex asserts it's
-          # present in the embedded FS, so it must exist here too.
-          echo '[]' > internal/app/docsres/search-index.json
 
       # pkg/client/client_generated.go is committed once per batch/release,
       # not per commit (wiki/conventions/generated-client.md), so it can
@@ -200,7 +207,7 @@ jobs:
           scripts/check-frozen-migrations.sh
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9.3.0
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           # https://github.com/golangci/golangci-lint/releases
           version: v2.16.0
@@ -271,11 +278,6 @@ jobs:
           echo "(()=>{})();" > internal/app/status0res/embed/v1/widget.js
           mkdir -p internal/app/status0res/assets
           head -c 16384 /dev/urandom | base64 > internal/app/status0res/assets/placeholder.js
-          mkdir -p internal/app/docsres && echo "placeholder" > internal/app/docsres/index.html
-          echo "placeholder" > internal/app/docsres/404.html
-          echo "placeholder" > internal/app/docsres/llms.txt
-          echo "placeholder" > internal/app/docsres/llms-full.txt
-          echo '[]' > internal/app/docsres/search-index.json
 
       # -p 4 runs four packages at once (the runner has 4 vCPUs). It used to be
       # -p 1, because concurrent embedded-postgres instances killed each other:
@@ -547,7 +549,7 @@ jobs:
     name: Docs Build
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.docs == 'true' }}
     defaults:
       run:
         working-directory: web/docs
@@ -568,6 +570,17 @@ jobs:
       - name: Run unit tests
         run: bun run test:unit
 
+      # Fails on manifest/file inconsistencies, translated code blocks that
+      # were modified, or link targets that drifted from the English source.
+      # Stale or missing translations are warnings until the locale set grows.
+      - name: Check docs translations
+        run: bun run check:i18n
+
+      # The docs media live in this repository: keep them small.
+      - name: Docs media size limits
+        working-directory: ${{ github.workspace }}
+        run: scripts/check-docs-media.sh
+
       # `bun run build` runs gen-api-docs first, generating the API reference
       # from ../../server/internal/app/openapi/openapi.yaml (same repo).
       # onBrokenLinks is "throw", so a broken doc link fails the build here.
@@ -580,6 +593,13 @@ jobs:
           name: docs-dist
           path: web/docs/build
           retention-days: 1
+
+      # Build the translated locale on top of the English build to catch broken
+      # locale links (onBrokenLinks throws) and unreachable translated pages.
+      # docs.solidping.io is published with the same locale set
+      # (.github/workflows/docs-deploy.yml).
+      - name: Build and verify locale (fr)
+        run: bun run build:fr && DOCS_LOCALES=en,fr bun run verify:i18n
 
       # deploy/coolify/solidping.yaml is embedded verbatim in
       # installation/coolify.md, so a malformed file must fail CI here rather
@@ -624,10 +644,44 @@ jobs:
           npx tsc --noEmit --strict --module nodenext --moduleResolution nodenext \
             --target es2022 --skipLibCheck .railway/railway.ts
 
+  # Docs-only pull requests skip the backend and dashboard jobs, which is where
+  # the tests that read the docs pages normally run (documented defaults,
+  # check-type anchors, the JavaScript examples, the dashboard's docs links...).
+  # This job runs just those, so a docs change cannot break them unseen. The
+  # test files are found by the path they read, not listed here: a new test
+  # that reads web/docs is picked up without touching this workflow.
+  docs-tests:
+    name: Docs Tests (docs-only change)
+    runs-on: ubuntu-26.04
+    needs: [changes]
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code != 'true' && needs.changes.outputs.docs == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Go tests that read the docs pages
+        run: scripts/docs-tests.sh go
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Dash0 tests that read the docs pages
+        run: scripts/docs-tests.sh dash0
+
+      - name: Status0 tests that read the docs pages
+        run: scripts/docs-tests.sh status0
+
   build:
     name: Build Binary
     runs-on: ubuntu-26.04
-    needs: [changes, dash0, status0, docs]
+    needs: [changes, dash0, status0]
     if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
     steps:
       - uses: actions/checkout@v7
@@ -648,12 +702,6 @@ jobs:
         with:
           name: status0-dist
           path: server/internal/app/status0res
-
-      - name: Download docs dist
-        uses: actions/download-artifact@v8
-        with:
-          name: docs-dist
-          path: server/internal/app/docsres
 
       - name: Build binary
         working-directory: server
@@ -924,6 +972,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/docker-hub-mirror
 
       - name: Render, build and install solidping-bin
         env:
@@ -931,12 +980,12 @@ jobs:
         run: deploy/aur/test.sh
 
   # Guards for the tag-only release jobs (server-release, cli-release, docker):
-  # they prove a release would still package, build its images and
-  # cross-compile, on every PR, since those jobs cannot run before a tag exists.
-  # They used to be the tail of `build`, which kept the E2E shards (which need
-  # only the linux/amd64 binary) waiting ~15 min for them on every run (run
-  # 38082916085: 12.4 min for the cross-compile alone). As their own job they
-  # run alongside the E2E shards instead, and still gate `ci`.
+  # they prove a release would still package and build its images, on every
+  # PR, since those jobs cannot run before a tag exists. They used to be the
+  # tail of `build`, which kept the E2E shards (which need only the linux/amd64
+  # binary) waiting ~15 min for them on every run. As their own job they run
+  # alongside the E2E shards instead, and still gate `ci`. The cross-compile
+  # guard is the `cross-compile` job below.
   release-guards:
     name: Release Guards
     runs-on: ubuntu-26.04
@@ -944,29 +993,7 @@ jobs:
     if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-
-      - name: Download dash0 dist
-        uses: actions/download-artifact@v8
-        with:
-          name: dash0-dist
-          path: server/internal/app/dash0res
-
-      - name: Download status0 dist
-        uses: actions/download-artifact@v8
-        with:
-          name: status0-dist
-          path: server/internal/app/status0res
-
-      - name: Download docs dist
-        uses: actions/download-artifact@v8
-        with:
-          name: docs-dist
-          path: server/internal/app/docsres
+      - uses: ./.github/actions/docker-hub-mirror
 
       - name: Download solidping binary
         uses: actions/download-artifact@v8
@@ -1002,21 +1029,67 @@ jobs:
           docker build --target backend-deps -f Dockerfile .
           docker build --target deps -f Dockerfile.sp .
 
-      # Compile-only guard for the five targets server-release (tag-triggered,
-      # below) publishes besides linux/amd64. That job cannot run on a PR — it
-      # is gated on refs/tags/ — so this is the only place a broken
-      # cross-build gets caught before a real tag exists. Same CGO_ENABLED=0
-      # / -s -w / ldflags server-release uses; output goes to /dev/null since
-      # nothing here needs to run these binaries, only prove they build.
-      - name: Cross-compile the other release targets (compile-only guard)
+  # Compile-only guard for the targets server-release (tag-triggered, below)
+  # publishes besides linux/amd64. That job cannot run on a PR (it is gated on
+  # refs/tags/), so this is the only place a broken cross-build gets caught
+  # before a real tag exists. Same CGO_ENABLED=0 / -s -w / ldflags
+  # server-release uses; output goes to /dev/null since nothing here needs to
+  # run these binaries, only prove they build.
+  #
+  # One leg per OS, in parallel. Nothing is shared between two targets (the Go
+  # build cache is per GOOS/GOARCH), so each one is a cold ~3.6 min build: as
+  # one step of `release-guards` the 7 targets took 25 min in a row and were
+  # the last thing every run waited for (run 49812627924, 2026-12-16). Split,
+  # the longest leg is two targets. It needs the frontends only, not `build`.
+  cross-compile:
+    name: Cross-compile (${{ matrix.os }})
+    runs-on: ubuntu-26.04
+    needs: [changes, dash0, status0]
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            targets: linux/arm64 linux/riscv64
+          - os: windows
+            targets: windows/amd64
+          - os: darwin
+            targets: darwin/amd64 darwin/arm64
+          - os: freebsd
+            targets: freebsd/amd64 freebsd/arm64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Download dash0 dist
+        uses: actions/download-artifact@v8
+        with:
+          name: dash0-dist
+          path: server/internal/app/dash0res
+
+      - name: Download status0 dist
+        uses: actions/download-artifact@v8
+        with:
+          name: status0-dist
+          path: server/internal/app/status0res
+
+      - name: Cross-compile ${{ matrix.targets }} (compile-only guard)
         working-directory: server
+        env:
+          TARGETS: ${{ matrix.targets }}
         run: |
           set -euo pipefail
           VERSION=$(git describe --tags --always --dirty 2>/dev/null | sed 's/^v//' || echo "dev")
           COMMIT=$(git rev-parse --short HEAD)
           GIT_TIME=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)
 
-          for target in linux/arm64 linux/riscv64 windows/amd64 darwin/amd64 darwin/arm64; do
+          for target in $TARGETS; do
             os="${target%/*}"
             arch="${target#*/}"
 
@@ -1030,22 +1103,26 @@ jobs:
             echo "::endgroup::"
           done
 
-  # The dash0 suite is split into 2 shards (2 is a deliberate cap on parallel
-  # runners). Each shard runs 2 Playwright workers, and each worker has its own
-  # server and database, so no two workers share state: the suite shares the
-  # seeded `test` org and several specs mutate it, so two workers against ONE
-  # server would interfere.
+  # The dash0 suite is split into 3 shards. Each shard runs 2 Playwright
+  # workers, and each worker has its own server and database, so no two workers
+  # share state: the suite shares the seeded `test` org and several specs
+  # mutate it, so two workers against ONE server would interfere.
   #
-  # Playwright splits by test COUNT into two contiguous halves (alphabetical
-  # file order). On 2026-09-24 the first half was ~1.5 min heavier, so the two
-  # extra suites are placed to even it out: status0 (~1.5 min) runs on shard 1,
-  # the session-continuity + SSO handoff side-car (~3 min) on shard 2. See
-  # wiki/testing/e2e-ci.md.
+  # 3 and not more: at 3 the shards finish with the Postgres test layer
+  # (~18 min), so a fourth runner would shorten nothing until that job is
+  # split too. It was 2 until 2026-12-16, when shard 1 took 21 min and was,
+  # after the cross-compile, what every run waited for.
+  #
+  # Playwright splits by test COUNT into contiguous parts (alphabetical file
+  # order), and the first files are the slow ones, so the parts are weighted
+  # (PWTEST_SHARD_WEIGHTS below). Two extra suites run after the dash0 one:
+  # status0 (~1.8 min) on shard 1, the session-continuity + SSO handoff
+  # side-car (~1.2 min) on shard 2. See wiki/testing/e2e-ci.md.
   #
   # Shards upload a blob report; the e2e-report job merges them into the one
   # HTML + JSON report.
   e2e-tests:
-    name: E2E Tests (${{ matrix.shard }}/2)
+    name: E2E Tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-26.04
     # docker-compose.dev.yml publishes Postgres on 55432 by default, inside the
     # kernel's ephemeral range (32768-60999). An outgoing connection can hold it
@@ -1055,23 +1132,24 @@ jobs:
     # such as the runner's own, keep it. 25432 is below the range.
     env:
       SP_PG_HOST_PORT: "25432"
-    # ~41 min of dash0 specs on one worker as of 2026-10-09, so ~21 min per
-    # shard plus its extra suite. The known Playwright-install hang is bounded
-    # by the per-attempt timeout on that step, not by this.
-    timeout-minutes: 35
+    # ~55 min of dash0 specs on one worker as of 2026-12-16, so ~9 min per
+    # shard (2 workers) plus its extra suite. The known Playwright-install hang
+    # is bounded by the per-attempt timeout on that step, not by this.
+    timeout-minutes: 30
     needs: [changes, build]
     if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
     strategy:
-      # A failure in one shard must not cancel the other: the point of the run
+      # A failure in one shard must not cancel the others: the point of the run
       # is the full list of failures, not the first one.
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: web/dash0
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/docker-hub-mirror
 
       - uses: oven-sh/setup-bun@v2
 
@@ -1165,6 +1243,15 @@ jobs:
           SP_DB_URL: postgres://solidping:solidping@localhost:25432/solidping?sslmode=disable
           SP_SERVER_RATE_LIMITING_REQUESTS_PER_MINUTE: "0"
           SP_SERVER_RATE_LIMITING_MAX_CONCURRENT: "0"
+          # Audit stream sweep every 2 s instead of 30 s, for
+          # audit-stream-webhook.spec.ts (spec 2026-12-16-03).
+          SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL: "2s"
+          # A server-wide syslog audit stream, for system-audit-streams.spec.ts
+          # (spec 2026-12-16-07): plain TCP to a port nobody listens on, so the
+          # "Audit streams" tab of the server section lists a configured stream.
+          SP_AUDIT_SYSLOG_HOST: 127.0.0.1
+          SP_AUDIT_SYSLOG_PORT: "6599"
+          SP_AUDIT_SYSLOG_TRANSPORT: tcp
           # Self-registration is off unless auth.registration_email_pattern is
           # set, and systemconfig applies its DB overlay ONCE at process boot —
           # PUT-ing the parameter at runtime does not take effect. Specs that
@@ -1212,6 +1299,10 @@ jobs:
           SP_DB_URL: postgres://solidping:solidping@localhost:25432/solidping_w1?sslmode=disable
           SP_SERVER_RATE_LIMITING_REQUESTS_PER_MINUTE: "0"
           SP_SERVER_RATE_LIMITING_MAX_CONCURRENT: "0"
+          SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL: "2s"
+          SP_AUDIT_SYSLOG_HOST: 127.0.0.1
+          SP_AUDIT_SYSLOG_PORT: "6599"
+          SP_AUDIT_SYSLOG_TRANSPORT: tcp
           SP_AUTH_REGISTRATION_EMAIL_PATTERN: ".*"
           SP_AUTH_AUTO_PERSONAL_ORG: "true"
           SP_PLUGINS_DIR: ${{ github.workspace }}/plugins
@@ -1233,21 +1324,23 @@ jobs:
             [[ -n "$ok" ]] || { echo "Server on :$port failed to start"; exit 1; }
           done
 
-      - name: Run E2E tests (shard ${{ matrix.shard }}/2)
-        run: bunx playwright test --shard=${{ matrix.shard }}/2
+      - name: Run E2E tests (shard ${{ matrix.shard }}/3)
+        run: bunx playwright test --shard=${{ matrix.shard }}/3
         env:
           CI: "true"
           # One worker per server (playwright.config.ts sets workers to the
           # number of URLs).
           E2E_BASE_URLS: "http://localhost:4000/d/,http://localhost:4010/d/"
-          # Playwright splits by test COUNT, not duration. Each shard also runs
-          # an extra suite after the dash0 one: status0 (~76 s, shard 1) and
-          # the session-continuity + SSO side-car (~189 s, shard 2). 53:47 is
-          # the count split that evens the two jobs out given the per-test
-          # durations of run 38112104671 (2 workers per shard). This variable
-          # is read by Playwright (lib/cli/testActions.js) but not documented;
-          # if a release drops it, the split silently goes back to 50:50.
-          PWTEST_SHARD_WEIGHTS: "53:47"
+          # Playwright splits by test COUNT, not duration, and the files at
+          # the start of the alphabet hold the slow tests (0.9 s a test in
+          # the last third, 1.9 s in the first). 24:29:47 is the count split
+          # that evens the three jobs out, extra suites included (status0 on
+          # shard 1, the side-car on shard 2), given the per-test durations
+          # of runs 49795738364, 49804357425 and 49812627924: about 10.5,
+          # 10 and 9.5 min. This variable is read by Playwright
+          # (lib/cli/testActions.js) but not documented; if a release drops
+          # it, the split silently goes back to equal thirds.
+          PWTEST_SHARD_WEIGHTS: "24:29:47"
 
       # status0's public status page has its own Playwright suite, and the WHOLE
       # of it runs here — no hand-maintained file list, so a new spec is covered
@@ -1498,6 +1591,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/docker-hub-mirror
 
       - uses: actions/setup-go@v7
         with:
@@ -1524,7 +1618,7 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-26.04
-    needs: [changes, backend-lint, backend-postgres, dash0, status0, docs, build, release-guards, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
+    needs: [changes, backend-lint, backend-postgres, dash0, status0, docs, docs-tests, build, release-guards, cross-compile, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
     if: ${{ always() && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - name: Verify no failures
@@ -1533,7 +1627,7 @@ jobs:
             echo "One or more required jobs failed or were cancelled"
             exit 1
           fi
-          echo "All checks passed (or skipped: release-please branch, or wiki-only change)"
+          echo "All checks passed (or skipped: release-please branch, wiki-only or docs-only change)"
 
   docker:
     name: Build and Push Docker Image
@@ -1550,6 +1644,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/docker-hub-mirror
 
       - name: Set version variables
         id: version
@@ -1587,6 +1682,12 @@ jobs:
       # driver, which cannot produce a multi-arch image at all.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
+        with:
+          # Same Docker Hub mirror as .github/actions/docker-hub-mirror: this
+          # builder runs its own BuildKit, which ignores the daemon's mirrors.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v7.4.0
@@ -1697,6 +1798,8 @@ jobs:
           declare -A OUT=(
             [darwin/amd64]=sp-darwin-amd64
             [darwin/arm64]=sp-darwin-arm64
+            [freebsd/amd64]=sp-freebsd-amd64
+            [freebsd/arm64]=sp-freebsd-arm64
             [linux/amd64]=sp-linux-amd64
             [linux/arm64]=sp-linux-arm64
             [linux/riscv64]=sp-linux-riscv64
@@ -1724,7 +1827,7 @@ jobs:
           # ~32 MB rather than the ~99 MB they were before that split; `.gz`
           # (`gzip -9 -n` — no `-k`, so the bare file is removed; `-n` drops
           # the embedded name/mtime so the archive is reproducible) halves
-          # that again for the five Unix targets. Windows gets a `.zip`
+          # that again for the Unix targets. Windows gets a `.zip`
           # instead, since Windows has no built-in gunzip: the target above
           # was built straight to the bare runnable name `sp.exe`, so
           # `zip -j` (junk the source path) stores that same short name as
@@ -1732,7 +1835,7 @@ jobs:
           # with platform/arch staying in the archive's own name.
           echo "::group::compress the sp binaries"
           cd ../dist
-          for file in sp-darwin-amd64 sp-darwin-arm64 sp-linux-amd64 sp-linux-arm64 sp-linux-riscv64; do
+          for file in sp-darwin-amd64 sp-darwin-arm64 sp-freebsd-amd64 sp-freebsd-arm64 sp-linux-amd64 sp-linux-arm64 sp-linux-riscv64; do
             gzip -9 -n "$file"
           done
           zip -9 -j sp-windows-amd64.zip sp.exe
@@ -1845,6 +1948,12 @@ jobs:
       # because it builds a single platform.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
+        with:
+          # Same Docker Hub mirror as .github/actions/docker-hub-mirror: this
+          # builder runs its own BuildKit, which ignores the daemon's mirrors.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Build and push the sp image
         uses: docker/build-push-action@v7.4.0
@@ -1883,7 +1992,7 @@ jobs:
         with:
           node-version: "26"
 
-      # dash0/status0/docs are skipped entirely on tag pushes (see their
+      # dash0 and status0 are skipped entirely on tag pushes (see their
       # `if:` above: !startsWith(github.ref, 'refs/tags/')), so their dists
       # don't exist as artifacts on this run — this job builds them itself.
       # No lint/unit steps: the tag commit already passed them on `main`
@@ -1900,18 +2009,11 @@ jobs:
           bun install
           bun run build
 
-      - name: Build docs dist
-        working-directory: web/docs
-        run: |
-          bun install
-          bun run build
-
       - name: Place web dists where the server embeds them
         run: |
-          mkdir -p server/internal/app/dash0res server/internal/app/status0res server/internal/app/docsres
+          mkdir -p server/internal/app/dash0res server/internal/app/status0res
           cp -r web/dash0/dist/. server/internal/app/dash0res/
           cp -r web/status0/dist/. server/internal/app/status0res/
-          cp -r web/docs/build/. server/internal/app/docsres/
 
       - uses: actions/setup-go@v7
         with:
@@ -1920,7 +2022,7 @@ jobs:
 
       # Source tarball for distributions that build offline (nixpkgs, Alpine
       # aports, MacPorts, Void, FreeBSD ports...): the tagged tree, plus the
-      # three built web dists the server embeds (gitignored, so `git archive`
+      # two built web dists the server embeds (gitignored, so `git archive`
       # lacks them), plus server/vendor/. Staged in a scratch copy so the
       # checkout stays clean. Its sha256 line comes from the checksums step
       # below (the solidping-*.gz glob). See wiki/distribution/source-tarball.md.
@@ -1935,7 +2037,7 @@ jobs:
 
           mkdir -p dist
           git archive --prefix="${NAME}/" HEAD | tar -x -C "$STAGE"
-          for res in dash0res status0res docsres; do
+          for res in dash0res status0res; do
             cp -r "server/internal/app/${res}/." "${STAGE}/${NAME}/server/internal/app/${res}/"
           done
           (cd "${STAGE}/${NAME}/server" && go mod vendor)
@@ -1952,11 +2054,10 @@ jobs:
       # version is latest. Compressed only, never a bare executable (spec
       # 2026-09-25-08) — unlike `sp`, whose audience (CI jobs) pins versions,
       # a self-hosted server is downloaded once and is the largest file we
-      # publish (it embeds dash0, status0 and the docs), so shipping it bare
+      # publish (it embeds dash0 and status0), so shipping it bare
       # was always the odd one out. Windows still gets a runnable file with
       # no separate extraction tool needed: `.zip` instead of `.gz`, since
-      # Windows has no built-in gunzip. -s -w strips symbols/DWARF (the
-      # unstripped binary is ~250MB — the embedded docs alone are ~49MB);
+      # Windows has no built-in gunzip. -s -w strips symbols/DWARF;
       # pclntab is kept regardless, so panics still print symbolic stack
       # traces and pprof still works.
       - name: Build the server for every published platform
@@ -1977,6 +2078,8 @@ jobs:
             [windows/amd64]=solidping.exe
             [darwin/amd64]=solidping-darwin-amd64
             [darwin/arm64]=solidping-darwin-arm64
+            [freebsd/amd64]=solidping-freebsd-amd64
+            [freebsd/arm64]=solidping-freebsd-arm64
           )
 
           for target in "${!OUT[@]}"; do
@@ -1996,14 +2099,14 @@ jobs:
           # Compress every binary in place, never publish it bare: `.gz`
           # (`gzip -9 -n` — no `-k`, so the bare file is removed; `-n` drops
           # the embedded name/mtime so the archive is reproducible) for the
-          # five Unix targets. The Windows target above was built straight to
+          # Unix targets. The Windows target above was built straight to
           # the bare runnable name `solidping.exe`, so `zip -j` (junk the
           # source path) stores that same short name as the archive's single
           # entry — what a user runs after extracting, with platform/arch
           # staying in the archive's own name.
           echo "::group::compress the server binaries"
           cd ../dist
-          for file in solidping-linux-amd64 solidping-linux-arm64 solidping-linux-riscv64 solidping-darwin-amd64 solidping-darwin-arm64; do
+          for file in solidping-linux-amd64 solidping-linux-arm64 solidping-linux-riscv64 solidping-darwin-amd64 solidping-darwin-arm64 solidping-freebsd-amd64 solidping-freebsd-arm64; do
             gzip -9 -n "$file"
           done
           zip -9 -j solidping-windows-amd64.zip solidping.exe
@@ -2193,6 +2296,47 @@ jobs:
           curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
+
+  # PR-safe chart validation: the helm-chart job below only runs on release
+  # tags, so lint/template errors would otherwise reach main unnoticed.
+  helm-chart-validate:
+    name: Helm Chart Lint & Template
+    runs-on: ubuntu-26.04
+    needs: [changes]
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+
+      - name: helm lint
+        run: helm lint deploy/helm/solidping
+
+      # Encryption defaults: with a persistent /data the image default stands
+      # (no SP_ENCRYPTION_MASTER_KEY env from the chart); an explicit secret
+      # wins and is wired as secretKeyRef; an emptyDir /data without a secret
+      # must fail (the generated key would be lost on the first restart).
+      - name: helm template (defaults render, no chart-managed key env)
+        run: |
+          helm template test deploy/helm/solidping > /tmp/render-default.yaml
+          ! grep -q SP_ENCRYPTION_MASTER_KEY /tmp/render-default.yaml
+
+      - name: helm template (encryption.existingSecret wires secretKeyRef)
+        run: |
+          helm template test deploy/helm/solidping \
+            --set encryption.existingSecret=my-key-secret > /tmp/render-secret.yaml
+          grep -A4 'name: SP_ENCRYPTION_MASTER_KEY' /tmp/render-secret.yaml > /tmp/render-secret-env.yaml
+          grep -q 'secretKeyRef:' /tmp/render-secret-env.yaml
+          grep -q 'name: my-key-secret' /tmp/render-secret-env.yaml
+          grep -q 'key: master-key' /tmp/render-secret-env.yaml
+
+      - name: helm template (persistence.enabled=false fails without a secret)
+        run: |
+          ! helm template test deploy/helm/solidping --set persistence.enabled=false
+
+      - name: helm template (persistence.enabled=false with existingSecret renders)
+        run: |
+          helm template test deploy/helm/solidping --set persistence.enabled=false \
+            --set encryption.existingSecret=my-key-secret
 
   helm-chart:
     name: Publish the Helm chart

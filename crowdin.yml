@@ -1,0 +1,65 @@
+# Crowdin configuration (https://crowdin.com/project/solidping).
+#
+# English is the source language; every other language is a translation managed
+# on Crowdin and synced back by .github/workflows/crowdin.yml.
+# Maintainer guide: wiki/conventions/crowdin.md. Translator guide: CONTRIBUTING.md.
+#
+# Crowdin language ids are mapped to the codes the code uses (fr, de, es, zh,
+# ru, pt-BR, pt-PT): `%two_letters_code%` already gives fr, de, es (es-ES), zh
+# (zh-CN) and ru; the two Portuguese catalogs keep their region.
+
+project_id_env: CROWDIN_PROJECT_ID
+api_token_env: CROWDIN_PERSONAL_TOKEN
+base_path: "."
+preserve_hierarchy: true
+
+# Only the languages the code loads are written to the repository. A language
+# being translated on Crowdin stays there until it is wired in (the steps are
+# in wiki/conventions/crowdin.md): then add its Crowdin id here.
+export_languages:
+  - fr
+  - de
+  - es-ES
+  - zh-CN
+  - ru
+  - pt-BR
+  - pt-PT
+
+# dash0 and status0 use `i18next_json`: Crowdin writes each language's own
+# plural keys (ru _one/_few/_many/_other, zh only _other), which is what the
+# parity test checks (CLDR categories per language, compared by base key).
+# The server catalogs stay plain `json`: the Go side pairs _one/_other only.
+files:
+  # Dashboard (dash0), one file per namespace.
+  - source: /web/dash0/src/locales/en/*.json
+    translation: /web/dash0/src/locales/%two_letters_code%/%original_file_name%
+    type: i18next_json
+    languages_mapping: &languages
+      two_letters_code:
+        pt-BR: pt-BR
+        pt-PT: pt-PT
+        zh-CN: zh
+        es-ES: es
+
+  # Public status pages (status0).
+  - source: /web/status0/src/locales/en/*.json
+    translation: /web/status0/src/locales/%two_letters_code%/%original_file_name%
+    type: i18next_json
+    languages_mapping: *languages
+
+  # Emails and other server-rendered text. Placeholders are `{name}`, not
+  # `{{name}}`: keep them as they are.
+  - source: /server/internal/i18n/locales/en/*.json
+    translation: /server/internal/i18n/locales/%two_letters_code%/%original_file_name%
+    type: json
+    languages_mapping: *languages
+
+  # Documentation (web/docs): not synced yet. The docs site builds English only;
+  # the i18n pipeline of PR #1484 has to land first. Once it has, uncomment:
+  #
+  # - source: /web/docs/docs/**/*.md
+  #   ignore:
+  #     - /web/docs/docs/api/**
+  #     - /web/docs/docs/internal/**
+  #   translation: /web/docs/i18n/%two_letters_code%/docusaurus-plugin-content-docs/current/**/%original_file_name%
+  #   languages_mapping: *languages

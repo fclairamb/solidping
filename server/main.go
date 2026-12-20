@@ -9,14 +9,17 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"runtime"
 	"syscall"
+	"time"
 
 	"github.com/urfave/cli/v3"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
 
 	"github.com/fclairamb/solidping/server/internal/agentmode"
 	"github.com/fclairamb/solidping/server/internal/app"
+	"github.com/fclairamb/solidping/server/internal/auditstream/auditsystem"
+	"github.com/fclairamb/solidping/server/internal/caps"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/credmigrate"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -35,11 +38,6 @@ import (
 	spCli "github.com/fclairamb/solidping/server/pkg/cli"
 )
 
-const (
-	// embeddedPostgresPort is the default port for embedded PostgreSQL.
-	embeddedPostgresPort = 5433
-)
-
 func main() {
 	// Set up the logger before the configuration loads, from the same
 	// environment variables config.Load reads, so startup logs already honor
@@ -53,6 +51,10 @@ func main() {
 // is logged through slog's default logger: stdout for the server commands,
 // stderr under "client" and "mcp" (see logToStderr).
 func run(ctx context.Context, cmd *cli.Command, args []string) int {
+	// Raise the binary's file capability CAP_NET_RAW (Docker image) for raw ICMP
+	// sockets; best effort, before the command starts any goroutine.
+	caps.RaiseNetRaw()
+
 	if err := cmd.Run(ctx, args); err != nil {
 		slog.ErrorContext(ctx, "Application failed", "error", err)
 
@@ -166,12 +168,12 @@ func serve(ctx context.Context, _ *cli.Command) error {
 // serveTo runs the server with its logs written to logOut: stdout for `serve`,
 // a rotated file for `service run`, as a Windows service has no console.
 func serveTo(ctx context.Context, logOut io.Writer) error {
-	cfg, shutdownOTel, err := loadServeConfig(ctx, logOut)
+	cfg, otelProvider, err := loadServeConfig(ctx, logOut)
 	if err != nil {
 		return err
 	}
 
-	defer shutdownOTel()
+	defer otelProvider.Shutdown(ctx)
 
 	// Deported-agent mode (SP_NODE_ROLE=agent, spec 2026-07-16-02): the agent
 	// has no database and runs no migrations — branch BEFORE any DB init. It
@@ -180,7 +182,7 @@ func serveTo(ctx context.Context, logOut io.Writer) error {
 		return runAgentMode(ctx, cfg)
 	}
 
-	server, err := prepareServer(ctx, cfg, false)
+	server, err := prepareServer(ctx, cfg, false, otelProvider.AuditLoggerProvider())
 	if err != nil {
 		return err
 	}
@@ -214,8 +216,9 @@ func serveTo(ctx context.Context, logOut io.Writer) error {
 // loadServeConfig is the front half of `serve`, shared with `mcp --stdio`: it
 // loads and validates the configuration, points slog at logOut, applies the
 // runtime guardrails and the User-Agent, and starts OpenTelemetry. The
-// returned func shuts OpenTelemetry down.
-func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, func(), error) {
+// returned provider is shut down by the caller; it also carries the audit
+// logger provider of the server-wide OTLP audit stream.
+func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, *otelsetup.Provider, error) {
 	cfg, err := config.Load()
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to load configuration", "error", err)
@@ -234,6 +237,14 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, fun
 	if validationErr := cfg.Validate(); validationErr != nil {
 		slog.ErrorContext(ctx, "Invalid configuration", "error", validationErr)
 		return nil, nil, cli.Exit(validationErr.Error(), 1)
+	}
+
+	// The server-wide audit streams (spec 2026-12-16-07): an unknown
+	// category, a bad syslog setting or an unreadable certificate file stops
+	// the boot with the variable named.
+	if auditErr := auditsystem.Validate(ctx, cfg, time.Now()); auditErr != nil {
+		slog.ErrorContext(ctx, "Invalid configuration", "error", auditErr)
+		return nil, nil, cli.Exit(auditErr.Error(), 1)
 	}
 
 	// Check plugins (spec 2026-10-17-05) register their types before anything
@@ -284,8 +295,6 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, fun
 		return nil, nil, otelErr
 	}
 
-	shutdownOTel := func() { otelProvider.Shutdown(ctx) }
-
 	// If OTel logs are enabled, add otelslog bridge via fanout
 	if logProvider != nil {
 		outHandler := logsetup.NewHandler(logOut, cfg.LogLevel, cfg.LogFormat)
@@ -304,7 +313,7 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, fun
 		"dbType", cfg.Database.Type,
 		"logSQL", cfg.Database.LogSQL)
 
-	return cfg, shutdownOTel, nil
+	return cfg, otelProvider, nil
 }
 
 // prepareServer is the middle of `serve`, shared with `mcp --stdio`: it builds
@@ -312,12 +321,16 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, fun
 // startup data, sets up the routes and runs the one-shot data fixups. The
 // returned server is ready to Start. headless drops the api role's inbound
 // surfaces (see app.Server.SetHeadless).
-func prepareServer(ctx context.Context, cfg *config.Config, headless bool) (*app.Server, error) {
+func prepareServer(
+	ctx context.Context, cfg *config.Config, headless bool, auditLogs *sdklog.LoggerProvider,
+) (*app.Server, error) {
 	server, err := app.NewServer(ctx, cfg)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create server", "error", err)
 		return nil, err
 	}
+
+	server.SetAuditLogProvider(auditLogs)
 
 	if headless {
 		server.SetHeadless()
@@ -668,32 +681,12 @@ func encryptCredentials(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-// errPostgresEmbeddedUnsupportedOnWindows is returned when the
-// "postgres-embedded" database type is selected on Windows. The embedded
-// Postgres supervisor (internal/db/postgres/embeddedpg) relies on Unix
-// process semantics (signals, sessions) that have no Windows equivalent
-// here; the Windows install docs only cover SQLite and external PostgreSQL,
-// so refusing to start with a clear error loses nothing documented (spec
-// 2026-09-15-02).
-var errPostgresEmbeddedUnsupportedOnWindows = errors.New(
-	`database type "postgres-embedded" is not supported on Windows — use "sqlite" or "postgres" (external) instead`)
-
 func openDB(ctx context.Context, cfg *config.Config) (db.Service, error) {
 	guardMode := migrationguard.Mode(cfg.Database.MigrationGuardMode)
 
 	switch cfg.Database.Type {
 	case "postgres":
 		return postgres.New(ctx, &postgres.Config{DSN: cfg.Database.URL, Embedded: false, GuardMode: guardMode})
-	case "postgres-embedded":
-		if runtime.GOOS == goosWindows {
-			return nil, errPostgresEmbeddedUnsupportedOnWindows
-		}
-
-		return postgres.New(ctx, &postgres.Config{
-			Embedded:  true,
-			Port:      embeddedPostgresPort,
-			GuardMode: guardMode,
-		})
 	case "sqlite":
 		return sqlite.New(ctx, sqlite.Config{DataDir: cfg.Database.Dir, InMemory: false, GuardMode: guardMode})
 	case "sqlite-memory":
@@ -716,16 +709,6 @@ func runMigrations(ctx context.Context, cfg *config.Config) error {
 		svc, err = postgres.New(ctx, &postgres.Config{
 			DSN:       cfg.Database.URL,
 			Embedded:  false,
-			GuardMode: guardMode,
-		})
-	case "postgres-embedded":
-		if runtime.GOOS == goosWindows {
-			return errPostgresEmbeddedUnsupportedOnWindows
-		}
-
-		svc, err = postgres.New(ctx, &postgres.Config{
-			Embedded:  true,
-			Port:      embeddedPostgresPort,
 			GuardMode: guardMode,
 		})
 	case "sqlite":

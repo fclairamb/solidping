@@ -1,4 +1,4 @@
-# documentation: https://solidping.io/docs/installation/coolify
+# documentation: https://docs.solidping.io/installation/coolify
 # slogan: Uptime monitoring, alerting and status pages, self-hosted in one container.
 # category: monitoring
 # tags: monitoring,uptime,status-page,alerting,ssl,cron
@@ -7,14 +7,18 @@
 
 services:
   solidping:
-    image: ghcr.io/fclairamb/solidping:0.67
+    image: ghcr.io/fclairamb/solidping:0.72
     environment:
       - SERVICE_URL_SOLIDPING_4000
     volumes:
       - solidping-data:/data
-    # ICMP checks need a raw socket; drop this block if you never use ping checks.
-    cap_add:
-      - NET_RAW
+    # ICMP (ping) checks: the image runs as a non-root user and its binary
+    # carries CAP_NET_RAW as a file capability, so it pings with no flag unless
+    # NET_RAW is dropped or no-new-privileges is set. This range keeps ICMP
+    # working in those cases too (unprivileged socket, needs its group inside
+    # the range; Docker sets it by default on most hosts, not all).
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
     healthcheck:
       test: ["CMD", "/app/solidping", "healthcheck"]
       interval: 30s

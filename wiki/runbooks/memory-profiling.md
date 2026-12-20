@@ -171,7 +171,7 @@ baseline is produced by a harness with a protocol, not by curl.
 # Authoritative: the shipped image shape, real cgroup v2 accounting.
 make bench-memory-image                     # build a Linux image from THIS tree
 make bench-memory BENCH_MEM_MODE=docker \
-     BENCH_MEM_SCENARIOS=idle-all-sqlite,checks-500,docs-crawl \
+     BENCH_MEM_SCENARIOS=idle-all-sqlite,checks-500,dash0-reload \
      BENCH_MEM_LABEL=baseline
 
 # Fast iteration; explicitly NOT authoritative (no cgroup, host GOMAXPROCS).
@@ -218,12 +218,16 @@ gets recorded in §9 with its numbers so nobody re-tries it blind.
 ### Scenarios
 
 `idle-all-sqlite` (every role, no traffic) · `idle-api-sqlite` ·
-`idle-api-checks-sqlite` · `idle-api-postgres` (local-only: embedded Postgres
-downloads its own distribution) · `checks-100/200/500/1000` ·
+`idle-api-checks-sqlite` · `idle-api-postgres` (local-only: needs the docker-compose.dev.yml
+Postgres on localhost) · `checks-100/200/500/1000` ·
 `login-burst` (argon2id peak — a **security** parameter, measured, never
-lowered) · `docs-crawl` (every path in `/docs/sitemap.xml`) · `dash0-reload` ·
+lowered) · `dash0-reload` ·
 `fresh-boot` (pinned 60 s warm-up; nightly with `-assert-max
 cgroupUnreclaimableBytes=48MiB`, measured 34.8 MiB, spec 2026-10-12-04).
+
+The `docs-crawl` scenario quoted in the tables below no longer exists: the
+docs left the binary (they are a static site on `docs.solidping.io`), so there
+is nothing to crawl. Its numbers stay as history.
 
 > A **checks-only** node cannot be sampled from inside: `serveAPIOrWait` starts
 > no HTTP server for it, so there is no `/api/mgmt/memory` to read.

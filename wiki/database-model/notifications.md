@@ -13,7 +13,7 @@ Renamed from `integration_connections` in migration 035 (pre-consolidation).
 |--------|------|-------------|
 | uid | uuid PK | Primary key |
 | organization_uid | uuid | FK to organizations |
-| type | varchar | Integration type: slack, discord, webhook, email, googlechat, mattermost, ntfy, pagerduty, pushover, twilio, smsfactor, freebox (full list: `models.ConnectionType*`) |
+| type | varchar | Integration type: slack, discord, webhook, email, googlechat, mattermost, ntfy, pagerduty, pushover, twilio, smsfactor, freebox, otlp-logs, syslog (full list: `models.ConnectionType*`) |
 | name | varchar | Human-readable name |
 | enabled | boolean | Whether active |
 | is_default | boolean | Auto-attach to new checks |
@@ -119,7 +119,7 @@ itself — escalation policies consume it at fan-out time.
 | handoff_time | text | HH:MM in the schedule timezone |
 | handoff_weekday | integer | 0–6 (Mon=0); required for weekly rotations |
 | start_at | timestamptz | First handoff in the rotation cycle |
-| ical_secret | text | Secret for the read-only iCal feed (NULL = feed disabled) |
+| ical_secret | text | SHA-256 hash of the iCal feed secret (NULL = feed disabled) |
 
 **Foreign Keys**: `organization_uid` → organizations(uid)
 
@@ -210,3 +210,36 @@ invitation, password-changed) never consult this table.
 where check_uid is not null, and (organization_uid, email) where check_uid is
 null — because a plain unique index would let duplicate org-wide rows through
 (Postgres treats each NULL as distinct).
+
+### audit_streams
+The audit delivery of one integration to a SIEM (spec 2026-12-16-02): a cursor
+on the `events` table, not an outbox. A delivery job reads the settled events
+after the cursor, sends them through the sink of the integration's type, and
+moves the cursor only past what the receiver accepted.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| uid | uuid PK | Primary key |
+| organization_uid | uuid | FK to organizations. NULL only for a server-wide stream (part 6) |
+| integration_uid | uuid | FK to integrations, unique. NULL only for a server-wide stream |
+| system_sink | text | Reserved for the server-wide streams (otlp, syslog). NULL here |
+| enabled | boolean | The admin's switch |
+| categories | jsonb | Event families streamed, never empty when enabled |
+| cursor_at, cursor_uid | timestamptz, text | Sort key of the last delivered event (cursor_uid '' at the enable time) |
+| fold_state | jsonb | Delivered `auth.login_failed` rows still inside their fold window: `{eventUid: {count, createdAt}}` |
+| stop_after_at, stop_reason | timestamptz, text | Being turned off: deliver up to this instant, then apply `disabled`, `integration_disabled` or `integration_deleted` |
+| consecutive_failures, failing_since | integer, timestamptz | Current run of failures |
+| last_error, last_error_at, last_error_status, last_error_event_uid, last_error_event_type | | Last failed attempt (error capped at 1000 characters, never a secret) |
+| last_success_at | timestamptz | Last attempt that delivered at least one event |
+| next_attempt_at | timestamptz | Earliest next attempt (backoff 30 s … 1 h) |
+| lease_owner, lease_until | text, timestamptz | Delivery lease between replicas (2 min, renewed per batch) |
+| first_notice_at, last_notice_at, notice_count | timestamptz, timestamptz, integer | Failing notices sent to the org's admins in the current run of failures (spec 2026-12-16-04); cleared by the recovery notice and by a disable |
+
+**Foreign Keys**:
+- `organization_uid` → organizations(uid), on delete cascade
+- `integration_uid` → integrations(uid), on delete cascade (integrations are
+  soft-deleted: the engine removes the row itself once the last word is out)
+
+**Constraints**: exactly one of `integration_uid` and `system_sink` is set.
+**Indexes**: unique on `integration_uid`, unique on `system_sink`,
+`(enabled, next_attempt_at)` for the sweep.

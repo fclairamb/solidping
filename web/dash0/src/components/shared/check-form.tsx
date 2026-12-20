@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect, useLayoutEffect } from "react";
+import { useState, useMemo, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { filterCheckTypesForDemo, isDemoReadOnlyError } from "@/lib/demo";
@@ -12,9 +12,11 @@ import {
   findFinding,
   VALIDATION_CODES,
   localizeFieldError,
+  PLACEMENT_RULES,
 } from "@/hooks/use-check-validation";
 import { cn, slugify } from "@/lib/utils";
 import { resolveCheckRefLabel } from "@/lib/dependency-graph";
+import { splitReservedLabels } from "@/lib/check-templates";
 import {
   Ipv6CapabilityBadge,
   ipv6Capability,
@@ -76,6 +78,7 @@ import {
   SEALING_RECIPIENTS_CHANGED,
   canSealInBrowser,
   fetchRecipients,
+  hasConfigValue,
   isBrowserSealingEligible,
   sealSecrets,
   targetChanged,
@@ -96,7 +99,7 @@ import type {
   RegionDefinition,
   SampleConfig,
 } from "@/api/hooks";
-import { regionDisplayLabel } from "@/lib/region-label";
+import { regionDisplayLabel, regionName } from "@/lib/region-label";
 import {
   useChecks,
   useCheckTypes,
@@ -129,6 +132,13 @@ import { portForTypeSwitch } from "@/components/checks/form/types/ports";
 import { withCreateDefaults } from "@/components/checks/form/types/create-defaults";
 import { CheckFormFieldsProvider } from "@/components/checks/form/types/context";
 import { TunnelSelect } from "@/components/checks/form/tunnel-select";
+import { DiscoverySection } from "@/components/checks/form/discovery-section";
+import {
+  DISCOVERY_CONFIG_KEY,
+  discoveryConfigValue,
+  discoverySettingsFrom,
+  DISCOVERY_ON_BY_DEFAULT,
+} from "@/lib/discovery-from-checks";
 import { TUNNEL_CHECK_TYPES } from "@/components/checks/tunnel";
 import { pinnedToPrivateOnly } from "@/components/checks/form/local-socket";
 import {
@@ -200,6 +210,7 @@ export const checkTypes: {
   { value: "grpc", label: "gRPC", description: "Check gRPC service health" },
   { value: "kafka", label: "Kafka", description: "Check Kafka cluster health" },
   { value: "mqtt", label: "MQTT", description: "Check MQTT broker connectivity" },
+  { value: "mqtt-listen", label: "MQTT listening", description: "Alert when an MQTT topic stays silent" },
   { value: "a2s", label: "A2S Game Server", description: "Monitor Source engine game servers via A2S" },
   { value: "minecraft", label: "Minecraft", description: "Monitor Minecraft servers (Java + Bedrock)" },
   { value: "rabbitmq", label: "RabbitMQ", description: "Check RabbitMQ server health" },
@@ -504,6 +515,9 @@ interface CheckFormProps {
   isPending: boolean;
   onCancel: () => void;
   onTypeChange?: (type: CheckType) => void;
+  /** Create mode from a template (spec 2026-12-17-30): the type comes from
+   * the template and cannot be changed. */
+  lockType?: boolean;
   /** `?section=<name>` deep-link: expand + scroll that collapsible on mount. */
   initialSection?: string;
   /**
@@ -516,12 +530,18 @@ interface CheckFormProps {
   slowThresholdSuggestionMs?: number;
   /** `?replace=1` (the Re-seal page): open the sealed secret inputs on load. */
   replaceSecrets?: boolean;
+  /** Rendered between the page header and the form: the new-check page's
+   * "From a template" / "From a URL" entry row (#1616). */
+  belowHeader?: ReactNode;
   /**
    * Create mode: the placement of the last check created in this org (from
    * localStorage, solidping-business#113). The form starts from it unless the
    * regions were prefilled.
    */
   lastPlacement?: LastPlacement | null;
+  /** Told the active type's config on every change (the review of a shared
+   * template resolves its allowed hosts against the env being typed). */
+  onConfigChange?: (config: Record<string, unknown>) => void;
 }
 
 export function CheckForm({
@@ -535,10 +555,13 @@ export function CheckForm({
   isPending,
   onCancel,
   onTypeChange,
+  lockType,
   initialSection,
   slowThresholdSuggestionMs,
   replaceSecrets,
+  belowHeader,
   lastPlacement,
+  onConfigChange,
 }: CheckFormProps) {
   const { t } = useTranslation("checks");
   // Fetch enabled check types from API; fall back to hardcoded list if unavailable
@@ -670,6 +693,11 @@ export function CheckForm({
   const supportsIpVersion =
     checkTypeInfoMap.get(type)?.supportsIpVersion === true;
 
+  // Discovery from a check (spec 2026-12-19-04): server-declared too. Only
+  // an admin changes the setting; anyone else saves the stored value as is.
+  const supportsDiscovery = checkTypeInfoMap.get(type)?.supportsDiscovery === true;
+  const canEditDiscovery = Boolean(user?.isAdmin);
+
   // The org's ssh and socks5 checks are the tunnel candidates, filtered
   // server-side. A check cannot tunnel through itself.
   const { data: tunnelChecks } = useChecks(org, {
@@ -709,7 +737,12 @@ const showSlugFromNameOffer =
   const [escalationPolicyUid, setEscalationPolicyUid] = useState(
     initialData?.escalationPolicyUid ?? "",
   );
-  const [labels, setLabels] = useState<Record<string, string>>(initialData?.labels ?? {});
+  // The reserved template labels are the server's (spec 2026-12-17-30): not
+  // editable, sent back unchanged so a PATCH keeps them.
+  const [reservedLabels] = useState(() => splitReservedLabels(initialData?.labels).reserved);
+  const [labels, setLabels] = useState<Record<string, string>>(
+    () => splitReservedLabels(initialData?.labels).editable,
+  );
   const [labelsDirty, setLabelsDirty] = useState(false);
 
   const { data: connections } = useIntegrations(org);
@@ -835,6 +868,19 @@ const showSlugFromNameOffer =
   const [tunnelCheckUid, setTunnelCheckUid] = useState(
     getConfigField(initialData?.config, "tunnelCheckUid"),
   );
+
+  // Discovery settings — the well-known `discovery` config key (spec
+  // 2026-12-19-04), edited by the form's Discovery section.
+  const [discoverySettings, setDiscoverySettings] = useState(() => {
+    const settings = discoverySettingsFrom(
+      initialData?.config,
+      apiCheckTypes?.find((ct) => ct.type === initialType)?.defaultGoneAfter,
+    );
+    // A new lan-scan check exists for its listing (spec 2026-12-19-05).
+    return mode === "create" && DISCOVERY_ON_BY_DEFAULT.has(initialType)
+      ? { ...settings, enabled: true }
+      : settings;
+  });
 
   // Optional address family — the well-known `ipVersion` config key. Shared and
   // protocol-agnostic like `timeout` and `tunnelCheckUid`; empty/"auto" = no
@@ -1194,6 +1240,9 @@ const showSlugFromNameOffer =
     () => activeModule.toConfig(configState),
     [activeModule, configState],
   );
+  useEffect(() => {
+    onConfigChange?.(serialized.config);
+  }, [serialized, onConfigChange]);
   // Server-declared secret config keys for the active type. Their values never
   // come back on a read, so they must never be carried over by the passthrough
   // — that would re-send a credential the operator did not touch and defeat the
@@ -1221,6 +1270,13 @@ const showSlugFromNameOffer =
     ) {
       shared.ipVersion = ipVersion;
     }
+    // An admin writes the Discovery section; anyone else sends the stored
+    // value back unchanged, so the save passes the server's admin gate.
+    if (supportsDiscovery) {
+      const stored = initialData?.config?.[DISCOVERY_CONFIG_KEY];
+      const next = canEditDiscovery ? discoveryConfigValue(discoverySettings) : stored;
+      if (next !== undefined && next !== null) shared[DISCOVERY_CONFIG_KEY] = next;
+    }
     return assembleSubmittedConfig({
       initialConfig: passthroughConfigFor(passthroughSource, type),
       ownedKeys: activeModule.ownedKeys,
@@ -1236,6 +1292,10 @@ const showSlugFromNameOffer =
     tunnelCheckUid,
     supportsIpVersion,
     ipVersion,
+    supportsDiscovery,
+    canEditDiscovery,
+    discoverySettings,
+    initialData?.config,
     activeModule,
     activeSecretFields,
     passthroughSource,
@@ -1261,8 +1321,15 @@ const showSlugFromNameOffer =
         : {}),
       slug,
       // Passive checks have no probe cadence, so their "expected interval" is
-      // not a schedule and must not be projected against the rate cap.
-      period: isPassiveCheckType(type) ? undefined : period,
+      // not a schedule and must not be projected against the rate cap. A
+      // listening check still sends it: the server compares it with the period
+      // of its broker check (LISTEN_PERIOD_TIGHT), and exempts it from the cap.
+      period:
+        type === "mqtt-listen"
+          ? formatPeriod(periodValue, periodUnit)
+          : isPassiveCheckType(type)
+            ? undefined
+            : period,
       enabled,
       // On edit, the check must not collide with its own slug, and the rate
       // projection must replace its stored row rather than add a second one.
@@ -1298,6 +1365,12 @@ const showSlugFromNameOffer =
     fieldWarnings,
     VALIDATION_CODES.orgRateOverLimit,
   );
+  // Advisory (spec 2026-12-13-07): a listening check whose period is too close
+  // to the period of its broker check, which is when messages are recorded.
+  const listenPeriodWarning = findFinding(
+    fieldWarnings,
+    VALIDATION_CODES.listenPeriodTight,
+  );
 
   // Advisory: a browser check that no worker can run. The API message names
   // the regions; the UI adds the fix and a link to it.
@@ -1305,8 +1378,14 @@ const showSlugFromNameOffer =
     fieldWarnings,
     VALIDATION_CODES.regionNoBrowser,
   );
+  // Advisory: an icmp check that no worker can ping from (issue #1467). Same
+  // treatment as the browser one: the fix and a link to it.
+  const icmpWarning = findFinding(fieldWarnings, VALIDATION_CODES.regionNoICMP);
   const regionsWarning = fieldWarnings.find(
-    (w) => w.name === "regions" && w.code !== VALIDATION_CODES.regionNoBrowser,
+    (w) =>
+      w.name === "regions" &&
+      w.code !== VALIDATION_CODES.regionNoBrowser &&
+      w.code !== VALIDATION_CODES.regionNoICMP,
   )?.message;
 
   const toggleRegion = (slug: string) => {
@@ -1525,15 +1604,15 @@ const showSlugFromNameOffer =
         return;
       }
       // A new target needs the secrets typed again (spec 2026-11-11-01),
-      // unless they are being cleared.
-      const clearing = stored.some((k) => config[k] === null || config[k] === "");
+      // unless they are being cleared (including a map cleared with `{}`).
+      const clearing = stored.some((k) => k in config && !hasConfigValue(config[k]));
       if (sealedTargetChanged && secretMode === "browser" && typed.length === 0 && !clearing) {
         setError(t("checks:sealing.targetChanged"));
         return;
       }
       if (secretMode === "browser" && typed.length > 0) {
         const cleared = Object.keys(publicConfig).filter(
-          (k) => publicConfig[k] === null || publicConfig[k] === "",
+          (k) => !hasConfigValue(publicConfig[k]),
         );
         const missing = storedSealed
           ? stored.filter((k) => !typed.includes(k) && !cleared.includes(k))
@@ -1581,10 +1660,11 @@ const showSlugFromNameOffer =
           escalationPolicyUid || (mode === "edit" ? "" : undefined),
         period: isPassiveCheckType(type) ? formatPeriod(periodValue, periodUnit) : period,
         // Passive edits omit config: heartbeat has no editable key and a
-        // private location's region is read-only. Email is the exception, its
-        // sender-authentication options live in config. The server keeps the
-        // stored token when a PATCH leaves it out.
-        ...(isPassiveCheckType(type) && type !== "email" && mode === "edit"
+        // private location's region is read-only. Email is an exception, its
+        // sender-authentication options live in config, and so is a listening
+        // check (broker check, topic, assertions). The server keeps the stored
+        // token when a PATCH leaves it out.
+        ...(isPassiveCheckType(type) && type !== "email" && type !== "mqtt-listen" && mode === "edit"
           ? {}
           : { config: submittedConfig }),
         // Automatic placement sends the count and lets the server choose the
@@ -1652,7 +1732,7 @@ const showSlugFromNameOffer =
         // Degraded detection — see buildDegradedPayload for the 0-vs-blank
         // contract it enforces.
         ...buildDegradedPayload(degradedFields),
-        ...(mode === "create" || labelsDirty ? { labels } : {}),
+        ...(mode === "create" || labelsDirty ? { labels: { ...labels, ...reservedLabels } } : {}),
         ...(connectionUids !== null ? { connectionUids } : {}),
         ...(dependsOnParents !== null
           ? {
@@ -1684,15 +1764,28 @@ const showSlugFromNameOffer =
         return;
       }
       if (err instanceof ApiError && err.code === "VALIDATION_ERROR" && err.fields?.length) {
-        // The title is the server's English ("Configuration validation
-        // failed"): name the refused fields in the UI language instead.
-        setError(
-          t("form.invalidFields", {
-            fields: err.fields
-              .map((field) => `${field.name}: ${localizeFieldError(field).message}`)
-              .join("; "),
-          }),
-        );
+        const localized = err.fields.map(localizeFieldError);
+        // A placement finding is a single long sentence about the regions
+        // config as a whole: prefixing "regions:" and wrapping it in the
+        // invalidFields sentence reads badly. Show the localized message
+        // alone; every other shape keeps the field-name wrapper.
+        const isSolePlacementRule =
+          err.fields.length === 1 &&
+          err.fields[0].rule !== undefined &&
+          PLACEMENT_RULES.has(err.fields[0].rule);
+        if (isSolePlacementRule) {
+          setError(localized[0].message);
+        } else {
+          // The title is the server's English ("Configuration validation
+          // failed"): name the refused fields in the UI language instead.
+          setError(
+            t("form.invalidFields", {
+              fields: localized
+                .map((field) => `${field.name}: ${field.message}`)
+                .join("; "),
+            }),
+          );
+        }
       } else if (err instanceof ApiError) {
         setError(err.message);
       } else {
@@ -1870,6 +1963,7 @@ const showSlugFromNameOffer =
         checkUid: isEdit ? initialData?.uid : undefined,
         connections,
         configPrivateKeys: initialData?.configPrivateKeys,
+        browserSealed: storedSealed,
         name,
         setName,
         tunneled: supportsTunnel && tunnelCheckUid !== "",
@@ -1886,9 +1980,17 @@ const showSlugFromNameOffer =
           <div className="min-w-0 flex-1">
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
             <p className="text-muted-foreground">{subtitle}</p>
+            {/* A sample stops being one when its target changes (spec 2026-12-16-22). */}
+            {isEdit && initialData?.sample && (
+              <p className="mt-1 text-sm text-muted-foreground" data-testid="check-form-sample-hint">
+                {t("checks:samples.editHint")}
+              </p>
+            )}
           </div>
           <DocsLink href={docsHrefForType(type)} className="ml-auto" />
         </div>
+
+        {belowHeader}
 
         {/* "Describe it" (spec 2026-10-03-07): only when the server has an AI provider. */}
         {!isEdit && aiChecksEnabled && (
@@ -1946,7 +2048,7 @@ const showSlugFromNameOffer =
               {/* Check Type - searchable combobox + template button */}
               <div className="space-y-2">
                 <Label htmlFor="type">{t("form.type")}</Label>
-                {isEdit ? (
+                {isEdit || lockType ? (
                   <Input id="type" value={selectedTypeLabel} disabled data-testid="check-type-select" />
                 ) : (
                   <div className="flex gap-2">
@@ -2009,6 +2111,9 @@ const showSlugFromNameOffer =
                                   // (rdp with credentials = 15m): reseed first,
                                   // then ask the module for its hint.
                                   setPeriod(getDefaultPeriodHMS(newType, nextConfigState));
+                                  if (mode === "create" && DISCOVERY_ON_BY_DEFAULT.has(newType)) {
+                                    setDiscoverySettings((prev) => ({ ...prev, enabled: true }));
+                                  }
                                   onTypeChange?.(newType);
                                   setTypeSearchOpen(false);
                                   setTypeSearch("");
@@ -2089,6 +2194,29 @@ const showSlugFromNameOffer =
                 onChange={handleConfigChange}
                 errors={fieldErrors}
               />
+
+              {/* Discovery from a check (spec 2026-12-19-04), after the
+                  target fields it lists from. */}
+              {supportsDiscovery && (
+                <DiscoverySection
+                  checkType={type}
+                  value={discoverySettings}
+                  onChange={setDiscoverySettings}
+                  canEdit={canEditDiscovery}
+                  selectedRegions={selectedRegions}
+                  autoPlacement={isAutoPlacement}
+                  availableRegions={availableRegions}
+                />
+              )}
+
+              {/* A linked check's config and interval come from its template
+                  (spec 2026-12-17-31): an edit is kept on the next update
+                  only where the template did not change the same field. */}
+              {isEdit && initialData?.templateSource?.kind === "linked" && (
+                <p className="text-xs text-muted-foreground" data-testid="check-form-template-owned-note">
+                  {t("templates.ownedFieldsNote", { ref: initialData.templateSource.ref })}
+                </p>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="name">{mode === "create" ? t("form.nameOptional") : t("form.name")}</Label>
@@ -2185,8 +2313,21 @@ const showSlugFromNameOffer =
                     </AlertDescription>
                   </Alert>
                 )}
+                {listenPeriodWarning && (
+                  <Alert
+                    variant="warning"
+                    className="mt-2"
+                    data-testid="check-listen-period-warning"
+                  >
+                    <AlertTriangle />
+                    <AlertDescription>{listenPeriodWarning.message}</AlertDescription>
+                  </Alert>
+                )}
                 {type === "heartbeat" && (
                   <p className="text-xs text-muted-foreground">{t("form.heartbeatIntervalHint")}</p>
+                )}
+                {type === "mqtt-listen" && (
+                  <p className="text-xs text-muted-foreground">{t("form.mqttListenIntervalHint")}</p>
                 )}
                 {type === "email" && (
                   <p className="text-xs text-muted-foreground">{t("form.emailIntervalHint")}</p>
@@ -2214,7 +2355,7 @@ const showSlugFromNameOffer =
                   </span>
                   <span className="block text-xs">{browserWarning.message}</span>
                   <a
-                    href="/docs/features/check-types#browser"
+                    href="https://docs.solidping.io/features/check-types#browser"
                     target="_blank"
                     rel="noreferrer"
                     className="underline"
@@ -2222,6 +2363,35 @@ const showSlugFromNameOffer =
                   >
                     {t("form.browserWarningLink", {
                       defaultValue: "How to enable browser checks",
+                    })}
+                  </a>
+                </AlertDescription>
+              </Alert>
+            )}
+            {icmpWarning && (
+              <Alert
+                variant="warning"
+                className="mt-2"
+                data-testid="check-icmp-warning"
+              >
+                <AlertTriangle />
+                <AlertDescription className="space-y-2">
+                  <span className="block">
+                    {t("form.icmpWarning", {
+                      defaultValue:
+                        "ICMP checks need the `icmp` capability: the workers of these regions cannot open an ICMP socket. Set net.ipv4.ping_group_range=\"0 2147483647\" in the container. NET_RAW alone does not help, as the image runs as a non-root user.",
+                    })}
+                  </span>
+                  <span className="block text-xs">{icmpWarning.message}</span>
+                  <a
+                    href="https://docs.solidping.io/features/check-types#icmp"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                    data-testid="check-icmp-warning-link"
+                  >
+                    {t("form.icmpWarningLink", {
+                      defaultValue: "How to enable ICMP checks",
                     })}
                   </a>
                 </AlertDescription>
@@ -2306,7 +2476,7 @@ const showSlugFromNameOffer =
                                 data-testid={`region-checkbox-${region.slug}`}
                               />
                               <span className="text-sm" data-testid={`region-name-${region.slug}`}>
-                                {region.emoji} {region.name}
+                                {region.emoji} {regionName(region)}
                               </span>
                               {/* The badges explain the region; a click on one must not
                                   reach the <label> and toggle the region. */}
@@ -2660,6 +2830,15 @@ const showSlugFromNameOffer =
                   }}
                 />
                 <p className="text-xs text-muted-foreground">{t("form.labelsHint")}</p>
+                {Object.keys(reservedLabels).length > 0 && (
+                  <div className="flex flex-wrap gap-1" data-testid="check-reserved-labels">
+                    {Object.entries(reservedLabels).map(([key, value]) => (
+                      <Badge key={key} variant="secondary" className="max-w-full truncate font-mono text-xs" title={t("templates.reservedLabel")}>
+                        {key}: {value}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2" data-testid="check-group-field" data-group-uid={checkGroupUid}>
@@ -2751,6 +2930,12 @@ const showSlugFromNameOffer =
             customized={incidentCustomized}
             defaultOpen={sectionOpen("incident-tracking", incidentCustomized)}
           >
+            <div className="flex justify-end -mb-2">
+              <DocsLink
+                href="https://docs.solidping.io/features/incidents#thresholds"
+                testId="incident-tracking-docs-link"
+              />
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label htmlFor="confirmationPeriodSeconds" className="text-sm">{t("form.confirmationPeriod")}</Label>
@@ -2888,9 +3073,16 @@ const showSlugFromNameOffer =
             customized={degradedCustomized}
             defaultOpen={sectionOpen("degraded", degradedCustomized)}
           >
-            <p className="text-xs text-muted-foreground">
-              {t("form.degraded.help")}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs text-muted-foreground">
+                {t("form.degraded.help")}
+              </p>
+              <DocsLink
+                href="https://docs.solidping.io/features/incidents#degraded"
+                className="shrink-0"
+                testId="degraded-docs-link"
+              />
+            </div>
             <label
               htmlFor="degradedEnabled"
               className="flex items-center justify-between gap-4 py-1 text-sm font-medium"

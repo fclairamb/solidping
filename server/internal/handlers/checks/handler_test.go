@@ -80,7 +80,7 @@ func TestCreateCheckHandlerReturns402OverCap(t *testing.T) {
 }
 
 // newCheckHandlerRouter builds a checks handler over a fresh in-memory db with
-// a single org and POST/GET/PATCH routes wired. Returns the router and org slug.
+// a single org and POST/GET/PATCH/PUT routes wired. Returns the router and org slug.
 func newCheckHandlerRouter(t *testing.T) (*httpx.Router, string) {
 	t.Helper()
 	r := require.New(t)
@@ -103,6 +103,7 @@ func newCheckHandlerRouter(t *testing.T) (*httpx.Router, string) {
 	group.POST("", handler.CreateCheck)
 	group.GET("/:checkUid", handler.GetCheck)
 	group.PATCH("/:checkUid", handler.UpdateCheck)
+	group.PUT("/:slug", handler.UpsertCheck)
 
 	return router, org.Slug
 }

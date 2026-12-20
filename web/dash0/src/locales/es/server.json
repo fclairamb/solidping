@@ -10,6 +10,7 @@
     "authentication": "Autenticación",
     "hashing": "Hash de contraseñas",
     "performance": "Rendimiento",
+    "capacity": "Capacidad",
     "agents": "Agentes",
     "aggregation": "Agregación",
     "slack": "Slack",
@@ -19,7 +20,16 @@
     "users": "Usuarios",
     "notifications": "Notificaciones",
     "activation": "Activación",
-    "usage": "Uso"
+    "usage": "Uso",
+    "regions": "Regiones",
+    "auditStreams": "Flujos de auditoría"
+  },
+  "tabGroups": {
+    "general": "General",
+    "security": "Seguridad",
+    "integrations": "Integraciones",
+    "runtime": "Ejecución",
+    "business": "Negocio"
   },
   "aggregation": {
     "title": "Agregación",
@@ -314,7 +324,7 @@
       "connection": "Estado:",
       "connected": "Conectado",
       "disconnected": "Desconectado",
-      "teams": "{{count}} espacio de trabajo conectado",
+      "teams_one": "{{count}} espacio de trabajo conectado",
       "teams_other": "{{count}} espacios de trabajo conectados",
       "lastConnected": "Última conexión:",
       "lastError": "Último error:",
@@ -330,6 +340,8 @@
     "statusOffHelp": "No hay ninguna clave de API de proyecto configurada, por lo que no se captura nada ni se carga código de analítica en el navegador.",
     "enabled": "Activar analítica",
     "enabledHelp": "Interruptor de apagado. Activarlo no habilita nada por sí solo: también se requiere una clave de API de proyecto.",
+    "requireConsent": "Pedir el consentimiento a los visitantes",
+    "requireConsentHelp": "Muestra el aviso de consentimiento y solo carga la analítica cuando el visitante acepta. Desactivado, se carga por defecto: cada usuario puede rechazarla desde su perfil, y se respetan Do Not Track / Global Privacy Control. Mantenlo activado para un servicio público en la UE.",
     "projectApiKey": "Clave de API de proyecto",
     "projectApiKeyPlaceholder": "phc_...",
     "projectApiKeyHelp": "Clave pública de PostHog para el navegador. Se envía al panel de forma intencionada. Déjala vacía para mantener la analítica totalmente desactivada.",
@@ -520,7 +532,8 @@
     "events": {
       "supportMessage": "Mensaje de soporte",
       "userRegistered": "Nuevo registro",
-      "smsDestinationProbing": "Sondeo de destinos SMS"
+      "smsDestinationProbing": "Sondeo de destinos SMS",
+      "auditStreamFailing": "Flujo de auditoría del servidor con fallos"
     },
     "noRoutes": "Sin rutas de notificación — este administrador debe añadir una para recibir algo",
     "noRoutesSelf": "Sin rutas de notificación — configura una en tu página de notificaciones",
@@ -589,5 +602,121 @@
       "copy": "Copiar contenido"
     },
     "loadError": "No se pudieron cargar los detalles del ping de uso."
+  },
+  "capacity": {
+    "title": "Capacidad de los workers",
+    "description": "Indica si los workers de cada región siguen el ritmo de la carga de checks. Es la revisión diaria de planificación ejecutada ahora como estimación: no se cambia nada. La página se actualiza cada minuto.",
+    "docs": "Por qué importa el dimensionamiento",
+    "summary_one": "{{count}} check revisado, {{movable}} movibles. La próxima revisión diaria movería {{moves}} para repartir la carga.",
+    "summary_other": "{{count}} checks revisados, {{movable}} movibles. La próxima revisión diaria movería {{moves}} para repartir la carga.",
+    "lastReview": "Última revisión diaria: {{date}}.",
+    "noLastReview": "Todavía no se ha ejecutado ninguna revisión diaria.",
+    "empty": "Todavía no hay checks activos que revisar.",
+    "anyRegion": "Cualquier región",
+    "workers": "Workers",
+    "runners": "Ejecutores",
+    "fastLaneHint_one": "{{count}} reservado para checks rápidos",
+    "fastLaneHint_other": "{{count}} reservados para checks rápidos",
+    "avgBusy": "Ejecutores ocupados de media",
+    "peakBusy": "Ejecutores ocupados en el pico",
+    "ofRunners": "{{percent}} % de los ejecutores",
+    "delayP95": "Retraso de inicio (p95)",
+    "ms": "{{value}} ms",
+    "recommended": "Ejecutores recomendados",
+    "utilization": "Uso en el pico de los ejecutores",
+    "slowUtilization_one": "Uso en el pico del {{count}} ejecutor abierto a los checks lentos",
+    "slowUtilization_other": "Uso en el pico de los {{count}} ejecutores abiertos a los checks lentos",
+    "warnAt": "Aviso por encima del {{percent}} %",
+    "runnersValue": "{{value}} ejecutores",
+    "overHour": "Carga a lo largo de la hora",
+    "overHourHelp": "El segundo más cargado de cada minuto, en ejecutores ocupados. La línea discontinua son los ejecutores: una barra por encima significa que hay checks esperando para empezar. Una barra por encima del 70 % de los ejecutores se muestra como aviso.",
+    "minuteLoad": "Minuto {{minute}}: {{load}} ejecutores",
+    "busiestSeconds": "Segundos más cargados",
+    "busiestSecondsHelp": "Segundos de la hora en los que más checks empiezan a la vez. La revisión diaria aleja checks de ellos.",
+    "secondLoad": "{{second}}: {{load}} ejecutores",
+    "verdict": {
+      "add": "Falta capacidad",
+      "oversized": "Sobredimensionado",
+      "ok": "Bien dimensionado",
+      "unknown": "Desconocido"
+    },
+    "advice": {
+      "noWorker": "Ningún worker activo atiende esta región.",
+      "poolUnreported": "Un worker de esta región no ha informado del tamaño de su pool (agente desplegado o versión antigua), así que no se puede dar un veredicto.",
+      "raisePool_one": "Sube SP_SERVER_CHECK_WORKER_NB a {{pool}} en el worker: su host tiene memoria suficiente.",
+      "raisePool_other": "Sube SP_SERVER_CHECK_WORKER_NB a {{pool}} en cada uno de los {{count}} workers: sus hosts tienen memoria suficiente.",
+      "addWorker": "Añade un worker, para unos {{runners}} ejecutores en total.",
+      "removeWorker": "Se puede quitar un worker: los demás conservan {{remaining}} ejecutores para una necesidad de {{needed}}.",
+      "lowerPool": "Los workers siguen la carga con margen: SP_SERVER_CHECK_WORKER_NB podría bajar a {{pool}} en cada worker. Un ejecutor inactivo apenas cuesta nada, así que es opcional.",
+      "ok": "Los workers siguen la carga. No hay nada que hacer."
+    },
+    "banner": {
+      "titleAdd": "A los workers les falta capacidad",
+      "titleRemove": "A los workers les sobra capacidad",
+      "regionAdd": "{{region}}: necesita más ejecutores",
+      "regionRemove": "{{region}}: se puede quitar un worker",
+      "open": "Abrir la capacidad de los workers",
+      "dismiss": "Ocultar hasta la próxima revisión diaria"
+    }
+  },
+  "regions": {
+    "title": "Regiones",
+    "description": "Todas las regiones cloud de este servidor: qué las atiende (workers y agentes del sistema), qué depende de ellas y las regiones predeterminadas de las comprobaciones nuevas.",
+    "managedByEnvTitle": "Definido por SP_REGIONS",
+    "managedByEnv": "Este servidor reescribe su lista de regiones desde la variable de entorno SP_REGIONS en cada arranque. Los cambios hechos aquí duran hasta el próximo reinicio: cambia SP_REGIONS para conservarlos.",
+    "defaults": "Las comprobaciones nuevas de una organización sin predeterminado propio se ejecutan desde: {{regions}}.",
+    "defaultsAll": "Las comprobaciones nuevas de una organización sin predeterminado propio se ejecutan desde todas las regiones.",
+    "region": "Región",
+    "status": "Estado",
+    "workers": "Workers",
+    "workersCount": "{{live}} activos, {{awake}} despiertos",
+    "lastSeen": "Visto por última vez",
+    "checks": "Comprobaciones",
+    "jobs": "Tareas",
+    "jobsOverdue": "{{jobs}} ({{overdue}} con retraso)",
+    "never": "nunca",
+    "defaultBadge": "Predeterminada",
+    "undeclared": "Fuera de la lista",
+    "statuses": {
+      "online": "En línea",
+      "asleep": "En reposo",
+      "offline": "Sin conexión",
+      "idle": "Sin uso"
+    },
+    "agentsHint": "Cada worker y agente del sistema, con su versión y su último contacto:",
+    "edit": {
+      "button": "Editar regiones",
+      "title": "Editar regiones",
+      "description": "Las regiones cloud ofrecidas a todas las organizaciones, y desde las que se ejecutan por defecto las comprobaciones nuevas.",
+      "back": "Volver a las regiones",
+      "emoji": "Emoji",
+      "name": "Nombre",
+      "slug": "Slug",
+      "slugLocked": "Comprobaciones, tareas y workers usan este slug: no puede cambiar.",
+      "default": "Predeterminada",
+      "remove": "Eliminar región",
+      "add": "Añadir una región",
+      "defaultsHint": "Las regiones predeterminadas se aplican a las organizaciones sin predeterminado propio. Ninguna marcada significa todas las regiones.",
+      "removeHint": "No se puede eliminar una región que aún usan comprobaciones, tareas o workers activos: muévelos primero.",
+      "saved": "Regiones guardadas",
+      "problems": {
+        "noRegions": "Conserva al menos una región.",
+        "invalidSlug": "Un slug usa minúsculas, dígitos, '.', '_' y '-', y empieza por una letra o un dígito.",
+        "duplicateSlug": "Dos regiones tienen el mismo slug."
+      }
+    }
+  },
+  "auditStreams": {
+    "description": "Los flujos de auditoría del servidor envían los eventos de auditoría de todas las organizaciones al colector del operador. Se configuran con variables de entorno; esta página muestra su estado.",
+    "emptyTitle": "No hay ningún flujo de auditoría del servidor configurado.",
+    "emptyHelp": "Defina SP_OTEL_AUDIT_ENABLED o SP_AUDIT_SYSLOG_HOST para enviar los eventos de auditoría de todas las organizaciones a un mismo colector.",
+    "docsLink": "Cómo configurarlo",
+    "sinks": {
+      "otlp": "OpenTelemetry (registros OTLP)",
+      "syslog": "Syslog"
+    },
+    "retry": "Reintentar ahora",
+    "retryQueued": "La entrega se volverá a intentar en unos segundos.",
+    "actionFailed": "La acción ha fallado."
   }
 }

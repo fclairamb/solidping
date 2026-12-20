@@ -142,7 +142,7 @@ function EmailTemplatesTab() {
   const writeThrough = (next: EmailsSearch) => {
     void navigate({
       to: ".",
-      search: (prev: EmailsSearch) => ({ ...prev, ...next }),
+      search: (prev) => ({ ...(prev as EmailsSearch), ...next }),
       replace: true,
     });
   };

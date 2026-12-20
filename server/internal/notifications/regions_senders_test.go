@@ -163,6 +163,11 @@ func regionsSenders() map[string]func(t *testing.T, payload *Payload) string {
 
 			return mustJSON(t, (&GotifySender{}).buildMessage(&gotifySettings{}, p))
 		},
+		"waha": func(t *testing.T, p *Payload) string {
+			t.Helper()
+
+			return (&WahaSender{}).buildText(p)
+		},
 		"ntfy": func(t *testing.T, p *Payload) string {
 			t.Helper()
 			title, body, _, _ := (&NtfySender{}).buildContent(&ntfySettings{}, p)

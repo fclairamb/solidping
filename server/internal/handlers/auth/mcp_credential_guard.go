@@ -31,9 +31,15 @@ const (
 // consent is scoped to the MCP resource: an OAuth access token (it carries an
 // `aud` and, since spec 2026-10-16-12, the client ID) or a PAT created with
 // scopes. Keyed on `aud` too so tokens minted before the client ID claim
-// existed are recognized.
+// existed are recognized. An evidence token (IsEvidenceCredential) is not one:
+// it has its own allowlist (spec 2026-12-16-33). A PAT with any other scope,
+// an unknown one included, still is.
 func (c *Claims) IsMCPCredential() bool {
-	return c != nil && (len(c.Audience) > 0 || len(c.Scopes) > 0 || c.ClientID != "")
+	if c == nil || c.IsEvidenceCredential() {
+		return false
+	}
+
+	return len(c.Audience) > 0 || len(c.Scopes) > 0 || c.ClientID != ""
 }
 
 // mcpCredentialRoute is one REST route an MCP credential may still reach.

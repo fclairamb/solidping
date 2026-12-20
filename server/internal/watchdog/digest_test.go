@@ -59,20 +59,20 @@ func TestBuildDigestIsOneMessagePerRun(t *testing.T) {
 	digest := watchdog.BuildDigest(transitions, report, pinnedNow)
 
 	r.False(digest.Empty())
-	r.Contains(digest.Subject, "2 platform anomaly(ies)")
-	r.Contains(digest.Subject, "1 critical")
-	r.Contains(digest.Subject, "+1 recovered")
+	r.Contains(digest.Subject, "2 problems")
+	r.Contains(digest.Subject, "(1 critical)")
+	r.Contains(digest.Subject, "(+1 fixed)")
 
 	// One message carrying everything.
-	r.Equal(1, strings.Count(digest.Text, "ANOMALIES"))
+	r.Equal(1, strings.Count(digest.Text, "PROBLEMS"))
 	r.Contains(digest.Text, "dark-region:eu2")
-	r.Contains(digest.Text, "(NEW)")
-	r.Contains(digest.Text, "STILL BROKEN since")
-	r.Contains(digest.Text, "RECOVERED")
+	r.Contains(digest.Text, "Region not running its checks (new)")
+	r.Contains(digest.Text, "still going on since")
+	r.Contains(digest.Text, "FIXED")
 	r.Contains(digest.Text, "fleet-collapse:instance")
 	r.Contains(digest.Text, "/system/regions/migrate",
 		"the ready-to-run remediation is the point of the digest")
-	r.Contains(digest.Text, "DETECTOR FAILURES",
+	r.Contains(digest.Text, "NOT CHECKED",
 		"a blind spot in the watchdog must be visible in the watchdog's own report")
 
 	// Critical sorts above warning so the worst news is not buried.
@@ -107,4 +107,33 @@ func TestBuildDigestAllClear(t *testing.T) {
 
 	require.Contains(t, digest.Subject, "All clear")
 	require.Contains(t, digest.Text, "dark-region:eu2")
+}
+
+// TestBuildDigestReadsPlainly renders the stale-checks digest a person gets:
+// a titled subject, one line per check, what to do, the id last.
+func TestBuildDigestReadsPlainly(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	anomaly := watchdog.Anomaly{
+		Detector:    watchdog.DetectorStaleChecks,
+		Subject:     watchdog.SubjectStaleChecks,
+		Severity:    watchdog.SeverityWarning,
+		Headline:    "1 check no longer produces results",
+		Detail:      "- acme/api, in @phone: last result 17:06 UTC, 15m ago",
+		Remediation: "look at the scheduler",
+	}
+
+	digest := watchdog.BuildDigest([]watchdog.Transition{{
+		Fingerprint: anomaly.Fingerprint(), Kind: watchdog.TransitionNew,
+		FirstSeenAt: pinnedNow, Notify: true, Anomaly: anomaly,
+	}}, reportOf(pinnedNow), pinnedNow)
+
+	r.Equal("[SolidPing watchdog] 1 problem: Checks stopped running", digest.Subject)
+	r.Contains(digest.Text, "[WARNING] Checks stopped running (new)\n")
+	r.Contains(digest.Text, "\n  - acme/api, in @phone: last result 17:06 UTC, 15m ago\n")
+	r.Contains(digest.Text, "\n  What to do: look at the scheduler\n")
+	r.Contains(digest.Text, "\n  id: stale-checks:unexplained\n")
+	r.NotContains(digest.Text, "anomaly")
 }

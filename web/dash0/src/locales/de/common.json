@@ -30,6 +30,7 @@
   "cancel": "Abbrechen",
   "delete": "Löschen",
   "edit": "Bearbeiten",
+  "rename": "Umbenennen",
   "create": "Erstellen",
   "search": "Suchen",
   "refresh": "Aktualisieren",
@@ -58,7 +59,6 @@
   "docsLink": {
     "label": "Dokumentation"
   },
-  "rename": "Umbenennen",
   "liveStatus": {
     "live": "Live-Updates aktiv",
     "connecting": "Verbindung wird hergestellt…",
@@ -78,6 +78,8 @@
     "mattermost": "Mattermost",
     "ntfy": "ntfy",
     "gotify": "Gotify",
+    "waha": "WAHA",
+    "mqtt": "MQTT",
     "matrix": "Matrix",
     "zulip": "Zulip",
     "pagerduty": "PagerDuty",
@@ -87,7 +89,9 @@
     "webhook": "Webhook",
     "telegram": "Telegram",
     "telegram-bot": "Telegram (bot)",
-    "a2a": "KI-Agent (A2A)"
+    "a2a": "KI-Agent (A2A)",
+    "otlp-logs": "OpenTelemetry (OTLP-Logs)",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {
@@ -95,8 +99,8 @@
       "hint": "Sie wurden noch für keinen Vorfall alarmiert.",
       "cta": "Benachrichtigungseinstellungen"
     },
-    "title": "Meine Alarmierungen",
-    "description": "Vorfälle, für die Sie alarmiert wurden, in umgekehrter chronologischer Reihenfolge.",
+    "title": "Meine Alarme",
+    "description": "Jedes Mal, wenn SolidPing Sie bei einem Vorfall alarmiert hat, und ob der Alarm Sie erreicht hat. Um zu ändern, wie Sie alarmiert werden, öffnen Sie die Benachrichtigungseinstellungen.",
     "cardTitle": "Benachrichtigungen",
     "cardDescription": "Jedes Mal, wenn Sie für einen Vorfall alarmiert wurden.",
     "columns": {
@@ -239,6 +243,7 @@
     "resetFilters": "Suche leeren, dann Filter zurücksetzen",
     "leaveEmptyForm": "Leeres Formular einer neuen Prüfung verlassen",
     "newCheck": "Neue Prüfung",
+    "stepPreview": "Nächster / vorheriger Check (geteilte Ansicht)",
     "submitForm": "Formular absenden",
     "help": "Diese Hilfe anzeigen",
     "esc": "Esc"
@@ -255,5 +260,19 @@
     "wrappers": {
       "android": "Android-App"
     }
+  },
+  "analyticsConsent": {
+    "title": "Helfen Sie uns, SolidPing zu verbessern?",
+    "body": "Mit Ihrer Zustimmung messen wir, wie das Dashboard genutzt wird, und zeichnen Sitzungswiedergaben auf, in denen Ihre Eingaben maskiert sind. Dabei werden Analyse-Cookies gesetzt. Eine Ablehnung ändert nichts am Dashboard.",
+    "policy": "Cookie-Richtlinie",
+    "refuse": "Ablehnen",
+    "accept": "Akzeptieren",
+    "settingsTitle": "Produktanalyse",
+    "settingsDescription": "Nutzungsmessung und Sitzungswiedergaben des Dashboards, mit maskierten Eingaben. Sie können Ihre Entscheidung jederzeit ändern.",
+    "stateGranted": "Erlaubt",
+    "stateDenied": "Nicht erlaubt",
+    "stateBrowser": "Aus: Ihr Browser sendet Do Not Track oder Global Privacy Control.",
+    "allow": "Analyse erlauben",
+    "withdraw": "Analyse ausschalten"
   }
 }

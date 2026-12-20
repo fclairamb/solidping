@@ -27,6 +27,16 @@ type ExportChannel struct {
 	Enabled   *bool          `json:"enabled,omitempty"`
 	IsDefault *bool          `json:"isDefault,omitempty"`
 	Settings  map[string]any `json:"settings,omitempty"`
+	// AuditStream is the audit stream of the channel (spec 2026-12-16-02).
+	// Absent: untouched by apply.
+	AuditStream *ExportAuditStream `json:"auditStream,omitempty"`
+}
+
+// ExportAuditStream is the audit stream of a channel in a manifest.
+// Categories omitted on enable means the default set.
+type ExportAuditStream struct {
+	Enabled    bool     `json:"enabled"`
+	Categories []string `json:"categories,omitempty"`
 }
 
 // ExportMaintenanceWindow is a maintenance window in a manifest, matched on
@@ -62,9 +72,12 @@ type ExportStatusPage struct {
 	Language         string `json:"language,omitempty"`
 	// MaintenanceUpcomingDays / MaintenancePastDays are the horizons of the
 	// public maintenance blocks (0..90, 0 hides). nil leaves them alone.
-	MaintenanceUpcomingDays *int                      `json:"maintenanceUpcomingDays,omitempty"`
-	MaintenancePastDays     *int                      `json:"maintenancePastDays,omitempty"`
-	Sections                []ExportStatusPageSection `json:"sections,omitempty"`
+	MaintenanceUpcomingDays *int `json:"maintenanceUpcomingDays,omitempty"`
+	MaintenancePastDays     *int `json:"maintenancePastDays,omitempty"`
+	// RefreshIntervalSeconds is the public refresh interval (0, 15, 30, 60, 300);
+	// nil leaves it alone, and exports omit it when it is the default (30).
+	RefreshIntervalSeconds *int                      `json:"refreshIntervalSeconds,omitempty"`
+	Sections               []ExportStatusPageSection `json:"sections,omitempty"`
 }
 
 // ExportStatusPageSection is one section of a status page; Checks are check

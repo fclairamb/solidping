@@ -121,7 +121,7 @@ jobs:
         run: |
           set -o pipefail
           go test -count=1 -p 1 -tags slowtests -v \
-            ./internal/checkers/... ./internal/tlsedge/... 2>&1 \
+            ./internal/checkers/... ./internal/tlsedge/... ./internal/notifications/... 2>&1 \
             | tee "$RUNNER_TEMP/slowtests.log"
 
       # Same reasoning as the backend-postgres guard in ci.yml: these suites
@@ -271,3 +271,145 @@ jobs:
           name: nightly-postgres-tests-log
           path: ${{ runner.temp }}/postgres-tests.log
           retention-days: 7
+
+  # Issue #1396: a `nightly` image built from main, for whoever wants to try
+  # what the next release brings. `latest` stays the latest stable release
+  # (moved by the docker job of ci.yml on every release tag). Same build and
+  # Docker Hub mirror as that job, without the version tags.
+  docker-nightly:
+    name: Build and push the nightly image
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:nightly
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set version variables
+        id: version
+        run: |
+          echo "VERSION=$(git describe --tags --always)" >> "$GITHUB_OUTPUT"
+          echo "GIT_HASH=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "GIT_TIME=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build and push the nightly image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64,linux/riscv64
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.VERSION }}
+            COMMIT=${{ steps.version.outputs.GIT_HASH }}
+            GIT_TIME=${{ steps.version.outputs.GIT_TIME }}
+
+      - name: Mirror the nightly image to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_TOKEN" ]; then echo "DOCKERHUB_TOKEN not set, skipping"; exit 0; fi
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          docker buildx imagetools create -t docker.io/fclairamb/solidping:nightly "$IMAGE"
+
+      - name: Smoke test the nightly image
+        run: |
+          set -euo pipefail
+          docker pull "$IMAGE"
+          docker run -d --name sp-nightly -p 4000:4000 "$IMAGE"
+          for _ in $(seq 1 30); do
+            curl -sf http://localhost:4000/api/mgmt/version && break
+            sleep 1
+          done
+          curl -sf http://localhost:4000/api/mgmt/version
+          docker rm -f sp-nightly
+
+  # Trivy, report-only. Each target is scanned and its findings are uploaded to
+  # the repository's Security tab (code scanning), where they are deduplicated
+  # day to day and close by themselves once fixed. It never fails the run and is
+  # not part of ci.yml: a newly published advisory against an image we already
+  # shipped shows up as an alert the next morning, nothing gets blocked.
+  #
+  # Released images are scanned too, not only the nightly: an unchanged image
+  # picks up new CVEs as its base packages (Alpine, Chromium) get advisories.
+  # Accepted findings go in .trivyignore.yaml, each with its reason.
+  trivy:
+    name: Trivy (${{ matrix.name }})
+    needs: docker-nightly
+    # Still scan the released images and the tree when the nightly build fails
+    # (the nightly target then scans yesterday's image).
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: repo
+            scan-type: fs
+            scan-ref: .
+            scanners: vuln
+          - name: config
+            scan-type: config
+            scan-ref: .
+            scanners: misconfig
+          - name: image-nightly
+            scan-type: image
+            scan-ref: ghcr.io/fclairamb/solidping:nightly
+            scanners: vuln
+          - name: image-latest
+            scan-type: image
+            scan-ref: ghcr.io/fclairamb/solidping:latest
+            scanners: vuln
+          - name: image-latest-chrome
+            scan-type: image
+            scan-ref: ghcr.io/fclairamb/solidping:latest-chrome
+            scanners: vuln
+          - name: image-sp
+            scan-type: image
+            scan-ref: ghcr.io/fclairamb/solidping/sp:latest
+            scanners: vuln
+    steps:
+      - uses: actions/checkout@v7
+
+      # Pinned by commit: trivy-action's tags were rewritten in a supply-chain
+      # attack before, a tag is not a safe reference for it.
+      - name: Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: ${{ matrix.scan-type }}
+          scan-ref: ${{ matrix.scan-type != 'image' && matrix.scan-ref || '' }}
+          image-ref: ${{ matrix.scan-type == 'image' && matrix.scan-ref || '' }}
+          scanners: ${{ matrix.scanners }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          trivyignores: .trivyignore.yaml
+          format: sarif
+          output: trivy-${{ matrix.name }}.sarif
+          exit-code: "0"
+
+      - name: Report to the Security tab
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-${{ matrix.name }}.sarif
+          category: trivy-${{ matrix.name }}

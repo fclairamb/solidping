@@ -12,11 +12,13 @@ import (
 	"github.com/fclairamb/solidping/server/internal/baselinecapture"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/configpatch"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
 )
@@ -37,6 +39,9 @@ type DirectBackend struct {
 	// deployment, where secrets are plaintext in the public config and no
 	// envelope exists to open.
 	creds credentials.Service
+	// cfg carries the integration policy applied when an mqtt check's
+	// connectionUid is resolved. nil allows every integration type.
+	cfg *config.Config
 }
 
 // NewDirectBackend creates a DirectBackend. creds may be nil (tests, or a
@@ -56,6 +61,12 @@ func NewDirectBackend(
 		events:      events,
 		creds:       creds,
 	}
+}
+
+// SetConfig gives the backend the deployment config whose integration policy
+// applies to the integrations checks reference (issue #1410).
+func (b *DirectBackend) SetConfig(cfg *config.Config) {
+	b.cfg = cfg
 }
 
 // Register registers or updates a worker in the database.
@@ -155,6 +166,8 @@ func (b *DirectBackend) mergeClaimedSecrets(
 				continue
 			}
 
+			b.attachBrokerListeners(ctx, job)
+
 			out = append(out, job)
 
 			continue
@@ -177,13 +190,28 @@ func (b *DirectBackend) mergeClaimedSecrets(
 // job.Config here: the worker's per-job log line prints Config, and a password
 // pulled out of a parameter has no business being in the worker's logs. The
 // overlay is folded in at the last moment, by CheckWorker.materializeConfig.
+//
+// An mqtt check's connectionUid is resolved here too, into the broker settings
+// of its integration (issue #1410), and joins the same overlay.
 func (b *DirectBackend) resolveParamRefs(ctx context.Context, job *models.CheckJob) error {
 	overlay, err := checkjobsvc.ParamOverlay(ctx, b.dbService, job.OrganizationUID, job.Config)
 	if err != nil {
 		return err
 	}
 
+	connOverlay, err := checkjobsvc.ConnectionOverlay(ctx, checkjobsvc.ConnectionSource{
+		Store: b.dbService, Creds: b.creds, Config: b.cfg,
+	}, job.OrganizationUID, job.Type, job.Config)
+	if err != nil {
+		return err
+	}
+
+	for key, value := range connOverlay {
+		overlay[key] = value
+	}
+
 	job.ParamOverlay = overlay
+	job.OverlaySecretValues = checkjobsvc.ConnectionSecretValues(connOverlay)
 
 	return nil
 }
@@ -295,6 +323,9 @@ func (b *DirectBackend) SubmitResult(
 		// A dns run asking for its region's first baseline (spec 2026-10-03-04).
 		baselinecapture.Capture(ctx, b.dbService, job, job.Check, result.Region, req.Output)
 		configpatch.Apply(ctx, b.dbService, job, req.ConfigPatch)
+		// A listing of what the target holds, when one is due (spec
+		// 2026-12-19-02). Best-effort, never fails the result.
+		listingtask.AfterResult(ctx, job, workerUID, req.Status)
 
 		incStart := time.Now()
 		b.processIncidents(ctx, job, result)
@@ -304,8 +335,20 @@ func (b *DirectBackend) SubmitResult(
 	}
 
 	releaseStart := time.Now()
+
+	// A broker check's job stays with the worker that keeps its connection
+	// (spec 2026-12-13-07). A no-op for every other job.
+	b.updateStickyWorker(ctx, job, workerUID, req)
+
 	releaseErr := b.releaseAfterResult(ctx, job, workerUID, req)
 	prommetrics.RecordCheckStage("release_lease", time.Since(releaseStart).Seconds())
+
+	// What the listening checks heard is recorded only by the worker that
+	// still held the job: a worker that lost it has lost the connection's
+	// turn with it.
+	if releaseErr == nil && len(req.Signals) > 0 {
+		b.recordBrokerSignals(ctx, job, req)
+	}
 
 	if saveErr != nil {
 		return fmt.Errorf("failed to save result: %w", saveErr)

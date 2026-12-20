@@ -2,7 +2,7 @@ import { test, expect, API_BASE, mockSloCoverage, type Page } from "./fixtures";
 
 // The DocsLink primitive (web/dash0/src/components/shared/docs-link.tsx) is
 // wired into PageHeader (and a few standalone card headers) only where a
-// genuinely relevant docs page exists — never a forced link to /docs/intro.
+// genuinely relevant docs page exists — never a forced link to the docs intro.
 //
 // Which page links where is a hard-coded href, pinned without a browser by
 // src/docs-links.test.ts (per-page hrefs, the unmapped Jobs page, and every
@@ -63,7 +63,7 @@ test.describe("Docs links", () => {
     await expect(tcpDocsLink).toBeVisible();
     await expect(tcpDocsLink).toHaveAttribute(
       "href",
-      "/docs/features/check-types#tcp",
+      "https://docs.solidping.io/features/check-types#tcp",
     );
     await expect(tcpDocsLink).toHaveAttribute("target", "_blank");
     await expect(tcpDocsLink).toHaveAttribute("rel", "noopener");
@@ -76,7 +76,7 @@ test.describe("Docs links", () => {
     await page.getByRole("button", { name: "More actions" }).click();
     await expect(page.getByRole("menuitem", { name: "DNS check docs" })).toHaveAttribute(
       "href",
-      "/docs/features/check-types#dns",
+      "https://docs.solidping.io/features/check-types#dns",
     );
   });
 });

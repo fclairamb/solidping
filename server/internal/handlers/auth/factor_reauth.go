@@ -67,6 +67,14 @@ func callerAuthTime(ctx context.Context) int64 {
 	return 0
 }
 
+// callerIsImpersonation reports whether the request runs on an impersonation
+// token.
+func callerIsImpersonation(ctx context.Context) bool {
+	claims, ok := ctx.Value(base.ContextKeyClaims).(*Claims)
+
+	return ok && claims.IsImpersonation()
+}
+
 // stampSignedInAt records the primary sign-in time on a refresh row about to
 // be persisted. A zero time records nothing.
 func stampSignedInAt(row *models.UserToken, authTime int64) {

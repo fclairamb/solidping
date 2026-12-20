@@ -240,6 +240,15 @@ sp apply -f config.yaml                    # prompts, then applies
 sp apply -f config.yaml --prune --yes      # non-interactive, deletes by absence
 ```
 
+## Check templates
+
+The reserved [check template](./check-templates.md) labels
+(`solidping-template` and its `-linked`, `-source`, `-hash` siblings) are
+written by SolidPing only. `apply` and `import` keep the stored ones of an
+existing check whatever the document says, drop them from a check they create,
+and report it in their warnings instead of failing the document. They never
+show up as a change in a plan.
+
 ## Beyond checks: channels, maintenance windows and status pages
 
 A manifest can also carry `channels`, `maintenanceWindows` and `statusPages`

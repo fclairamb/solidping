@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { resolveLang } from "@/lib/languages";
 
 /**
  * Sets the i18n language based on priority:
@@ -15,9 +16,14 @@ export function useLanguageFromPage(pageLanguage?: string) {
     const params = new URLSearchParams(window.location.search);
     if (params.has("lang")) return;
 
-    // Use the page's configured language if available
-    if (pageLanguage && i18n.language !== pageLanguage) {
-      i18n.changeLanguage(pageLanguage);
+    // Use the page's configured language if available. It is a stored free-form
+    // tag: resolve it the way the server does, so "pt" is pt-PT and "pt-br" is
+    // pt-BR, and an unsupported value lands on English instead of a raw key.
+    if (pageLanguage) {
+      const resolved = resolveLang(pageLanguage);
+      if (i18n.resolvedLanguage !== resolved) {
+        i18n.changeLanguage(resolved);
+      }
     }
   }, [pageLanguage, i18n]);
 }

@@ -1,5 +1,5 @@
 /**
- * Base URL resolution for the generated API reference (`/docs/api/*`).
+ * Base URL resolution for the generated API reference (`/api/*`).
  *
  * The reference pages are generated at build time by
  * `docusaurus-plugin-openapi-docs`, so the `servers:` list of
@@ -9,8 +9,7 @@
  *
  * The obvious fix — always use `window.location.origin`, the way the Scalar
  * explorer does in `server/internal/app/openapi/index.html` — is wrong on the
- * documentation host. `handlerWithDocsHost` (`server/internal/app/server.go`)
- * redirects every non-`/docs` path on that host into `/docs`, so
+ * documentation host. It is a static site, so
  * `docs.solidping.io/api/v1/...` never reaches an API at all. The docs host is
  * therefore the one place where the spec's own first server (the cloud) is the
  * correct answer.

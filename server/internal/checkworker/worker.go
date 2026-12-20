@@ -26,6 +26,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkbrowser"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkjs"
+	"github.com/fclairamb/solidping/server/internal/checkers/checklanscan"
 	"github.com/fclairamb/solidping/server/internal/checkers/registry"
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
@@ -38,7 +39,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 	"github.com/fclairamb/solidping/server/internal/db/models"
-	"github.com/fclairamb/solidping/server/internal/discoverytask"
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/errorreport"
@@ -50,6 +50,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/tracediag"
 	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/plugins"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
@@ -103,6 +104,11 @@ var (
 const (
 	// heartbeatInterval is how often the worker updates its last_active_at.
 	heartbeatInterval = 50 * time.Second
+
+	// Registration retries with capped backoff until the run context is
+	// canceled (issue #1582).
+	registerRetryInitial = 1 * time.Second
+	registerRetryMax     = 30 * time.Second
 
 	periodTypeRaw = "raw"
 
@@ -349,6 +355,11 @@ func (r *CheckWorker) startTasks(ctx context.Context) {
 		InfoLogs:  r.config.IsAgentMode(),
 	}
 
+	// An agent with an idle window polls tasks once per window.
+	if idler, ok := r.taskClient.(tasks.IdleDelayer); ok {
+		loop.IdleDelayFunc = idler.IdleDelay
+	}
+
 	r.wg.Add(1)
 
 	go func() {
@@ -389,6 +400,7 @@ func NewCheckWorker(
 	directBackend := backend.NewDirectBackend(
 		dbService, checkJobSvc, incidentSvc, svc.EventNotifier, svc.Credentials,
 	)
+	directBackend.SetConfig(cfg)
 	worker := newCheckWorker(cfg, directBackend)
 	worker.dbService = dbService
 	worker.services = svc
@@ -418,6 +430,13 @@ func newInProcessIncidentService(
 ) (*incidents.Service, *attachments.Service) {
 	incidentSvc := incidents.NewService(dbService, svc.Jobs, clock.Real{}, svc.Realtime)
 	incidentSvc.SetDefaultCheckTimeout(cfg.Server.Scheduling.CheckTimeout())
+	// Share the process-wide maintenance resolver when the app wiring provides
+	// one (issue #1615): a window create/edit/delete must reach THIS ingest
+	// path on its next result, not up to maintenance.CacheTTL later. Nil in
+	// tests — the service keeps the per-instance resolver it built.
+	if svc.MaintenanceResolver != nil {
+		incidentSvc.SetMaintenanceResolver(svc.MaintenanceResolver)
+	}
 
 	// The in-process worker is the path most incidents actually open on, so it
 	// needs the status-page publication hook too — without it, auto-publish
@@ -431,7 +450,7 @@ func newInProcessIncidentService(
 	// all, and the notifier skips only the email leg when the sender is nil.
 	publicationSvc.SetSubscriberNotifier(statussubscribers.NewNotifier(
 		dbService, svc.EmailSender, svc.EmailFormatter, cfg.Server.BaseURL,
-		slog.Default(), svc.Credentials, svc.EgressGuard))
+		slog.Default(), svc.Credentials, svc.EgressGuard, []byte(cfg.Auth.JWTSecret)))
 
 	incidentSvc.SetPublicationHook(publicationSvc)
 
@@ -445,22 +464,40 @@ func newInProcessIncidentService(
 	return incidentSvc, attachmentSvc
 }
 
-// discoveryExecutor returns the discovery executor of an agent whose operator
-// set SP_AGENT_DISCOVERY_ENABLED, over its allow-list; nil otherwise. The
-// allow-list was validated at startup.
-func discoveryExecutor(cfg *config.Config) *discoverytask.Executor {
-	if !cfg.IsAgentMode() || !cfg.Agent.DiscoveryEnabled {
-		return nil
+// configureLANScan tells the lan-scan check what this process may scan (spec
+// 2026-12-19-05), and reports the "discovery" capability when it may.
+func configureLANScan(cfg *config.Config) {
+	settings := lanScanSettings(cfg)
+	if settings.Enabled {
+		tasks.RegisterCapability(models.CapabilityDiscovery)
+	}
+
+	checklanscan.Configure(settings)
+}
+
+// lanScanSettings are what a process may scan. An agent scans only when its
+// operator set SP_AGENT_DISCOVERY_ENABLED, inside a valid
+// SP_AGENT_DISCOVERY_CIDRS; a server scans what its egress policy allows.
+func lanScanSettings(cfg *config.Config) checklanscan.Settings {
+	if !cfg.IsAgentMode() {
+		return checklanscan.Settings{}
+	}
+
+	settings := checklanscan.Settings{Agent: true}
+	if !cfg.Agent.DiscoveryEnabled {
+		return settings
 	}
 
 	prefixes, err := cfg.Agent.DiscoveryPrefixes()
 	if err != nil {
 		slog.Error("Agent discovery disabled: invalid allow-list", "error", err)
 
-		return nil
+		return settings
 	}
 
-	return discoverytask.NewExecutor(prefixes)
+	settings.Enabled, settings.Allowed = true, prefixes
+
+	return settings
 }
 
 // NewAgentCheckWorker creates a check runner for agent mode: no database, no
@@ -480,11 +517,9 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// (spec 2026-10-22-03). Registering is idempotent.
 	tasks.Register(crawltask.NewExecutor(cfg.EnvRefAllowed))
 
-	// LAN discovery runs only on an agent whose operator enabled it (spec
-	// 2026-10-22-04): no executor, no "discovery" capability, no chunk claimed.
-	if executor := discoveryExecutor(cfg); executor != nil {
-		tasks.Register(executor)
-	}
+	// LAN listings run only on an agent whose operator enabled discovery
+	// (spec 2026-12-19-05): no "discovery" capability, no LAN listing claimed.
+	configureLANScan(cfg)
 
 	poolSize := cfg.Server.CheckWorker.Nb
 	if poolSize <= 0 {
@@ -534,7 +569,7 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// which never runs that code — i.e. exactly where checks execute.
 	//
 	// Sibling construction site: app/server.go's `activationResolver`. Both are
-	// checkerdef.NewActivationResolver(&cfg.Checkers, cfg.Deployment.Mode) —
+	// checkerdef.NewLiveActivationResolver(cfg) —
 	// the same constructor over the same pure input — so they cannot diverge;
 	// keep them in step.
 	//
@@ -544,13 +579,13 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// Agent semantics: an agent reads its OWN checkers.* config, not the
 	// control plane's, so it enforces the configuration of the host it runs on.
 	// An agent left at defaults enables every type.
-	activation := checkerdef.NewActivationResolver(&cfg.Checkers, cfg.Deployment.Mode)
+	activation := checkerdef.NewLiveActivationResolver(cfg)
 	checkjs.SetTypeEnabled(func(checkType checkerdef.CheckType) bool {
 		return activation.IsTypeEnabled(checkType, nil)
 	})
 	checkjs.SetDeploymentGate(NewDeploymentGate(cfg))
 
-	return &CheckWorker{
+	worker := &CheckWorker{
 		backend:     workerBackend,
 		config:      cfg,
 		logger:      logger,
@@ -566,6 +601,60 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 		completionChan:   make(chan struct{}, 1),
 		schedParams:      schedParams,
 	}
+
+	// Listings of checks with discovery on run on every worker (spec
+	// 2026-12-19-02), unless an agent's operator refused them with
+	// SP_AGENT_CHECK_DISCOVERY_ENABLED=false: no executor, no capability, no
+	// claim.
+	if listsChecks(cfg) {
+		tasks.Register(listingtask.NewExecutor(registry.GetChecker, worker.listingConfig))
+	}
+
+	return worker
+}
+
+// listsChecks reports whether this worker runs the listings of checks: every
+// worker but an agent with SP_AGENT_CHECK_DISCOVERY_ENABLED=false.
+func listsChecks(cfg *config.Config) bool {
+	return !cfg.IsAgentMode() || !cfg.Agent.CheckDiscoveryDisabled
+}
+
+// SealedJobOpener is a backend that opens a job's sealed envelope with its
+// own identities (the agent's WSBackend).
+type SealedJobOpener interface {
+	OpenSealedJob(ctx context.Context, job *models.CheckJob) error
+}
+
+// listingConfig builds the checker config a listing uses, exactly as a run of
+// the job would (spec 2026-12-19-02): the sealed envelope opened with the
+// agent's identities, the references resolved, the typed config parsed. It
+// returns the resolved secret values for masking.
+func (r *CheckWorker) listingConfig(ctx context.Context, job *models.CheckJob) (checkerdef.Config, []string, error) {
+	if job.ConfigSealed != nil && *job.ConfigSealed != "" {
+		opener, ok := r.backend.(SealedJobOpener)
+		if !ok {
+			return nil, nil, backend.ErrSealedForOthers
+		}
+
+		if err := opener.OpenSealedJob(ctx, job); err != nil {
+			return nil, nil, err
+		}
+	}
+
+	if err := r.materializeConfig(job); err != nil { //nolint:contextcheck // resolves references in memory, no I/O
+		return nil, job.ResolvedRefValues, err
+	}
+
+	config, ok := r.parseConfig(checkerdef.CheckType(job.Type))
+	if !ok {
+		return nil, job.ResolvedRefValues, fmt.Errorf("%w: %s", ErrUnknownCheckType, job.Type)
+	}
+
+	if err := config.FromMap(job.Config); err != nil {
+		return nil, job.ResolvedRefValues, fmt.Errorf("%w: %w", ErrFailedToParseConf, err)
+	}
+
+	return config, job.ResolvedRefValues, nil
 }
 
 // Run starts the runner loop (blocking).
@@ -636,6 +725,10 @@ func (r *CheckWorker) Run(ctx context.Context) error {
 	// 7. Wait for all goroutines to finish
 	// The fetcherLoop closes jobsChan on exit, which signals runners to stop
 	r.wg.Wait()
+
+	// The connections of broker checks do not outlive their worker (spec
+	// 2026-12-13-07).
+	r.releaseKeptConnections(ctx)
 	r.logger.DebugContext(ctx, "Check worker stopped")
 
 	return ctx.Err()
@@ -675,7 +768,9 @@ func (r *CheckWorker) registerWorker(ctx context.Context) error {
 	// every lease older than this one was left by a previous process.
 	registeredAt := time.Now()
 
-	registeredWorker, err := r.backend.Register(ctx, worker)
+	registeredWorker, err := retryRegister(
+		ctx, r.backend, worker, r.logger, registerRetryInitial, registerRetryMax,
+	)
 	if err != nil {
 		return err
 	}
@@ -801,7 +896,7 @@ func (r *CheckWorker) fetcherLoop(ctx context.Context) {
 			// A runner completed a job, capacity available
 		case <-checkCreatedChan:
 			// New check created, might be ready to execute
-		case <-time.After(nextPollDelay(nextIn)):
+		case <-time.After(nextPollDelay(nextIn, r.fallbackPoll())):
 			// The claim's next-eligible hint, or the fallback poll
 		}
 	}
@@ -833,6 +928,25 @@ func isClaimTimeout(err error) bool {
 // older server on the agent path, or a claim skipped for lack of runners).
 const fallbackPollInterval = time.Minute
 
+// fallbackPoller is implemented by a backend that wants a longer fallback
+// poll: the agent's WSBackend once the server applied its idle window
+// (agents.ParamMaxIdleSeconds), so that an idle agent claims once per window.
+type fallbackPoller interface {
+	// FallbackPollInterval returns the fallback poll, 0 for the default.
+	FallbackPollInterval() time.Duration
+}
+
+// fallbackPoll is the fetcher's re-poll without a next-eligible hint.
+func (r *CheckWorker) fallbackPoll() time.Duration {
+	if poller, ok := r.backend.(fallbackPoller); ok {
+		if d := poller.FallbackPollInterval(); d > 0 {
+			return d
+		}
+	}
+
+	return fallbackPollInterval
+}
+
 // minPollDelay floors a hint-driven wake so a hint at (or past) the
 // eligibility boundary can never spin the fetcher hot.
 const minPollDelay = 100 * time.Millisecond
@@ -842,9 +956,12 @@ const minPollDelay = 100 * time.Millisecond
 // fallback, so on an idle worker a 10s-period job — claimable just 5s
 // (period/2) before it is due — was never claimable at wake time and ran
 // once per minute (spec 2026-07-20-03).
-func nextPollDelay(nextEligibleIn time.Duration) time.Duration {
-	if nextEligibleIn <= 0 || nextEligibleIn >= fallbackPollInterval {
-		return fallbackPollInterval
+//
+// fallback is the re-poll without a hint (fallbackPollInterval, or longer
+// for an agent with an idle window, see fallbackPoll).
+func nextPollDelay(nextEligibleIn, fallback time.Duration) time.Duration {
+	if nextEligibleIn <= 0 || nextEligibleIn >= fallback {
+		return fallback
 	}
 
 	if nextEligibleIn < minPollDelay {
@@ -1134,21 +1251,7 @@ func (r *CheckWorker) runnerLoop(ctx context.Context, id int) {
 
 		// Execute the job
 		if err := r.executeJob(ctx, logger, job); err != nil {
-			switch {
-			case isConnLoss(err):
-				// Expected transient state of a remote agent: the job is left
-				// for re-claim once the connection is back.
-				r.outage.noteLoss(ctx, logger, "submit", err)
-			case errors.Is(err, backend.ErrJobGone):
-				// The check was deleted or reconciled while it ran: the
-				// result has nowhere to go, and nothing went wrong.
-				logger.DebugContext(ctx, "Result dropped: job no longer exists",
-					"check_uid", job.CheckUID)
-			default:
-				logger.ErrorContext(ctx, "Error executing job",
-					"error", err,
-					"check_uid", job.CheckUID)
-			}
+			r.logJobError(ctx, logger, job, err)
 		}
 
 		// A finished slow-lane job frees its reserved-budget slot (the
@@ -1163,6 +1266,33 @@ func (r *CheckWorker) runnerLoop(ctx context.Context, id int) {
 		default:
 			// Channel already has a signal, that's fine
 		}
+	}
+}
+
+// logJobError logs a failed job at the level its cause deserves: the normal
+// races of a remote agent (connection loss, a gone job, a re-claimed lease)
+// are not errors.
+func (r *CheckWorker) logJobError(ctx context.Context, logger *slog.Logger, job *models.CheckJob, err error) {
+	switch {
+	case isConnLoss(err):
+		// Expected transient state of a remote agent: the job is left
+		// for re-claim once the connection is back.
+		r.outage.noteLoss(ctx, logger, "submit", err)
+	case errors.Is(err, backend.ErrJobGone):
+		// The check was deleted or reconciled while it ran: the
+		// result has nowhere to go, and nothing went wrong.
+		logger.DebugContext(ctx, "Result dropped: job no longer exists",
+			"check_uid", job.CheckUID)
+	case errors.Is(err, backend.ErrLeaseReclaimed):
+		// The run outlasted its lease (a slow or sleeping device) and
+		// another runner took the job: the server stored this result
+		// anyway, so nothing is lost and nothing is broken.
+		logger.InfoContext(ctx, "Result recorded late: the job was re-claimed meanwhile",
+			"check_uid", job.CheckUID)
+	default:
+		logger.ErrorContext(ctx, "Error executing job",
+			"error", err,
+			"check_uid", job.CheckUID)
 	}
 }
 
@@ -1243,7 +1373,8 @@ func (r *CheckWorker) materializeConfig(checkJob *models.CheckJob) error {
 	}
 
 	if len(checkJob.ParamOverlay) == 0 && !secretref.ContainsInConfig(checkJob.Config) {
-		checkJob.ResolvedRefValues = secretref.ReferenceValues(template, checkJob.Config)
+		checkJob.ResolvedRefValues = appendMissing(
+			secretref.ReferenceValues(template, checkJob.Config), checkJob.OverlaySecretValues)
 
 		return nil
 	}
@@ -1289,16 +1420,26 @@ func (r *CheckWorker) materializeConfig(checkJob *models.CheckJob) error {
 	// ${env:…} values are known exactly; ${param:…} ones arrived resolved, in
 	// the overlay, and are read back against the template.
 	values := secretref.ReferenceValues(template, resolved)
-	for _, value := range envValues {
-		if !slices.Contains(values, value) {
-			values = append(values, value)
-		}
-	}
+	values = appendMissing(values, envValues)
+	// The password an mqtt check's connectionUid resolved to replaces no
+	// reference, so ReferenceValues cannot find it: it is added by name.
+	values = appendMissing(values, checkJob.OverlaySecretValues)
 
 	checkJob.Config = models.JSONMap(resolved)
 	checkJob.ResolvedRefValues = values
 
 	return nil
+}
+
+// appendMissing appends to values each of extra it does not hold yet.
+func appendMissing(values, extra []string) []string {
+	for _, value := range extra {
+		if !slices.Contains(values, value) {
+			values = append(values, value)
+		}
+	}
+
+	return values
 }
 
 // resultOutput is the output map to store for a result. When the job's URL
@@ -1578,7 +1719,13 @@ func (r *CheckWorker) executeJob(
 	// down when this job finishes. Establishing it here (rather than inside the
 	// checker) is what keeps DB/credential concerns out of the checkers: they
 	// only see a dialer on their context.
-	activeTun, tunnelErr := r.setupTunnel(execCtx, checkJob)
+	//
+	// A broker check (spec 2026-12-13-07) keeps its connection between runs,
+	// and the tunnel with it: setupJobTunnel opens one only for a run that has
+	// no usable kept connection.
+	share := r.brokerShareFor(checkJob, storedConfig)
+
+	activeTun, tunnelErr := r.setupJobTunnel(execCtx, checkJob, share)
 	if tunnelErr != nil {
 		// The tunnel is the prerequisite: the target probe never runs, and the
 		// result says "tunnel failed" rather than blaming the target.
@@ -1589,9 +1736,13 @@ func (r *CheckWorker) executeJob(
 	}
 
 	if activeTun != nil {
-		defer activeTun.close()
+		defer closeJobTunnel(activeTun, share)
 
 		execCtx = checkerdef.WithTunnelDialer(execCtx, activeTun.dialer())
+	}
+
+	if share != nil {
+		execCtx = checkerdef.WithBrokerShare(execCtx, share)
 	}
 
 	// Address family pinning (`ipVersion` in config, spec 2026-08-09-02). Read
@@ -1615,6 +1766,7 @@ func (r *CheckWorker) executeJob(
 
 	if checkerdef.CheckType(checkType) == checkerdef.CheckTypeJS {
 		execCtx = checkjs.WithStoredRepairHold(execCtx, storedConfig)
+		execCtx = checkjs.WithStoredAllowedHosts(execCtx, storedConfig)
 	}
 
 	// "Capture now" (spec 2026-09-25-34): forcedCapture was resolved above,
@@ -1630,6 +1782,11 @@ func (r *CheckWorker) executeJob(
 	// The check's identity, for checkers that keep state per check across
 	// executions (the HTTP keep-alive pool, issue 1291).
 	execCtx = checkerdef.WithCheckUID(execCtx, checkJob.CheckUID)
+
+	// The owning organization, for checkers that resolve an org-scoped
+	// reference (a freebox or kubernetes connection): their resolvers refuse
+	// a connection of another organization.
+	execCtx = checkerdef.WithOrganizationUID(execCtx, checkJob.OrganizationUID)
 
 	execStart := time.Now()
 	result, err := r.runCheckerGuarded(execCtx, logger, checker, checkConfig, checkJob, hardBudget, startTime)
@@ -1703,8 +1860,11 @@ func (r *CheckWorker) executeJob(
 	// just-measured cost into the same post-exec write (no extra query on the
 	// hot path). Timeouts are pinned to the ceiling so a chronic offender's
 	// cost reflects its worst-case occupancy.
+	submitReq := r.buildSubmitRequest(checkJob, *result, execStart)
+	attachBrokerOutcome(submitReq, share)
+
 	if submitErr := r.backend.SubmitResult(
-		saveCtx, checkJob, r.getWorker().UID, r.buildSubmitRequest(checkJob, *result, execStart),
+		saveCtx, checkJob, r.getWorker().UID, submitReq,
 	); submitErr != nil {
 		return fmt.Errorf("failed to submit result: %w", submitErr)
 	}
@@ -2407,6 +2567,12 @@ func passiveVerdict(
 	// counts the location's connected agents.
 	if checkerdef.CheckType(checkJob.Type) == checkerdef.CheckTypePrivateLocation {
 		return privateLocationVerdict(ctx, workerBackend, checkJob, now)
+	}
+
+	// A check that listens through a broker check (spec 2026-12-13-07) has a
+	// second input: whether its broker check was listening.
+	if checkerdef.CheckType(checkJob.Type) == checkerdef.CheckTypeMQTTListen {
+		return mqttListenVerdict(ctx, workerBackend, checkJob, now)
 	}
 
 	period := time.Duration(checkJob.Period)

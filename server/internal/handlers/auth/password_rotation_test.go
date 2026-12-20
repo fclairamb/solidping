@@ -1,12 +1,16 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
 
@@ -171,4 +175,105 @@ func TestNewUserInfoCarriesRotationSignal(t *testing.T) {
 	r.Equal("owner", info.Role)
 
 	r.Nil(newUserInfo(nil, "owner"))
+}
+
+// flaggedRotationUser seeds a password account under a forced rotation.
+//
+//nolint:revive // ctx-second matches the existing helpers in this package
+func flaggedRotationUser(t *testing.T, ctx context.Context, dbSvc db.Service, email string) *models.User {
+	t.Helper()
+
+	user := passwordResetUser(t, ctx, dbSvc, email)
+	flagged := true
+	require.NoError(t, dbSvc.UpdateUser(ctx, user.UID, &models.UserUpdate{MustChangePassword: &flagged}))
+
+	return user
+}
+
+// TestForcedRotationWithoutCurrentPassword covers spec 2026-12-17-01: a forced
+// rotation right after the sign-in does not ask for the password again, and
+// every other case still does.
+func TestForcedRotationWithoutCurrentPassword(t *testing.T) {
+	t.Parallel()
+
+	t.Run("forced and fresh sign-in succeeds and clears the flag", func(t *testing.T) {
+		t.Parallel()
+		r := require.New(t)
+
+		svc, dbSvc, ctx := setupAuthTestService(t)
+		user := flaggedRotationUser(t, ctx, dbSvc, "forced-fresh@example.com")
+
+		_, err := svc.ChangePassword(signedInCtxFor(ctx, user.UID), user.UID, "",
+			ChangePasswordRequest{NewPassword: "brandnewpassword"})
+		r.NoError(err)
+
+		after, err := dbSvc.GetUser(ctx, user.UID)
+		r.NoError(err)
+		r.False(after.MustChangePassword)
+		r.True(passwords.Verify("brandnewpassword", *after.PasswordHash))
+	})
+
+	refused := []struct {
+		name    string
+		flagged bool
+		ctxFor  func(ctx context.Context, userUID string) context.Context
+		current string
+		newPass string
+		wantErr error
+	}{
+		{
+			name: "forced and stale sign-in", flagged: true,
+			ctxFor: func(ctx context.Context, uid string) context.Context {
+				return signedInCtxAt(ctx, uid, time.Now().Add(-reauthSignInWindow-time.Minute))
+			},
+			newPass: "brandnewpassword", wantErr: ErrReauthenticationRequired,
+		},
+		{
+			name: "forced and unknown sign-in time", flagged: true,
+			ctxFor:  func(ctx context.Context, _ string) context.Context { return ctx },
+			newPass: "brandnewpassword", wantErr: ErrReauthenticationRequired,
+		},
+		{
+			name: "not forced and fresh sign-in", flagged: false, ctxFor: signedInCtxFor,
+			newPass: "brandnewpassword", wantErr: ErrInvalidCurrentPassword,
+		},
+		{
+			name: "forced and fresh with a wrong current password", flagged: true, ctxFor: signedInCtxFor,
+			current: "wrong-password", newPass: "brandnewpassword", wantErr: ErrInvalidCurrentPassword,
+		},
+		{
+			name: "forced and impersonation", flagged: true,
+			ctxFor: func(ctx context.Context, uid string) context.Context {
+				return context.WithValue(ctx, base.ContextKeyClaims, &Claims{
+					UserUID: uid, OrgSlug: "acme", ImpersonatedBy: "admin-uid", AuthTime: time.Now().Unix(),
+				})
+			},
+			newPass: "brandnewpassword", wantErr: ErrInvalidCurrentPassword,
+		},
+		{
+			name: "forced and fresh but new password equals the old one", flagged: true, ctxFor: signedInCtxFor,
+			newPass: reauthTestPassword, wantErr: ErrInvalidCredentials,
+		},
+	}
+
+	for _, tc := range refused {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			svc, dbSvc, ctx := setupAuthTestService(t)
+			user := passwordResetUser(t, ctx, dbSvc, "forced-refused@example.com")
+			flagged := tc.flagged
+			r.NoError(dbSvc.UpdateUser(ctx, user.UID, &models.UserUpdate{MustChangePassword: &flagged}))
+
+			_, err := svc.ChangePassword(tc.ctxFor(ctx, user.UID), user.UID, "",
+				ChangePasswordRequest{CurrentPassword: tc.current, NewPassword: tc.newPass})
+			r.ErrorIs(err, tc.wantErr)
+
+			after, err := dbSvc.GetUser(ctx, user.UID)
+			r.NoError(err)
+			r.Equal(tc.flagged, after.MustChangePassword, "a refused rotation keeps the flag as it was")
+			r.True(passwords.Verify(reauthTestPassword, *after.PasswordHash))
+		})
+	}
 }

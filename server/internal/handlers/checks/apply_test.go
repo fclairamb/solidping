@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -560,4 +561,29 @@ func planAction(plan []checks.ApplyPlanEntry, slug string) string {
 	}
 
 	return ""
+}
+
+// A manifest apply goes through the same type gate as the write API: a
+// disabled check type is refused (spec 2026-12-12-06).
+func TestApplyRefusesDisabledCheckType(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	svc, dbSvc, org := setupApplyService(t, true)
+	ctx := t.Context()
+
+	cfg := &config.Config{}
+	cfg.EnableLivePolicy()
+	svc.SetActivationResolver(checkerdef.NewLiveActivationResolver(cfg))
+	cfg.PublishPolicy(&config.PolicySnapshot{CheckersDisabled: []string{"http"}})
+
+	res, err := svc.ApplyChecks(ctx, org.Slug, doc("apply-org", manifestCheck("blocked")), checks.ApplyOptions{})
+	if err == nil {
+		r.NotEmpty(res.Errors, "a disabled type must surface as an apply error")
+		r.Contains(res.Errors[0].Error, "disabled")
+	} else {
+		r.Contains(err.Error(), "disabled")
+	}
+
+	_, getErr := dbSvc.GetCheckByUidOrSlug(ctx, org.UID, "blocked")
+	r.Error(getErr, "no check may be created")
 }

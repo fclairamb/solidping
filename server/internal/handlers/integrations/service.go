@@ -25,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/activation"
 	"github.com/fclairamb/solidping/server/internal/app/services"
 	"github.com/fclairamb/solidping/server/internal/audit"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -46,6 +47,14 @@ var (
 	ErrOrganizationNotFound = errors.New("organization not found")
 	// ErrConnectionNotFound is returned when a connection is not found.
 	ErrConnectionNotFound = errors.New("connection not found")
+	// ErrIntegrationInUse is returned when deleting an MQTT integration that
+	// mqtt checks take their broker from (issue #1410): they would all fail
+	// on their next run, so the API answers 409 and names them.
+	ErrIntegrationInUse = errors.New("integration is used by checks")
+	// ErrIntegrationTypeDisabled is returned when the integrations.enabled /
+	// integrations.disabled policy forbids the connection type.
+	ErrIntegrationTypeDisabled = errors.New("integration type is disabled on this deployment")
+
 	// ErrInvalidConnectionType is returned when an invalid connection type is provided.
 	ErrInvalidConnectionType = errors.New("invalid connection type")
 	// ErrFreeboxPairingFailed is returned when the Freebox pairing flow
@@ -265,6 +274,19 @@ type IntegrationResponse struct {
 	// LastDeliveryError is set when the most recent finished notification
 	// delivery through this integration failed (cleared by a later success).
 	LastDeliveryError *LastDeliveryError `json:"lastDeliveryError,omitempty"`
+	// DisabledReason is "server" when the operator's integration policy
+	// forbids this connection's type: it stays listed but does not send.
+	DisabledReason string `json:"disabledReason,omitempty"`
+	// AuditStream is the audit delivery of the integration, when it has one
+	// (spec 2026-12-16-02).
+	AuditStream *AuditStreamResponse `json:"auditStream,omitempty"`
+	// SecretHeaderNames lists the sealed webhook headers by name, sorted;
+	// their values are never returned.
+	SecretHeaderNames []string `json:"secretHeaderNames,omitempty"`
+	// Masked is true when credential settings (a webhook URL, header values,
+	// a signing secret) were hidden because the caller is not an org admin:
+	// the dashboard then shows them as read-only text (spec 2026-12-18-13).
+	Masked bool `json:"masked,omitempty"`
 }
 
 // LastDeliveryError describes the latest failed notification delivery of an
@@ -274,6 +296,9 @@ type LastDeliveryError struct {
 	EventType      string    `json:"eventType"`
 	Error          string    `json:"error"`
 	HTTPStatusCode int       `json:"httpStatusCode,omitempty"`
+	// Source is what failed: "notification" (an incident notification) or
+	// "audit_stream" (the audit stream of the integration).
+	Source string `json:"source"`
 }
 
 // ListConnectionsResponse represents the response for listing connections.
@@ -291,6 +316,8 @@ type CreateIntegrationRequest struct {
 	Enabled   *bool          `json:"enabled,omitempty"`
 	IsDefault *bool          `json:"isDefault,omitempty"`
 	Settings  map[string]any `json:"settings,omitempty"`
+	// AuditStream enables the audit stream of the integration.
+	AuditStream *AuditStreamRequest `json:"auditStream,omitempty"`
 }
 
 // UpdateIntegrationRequest represents the request to update a connection.
@@ -301,6 +328,8 @@ type UpdateIntegrationRequest struct {
 	Enabled   *bool          `json:"enabled,omitempty"`
 	IsDefault *bool          `json:"isDefault,omitempty"`
 	Settings  map[string]any `json:"settings,omitempty"`
+	// AuditStream changes the audit stream; omitted leaves it untouched.
+	AuditStream *AuditStreamRequest `json:"auditStream,omitempty"`
 }
 
 // toResponse converts a model to a response. The Settings map is the
@@ -397,13 +426,29 @@ func (s *Service) ListIntegrations(
 		return nil, err
 	}
 
+	streams, err := s.db.ListAuditStreamsByOrganization(ctx, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	byIntegration := make(map[string]*models.AuditStream, len(streams))
+	for _, stream := range streams {
+		if stream.IntegrationUID != nil {
+			byIntegration[*stream.IntegrationUID] = stream
+		}
+	}
+
 	response := &ListConnectionsResponse{
 		Data: make([]*IntegrationResponse, 0, len(connections)),
 	}
 
 	for _, conn := range connections {
 		item := toResponse(conn, false)
-		item.LastDeliveryError = s.lastDeliveryError(ctx, conn.OrganizationUID, conn.UID)
+		s.decorate(ctx, item, conn, byIntegration[conn.UID], false)
+		if !s.appConfig.IntegrationTypeAllowed(string(conn.Type)) {
+			item.DisabledReason = "server"
+		}
+
 		response.Data = append(response.Data, item)
 	}
 
@@ -438,18 +483,39 @@ func (s *Service) GetIntegration(
 	}
 
 	resp := toResponse(conn, true)
-	resp.LastDeliveryError = s.lastDeliveryError(ctx, conn.OrganizationUID, conn.UID)
+
+	stream, err := s.db.GetAuditStreamByIntegration(ctx, conn.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	s.decorate(ctx, resp, conn, stream, true)
+
+	if !s.appConfig.IntegrationTypeAllowed(string(conn.Type)) {
+		resp.DisabledReason = "server"
+	}
 
 	// Webhook signing secrets are intentionally retrievable (not one-time
 	// reveals) so the dashboard can show them. Decrypt and surface them on the
 	// response settings for webhook channels.
-	if conn.Type == models.ConnectionTypeWebhook {
-		if err := s.injectSigningSecrets(ctx, conn, resp); err != nil {
-			return nil, err
-		}
+	if err := s.decorateSecrets(ctx, conn, resp); err != nil {
+		return nil, err
 	}
 
 	return resp, nil
+}
+
+// decorateSecrets surfaces the webhook signing secrets, and the sealed header
+// names of the types that have some, on a response.
+func (s *Service) decorateSecrets(ctx context.Context, conn *models.Integration, resp *IntegrationResponse) error {
+	switch {
+	case conn.Type == models.ConnectionTypeWebhook:
+		return s.injectSigningSecrets(ctx, conn, resp)
+	case hasSecretHeaders(conn.Type):
+		return s.attachSecretHeaderNames(ctx, conn, resp)
+	default:
+		return nil
+	}
 }
 
 // injectSigningSecrets decrypts a webhook channel's signing secrets and adds
@@ -466,6 +532,8 @@ func (s *Service) injectSigningSecrets(
 	if resp.Settings == nil {
 		resp.Settings = map[string]any{}
 	}
+
+	resp.SecretHeaderNames = secretHeaderNames(effective)
 
 	// Re-encode at read time: the same key bytes in the standard spelling the
 	// official Standard Webhooks libraries accept. Storage is not rewritten.
@@ -503,6 +571,8 @@ func (s *Service) injectSigningSecrets(
 }
 
 // CreateIntegration creates a new connection.
+//
+//nolint:gocritic // the request is taken by value by every caller
 func (s *Service) CreateIntegration(
 	ctx context.Context, orgSlug string, req CreateIntegrationRequest,
 ) (*IntegrationResponse, error) {
@@ -515,13 +585,8 @@ func (s *Service) CreateIntegration(
 		return nil, err
 	}
 
-	// Validate connection type + per-type settings.
 	connType := models.ConnectionType(req.Type)
-	if err := validateConnectionType(connType, req.Settings); err != nil {
-		return nil, err
-	}
-
-	if err := s.checkCreateTypeConstraints(ctx, connType, req.Settings); err != nil {
+	if err := s.validateCreate(ctx, connType, &req); err != nil {
 		return nil, err
 	}
 
@@ -537,19 +602,13 @@ func (s *Service) CreateIntegration(
 		conn.IsDefault = *req.IsDefault
 	}
 
-	// Webhook channels always get a signing secret on creation so the first
-	// delivery is signed without an auto-generation round-trip.
-	if connType == models.ConnectionTypeWebhook {
-		settings, secErr := ensureWebhookCreateSecret(req.Settings)
-		if secErr != nil {
-			return nil, secErr
-		}
-
-		req.Settings = settings
+	settings, prepErr := prepareCreateSettings(connType, req.Settings)
+	if prepErr != nil {
+		return nil, prepErr
 	}
 
-	// A legacy ntfy accessToken is stored under the canonical auth_token key.
-	req.Settings = canonicalizeNtfyToken(connType, req.Settings)
+	req.Settings = settings
+	req.AuditStream = defaultAuditStream(connType, req.AuditStream)
 
 	if err := s.applySettingsEncryption(ctx, conn, req.Settings); err != nil {
 		return nil, err
@@ -576,15 +635,124 @@ func (s *Service) CreateIntegration(
 			"enabled":               conn.Enabled,
 		})
 
+	if err := s.applyAuditStream(ctx, conn, req.AuditStream); err != nil {
+		return nil, err
+	}
+
 	resp := toResponse(conn, true)
 
-	if conn.Type == models.ConnectionTypeWebhook {
-		if err := s.injectSigningSecrets(ctx, conn, resp); err != nil {
-			return nil, err
-		}
+	if err := s.attachAuditStream(ctx, conn, resp); err != nil {
+		return nil, err
+	}
+
+	if err := s.decorateSecrets(ctx, conn, resp); err != nil {
+		return nil, err
 	}
 
 	return resp, nil
+}
+
+// prepareCreateSettings readies the settings of a new integration: a webhook
+// always gets a signing secret, so the first delivery is signed without an
+// auto-generation round-trip; webhook and otlp-logs secret headers are
+// checked; a legacy ntfy accessToken is stored under the canonical
+// auth_token key.
+func prepareCreateSettings(connType models.ConnectionType, settings models.JSONMap) (models.JSONMap, error) {
+	var err error
+
+	switch connType { //nolint:exhaustive // only these types prepare their settings.
+	case models.ConnectionTypeWebhook:
+		settings, err = prepareWebhookCreateSettings(settings)
+	case models.ConnectionTypeOTLPLogs:
+		settings, err = prepareOTLPCreateSettings(settings)
+	case models.ConnectionTypeWaha:
+		normalized, wErr := notifications.NormalizeWahaSettings(settings)
+		if wErr != nil {
+			return nil, fmt.Errorf("%w: %w", ErrInvalidSettings, wErr)
+		}
+
+		settings = normalized
+	default:
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return canonicalizeNtfyToken(connType, settings), nil
+}
+
+// validateCreate checks the connection type, its per-type settings, the
+// operator policy and the audit stream of a new integration.
+func (s *Service) validateCreate(
+	ctx context.Context, connType models.ConnectionType, req *CreateIntegrationRequest,
+) error {
+	if err := validateConnectionType(connType, req.Settings); err != nil {
+		return err
+	}
+
+	if err := s.checkTypePolicy(connType); err != nil {
+		return err
+	}
+
+	if err := s.checkCreateTypeConstraints(ctx, connType, req.Settings); err != nil {
+		return err
+	}
+
+	if err := checkDefaultAllowed(connType, req.IsDefault); err != nil {
+		return err
+	}
+
+	return validateAuditStreamRequest(connType, req.AuditStream)
+}
+
+// prepareWebhookCreateSettings gives a new webhook its signing secret and
+// seals its secret headers, rejecting a header named twice.
+func prepareWebhookCreateSettings(settings models.JSONMap) (models.JSONMap, error) {
+	settings, err := ensureWebhookCreateSecret(settings)
+	if err != nil {
+		return nil, err
+	}
+
+	settings, err = prepareSecretHeaders(settings, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if settings[notifications.SettingsKeySecretHeaders] == nil {
+		delete(settings, notifications.SettingsKeySecretHeaders)
+	}
+
+	if err := validateSecretHeaders(models.ConnectionTypeWebhook, settings); err != nil {
+		return nil, err
+	}
+
+	return settings, nil
+}
+
+// attachAuditStream adds the audit stream of a written integration to its
+// response, when it has one.
+func (s *Service) attachAuditStream(ctx context.Context, conn *models.Integration, resp *IntegrationResponse) error {
+	stream, err := s.db.GetAuditStreamByIntegration(ctx, conn.UID)
+	if err != nil {
+		return err
+	}
+
+	if stream != nil {
+		resp.AuditStream = s.auditStreamResponse(ctx, conn, stream, false)
+	}
+
+	return nil
+}
+
+// checkTypePolicy refuses a connection type the operator's integration policy
+// forbids (create, update and test; delete and list stay open).
+func (s *Service) checkTypePolicy(connType models.ConnectionType) error {
+	if s.appConfig.IntegrationTypeAllowed(string(connType)) {
+		return nil
+	}
+
+	return fmt.Errorf("%w: %s", ErrIntegrationTypeDisabled, connType)
 }
 
 // validConnectionTypes is the set of accepted connection types.
@@ -602,6 +770,8 @@ var validConnectionTypes = map[models.ConnectionType]bool{
 	models.ConnectionTypeSlackWebhook: true,
 	models.ConnectionTypeNtfy:         true,
 	models.ConnectionTypeGotify:       true,
+	models.ConnectionTypeWaha:         true,
+	models.ConnectionTypeMQTT:         true,
 	models.ConnectionTypeMatrix:       true,
 	models.ConnectionTypeZulip:        true,
 	models.ConnectionTypePagerduty:    true,
@@ -613,6 +783,8 @@ var validConnectionTypes = map[models.ConnectionType]bool{
 	models.ConnectionTypeSMSFactor:    true,
 	models.ConnectionTypeA2A:          true,
 	models.ConnectionTypeTelegramBot:  true,
+	models.ConnectionTypeOTLPLogs:     true,
+	models.ConnectionTypeSyslog:       true,
 }
 
 // validateConnectionType checks the type is known and, for types with per-type
@@ -640,8 +812,16 @@ func validateConnectionType(connType models.ConnectionType, settings models.JSON
 		return validateMattermostSettings(settings)
 	}
 
+	if connType == models.ConnectionTypeWaha {
+		return validateWahaSettings(settings)
+	}
+
 	if connType == models.ConnectionTypeTelegramBot {
 		return validateTelegramBotSettings(settings)
+	}
+
+	if connType == models.ConnectionTypeOTLPLogs {
+		return validateOTLPLogsSettings(settings)
 	}
 
 	return nil
@@ -759,7 +939,9 @@ const senderKeyWebhookURL = "webhook_url"
 //nolint:gochecknoglobals // constant lookup table
 var senderURLSettingsKey = map[models.ConnectionType]string{
 	models.ConnectionTypeWebhook:      "url",
+	models.ConnectionTypeOTLPLogs:     "url",
 	models.ConnectionTypeGotify:       "server_url",
+	models.ConnectionTypeWaha:         "server_url",
 	models.ConnectionTypeNtfy:         notifications.NtfySettingServerURL,
 	models.ConnectionTypeMatrix:       "homeserverUrl",
 	models.ConnectionTypeGoogleChat:   senderKeyWebhookURL,
@@ -810,6 +992,25 @@ func validateSlackWebhookURL(raw string) error {
 func (s *Service) validateSenderURLSettings(
 	ctx context.Context, connType models.ConnectionType, settings models.JSONMap,
 ) error {
+	// The MQTT broker URL is not an http(s) URL, so it has its own
+	// validator (scheme, topic prefix, QoS), under the same egress policy.
+	if connType == models.ConnectionTypeMQTT {
+		if err := notifications.ValidateMQTTSettings(ctx, s.egressGuard(), settings); err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidSettings, err)
+		}
+
+		return nil
+	}
+
+	// Syslog targets a host and a port, not a URL (spec 2026-12-16-06 §1).
+	if connType == models.ConnectionTypeSyslog {
+		if err := notifications.ValidateSyslogSettings(ctx, s.egressGuard(), settings, time.Now()); err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidSettings, err)
+		}
+
+		return nil
+	}
+
 	key, ok := senderURLSettingsKey[connType]
 	if !ok {
 		return nil
@@ -853,12 +1054,33 @@ func (s *Service) validateSenderURLSettings(
 // policy", every syntactically valid http(s) URL passes — when this Service
 // was built without a registry, the construction unit tests use
 // (NewService(db, creds, nil, nil)).
+// baseURL is the configured server.base_url, empty without a config.
+func (s *Service) baseURL() string {
+	if s.appConfig == nil {
+		return ""
+	}
+
+	return s.appConfig.Server.BaseURL
+}
+
 func (s *Service) egressGuard() *egress.Guard {
 	if s.registry == nil {
 		return nil
 	}
 
 	return s.registry.EgressGuard
+}
+
+// validateWahaSettings rejects a WAHA connection whose chat_id or session is
+// invalid (the same normalization the sender applies defensively); an empty
+// server_url is rejected here too, and its egress policy is checked by
+// validateSenderURLSettings.
+func validateWahaSettings(settings models.JSONMap) error {
+	if _, err := notifications.NormalizeWahaSettings(settings); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidSettings, err)
+	}
+
+	return nil
 }
 
 // validateMattermostSettings rejects a message_format the sender does not
@@ -1330,6 +1552,18 @@ func (s *Service) UpdateIntegration(
 		return nil, ErrConnectionNotFound
 	}
 
+	if policyErr := s.checkTypePolicy(conn.Type); policyErr != nil {
+		return nil, policyErr
+	}
+
+	if streamErr := validateAuditStreamRequest(conn.Type, req.AuditStream); streamErr != nil {
+		return nil, streamErr
+	}
+
+	if defaultErr := checkDefaultAllowed(conn.Type, req.IsDefault); defaultErr != nil {
+		return nil, defaultErr
+	}
+
 	update := &models.IntegrationUpdate{
 		Name:      req.Name,
 		Enabled:   req.Enabled,
@@ -1354,7 +1588,15 @@ func (s *Service) UpdateIntegration(
 		return nil, err
 	}
 
-	changed, safe := audit.Changes(auditSnapshot(conn), auditSnapshot(updated))
+	return s.afterUpdate(ctx, org.UID, conn, updated, &req)
+}
+
+// afterUpdate records an integration edit, follows it with the audit stream
+// and builds the response.
+func (s *Service) afterUpdate(
+	ctx context.Context, orgUID string, before, updated *models.Integration, req *UpdateIntegrationRequest,
+) (*IntegrationResponse, error) {
+	changed, safe := audit.Changes(auditSnapshot(before), auditSnapshot(updated))
 
 	var extraFields []string
 	if req.Settings != nil {
@@ -1364,15 +1606,40 @@ func (s *Service) UpdateIntegration(
 		extraFields = append(extraFields, "settings")
 	}
 
+	var eventAt time.Time
+
 	if len(changed) > 0 || len(extraFields) > 0 {
-		audit.Record(ctx, s.db, org.UID, models.EventTypeIntegrationUpdated,
+		evt := audit.Record(ctx, s.db, orgUID, models.EventTypeIntegrationUpdated,
 			auditTarget(updated), audit.ChangePayload(changed, safe, extraFields, models.JSONMap{
 				auditKeyIntegrationType: string(updated.Type),
 				"settings_keys_touched": settingsKeyNames(req.Settings),
 			}))
+		if evt != nil {
+			eventAt = evt.CreatedAt
+		}
 	}
 
-	return toResponse(updated, true), nil
+	if err := s.onIntegrationUpdated(ctx, before, updated, eventAt); err != nil {
+		return nil, err
+	}
+
+	if err := s.applyAuditStream(ctx, updated, req.AuditStream); err != nil {
+		return nil, err
+	}
+
+	resp := toResponse(updated, true)
+
+	if err := s.attachAuditStream(ctx, updated, resp); err != nil {
+		return nil, err
+	}
+
+	if hasSecretHeaders(updated.Type) {
+		if effective, decErr := s.loadDecryptedSettings(ctx, updated); decErr == nil {
+			resp.SecretHeaderNames = secretHeaderNames(effective)
+		}
+	}
+
+	return resp, nil
 }
 
 // auditKeyIntegrationType names the audit payload field carrying the
@@ -1431,6 +1698,41 @@ func (s *Service) verifyPhoneOnUpdate(
 	}
 }
 
+// prepareWebhookPatch canonicalizes the signing secrets a webhook PATCH
+// carries and seals its secret headers (and those of an otlp-logs PATCH).
+func prepareWebhookPatch(
+	connType models.ConnectionType, reqSettings, existing models.JSONMap,
+) (models.JSONMap, error) {
+	if connType == models.ConnectionTypeOTLPLogs {
+		return prepareSecretHeaders(reqSettings, existing)
+	}
+
+	if connType != models.ConnectionTypeWebhook {
+		return reqSettings, nil
+	}
+
+	reqSettings = maps.Clone(reqSettings)
+	if err := canonicalizeSuppliedWebhookSecrets(reqSettings, existing); err != nil {
+		return nil, err
+	}
+
+	return prepareSecretHeaders(reqSettings, existing)
+}
+
+// validateWebhookMerged checks the merged secret headers of a webhook, and
+// the merged settings of an otlp-logs integration.
+func validateWebhookMerged(connType models.ConnectionType, merged map[string]any) error {
+	if connType == models.ConnectionTypeOTLPLogs {
+		if err := validateOTLPLogsSettings(merged); err != nil {
+			return err
+		}
+	} else if connType != models.ConnectionTypeWebhook {
+		return nil
+	}
+
+	return validateSecretHeaders(connType, merged)
+}
+
 // applyUpdateSettings PATCH-merges the incoming settings over the existing
 // (decrypted) settings, validates per-type invariants, re-encrypts, and writes
 // the resulting public/private split onto update. Secret keys absent from the
@@ -1446,11 +1748,9 @@ func (s *Service) applyUpdateSettings(
 	// A webhook signing secret carried by the PATCH is validated and stored
 	// canonical. Only the request's own values are checked: a stored legacy
 	// value the request did not touch is never re-validated here.
-	if conn.Type == models.ConnectionTypeWebhook {
-		reqSettings = maps.Clone(reqSettings)
-		if vErr := canonicalizeSuppliedWebhookSecrets(reqSettings, existing); vErr != nil {
-			return vErr
-		}
+	reqSettings, err = prepareWebhookPatch(conn.Type, reqSettings, existing)
+	if err != nil {
+		return err
 	}
 
 	// A legacy ntfy accessToken carried by the PATCH is stored under the
@@ -1460,24 +1760,21 @@ func (s *Service) applyUpdateSettings(
 	secrets := credentials.ConnectionSecretFields(conn.Type)
 	merged := credentials.MergePatch(existing, reqSettings, secrets)
 
+	if vErr := validateWebhookMerged(conn.Type, merged); vErr != nil {
+		return vErr
+	}
+
 	if vErr := restoreServerOwnedSettings(conn.Type, existing, merged); vErr != nil {
+		return vErr
+	}
+
+	merged, vErr := validateMergedConnectionSettings(conn.Type, merged)
+	if vErr != nil {
 		return vErr
 	}
 
 	if vErr := s.verifyPhoneOnUpdate(ctx, conn.Type, existing, merged); vErr != nil {
 		return vErr
-	}
-
-	if conn.Type == models.ConnectionTypeEmail {
-		if vErr := validateEmailSettings(models.JSONMap(merged)); vErr != nil {
-			return vErr
-		}
-	}
-
-	if conn.Type == models.ConnectionTypeMattermost {
-		if vErr := validateMattermostSettings(models.JSONMap(merged)); vErr != nil {
-			return vErr
-		}
 	}
 
 	// Same rule as creation: a PATCH that leaves (or newly sets) a non-public
@@ -1515,6 +1812,36 @@ func (s *Service) applyUpdateSettings(
 	update.ClearSettingsPrivate = conn.SettingsPrivate == nil
 
 	return nil
+}
+
+// validateMergedConnectionSettings applies the per-type validation (and the
+// WAHA normalization) that must run on the merged PATCH settings. Returns the
+// possibly normalized map.
+func validateMergedConnectionSettings(
+	connType models.ConnectionType, merged map[string]any,
+) (map[string]any, error) {
+	switch connType { //nolint:exhaustive // only these types add merged-settings rules.
+	case models.ConnectionTypeEmail:
+		if err := validateEmailSettings(models.JSONMap(merged)); err != nil {
+			return nil, err
+		}
+	case models.ConnectionTypeMattermost:
+		if err := validateMattermostSettings(models.JSONMap(merged)); err != nil {
+			return nil, err
+		}
+	case models.ConnectionTypeWaha:
+		// Same rule as creation, on the merged settings: a WAHA chat_id or
+		// session is normalized and validated before the row is written.
+		normalized, err := notifications.NormalizeWahaSettings(models.JSONMap(merged))
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrInvalidSettings, err)
+		}
+
+		return normalized, nil
+	default:
+	}
+
+	return merged, nil
 }
 
 // msTeamsBotServerOwnedKeys are the msteams-bot settings keys that only the
@@ -1948,14 +2275,55 @@ func (s *Service) DeleteIntegration(ctx context.Context, orgSlug, connectionUID 
 		return ErrConnectionNotFound
 	}
 
+	if err := s.assertIntegrationNotUsed(ctx, conn); err != nil {
+		return err
+	}
+
 	if err := s.db.DeleteChannel(ctx, connectionUID); err != nil {
 		return err
 	}
 
-	audit.Record(ctx, s.db, org.UID, models.EventTypeIntegrationDeleted,
-		auditTarget(conn), models.JSONMap{"integration_type": string(conn.Type)})
+	eventAt := time.Now()
 
-	return nil
+	if evt := audit.Record(ctx, s.db, org.UID, models.EventTypeIntegrationDeleted,
+		auditTarget(conn), models.JSONMap{"integration_type": string(conn.Type)}); evt != nil {
+		eventAt = evt.CreatedAt
+	}
+
+	return s.onIntegrationDeleted(ctx, conn, eventAt)
+}
+
+// assertIntegrationNotUsed refuses to delete an MQTT integration that mqtt
+// checks name as their broker (issue #1410), naming them. Disabling it is not
+// refused: the checks then report the error at each run.
+func (s *Service) assertIntegrationNotUsed(ctx context.Context, conn *models.Integration) error {
+	if conn.Type != models.ConnectionTypeMQTT {
+		return nil
+	}
+
+	dependents, err := s.db.ListChecksByConnectionUID(
+		ctx, conn.OrganizationUID, string(checkerdef.CheckTypeMQTT), conn.UID)
+	if err != nil {
+		return fmt.Errorf("failed to list the checks using the integration: %w", err)
+	}
+
+	if len(dependents) == 0 {
+		return nil
+	}
+
+	labels := make([]string, 0, len(dependents))
+	for _, check := range dependents {
+		label := check.UID
+		if check.Name != nil && *check.Name != "" {
+			label = *check.Name
+		} else if check.Slug != nil && *check.Slug != "" {
+			label = *check.Slug
+		}
+
+		labels = append(labels, label)
+	}
+
+	return fmt.Errorf("%w: %s", ErrIntegrationInUse, strings.Join(labels, ", "))
 }
 
 // TestResultCodeMisconfigured is IntegrationTestResult.Code when the sender
@@ -2111,6 +2479,10 @@ func (s *Service) TestIntegration(
 	conn, err := s.loadChannel(ctx, orgSlug, connectionUID)
 	if err != nil {
 		return nil, err
+	}
+
+	if policyErr := s.checkTypePolicy(conn.Type); policyErr != nil {
+		return nil, policyErr
 	}
 
 	// Kubernetes cluster connections are data sources, not notification sinks,

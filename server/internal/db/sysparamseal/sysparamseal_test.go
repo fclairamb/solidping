@@ -406,3 +406,25 @@ func testMigrationSealsAppSettings(t *testing.T, raw db.Service, key []byte) {
 	require.NoError(t, err)
 	require.Equal(t, []string{sysparamseal.AppSettingVAPIDPrivateKey}, noKeyPlain)
 }
+
+// TestSealerIsTheDecoratorsOwn: Sealer hands out the sealer the decorator
+// writes with, so the email job secrets share the system DEK.
+func TestSealerIsTheDecoratorsOwn(t *testing.T) {
+	t.Parallel()
+
+	raw, err := sqlite.New(t.Context(), sqlite.Config{InMemory: true})
+	require.NoError(t, err)
+	require.NoError(t, raw.Initialize(t.Context()))
+	t.Cleanup(func() { _ = raw.Close() })
+
+	svc := wrap(t, raw, newMasterKey(t))
+	sealer := svc.Sealer()
+	require.True(t, sealer.Enabled())
+
+	envelope, err := sealer.Seal(t.Context(), map[string]any{"k": "v"})
+	require.NoError(t, err)
+
+	opened, err := sealer.Open(t.Context(), envelope)
+	require.NoError(t, err)
+	require.Equal(t, "v", opened["k"])
+}

@@ -6,6 +6,7 @@
  * copyright gets a bottom bar of its own.
  */
 import React from "react";
+import { translate } from "@docusaurus/Translate";
 import { ThemeClassNames } from "@docusaurus/theme-common";
 import type { Props } from "@theme/Footer/Layout";
 import styles from "./styles.module.css";
@@ -24,7 +25,11 @@ export default function FooterLayout({ style, links, logo, copyright }: Props): 
               <span className={styles.brandName}>SolidPing</span>
             </div>
             <p className={styles.tagline}>
-              Uptime monitoring, alerting, on-call and status pages. Open source, hosted in the EU.
+              {translate({
+                id: "footer.tagline",
+                message:
+                  "Uptime monitoring, alerting, on-call and status pages. Open source, hosted in the EU.",
+              })}
             </p>
           </div>
           <div className={styles.links}>{links}</div>

@@ -186,7 +186,7 @@ function SlosIndexPage() {
         icon={Target}
         title={t("layout.title")}
         description={t("layout.subtitle")}
-        docsHref="/docs/features/slos"
+        docsHref="https://docs.solidping.io/features/slos"
         actions={
           <div className="flex items-center gap-2">
             {/* Uptime reports are the scheduled, emailed companion to these
@@ -233,9 +233,16 @@ function SlosIndexPage() {
             <Target className="h-6 w-6 text-muted-foreground" />
           </div>
           <p className="text-sm font-medium text-foreground">{t("list.empty")}</p>
-          <p className="mx-auto max-w-sm text-xs text-muted-foreground">
+          <p className="mx-auto max-w-md text-xs text-muted-foreground">
             {t("list.emptyHint")}
           </p>
+          <Button
+            onClick={() => navigate({ to: "/orgs/$org/slos/new", params: { org } })}
+            data-testid="slo-empty-new"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            {t("list.new")}
+          </Button>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border">

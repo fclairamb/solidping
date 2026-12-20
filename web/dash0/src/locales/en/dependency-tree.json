@@ -3,6 +3,10 @@
   "purpose": "How checks depend on each other — see what is up and where a failure started.",
   "actions": {
     "fit": "Fit",
+    "copyMermaid": "Copy as Mermaid",
+    "copyMermaidTitle": "Copy the dependency graph as Mermaid flowchart code, to paste in docs or give to an AI agent",
+    "copyMermaidDone": "Mermaid graph copied",
+    "copyMermaidFailed": "Could not copy the Mermaid graph",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "clearFocus": "Clear focus",

@@ -473,8 +473,23 @@ func (h *Handler) CreateToken(writer http.ResponseWriter, req *http.Request) err
 		})
 	}
 
+	// A PAT may mint a PAT (CI rotates its own token), but never one that
+	// outlives it: otherwise revoking or letting it expire changes nothing.
+	if err := CheckPATChildExpiry(req.Context(), claims, createReq.ExpiresAt); err != nil {
+		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodePATForbidden,
+			PATOutlivesParentMessage, err)
+	}
+
 	resp, err := h.svc.CreatePAT(req.Context(), orgSlug, claims.UserUID, createReq)
 	if err != nil {
+		switch {
+		case errors.Is(err, ErrInvalidScope):
+			return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		case errors.Is(err, ErrEvidenceTokenForbidden):
+			return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden,
+				ErrEvidenceTokenForbidden.Error(), err)
+		}
+
 		return h.handleTokenError(writer, req, err, http.StatusNotFound)
 	}
 
@@ -859,7 +874,7 @@ func (h *Handler) handleChangePasswordError(writer http.ResponseWriter, request 
 	switch {
 	case errors.Is(err, ErrReauthenticationRequired):
 		return h.WriteErrorErr(writer, request, http.StatusForbidden, base.ErrorCodeReauthenticationRequired,
-			"Sign in again to set a password", err)
+			"Sign in again to change your password", err)
 	case errors.Is(err, ErrInvalidCurrentPassword):
 		return h.WriteErrorErr(writer, request, http.StatusUnauthorized, base.ErrorCodeInvalidCurrentPassword,
 			"Current password is incorrect", err)
@@ -1272,6 +1287,14 @@ func (h *Handler) UpdateOrgSettings(writer http.ResponseWriter, req *http.Reques
 		})
 	}
 
+	// The audit retention is the one owner-only field (spec 2026-12-16-32):
+	// the length of the trail that records the admins sits one level up. A
+	// request carrying it from a non-owner changes nothing at all.
+	if updateReq.AuditRetentionDays != nil && !claims.HasOrgRole(models.MemberRoleOwner) {
+		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden,
+			ErrAuditRetentionOwnerOnly.Error(), ErrAuditRetentionOwnerOnly)
+	}
+
 	resp, err := h.svc.UpdateOrgSettings(req.Context(), orgSlug, updateReq)
 	if err != nil {
 		return h.writeUpdateOrgSettingsError(writer, req, err)
@@ -1299,6 +1322,16 @@ func (h *Handler) writeUpdateOrgSettingsError(writer http.ResponseWriter, req *h
 		)
 	}
 
+	if errors.Is(err, ErrTwoFactorRequiredForActor) {
+		return h.WriteErrorErr(writer, req, http.StatusConflict,
+			base.ErrorCodeTwoFactorRequiredForActor, err.Error(), err)
+	}
+
+	if errors.Is(err, ErrTwoFactorEnforcedByServer) {
+		return h.WriteErrorErr(writer, req, http.StatusConflict,
+			base.ErrorCodeTwoFactorEnforcedByServer, err.Error(), err)
+	}
+
 	if errors.Is(err, ErrInvalidEscalationPolicy) {
 		return h.WriteErrorErr(
 			writer, req, http.StatusBadRequest,
@@ -1313,6 +1346,16 @@ func (h *Handler) writeUpdateOrgSettingsError(writer http.ResponseWriter, req *h
 			Code:  string(base.ErrorCodeValidationError),
 			Fields: []base.ValidationErrorField{
 				{Name: "browserSealingMode", Message: err.Error()},
+			},
+		})
+	}
+
+	if errors.Is(err, ErrInvalidAuditRetention) {
+		return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+			Title: "Invalid audit log retention",
+			Code:  string(base.ErrorCodeValidationError),
+			Fields: []base.ValidationErrorField{
+				{Name: "auditRetentionDays", Message: err.Error()},
 			},
 		})
 	}
@@ -1579,6 +1622,12 @@ func (h *Handler) Disable2FA(writer http.ResponseWriter, req *http.Request) erro
 // handle2FAError handles errors from 2FA endpoints.
 func (h *Handler) handle2FAError(writer http.ResponseWriter, request *http.Request, err error) error {
 	switch {
+	case errors.Is(err, ErrTOTPSecretUnreadable):
+		// A sealed seed the server cannot open: a server-side fault (missing
+		// or wrong master key, corrupt envelope), not a wrong code — never
+		// answer 401 for it.
+		return h.WriteErrorErr(writer, request, http.StatusInternalServerError, base.ErrorCodeInternalError,
+			"Stored 2FA secret cannot be decrypted; check the server's master key configuration", err)
 	case errors.Is(err, ErrRateLimited):
 		return h.WriteErrorErr(writer, request, http.StatusTooManyRequests, base.ErrorCodeRateLimited,
 			"Too many verification attempts, please try again later", err)
@@ -1622,4 +1671,63 @@ func extractBearerToken(req *http.Request) string {
 	}
 
 	return ""
+}
+
+// DeleteMe handles DELETE /api/v1/auth/me: the caller deletes their own
+// account (GDPR art. 17). The body re-types the account's email to confirm.
+func (h *Handler) DeleteMe(writer http.ResponseWriter, req *http.Request) error {
+	claims, ok := getClaimsFromContext(req)
+	if !ok {
+		return h.WriteError(writer, http.StatusUnauthorized, base.ErrorCodeUnauthorized, "Authentication required")
+	}
+
+	var delReq DeleteAccountRequest
+	if err := json.NewDecoder(req.Body).Decode(&delReq); err != nil {
+		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
+			{Name: fieldBody, Message: msgInvalidJSON},
+		})
+	}
+
+	err := h.svc.DeleteAccount(req.Context(), claims.UserUID, delReq)
+	if err != nil {
+		var soleOwner *SoleOwnerError
+
+		switch {
+		case errors.Is(err, ErrAccountEmailConfirmationMismatch):
+			return h.WriteValidationError(writer, "Email confirmation does not match",
+				[]base.ValidationErrorField{
+					{Name: "email", Message: "Type the account's email exactly to confirm deletion"},
+				})
+		case errors.As(err, &soleOwner):
+			return h.WriteErrorErr(writer, req, http.StatusConflict, base.ErrorCodeConflict,
+				"You are the only owner of: "+strings.Join(soleOwner.OrgSlugs, ", ")+
+					". Delete these organizations or make someone else owner first.", err)
+		default:
+			return h.handleUserInfoError(writer, req, err)
+		}
+	}
+
+	h.clearAuthCookie(writer, req)
+	writer.WriteHeader(http.StatusNoContent)
+
+	return nil
+}
+
+// ExportMe handles GET /api/v1/auth/me/export: the caller's personal data as
+// JSON (GDPR art. 15 and 20), served as a file download.
+func (h *Handler) ExportMe(writer http.ResponseWriter, req *http.Request) error {
+	claims, ok := getClaimsFromContext(req)
+	if !ok {
+		return h.WriteError(writer, http.StatusUnauthorized, base.ErrorCodeUnauthorized, "Authentication required")
+	}
+
+	export, err := h.svc.ExportAccount(req.Context(), claims.UserUID)
+	if err != nil {
+		return h.handleUserInfoError(writer, req, err)
+	}
+
+	writer.Header().Set("Content-Disposition", `attachment; filename="solidping-account.json"`)
+	writer.Header().Set("Cache-Control", "no-store")
+
+	return h.WriteJSON(writer, http.StatusOK, export)
 }

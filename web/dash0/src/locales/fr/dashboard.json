@@ -45,19 +45,33 @@
   "onboarding": {
     "title": "Pour bien démarrer",
     "progress": "{{done}} sur {{total}} terminé",
-    "dismiss": "Masquer la liste de démarrage",
+    "minimize": "Réduire dans la barre latérale",
     "doneLabel": "Terminé",
     "todoLabel": "Pas encore fait",
     "nextUp": "Suivant",
-    "reenableHint": "Masquée par erreur ? Réaffichez-la depuis Compte → Profil.",
+    "hideForever": "Ne plus afficher",
+    "sidebarLabel": "{{title}} : {{progress}}",
+    "minimizedToast": "« Pour bien démarrer » est maintenant dans la barre latérale.",
+    "minimizedToastMenu": "« Pour bien démarrer » est maintenant dans le menu.",
+    "minimizedToastAction": "Ne plus l'afficher",
+    "hiddenToast": "« Pour bien démarrer » est masqué. Réaffichez-le depuis Compte › Profil.",
+    "hiddenToastAction": "Ouvrir mon profil",
+    "saveFailed": "Impossible d'enregistrer le guide de démarrage.",
     "allSet": {
       "title": "Tout est prêt",
       "body": "Tout est en place : cette liste ne reviendra pas d'elle-même."
     },
     "steps": {
       "check": {
-        "title": "Créez votre première surveillance",
-        "description": "Choisissez ce que vous voulez surveiller : une URL, un hôte, un certificat.",
+        "title": "Surveillez quelque chose à vous",
+        "description": "Saisissez une adresse et SolidPing commence à la vérifier.",
+        "descriptionSamples_one": "La {{count}} surveillance de cette page est un exemple. Saisissez une de vos adresses et SolidPing commence à la vérifier.",
+        "descriptionSamples_other": "Les {{count}} surveillances de cette page sont des exemples. Saisissez une de vos adresses et SolidPing commence à la vérifier.",
+        "inputLabel": "Adresse à surveiller",
+        "placeholder": "https://example.com",
+        "submit": "Lancer la surveillance",
+        "submitting": "Lancement…",
+        "otherTypes": "Autres types de surveillance",
         "cta": "Voir les surveillances"
       },
       "alerts": {
@@ -137,24 +151,19 @@
     "badgeNeedsAction": "Action requise"
   },
   "glance": {
-    "title": "Sondes en un coup d'œil",
-    "footer_one": "Voir {{count}} sonde →",
-    "footer_other": "Voir les {{count}} sondes →",
+    "title": "Sondes",
     "since": "depuis {{time}}",
-    "description": "Aperçu de la santé de la flotte et télémétrie des temps de réponse en direct",
-    "viewAll": "Tout voir ({{count}})",
-    "rows": "Lignes affichées"
+    "description": "Les sondes en échec d'abord, puis les autres par nom",
+    "manage": "Gérer les sondes",
+    "loadingMore": "Chargement d'autres sondes…",
+    "allShown_one": "{{count}} sonde affichée",
+    "allShown_other": "Les {{count}} sondes sont affichées"
   },
   "activeIncidents": {
     "title": "Incidents actifs",
     "footer": "Voir tous les incidents →",
     "empty": "Aucun incident actif",
     "untitled": "Incident sans titre"
-  },
-  "recentActivity": {
-    "title": "Activité récente",
-    "footer": "Voir tous les événements →",
-    "empty": "Aucune activité récente"
   },
   "errors": {
     "section": "Échec du chargement.",
@@ -191,5 +200,17 @@
     "24h": "24 h",
     "7d": "7 jours",
     "30d": "30 jours"
+  },
+  "samples": {
+    "count_one": "{{count}} contrôle d'exemple",
+    "count_other": "{{count}} contrôles d'exemple",
+    "paused_one": "{{count}} n'a pas pu s'exécuter ici",
+    "paused_other": "{{count}} n'ont pas pu s'exécuter ici"
+  },
+  "filters": {
+    "badge": "Filtré",
+    "noMatchTitle": "Aucune sonde ne correspond à ces filtres",
+    "noMatchDescription": "Réinitialisez les filtres pour voir toutes les sondes de l'organisation.",
+    "allChecks": "toutes les sondes"
   }
 }

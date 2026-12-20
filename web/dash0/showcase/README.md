@@ -160,7 +160,7 @@ over takes already in `showcase/output/` without recording anything.
 
 The marketing site shows the three stills in French and German too.
 `make showcase-stills` records the same take but publishes only its stills,
-in the language `SHOWCASE_LOCALE` names (`en`, `fr`, `de`, `es`, `zh`):
+in the language `SHOWCASE_LOCALE` names (`en`, `fr`, `de`, `es`, `zh`, `pt-BR`):
 
 ```bash
 rm -rf /tmp/showcase-db-fr && mkdir -p /tmp/showcase-db-fr
@@ -227,7 +227,7 @@ Useful knobs:
 | `SHOWCASE_BOOTSTRAP_ORG` / `SHOWCASE_EMAIL` / `SHOWCASE_PASSWORD` | `default` / `admin@solidping.io` / `solidpass` | Account used to bootstrap; also the identity that appears on camera |
 | `SHOWCASE_ROTATED_PASSWORD` | `showcase-rotated-pass` | Password the account is rotated onto when the server forces a rotation, and **stays on**. Must differ from `SHOWCASE_PASSWORD` and be ≥ 8 characters |
 | `SHOWCASE_ORG` / `SHOWCASE_ORG_NAME` | `northwind` / `Northwind Systems` | The org that gets provisioned and filmed |
-| `SHOWCASE_LOCALE` | `en` | Language of the take: `en`, `fr`, `de`, `es` or `zh`. Sets the browser locale, localizes the demo data and the burned-in captions (`locale.ts`), and publishes a non-English cut to `output/published/<locale>/` |
+| `SHOWCASE_LOCALE` | `en` | Language of the take: `en`, `fr`, `de`, `es`, `zh` or `pt-BR`. Sets the browser locale, localizes the demo data and the burned-in captions (`locale.ts`), and publishes a non-English cut to `output/published/<locale>/` |
 | `SHOWCASE_USER_NAME` | `Alex Rivera` (localized) | Display name shown in the sidebar footer |
 | `SHOWCASE_CURSOR` | on | Set to `0` to record without the synthetic pointer |
 | `SHOWCASE_TRAVEL_MS` | `420` | How long the cursor takes to travel to a control before clicking it |
@@ -449,6 +449,47 @@ Frame interpolation (`minterpolate` to 50 fps) was tried and **rejected**: on
 screen content it ghosts, doubling half-typed characters and the text caret on
 every synthesised frame. The recording stays at its native 25 fps.
 
+## Feature stills: MQTT listening
+
+`specs/mqtt-listening.showcase.ts` films the stills of the docs guide
+[Alert when an MQTT topic goes silent](../../docs/docs/guides/mqtt-silent-topic.md).
+It is a separate capture, with its own target:
+
+```bash
+# An MQTT broker with anonymous access, on localhost:1883. Port 1884 stays closed.
+docker run --rm -d --name showcase-mqtt -p 1883:1883 eclipse-mosquitto mosquitto -c /mosquitto-no-auth.conf
+
+rm -rf /tmp/showcase-db && mkdir -p /tmp/showcase-db
+PORT=4321 SP_DB_TYPE=sqlite SP_DB_DIR=/tmp/showcase-db SP_ADMIN_PASSWORD=solidpass \
+  SP_ENCRYPTION_GENERATE_KEY=true SP_ENCRYPTION_MASTER_KEY_FILE=/tmp/showcase-db/encryption.key \
+  ./solidping serve &
+E2E_BASE_URL=http://localhost:4321/d/ make showcase-mqtt-listening
+```
+
+- **The broker must be reachable under the same name by the server and by the
+  capture**, which publishes for the devices (`mqtt-publish.ts`, a QoS 0
+  publisher over a plain socket: dash0 has no MQTT dependency).
+  `SHOWCASE_MQTT_HOST` (default `localhost`) and `SHOWCASE_MQTT_PORT` (default
+  `1883`) name it, and that name is on the stills. The committed ones were filmed
+  with `SHOWCASE_MQTT_HOST=mqtt.northwind.example`, an `/etc/hosts` alias of
+  `127.0.0.1`. The port right above must be closed: the "Warehouse broker"
+  check points there to film a broker that is down.
+- **It takes about five minutes, because nothing is written by hand.** A check
+  is silent on the stills because its device stopped publishing, and it is down
+  because the server waited its period and then the two minutes every check
+  waits before an incident. The capture polls the API until the server has
+  concluded, and fails if it never does.
+- The encryption key keeps the "Stored credentials are not encrypted" banner
+  out of frame. Build the binary from a clean tree, or the version in the
+  sidebar ends in `-dirty`.
+- `postprocess.ts --feature-stills mqtt-listening` publishes every
+  `mqtt-listening-*.png` of `output/stills/` to
+  `web/docs/static/showcase/mqtt-listening/`, at half the 2× size they were
+  captured at (the capture also films the phone layout, so there is no single
+  frame size) and on a 256 colour palette: about 90 KB a still instead of 200,
+  with no visible difference on a flat UI. A still nobody embeds is deleted
+  from the spec, not left in the catalog.
+
 ## Files
 
 | Path | Committed? | What |
@@ -457,6 +498,7 @@ every synthesised frame. The recording stays at its native 25 fps.
 | `web/docs/static/showcase/setup-to-first-result.mp4` | yes | The cut, AV1 |
 | `web/docs/static/showcase/setup-to-first-result.h264.mp4` | yes | The same cut in H.264, for browsers without AV1 |
 | `web/docs/static/showcase/0*.png` | yes | Stills embedded in the Tour page |
+| `web/docs/static/showcase/mqtt-listening/*.png` | yes | Stills of the MQTT listening capture, embedded in the guide "Alert when an MQTT topic goes silent" |
 | `github.com/user-attachments/assets/…` | **not in the repo** | What GitHub plays at the top of the root README — uploaded by hand, see "Refreshing the README video" |
 | `res/screenshots/check*.png`, `checks-list.png` | yes | The root README's screenshot table |
 
@@ -482,8 +524,8 @@ Committed asset paths in this repo (`solidping`):
 - `web/docs/static/showcase/02-check-form-filled.png`
 - `web/docs/static/showcase/03-check-detail.png`
 
-Served (from the embedded docs build) at `/docs/showcase/<file>`, e.g.
-<https://solidping.io/docs/showcase/setup-to-first-result.mp4>.
+Served by the docs site at `https://docs.solidping.io/showcase/<file>`, e.g.
+<https://docs.solidping.io/showcase/setup-to-first-result.mp4>.
 
 **To do in `../solidping-website` when it picks these up:**
 

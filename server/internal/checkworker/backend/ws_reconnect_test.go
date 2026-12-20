@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -27,17 +28,29 @@ type fakeAgentServer struct {
 	region string
 	// noWorkerTasks is the identity hello's flag (a system agent).
 	noWorkerTasks bool
+	// signalsTasks is the identity hellos' signalsTasks flag.
+	signalsTasks bool
 	// legacySealing makes the hellos omit sealingKinds (a server predating
 	// hybrid keys, issue #1177 part C).
 	legacySealing bool
 	// sealingFingerprints are the agent's sealing keys announced on the
 	// identity hellos (nil: a server predating rotations, issue #1177 part B).
 	sealingFingerprints *agents.SealingFingerprints
+	// parameters makes the identity hellos list the maxIdleSeconds
+	// parameter (false: a server predating set-parameter).
+	parameters bool
+	// maxIdleSeconds is the stored idle window the hellos announce, updated
+	// by set-parameter frames. Guarded by mu.
+	maxIdleSeconds int
 
-	mu     sync.Mutex
-	conns  int
-	claims int
-	onConn func(idx int, conn *websocket.Conn)
+	mu sync.Mutex
+	// setParameters is the value of each set-parameter frame, in order.
+	setParameters []string
+	// agentPings counts the pings the agent sent.
+	agentPings int
+	conns      int
+	claims     int
+	onConn     func(idx int, conn *websocket.Conn)
 	// bootIDs is the boot ID of each handshake, in order: the enroll frame's
 	// or the reconnect header's (spec 2026-11-14-03).
 	bootIDs []string
@@ -92,6 +105,21 @@ func (f *fakeAgentServer) handle(fn func(idx int, conn *websocket.Conn)) {
 	f.mu.Unlock()
 }
 
+func (f *fakeAgentServer) agentPingCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.agentPings
+}
+
+// seenSetParameters is the value of every set-parameter frame received.
+func (f *fakeAgentServer) seenSetParameters() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]string(nil), f.setParameters...)
+}
+
 func (f *fakeAgentServer) claimCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -102,6 +130,13 @@ func (f *fakeAgentServer) claimCount() int {
 func (f *fakeAgentServer) serve(writer http.ResponseWriter, req *http.Request) {
 	conn, err := websocket.Accept(writer, req, &websocket.AcceptOptions{
 		CompressionMode: websocket.CompressionDisabled,
+		OnPingReceived: func(context.Context, []byte) bool {
+			f.mu.Lock()
+			f.agentPings++
+			f.mu.Unlock()
+
+			return true
+		},
 	})
 	if err != nil {
 		return
@@ -140,6 +175,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 			SealingKinds: f.sealingKinds(),
 			AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 			NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
+			Parameters: f.helloParameters(), SignalsTasks: f.signalsTasks,
 		}) == nil
 	}
 
@@ -173,6 +209,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 		SealingKinds: f.sealingKinds(),
 		AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 		NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
+		Parameters: f.helloParameters(), SignalsTasks: f.signalsTasks,
 	}) == nil
 }
 
@@ -195,6 +232,8 @@ func (f *fakeAgentServer) serveReads(conn *websocket.Conn) {
 			_ = wsjson.Write(context.Background(), conn, agents.ServerFrame{Type: agents.MsgTypeJobs, ID: frame.ID})
 		case agents.MsgTypeResult:
 			_ = wsjson.Write(context.Background(), conn, agents.ServerFrame{Type: agents.MsgTypeAck, ID: frame.ID})
+		case agents.MsgTypeSetParameter:
+			f.answerSetParameter(conn, &frame)
 		default:
 		}
 	}
@@ -223,6 +262,7 @@ type logSink struct {
 type logEntry struct {
 	level slog.Level
 	msg   string
+	attrs map[string]string
 }
 
 type capturingHandler struct {
@@ -236,8 +276,15 @@ func newCapturingHandler() *capturingHandler {
 func (h *capturingHandler) Enabled(_ context.Context, _ slog.Level) bool { return true }
 
 func (h *capturingHandler) Handle(_ context.Context, record slog.Record) error {
+	attrs := map[string]string{}
+	record.Attrs(func(attr slog.Attr) bool {
+		attrs[attr.Key] = attr.Value.String()
+
+		return true
+	})
+
 	h.sink.mu.Lock()
-	h.sink.entries = append(h.sink.entries, logEntry{level: record.Level, msg: record.Message})
+	h.sink.entries = append(h.sink.entries, logEntry{level: record.Level, msg: record.Message, attrs: attrs})
 	h.sink.mu.Unlock()
 
 	return nil
@@ -258,6 +305,70 @@ func (h *capturingHandler) hasWarn(msg string) bool {
 	}
 
 	return false
+}
+
+// warnAttrs returns the attributes of the first Warn record with msg, nil if none.
+func (h *capturingHandler) warnAttrs(msg string) map[string]string {
+	h.sink.mu.Lock()
+	defer h.sink.mu.Unlock()
+
+	for _, entry := range h.sink.entries {
+		if entry.level == slog.LevelWarn && entry.msg == msg {
+			return entry.attrs
+		}
+	}
+
+	return nil
+}
+
+// TestWSBackendConnectionLostLogsLastActivity: the connection-loss warning
+// says when a frame was last received from and last sent to the server, so an
+// operator can tell how long the link was silent before it dropped.
+func TestWSBackendConnectionLostLogsLastActivity(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	logs := newCapturingHandler()
+	fake := newFakeAgentServer(t, "@acme/dc1")
+
+	closeFirst := make(chan struct{})
+	reconnected := make(chan struct{})
+
+	var once sync.Once
+
+	fake.handle(func(idx int, conn *websocket.Conn) {
+		if idx == 0 {
+			<-closeFirst
+			_ = conn.Close(websocket.StatusNormalClosure, "server closing")
+
+			return
+		}
+
+		once.Do(func() { close(reconnected) })
+		fake.serveReads(conn)
+	})
+
+	wsBackend := newWSBackend(t, fake, backend.WithLogger(slog.New(logs)))
+
+	_, err := wsBackend.Register(ctx, nil)
+	r.NoError(err)
+
+	close(closeFirst)
+
+	select {
+	case <-reconnected:
+	case <-time.After(10 * time.Second):
+		t.Fatal("agent did not reconnect")
+	}
+
+	attrs := logs.warnAttrs("agent connection lost")
+	r.NotNil(attrs, "the connection loss must be logged at Warn")
+	r.Contains(attrs, "last_received")
+	r.Contains(attrs, "last_sent")
+	r.NotEqual("never", attrs["last_received"], "the hello was received before the drop")
+	r.NotEqual("never", attrs["last_sent"], "the enroll frame was sent before the drop")
+	r.Contains(attrs["last_received"], " ago)")
 }
 
 // TestWSBackendReconnectsAfterServerClose: when the server closes the
@@ -440,4 +551,34 @@ func TestWSBackendEnrollsWithTheKeyKindTheServerSeals(t *testing.T) {
 		require.Len(t, identity.SealingIdentities, 1)
 		require.Equal(t, keys[0], identity.X25519Recipient)
 	}
+}
+
+// helloParameters is the parameters list of the fake's identity hellos.
+func (f *fakeAgentServer) helloParameters() map[string]int {
+	if !f.parameters {
+		return nil
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return map[string]int{agents.ParamMaxIdleSeconds: f.maxIdleSeconds}
+}
+
+// answerSetParameter stores a maxIdleSeconds set-parameter as is (no clamp)
+// and answers it.
+func (f *fakeAgentServer) answerSetParameter(conn *websocket.Conn, frame *agents.ClientFrame) {
+	value, err := strconv.Atoi(string(frame.Value))
+	if err != nil {
+		return
+	}
+
+	f.mu.Lock()
+	f.setParameters = append(f.setParameters, string(frame.Value))
+	f.maxIdleSeconds = value
+	f.mu.Unlock()
+
+	_ = wsjson.Write(context.Background(), conn, agents.ServerFrame{
+		Type: agents.MsgTypeParameter, ID: frame.ID, ParameterName: frame.Name, ParameterValue: &value,
+	})
 }

@@ -62,13 +62,11 @@ test.describe("Kubernetes cluster connections", () => {
 
     // Everything from here on must guarantee cleanup even if an assertion
     // throws mid-test: this test creates a REAL kubernetes integration in
-    // the shared "test" org via the UI, and other specs (e.g.
-    // discovery.spec.ts's "Kubernetes method option is hidden when no
-    // cluster connection exists") assert that org has none. A failure
-    // partway through — before the UI delete step below — used to abort the
-    // test and leak the connection, which then intermittently failed that
-    // unrelated discovery.spec.ts assertion whenever it ran later against
-    // the same server/DB (see spec 2026-08-06-01, resolved open question 2).
+    // the shared "test" org via the UI, and other specs may assume that org
+    // has none. A failure partway through — before the UI delete step below —
+    // used to abort the test and leak the connection into later specs run
+    // against the same server/DB (see spec 2026-08-06-01, resolved open
+    // question 2).
     try {
       // 2. The public apiServer setting is stored and queryable. (The token is
       //    split into the encrypted private side when encryption is enabled —

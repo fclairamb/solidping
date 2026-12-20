@@ -156,6 +156,13 @@ type Service interface {
 	// Organization operations
 	CreateOrganization(ctx context.Context, org *models.Organization) error
 	GetOrganization(ctx context.Context, uid string) (*models.Organization, error)
+	// ListOrganizationsDeletedBefore returns up to limit organizations soft-deleted before `before`.
+	ListOrganizationsDeletedBefore(ctx context.Context, before time.Time, limit int) ([]*models.Organization, error)
+	// PurgeOrganization hard-deletes a soft-deleted organization and all it owns; see db.PurgeOrganization.
+	PurgeOrganization(ctx context.Context, orgUID string) error
+	// ListOrganizationFilesForPurge pages, in uid order, through every `files` row of an org,
+	// soft-deleted ones included, so the purge can reap their blobs; see db.ListOrganizationFilesForPurge.
+	ListOrganizationFilesForPurge(ctx context.Context, orgUID, afterUID string, limit int) ([]*models.File, error)
 	GetOrganizationBySlug(ctx context.Context, slug string) (*models.Organization, error)
 	ListOrganizations(ctx context.Context) ([]*models.Organization, error)
 	UpdateOrganization(ctx context.Context, uid string, update models.OrganizationUpdate) error
@@ -207,6 +214,8 @@ type Service interface {
 	SearchUsers(ctx context.Context, filter models.UserSearchFilter) ([]*models.User, int, error)
 	UpdateUser(ctx context.Context, uid string, update *models.UserUpdate) error
 	DeleteUser(ctx context.Context, uid string) error
+	// AnonymizeUser erases a deleted account's personal data (GDPR art. 17); see db.AnonymizeUser.
+	AnonymizeUser(ctx context.Context, uid string, now time.Time) error
 
 	// UserProvider operations
 	CreateUserProvider(ctx context.Context, provider *models.UserProvider) error
@@ -275,6 +284,16 @@ type Service interface {
 	// nil, nil for an empty input without touching the database.
 	TokenActivityByUsers(ctx context.Context, userUIDs []string) (map[string]UserTokenActivity, error)
 
+	// ListOrgTokensByType returns the live tokens of the given types scoped to
+	// one organization, across all its users, in one query (access review).
+	ListOrgTokensByType(ctx context.Context, orgUID string, tokenTypes []models.TokenType) ([]*models.UserToken, error)
+	// ListUserPasskeysByUsers returns the live passkeys of every given user in
+	// one query. Nil, nil for an empty input.
+	ListUserPasskeysByUsers(ctx context.Context, userUIDs []string) ([]*models.UserPasskey, error)
+	// ListUserProvidersByUsers returns the linked providers of every given user
+	// in one query. Nil, nil for an empty input.
+	ListUserProvidersByUsers(ctx context.Context, userUIDs []string) ([]*models.UserProvider, error)
+
 	// OAuth (MCP authorization server) operations. Only the client registry
 	// has dedicated storage: authorization codes are issued/redeemed through
 	// the generic State Storage operations below (state_entries, keyed by
@@ -336,7 +355,12 @@ type Service interface {
 	ListLiveWorkers(ctx context.Context, since time.Time) ([]*models.Worker, error)
 	UpdateWorker(ctx context.Context, uid string, update models.WorkerUpdate) error
 	DeleteWorker(ctx context.Context, uid string) error
-	// RegisterOrUpdateWorker finds a worker by slug, creates it if not found, or updates it if exists.
+	// RegisterOrUpdateWorker upserts a worker by slug, atomically: a live row with
+	// that slug is updated in place (liveness columns, plus the capability set /
+	// version / capacity the registration actually reported — nil leaves the
+	// stored value untouched); with no live row — including when a same-slug row
+	// is soft-deleted — a new row is inserted. Returns the post-upsert row.
+	// Safe under concurrent registration of the same slug.
 	// Returns the registered/updated worker.
 	RegisterOrUpdateWorker(ctx context.Context, worker *models.Worker) (*models.Worker, error)
 	// UpdateWorkerHeartbeat updates the worker's last_active_at and updated_at
@@ -411,6 +435,10 @@ type Service interface {
 	// ListActiveAgentsByRegion returns the active agents bound to a fully-qualified
 	// private region — the recipients credentials are sealed to.
 	ListActiveAgentsByRegion(ctx context.Context, orgUID, region string) ([]*models.Agent, error)
+	// SetAgentParameters stores an agent's connection parameters (nil or
+	// empty: none, NULL) on its agent row and on its worker row (workerUID;
+	// empty skips it).
+	SetAgentParameters(ctx context.Context, agentUID, workerUID string, params *models.AgentParameters) error
 	// UpdateAgentLastSeen sets an agent's last_seen_at.
 	UpdateAgentLastSeen(ctx context.Context, uid string, at time.Time) error
 	// RevokeAgent marks an agent revoked (it can no longer authenticate).
@@ -450,6 +478,16 @@ type Service interface {
 	// guard: removing a bastion that other checks tunnel through would silently
 	// break them, so the API answers 409 with the dependents instead.
 	ListChecksByTunnelCheckUID(ctx context.Context, orgUID, tunnelCheckUID string) ([]*models.Check, error)
+	// ListChecksByConnectionUID returns the org's non-deleted checks of
+	// checkType whose config names the integration connectionUID under its
+	// `connectionUid` key, ordered by slug (issue #1410).
+	ListChecksByConnectionUID(
+		ctx context.Context, orgUID, checkType, connectionUID string,
+	) ([]*models.Check, error)
+	// ListChecksByBrokerCheckUID returns the org's non-deleted checks that
+	// listen through the given broker check (config `brokerCheckUid`, spec
+	// 2026-12-13-07), enabled or not, ordered by slug.
+	ListChecksByBrokerCheckUID(ctx context.Context, orgUID, brokerCheckUID string) ([]*models.Check, error)
 	UpdateCheck(ctx context.Context, uid string, update *models.CheckUpdate) error
 	// DeleteCheck soft-deletes the check and resolves its active incidents
 	// (resolution_type = 'check_deleted') in the same transaction.
@@ -552,6 +590,14 @@ type Service interface {
 	GetOrCreateLabel(ctx context.Context, orgUID, key, value string) (*models.Label, error)
 	SetCheckLabels(ctx context.Context, checkUID string, labelUIDs []string) error
 	GetLabelsForCheck(ctx context.Context, checkUID string) ([]*models.Label, error)
+	// RewriteTemplateRefLabels follows a renamed or moved check template: it
+	// rewrites the template reference labels that point to oldRef (or, with
+	// prefix, start with it) to newRef (spec 2026-12-17-30).
+	RewriteTemplateRefLabels(ctx context.Context, oldRef, newRef string, prefix bool) (int, error)
+	// ListChecksWithLabel returns the live checks of every organization that
+	// carry the label key=value (spec 2026-12-17-31: the checks linked to a
+	// template).
+	ListChecksWithLabel(ctx context.Context, key, value string) ([]*models.Check, error)
 
 	// Check version history (spec 2026-10-03-06). Versions are recorded by
 	// CreateCheck, UpdateCheck and SetCheckLabels themselves.
@@ -560,6 +606,13 @@ type Service interface {
 	GetCheckVersion(ctx context.Context, checkUID string, version int) (*models.CheckVersion, error)
 	// GetLatestAppliedCheckVersion returns nil when the check has no version.
 	GetLatestAppliedCheckVersion(ctx context.Context, checkUID string) (*models.CheckVersion, error)
+	// ListCheckVersionsForPeriod returns, for every check of the org, its last
+	// applied version created before from and every applied version created in
+	// [from, to), ordered by check UID then version. One query for the whole
+	// org: the monitoring coverage report reads the enabled history from it.
+	ListCheckVersionsForPeriod(
+		ctx context.Context, orgUID string, from, to time.Time,
+	) ([]*models.CheckVersion, error)
 	CreateCheckVersionProposal(ctx context.Context, row *models.CheckVersion) error
 	// DecideCheckVersion returns ErrCheckVersionNotProposed when the row is
 	// not a pending proposal.
@@ -973,6 +1026,18 @@ type Service interface {
 	// no longer match the row, so the state returned is the one this result
 	// must be decided against. Returns (nil, nil) when the check is gone.
 	TouchCheckLastResult(ctx context.Context, checkUID string, at time.Time) (*models.CheckLiveState, error)
+
+	// First-boot samples (spec 2026-12-16-21).
+	//
+	// PauseUnavailableSample disables a pending, enabled, live sample, marks it
+	// unavailable, clears both incident clocks and deletes its check_jobs, in
+	// one transaction. Returns false and writes nothing for any other row.
+	PauseUnavailableSample(ctx context.Context, checkUID string, now time.Time) (bool, error)
+	// MarkSampleOK turns a pending sample into an ok one (guarded on pending).
+	MarkSampleOK(ctx context.Context, checkUID string) (bool, error)
+	// ListNeverWorkedSampleUIDs returns the UIDs of the org's pending and
+	// unavailable samples, soft-deleted ones included.
+	ListNeverWorkedSampleUIDs(ctx context.Context, orgUID string) ([]string, error)
 	// ListStaleCandidates returns enabled, non-internal, live checks that are
 	// not already stale and whose coalesce(last_result_at, created_at) is older
 	// than `now - 5 min` — the floor of models.StaleThreshold, which is the
@@ -1012,6 +1077,10 @@ type Service interface {
 	// Event operations
 	CreateEvent(ctx context.Context, event *models.Event) error
 	ListEvents(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error)
+	// ListEventsAcrossOrganizations is ListEvents without the organization
+	// predicate (filter.OrganizationUID is ignored): the forward read of a
+	// server-wide audit stream (spec 2026-12-16-07).
+	ListEventsAcrossOrganizations(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error)
 	// UpdateEventPayload is the ONE sanctioned mutation of an audit row —
 	// auth.login_failed folding (spec 2026-08-21-09). Everything else about
 	// events stays append-only.
@@ -1019,6 +1088,14 @@ type Service interface {
 	// DeleteEventsBefore is the audit-retention sweep (default 365 days),
 	// batched; returns how many rows it removed.
 	DeleteEventsBefore(ctx context.Context, before time.Time, limit int) (int64, error)
+	// DeleteOrgEventsBefore is the sweep of one organization that raised its
+	// audit retention (spec 2026-12-16-32), batched like DeleteEventsBefore.
+	DeleteOrgEventsBefore(ctx context.Context, orgUID string, before time.Time, limit int) (int64, error)
+	// DeleteEventsBeforeExcludingOrgs is the server-window sweep of every other
+	// organization. No exclusion is exactly DeleteEventsBefore.
+	DeleteEventsBeforeExcludingOrgs(
+		ctx context.Context, before time.Time, excludedOrgUIDs []string, limit int,
+	) (int64, error)
 
 	// --- IncidentNotifications ---
 	CreateIncidentNotification(ctx context.Context, n *models.IncidentNotification) error
@@ -1202,6 +1279,35 @@ type Service interface {
 	// IntegrationConnection operations
 	CreateChannel(ctx context.Context, conn *models.Integration) error
 	GetChannel(ctx context.Context, uid string) (*models.Integration, error)
+	// GetChannelIncludingDeleted also returns a soft-deleted integration (a
+	// stopping audit stream delivers its last word through it).
+	GetChannelIncludingDeleted(ctx context.Context, uid string) (*models.Integration, error)
+
+	// Audit stream operations (spec 2026-12-16-02). The Get methods return
+	// nil, nil when there is no row.
+	CreateAuditStream(ctx context.Context, stream *models.AuditStream) error
+	GetAuditStream(ctx context.Context, uid string) (*models.AuditStream, error)
+	GetAuditStreamByIntegration(ctx context.Context, integrationUID string) (*models.AuditStream, error)
+	ListAuditStreamsByOrganization(ctx context.Context, orgUID string) ([]*models.AuditStream, error)
+	// GetAuditStreamBySystemSink and ListSystemAuditStreams read the
+	// server-wide streams (spec 2026-12-16-07).
+	GetAuditStreamBySystemSink(ctx context.Context, sink string) (*models.AuditStream, error)
+	ListSystemAuditStreams(ctx context.Context) ([]*models.AuditStream, error)
+	UpdateAuditStreamConfig(ctx context.Context, uid string, update *models.AuditStreamConfigUpdate) error
+	DeleteAuditStream(ctx context.Context, uid string) error
+	ListDueAuditStreams(ctx context.Context, now time.Time, limit int) ([]*models.AuditStream, error)
+	CountFailingAuditStreams(ctx context.Context) (int, error)
+	// ListFailingAuditStreams, ClaimAuditStreamNotice and
+	// ClearAuditStreamNotice drive the failing notices (spec 2026-12-16-04).
+	ListFailingAuditStreams(ctx context.Context, limit int) ([]*models.AuditStream, error)
+	ClaimAuditStreamNotice(ctx context.Context, uid string, seenCount int, now time.Time) (bool, error)
+	ClearAuditStreamNotice(ctx context.Context, uid string) (bool, error)
+	// ClaimAuditStreamLease takes the lease when it is free or expired and
+	// reports whether this caller won it.
+	ClaimAuditStreamLease(ctx context.Context, uid, owner string, until, now time.Time) (bool, error)
+	SaveAuditStreamProgress(ctx context.Context, progress *models.AuditStreamProgress) error
+	SaveAuditStreamFailure(ctx context.Context, failure *models.AuditStreamFailure) error
+	ReleaseAuditStreamLease(ctx context.Context, uid, owner string, nextAttemptAt time.Time) error
 	GetChannelByProperty(
 		ctx context.Context, connType, propertyName, propertyValue string,
 	) (*models.Integration, error)
@@ -1236,6 +1342,9 @@ type Service interface {
 	CreateCheckConnection(ctx context.Context, conn *models.CheckConnection) error
 	DeleteCheckConnection(ctx context.Context, checkUID, connectionUID string) error
 	ListChannelsForCheck(ctx context.Context, checkUID string) ([]*models.Integration, error)
+	// ListCheckChannelLinks returns every check-channel link of the org (live
+	// channels only), so a caller can map all checks to their channels at once.
+	ListCheckChannelLinks(ctx context.Context, orgUID string) ([]*models.CheckConnection, error)
 	SetCheckConnections(ctx context.Context, checkUID string, connectionUIDs []string) error
 	ListDefaultChannels(ctx context.Context, orgUID string) ([]*models.Integration, error)
 	UpdateCheckConnection(ctx context.Context, checkUID, connectionUID string, update *models.CheckConnectionUpdate) error
@@ -1305,7 +1414,13 @@ type Service interface {
 	// checks list's 100-row page clamp (spec 2026-08-02-06). The non-internal
 	// predicate mirrors the list endpoint's `internal=false` default so the
 	// counters describe exactly the checks the operator can see in the list.
-	GetCheckStatusCounts(ctx context.Context, orgUID string) ([]models.CheckStatusCount, error)
+	//
+	// A non-nil filter narrows the histogram to the checks ListChecks returns
+	// for it (same predicate), the internal switch aside: the scope always
+	// stays non-internal (spec 2026-12-18-12).
+	GetCheckStatusCounts(
+		ctx context.Context, orgUID string, filter *models.ListChecksFilter,
+	) ([]models.CheckStatusCount, error)
 	// GetOrgAvailability returns the combined (success, countable-total)
 	// tally for the org over each trailing window [now-window, now), in the
 	// order given — the windows behind the dashboard's availability KPI and its
@@ -1320,6 +1435,17 @@ type Service interface {
 	// 2026-12-10-01), so this query stays the same for every policy.
 	GetOrgAvailability(
 		ctx context.Context, orgUID string, now time.Time, windows []time.Duration,
+	) ([]models.AvailabilityCounts, error)
+	// GetChecksAvailability is GetOrgAvailability restricted to the given
+	// checks of the org (spec 2026-12-16-21). An empty list reads nothing.
+	GetChecksAvailability(
+		ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+	) ([]models.AvailabilityCounts, error)
+	// GetMatchingChecksAvailability is GetOrgAvailability restricted to the
+	// non-deleted, non-internal checks matching filter, through a sub-select
+	// on checks (spec 2026-12-18-12).
+	GetMatchingChecksAvailability(
+		ctx context.Context, orgUID string, filter *models.ListChecksFilter, now time.Time, windows []time.Duration,
 	) ([]models.AvailabilityCounts, error)
 	// ListCheckUIDsByGroup returns the UIDs of the group's enabled, non-deleted
 	// member checks — the same member set GetCheckGroupStatusCounts rolls up, so

@@ -388,6 +388,12 @@ export async function deleteAllChecks(
     .catch(() => null);
   if (!listResp?.ok()) return;
   const checks: Json[] = (await listResp.json().catch(() => ({}))).data ?? [];
+  // Listening checks first: the server refuses to delete a broker check while
+  // others listen through it.
+  checks.sort(
+    (a, b) =>
+      Number(b.type === "mqtt-listen") - Number(a.type === "mqtt-listen"),
+  );
   for (const check of checks) {
     await page.request
       .delete(
@@ -889,7 +895,6 @@ export async function uiFirstLogin(page: Page): Promise<void> {
   await page.waitForTimeout(1100);
 
   const fast = { minDelayMs: 24, maxDelayMs: 40 };
-  await typeHuman(page, page.getByTestId("forced-password-current"), SEEDED_PASSWORD, fast);
   await typeHuman(page, page.getByTestId("forced-password-new"), ROTATED_PASSWORD, fast);
   await typeHuman(page, page.getByTestId("forced-password-confirm"), ROTATED_PASSWORD, fast);
   await page.waitForTimeout(420);

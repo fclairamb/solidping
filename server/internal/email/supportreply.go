@@ -44,6 +44,8 @@ func supportReplyNoticeHTML(loc i18n.Locale) string {
 // mean "unclassified" — which fails closed to "no Reply-To" and would be
 // invisible without the enumerating test.
 const (
+	TemplateAuditStreamFailing      = "audit-stream-failing.html"
+	TemplateAuditStreamRecovered    = "audit-stream-recovered.html"
 	TemplateCustomDomainDemoted     = "custom-domain-demoted.html"
 	TemplateEscalation              = "escalation.html"
 	TemplateIncidentBurnCreated     = "incident-burn-created.html"
@@ -54,6 +56,7 @@ const (
 	TemplateDeviceTokenCreated      = "device-token-created.html"
 	TemplatePasskeyAdded            = "passkey-added.html"
 	TemplateTOTPEnabled             = "totp-enabled.html"
+	TemplateTwoFactorRequired       = "two-factor-required.html"
 	TemplateTOTPDisabled            = "totp-disabled.html"
 	TemplateDiscordLinked           = "discord-linked.html"
 	TemplateTelegramLinked          = "telegram-linked.html"
@@ -114,6 +117,10 @@ const (
 var supportReplyableTemplates = map[string]bool{
 	// Alerts and notifications — a human replying to these is the whole point.
 	TemplateCustomDomainDemoted: true,
+	// An admin told their SIEM stopped receiving audit events may well want
+	// to ask about it (spec 2026-12-16-04).
+	TemplateAuditStreamFailing:   true,
+	TemplateAuditStreamRecovered: true,
 	// An admin told their plan ran out of SMS/voice/WhatsApp alerts may well
 	// want to ask about it.
 	TemplateUsageCapReached:      true,
@@ -160,6 +167,7 @@ var supportReplyableTemplates = map[string]bool{
 	TemplateDeviceTokenCreated:      false,
 	TemplatePasskeyAdded:            false,
 	TemplateTOTPEnabled:             false,
+	TemplateTwoFactorRequired:       false,
 	TemplateTOTPDisabled:            false,
 	TemplateDiscordLinked:           false,
 	TemplateTelegramLinked:          false,

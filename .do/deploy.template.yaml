@@ -1,0 +1,45 @@
+# "Deploy to DigitalOcean" button: https://docs.solidping.io/installation/digitalocean
+#
+# App Platform has no persistent volume, so the database is a DigitalOcean dev
+# PostgreSQL database instead of the image's default SQLite file. Uploaded
+# files (org logos, status-page assets, incident screenshots) stay on the
+# container's disk and are lost on redeploy unless SP_FILESTORAGE_* points at
+# a Spaces bucket (see the guide).
+spec:
+  name: solidping
+  services:
+    - name: solidping
+      git:
+        repo_clone_url: https://github.com/fclairamb/solidping.git
+        branch: main
+      dockerfile_path: deploy/digitalocean/Dockerfile
+      http_port: 4000
+      instance_count: 1
+      instance_size_slug: apps-s-1vcpu-0.5gb
+      health_check:
+        http_path: /api/mgmt/health
+        initial_delay_seconds: 10
+        period_seconds: 10
+        failure_threshold: 6
+      envs:
+        - key: SP_BASE_URL
+          scope: RUN_TIME
+          value: ${APP_URL}
+        - key: SP_DB_TYPE
+          scope: RUN_TIME
+          value: postgres
+        - key: SP_DB_URL
+          scope: RUN_TIME
+          type: SECRET
+          value: ${db.DATABASE_URL}
+  ingress:
+    rules:
+      - match:
+          path:
+            prefix: /
+        component:
+          name: solidping
+  databases:
+    - name: db
+      engine: PG
+      production: false

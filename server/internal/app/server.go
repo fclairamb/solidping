@@ -11,7 +11,6 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
-	"mime"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -25,6 +24,7 @@ import (
 	"github.com/getsentry/sentry-go"
 	"github.com/klauspost/compress/gzhttp"
 	"github.com/prometheus/client_golang/prometheus"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
 	k8sclient "k8s.io/client-go/kubernetes"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
@@ -50,10 +50,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/db/sysparamseal"
-	"github.com/fclairamb/solidping/server/internal/discoverytask"
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/email"
 	entitlementsapi "github.com/fclairamb/solidping/server/internal/entitlements"
+	"github.com/fclairamb/solidping/server/internal/handlers/accessreview"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentreleases"
 	agentsadmin "github.com/fclairamb/solidping/server/internal/handlers/agents"
 	"github.com/fclairamb/solidping/server/internal/handlers/agenttasks"
@@ -75,6 +75,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/checkscreenshots"
 	"github.com/fclairamb/solidping/server/internal/handlers/checktestrun"
 	"github.com/fclairamb/solidping/server/internal/handlers/checktypes"
+	"github.com/fclairamb/solidping/server/internal/handlers/coveragereport"
 	"github.com/fclairamb/solidping/server/internal/handlers/degradedeval"
 	"github.com/fclairamb/solidping/server/internal/handlers/discovery"
 	"github.com/fclairamb/solidping/server/internal/handlers/emailcheck"
@@ -84,6 +85,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/escalationpolicies"
 	"github.com/fclairamb/solidping/server/internal/handlers/eventfeeds"
 	"github.com/fclairamb/solidping/server/internal/handlers/events"
+	"github.com/fclairamb/solidping/server/internal/handlers/evidencepack"
 	"github.com/fclairamb/solidping/server/internal/handlers/feedback"
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
@@ -101,6 +103,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/manifestapply"
 	"github.com/fclairamb/solidping/server/internal/handlers/mattermost"
 	"github.com/fclairamb/solidping/server/internal/handlers/members"
+	"github.com/fclairamb/solidping/server/internal/handlers/onboarding"
 	"github.com/fclairamb/solidping/server/internal/handlers/oncallschedules"
 	"github.com/fclairamb/solidping/server/internal/handlers/orglogo"
 	"github.com/fclairamb/solidping/server/internal/handlers/orgparams"
@@ -119,6 +122,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/handlers/supportinbox"
 	"github.com/fclairamb/solidping/server/internal/handlers/system"
+	"github.com/fclairamb/solidping/server/internal/handlers/systemauditstreams"
 	"github.com/fclairamb/solidping/server/internal/handlers/teams"
 	"github.com/fclairamb/solidping/server/internal/handlers/telegramcb"
 	"github.com/fclairamb/solidping/server/internal/handlers/testapi"
@@ -135,6 +139,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/heartbeatpush"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/integrations/discord"
+	"github.com/fclairamb/solidping/server/internal/integrations/freebox"
 	integrationk8s "github.com/fclairamb/solidping/server/internal/integrations/kubernetes"
 	"github.com/fclairamb/solidping/server/internal/integrations/msteams"
 	"github.com/fclairamb/solidping/server/internal/integrations/slack"
@@ -145,9 +150,12 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobworker"
+	"github.com/fclairamb/solidping/server/internal/listingtask"
+	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/mcp"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/oauth"
 	"github.com/fclairamb/solidping/server/internal/plugintypes"
@@ -165,6 +173,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
 	"github.com/fclairamb/solidping/server/internal/testruns"
 	"github.com/fclairamb/solidping/server/internal/tlsedge"
+	"github.com/fclairamb/solidping/server/internal/uptimereport"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 	"github.com/fclairamb/solidping/server/internal/version"
@@ -174,8 +183,6 @@ import (
 )
 
 const (
-	// embeddedPostgresPort is the default port for embedded PostgreSQL.
-	embeddedPostgresPort = 5433
 
 	// Content type constants for static file serving.
 	contentTypeCSS  = "text/css"
@@ -207,9 +214,6 @@ var status0Files embed.FS
 //go:embed openapi/*
 var openAPIFiles embed.FS
 
-//go:embed all:docsres
-var docsFiles embed.FS
-
 // Server is the HTTP server for the SolidPing application.
 type Server struct {
 	dbService db.Service
@@ -227,7 +231,7 @@ type Server struct {
 	router         *httpx.Router
 	// handler is s.router, optionally wrapped by compressionWrapper (see
 	// SetupRoutes). It is the outermost handler: Server.Handler() and
-	// handlerWithDocsHost's fallthrough both serve this, never s.router
+	// handlerWithCustomDomains' fallthrough both serve this, never s.router
 	// directly, so every caller gets compression on the same terms.
 	handler http.Handler
 	config  *config.Config
@@ -327,23 +331,11 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 			MaxIdleConns:       cfg.Database.MaxIdleConns,
 			ConnMaxLifetime:    cfg.Database.ConnMaxLifetime,
 			ConnMaxIdleTime:    cfg.Database.ConnMaxIdleTime,
+			ReadTimeout:        cfg.Database.ReadTimeout,
 			SlowQueryThreshold: cfg.Database.SlowQueryThreshold,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to create PostgreSQL service: %w", err)
-		}
-	case "postgres-embedded":
-		dbService, err = postgres.New(ctx, &postgres.Config{
-			Embedded:           true,
-			Port:               embeddedPostgresPort,
-			LogSQL:             cfg.Database.LogSQL,
-			RunMode:            cfg.RunMode,
-			Reset:              cfg.Database.Reset,
-			GuardMode:          migrationguard.Mode(cfg.Database.MigrationGuardMode),
-			SlowQueryThreshold: cfg.Database.SlowQueryThreshold,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("failed to create embedded PostgreSQL service: %w", err)
 		}
 	case "sqlite":
 		dbService, err = sqlite.New(ctx, sqlite.Config{
@@ -392,11 +384,22 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// parameters resolves `${param:…}` itself: keep them in plaintext while
 	// one is live (spec 2026-11-28-01).
 	sysParams.SetOrgSealGate(directWorkerOrgSealGate(dbService, version.Get().Version, time.Now))
+	// The TLS storage assets behind in-server ACME stay in plaintext while a
+	// live direct-DB worker cannot open sealed tls_storage rows.
+	sysParams.SetTLSSealGate(directWorkerTLSSealGate(dbService, version.Get().Version, time.Now))
 	dbService = sysParams
 
 	// Initialize services
 	svcList := services.NewRegistry()
 	svcList.Clock = clock.Real{}
+
+	// One maintenance resolver for the whole process (issue #1615): every
+	// incidents.Service below tags results and suppresses incidents through
+	// it, and the maintenance-window write paths invalidate it, so a window
+	// create/edit/delete reaches every ingest path on its NEXT result instead
+	// of up to maintenance.CacheTTL later. Nil in tests — services then keep
+	// the per-instance resolver incidents.NewService builds.
+	svcList.MaintenanceResolver = maintenance.NewResolver(dbService, svcList.Clock)
 
 	// svcList.EgressGuard (notification sender URLs, spec 2026-09-25-20) is
 	// deliberately NOT built here: cfg.EgressAllowsPrivateTargets reads
@@ -416,9 +419,6 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	case "postgres":
 		// lib/pq wants a Unix socket's directory, pgdriver its file: see postgres.ListenerDSN.
 		connString = postgres.ListenerDSN(cfg.Database.URL)
-	case "postgres-embedded":
-		//nolint:lll // DSN string clarity over line length
-		connString = fmt.Sprintf("postgres://postgres:postgres@localhost:%d/solidping_test?sslmode=disable", embeddedPostgresPort)
 	default:
 		// SQLite and others will use LocalEventNotifier, connection string not needed
 		connString = ""
@@ -429,6 +429,10 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		return nil, fmt.Errorf("failed to create event notifier: %w", err)
 	}
 	svcList.EventNotifier = eventNotifier
+	// Issue #1627: the maintenance resolver listens on the same event bus, so a
+	// window write / membership move handled by another replica drops this
+	// process's cached definitions too (and resyncs on reconnect).
+	svcList.MaintenanceResolver.SetEventNotifier(ctx, eventNotifier)
 
 	// Realtime hint publisher: write paths (results, incidents, jobs) publish
 	// org-scoped dirty hints through it onto the notifier bus. Left nil when
@@ -449,6 +453,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	)
 	svcList.CheckJobs = checkJobService
 	svcList.WorkerTasks = workertasks.NewService(dbService.DB())
+	// Claimable worker tasks are announced on the event bus (spec
+	// 2026-12-19-01); every replica's watcher relays them to its workers.
+	svcList.WorkerTasks.SetNotifier(eventNotifier)
 
 	// Create email services
 	// The sender resolves the effective email config (env over DB) on every
@@ -480,6 +487,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		return nil, fmt.Errorf("init credentials service: %w", err)
 	}
 	svcList.Credentials = credSvc
+	// One-time links of the auth emails are sealed in the email job's config
+	// (spec 2026-12-18-14): system DEK for org-less jobs, org DEK otherwise.
+	svcList.JobSecrets = credentials.NewJobSecrets(credSvc, sysParams.Sealer())
 
 	if !credSvc.Enabled() {
 		// Plaintext-fallback warning at startup so an unconfigured prod
@@ -494,7 +504,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// owns the DB lookup + app_token decrypt so the checker package stays
 	// importable from unit tests without a live database. Mirrors the
 	// checkjs.ResolveChecker indirection pattern set up by the registry.
-	checkfreeboxline.SetConnectionResolver(newFreeboxConnectionResolver(dbService, credSvc))
+	checkfreeboxline.SetConnectionResolver(newFreeboxConnectionResolver(dbService, credSvc, cfg))
 
 	// Wire the kubernetes checker's clientset resolver. Same indirection: the
 	// resolver owns the DB lookup + credential decrypt (via the integrations
@@ -504,9 +514,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// an operator opt-in (SP_K8S_ALLOW_IN_CLUSTER, spec 2026-10-16-05).
 	integrationk8s.SetAllowInCluster(cfg.Kubernetes.AllowInCluster)
 
-	checkkubernetes.SetClientsetResolver(func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
-		return integrationk8s.ResolveClientsetByUID(ctx, dbService, credSvc, clusterUID)
-	})
+	checkkubernetes.SetClientsetResolver(newKubernetesClientsetResolver(dbService, credSvc, cfg))
 
 	// Wire the tunnel resolver used by tunnel-capable checks (`tunnelCheckUid`
 	// in their config): ssh and socks5 hops, chained. Same indirection again:
@@ -550,8 +558,11 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// (spec 2026-09-06-02).
 	checksSvc := checks.NewService(
 		dbService, svcList.EventNotifier, credSvc, entitlementsService)
+	// Issue #1627: a check moved into/out of a group re-resolves its
+	// maintenance windows on the next probe.
+	checksSvc.SetMaintenanceCacheInvalidator(svcList.MaintenanceResolver)
 	checksSvc.SetDeploymentMode(cfg.Deployment.Mode)
-	checksSvc.SetActivationResolver(checkerdef.NewActivationResolver(&cfg.Checkers, cfg.Deployment.Mode))
+	checksSvc.SetActivationResolver(checkerdef.NewLiveActivationResolver(cfg))
 	checksSvc.SetEnvRefAllow(cfg.EnvRefAllowed)
 	checksSvc.SetLocalSocketAllowlist(cfg.Checkers.UnixSocketPaths)
 	checksSvc.SetDockerSocketAllowlist(cfg.Checkers.DockerSocketPaths)
@@ -559,6 +570,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// The demo cleanup and private-location monitor deletes notify like a
 	// user's DELETE does (spec 2026-10-08-02).
 	backgroundIncidents := incidents.NewService(dbService, jobService, svcList.Clock, svcList.Realtime)
+	// Issue #1615: share the process-wide resolver so window writes reach this
+	// path immediately.
+	backgroundIncidents.SetMaintenanceResolver(svcList.MaintenanceResolver)
 	// Those deletes resolve incidents, so they must also close the status-page
 	// entries hanging off them. No subscriber notifier: the egress guard it
 	// needs is only built later, in InitializeSystemConfig.
@@ -596,6 +610,10 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// autoJoinMatchingOrgs.
 	authService := auth.NewService(dbService, cfg.Auth, cfg, jobService, entitlementsService)
 	authService.SetCredentialsEncryption(credSvc.Enabled())
+	authService.SetJobSecrets(svcList.JobSecrets)
+	// TOTP seeds are sealed with the same system DEK when a master key is
+	// configured; nil/disabled keeps the legacy base32 plaintext at rest.
+	authService.SetSystemSealer(sysParams.Sealer())
 	// PAT revocations are broadcast so every replica evicts its cache.
 	authService.SetEventNotifier(ctx, eventNotifier)
 
@@ -896,6 +914,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	rootAuthProtected.POST("/switch-org", authHandler.SwitchOrg)
 	rootAuthProtected.GET("/me", authHandler.Me)
 	rootAuthProtected.PATCH("/me", authHandler.UpdateMe)
+	// Self-service GDPR rights: delete one's own account (art. 17) and
+	// download one's personal data (art. 15/20).
+	rootAuthProtected.DELETE("/me", authHandler.DeleteMe)
+	rootAuthProtected.GET("/me/export", authHandler.ExportMe)
 	// Authenticated password rotation (and the SSO-only "set a password"
 	// case). The unauthenticated /reset-password above stays for the
 	// forgotten-password flow; this one needs no email round-trip.
@@ -1115,7 +1137,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// cfg.Checkers and installs it with checkjs.SetTypeEnabled, because this route
 	// setup is never reached by a standalone agent process. Same constructor,
 	// same pure input, so the two cannot diverge — keep them in step.
-	activationResolver := checkerdef.NewActivationResolver(&s.config.Checkers, s.config.Deployment.Mode)
+	activationResolver := checkerdef.NewLiveActivationResolver(s.config)
 	checkTypesService := checktypes.NewService(activationResolver, s.config.Server.BaseURL)
 
 	// MCP endpoint (auth via PAT token, org derived from token)
@@ -1126,6 +1148,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	)
 	s.mcpHandler.SetScriptRunner(s.aiChecks.Runner())
 	s.mcpHandler.SetProbeLimiter(s.testRunLimiter)
+	// Issue #1615: the MCP surface builds its own incidents.Service and
+	// maintenance-window service — share the process-wide resolver with both
+	// so window writes reach it and MCP-created windows invalidate it.
+	s.mcpHandler.SetMaintenanceResolver(s.services.MaintenanceResolver)
+	s.mcpHandler.SetMaintenanceCacheInvalidator(s.services.MaintenanceResolver)
 	mcpGroup := api.NewGroup("/mcp")
 	// GET is deliberately outside RequireMCPAuth: a browser opening the
 	// endpoint has no token and gets a helpful redirect to the dashboard MCP
@@ -1204,6 +1231,12 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	systemJobsGroup.GET("/check-jobs", checkJobsHandler.ListSystemCheckJobs)
 	systemJobsGroup.GET("/check-jobs/:uid", checkJobsHandler.GetSystemCheckJob)
 
+	// Server-wide audit streams (spec 2026-12-16-07): read-only status and a
+	// retry, super admin only. Configured by the environment.
+	systemAuditStreams := systemauditstreams.NewHandler(systemauditstreams.NewService(s.dbService), s.config)
+	systemJobsGroup.GET("/audit-streams", systemAuditStreams.List)
+	systemJobsGroup.POST("/audit-streams/:sink/retry", systemAuditStreams.Retry)
+
 	// Public check tools (spec 2026-10-14-02): anonymous "run a check once"
 	// for www.solidping.io/tools. 404 unless tools.enabled. Its own strict
 	// per-IP limiter (10/min) on top of the global one; the handler adds the
@@ -1238,12 +1271,20 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Check routes (authentication required)
 	checksService := checks.NewService(
 		s.dbService, s.services.EventNotifier, s.services.Credentials, s.services.Entitlements)
+	// Issue #1627: a check moved into/out of a group re-resolves its
+	// maintenance windows on the next probe.
+	checksService.SetMaintenanceCacheInvalidator(s.services.MaintenanceResolver)
 	checksService.SetDeploymentMode(s.config.Deployment.Mode)
 	checksService.SetActivationResolver(activationResolver)
 	checksService.SetEnvRefAllow(s.config.EnvRefAllowed)
 	checksService.SetLocalSocketAllowlist(s.config.Checkers.UnixSocketPaths)
 	checksService.SetDockerSocketAllowlist(s.config.Checkers.DockerSocketPaths)
 	checksService.SetTaskCanceler(s.services.WorkerTasks)
+	// Sharing check templates (spec 2026-12-17-32): the operator switch, and
+	// the egress policy a template URL is fetched under (installed after
+	// NewServer, hence the provider).
+	checksService.SetTemplateSharing(s.config.TemplateSharing())
+	checksService.SetEgressGuard(func() *egress.Guard { return s.services.EgressGuard })
 	checksHandler := checks.NewHandler(checksService, s.config)
 	orgChecks := orgGroup("/orgs/:org/checks")
 	// The routes a team right opens to a viewer (spec 2026-12-08-03).
@@ -1254,6 +1295,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// segment is never captured as a check UID.
 	orgChecks.GET("/stats", checksHandler.GetCheckStats)
 	orgTeamChecks.POST("", checksHandler.CreateCheck)
+	// A literal segment, ahead of the "/:checkUid" routes (spec 2026-12-17-30).
+	orgTeamChecks.POST("/from-template", checksHandler.CreateCheckFromTemplate)
 	// Components of a vendor status page, for the check form. Behind the same
 	// global rate limiter as /checks/validate (neither has a dedicated one).
 	orgChecks.POST("/vendor-status/components", checkTypesHandler.ListVendorStatusComponents)
@@ -1333,13 +1376,36 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// s.testRunLimiter's runs-per-minute allowance and concurrency caps, the
 	// same per-org budget the MCP probes spend. It runs after
 	// RequireOrgAccess and RequireOrgWrite, so a viewer still gets 403.
-	orgChecks.POST("/test-run",
-		checktestrun.NewHandlerWithLimiter(s.aiChecks.Runner(), s.config, s.testRunLimiter).TestRun)
+	testRunHandler := checktestrun.NewHandlerWithLimiter(s.aiChecks.Runner(), s.config, s.testRunLimiter)
+	orgChecks.POST("/test-run", testRunHandler.TestRun)
+	// The allowedHosts a js script needs (spec 2026-12-17-33): nothing runs.
+	orgChecks.POST("/js/allowed-hosts", testRunHandler.SuggestAllowedHosts)
 	orgTeamChecks.GET("/:checkUid", checksHandler.GetCheck)
 	orgChecks.PUT("/:slug", checksHandler.UpsertCheck)
 	orgTeamChecks.PATCH("/:checkUid", checksHandler.UpdateCheck)
 	orgTeamChecks.DELETE("/:checkUid", checksHandler.DeleteCheck)
 	orgTeamChecks.POST("/:checkUid/clone", checksHandler.CloneCheck)
+	// Check templates (spec 2026-12-17-30): save a check as a template, and
+	// create a check from one.
+	orgTeamChecks.POST("/:checkUid/template", checksHandler.SaveAsTemplate)
+	// Keep linked checks in sync with their template (spec 2026-12-17-31):
+	// list them, plan and apply an update, detach one.
+	orgChecks.GET("/:checkUid/template/linked", checksHandler.ListTemplateLinkedChecks)
+	orgTeamChecks.POST("/:checkUid/template/propagate", checksHandler.PropagateTemplate)
+	orgTeamChecks.DELETE("/:checkUid/template-link", checksHandler.DetachTemplateLink)
+	// Share a template by link (spec 2026-12-17-32): the download of its
+	// document (any member, any visibility), its visibility (admin; `listed`
+	// is checked against super admin in the handler), the public read and
+	// list (no auth, CORS open), and the resolve of a template address or a
+	// pasted document for review.
+	orgChecks.GET("/:checkUid/template/document", checksHandler.DownloadTemplateDocument)
+	api.NewGroup("/orgs/:org/checks").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin).
+		PUT("/:checkUid/template/visibility", checksHandler.SetTemplateVisibility)
+	publicOrgAPI.GET("/orgs/:org/check-templates/:slug", checksHandler.GetSharedTemplate)
+	api.GET("/check-templates", checksHandler.ListSharedTemplates)
+	orgTeamGroup("/orgs/:org/check-templates").POST("/resolve", checksHandler.ResolveTemplate)
 	// Heartbeat-only: mints a fresh ping token, invalidating every existing
 	// ping URL immediately (400 for non-heartbeat checks).
 	orgChecks.POST("/:checkUid/rotate-token", checksHandler.RotateHeartbeatToken)
@@ -1358,21 +1424,27 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// write floor (RequireOrgWrite) applies structurally here too, same as
 	// every other org route — the in-handler isAdmin() checks on the write
 	// endpoints stay on top of it unchanged.
-	discoverySvc := discovery.NewService(
-		s.dbService.DB(), s.dbService, checksService, s.jobSvc, s.services.Credentials,
-		s.services.EgressGuard, s.config.DockerChecksBlocked(),
-	)
-	// Region-bound LAN scans run on the private region's agents as worker
-	// tasks (spec 2026-10-22-04), bounded by a daily address entitlement.
-	discoverySvc.SetWorkerTasks(s.services.WorkerTasks)
-	discoverySvc.SetEntitlements(s.services.Entitlements)
-	discoverytask.Register(discoverytask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
+	discoverySvc := discovery.NewService(s.dbService.DB(), s.dbService, checksService)
+	// A check with discovery on lists what its target holds, as worker tasks
+	// of the check (spec 2026-12-19-02).
+	listingServer := listingtask.Register(listingtask.Deps{
+		DB:          s.dbService,
+		Tasks:       s.services.WorkerTasks,
+		Agents:      regions.NewService(s.dbService),
+		Credentials: s.services.Credentials,
+		// Promoted checks follow their source (spec 2026-12-19-03).
+		Updater: checksService,
+		// LAN listings draw the daily address entitlement (spec 2026-12-19-05).
+		Quota: lanAddressQuota(s.services.Entitlements),
+	})
+	discoverySvc.SetListings(listingServer)
 	rewrapServer := rewraptask.Register(rewraptask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
 	checksService.SetRewrapper(rewrapServer)
 
 	discoveryHandler := discovery.NewHandler(discoverySvc, s.config)
 	orgDiscovery := orgGroup("/orgs/:org/discovery")
 	discoveryHandler.RegisterRoutes(orgDiscovery)
+	discoveryHandler.RegisterCheckRoutes(orgGroup("/orgs/:org/checks"))
 
 	// Label autocomplete routes
 	labelsService := labels.NewService(s.dbService)
@@ -1386,9 +1458,18 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	api.GET("/regions", regionsHandler.ListGlobalRegions) // Public, no auth
 	orgRegions := orgGroup("/orgs/:org/regions")
 	orgRegions.GET("", regionsHandler.ListOrgRegions)
+	// Default regions of an org (spec 2026-12-14-01): org admin only.
+	orgRegionsAdmin := api.NewGroup("/orgs/:org/regions/defaults").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgRegionsAdmin.GET("", regionsHandler.GetOrgDefaultRegions)
+	orgRegionsAdmin.PUT("", regionsHandler.SetOrgDefaultRegions)
 
 	// Check group routes (authentication required)
 	checkGroupsService := checkgroups.NewService(s.dbService)
+	// Issue #1627: a group move/delete changes which maintenance windows cover
+	// its member checks.
+	checkGroupsService.SetMaintenanceCacheInvalidator(s.services.MaintenanceResolver)
 	checkGroupsHandler := checkgroups.NewHandler(checkGroupsService, s.config)
 	orgCheckGroups := orgTeamGroup("/orgs/:org/check-groups")
 	orgCheckGroups.GET("", checkGroupsHandler.ListCheckGroups)
@@ -1451,7 +1532,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// of them, is the only arrangement where that cannot happen by omission.
 	statusSubscriberNotifier := statussubscribers.NewNotifier(
 		s.dbService, s.services.EmailSender, s.services.EmailFormatter,
-		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard)
+		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard,
+		[]byte(s.config.Auth.JWTSecret))
 
 	incidentPublicationsService := incidentpublications.NewService(
 		s.dbService, s.services.Clock, s.services.Realtime)
@@ -1464,6 +1546,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		s.dbService, s.jobSvc, s.services.Realtime, incidentPublicationsService,
 		s.defaultCheckTimeout())
 	heartbeatService.SetPushTimestampWindow(s.config.Heartbeat.TimestampWindow)
+	// Issue #1615: share the process-wide resolver so window writes reach the
+	// heartbeat ingest on the next beat.
+	heartbeatService.SetMaintenanceResolver(s.services.MaintenanceResolver)
 	heartbeatHandler := heartbeat.NewHandler(heartbeatService, s.config)
 	publicOrgAPI.POST("/heartbeat/:org/:identifier", heartbeatHandler.ReceiveHeartbeat)
 	publicOrgAPI.GET("/heartbeat/:org/:identifier", heartbeatHandler.ReceiveHeartbeat)
@@ -1530,6 +1615,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		s.dbService, s.jobSvc, s.services.Clock, s.services.Realtime)
 	agentWorkerIncidents.SetPublicationHook(incidentPublicationsService)
 	agentWorkerIncidents.SetDefaultCheckTimeout(s.defaultCheckTimeout())
+	// Issue #1615: share the process-wide resolver so window writes reach the
+	// agent result ingest on the next result.
+	agentWorkerIncidents.SetMaintenanceResolver(s.services.MaintenanceResolver)
 
 	agentWorkersSvc := workers.NewService(
 		s.dbService,
@@ -1548,6 +1636,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		agentsAdminSvc.ResealRegion,
 	)
 	agentWSHandler.SetLivenessMonitors(checksService)
+	// Agents claim worker tasks only on the server's signal (spec 2026-12-19-01).
+	agentWSHandler.SetWorkerTasks(s.services.WorkerTasks)
 	// Sealing key rotation (issue #1177 part B): the re-wrap of the blobs left
 	// on the old key, and the admin's rotation request down the socket.
 	agentWSHandler.SetRotationRewrapper(rewrapServer)
@@ -1680,6 +1770,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	incidentsService.SetPublicationHook(incidentPublicationsService)
 	incidentsService.SetDefaultCheckTimeout(s.defaultCheckTimeout())
 	incidentsService.SetAttachmentStore(attachmentsService)
+	// Issue #1615: share the process-wide resolver so window writes reach this
+	// path immediately.
+	incidentsService.SetMaintenanceResolver(s.services.MaintenanceResolver)
 	incidentsHandler := incidents.NewHandler(incidentsService, s.config)
 	orgIncidents := orgGroup("/orgs/:org/incidents")
 	orgIncidents.GET("", incidentsHandler.ListIncidents)
@@ -1833,6 +1926,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	eventsHandler := events.NewHandler(eventsService, s.config)
 	orgEvents := orgGroup("/orgs/:org/events")
 	orgEvents.GET("", eventsHandler.ListEvents)
+	orgEvents.GET("/export", eventsHandler.ExportEvents)
 
 	// Private org event feeds (spec 2026-11-24-12). Management is org ADMIN
 	// only, structurally: a feed URL exposes every in-scope event of the org
@@ -1924,6 +2018,50 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgMembers.GET("", membersHandler.ListMembers)
 	orgMembers.GET("/:uid", membersHandler.GetMember)
 
+	// Access review (spec 2026-12-13-11): a security view of the members,
+	// admin-only. Reading it records nothing; only /complete writes an event.
+	accessReviewHandler := accessreview.NewHandler(accessreview.NewService(s.dbService), s.config)
+	orgAccessReview := api.NewGroup("/orgs/:org/access-review").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgAccessReview.GET("", accessReviewHandler.Get)
+	orgAccessReview.POST("/complete", accessReviewHandler.Complete)
+
+	// Evidence pack (spec 2026-12-13-12): one zip of a period for auditors,
+	// admin-only, streamed, no entitlement.
+	// Same builder inputs as the scheduled uptime report job, so the numbers match.
+	evidencePackService := evidencepack.NewService(
+		s.dbService, eventsService, accessreview.NewService(s.dbService),
+		uptimereport.NewBuilder(s.dbService, s.config, slos.NewService(s.dbService, s.config, nil))).
+		WithConfig(s.config)
+	orgEvidencePack := api.NewGroup("/orgs/:org/evidence-pack").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	evidencePackHandler := evidencepack.NewHandler(evidencePackService, s.config)
+	orgEvidencePack.GET("", evidencePackHandler.Get)
+
+	// Evidence API (spec 2026-12-16-33): the pack, file by file, as JSON.
+	// Admin-only, same chain as the access review; the read-only evidence
+	// token reaches these routes (but not /tokens) through its allowlist in
+	// RequireAuth. Reading records nothing.
+	orgEvidence := api.NewGroup("/orgs/:org/evidence").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgEvidence.GET("", evidencePackHandler.Index)
+	orgEvidence.GET("/inventory", evidencePackHandler.Inventory)
+	orgEvidence.GET("/incidents", evidencePackHandler.Incidents)
+	orgEvidence.GET("/changes", evidencePackHandler.Changes)
+	orgEvidence.GET("/availability", evidencePackHandler.Availability)
+	orgEvidence.GET("/tokens", evidencePackHandler.Tokens)
+
+	// Monitoring coverage (spec 2026-12-16-30): which checks alert nobody,
+	// admin-only, same chain as the access review. Reading it records nothing.
+	orgMonitoringCoverage := api.NewGroup("/orgs/:org/monitoring-coverage").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgMonitoringCoverage.GET("",
+		coveragereport.NewHandler(coveragereport.NewService(s.dbService), s.config).Get)
+
 	orgMembersAdmin := api.NewGroup("/orgs/:org/members").
 		Use(orgSlugRedirect.Middleware,
 			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
@@ -1958,6 +2096,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		s.dbService, s.jobSvc, s.services.Realtime, incidentPublicationsService, slog.Default(),
 		s.defaultCheckTimeout())
 	emailCheckHandler.SetBlobFetcher(s.jmapManager.DownloadBlob)
+	// Issue #1615: share the process-wide resolver so window writes reach the
+	// email-check ingest on the next result.
+	emailCheckHandler.SetMaintenanceResolver(s.services.MaintenanceResolver)
 	s.jmapManager.RegisterHandler(emailCheckHandler)
 	systemService.SetEmailInboxManager(s.jmapManager)
 
@@ -2036,6 +2177,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// the migration above — one row per region slug seen anywhere, so an
 	// operator knows which `from` slugs to migrate before ever running one.
 	systemActions.GET("/regions/health", checksHandler.RegionHealth)
+	// Cloud region list + system default regions (spec 2026-12-14-01).
+	systemActions.GET("/regions", checksHandler.GetRegionConfig)
+	systemActions.PUT("/regions", checksHandler.SetRegionConfig)
 
 	// Org entitlements routes. The handler does its own auth gating
 	// (trusted service preferred for the SaaS billing service; admin user
@@ -2089,22 +2233,36 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	integrationsService := integrations.NewService(
 		s.dbService, s.services.Credentials, s.services, s.config)
 	integrationsHandler := integrations.NewHandler(integrationsService, s.config)
+	//
+	// Every write is admin-only (GHSA-jccr-gw48-wq9m): a `user` who could
+	// edit a channel could point the org's alerts at a destination they
+	// control, or disable alerting so an outage goes unnoticed. Reading
+	// (private settings masked) and the test button stay open to `user`.
 	for _, prefix := range []string{
 		"/orgs/:org/integrations",
 		"/orgs/:org/channels",
 	} {
 		group := orgGroup(prefix)
 		group.GET("", integrationsHandler.ListIntegrations)
-		group.POST("", integrationsHandler.CreateIntegration)
 		group.GET("/:uid", integrationsHandler.GetIntegration)
-		group.PATCH("/:uid", integrationsHandler.UpdateIntegration)
-		group.DELETE("/:uid", integrationsHandler.DeleteIntegration)
-		// Standard Webhooks: rotate the per-integration signing secret
-		// (webhook-only, 400 otherwise).
-		group.POST("/:uid/rotate-secret", integrationsHandler.RotateWebhookSecret)
 		// Send a sample notification through any notifiable integration to
 		// verify it's wired correctly (400 for data-source-only types).
 		group.POST("/:uid/test", integrationsHandler.TestIntegration)
+
+		admin := api.NewGroup(prefix).
+			Use(orgSlugRedirect.Middleware,
+				authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+		admin.POST("", integrationsHandler.CreateIntegration)
+		admin.PATCH("/:uid", integrationsHandler.UpdateIntegration)
+		admin.DELETE("/:uid", integrationsHandler.DeleteIntegration)
+		// Standard Webhooks: rotate the per-integration signing secret
+		// (webhook-only, 400 otherwise).
+		admin.POST("/:uid/rotate-secret", integrationsHandler.RotateWebhookSecret)
+		// Audit stream (spec 2026-12-16-02): send a synthetic event, retry
+		// now, or skip the backlog (recorded in the trail).
+		admin.POST("/:uid/audit-stream/test", integrationsHandler.TestAuditStream)
+		admin.POST("/:uid/audit-stream/retry", integrationsHandler.RetryAuditStream)
+		admin.POST("/:uid/audit-stream/skip", integrationsHandler.SkipAuditStream)
 	}
 
 	// Per-integration member identity mapping (spec 2026-08-12-03) — "who is
@@ -2131,7 +2289,12 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgGroup("/orgs/:org/integrations/a2a").POST("/resolve-card", integrationsHandler.ResolveA2ACard)
 
 	orgFreebox := orgGroup("/orgs/:org/integrations/freebox")
-	orgFreebox.POST("/pair", integrationsHandler.StartFreeboxPairing)
+	// Pairing creates the integration row: admin-only, like every other
+	// integration write (GHSA-jccr-gw48-wq9m).
+	api.NewGroup("/orgs/:org/integrations/freebox").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin).
+		POST("/pair", integrationsHandler.StartFreeboxPairing)
 	orgFreebox.GET("/pair/:uid/status", integrationsHandler.GetFreeboxPairingStatus)
 	// LAN discovery: returns the list of hosts currently visible to the
 	// Freebox so the dashboard can pre-fill ICMP checks without typing.
@@ -2278,6 +2441,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// shared by the authed admin routes (below) and the public routes (further
 	// down, outside RequireAuth).
 	statusSubscribersService := statussubscribers.NewService(s.dbService, s.services.Credentials,
+		[]byte(s.config.Auth.JWTSecret),
 		statussubscribers.WithEgressGuard(s.services.EgressGuard),
 		statussubscribers.WithConfirmBudget(s.config.StatusSubscribers))
 	statusSubscribersHandler := statussubscribers.NewHandler(
@@ -2310,6 +2474,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	mwService := maintenancewindows.NewService(s.dbService)
 	mwService.SetPageMemoInvalidator(statusPagesService)
 	mwService.SetSubscriberNotifier(statusSubscriberNotifier)
+	// Issue #1615: a window create/edit/delete must reach the ingest paths'
+	// shared resolver immediately instead of up to maintenance.CacheTTL later.
+	mwService.SetMaintenanceCacheInvalidator(s.services.MaintenanceResolver)
 	mwHandler := maintenancewindows.NewHandler(mwService, s.config)
 	manifestApplyHandler.SetService(manifestapply.NewService(
 		s.dbService, checksService, integrationsService, mwService, statusPagesService))
@@ -2376,6 +2543,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgReports.DELETE("/:uid", reportSchedulesHandler.Delete)
 	orgReports.POST("/:uid/test", reportSchedulesHandler.TestSend)
 
+	// Getting-started guide progress (spec 2026-12-16-10): a read, so any
+	// member, viewer included.
+	onboardingHandler := onboarding.NewHandler(onboarding.NewService(s.dbService), s.config)
+	orgGroup("/orgs/:org/onboarding").GET("", onboardingHandler.GetProgress)
+
 	// Public status page endpoints (no authentication required). The reads
 	// are soft-authenticated (spec 2026-11-27-01): a signed-in member of the
 	// page's organization may read its `private` and `password` pages, while
@@ -2398,6 +2570,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// badge under /orgs/:org/checks/:check/badges/:components (spec
 	// 2026-08-08-07).
 	publicStatusPageRead.GET("/status-pages/:org/:slug/badge", statusPagesHandler.GetBadge)
+	// The per-page web app manifest the status0 shell links (issue #1397).
+	publicStatusPageRead.GET("/status-pages/:org/:slug/manifest.webmanifest", statusPagesHandler.ViewStatusPageManifest)
 	// Public Atom/RSS feed of the status-update timeline.
 	publicStatusPageRead.GET("/status-pages/:org/:slug/feed.xml", statusSubscribersHandler.Feed)
 	// Pixel of the no-JS snapshot (issue #1296): counts the visitors who see
@@ -2719,6 +2893,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// the fast/slow-lane go/no-go decision (spec 2026-07-01-01).
 	mgmtAdmin.GET("/scheduling/cost-distribution", s.getCostDistribution)
 	mgmtAdmin.GET("/scheduling/review", s.getSchedulingReview)
+	mgmtAdmin.GET("/scheduling/review/last", s.getLastSchedulingReview)
 
 	// Prometheus metrics endpoint (spec 2026-09-25-25): gated behind a bearer
 	// scrape token read at REQUEST time, never captured here. Registration
@@ -2768,6 +2943,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		api.GET("/test/state-entries", testHandler.ListStateEntries)
 		api.POST("/test/users", testHandler.CreateUser)
 		api.POST("/test/checks/bulk", testHandler.BulkCreateChecks)
+		api.POST("/test/checks/samples", testHandler.CreateSampleChecks)
 		api.DELETE("/test/checks/bulk", testHandler.BulkDeleteChecks)
 		api.POST("/test/generate-data", testHandler.GenerateData)
 		api.DELETE("/test/checks/all", testHandler.DeleteAllChecks)
@@ -2787,18 +2963,17 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	mainGroup.GET("/openapi.yaml", s.serveOpenAPISpec(openAPIFiles, "openapi/openapi.yaml"))
 	mainGroup.GET("/openapi", s.serveFile(openAPIFiles, "openapi/index.html"))
 
-	// llms.txt / llms-full.txt at the conventional root path (GitHub issue
-	// #183), generated by docusaurus-plugin-llms alongside the rest of the
-	// embedded docs build. Reuses serveDocsFile so a missing file 404s (via
-	// the docs 404 page) instead of falling through to the SPA catch-all.
 	// robots.txt: indexable on solidping.io only, Disallow everywhere else.
 	mainGroup.GET("/robots.txt", s.serveRobotsTxt)
 
 	// Read-only agent image registry at the host root (spec 2026-11-22-04).
 	s.registerAgentRegistry(ctx, mainGroup)
 
-	mainGroup.GET("/llms.txt", s.serveRootLLMsTxt)
-	mainGroup.GET("/llms-full.txt", s.serveRootLLMsFullTxt)
+	// llms.txt / llms-full.txt at the conventional root path (GitHub issue
+	// #183). The documentation site generates them; the root paths redirect
+	// to its copies. See redirectToDocsSite.
+	mainGroup.GET("/llms.txt", s.serveDocsRootFileRedirect)
+	mainGroup.GET("/llms-full.txt", s.serveDocsRootFileRedirect)
 
 	// One-word entry point into the shared public live demo (spec
 	// 2026-09-08-02): a redirect to the canonical /d/login?demo=true link,
@@ -2806,15 +2981,21 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	mainGroup.GET("/demo", s.serveDemoShortcut)
 	mainGroup.GET("/demo/", s.serveDemoShortcut)
 
+	// curl | sh installer: redirect to the script published on pkg.solidping.io
+	// (HEAD is served by the router wherever GET is). See serveInstallScript.
+	mainGroup.GET(installScriptPath, s.serveInstallScript)
+
 	// Campaign links: /demo/<source> bounces to /demo/?utm_source=<source>
 	// so a printed or posted link can carry its attribution. See
 	// serveDemoCampaignShortcut.
 	mainGroup.GET("/demo/*path", s.serveDemoCampaignShortcut)
 
-	// Documentation site (Docusaurus), embedded and served at /docs on every
-	// host. docs.solidping.io redirects its root here (see handlerWithDocsHost).
-	mainGroup.GET("/docs", s.serveDocsRoute)
-	mainGroup.GET("/docs/*path", s.serveDocsRoute)
+	// The documentation site is no longer part of the binary: it is published
+	// on its own host (server.docs_host, default docs.solidping.io). /docs and
+	// everything under it redirect there, so links printed in the dashboard,
+	// in emails and in older posts keep working. See redirectToDocsSite.
+	mainGroup.GET("/docs", s.serveDocsRedirect)
+	mainGroup.GET("/docs/*path", s.serveDocsRedirect)
 
 	// Operator dashboard (dash0, served at /d/)
 	mainGroup.GET(config.DashboardBasePath, s.serveDash0Root)
@@ -2928,6 +3109,18 @@ func isPublicCORSPath(path string) bool {
 		// Public check tools, called from www.solidping.io in the browser
 		// (spec 2026-10-14-02).
 		"/api/v1/tools/",
+		// The public list of shared check templates (spec 2026-12-17-32).
+		"/api/v1/check-templates",
+	}
+
+	// The public read of a shared check template (spec 2026-12-17-32):
+	// /api/v1/orgs/<org>/check-templates/<slug>, never the authenticated
+	// resolve next to it.
+	if rest, found := strings.CutPrefix(path, "/api/v1/orgs/"); found {
+		parts := strings.Split(rest, "/")
+		if len(parts) == 3 && parts[1] == "check-templates" && parts[2] != "resolve" {
+			return true
+		}
 	}
 
 	for _, prefix := range prefixes {
@@ -3197,47 +3390,9 @@ func (s *Server) serveFile(fs embed.FS, fileName string) func(writer http.Respon
 	}
 }
 
-// handlerWithDocsHost wraps the main router so a request to the docs host
-// (server.docs_host, default docs.solidping.io) is redirected to the /docs path
-// where the documentation site is served on every host. This lets
-// docs.solidping.io/foo resolve to /docs/foo without a separate root build.
-// When docs_host is empty, only the path-based /docs route is active. The host
-// comparison ignores any port and is case-insensitive.
-func (s *Server) handlerWithDocsHost() http.Handler {
-	docsHost := strings.ToLower(strings.TrimSpace(s.config.Server.DocsHost))
-	if docsHost == "" {
-		return s.handler
-	}
-
-	return http.HandlerFunc(func(writer http.ResponseWriter, req *http.Request) {
-		if docsHostMatches(req.Host, docsHost) && !strings.HasPrefix(req.URL.Path, "/docs") {
-			target := "/docs" + req.URL.Path
-			if req.URL.RawQuery != "" {
-				target += "?" + req.URL.RawQuery
-			}
-			http.Redirect(writer, req, target, http.StatusFound)
-
-			return
-		}
-
-		s.handler.ServeHTTP(writer, req)
-	})
-}
-
 // docsHostMatches reports whether the request Host (which may carry a port)
-// equals the configured docs host, case-insensitively.
-//
-// The docs bundle mirrors this check in the browser — isKnownDocsHost in
-// web/docs/src/lib/apiBaseUrl.ts — to decide whether the generated API
-// reference may advertise the current origin as the API base URL. The two agree
-// on every documented config shape, with one known exception: this function
-// strips the port from reqHost but compares docsHost *raw*, so a docs host
-// configured **with** a port (SP_DOCS_HOST="docs.acme.com:8443") never matches
-// here and is therefore never redirected, while the browser side — which
-// strips the port from both — treats it as a docs host and falls back to the
-// cloud URL. The browser side is the lenient one; this one is arguably the bug.
-// Fixing it means changing when requests get redirected, so it belongs in its
-// own spec rather than as a side effect of a docs-site change.
+// equals the configured docs host, case-insensitively. The port is stripped
+// from reqHost only: a docs host configured with a port never matches.
 func docsHostMatches(reqHost, docsHost string) bool {
 	host := reqHost
 	if h, _, err := net.SplitHostPort(reqHost); err == nil {
@@ -3247,12 +3402,47 @@ func docsHostMatches(reqHost, docsHost string) bool {
 	return strings.EqualFold(strings.TrimSuffix(host, "."), strings.TrimSuffix(docsHost, "."))
 }
 
-// serveDocsRoute is the handler for /docs and /docs/*path. It strips
-// the /docs prefix and serves the matching file from the embedded docs build.
-func (s *Server) serveDocsRoute(writer http.ResponseWriter, req *http.Request) error {
-	s.serveDocsFile(writer, strings.TrimPrefix(req.URL.Path, "/docs"))
+// serveDocsRedirect is the handler for /docs and /docs/*path: the page moved
+// to the same path, without the /docs prefix, on the documentation site.
+func (s *Server) serveDocsRedirect(writer http.ResponseWriter, req *http.Request) error {
+	s.redirectToDocsSite(writer, req, strings.TrimPrefix(req.URL.Path, "/docs"))
 
 	return nil
+}
+
+// serveDocsRootFileRedirect redirects a root file the documentation site
+// publishes (/llms.txt, /llms-full.txt) to the same path there.
+func (s *Server) serveDocsRootFileRedirect(writer http.ResponseWriter, req *http.Request) error {
+	s.redirectToDocsSite(writer, req, req.URL.Path)
+
+	return nil
+}
+
+// redirectToDocsSite answers with a permanent redirect to docsPath on the
+// documentation site, https://<server.docs_host>, keeping the query string.
+//
+// The documentation used to be embedded in the binary and served at /docs.
+// It is now a separate static site, so the binary only keeps the old
+// addresses alive. Two cases answer 404 instead of redirecting:
+//   - server.docs_host is empty: the operator opted out of the redirect;
+//   - the request already arrived on the docs host: its DNS still points at
+//     this server, and redirecting would send the browser back here forever.
+func (s *Server) redirectToDocsSite(writer http.ResponseWriter, req *http.Request, docsPath string) {
+	docsHost := strings.ToLower(strings.TrimSpace(s.config.Server.DocsHost))
+	if docsHost == "" || docsHostMatches(req.Host, docsHost) {
+		http.NotFound(writer, req)
+
+		return
+	}
+
+	// path.Clean on a rooted path keeps the target on the docs host: a
+	// request for /docs//acme.com cleans to /acme.com, never to a host.
+	target := "https://" + docsHost + path.Clean("/"+docsPath)
+	if req.URL.RawQuery != "" {
+		target += "?" + req.URL.RawQuery
+	}
+
+	http.Redirect(writer, req, target, http.StatusMovedPermanently)
 }
 
 // embedWidgetV1Path is where the status0 build emits the compiled embeddable
@@ -3287,93 +3477,6 @@ func (s *Server) serveEmbedWidgetV1(writer http.ResponseWriter, req *http.Reques
 	_, _ = writer.Write(data)
 
 	return nil
-}
-
-// serveRootLLMsTxt serves the Docusaurus-generated llms.txt manifest at the
-// conventional root path (GitHub issue #183), sharing the embedded-docs
-// lookup, content-type, and cache-header logic used for /docs/llms.txt.
-func (s *Server) serveRootLLMsTxt(writer http.ResponseWriter, _ *http.Request) error {
-	s.serveDocsFile(writer, "/llms.txt")
-
-	return nil
-}
-
-// serveRootLLMsFullTxt is the /llms-full.txt counterpart to serveRootLLMsTxt.
-func (s *Server) serveRootLLMsFullTxt(writer http.ResponseWriter, _ *http.Request) error {
-	s.serveDocsFile(writer, "/llms-full.txt")
-
-	return nil
-}
-
-// serveDocsFile serves a file from the embedded Docusaurus build (docsres).
-// Docusaurus is a multi-page static site (trailingSlash:false → one <page>.html
-// per route), so a request path is resolved by trying, in order: the exact path
-// (assets, llms.txt), <path>.html (pages and category indexes),
-// <path>/index.html, then the static 404.html.
-func (s *Server) serveDocsFile(writer http.ResponseWriter, urlPath string) {
-	// Framing protection only (spec 2026-09-25-28): the docs are static,
-	// build-generated pages with Docusaurus's own inline scripts and no user
-	// content, so a fetch policy would buy nothing but a way to break search.
-	s.applyBaselineHeaders(writer)
-
-	clean := strings.Trim(path.Clean("/"+urlPath), "/")
-
-	var candidates []string
-	if clean == "" {
-		candidates = []string{"index.html"}
-	} else {
-		candidates = []string{clean, clean + ".html", path.Join(clean, "index.html")}
-	}
-
-	for _, candidate := range candidates {
-		err := writeDocsFile(writer, candidate, http.StatusOK)
-		// A write failure means the response is already under way (the client
-		// went away): trying the next candidate would write a second one.
-		if err == nil || errors.Is(err, errEmbeddedWriteAfterHeader) {
-			return
-		}
-	}
-
-	if writeDocsFile(writer, "404.html", http.StatusNotFound) == nil {
-		return
-	}
-
-	http.Error(writer, "Not found", http.StatusNotFound)
-}
-
-// writeDocsFile streams a docs file with a content type derived from its
-// extension (falling back to content sniffing) and a cache policy that keeps
-// HTML/text fresh while letting Docusaurus's content-hashed assets cache for a
-// year.
-//
-// It returns an error when the file does not exist, which is how the caller
-// walks its candidate list: the cache header is set before the file is opened,
-// and a miss writes no status line, so falling through to the next candidate
-// stays safe.
-//
-// Streamed rather than ReadFile'd: the embedded docs are ~46 MB across 1 070
-// paths, and a heap copy per request turns a crawl into tens of megabytes of
-// anonymous memory the GC then spends minutes releasing. See writeEmbeddedFile.
-func writeDocsFile(writer http.ResponseWriter, name string, status int) error {
-	embedded := path.Join("docsres", name)
-
-	// Existence is checked before any header is set, so a miss leaves the
-	// response untouched for the next candidate — or for the caller's own 404,
-	// which must not inherit a cache directive for a file that does not exist.
-	if !embeddedFileExists(docsFiles, embedded) {
-		return fmt.Errorf("%w: %s", fs.ErrNotExist, embedded)
-	}
-
-	contentType := mime.TypeByExtension(path.Ext(name))
-
-	maxAgeSeconds := 31536000 // 1 year for content-hashed assets
-	if strings.HasSuffix(name, ".html") || strings.HasSuffix(name, ".txt") || strings.HasSuffix(name, ".xml") {
-		maxAgeSeconds = 60
-	}
-
-	writer.Header().Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAgeSeconds))
-
-	return writeEmbeddedFile(writer, docsFiles, embedded, contentType, status)
 }
 
 // demoShortcutLocation is the canonical published link the /demo shortcut
@@ -3760,7 +3863,7 @@ func (s *Server) serveDash0Static(writer http.ResponseWriter, req *http.Request)
 	s.applyDashboardHeaders(writer, req)
 	writer.Header().Add("Vary", "X-Forwarded-Proto")
 
-	if err := writeEmbeddedFile(writer, dash0Files, filePath, staticContentType(filePath), http.StatusOK); err != nil {
+	if err := writeEmbeddedFile(writer, dash0Files, filePath, staticContentType(filePath)); err != nil {
 		handleEmbeddedServeError(req.Context(), writer, "dash0", err)
 	}
 
@@ -3834,7 +3937,7 @@ func (s *Server) serveStatus0Static(writer http.ResponseWriter, req *http.Reques
 		// Hashed assets are streamed rather than copied onto the heap: the
 		// status0 bundle is the large one here, and a per-request copy is
 		// anonymous memory the GC has to chase. See writeEmbeddedFile.
-		err := writeEmbeddedFile(writer, fsys, filePath, staticContentType(filePath), http.StatusOK)
+		err := writeEmbeddedFile(writer, fsys, filePath, staticContentType(filePath))
 		if err != nil {
 			handleEmbeddedServeError(req.Context(), writer, "status0", err)
 		}
@@ -3866,7 +3969,7 @@ func (s *Server) serveStatus0Static(writer http.ResponseWriter, req *http.Reques
 	}
 
 	if page, orgSlug, ok := s.status0PageForPath(req, reqPath); ok {
-		meta := status0MetaForPage(req, &page)
+		meta := status0MetaForPage(req, &page, orgSlug)
 		doc := injectStatus0Meta(string(data), &meta)
 		data = []byte(injectStatus0NoScript(req, doc, &page, orgSlug))
 	}
@@ -3949,7 +4052,7 @@ func (s *Server) serveHTTP(ctx context.Context) error {
 
 	const readHeaderTimeout = 10 * time.Second
 
-	topHandler := s.handlerWithCustomDomains(s.handlerWithDocsHost())
+	topHandler := s.handlerWithCustomDomains(s.handler)
 
 	srv := &http.Server{
 		Addr:              s.config.Server.Listen,
@@ -4029,6 +4132,9 @@ func (s *Server) serveHTTP(ctx context.Context) error {
 			slog.ErrorContext(shutdownCtx, "TLS edge shutdown error", "error", err)
 		}
 	}
+
+	// The audit stream's kept syslog connections (spec 2026-12-16-06 §3).
+	notifications.CloseSyslogConnections()
 
 	return nil
 }
@@ -4122,7 +4228,7 @@ func (s *Server) Start(ctx context.Context) error {
 		go s.runJMAPManager(runnerCtx)
 	}
 
-	s.startOrgParamSealRetry(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
+	s.startReplicaRunners(runnerCtx) //nolint:contextcheck // runnerCtx is intentionally separate from request context
 
 	// Start Slack Socket Mode supervisor when configured. The supervisor
 	// dials Slack's outgoing WebSocket and dispatches events through the
@@ -4249,6 +4355,17 @@ func (s *Server) serveAPIOrWait(ctx, runnerCtx context.Context) error {
 // supervisors are built there.
 func (s *Server) SetHeadless() {
 	s.headless = true
+}
+
+// SetAuditLogProvider wires the logger provider of the server-wide OTLP audit
+// stream (spec 2026-12-16-07). A nil provider leaves the field nil, never a
+// typed nil in the interface.
+func (s *Server) SetAuditLogProvider(provider *sdklog.LoggerProvider) {
+	if provider == nil {
+		return
+	}
+
+	s.services.AuditLogs = provider
 }
 
 // reportDanglingProviderLinks runs the startup dangling-link report only on
@@ -4450,6 +4567,26 @@ func (s *Server) startPassiveEvaluator(ctx context.Context) {
 			slog.ErrorContext(ctx, "Passive evaluator error", "error", err)
 		}
 	}()
+}
+
+// startReplicaRunners starts the background runners every replica runs,
+// whatever its role.
+func (s *Server) startReplicaRunners(ctx context.Context) {
+	s.startOrgParamSealRetry(ctx)
+	s.startWorkerTaskWatcher(ctx)
+}
+
+// startWorkerTaskWatcher starts this replica's worker-task watcher (spec
+// 2026-12-19-01): it signals claimable tasks to the agents connected here and
+// to the in-process worker, which claim tasks only on its signals.
+func (s *Server) startWorkerTaskWatcher(ctx context.Context) {
+	if s.services.WorkerTasks == nil {
+		return
+	}
+
+	watcher := workertasks.NewWatcher(s.services.WorkerTasks, s.services.EventNotifier)
+
+	s.workersWg.Go(func() { watcher.Run(ctx) })
 }
 
 // startCheckWorker starts the configured number of check runner goroutines.
@@ -4672,6 +4809,8 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 	// loudly at boot (spec 2026-11-21-02).
 	systemconfig.WarnLocalLoginFailOpen(ctx, s.dbService, cfg)
 
+	warnUnknownPolicyIDs(ctx, cfg)
+
 	// Update the server's auth config if JWT secret changed
 	if cfg.Auth.JWTSecret != s.config.Auth.JWTSecret {
 		// The auth service was already created with the old secret.
@@ -4798,6 +4937,13 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 			return err
 		}
 
+		// Even without a master key the recovery codes can still be hashed
+		// (hashing needs no key); TOTP seeds stay plaintext until one is set.
+		// Gated on AutoMigrate like the other startup row rewrites.
+		if err := s.maybeMigrate2FAMaterial(ctx); err != nil {
+			return err
+		}
+
 		return s.maybeNormalizePushoverSettings(ctx, nil)
 	}
 
@@ -4839,7 +4985,37 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 			"connectionsReconciled", recStats.ConnectionsReconciled)
 	}
 
+	if err := s.maybeMigrate2FAMaterial(ctx); err != nil {
+		return err
+	}
+
 	return s.maybeNormalizePushoverSettings(ctx, s.services.Credentials)
+}
+
+// maybeMigrate2FAMaterial runs the auth service's 2FA-material migration at
+// startup with the other encryption auto-migrations: plaintext TOTP seeds are
+// sealed with the system DEK (when a master key is configured) and plaintext
+// recovery codes are hashed with Argon2id. Idempotent; gated on the same
+// AutoMigrate flag as the rest of the row rewrites.
+func (s *Server) maybeMigrate2FAMaterial(ctx context.Context) error {
+	if !s.config.Encryption.AutoMigrate || s.authService == nil {
+		return nil
+	}
+
+	stats, err := s.authService.Migrate2FAMaterial(ctx)
+	if err != nil {
+		return fmt.Errorf("auto-migrate 2FA material: %w", err)
+	}
+
+	if stats.Migrated() {
+		slog.InfoContext(ctx, "migrated 2FA material at startup",
+			"usersScanned", stats.UsersScanned,
+			"totpSecretsSealed", stats.SecretsSealed,
+			"recoveryCodeSetsHashed", stats.RecoverySetsHashed,
+			"recoveryCodesHashed", stats.RecoveryCodesHashed)
+	}
+
+	return nil
 }
 
 // sealPlaintextSystemParameters seals the secret system parameters still stored
@@ -4870,6 +5046,28 @@ func (s *Server) sealPlaintextSystemParameters(ctx context.Context) error {
 	if sealedSettings > 0 {
 		slog.InfoContext(ctx, "encrypted plaintext private keys in app settings at startup",
 			"appSettingsSealed", sealedSettings)
+	}
+
+	// The TLS storage assets certmagic keeps: certificates, their private
+	// keys and the ACME account material (issue #1636). Same values once
+	// opened, so live certificates and renewals keep working. Deferred while
+	// a live direct-DB worker cannot open sealed rows, and retried by
+	// runOrgParamSealRetry.
+	sealedTLS, err := s.sysParams.SealPlaintextTLSStorageRows(ctx)
+
+	var tlsDeferred *sysparamseal.TLSSealDeferredError
+	switch {
+	case errors.As(err, &tlsDeferred):
+		slog.WarnContext(ctx, "sealing TLS storage assets deferred: "+
+			"a live direct-DB worker cannot open them yet; upgrade it to this version, "+
+			"the seal is retried until it is",
+			"workers", tlsDeferred.Blockers, "reason", tlsDeferred.Cause,
+			"minimumWorkerVersion", minSealedTLSStorageVersion,
+			"retryEvery", orgParamSealRetryInterval.String())
+	case err != nil:
+		return fmt.Errorf("auto-migrate TLS storage assets: %w", err)
+	case sealedTLS > 0:
+		slog.InfoContext(ctx, "encrypted plaintext TLS storage assets at startup", "assetsSealed", sealedTLS)
 	}
 
 	// The secret organization parameters behind `${param:…}` (spec
@@ -4906,13 +5104,21 @@ func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 		orgParams = 0
 	}
 
-	if len(keys) == 0 && orgParams == 0 {
+	// TLS private keys stored plaintext (issue #1636): counted like the org
+	// parameters, so the warning fires even when no other secret exists.
+	tlsKeys, tlsErr := s.sysParams.PlaintextTLSKeyCount(ctx)
+	if tlsErr != nil {
+		tlsKeys = 0
+	}
+
+	if len(keys) == 0 && orgParams == 0 && tlsKeys == 0 {
 		return
 	}
 
 	slog.WarnContext(ctx, "secret system parameters stored in plaintext",
 		"keys", keys,
 		"secretOrgParameters", orgParams,
+		"tlsPrivateKeys", tlsKeys,
 		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to encrypt them, "+
 			"and set SP_AUTH_JWT_SECRET to keep the JWT signing key out of the database")
 }
@@ -5053,13 +5259,32 @@ func (s *Server) warnIfEncryptedRowsExist(ctx context.Context) {
 		return
 	}
 
-	if checkCount == 0 && connCount == 0 {
+	// Sealed TOTP seeds: a JSON envelope always starts with '{', the legacy
+	// base32 seed never does. Those users' 2FA secrets are unreadable while
+	// encryption stays off.
+	totpSealedCount, err := bun.NewSelect().Model((*models.User)(nil)).
+		Where("totp_secret IS NOT NULL AND totp_secret LIKE '{%'").Count(ctx)
+	if err != nil {
+		return
+	}
+
+	// Sealed TLS storage rows (issue #1636) cannot be opened without the
+	// master key either: certmagic would treat them as missing and re-issue
+	// every certificate.
+	tlsCount := 0
+	if s.sysParams != nil {
+		if count, tlsErr := s.sysParams.SealedTLSRowCount(ctx); tlsErr == nil {
+			tlsCount = count
+		}
+	}
+
+	if checkCount == 0 && connCount == 0 && totpSealedCount == 0 && tlsCount == 0 {
 		return
 	}
 
 	//nolint:sloglint // startup-only; no request context
 	slog.Warn("encrypted rows present but credentials encryption is disabled — these rows are unreadable",
-		"checks", checkCount, "connections", connCount,
+		"checks", checkCount, "connections", connCount, "totpSecrets", totpSealedCount, "tlsStorageRows", tlsCount,
 		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to the original key")
 }
 
@@ -5100,6 +5325,28 @@ func (s *Server) defaultCheckTimeout() time.Duration {
 	return s.config.Server.Scheduling.CheckTimeout()
 }
 
+// newKubernetesClientsetResolver resolves a cluster connection to a clientset
+// unless the operator forbids the kubernetes integration type, in which case
+// the data source stops being consumed (spec 2026-12-12-06).
+func newKubernetesClientsetResolver(
+	dbService db.Service, credSvc credentials.Service, cfg *config.Config,
+) func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
+	return func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
+		if !cfg.IntegrationTypeAllowed(string(models.ConnectionTypeKubernetes)) {
+			return nil, notifications.CheckTypeAllowed(cfg, models.ConnectionTypeKubernetes)
+		}
+
+		// The check's own organization, never the connection's: a cluster of
+		// another organization resolves as not found.
+		orgUID := checkerdef.OrganizationUIDFrom(ctx)
+		if orgUID == "" {
+			return nil, integrationk8s.ErrClusterNotFound
+		}
+
+		return integrationk8s.ResolveClientset(ctx, dbService, credSvc, orgUID, clusterUID)
+	}
+}
+
 // Sentinel errors surfaced by newFreeboxConnectionResolver. Defining
 // them statically lets callers branch on them and keeps err113 happy
 // without spelling out every formatted variant.
@@ -5108,29 +5355,66 @@ var (
 	errFreeboxEncryptionDisabled = errors.New(
 		"connection has encrypted settings but credentials service is disabled",
 	)
-	errFreeboxNoAppToken = errors.New("connection has no app_token")
+	// errFreeboxNoAppToken is a connection that is not paired: a listing of
+	// it fails with FREEBOX_NOT_GRANTED (spec 2026-12-19-05).
+	errFreeboxNoAppToken = fmt.Errorf("connection has no app_token: %w", freebox.ErrFreeboxNotGranted)
+	errFreeboxNotFound   = errors.New("freebox connection not found in the check's organization")
 )
 
+// loadFreeboxConnection loads the freebox connection a freebox_line check
+// names, in the executing check's organization (checkerdef.OrganizationUIDFrom),
+// and refuses it when the operator forbids the type or it is not a freebox row.
+func loadFreeboxConnection(
+	ctx context.Context, dbService db.Service, cfg *config.Config, connectionUID string,
+) (*models.Integration, error) {
+	// The check's own organization: no organization on the context means
+	// no connection, never "any organization's".
+	orgUID := checkerdef.OrganizationUIDFrom(ctx)
+	if orgUID == "" {
+		return nil, fmt.Errorf("%w: %s", errFreeboxNotFound, connectionUID)
+	}
+
+	conn, err := dbService.GetChannel(ctx, connectionUID)
+	if err != nil {
+		return nil, fmt.Errorf("get channel %s: %w", connectionUID, err)
+	}
+
+	// Another organization's connection reads exactly like a missing one,
+	// so a check cannot borrow it nor learn that it exists.
+	if conn.OrganizationUID != orgUID {
+		return nil, fmt.Errorf("%w: %s", errFreeboxNotFound, connectionUID)
+	}
+
+	// A data-source type the operator forbids stops being consumed too
+	// (spec 2026-12-12-06).
+	if policyErr := notifications.CheckTypeAllowed(cfg, conn.Type); policyErr != nil {
+		return nil, policyErr
+	}
+
+	if conn.Type != models.ConnectionTypeFreebox {
+		return nil, fmt.Errorf(
+			"%w: connection %s is %q, expected %q",
+			errFreeboxWrongType, connectionUID, conn.Type, models.ConnectionTypeFreebox,
+		)
+	}
+
+	return conn, nil
+}
+
 // newFreeboxConnectionResolver returns a ConnectionResolver closure that
-// looks up an IntegrationConnection by UID, asserts the type is
-// `freebox`, and merges the decrypted app_token from settings_private
+// looks up an IntegrationConnection by UID, asserts it belongs to the
+// organization of the executing check (checkerdef.OrganizationUIDFrom),
+// asserts the type is `freebox`, and merges the decrypted app_token from settings_private
 // with the public base URL / app_id fields. Returns an error when the
 // connection is missing, of the wrong type, or has no app_token (a
 // connection still in the pairing state).
 func newFreeboxConnectionResolver(
-	dbService db.Service, credSvc credentials.Service,
+	dbService db.Service, credSvc credentials.Service, cfg *config.Config,
 ) checkfreeboxline.ConnectionResolver {
 	return func(ctx context.Context, connectionUID string) (*checkfreeboxline.ResolvedConnection, error) {
-		conn, err := dbService.GetChannel(ctx, connectionUID)
+		conn, err := loadFreeboxConnection(ctx, dbService, cfg, connectionUID)
 		if err != nil {
-			return nil, fmt.Errorf("get channel %s: %w", connectionUID, err)
-		}
-
-		if conn.Type != models.ConnectionTypeFreebox {
-			return nil, fmt.Errorf(
-				"%w: connection %s is %q, expected %q",
-				errFreeboxWrongType, connectionUID, conn.Type, models.ConnectionTypeFreebox,
-			)
+			return nil, err
 		}
 
 		settings, err := models.FreeboxSettingsFromJSONMap(conn.Settings)
@@ -5329,5 +5613,22 @@ func (s *Server) mountDiscordBotRoutes(
 			"missing", strings.Join(missing, ", "),
 			"effect", "install routes not mounted, install button hidden; Discord login unaffected",
 			"runbook", "wiki/runbooks/discord-bot-setup.md")
+	}
+}
+
+// lanAddressQuota is the daily address quota of the LAN listings of an
+// organization (discovery_agent_addresses_per_day); nil is unlimited.
+func lanAddressQuota(svc *entitlementsapi.Service) listingtask.QuotaFunc {
+	if svc == nil {
+		return nil
+	}
+
+	return func(ctx context.Context, orgUID string) (*int, error) {
+		resolved, err := svc.Resolve(ctx, orgUID)
+		if err != nil {
+			return nil, fmt.Errorf("resolve entitlements: %w", err)
+		}
+
+		return resolved.Limits.MaxDiscoveryAgentAddressesPerDay, nil
 	}
 }

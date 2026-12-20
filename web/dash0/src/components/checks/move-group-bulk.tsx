@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useBulkUpdateChecks, type CheckGroup } from "@/api/hooks";
+import { useBulkUpdateChecks } from "@/api/hooks";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,28 +14,30 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { CheckGroupSelectItems } from "@/components/shared/check-group-select-items";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CheckGroupPicker } from "@/components/shared/check-group-picker";
 
 const NO_GROUP = "none";
 
 /**
  * The selection bar's "Move to group" (a controlled dialog): puts every
  * selected check into the chosen group, or takes them out of their group,
- * through the bulk check PATCH.
+ * through the bulk check PATCH. `onApplied` lets the page clear its selection
+ * once the move is done, so the next bulk action only covers what is ticked next.
+ * The group is chosen with the searchable CheckGroupPicker, like every other
+ * group field of the dashboard (solidping-business#191), "No group" first.
  */
 export function MoveGroupBulkDialog({
   org,
   checkUids,
-  groups,
   open,
   onOpenChange,
+  onApplied,
 }: {
   org: string;
   checkUids: string[];
-  groups: CheckGroup[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onApplied: () => void;
 }) {
   const { t } = useTranslation("checks");
   const { t: tc } = useTranslation("common");
@@ -48,6 +50,7 @@ export function MoveGroupBulkDialog({
       {
         onSuccess: (result) => {
           toast.success(t("bulkSelection.move.moved", { count: result.data.length }));
+          onApplied();
           onOpenChange(false);
         },
         onError: () => {
@@ -64,17 +67,13 @@ export function MoveGroupBulkDialog({
           <AlertDialogTitle>{t("bulkSelection.move.title", { count: checkUids.length })}</AlertDialogTitle>
           <AlertDialogDescription>{t("bulkSelection.move.pick")}</AlertDialogDescription>
         </AlertDialogHeader>
-        <Select value={target} onValueChange={setTarget}>
-          <SelectTrigger data-testid="move-group-select">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_GROUP} data-testid="move-group-option-none">
-              {t("bulkSelection.move.none")}
-            </SelectItem>
-            <CheckGroupSelectItems groups={groups} testIdPrefix="move-group-option-" />
-          </SelectContent>
-        </Select>
+        <CheckGroupPicker
+          org={org}
+          value={target || undefined}
+          onChange={(uid) => setTarget(uid ?? "")}
+          noneOption={{ value: NO_GROUP, label: t("bulkSelection.move.none") }}
+          triggerTestId="move-group-select"
+        />
         <AlertDialogFooter>
           <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
           <AlertDialogAction

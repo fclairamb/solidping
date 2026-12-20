@@ -453,6 +453,7 @@ func TestRegionHealthPrivateLiveOrgAgent(t *testing.T) {
 	r.True(ok, "the private row must be keyed by its org")
 	r.Equal(orgA.Slug, row.Organization)
 	r.Equal(1, row.LiveWorkers)
+	r.Equal(1, row.AwakeWorkers, "an agent seen just now is awake")
 	r.NotNil(row.LastWorkerSeenAt)
 	r.True(seen.Equal(*row.LastWorkerSeenAt))
 	r.Equal(1, row.ChecksReferencing)
@@ -463,6 +464,39 @@ func TestRegionHealthPrivateLiveOrgAgent(t *testing.T) {
 	body, err := json.Marshal(row)
 	r.NoError(err)
 	r.Contains(string(body), `"organization":"acme"`)
+}
+
+// TestRegionHealthPrivateAgentAsleepWithinIdleWindow: an agent that declared
+// a 600 s idle window and has been silent for 7 minutes still serves the
+// region (its liveness window is 50 minutes), but is not awake: nothing runs
+// the region's jobs until it wakes up (issue #1395).
+func TestRegionHealthPrivateAgentAsleepWithinIdleWindow(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	svc, dbSvc, orgA, _ := newPrivateRegionService(t)
+
+	createRegionCheck(t, svc, orgA.Slug, []string{"@x"})
+
+	seen := privateRegionNow.Add(-7 * time.Minute)
+	agent := insertAgent(t, dbSvc.DB(), orgA.UID, "@x", models.AgentStatusActive, &seen)
+
+	maxIdle := 600
+	agent.Parameters = &models.AgentParameters{MaxIdleSeconds: &maxIdle}
+	_, err := dbSvc.DB().NewUpdate().Model(agent).Column("parameters").WherePK().Exec(t.Context())
+	r.NoError(err)
+
+	report, err := svc.RegionHealth(t.Context())
+	r.NoError(err)
+
+	row := rowsByKey(t, report)[rowKey(orgA.Slug, "@x")]
+	r.Equal(1, row.LiveWorkers, "still inside its liveness window")
+	r.Equal(0, row.AwakeWorkers, "silent past the base window: asleep")
+	r.False(row.Ghost)
+
+	body, err := json.Marshal(row)
+	r.NoError(err)
+	r.Contains(string(body), `"awakeWorkers":0`)
 }
 
 // TestRegionHealthPrivateStaleOrgAgent is spec case 2: an agent last seen just

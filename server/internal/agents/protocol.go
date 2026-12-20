@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"encoding/json"
 	"strings"
 	"time"
 
@@ -65,6 +66,12 @@ const (
 	MsgTypeAck           = "ack"
 	MsgTypeError         = "error"
 	MsgTypeJobsAvailable = "jobs-available"
+	// MsgTypeTasksAvailable tells the agent there may be worker tasks to
+	// claim (spec 2026-12-19-01). Kinds, when set, names the kinds with work;
+	// absent means any kind. A nudge, never a count: the claim stays the
+	// authority. An agent claims worker tasks only after one, once the
+	// identity hello carried SignalsTasks.
+	MsgTypeTasksAvailable = "tasks-available"
 	// MsgTypeUploadRequest asks the agent to upload a binary capture it is
 	// holding (spec 2026-08-21-05). It is the server's half of the split the
 	// JSON control channel forces: the result frame carries only a marker
@@ -171,7 +178,7 @@ type ClientFrame struct {
 	// ID is the correlation id echoed on the response frame.
 	ID string `json:"id,omitempty"`
 
-	// enroll
+	// enroll (the agent's name); set-parameter (the parameter's name)
 	Name             string `json:"name,omitempty"`
 	Ed25519PublicKey string `json:"ed25519PublicKey,omitempty"`
 	X25519PublicKey  string `json:"x25519PublicKey,omitempty"`
@@ -181,6 +188,9 @@ type ClientFrame struct {
 	// process cannot finish the runs the old one leased. OPTIONAL: an older
 	// agent omits it and its leases wait for expiry, as before.
 	BootID string `json:"bootId,omitempty"`
+
+	// set-parameter: the value to set (parameters.go).
+	Value json.RawMessage `json:"value,omitempty"`
 
 	// rotate-key
 	NewSealingPublicKey string `json:"newSealingPublicKey,omitempty"`
@@ -377,11 +387,23 @@ type ServerFrame struct {
 	// regions' tasks), so it never starts its task loop. Absent from old
 	// servers, which keeps the loop on.
 	NoWorkerTasks bool `json:"noWorkerTasks,omitempty"`
+	// SignalsTasks, on the identity hello, tells the agent the server sends
+	// tasks-available frames when worker tasks become claimable: the agent
+	// claims only after one, never on a timer. Absent from old servers, so the
+	// agent keeps polling.
+	SignalsTasks bool `json:"signalsTasks,omitempty"`
+	// Kinds, on a tasks-available frame, are the task kinds with work. Absent
+	// or empty means any kind.
+	Kinds []string `json:"kinds,omitempty"`
 	// ReportsOnce, on the identity hello, tells the agent the server keeps its
 	// capability set and version for the whole connection: the agent sends
 	// them on its first claim, then the set again only when it changes.
 	// Absent from old servers, so the agent keeps sending both on every claim.
 	ReportsOnce bool `json:"reportsOnce,omitempty"`
+	// Parameters, on the identity hello, are the connection parameters the
+	// server accepts (parameters.go) with their stored values (0: none set).
+	// Older servers omit it: the agent then never sends set-parameter.
+	Parameters map[string]int `json:"parameters,omitempty"`
 	// ServerVersion is the server's build version (version.Get().Version),
 	// carried on every hello (spec 2026-11-22-04). Informational: older
 	// agents ignore it, older servers omit it.
@@ -399,6 +421,10 @@ type ServerFrame struct {
 	// agent generates a hybrid key when it lists mlkem768x25519; an older
 	// server omits it, and the agent then generates a classic key.
 	SealingKinds []string `json:"sealingKinds,omitempty"`
+
+	// parameter: the parameter set and the value applied.
+	ParameterName  string `json:"name,omitempty"`
+	ParameterValue *int   `json:"value,omitempty"`
 
 	// rotate-key-challenge
 	CurrentChallenge string `json:"currentChallenge,omitempty"`

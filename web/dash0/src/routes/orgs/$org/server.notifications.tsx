@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DocsLink } from "@/components/shared/docs-link";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -47,6 +48,7 @@ const EVENT_LABEL_KEY: Record<string, string> = {
   "support.message": "supportMessage",
   "user.registered": "userRegistered",
   "sms.destination_probing": "smsDestinationProbing",
+  "audit_stream.failing": "auditStreamFailing",
 };
 
 /** Subscription state as the table edits it: userUid -> set of events. */
@@ -145,11 +147,14 @@ function OperatorNotificationsPage() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("server:notifications.title")}</CardTitle>
-        <CardDescription>
-          {t("server:notifications.description")}
-        </CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+        <div className="space-y-1.5">
+          <CardTitle>{t("server:notifications.title")}</CardTitle>
+          <CardDescription>
+            {t("server:notifications.description")}
+          </CardDescription>
+        </div>
+        <DocsLink href="https://docs.solidping.io/configuration/operator-notifications" className="shrink-0" testId="server-notifications-docs-link" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-6">

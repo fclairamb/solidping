@@ -10,38 +10,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
-// A discovery timeout that is unset or not a duration resolves to 0, which the
-// discovery engine reads as "use your own default": a typo never becomes an
-// instant timeout.
-func TestDiscoveryResolveTimeout(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		raw  string
-		want time.Duration
-	}{
-		{"unset", "", 0},
-		{"valid", "45s", 45 * time.Second},
-		{"not a duration", "soon", 0},
-		{"bare number", "45", 0},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			kubernetes := &KubernetesDiscoveryJobRun{}
-			kubernetes.config.Timeout = tt.raw
-			require.Equal(t, tt.want, kubernetes.resolveTimeout())
-
-			container := &ContainerDiscoveryJobRun{}
-			container.config.Timeout = tt.raw
-			require.Equal(t, tt.want, container.resolveTimeout())
-		})
-	}
-}
-
 func TestDiscordEscalationWording(t *testing.T) {
 	t.Parallel()
 

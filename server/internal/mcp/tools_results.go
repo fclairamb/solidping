@@ -74,6 +74,7 @@ func listResultsDef() ToolDefinition {
 					"  region           — region the check ran in\n" +
 					"  metrics          — per-execution metrics\n" +
 					"  output           — full check output incl. error messages\n" +
+					"  failureReason    — one-line cause of a failed raw result\n" +
 					"  availabilityPct  — uptime % (aggregated rows only)\n" +
 					"  checkSlug        — slug of the check\n" +
 					"  checkName        — human name of the check\n" +
@@ -148,6 +149,9 @@ func resultResponseOutputProps() map[string]any {
 			schemaKeyDescription: "Response time in ms (with=durationMs).",
 		},
 		schemaKeyRegion: stringProp("Region the check ran in (with=region)."),
+		"failureReason": stringProp("One-line cause of a failed raw result (with=failureReason): the output " +
+			"error, else its message, else \"HTTP <status_code>\", else a status fallback. " +
+			"Absent on rollups and non-failing rows."),
 		"availabilityPct": map[string]any{
 			schemaKeyType:        schemaTypeNumber,
 			schemaKeyDescription: "Uptime % for the bucket (with=availabilityPct, aggregated rows only).",

@@ -1,7 +1,7 @@
-.PHONY: test-upgrade docker-build build build-backend build-dash0 build-status0 build-docs copy-dash0 copy-status0 copy-docs embed-placeholders cloud-setup check-clean-clone \
+.PHONY: test-upgrade docker-build check-image-icmp build build-backend build-dash0 build-status0 build-docs copy-dash0 copy-status0 embed-placeholders cloud-setup check-clean-clone \
 	build-cli install-cli clean clean-all run run-test dev dev-test dev-saas dev-browser dev-dash0 dev-status0 dev-docs dev-backend \
-	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
-	showcase showcase-terminal showcase-cut showcase-take showcase-stills \
+	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-docs-media lint-i18n lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
+	showcase showcase-terminal showcase-cut showcase-take showcase-stills showcase-mqtt-listening \
 	build-loadgen bench-checks bench-checks-sqlite bench-checks-postgres \
 	build-scenario scenario-test
 .DEFAULT_GOAL := build
@@ -50,10 +50,13 @@ STATUS0_DIR := web/status0
 STATUS0_DIST := $(STATUS0_DIR)/dist
 DOCS_DIR := web/docs
 DOCS_DIST := $(DOCS_DIR)/build
+# Docs locales built by `make build-docs`. English-only by default to keep local
+# builds fast; docs.solidping.io is published with every translated locale
+# (.github/workflows/docs-deploy.yml). Use `make build-docs DOCS_LOCALES=en,fr`.
+DOCS_LOCALES ?= en
 BACK_DIR := server
 BACK_DASH0_RES := $(BACK_DIR)/internal/app/dash0res/
 BACK_STATUS0_RES := $(BACK_DIR)/internal/app/status0res/
-BACK_DOCS_RES := $(BACK_DIR)/internal/app/docsres/
 LOG_DIR := logs
 
 # Detect current OS
@@ -71,7 +74,7 @@ kill:
 	lsof -ti :5174 | xargs kill
 	lsof -ti :5175 | xargs kill
 
-build: sync-brand-assets build-dash0 copy-dash0 build-status0 copy-status0 build-docs copy-docs build-backend ## Build complete application
+build: sync-brand-assets build-dash0 copy-dash0 build-status0 copy-status0 build-backend ## Build complete application
 
 sync-brand-assets: ## Copy res/logo.svg + favicon set into web/{dash0,status0}/public/ (favicons under public/assets/)
 	@mkdir -p web/dash0/public/assets web/status0/public/assets
@@ -91,6 +94,9 @@ sync-brand-assets: ## Copy res/logo.svg + favicon set into web/{dash0,status0}/p
 
 build-favicons: ## Generate favicon PNG set from res/logo.svg into res/favicons/
 	@./scripts/build-favicons.sh
+
+check-image-icmp: ## Check the Docker image keeps ICMP with a restrictive ping_group_range (build it first)
+	@./scripts/check-image-icmp.sh $(APP_NAME):latest
 
 docker-build: ## Build Docker image
 	@echo "Building Docker image..."
@@ -126,17 +132,10 @@ copy-status0: ## Copy status0 dist to backend status0res directory
 	@cp -r $(STATUS0_DIST)/* $(BACK_STATUS0_RES)/
 	@echo "Status0 resources copied to $(BACK_STATUS0_RES)"
 
-build-docs: ## Build docs site (Docusaurus, incl. generated API ref) with bun
-	@echo "Building docs..."
-	@cd $(DOCS_DIR) && bun install && bun run build
+build-docs: ## Build the docs site published on docs.solidping.io (not part of the binary); DOCS_LOCALES=en by default
+	@echo "Building docs (locales: $(DOCS_LOCALES))..."
+	@cd $(DOCS_DIR) && bun install && DOCS_LOCALES='$(DOCS_LOCALES)' bun run build
 	@echo "Docs build complete"
-
-copy-docs: ## Copy docs build to backend docsres directory
-	@echo "Copying docs build to backend resources..."
-	@mkdir -p $(BACK_DOCS_RES)
-	@find $(BACK_DOCS_RES) -mindepth 1 ! -name .gitkeep -delete
-	@cp -r $(DOCS_DIST)/* $(BACK_DOCS_RES)/
-	@echo "Docs resources copied to $(BACK_DOCS_RES)"
 
 build-backend: ## Build backend Go binary
 	@echo "Building backend for $(GOOS)/$(GOARCH)..."
@@ -215,15 +214,17 @@ bench-checks-sqlite: build build-loadgen ## Run loadgen against a SQLite-backed 
 		-scrape-token $(BENCH_METRICS_TOKEN) \
 		-output-dir $(BENCH_OUT)
 
-# No BENCH_DATA directory here: embedded PostgreSQL owns its data directory (a
-# temp dir created by internal/db/postgres/embeddedpg) and listens on a fixed
-# port, so neither is configurable from the environment.
-bench-checks-postgres: build build-loadgen ## Run loadgen against a PostgreSQL-backed test server (embedded PG)
-	@echo "==> Bench: PostgreSQL (embedded)"
+# Runs against the docker-compose.dev.yml Postgres (started here if needed);
+# BENCH_PG_URL points it elsewhere. SP_DB_RESET drops its tables first.
+BENCH_PG_URL ?= postgres://solidping:solidping@localhost:$${SP_PG_HOST_PORT:-55432}/solidping?sslmode=disable
+bench-checks-postgres: build build-loadgen ## Run loadgen against a PostgreSQL-backed test server (dev compose PG)
+	@echo "==> Bench: PostgreSQL"
+	@docker compose -f docker-compose.dev.yml up -d --wait postgres
 	@mkdir -p $(BENCH_OUT)
 	@lsof -ti :$(BENCH_PORT) | xargs kill 2>/dev/null || true
 	@SP_RUNMODE=test \
-		SP_DB_TYPE=postgres-embedded \
+		SP_DB_TYPE=postgres \
+		SP_DB_URL="$(BENCH_PG_URL)" \
 		SP_DB_RESET=true \
 		SP_SERVER_LISTEN=127.0.0.1:$(BENCH_PORT) \
 		SP_METRICS_SCRAPE_TOKEN=$(BENCH_METRICS_TOKEN) \
@@ -242,7 +243,7 @@ bench-checks-postgres: build build-loadgen ## Run loadgen against a PostgreSQL-b
 # Memory bench knobs (override per invocation, e.g.
 # `make bench-memory BENCH_MEM_MODE=docker BENCH_MEM_SCENARIOS=all`).
 BENCH_MEM_MODE      ?= local
-BENCH_MEM_SCENARIOS ?= idle-all-sqlite,checks-500,docs-crawl
+BENCH_MEM_SCENARIOS ?= idle-all-sqlite,checks-500,dash0-reload
 BENCH_MEM_LABEL     ?= baseline
 BENCH_MEM_WARMUP    ?= 5m
 BENCH_MEM_INTERVAL  ?= 5s
@@ -444,7 +445,7 @@ test-postgres: ## Run the backend tests against Postgres (non-short, ~13 min)
 test-slow: ## Run the slowtests layer (live network + Docker; nightly in CI)
 	@echo "Running the slowtests layer (needs the public internet and a Docker daemon)..."
 	@cd $(BACK_DIR) && go test -count=1 -p 1 -tags slowtests -v \
-		./internal/checkers/... ./internal/tlsedge/...
+		./internal/checkers/... ./internal/tlsedge/... ./internal/notifications/...
 	@echo "Slow test layer complete"
 
 test-scenario: ## Run full-pipeline scenario tests (requires Docker / embedded Postgres)
@@ -480,7 +481,12 @@ showcase-cut: ## Re-cut the showcase media from the takes already in showcase/ou
 showcase-take: ## Record only the dashboard take of the cut, in SHOWCASE_LOCALE (then make showcase-cut)
 	@cd $(DASH0_DIR) && bunx playwright test --config=showcase/playwright.config.ts setup-to-first-result
 
-showcase-stills: ## Record only the three dashboard stills, in SHOWCASE_LOCALE (en, fr, de, es, zh)
+showcase-mqtt-listening: ## Record and publish the MQTT listening stills (needs a server and an MQTT broker)
+	@echo "Recording the MQTT listening stills (about 5 minutes: the verdicts are real)..."
+	@cd $(DASH0_DIR) && bunx playwright test --config=showcase/playwright.config.ts mqtt-listening
+	@cd $(DASH0_DIR) && bun run showcase/postprocess.ts --feature-stills mqtt-listening
+
+showcase-stills: ## Record only the three dashboard stills, in SHOWCASE_LOCALE (en, fr, de, es, zh, pt-BR)
 	@echo "Recording showcase stills (needs a FRESH SolidPing server)..."
 	@cd $(DASH0_DIR) && bunx playwright test --config=showcase/playwright.config.ts setup-to-first-result
 	@cd $(DASH0_DIR) && bun run showcase/postprocess.ts --stills-only
@@ -500,9 +506,15 @@ lint-status0: ## Run status0 linter
 	@cd $(STATUS0_DIR) && bun run lint
 	@echo "Status0 linting complete"
 
+lint-docs-media: ## Check the size limits of the docs images and videos
+	@scripts/check-docs-media.sh
+
 lint-agent-docs: ## Check AGENTS.md size limits and CLAUDE.md stubs
 	@scripts/check-agent-docs_test.sh
 	@scripts/check-agent-docs.sh
+
+lint-i18n: ## Check that every translation catalog follows en's key order
+	@node scripts/i18n-normalize.mjs --check
 
 lint-migrations: ## Check that no migration file changed since its release tag
 	@scripts/check-frozen-migrations.sh
@@ -515,7 +527,7 @@ test-upgrade: build-backend ## Boot each released version, then HEAD on the data
 	if [ -s "$$failures" ]; then echo "Failed legs:"; cat "$$failures"; rm -f "$$failures"; exit 1; fi; \
 	rm -f "$$failures"
 
-lint: lint-agent-docs lint-migrations lint-back lint-dash0 lint-status0 ## Run all linters
+lint: lint-agent-docs lint-docs-media lint-i18n lint-migrations lint-back lint-dash0 lint-status0 ## Run all linters
 
 fmt: ## Format code
 	@echo "Formatting backend code..."

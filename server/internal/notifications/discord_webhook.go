@@ -132,7 +132,7 @@ func postDiscordWebhook(
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return 0, nil, nil, fmt.Errorf("sending discord webhook: %w", err)
+		return 0, nil, nil, fmt.Errorf("sending discord webhook: %w", httpclientpool.RedactURLError(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 

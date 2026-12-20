@@ -369,6 +369,21 @@ func TestValidateCreateRequestFieldParity(t *testing.T) {
 					r.Equal(tc.wantMessage, createField["message"], "create fields[0].message: %v", createBody)
 				}
 			case http.StatusBadRequest:
+				// Placement errors (spec 2026-09-25-06) now answer with the
+				// fields[] shape so clients can localize by rule; the English
+				// message still leads with the field name. Other 400 guards
+				// keep the flat {title,code,detail} shape.
+				if createFields, ok := createBody["fields"].([]any); ok {
+					r.NotEmpty(createFields, "create's 400 must carry fields[]: %v", createBody)
+					createField, fieldOK := createFields[0].(map[string]any)
+					r.True(fieldOK, "create fields[0] must be an object: %v", createBody)
+					r.Equal(tc.wantFieldName, createField["name"], "create fields[0].name: %v", createBody)
+					message, _ := createField["message"].(string)
+					r.True(strings.HasPrefix(message, tc.wantCreateDetailPrefix),
+						"create fields[0].message %q must start with %q: %v", message, tc.wantCreateDetailPrefix, createBody)
+					break
+				}
+
 				detail, _ := createBody["detail"].(string)
 				r.True(strings.HasPrefix(detail, tc.wantCreateDetailPrefix),
 					"create detail %q must start with %q: %v", detail, tc.wantCreateDetailPrefix, createBody)

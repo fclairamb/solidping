@@ -241,9 +241,9 @@ content it ghosts, doubling half-typed characters and the text caret.
 | `web/docs/static/showcase/03-check-detail.png` | Check detail page |
 | `res/screenshots/checks-list.png`, `check-form.png`, `check-detail.png` | The root README's screenshot table |
 
-The `web/docs/static/showcase/` files ship inside the embedded `web/docs` build
-(no CDN, no extra infra) and are served at `/docs/showcase/<file>` on every
-host — e.g. <https://solidping.io/docs/showcase/setup-to-first-result.mp4>.
+The `web/docs/static/showcase/` files ship with the docs site and are served at
+`/showcase/<file>` there, e.g.
+<https://docs.solidping.io/showcase/setup-to-first-result.mp4>.
 The `res/screenshots/` ones are read straight off `raw.githubusercontent.com`
 by the README.
 
@@ -359,7 +359,7 @@ assets** listed above rather than growing its own hand-captured screenshots.
 Two ways for that repo to pick them up, whichever the website maintainers
 prefer:
 
-- reference them at their served URLs under `https://solidping.io/docs/showcase/…`, or
+- reference them at their served URLs under `https://docs.solidping.io/showcase/…`, or
 - copy the committed files out of this repo at build time.
 
 Either way, the source of truth is `web/docs/static/showcase/` here, and the

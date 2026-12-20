@@ -5,6 +5,8 @@ title: Security & Encryption
 
 # Security & Encryption
 
+For the ISO 27001 and SOC 2 controls SolidPing gives evidence for (access, authentication, logging, monitoring), see [Using SolidPing for ISO 27001 and SOC 2](../guides/iso-27001-soc-2.md).
+
 Check secrets for private locations can be sealed in the browser, so the server never receives them: see [browser-sealed secrets](../features/browser-sealed-secrets.md).
 
 SolidPing stores sensitive data two ways, depending on whether the server ever needs to read it back:
@@ -36,19 +38,26 @@ With a master key set, these values are stored encrypted:
 - integration and notification channel credentials;
 - the secret server settings: the JWT signing key (`auth.jwt_secret`), the SMTP password, the SSO client secrets (Google, GitHub, GitLab, Microsoft, Slack, Discord, OIDC), the Slack signing secret and app token, the Discord bot token, the MS Teams app secret, the LDAP bind password, the PostHog personal API key, the metrics scrape token, and the email inbox configuration (`email.inbox`, which holds its password);
 - secret organization parameters (`${param:…}` values). A parameter saved as not secret stays in plaintext, since the API returns its value anyway;
-- the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext.
+- the private keys SolidPing generates for itself: the SAML service provider key (`saml.sp_private_key_pem`) and the Web Push VAPID key (`webpush.vapid_private_key`). Their public halves, the SP certificate and the VAPID public key, stay in plaintext;
+- the pending API token of an approved device-authorization request (`device_auth_requests.token_value`) until the device collects it; the row is deleted on first delivery;
+- the TLS assets in-server ACME keeps in the database: issued certificates, their private keys and the ACME account keys certmagic generates;
+- the TOTP seed of every user's two-factor authentication (the authenticator-app enrollment secret).
 
 Because the master key lives outside the database, a dump of a database encrypted this way does not reveal these secrets.
 
-On startup, `SP_ENCRYPTION_AUTO_MIGRATE` also encrypts the server settings, the two private keys and the secret organization parameters that are still stored in plaintext. The values stay the same, so signed-in users stay signed in, checks that use `${param:…}` keep running, existing Web Push subscriptions keep receiving notifications, and the IdP's copy of the SP certificate stays valid.
+On startup, `SP_ENCRYPTION_AUTO_MIGRATE` also encrypts the server settings, the two private keys, the secret organization parameters and the TLS assets that are still stored in plaintext. The values stay the same, so signed-in users stay signed in, checks that use `${param:…}` keep running, existing Web Push subscriptions keep receiving notifications, the IdP's copy of the SP certificate stays valid, and issued certificates keep renewing without re-issuance.
+
+The TLS asset migration waits for the fleet, too: while a live monitoring worker on a build that predates this encryption is up, the assets are sealed on the next startup or retry tick after it has been upgraded. Workers on older builds read `tls_storage` directly through certmagic and would treat a sealed row as a corrupt asset and re-issue over it, so sealing stays deferred — with a startup warning — until none is live. Assets written in the meantime stay plaintext and are sealed by the same retry.
 
 A server that finds an encrypted setting it cannot open, because the master key is missing or different, refuses to start and names the variable to fix. It never replaces the JWT signing key, the SAML SP key or the VAPID key with a new one: an unreadable SAML SP key fails SAML sign-in and the metadata endpoint, and an unreadable VAPID key leaves Web Push disabled, with an error naming the variable.
+
+Losing the master key also loses the TLS assets: sealed certificates and private keys cannot be opened, and certmagic treats them as missing — certificates are re-issued and ACME account keys regenerated on the next issuance. That costs rate-limit budget at the ACME provider, not data. With encryption disabled after having been enabled (the key removed), the same applies: sealed rows fail to load and the certificates they hold are re-issued in plaintext once the server can write again. A startup warning names the encrypted rows that are present but unreadable.
 
 ### The JWT signing key
 
 When `SP_AUTH_JWT_SECRET` is unset, SolidPing generates the signing key on first start and stores it in the database: encrypted with a master key, in plaintext without one. Anyone who can read that key can sign a valid session token for any user. To keep it out of the database entirely, set `SP_AUTH_JWT_SECRET` from your secret store: the environment value always wins over the stored one.
 
-Without a master key, the server logs a warning at startup that lists the secret settings stored in plaintext and counts the secret organization parameters in the same state.
+Without a master key, the server logs a warning at startup that lists the secret settings stored in plaintext and counts the secret organization parameters and the TLS private keys in the same state.
 
 ## Configuration
 
@@ -57,7 +66,7 @@ Without a master key, the server logs a warning at startup that lists the secret
 | `SP_ENCRYPTION_MASTER_KEY` | - | Base64-encoded 32-byte master key (KEK) |
 | `SP_ENCRYPTION_MASTER_KEY_FILE` | - | Path to a file containing the base64 master key (wins over `SP_ENCRYPTION_MASTER_KEY` when both are set) |
 | `SP_ENCRYPTION_AUTO_MIGRATE` | `true` | Encrypt any existing plaintext credentials on startup |
-| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set |
+| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set. The official container images set this to `true` with `SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` |
 
 Generate a key with:
 
@@ -72,6 +81,33 @@ SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)
 For Kubernetes, mount the key as a secret file and point `SP_ENCRYPTION_MASTER_KEY_FILE` at it.
 
 To let the server create the key itself, set `SP_ENCRYPTION_GENERATE_KEY=true` and point `SP_ENCRYPTION_MASTER_KEY_FILE` at a path on a persistent volume (the [Docker Compose example](/installation/docker-compose) uses `/data/encryption.key`). On the first start with no file, the server writes a random key there (mode `0600`) and logs its path. It refuses to start instead if the database already holds secrets encrypted with a master key: restore the lost file rather than lose those secrets. The key then sits on the same host as the database, but not in it: a dump or a database backup still reveals none of the secrets.
+
+### The official container images generate the key by default
+
+The published Docker images (including the `-chrome` variant) set
+`SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` and
+`SP_ENCRYPTION_GENERATE_KEY=true`, so encryption at rest is on out of the box:
+
+- On the first start the server writes a random master key into `/data`
+  (mode `0600`) and encrypts every credential still stored in plaintext in
+  place. **Back the key file up apart from the database** — losing it loses
+  the encrypted secrets.
+- The key lives in the same volume as the SQLite database, so this protects a
+  dump or backup of the database, not the theft of the whole volume. Where
+  volume theft is in scope, supply the key out of band instead:
+  `SP_ENCRYPTION_MASTER_KEY` or `SP_ENCRYPTION_MASTER_KEY_FILE` pointed at an
+  externally mounted secret file (an explicit `SP_ENCRYPTION_MASTER_KEY`
+  wins over the generated file, and the server then skips generating one).
+- A Postgres install still needs a persistent `/data` for the generated key,
+  or an explicit key.
+- To opt out of the image default, set **both** `SP_ENCRYPTION_GENERATE_KEY=false`
+  and `SP_ENCRYPTION_MASTER_KEY_FILE=` (empty) — clearing one of the two is
+  not enough.
+
+On Kubernetes, the [Helm chart](/installation/kubernetes#with-helm) keeps the
+image default and renders a guard: `persistence.enabled=false` requires
+`encryption.existingSecret` (a Secret holding the base64 32-byte key under
+`master-key`), which it passes to the pod as `SP_ENCRYPTION_MASTER_KEY`.
 
 Without a master key, a super admin also sees a banner at the top of the dashboard saying that secrets are stored in plaintext.
 
@@ -95,15 +131,31 @@ Encryption protects secrets the server must read again. A credential that is onl
 | Invitation link | joining an organization |
 | Registration confirmation link | activating a new account |
 | Password reset link | account recovery |
+| 2FA recovery code | one-time sign-in when the authenticator is lost |
 | SSO handoff code | the one-time exchange after an SSO round-trip |
 | Status page kiosk token | TV / wallboard mode |
 | Private-location agent enrollment token | pairing an agent |
+| Status-page subscriber confirm link | double opt-in of an email subscription |
+| Status-page subscriber unsubscribe link | one-click unsubscribe of an email subscription |
+| On-call schedule iCal feed secret | subscribing to the public iCal feed |
+| OAuth authorization code | exchanging for an OAuth access token |
+| Device authorization code (`device_code`) | device sign-in polling |
 
 **A database dump alone is useless against this.** There is no plaintext column to read: a backup, a replica or a SQL-injection read yields digests that cannot be replayed as a session, an API token or an invite link. That is the difference from the encryption above — encryption is reversible by anyone holding the master key, a hash is not reversible by anyone.
 
 Lookups work the same way everywhere in the table: the value that was presented is hashed on the spot and matched against what is stored. For a single-use link the digest *is* the row's key, so the plaintext token from the link never lands on disk, and a digest on its own never authenticates anything.
 
-**Why SHA-256 and not argon2id:** every value in that table is CSPRNG output of at least 192 bits — there is no dictionary to attack — and tokens are verified on hot paths where a memory-hard hash would cost a great deal and buy nothing. Passwords and OAuth client secrets are the opposite case (short, low-entropy, human-adjacent) and use argon2id — see [Password Hashing](/configuration/authentication#password-hashing).
+The status-page subscriber unsubscribe token is a deterministic signed link token over the page and subscriber IDs, and only its hash is stored; it therefore no longer rotates when an address re-subscribes, and rotating `SP_AUTH_JWT_SECRET` invalidates links already sent (the same behaviour incident notification links already have). Unsubscribe links sent before the upgrade keep working through the stored hash (or the legacy plaintext fallback until the startup hash sweep runs). The on-call iCal feed secret is a one-time reveal: its URL is returned when the feed is enabled or rotated, and only its hash is kept.
+
+The device-authorization pending token is the exception that is sealed rather than hashed: the client must receive the PAT itself, so `device_auth_requests.token_value` holds it sealed with the system DEK until the first poll or code exchange deletes the row. Without a master key it sits in the plaintext envelope fallback (not encrypted) for at most the 15-minute request TTL. In a rolling upgrade, an older node may not find a hash-only device request or may hand back an unreadable pending token; neither leaks a secret and both resolve within the request TTL.
+
+**Why SHA-256 and not argon2id:** every value in that table is CSPRNG output of at least 192 bits — there is no dictionary to attack — and tokens are verified on hot paths where a memory-hard hash would cost a great deal and buy nothing. Passwords and OAuth client secrets are the opposite case (short, low-entropy, human-adjacent) and use argon2id — see [Password Hashing](/configuration/authentication#password-hashing). The 2FA recovery codes in the table use the configured **password hash** too (Argon2id by default): they are shorter, user-handled values, so the memory-hard hash is worth the cost.
+
+**2FA material is migrated in place.** On startup (with `SP_ENCRYPTION_AUTO_MIGRATE`, on by default) the server also hashes 2FA recovery codes that are still stored in plaintext, in place: codes issued before that release keep working. The TOTP seeds of users who enrolled 2FA earlier are encrypted the same way once a master key is set.
+
+:::warning Lost master key means resetting 2FA
+If the master key is lost, a sealed TOTP seed can no longer be decrypted: those users must have their 2FA reset by an operator (clearing the account's stored secret in the database) and re-enroll. Recovery codes are unaffected — they are hashes, not encrypted values — and remain the way back in.
+:::
 
 **Upgrades are transparent.** Existing rows are hashed in place and the plaintext column is dropped in the same transaction, so sessions, API tokens and outstanding invitations keep working across an upgrade. Registration links still pending at upgrade time fail their confirmation once and must be requested again.
 
@@ -130,9 +182,21 @@ A token is meant for a script, a CI job or the CLI, so it cannot change how your
 - changing your password or your sign-in email, setting up or removing 2FA, adding or removing a passkey;
 - linking a Discord account, or a Discord or Telegram chat for paging.
 
-To do any of that, sign in to the dashboard, or with `sp auth login`. A token can still create another token in its own organization.
+To do any of that, sign in to the dashboard, or with `sp auth login`. A token can still create another token in its own organization, so a CI job can rotate its own token, but never one that outlives it: when the calling token expires, the new token must have an expiry no later than the caller's. A request with no `expiresAt`, or a later one, answers `403 PAT_FORBIDDEN`. Revoking a token, or letting it expire, therefore leaves no longer-lived copy behind. A token that never expires is not limited, and the dashboard can always create a token without expiry.
 
 Adding a passkey sends you an email, with a link to your account security page: a passkey signs in to every organization of the account and survives a password reset, so one you did not add must not go unnoticed. Turning on 2FA sends one too.
+
+## Connecting the Browser Extension
+
+*Since v0.71 for Chrome; Firefox from the release after v0.71.* The SolidPing browser extension signs in with **Connect**: it opens a SolidPing window, you pick the organization and click **Approve**, and the window closes. It uses the device sign-in of `sp auth login` with a redirect: the server sends a one-time code to an address only the extension can receive (`https://<extension-id>.chromiumapp.org/` in Chrome, `https://<hash>.extensions.allizom.org/` in Firefox), and the extension exchanges it with a PKCE verifier for an API token of the organization you picked, valid 90 days. You get the same email as for any device sign-in.
+
+That is why this page asks for no code to compare and no "I started this sign-in myself" tick: a link someone sends you gives them nothing, since the code goes to your browser and is useless without their verifier, and such a request cannot be completed by polling.
+
+Any browser extension can connect this way: a development build, a fork, or the same extension from another store. Only the ones published on the Chrome Web Store and on addons.mozilla.org have a name SolidPing vouches for. Any other shows its extension ID and an "Unverified extension" warning, since its name is the one it gave itself: approve only if you just clicked **Connect** in an extension you trust. To vouch for another build, register its callback:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SP_AUTH_APP_REDIRECT_URIS` | (none) | Extra callbacks shown as the official app, comma separated, as `solidping-chrome=https://<extension-id>.chromiumapp.org/` |
 
 ## Adding a Sign-In Factor Asks Who You Are
 

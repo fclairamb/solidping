@@ -914,3 +914,15 @@ func (c *HTTPConfig) TargetFields() []string {
 func (c *HTTPConfig) LegacyTargetFields() []string {
 	return []string{"url"}
 }
+
+// ParseAssertionNode parses an assertion tree from its config-map shape. It is
+// exported so other check types (mqtt) reuse the http assertion language.
+func ParseAssertionNode(raw any) (*AssertionNode, error) {
+	return parseAssertionNode(raw)
+}
+
+// AssertionToMap serializes an assertion tree back to its config-map shape,
+// the inverse of ParseAssertionNode.
+func AssertionToMap(node *AssertionNode) (any, bool) {
+	return assertionToMap(node)
+}

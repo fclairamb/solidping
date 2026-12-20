@@ -87,6 +87,7 @@ func newWriteRoleHandler(t *testing.T, dbSvc db.Service) *Handler {
 	// in the name's mutation prefix.
 	handler.toolMap["create_check"] = stub
 	handler.toolMap["list_checks"] = stub
+	handler.toolMap["create_integration"] = stub
 
 	return handler
 }
@@ -297,4 +298,30 @@ func firstWord(name string) string {
 	}
 
 	return name
+}
+
+// TestMCPCreateIntegrationNeedsAdmin mirrors the REST gate on channel writes
+// (GHSA-jccr-gw48-wq9m): a `user` token is refused create_integration, an
+// admin or owner token reaches the tool.
+func TestMCPCreateIntegrationNeedsAdmin(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	env := newWriteRoleEnv(t)
+
+	for _, role := range []models.MemberRole{models.MemberRoleUser, models.MemberRoleViewer} {
+		resp := env.call(t, "create_integration", env.claims(env.users[role], scopeMCP))
+		r.NotNil(resp.Error, role)
+		r.Equal(CodeForbidden, resp.Error.Code)
+		r.Equal("Tool create_integration requires the admin role in this organization", resp.Error.Message)
+	}
+
+	// The same `user` token still writes checks: only the channel tool moved.
+	r.Nil(env.call(t, "create_check", env.claims(env.users[models.MemberRoleUser], scopeMCP)).Error)
+
+	for _, role := range []models.MemberRole{models.MemberRoleAdmin, models.MemberRoleOwner} {
+		resp := env.call(t, "create_integration", env.claims(env.users[role], scopeMCP))
+		r.Nil(resp.Error, role)
+		r.Contains(fmt.Sprint(resp.Result), writeRoleStubReply)
+	}
 }

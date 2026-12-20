@@ -47,3 +47,31 @@ func (s *Server) getSchedulingReview(writer http.ResponseWriter, req *http.Reque
 
 	return err
 }
+
+// lastSchedulingReviewResponse wraps the last review; Data is null when no
+// daily review ran yet.
+type lastSchedulingReviewResponse struct {
+	Data *review.Last `json:"data"`
+}
+
+// getLastSchedulingReview serves GET /api/mgmt/scheduling/review/last: the
+// region verdicts of the last daily review, as stored by the job. It runs
+// nothing, so the dashboard can poll it to show its capacity banner.
+func (s *Server) getLastSchedulingReview(writer http.ResponseWriter, req *http.Request) error {
+	last, err := review.LoadLast(req.Context(), s.dbService)
+	if err != nil {
+		return err
+	}
+
+	data, err := json.Marshal(lastSchedulingReviewResponse{Data: last})
+	if err != nil {
+		return err
+	}
+
+	writer.Header().Set("Content-Type", "application/json")
+	writer.WriteHeader(http.StatusOK)
+
+	_, err = writer.Write(data)
+
+	return err
+}

@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "prConcurrentLimit": 1,
-  "postUpdateOptions": ["gomodTidyAll"],
+  "postUpdateOptions": ["gomodTidyAll", "gomodUpdateImportPaths"],
   "packageRules": [
     {
       "description": "Minor/patch/digest: automerge with squash",
@@ -94,7 +94,9 @@
       "managerFilePatterns": [
         "/^deploy/coolify/.+\\.ya?ml$/",
         "/^deploy/railway/.+\\.ts$/",
-        "/^web/docs/docs/installation/(coolify|railway)\\.md$/"
+        "/^deploy/digitalocean/Dockerfile$/",
+        "/^web/docs/docs/installation/(coolify|railway|digitalocean|fly-io)\\.md$/",
+        "/^web/docs/i18n/fr/docusaurus-plugin-content-docs/current/installation/fly-io\\.md$/"
       ],
       "matchStrings": [
         "ghcr\\.io/fclairamb/solidping:(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)\\b"

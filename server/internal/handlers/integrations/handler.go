@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	mw "github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
 // Validation-error field/message constants. Kept as constants to satisfy
@@ -21,9 +22,10 @@ const (
 	invalidJSONMessage = "Invalid JSON format"
 )
 
+// fieldNameType is the validation field name of the connection type.
+const fieldNameType = "type"
+
 // isAdmin returns true if the request context has an admin or super admin role.
-// Mirrors the discovery handler's admin check so source-type (cluster)
-// connections share a single authorization rule.
 func isAdmin(req *http.Request) bool {
 	claims, ok := mw.GetClaimsFromContext(req.Context())
 	if !ok || claims == nil {
@@ -33,27 +35,34 @@ func isAdmin(req *http.Request) bool {
 	return claims.HasOrgRole(models.MemberRoleAdmin)
 }
 
-// requireAdminForSourceType writes a 403 and returns true when connType is a
-// data-source connection (e.g. kubernetes, freebox) and the caller is not an
-// admin. Notification-only channels (slack, email, webhook, …) are
-// self-service and never gated here, so non-admins keep managing their own
-// channels. Returns false when the request may proceed.
-func (h *Handler) requireAdminForSourceType(
-	writer http.ResponseWriter, req *http.Request, connType models.ConnectionType,
-) (bool, error) {
-	if !models.CapabilitiesFor(connType).CanSource {
-		return false, nil
-	}
-
+// requireAdmin writes a 403 and returns true when the caller is not an org
+// admin. Every integration write is admin-only (GHSA-jccr-gw48-wq9m): the
+// route table already puts these handlers behind RequireOrgAdmin, and this is
+// the defense in depth for any other wiring of them. Returns false when the
+// request may proceed.
+func (h *Handler) requireAdmin(writer http.ResponseWriter, req *http.Request) (bool, error) {
 	if isAdmin(req) {
 		return false, nil
 	}
 
 	err := h.WriteError(
 		writer, http.StatusForbidden, base.ErrorCodeForbidden,
-		"admin access required to manage source connections")
+		"admin access required to manage integrations")
 
 	return true, err
+}
+
+// canReadCredentials reports whether the caller reads the credential settings
+// of the request's organization in full, on its live membership role.
+func (h *Handler) canReadCredentials(req *http.Request) bool {
+	user, userOK := mw.GetUserFromContext(req.Context())
+	org, orgOK := mw.GetOrganizationFromContext(req.Context())
+
+	if !userOK || !orgOK {
+		return false
+	}
+
+	return h.svc.CanReadCredentials(req.Context(), user, org.UID)
 }
 
 // Handler provides HTTP handlers for connection management endpoints.
@@ -98,6 +107,12 @@ func (h *Handler) GetIntegration(writer http.ResponseWriter, req *http.Request) 
 		return h.handleError(writer, req, err)
 	}
 
+	// The route is open to every member, viewers included: the credential
+	// settings are shown in full to org admins only (spec 2026-12-18-13).
+	if !h.canReadCredentials(req) {
+		MaskCredentials(connection)
+	}
+
 	return h.WriteJSON(writer, http.StatusOK, connection)
 }
 
@@ -116,7 +131,7 @@ func (h *Handler) CreateIntegration(writer http.ResponseWriter, req *http.Reques
 	var validationErrors []base.ValidationErrorField
 	if createReq.Type == "" {
 		validationErrors = append(validationErrors, base.ValidationErrorField{
-			Name: "type", Message: "Type is required",
+			Name: fieldNameType, Message: "Type is required",
 		})
 	}
 
@@ -130,10 +145,7 @@ func (h *Handler) CreateIntegration(writer http.ResponseWriter, req *http.Reques
 		return h.WriteValidationError(writer, "Validation error", validationErrors)
 	}
 
-	// Source-type (cluster) connections — e.g. kubernetes, freebox — are
-	// admin-only. Notification channels stay self-service.
-	if blocked, err := h.requireAdminForSourceType(
-		writer, req, models.ConnectionType(createReq.Type)); blocked {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
 		return err
 	}
 
@@ -182,15 +194,7 @@ func (h *Handler) UpdateIntegration(writer http.ResponseWriter, req *http.Reques
 		})
 	}
 
-	// Modifying a source-type (cluster) connection is admin-only, consistent
-	// with create/delete. Resolve the existing connection to key off its type.
-	existing, err := h.svc.GetIntegration(req.Context(), orgSlug, connectionUID)
-	if err != nil {
-		return h.handleError(writer, req, err)
-	}
-
-	if blocked, gErr := h.requireAdminForSourceType(
-		writer, req, models.ConnectionType(existing.Type)); blocked {
+	if blocked, gErr := h.requireAdmin(writer, req); blocked {
 		return gErr
 	}
 
@@ -207,19 +211,16 @@ func (h *Handler) DeleteIntegration(writer http.ResponseWriter, req *http.Reques
 	orgSlug := httpx.Param(req, "org")
 	connectionUID := httpx.Param(req, "uid")
 
-	// Deleting a source-type (cluster) connection is admin-only. Look up the
-	// existing connection so the guard keys off its stored type.
-	existing, err := h.svc.GetIntegration(req.Context(), orgSlug, connectionUID)
-	if err != nil {
-		return h.handleError(writer, req, err)
-	}
-
-	if blocked, gErr := h.requireAdminForSourceType(
-		writer, req, models.ConnectionType(existing.Type)); blocked {
+	if blocked, gErr := h.requireAdmin(writer, req); blocked {
 		return gErr
 	}
 
 	if err := h.svc.DeleteIntegration(req.Context(), orgSlug, connectionUID); err != nil {
+		// Checks take their broker from it (issue #1410): the message names them.
+		if errors.Is(err, ErrIntegrationInUse) {
+			return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict, err.Error())
+		}
+
 		return h.handleError(writer, req, err)
 	}
 
@@ -233,6 +234,10 @@ func (h *Handler) DeleteIntegration(writer http.ResponseWriter, req *http.Reques
 // polls GetFreeboxPairingStatus every 2 s until the user approves the
 // prompt on the Freebox.
 func (h *Handler) StartFreeboxPairing(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
 	orgSlug := httpx.Param(req, "org")
 
 	var body StartFreeboxPairingRequest
@@ -269,6 +274,10 @@ func (h *Handler) GetFreeboxPairingStatus(writer http.ResponseWriter, req *http.
 // current secret becomes the previous one (valid for a 24 h grace window) and
 // a fresh secret is generated. Returns the updated channel.
 func (h *Handler) RotateWebhookSecret(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
 	orgSlug := httpx.Param(req, "org")
 	connectionUID := httpx.Param(req, "uid")
 
@@ -292,7 +301,63 @@ func (h *Handler) TestIntegration(writer http.ResponseWriter, req *http.Request)
 		return h.handleError(writer, req, err)
 	}
 
+	// The route is open to every member, viewers included: a failure error
+	// quotes the URL the delivery was attempted on, and that URL is a
+	// credential, so below admin every absolute URL in it is masked (spec
+	// 2026-12-18-13). A nil user (a service request) reads nothing in full.
+	if result != nil && !h.canReadCredentials(req) {
+		result.Error = notifications.MaskCredentialURLsInText(result.Error)
+		result.Detail = notifications.MaskCredentialURLsInText(result.Detail)
+	}
+
 	return h.WriteJSON(writer, http.StatusOK, result)
+}
+
+// TestAuditStream sends one synthetic audit event through the integration's
+// audit sink (spec 2026-12-16-02) and reports the outcome in the shape of
+// the integration test. Admin-only; HTTP 200 whatever the outcome.
+func (h *Handler) TestAuditStream(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
+	result, err := h.svc.TestAuditStream(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid"))
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, result)
+}
+
+// RetryAuditStream makes the audit stream due now. Admin-only.
+func (h *Handler) RetryAuditStream(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
+	if err := h.svc.RetryAuditStream(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid")); err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	writer.WriteHeader(http.StatusNoContent)
+
+	return nil
+}
+
+// SkipAuditStream moves the audit stream's cursor to now, recording the skip
+// in the trail. Admin-only.
+func (h *Handler) SkipAuditStream(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
+	if err := h.svc.SkipAuditStream(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid")); err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	writer.WriteHeader(http.StatusNoContent)
+
+	return nil
 }
 
 // handleError maps service errors to HTTP responses.
@@ -304,7 +369,11 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeIntegrationNotFound, "Connection not found")
 	case errors.Is(err, ErrInvalidConnectionType):
 		return h.WriteValidationError(writer, "Invalid connection type", []base.ValidationErrorField{
-			{Name: "type", Message: "Type must be one of: slack, discord, webhook, email, freebox, kubernetes"},
+			{Name: fieldNameType, Message: "Type must be one of: slack, discord, webhook, email, freebox, kubernetes"},
+		})
+	case errors.Is(err, ErrIntegrationTypeDisabled):
+		return h.WriteValidationError(writer, "Integration type disabled", []base.ValidationErrorField{
+			{Name: fieldNameType, Message: err.Error()},
 		})
 	case errors.Is(err, ErrFreeboxNotPairing):
 		return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict,
@@ -329,9 +398,18 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 			"That Microsoft Teams channel is not one this bot has been added to")
 	case errors.Is(err, ErrFreeboxPairingFailed):
 		return h.WriteError(writer, http.StatusBadGateway, base.ErrorCodeInternalError, err.Error())
-	case errors.Is(err, ErrInvalidSettings):
+	case errors.Is(err, ErrInvalidAuditStream), errors.Is(err, ErrInvalidSettings):
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
 	default:
-		return h.WriteInternalError(writer, request, err)
+		return h.handleAuditStreamError(writer, request, err)
 	}
+}
+
+// handleAuditStreamError maps the errors of the audit stream endpoints.
+func (h *Handler) handleAuditStreamError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if errors.Is(err, ErrAuditStreamNotFound) {
+		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, "This integration has no audit stream")
+	}
+
+	return h.WriteInternalError(writer, request, err)
 }

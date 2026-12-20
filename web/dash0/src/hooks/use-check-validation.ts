@@ -20,6 +20,21 @@ export interface FieldError {
   rule?: string;
 }
 
+/** The placement rules the server reports under `regions` findings
+ * (spec 2026-09-25-06). Their messages are long English sentences, so the
+ * client renders the catalog translation instead — keyed by the rule id under
+ * `checks:validation.placement`. */
+export const PLACEMENT_RULES = new Set<string>([
+  "invalidPlacement",
+  "regionPoolPrivate",
+  "regionsWithAutoPlacement",
+  "autoFieldsOnPinned",
+  "regionPoolUnknown",
+  "noEligibleRegion",
+  "regionNoICMP",
+  "privateRegionAuto",
+]);
+
 /**
  * Shows a server finding in the UI language when its rule is known. The
  * server's message is English ("host: is required"); it stays the fallback
@@ -28,6 +43,12 @@ export interface FieldError {
 export function localizeFieldError(field: FieldError): FieldError {
   if (field.rule === "required") {
     return { ...field, message: i18n.t("checks:validation.fieldRequired") };
+  }
+  if (field.rule && PLACEMENT_RULES.has(field.rule)) {
+    return {
+      ...field,
+      message: i18n.t(`checks:validation.placement.${field.rule}`),
+    };
   }
   return field;
 }
@@ -40,6 +61,9 @@ export const VALIDATION_CODES = {
    * `maxChecksPerMinute` cap. Advisory: it renders the link to the check
    * scheduling page, and never blocks the save. */
   orgRateOverLimit: "ORG_RATE_OVER_LIMIT",
+  /** A listening check's period is under three periods of its broker check,
+   * which is when its messages are recorded (spec 2026-12-13-07). Advisory. */
+  listenPeriodTight: "LISTEN_PERIOD_TIGHT",
   /** Automatic placement will run from fewer regions than asked: fewer
    * eligible regions, or the org's checks-per-minute limit (spec 2026-09-25-06).
    * Advisory. */
@@ -48,6 +72,9 @@ export const VALIDATION_CODES = {
    * whole server has none). Advisory: the UI shows a translated text with a
    * link to the docs instead of the API sentence alone. */
   regionNoBrowser: "REGION_NO_BROWSER",
+  /** An icmp check targets regions whose workers cannot open an ICMP socket
+   * (no `icmp` capability). Advisory: the UI adds the fix and a docs link. */
+  regionNoICMP: "REGION_NO_ICMP",
 } as const;
 
 interface ValidateResponse {

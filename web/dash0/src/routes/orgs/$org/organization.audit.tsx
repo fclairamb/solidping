@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { RefreshCw, Search, ShieldCheck } from "lucide-react";
-import { useAuditEvents, useMembers, type Event } from "@/api/hooks";
+import { Download, Loader2, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { useAuditEvents, useMembers, useOrgSettings, type Event } from "@/api/hooks";
 import {
   EventTypeLabel,
   getEventRowStripe,
 } from "@/components/dashboard/event-display";
 import { auditTarget } from "@/lib/audit-target";
+import { downloadAuditExport, type AuditExportFormat } from "@/lib/audit-export";
 import { cn } from "@/lib/utils";
 import { DocsLink } from "@/components/shared/docs-link";
 import { QueryErrorView } from "@/components/shared/error-views";
@@ -15,6 +17,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { DurationAgo } from "@/components/shared/relative-time";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -224,6 +232,7 @@ function AuditPage() {
   });
 
   const { user } = useAuth();
+  const { data: settings } = useOrgSettings(org, { enabled: !!user?.isAdmin });
   const { data: membersData } = useMembers(org);
   const members = membersData?.data ?? [];
 
@@ -272,6 +281,26 @@ function AuditPage() {
     }, FILTER_DEBOUNCE_MS);
   };
 
+  const [exporting, setExporting] = useState(false);
+
+  const exportAs = async (format: AuditExportFormat) => {
+    setExporting(true);
+    try {
+      await downloadAuditExport(org, format, {
+        family,
+        actorUserUid: actor,
+        targetType,
+        target,
+        sourceIp: ip,
+        sinceHours: RANGE_HOURS[activeRange] ?? undefined,
+      });
+    } catch {
+      toast.error(t("events:audit.export.error"));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const events = data?.data ?? [];
 
   return (
@@ -286,7 +315,7 @@ function AuditPage() {
             </p>
           </div>
         </div>
-        <DocsLink href="/docs/features/audit-log" />
+        <DocsLink href="https://docs.solidping.io/features/audit-log" />
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -416,12 +445,37 @@ function AuditPage() {
           </div>
         )}
 
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              disabled={exporting}
+              className="sm:ml-auto"
+              data-testid="audit-export-button"
+            >
+              {exporting ? (
+                <Loader2 className="h-4 w-4 animate-spin sm:mr-2" />
+              ) : (
+                <Download className="h-4 w-4 sm:mr-2" />
+              )}
+              <span className="hidden sm:inline">{t("events:audit.export.button")}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => exportAs("csv")} data-testid="audit-export-csv">
+              {t("events:audit.export.csv")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => exportAs("ndjson")} data-testid="audit-export-ndjson">
+              {t("events:audit.export.ndjson")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         <Button
           variant="outline"
           onClick={() => refetch()}
           disabled={isRefetching}
           aria-label={t("common:refresh")}
-          className="sm:ml-auto"
         >
           <RefreshCw
             className={`h-4 w-4 sm:mr-2 ${isRefetching ? "animate-spin" : ""}`}
@@ -429,6 +483,55 @@ function AuditPage() {
           <span className="hidden sm:inline">{t("common:refresh")}</span>
         </Button>
       </div>
+
+      <p
+        className="text-xs text-muted-foreground sm:text-right"
+        data-testid="audit-stream-hint"
+      >
+        <Link
+          to="/orgs/$org/integrations"
+          params={{ org }}
+          className="underline underline-offset-2 hover:text-foreground"
+          data-testid="audit-stream-hint-link"
+        >
+          {t("events:audit.stream.link")}
+        </Link>{" "}
+        (
+        <a
+          href="https://docs.solidping.io/features/audit-log#streaming-to-a-siem"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2 hover:text-foreground"
+          data-testid="audit-stream-hint-docs"
+        >
+          {t("events:audit.stream.docs")}
+        </a>
+        )
+      </p>
+
+      {settings?.auditRetentionDays !== undefined && (
+        <p
+          className="text-xs text-muted-foreground sm:text-right"
+          data-testid="audit-retention-hint"
+        >
+          {settings.auditRetentionDays > 0
+            ? t("events:audit.retention.kept", { count: settings.auditRetentionDays })
+            : t("events:audit.retention.forever")}
+          {user?.isOwner && (
+            <>
+              {" "}
+              <Link
+                to="/orgs/$org/organization/settings"
+                params={{ org }}
+                className="underline underline-offset-2 hover:text-foreground"
+                data-testid="audit-retention-hint-link"
+              >
+                {t("events:audit.retention.change")}
+              </Link>
+            </>
+          )}
+        </p>
+      )}
 
       {error ? (
         <QueryErrorView error={error} org={org} onRetry={() => refetch()} />

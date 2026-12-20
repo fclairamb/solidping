@@ -1,3 +1,5 @@
+import { useDisabledIntegrationTypes } from "@/api/public-config";
+import { allowedIntegrationTypes } from "@/lib/integration-policy";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
@@ -28,6 +30,12 @@ import {
   type IntegrationFormState,
 } from "@/components/integrations/integration-form";
 import { FreeboxForm } from "@/components/integrations/freebox-form";
+import {
+  IntegrationsAdminOnlyNote,
+  isPermissionDenied,
+} from "@/components/integrations/admin-only-note";
+import { useAuth } from "@/contexts/AuthContext";
+import { auditStreamRequest, isAuditDestination } from "@/lib/audit-stream";
 
 interface NewIntegrationSearch {
   type?: ConnectionType;
@@ -57,6 +65,8 @@ const ALL_TYPES: ConnectionType[] = [
   "telegram-bot",
   "ntfy",
   "gotify",
+  "waha",
+  "mqtt",
   "matrix",
   "zulip",
   "pagerduty",
@@ -67,6 +77,8 @@ const ALL_TYPES: ConnectionType[] = [
   "freebox",
   "webpush",
   "kubernetes",
+  "otlp-logs",
+  "syslog",
 ];
 
 function NewIntegrationPage() {
@@ -78,7 +90,10 @@ function NewIntegrationPage() {
 
   // The URL is the source of truth for the selected type, so reload, shared
   // links and the browser Back button all behave.
-  const type = search.type ?? null;
+  // A type the operator forbids (integrations.* policy) falls back to the picker.
+  const disabledTypes = useDisabledIntegrationTypes();
+  const type =
+    search.type && !disabledTypes.includes(search.type) ? search.type : null;
   const setType = (next: ConnectionType | null) => {
     void navigate({
       to: "/orgs/$org/integrations/new",
@@ -87,6 +102,7 @@ function NewIntegrationPage() {
     });
   };
   const [form, setForm] = useState<IntegrationFormState | null>(null);
+  const { user } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,6 +115,7 @@ function NewIntegrationPage() {
         enabled: form.enabled,
         isDefault: form.isDefault,
         settings: form.settings,
+        auditStream: auditStreamRequest(form.auditStream, undefined),
       });
       toast.success(t("created", "Integration created"));
       navigate({
@@ -109,6 +126,10 @@ function NewIntegrationPage() {
       const base = t("createFailed", "Failed to create integration");
       // A rejected setting (e.g. a Slack webhook URL on the wrong host) is the
       // operator's to fix, so show the server's reason rather than a bare failure.
+      if (isPermissionDenied(err)) {
+        toast.error(t("permissionDenied", { ns: "common" }));
+        return;
+      }
       const reason =
         err instanceof ApiError && err.code === "VALIDATION_ERROR"
           ? err.detail || err.message
@@ -117,12 +138,34 @@ function NewIntegrationPage() {
     }
   };
 
+  // Creating an integration is admin-only (GHSA-jccr-gw48-wq9m). A member who
+  // lands here (a shortcut on the check form, a shared link) gets the notice
+  // rather than a form whose submit can only answer 403.
+  if (!user?.isAdmin) {
+    return (
+      <div className="space-y-4 max-w-2xl">
+        <IntegrationsAdminOnlyNote testId="integrations-new-admin-only" />
+        <Button asChild variant="outline" size="sm" data-testid="integrations-new-back">
+          <Link
+            to="/orgs/$org/integrations"
+            params={{ org }}
+            data-testid="integrations-new-back-link"
+          >
+            {t("backToList", "Back to integrations")}
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
   if (!type) {
     // Group the picker by capability so operators understand the distinction
     // between a notification sink ("channel") and a data source. Mirrors the
     // backend capability registry via the frontend CAPABILITIES map.
-    const notifyTypes = ALL_TYPES.filter((c) => canNotify(c));
-    const sourceTypes = ALL_TYPES.filter((c) => canSource(c));
+    const pickable = allowedIntegrationTypes(ALL_TYPES, disabledTypes);
+    const notifyTypes = pickable.filter((c) => canNotify(c));
+    const sourceTypes = pickable.filter((c) => canSource(c));
+    const auditTypes = pickable.filter((c) => isAuditDestination(c));
 
     const renderGroup = (groupTypes: ConnectionType[], testid: string) => (
       <div
@@ -180,6 +223,19 @@ function NewIntegrationPage() {
               {t("groupSource", "Data sources")}
             </h2>
             {renderGroup(sourceTypes, "group-source")}
+          </div>
+        )}
+        {auditTypes.length > 0 && (
+          <div className="space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground">
+                {t("groupAudit")}
+              </h2>
+              <p className="text-xs text-muted-foreground" data-testid="group-audit-help">
+                {t("groupAuditHelp")}
+              </p>
+            </div>
+            {renderGroup(auditTypes, "group-audit")}
           </div>
         )}
       </div>
@@ -311,6 +367,7 @@ function NewIntegrationPage() {
             initialName={integrationLabel(type)}
             initialSettings={prefilledSettings(type, search.url)}
             onChange={setForm}
+            canManage
           />
           <div className="flex justify-end gap-2">
             <Button

@@ -72,6 +72,10 @@
       "failed": "无法确认你的身份。",
       "signInAgainBody": "为了你的安全，请重新登录以完成此更改。你上次登录已超过 10 分钟。",
       "signInAgain": "重新登录"
+    },
+    "enrollRequired": {
+      "message": "{{org}} 要求开启双重验证。请在下方设置身份验证器应用或通行密钥以继续使用。",
+      "signOut": "退出登录"
     }
   },
   "profile": {
@@ -83,8 +87,8 @@
   },
   "onboardingChecklist": {
     "title": "入门清单",
-    "subtitle": "仪表盘上的入门清单，带你了解告警、报告和状态页。隐藏状态按组织保存，并会跨设备同步",
-    "body": "在 {{org}} 仪表盘上重新显示入门清单。",
+    "subtitle": "仪表盘上的入门指南，带你完成告警、报告和状态页的设置。点击“X”只会把它最小化到侧边栏。按组织区分，并在你的所有设备间同步。",
+    "body": "已通过“不再显示”永久隐藏？在 {{org}} 的仪表盘和侧边栏中重新显示入门清单。",
     "cta": "显示清单",
     "restored": "入门清单已重新显示在 {{org}} 仪表盘上。",
     "failed": "无法恢复入门清单。"
@@ -128,7 +132,12 @@
     "expiry30days": "30 天",
     "expiry90days": "90 天",
     "expiry1year": "1 年",
-    "expiryNone": "永不过期"
+    "expiryNone": "永不过期",
+    "type": "令牌类型",
+    "typeColumn": "类型",
+    "typeFull": "完全访问（您的角色）",
+    "typeEvidence": "证据，只读",
+    "typeEvidenceHint": "只读取本组织的证据 API，不做其他任何事。只要您是本组织的管理员，它就有效。"
   },
   "sessions": {
     "title": "会话",
@@ -170,10 +179,8 @@
     "failedRevoke": "撤销会话失败",
     "signOutOthers": "退出其他会话",
     "signOutOthersTitle": "退出其他会话？",
-    "signOutOthersDescription": "这将退出 {{count}} 个其他会话，但保留你在这台设备上的会话。",
     "signOutOthersDescription_other": "这将退出 {{count}} 个其他会话，但保留你在这台设备上的会话。",
     "signOutOthersConfirm": "退出其他会话",
-    "signOutOthersSuccess": "已退出 {{count}} 个其他会话",
     "signOutOthersSuccess_other": "已退出 {{count}} 个其他会话",
     "failedSignOutOthers": "退出其他会话失败"
   },
@@ -296,7 +303,8 @@
       "methodsSubtitle": "配置你接收故障告警的方式。当告警升级策略将你设为目标时，所有已启用的方式都会发送通知。",
       "noMethods": "尚未配置通知方式。在下方添加一个。",
       "addMethodButton": "+ 添加方式",
-      "loading": "加载通知设置…"
+      "loading": "加载通知设置…",
+      "historyHint": "要查看过去的告警，请打开<alerts>我的告警</alerts>。"
     },
     "discord": {
       "title": "Discord 私信",
@@ -320,7 +328,9 @@
   },
   "device": {
     "title": "连接设备",
-    "description": "批准 SolidPing 命令行发起的登录请求。",
+    "description": "批准应用或 SolidPing 命令行发起的登录请求。",
+    "appTitle": "连接 {{clientName}}",
+    "appDescription": "允许此应用访问你的 SolidPing 账户。",
     "codeCardTitle": "输入一次性验证码",
     "codeLabel": "验证码",
     "codePlaceholder": "XXXX-XXXX",
@@ -331,12 +341,16 @@
     "alreadyHandledDescription": "这里已无需操作。如果你仍需要访问权限，请在终端中重新发起登录。",
     "authorizeTitle": "授权这台设备",
     "authorizeDescription": "一个自称 <strong>{{clientName}}</strong> 的应用请求以你的身份登录。批准后会为它创建一个个人访问令牌，有效期 90 天，你可以随时在“账户 → 令牌”中撤销。",
+    "appAuthorizeDescription": "<strong>{{clientName}}</strong> 请求连接你的账户。批准后会为它创建一个个人访问令牌，有效期 90 天，你可以随时在“账户 → 令牌”中撤销。",
     "organization": "组织",
     "organizationHint": "令牌只能访问这个组织。",
     "expires": "过期时间 {{time}}",
     "deny": "拒绝",
     "approve": "批准",
     "approvedTitle": "设备已批准",
+    "redirecting": "完成，正在返回 {{clientName}}…",
+    "unverifiedTitle": "未验证的扩展",
+    "unverifiedWarning": "SolidPing 不认识此扩展：其名称为自行声明。仅当您刚刚在信任的扩展中点击了“连接”时才批准。扩展 ID：{{extensionId}}",
     "approvedDescription": "你可以关闭这个页面并返回终端，命令行会在几秒内接续登录。",
     "deniedTitle": "设备登录已被拒绝",
     "deniedDescription": "未创建令牌。命令行会提示请求已被拒绝。",
@@ -378,5 +392,23 @@
     "demo": "这个账户的邮件语言和时区。在演示模式下无法更改。",
     "saved": "邮件语言已保存。",
     "failed": "无法保存你的邮件语言。"
+  },
+  "personalData": {
+    "title": "您的数据",
+    "subtitle": "以 JSON 文件下载我们保存的您账户的个人数据：资料、组织、联系方式、登录方式和会话。组织的监控和故障请从组织导出。",
+    "download": "下载我的数据",
+    "failed": "无法下载您的数据。"
+  },
+  "deleteAccount": {
+    "title": "删除账户",
+    "description": "永久删除您的账户及其个人数据。",
+    "help": "您的联系方式、登录方式、会话和成员资格会立即删除，您的姓名和邮箱会被抹除。您参与过的故障和历史记录会保留在各组织中，但不再显示您的姓名。如果您是某个组织的唯一所有者，请先删除该组织或指定其他所有者。",
+    "button": "删除我的账户",
+    "confirmTitle": "删除您的账户？",
+    "confirmBody": "此操作无法撤销。您将在所有地方退出登录。",
+    "confirmInputLabel": "输入 {{email}} 以确认",
+    "confirmAction": "删除我的账户",
+    "deleted": "您的账户已删除。",
+    "failed": "无法删除您的账户。"
   }
 }

@@ -922,3 +922,187 @@ func TestApplyLeavesAggregateResourcesAlone(t *testing.T) {
 	r.Len(exported.StatusPages, 1)
 	r.Equal([]string{"web"}, exported.StatusPages[0].Sections[0].Checks)
 }
+
+// TestApplyRefreshInterval covers spec 2026-12-12-01: a manifest sets a page's
+// refresh interval on create and on update, the export carries it, and omits it
+// when it is the default (30).
+func TestApplyRefreshInterval(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+
+	doc := manifest("prod")
+	pg := page("public")
+	off := 0
+	pg.RefreshIntervalSeconds = &off
+	doc.StatusPages = []checks.ExportStatusPage{pg}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Empty(res.Errors)
+	r.Zero(e.pages(t)[0].RefreshIntervalSeconds)
+
+	exported, err := e.svc.Export(t.Context(), orgSlug)
+	r.NoError(err)
+	r.NotNil(exported.StatusPages[0].RefreshIntervalSeconds)
+	r.Zero(*exported.StatusPages[0].RefreshIntervalSeconds)
+
+	// Update to 300, then back to the default: the export omits the default.
+	five := 300
+	doc.StatusPages[0].RefreshIntervalSeconds = &five
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Empty(res.Errors)
+	r.Equal(300, e.pages(t)[0].RefreshIntervalSeconds)
+
+	def := 30
+	doc.StatusPages[0].RefreshIntervalSeconds = &def
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Empty(res.Errors)
+
+	exported, err = e.svc.Export(t.Context(), orgSlug)
+	r.NoError(err)
+	r.Nil(exported.StatusPages[0].RefreshIntervalSeconds)
+}
+
+// TestApplyChannelAuditStream covers channels[].auditStream (spec
+// 2026-12-16-02): a manifest enabling a stream, a second apply is a no-op, a
+// change of categories is planned like any field, the export round-trips,
+// and secretHeaders take a reference.
+func TestApplyChannelAuditStream(t *testing.T) {
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	t.Setenv("ACME_NTFY_TOKEN", "Splunk tk_collector")
+
+	doc := manifest("siem")
+	doc.Channels = []checks.ExportChannel{{
+		Slug: "siem", Name: "SIEM", Type: "webhook",
+		Settings: map[string]any{
+			"url":           "https://siem.acme.example/hook",
+			"secretHeaders": map[string]any{"Authorization": "${env:ACME_NTFY_TOKEN}"},
+		},
+		AuditStream: &checks.ExportAuditStream{Enabled: true, Categories: []string{"member", "auth"}},
+	}}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(1, res.Created)
+
+	rows := e.channels(t)
+	r.Len(rows, 1)
+
+	stream, err := e.db.GetAuditStreamByIntegration(ctx, rows[0].UID)
+	r.NoError(err)
+	r.True(stream.Enabled)
+	r.Equal([]string{"auth", "member"}, stream.Categories)
+	r.NotContains(rows[0].Settings, "secretHeaders")
+
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]string{"siem": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+
+	doc.Channels[0].AuditStream.Categories = []string{"auth"}
+	res = e.mustApply(t, doc, checks.ApplyOptions{DryRun: true})
+	r.Equal(map[string]string{"siem": checks.ApplyActionUpdate}, actions(res, checks.KindChannel))
+
+	var fields []string
+	for _, entry := range res.Plan {
+		for _, change := range entry.Changes {
+			fields = append(fields, change.Field)
+		}
+	}
+
+	r.Equal([]string{"auditStream.categories"}, fields)
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.Channels, 1)
+	r.Equal(&checks.ExportAuditStream{Enabled: true, Categories: []string{"auth", "member"}},
+		exported.Channels[0].AuditStream)
+	r.NotContains(exported.Channels[0].Settings, "secretHeaders")
+
+	// Disabling through the manifest, then the same manifest again.
+	doc.Channels[0].AuditStream = &checks.ExportAuditStream{Enabled: false}
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(1, res.Updated)
+
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]string{"siem": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+}
+
+// TestApplyChannelOTLPLogs: sp apply accepts an otlp-logs channel (spec
+// 2026-12-16-05 §1), it streams with the default categories, a second apply
+// is a no-op and the export round-trips without the sealed header.
+func TestApplyChannelOTLPLogs(t *testing.T) {
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	t.Setenv("ACME_NTFY_TOKEN", "Api-Token tk_collector")
+
+	doc := manifest("collector")
+	doc.Channels = []checks.ExportChannel{{
+		Slug: "collector", Name: "Collector", Type: "otlp-logs",
+		Settings: map[string]any{
+			"url":           "https://otel.acme.example/v1/logs",
+			"secretHeaders": map[string]any{"Authorization": "${env:ACME_NTFY_TOKEN}"},
+		},
+	}}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(1, res.Created)
+
+	rows := e.channels(t)
+	r.Len(rows, 1)
+	r.Equal(models.ConnectionTypeOTLPLogs, rows[0].Type)
+	r.NotContains(rows[0].Settings, "secretHeaders")
+
+	stream, err := e.db.GetAuditStreamByIntegration(ctx, rows[0].UID)
+	r.NoError(err)
+	r.True(stream.Enabled)
+
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]string{"collector": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.Channels, 1)
+	r.Equal("otlp-logs", exported.Channels[0].Type)
+	r.NotContains(exported.Channels[0].Settings, "secretHeaders")
+	r.NotNil(exported.Channels[0].AuditStream)
+	r.True(exported.Channels[0].AuditStream.Enabled)
+}
+
+// TestApplyChannelSyslog: sp apply accepts a syslog channel (spec 2026-12-16-06
+// §1), it streams with the default categories and the export round-trips
+// without the sealed client key.
+func TestApplyChannelSyslog(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	doc := manifest("siem")
+	doc.Channels = []checks.ExportChannel{{
+		Slug: "siem", Name: "SIEM", Type: "syslog",
+		Settings: map[string]any{"host": "siem.acme.example", "transport": "tcp", "facility": "local4"},
+	}}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(1, res.Created)
+
+	rows := e.channels(t)
+	r.Len(rows, 1)
+	r.Equal(models.ConnectionTypeSyslog, rows[0].Type)
+
+	stream, err := e.db.GetAuditStreamByIntegration(ctx, rows[0].UID)
+	r.NoError(err)
+	r.True(stream.Enabled)
+
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]string{"siem": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.Channels, 1)
+	r.Equal("syslog", exported.Channels[0].Type)
+	r.Equal("local4", exported.Channels[0].Settings["facility"])
+}

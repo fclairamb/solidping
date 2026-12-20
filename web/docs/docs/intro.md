@@ -10,7 +10,7 @@ SolidPing is a **distributed monitoring platform** designed for checking the ava
 
 ## Key Features
 
-- **47 Check Types** - HTTP/HTTPS, TCP, UDP, ICMP, DNS, DNSBL, NTP, SSL, Domain, WebSocket, Prometheus, VNC, website crawl, health endpoint, vendor status page, headless browser, custom JS, heartbeat, databases (PostgreSQL, MySQL, Redis, MongoDB, MSSQL, Oracle, ClickHouse), email (SMTP, IMAP, POP3, and passive JMAP inbox), messaging (gRPC, Kafka, RabbitMQ, MQTT), SSH, SOCKS5 proxies, RDP, FTP, SFTP, SNMP, Docker, systemd units, host resources, Kubernetes, SIP, game servers (A2S, Minecraft), Freebox lines, and more
+- **49 Check Types** - HTTP/HTTPS, TCP, UDP, ICMP, DNS, DNSBL, NTP, SSL, Domain, WebSocket, Prometheus, VNC, website crawl, health endpoint, vendor status page, headless browser, custom JS, heartbeat, databases (PostgreSQL, MySQL, Redis, MongoDB, MSSQL, Oracle, ClickHouse), email (SMTP, IMAP, POP3, and passive JMAP inbox), messaging (gRPC, Kafka, RabbitMQ, MQTT), SSH, SOCKS5 proxies, RDP, FTP, SFTP, SNMP, Docker, systemd units, host resources, Kubernetes, SIP, game servers (A2S, Minecraft), Freebox lines, and more
 - **Distributed Workers & System Agents** - Execute checks from multiple locations and regions with lease-based job distribution; system agents cover regions over an outbound-only WebSocket, without any database exposure
 - **Multi-Tenant Architecture** - Organization-scoped data isolation with role-based access control and TOTP two-factor authentication
 - **Low Resource Footprint** - Single binary with PostgreSQL or SQLite as the only dependency
@@ -26,7 +26,7 @@ SolidPing is a **distributed monitoring platform** designed for checking the ava
 - **MCP Server** - Expose checks, incidents, and status pages to AI assistants over the Model Context Protocol
 - **Observability** - Sentry error tracking, Prometheus metrics, OpenTelemetry support
 - **CLI Client** - Manage checks, incidents, and results from the terminal with the `sp` binary
-- **Internationalized Dashboard** - Available in English, French, German, Spanish, and Simplified Chinese. Add `?lang=fr` (or `en`, `de`, `es`, `zh`) to any dashboard or status page URL to switch language
+- **Internationalized Dashboard** - Available in English, French, German, Spanish, Simplified Chinese, Russian, and Portuguese (Brazil and Portugal; a bare `pt` maps to Portugal). Add `?lang=fr` (or `en`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`) to any dashboard or status page URL to switch language
 
 ## Architecture Overview
 
@@ -77,7 +77,10 @@ your own install shows nothing of the sort until you turn it on — see
 The fastest way to get started is with Docker:
 
 ```bash
-docker run -p 4000:4000 --name solidping -v solidping-data:/data ghcr.io/fclairamb/solidping:latest
+docker run --pull always -p 4000:4000 --name solidping --hostname solidping \
+  -v solidping-data:/data \
+  -e SP_ADMIN_PASSWORD='solidpass' \
+  ghcr.io/fclairamb/solidping:latest
 ```
 
 The image stores the SQLite database and uploaded blobs (org logos,
@@ -89,12 +92,13 @@ Then open [http://localhost:4000](http://localhost:4000) in your browser.
 
 **First login:**
 - Email: `admin@solidping.io`
-- Password: generated at the first start, printed once in the logs:
-  `docker logs solidping 2>&1 | grep "First login"`
+- Password: the value of `SP_ADMIN_PASSWORD`
 - Organization: `default`
 
-To choose the first password yourself, set `SP_ADMIN_PASSWORD` before the first
-start. See [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
+Leave `SP_ADMIN_PASSWORD` out and SolidPing generates the password at the first
+start and prints it once in the logs:
+`docker logs solidping 2>&1 | grep "First login"`. Lost it? Restart with
+`SP_ADMIN_PASSWORD` set. See [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
 
 :::warning First login sets a new password
 The first password is only good for exactly one login. SolidPing takes you
@@ -112,6 +116,7 @@ the **Load sample** picker of the new check form.
 
 ## Next Steps
 
+- [Linux quick install](/installation/linux) - `curl -fsSL https://solidping.io/install.sh | sh`
 - [Docker Installation](/installation/docker) - Recommended for most users
 - [Configuration Guide](/configuration) - Environment variables and settings
 - [Check Types](/features/check-types) - All 38 supported protocols and options

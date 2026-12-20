@@ -17,41 +17,6 @@ func helperRequest(method, target string) *http.Request {
 	return httptest.NewRequestWithContext(context.Background(), method, target, http.NoBody)
 }
 
-func TestHandlerWithDocsHostRedirectsOnlyTheDocsHost(t *testing.T) {
-	t.Parallel()
-
-	inner := http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
-		writer.WriteHeader(http.StatusTeapot)
-	})
-	srv := &Server{
-		config:  &config.Config{Server: config.ServerConfig{DocsHost: "Docs.Acme.com"}},
-		handler: inner,
-	}
-	handler := srv.handlerWithDocsHost()
-
-	redirected := httptest.NewRecorder()
-	req := helperRequest(http.MethodGet, "/guide?x=1")
-	req.Host = "docs.acme.com:443"
-	handler.ServeHTTP(redirected, req)
-	require.Equal(t, http.StatusFound, redirected.Code)
-	require.Equal(t, "/docs/guide?x=1", redirected.Header().Get("Location"))
-
-	already := httptest.NewRecorder()
-	req = helperRequest(http.MethodGet, "/docs/guide")
-	req.Host = "docs.acme.com"
-	handler.ServeHTTP(already, req)
-	require.Equal(t, http.StatusTeapot, already.Code)
-
-	other := httptest.NewRecorder()
-	req = helperRequest(http.MethodGet, "/guide")
-	req.Host = "app.acme.com"
-	handler.ServeHTTP(other, req)
-	require.Equal(t, http.StatusTeapot, other.Code)
-
-	plain := &Server{config: &config.Config{}, handler: inner}
-	require.NotNil(t, plain.handlerWithDocsHost())
-}
-
 func TestServeFileMissingFileIsA404(t *testing.T) {
 	t.Parallel()
 
@@ -179,13 +144,4 @@ func TestProxyPostHog(t *testing.T) {
 	}}}
 	badReq := helperRequest(http.MethodPost, config.PostHogProxyPath+"/e/")
 	require.Error(t, bad.proxyPostHog(httptest.NewRecorder(), badReq))
-}
-
-func TestServeDocsFileFallsBackTo404(t *testing.T) {
-	t.Parallel()
-
-	srv := &Server{config: &config.Config{}}
-	rec := httptest.NewRecorder()
-	srv.serveDocsFile(rec, "no/such/page")
-	require.Equal(t, http.StatusNotFound, rec.Code)
 }

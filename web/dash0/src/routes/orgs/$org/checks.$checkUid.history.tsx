@@ -10,6 +10,7 @@ import {
   useCheckVersions,
   type CheckVersion,
 } from "@/api/hooks";
+import { isDiscoveryHistoryVersion } from "@/lib/discovery-from-checks";
 import { PageHeader } from "@/components/shared/page-header";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import {
@@ -126,8 +127,12 @@ function CheckHistoryPage() {
     );
   }
 
+  // A version discovery wrote is shown as made by Discovery, with its reason
+  // (spec 2026-12-19-04): origin `system`, reason `discovery: …`.
   const originLabel = (v: CheckVersion) =>
-    t(`history.origins.${v.origin}`, { defaultValue: v.origin });
+    isDiscoveryHistoryVersion(v)
+      ? t("history.origins.discovery")
+      : t(`history.origins.${v.origin}`, { defaultValue: v.origin });
 
   return (
     <div className="space-y-6">
@@ -135,7 +140,7 @@ function CheckHistoryPage() {
         icon={History}
         title={t("history.title")}
         description={t("history.subtitle")}
-        docsHref="/docs/features/check-history"
+        docsHref="https://docs.solidping.io/features/check-history"
         className="flex-wrap"
       />
 
@@ -235,7 +240,11 @@ function CheckHistoryPage() {
                         )}
                       </TableCell>
                       <TableCell className="align-top">
-                        <div className="text-sm">
+                        <div
+                          className="text-sm"
+                          data-testid="check-version-origin"
+                          data-origin={isDiscoveryHistoryVersion(v) ? "discovery" : v.origin}
+                        >
                           {originLabel(v)}
                           {v.actorName && ` · ${v.actorName}`}
                         </div>

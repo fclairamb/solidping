@@ -12,6 +12,7 @@ const (
 	ImpersonationPathSwitchOrg          = "/api/v1/auth/switch-org"
 	ImpersonationPathChangePassword     = "/api/v1/auth/change-password"
 	ImpersonationPathMe                 = "/api/v1/auth/me"
+	ImpersonationPathMeExport           = "/api/v1/auth/me/export"
 	ImpersonationPatternSystemUser      = "/api/v1/system/users/{uid}"
 	ImpersonationPath2FASetup           = "/api/v1/auth/2fa/setup"
 	ImpersonationPath2FAConfirm         = "/api/v1/auth/2fa/confirm"
@@ -30,7 +31,7 @@ const (
 	ImpersonationPatternDiscordLink     = "/api/v1/orgs/{org}/users/me/discord/link-start"
 	ImpersonationPatternDiscordConnect  = "/api/v1/orgs/{org}/users/me/discord/connect"
 	ImpersonationPatternTelegramLink    = "/api/v1/orgs/{org}/users/me/telegram/link"
-	ImpersonationPatternDiscoveryScans  = "/api/v1/orgs/{org}/discovery/scans"
+	ImpersonationPatternDiscoveryRun    = "/api/v1/orgs/{org}/checks/{checkUid}/discovery/run"
 	// The generic paging-contact routes (spec 2026-11-19-02): adding a
 	// contact, re-enabling a route, and the code round trip that makes a
 	// phone, WhatsApp or email contact pageable.
@@ -65,6 +66,9 @@ var impersonationForbiddenRoutes = []demoAllowedRoute{
 	{http.MethodPost, ImpersonationPathChangePassword},
 	// The profile update carries the sign-in email (spec 2026-09-30-08).
 	{http.MethodPatch, ImpersonationPathMe},
+	// Account deletion (GDPR art. 17) is the user's own decision, never an
+	// impersonating admin's.
+	{http.MethodDelete, ImpersonationPathMe},
 	// A super-admin route (RequireSuperAdmin refuses it already) that changes
 	// another user's sign-in email.
 	{http.MethodPatch, ImpersonationPatternSystemUser},
@@ -100,9 +104,10 @@ var impersonationForbiddenRoutes = []demoAllowedRoute{
 	{http.MethodPatch, ImpersonationPatternNotificationRoute},
 	{http.MethodPost, ImpersonationPatternContactVerify},
 	{http.MethodPost, ImpersonationPatternContactVerifyConfirm},
-	// A discovery scan may run from the customer's own agents, inside their
-	// network (spec 2026-10-22-04): never on someone else's behalf.
-	{http.MethodPost, ImpersonationPatternDiscoveryScans},
+	// A listing may probe from the customer's own agents, inside their
+	// network (spec 2026-10-22-04, 2026-12-19-05): "Discover now" is never
+	// run on someone else's behalf.
+	{http.MethodPost, ImpersonationPatternDiscoveryRun},
 	// No chaining. RequireSuperAdmin already refuses it; this makes the
 	// answer the explicit IMPERSONATION_FORBIDDEN.
 	{http.MethodPost, ImpersonationPatternImpersonate},

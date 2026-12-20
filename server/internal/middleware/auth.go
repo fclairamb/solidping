@@ -155,6 +155,12 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 		}
 	}
 
+	// An evidence token reads the evidence API and nothing else, while its
+	// creator is an admin of its organization (spec 2026-12-16-33).
+	if failure := m.evidenceGate(req, claims, user); failure != nil {
+		return nil, failure
+	}
+
 	// Forced password rotation (spec 2026-08-23-04). This is THE choke
 	// point: every authenticated REST surface — the dashboard, the CLI,
 	// PAT creation, every org route — runs through RequireAuth, so one
@@ -166,6 +172,19 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 		return nil, &authFailure{
 			status: http.StatusForbidden, code: base.ErrorCodePasswordChangeRequired,
 			message: auth.PasswordRotationMessage,
+		}
+	}
+
+	// Org-wide two-factor requirement (spec 2026-12-13-10). Same choke point
+	// as the rotation gate, but org-scoped: a member without a second factor
+	// keeps full access to the orgs that do not require one. The org is the
+	// :org path param, else the one the credential is bound to.
+	ctx := auth.WithTwoFactorMemo(req.Context())
+	if !auth.IsTwoFactorEnrollmentExempt(req.Method, req.URL.Path) &&
+		m.authService.TwoFactorEnrollmentRequiredForSlug(ctx, user, requestOrgSlug(req, claims)) {
+		return nil, &authFailure{
+			status: http.StatusForbidden, code: base.ErrorCodeTwoFactorRequired,
+			message: auth.TwoFactorRequiredMessage,
 		}
 	}
 
@@ -198,8 +217,7 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 		return nil, &authFailure{status: http.StatusForbidden, code: code, message: denied}
 	}
 
-	// Add claims and user to context
-	ctx := req.Context()
+	// Add claims and user to context (ctx already carries the two-factor memo)
 	ctx = context.WithValue(ctx, base.ContextKeyClaims, claims)
 	ctx = context.WithValue(ctx, base.ContextKeyUser, user)
 	// Name the audit actor now that the credential is known. A personal
@@ -213,6 +231,17 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 	setSentryIdentity(ctx, claims)
 
 	return req.WithContext(ctx), nil
+}
+
+// requestOrgSlug names the org a request targets: the :org path param when
+// the route has one, else the org the credential is bound to (empty for an
+// org-less session).
+func requestOrgSlug(req *http.Request, claims *auth.Claims) string {
+	if slug := httpx.Param(req, "org"); slug != "" {
+		return slug
+	}
+
+	return claims.OrgSlug
 }
 
 // credentialDenial returns the error code and refusal message for a request the
@@ -397,6 +426,14 @@ func (m *AuthMiddleware) RequireMCPAuth(next httpx.HandlerFunc) httpx.HandlerFun
 			!auth.IsPasswordRotationExempt(req.Method, req.URL.Path) {
 			return m.WriteError(writer, http.StatusForbidden,
 				base.ErrorCodePasswordChangeRequired, auth.PasswordRotationMessage)
+		}
+
+		// The org-wide two-factor requirement (spec 2026-12-13-10), through
+		// the same predicates as RequireAuth. MCP has no :org in its path: the
+		// org is the one the credential is bound to.
+		if m.authService.TwoFactorEnrollmentRequiredForSlug(req.Context(), user, claims.OrgSlug) {
+			return m.WriteError(writer, http.StatusForbidden,
+				base.ErrorCodeTwoFactorRequired, auth.TwoFactorRequiredMessage)
 		}
 
 		// Impersonation is a dashboard feature (spec 2026-09-29-03). MCP is a
@@ -981,4 +1018,48 @@ func (m *AuthMiddleware) RequireSuperAdmin(next httpx.HandlerFunc) httpx.Handler
 
 		return next(writer, req)
 	}
+}
+
+// evidenceGate refuses an evidence token outside its allowlist of GET routes
+// (403 EVIDENCE_TOKEN_FORBIDDEN: the token is valid, the route is not for it),
+// then once its creator is no longer an admin (403 FORBIDDEN). The audit log is
+// open to members, so the role is checked here, on the live membership rather
+// than the role cached with the PAT. Nil for any other credential.
+func (m *AuthMiddleware) evidenceGate(req *http.Request, claims *auth.Claims, user *models.User) *authFailure {
+	if !claims.IsEvidenceCredential() {
+		return nil
+	}
+
+	if !auth.IsEvidenceRouteAllowed(req.Method, httpx.RoutePattern(req)) {
+		return &authFailure{
+			status: http.StatusForbidden, code: base.ErrorCodeEvidenceTokenForbidden,
+			message: auth.EvidenceTokenForbiddenMessage,
+		}
+	}
+
+	if !m.evidenceOwnerIsAdmin(req.Context(), user, claims.OrgSlug) {
+		return &authFailure{
+			status: http.StatusForbidden, code: base.ErrorCodeForbidden,
+			message: auth.EvidenceTokenOwnerMessage,
+		}
+	}
+
+	return nil
+}
+
+// evidenceOwnerIsAdmin reports whether the owner of an evidence token is, now,
+// an admin or owner of the organization the token is bound to.
+func (m *AuthMiddleware) evidenceOwnerIsAdmin(ctx context.Context, user *models.User, orgSlug string) bool {
+	if user.SuperAdmin {
+		return true
+	}
+
+	org, err := m.dbService.GetOrganizationBySlug(ctx, orgSlug)
+	if err != nil || org == nil {
+		return false
+	}
+
+	member, err := m.dbService.GetMemberByUserAndOrg(ctx, user.UID, org.UID)
+
+	return err == nil && member != nil && member.Role.AtLeast(models.MemberRoleAdmin)
 }

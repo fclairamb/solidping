@@ -22,7 +22,9 @@
     "check.deleted": "Check Deleted",
     "check.placement_changed": "Check Moved to Another Region",
     "check.baseline_captured": "DNS Baseline Captured",
+    "check.sample_unavailable": "Sample paused: could not run here",
     "check.history_reset": "Check History Reset",
+    "check.template_visibility_changed": "Check Template Visibility Changed",
     "check.ai_repair_attempted": "AI Repair Attempted",
     "check.ai_repair_proposed": "AI Repair Proposed",
     "check.ai_repair_applied": "AI Repair Applied",
@@ -74,6 +76,12 @@
     "integration.created": "Integration Created",
     "integration.updated": "Integration Updated",
     "integration.deleted": "Integration Deleted",
+    "integration.audit_stream.enabled": "Audit Stream Enabled",
+    "integration.audit_stream.updated": "Audit Stream Updated",
+    "integration.audit_stream.disabled": "Audit Stream Disabled",
+    "integration.audit_stream.skipped": "Audit Events Skipped",
+    "integration.audit_stream.failing": "Audit Stream Failing",
+    "integration.audit_stream.recovered": "Audit Stream Recovered",
     "escalation_policy.created": "Escalation Policy Created",
     "escalation_policy.updated": "Escalation Policy Updated",
     "escalation_policy.deleted": "Escalation Policy Deleted",
@@ -93,6 +101,12 @@
     "team.links_changed": "Team Rights Changed",
     "config.applied": "Configuration Applied",
     "org.settings_updated": "Organization Settings Updated",
+    "org.two_factor_requirement.enabled": "Two-Factor Requirement Enabled",
+    "org.two_factor_requirement.disabled": "Two-Factor Requirement Disabled",
+    "org.access_review.completed": "Access Review Completed",
+    "org.audit_log.exported": "Audit Log Exported",
+    "org.evidence_pack.generated": "Evidence Pack Generated",
+    "org.audit_retention.changed": "Audit Retention Changed",
     "auth.token_misuse": "Token Misuse Attempt",
     "auth.impersonation_started": "Impersonation Started",
     "auth.email_changed": "Email Changed",
@@ -211,6 +225,22 @@
       "check": "Check",
       "manifest": "Config manifest",
       "organization": "Organization"
+    },
+    "export": {
+      "button": "Export",
+      "csv": "CSV file",
+      "ndjson": "NDJSON file",
+      "error": "The export failed"
+    },
+    "stream": {
+      "link": "Send these events to your SIEM as they happen",
+      "docs": "read the docs"
+    },
+    "retention": {
+      "kept_one": "Events are kept {{count}} day.",
+      "kept_other": "Events are kept {{count}} days.",
+      "forever": "Events are kept for ever on this server.",
+      "change": "Change the retention"
     }
   }
 }

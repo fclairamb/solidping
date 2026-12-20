@@ -130,3 +130,11 @@ func TestGetCheckStatsAvailability_ExcludeMaintenance_Postgres(t *testing.T) {
 	r.NotNil(stats.Availability24h)
 	r.InDelta(75.0, *stats.Availability24h, 0.001)
 }
+
+// TestSampleAvailability_Postgres is the Postgres twin of
+// TestSampleAvailability_SQLite (spec 2026-12-16-21).
+func TestSampleAvailability_Postgres(t *testing.T) {
+	t.Parallel()
+
+	runSampleAvailabilityScenario(t, newAvailability24hPostgresDB(t), "pg-samples-avail")
+}

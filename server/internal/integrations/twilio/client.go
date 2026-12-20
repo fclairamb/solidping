@@ -47,6 +47,12 @@ var (
 	// ErrRequestFailed is returned when a Twilio API request returns a non-2xx
 	// status.
 	ErrRequestFailed = errors.New("twilio request failed")
+	// ErrDestinationRefused is returned (alongside ErrRequestFailed) when
+	// Twilio refuses a message because of its destination: a country the
+	// account's geo permissions do not enable, an invalid or unreachable
+	// number, a landline, an opted-out recipient. Retrying the same number
+	// fails identically; the caller should suggest another channel.
+	ErrDestinationRefused = errors.New("twilio refused the destination")
 	// ErrMissingSender is returned when neither a from-number nor a messaging
 	// service SID is provided for an SMS.
 	ErrMissingSender = errors.New("twilio: from_number or messaging_service_sid required")
@@ -143,6 +149,45 @@ type Result struct {
 type apiError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+}
+
+// destinationErrorCodes are the Twilio error codes that refuse a message
+// because of its destination, not because of the request or the account.
+//
+//nolint:gochecknoglobals // read-only lookup table.
+var destinationErrorCodes = map[int]bool{
+	21211: true, // invalid 'To' phone number
+	21217: true, // phone number does not appear to be valid
+	21265: true, // 'To' number cannot be a short code
+	21401: true, // invalid phone number
+	21407: true, // this phone number type does not support SMS
+	21408: true, // permission to send an SMS has not been enabled for the region
+	21421: true, // phone number is invalid
+	21610: true, // recipient replied STOP (unsubscribed)
+	21612: true, // the 'To' phone number is not currently reachable via SMS
+	21614: true, // 'To' number is not a valid mobile number
+}
+
+// APIError is a non-2xx answer from the Twilio API. It always matches
+// ErrRequestFailed, and ErrDestinationRefused too when Code is a
+// destination refusal. A request that got an APIError was not sent.
+type APIError struct {
+	Status  int
+	Code    int
+	Message string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("%s: status %d: %s", ErrRequestFailed.Error(), e.Status, e.Message)
+}
+
+// Unwrap exposes the sentinels the error matches.
+func (e *APIError) Unwrap() []error {
+	if destinationErrorCodes[e.Code] {
+		return []error{ErrRequestFailed, ErrDestinationRefused}
+	}
+
+	return []error{ErrRequestFailed}
 }
 
 // SendSMSParams are the inputs to SendSMS. Exactly one of From /
@@ -272,7 +317,7 @@ func (c *Client) post(ctx context.Context, resource string, data url.Values, out
 		var apiErr apiError
 		_ = json.Unmarshal(body, &apiErr)
 
-		return fmt.Errorf("%w: status %d: %s", ErrRequestFailed, resp.StatusCode, apiErr.Message)
+		return &APIError{Status: resp.StatusCode, Code: apiErr.Code, Message: apiErr.Message}
 	}
 
 	if out != nil {

@@ -65,6 +65,7 @@ test.describe("Confirm registration with no matching org", () => {
           template?: string;
           to?: string[];
           templateData?: { ConfirmURL?: string };
+          sealedTemplateData?: string;
         };
       }>;
     };
@@ -75,7 +76,13 @@ test.describe("Confirm registration with no matching org", () => {
         j.config.to?.includes(email),
     );
     expect(job, "the registration confirmation email must have been queued").toBeTruthy();
-    const confirmURL = job?.config.templateData?.ConfirmURL;
+    // The link is sealed out of templateData (spec 2026-12-18-14). The
+    // side-car has no master key, so the envelope is a plaintext v3 one
+    // ({"v":3,"alg":..,"data":{..}}) and can be read back here.
+    const sealed = job?.config.sealedTemplateData
+      ? (JSON.parse(job.config.sealedTemplateData) as { data?: { ConfirmURL?: string } }).data
+      : undefined;
+    const confirmURL = sealed?.ConfirmURL ?? job?.config.templateData?.ConfirmURL;
     expect(confirmURL).toBeTruthy();
     const token = (confirmURL as string).split("/").pop() as string;
     expect(token).toBeTruthy();

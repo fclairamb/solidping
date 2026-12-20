@@ -63,10 +63,15 @@ Consequences every consumer relies on:
 Type `aggregation` (`jobs/jobdef/types.go`), implemented in
 `jobs/jobtypes/job_aggregation.go`, **one job per organization**.
 
-- **Provisioning**: the startup job seeds one per org
-  (`job_startup.go` → `ensureAggregationJobs`); the test-data endpoint also
-  kicks one. There is no other creation site, so **an org created after boot
-  gets its first aggregation job at the next server start**.
+- **Provisioning**: the startup job (`job_startup.go` → `ensureAggregationJobs`)
+  and the periodic `state_cleanup` sweep (`sweepMissingAggregationJobs`) both
+  go through `createMissingAggregationJobs` (`job_aggregation_ensure.go`): an
+  org gets a job only when it has **none pending or running**. The sweep covers
+  an org created after boot and a chain that died. An org whose chain is alive
+  is left alone, at startup too: `CreateJob` only dedupes against a *pending*
+  job, so creating one next to a run in progress on another node (a rolling
+  update) made two runs compact the same buckets and write the same archive
+  files at once. The test-data endpoint also kicks one.
 - **Self-rescheduling**: every run schedules its successor via `CreateJob`,
   which dedupes against an existing pending job of the same type/org rather
   than stacking duplicates (`jobs/jobsvc/service.go`,

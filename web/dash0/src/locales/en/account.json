@@ -72,6 +72,10 @@
       "failed": "Could not confirm your identity.",
       "signInAgainBody": "For your security, sign in again to make this change. Your last sign-in is more than 10 minutes old.",
       "signInAgain": "Sign in again"
+    },
+    "enrollRequired": {
+      "message": "{{org}} requires two-factor authentication. Set up an authenticator app or a passkey below to keep using it.",
+      "signOut": "Sign out"
     }
   },
   "profile": {
@@ -83,8 +87,8 @@
   },
   "onboardingChecklist": {
     "title": "Getting started checklist",
-    "subtitle": "The dashboard checklist that walks you through alerting, reports and status pages. Hidden per organization, and it follows you across devices.",
-    "body": "Show the getting-started checklist again on the {{org}} dashboard.",
+    "subtitle": "The dashboard guide that walks you through alerting, reports and status pages. Its \"X\" only minimizes it to the sidebar. Per organization, and it follows you across devices.",
+    "body": "Hidden it for good with \"Don't show this again\"? Show the getting-started checklist again on the {{org}} dashboard and in the sidebar.",
     "cta": "Show the checklist",
     "restored": "The getting-started checklist is back on the {{org}} dashboard.",
     "failed": "Could not restore the getting-started checklist."
@@ -128,7 +132,12 @@
     "expiry30days": "30 days",
     "expiry90days": "90 days",
     "expiry1year": "1 year",
-    "expiryNone": "No expiration"
+    "expiryNone": "No expiration",
+    "type": "Token type",
+    "typeColumn": "Type",
+    "typeFull": "Full access (your role)",
+    "typeEvidence": "Evidence, read-only",
+    "typeEvidenceHint": "Reads the evidence API of this organization and nothing else. It works while you are an admin of this organization."
   },
   "sessions": {
     "title": "Sessions",
@@ -170,10 +179,10 @@
     "failedRevoke": "Failed to revoke session",
     "signOutOthers": "Sign out other sessions",
     "signOutOthersTitle": "Sign out other sessions?",
-    "signOutOthersDescription": "This will sign out {{count}} other session, but keep your session on this device active.",
+    "signOutOthersDescription_one": "This will sign out {{count}} other session, but keep your session on this device active.",
     "signOutOthersDescription_other": "This will sign out {{count}} other sessions, but keep your session on this device active.",
     "signOutOthersConfirm": "Sign out others",
-    "signOutOthersSuccess": "Signed out {{count}} other session",
+    "signOutOthersSuccess_one": "Signed out {{count}} other session",
     "signOutOthersSuccess_other": "Signed out {{count}} other sessions",
     "failedSignOutOthers": "Failed to sign out other sessions"
   },
@@ -296,7 +305,8 @@
       "methodsSubtitle": "Configure how you receive incident alerts. All enabled methods fire when an escalation policy targets you.",
       "noMethods": "No notification methods configured. Add one below.",
       "addMethodButton": "+ Add method",
-      "loading": "Loading notification settings…"
+      "loading": "Loading notification settings…",
+      "historyHint": "To see past pages, open <alerts>My alerts</alerts>."
     },
     "discord": {
       "title": "Discord direct messages",
@@ -320,7 +330,9 @@
   },
   "device": {
     "title": "Connect a device",
-    "description": "Approve a sign-in request from the SolidPing command line.",
+    "description": "Approve a sign-in request from an app or the SolidPing command line.",
+    "appTitle": "Connect {{clientName}}",
+    "appDescription": "Allow this app to reach your SolidPing account.",
     "codeCardTitle": "Enter your one-time code",
     "codeLabel": "Code",
     "codePlaceholder": "XXXX-XXXX",
@@ -331,12 +343,16 @@
     "alreadyHandledDescription": "Nothing left to do here — start a new login from your terminal if you still need access.",
     "authorizeTitle": "Authorize this device",
     "authorizeDescription": "An application that calls itself <strong>{{clientName}}</strong> is asking to sign in as you. Approving creates a personal access token for it, valid for 90 days, which you can revoke any time from Account → Tokens.",
+    "appAuthorizeDescription": "<strong>{{clientName}}</strong> is asking to connect to your account. Approving creates a personal access token for it, valid for 90 days, which you can revoke any time from Account → Tokens.",
     "organization": "Organization",
     "organizationHint": "The token will only be able to reach this organization.",
     "expires": "Expires {{time}}",
     "deny": "Deny",
     "approve": "Approve",
     "approvedTitle": "Device approved",
+    "redirecting": "Done, returning to {{clientName}}…",
+    "unverifiedTitle": "Unverified extension",
+    "unverifiedWarning": "SolidPing does not know this extension: its name is the one it gave itself. Only approve if you just clicked Connect in an extension you trust. Extension ID: {{extensionId}}",
     "approvedDescription": "You can close this page and go back to your terminal — the command line will pick the login up within a few seconds.",
     "deniedTitle": "Device login denied",
     "deniedDescription": "No token was created. The command line will report that the request was denied.",
@@ -378,5 +394,23 @@
     "demo": "The language and timezone of this account's emails. They cannot be changed in the demo.",
     "saved": "Email language saved.",
     "failed": "Could not save your email language."
+  },
+  "personalData": {
+    "title": "Your data",
+    "subtitle": "Download the personal data we hold about your account as a JSON file: profile, organizations, contacts, sign-in methods and sessions. Your organizations' checks and incidents are exported from the organization.",
+    "download": "Download my data",
+    "failed": "Could not download your data."
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "description": "Permanently delete your account and its personal data.",
+    "help": "Your contacts, sign-in methods, sessions and memberships are deleted at once, and your name and email are erased. Incidents and history you took part in stay with each organization, without your name. If you are the only owner of an organization, delete it or make someone else owner first.",
+    "button": "Delete my account",
+    "confirmTitle": "Delete your account?",
+    "confirmBody": "This cannot be undone. You will be signed out everywhere.",
+    "confirmInputLabel": "Type {{email}} to confirm",
+    "confirmAction": "Delete my account",
+    "deleted": "Your account was deleted.",
+    "failed": "Could not delete your account."
   }
 }

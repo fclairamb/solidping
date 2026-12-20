@@ -22,7 +22,9 @@
     "check.deleted": "Check gelöscht",
     "check.placement_changed": "Check in eine andere Region verschoben",
     "check.baseline_captured": "DNS-Referenz gespeichert",
+    "check.sample_unavailable": "Beispiel pausiert: konnte hier nicht ausgeführt werden",
     "check.history_reset": "Check-Verlauf zurückgesetzt",
+    "check.template_visibility_changed": "Sichtbarkeit der Check-Vorlage geändert",
     "check.ai_repair_attempted": "KI-Reparatur versucht",
     "check.ai_repair_proposed": "KI-Reparatur vorgeschlagen",
     "check.ai_repair_applied": "KI-Reparatur angewendet",
@@ -74,6 +76,12 @@
     "integration.created": "Integration erstellt",
     "integration.updated": "Integration aktualisiert",
     "integration.deleted": "Integration gelöscht",
+    "integration.audit_stream.enabled": "Audit-Stream aktiviert",
+    "integration.audit_stream.updated": "Audit-Stream aktualisiert",
+    "integration.audit_stream.disabled": "Audit-Stream deaktiviert",
+    "integration.audit_stream.skipped": "Audit-Ereignisse übersprungen",
+    "integration.audit_stream.failing": "Audit-Stream fehlerhaft",
+    "integration.audit_stream.recovered": "Audit-Stream wiederhergestellt",
     "escalation_policy.created": "Eskalationsrichtlinie erstellt",
     "escalation_policy.updated": "Eskalationsrichtlinie aktualisiert",
     "escalation_policy.deleted": "Eskalationsrichtlinie gelöscht",
@@ -93,6 +101,12 @@
     "team.links_changed": "Teamrechte geändert",
     "config.applied": "Konfiguration angewendet",
     "org.settings_updated": "Organisationseinstellungen geändert",
+    "org.two_factor_requirement.enabled": "Zwei-Faktor-Pflicht aktiviert",
+    "org.two_factor_requirement.disabled": "Zwei-Faktor-Pflicht deaktiviert",
+    "org.access_review.completed": "Zugriffsprüfung abgeschlossen",
+    "org.audit_log.exported": "Audit-Protokoll exportiert",
+    "org.evidence_pack.generated": "Nachweispaket erstellt",
+    "org.audit_retention.changed": "Audit-Aufbewahrung geändert",
     "auth.token_misuse": "Missbrauchsversuch mit Token",
     "auth.impersonation_started": "Identitätsübernahme gestartet",
     "auth.email_changed": "E-Mail-Adresse geändert",
@@ -211,6 +225,22 @@
       "check": "Check",
       "manifest": "Konfigurationsmanifest",
       "organization": "Organisation"
+    },
+    "export": {
+      "button": "Exportieren",
+      "csv": "CSV-Datei",
+      "ndjson": "NDJSON-Datei",
+      "error": "Der Export ist fehlgeschlagen"
+    },
+    "stream": {
+      "link": "Diese Ereignisse in Echtzeit an Ihr SIEM senden",
+      "docs": "Dokumentation lesen"
+    },
+    "retention": {
+      "kept_one": "Ereignisse werden {{count}} Tag aufbewahrt.",
+      "kept_other": "Ereignisse werden {{count}} Tage aufbewahrt.",
+      "forever": "Ereignisse werden auf diesem Server unbegrenzt aufbewahrt.",
+      "change": "Aufbewahrung ändern"
     }
   }
 }

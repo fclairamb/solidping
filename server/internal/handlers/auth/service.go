@@ -25,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/activation"
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
@@ -58,6 +59,8 @@ type emailJobConfig struct {
 	Subject      string   `json:"subject"`
 	Template     string   `json:"template,omitempty"`
 	TemplateData any      `json:"templateData,omitempty"`
+	// SealedTemplateData: see jobtypes.EmailJobConfig.
+	SealedTemplateData string `json:"sealedTemplateData,omitempty"`
 	// Locale and Timezone: the recipient's, see jobtypes.EmailJobConfig.
 	Locale   string `json:"locale,omitempty"`
 	Timezone string `json:"timezone,omitempty"`
@@ -210,6 +213,19 @@ type Service struct {
 	// credentialsEncrypted is false when no master key is configured, so
 	// /auth/me can warn super admins that secrets are stored in plaintext.
 	credentialsEncrypted bool
+	// jobSecrets seals the one-time tokens of the auth emails in the email
+	// job's config (spec 2026-12-18-14). Nil writes a plaintext envelope.
+	jobSecrets *credentials.JobSecrets
+
+	// systemSealer seals the TOTP seeds at rest with the system DEK. Wired
+	// late, like jobSecrets. Nil or disabled (no master key) stores the seed
+	// as the legacy base32 plaintext.
+	systemSealer credentials.SystemScopeSealer
+}
+
+// SetJobSecrets wires the sealer of the credential-bearing email values.
+func (s *Service) SetJobSecrets(secrets *credentials.JobSecrets) {
+	s.jobSecrets = secrets
 }
 
 // SetCredentialsEncryption records whether a master key encrypts stored
@@ -404,6 +420,26 @@ type UserInfo struct {
 	// stored, so the dashboard knows to report the browser's values. omitempty
 	// keeps it out of the descriptions of OTHER people.
 	Preferences *models.UserPreferences `json:"preferences,omitempty"`
+	// TwoFactorEnrollmentRequired is true when the org of this session
+	// requires two-factor authentication and the user has no second factor
+	// yet (spec 2026-12-13-10). Like MustChangePassword it rides on every
+	// login-shaped response and on /auth/me, so the dashboard routes to the
+	// enrollment page instead of tripping TWO_FACTOR_REQUIRED. omitempty: only
+	// meaningful when true.
+	TwoFactorEnrollmentRequired bool `json:"twoFactorEnrollmentRequired,omitempty"`
+}
+
+// sessionUserInfo is newUserInfo for a session bound to org (nil for an
+// org-less one): it adds the org's two-factor enrollment requirement.
+func (s *Service) sessionUserInfo(
+	ctx context.Context, user *models.User, role string, org *models.Organization,
+) *UserInfo {
+	info := newUserInfo(user, role)
+	if info != nil && org != nil {
+		info.TwoFactorEnrollmentRequired = s.TwoFactorEnrollmentRequired(ctx, user, org.UID)
+	}
+
+	return info
 }
 
 // newUserInfo builds the user payload every login-shaped response and /auth/me
@@ -634,6 +670,9 @@ type TokenInfo struct {
 	// row predates this metadata or carries none (e.g. PATs).
 	CreatedWith *TokenCreatedWith      `json:"createdWith,omitempty"`
 	Properties  map[string]interface{} `json:"properties,omitempty"`
+	// Scopes are the scopes of a PAT ("mcp", "mcp:read", "evidence:read").
+	// Absent on a full-access token.
+	Scopes []string `json:"scopes,omitempty"`
 }
 
 // TokenCreatedWith is the camelCase projection of a user_tokens row's
@@ -655,8 +694,8 @@ type CreateTokenRequest struct {
 	Name      string     `json:"name"`
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 	// Scopes restricts the capabilities of the token. Empty means the token
-	// inherits the user's full role (back-compat). See Claims.Scopes for the
-	// well-known values, e.g. "mcp" or "mcp:read".
+	// inherits the user's full role (back-compat). Accepted values: "mcp",
+	// "mcp:read", and "evidence:read" alone (spec 2026-12-16-33).
 	Scopes []string `json:"scopes,omitempty"`
 }
 
@@ -708,7 +747,7 @@ func (s *Service) CheckMembershipSlot(ctx context.Context, orgUID string) error 
 // {{define "subject"}} block, so duplicating the subject at the call
 // site only invites drift.
 //
-// Returns whether the job was successfully queued. This is NOT proof of
+// enqueueSecretEmail returns whether the job was queued. This is NOT proof of
 // delivery — actual sending happens later, asynchronously, in the "email"
 // job type — only that the job row was created. Callers that need to report
 // delivery status to a user (e.g. the invitation create response) must also
@@ -718,8 +757,27 @@ func (s *Service) CheckMembershipSlot(ctx context.Context, orgUID string) error 
 //
 // loc is the reader's language and timezone, resolved here at enqueue time
 // (spec 2026-10-21-01): the job renders with it as is.
+//
+// data is stored in clear in the job's config, which the jobs table keeps for
+// days. A value that carries a credential (a one-time token in a link, a
+// verification code) must never go in it: pass it to enqueueSecretEmail, which
+// seals it (spec 2026-12-18-14). Today: the password-reset link
+// (RequestPasswordReset), the registration confirmation link (Register), the
+// invitation link (sendInvitationEmail) and the contact verification code
+// (SendContactVerificationCode).
 func (s *Service) enqueueEmail(
 	ctx context.Context, orgUID, address, template string, loc i18n.Locale, data any,
+) {
+	s.enqueueSecretEmail(ctx, orgUID, address, template, loc, data, nil)
+}
+
+// enqueueSecretEmail is enqueueEmail with credential-bearing template values:
+// secrets are sealed (system DEK when orgUID is "", the org DEK otherwise) and
+// merged back over data by the email job just before it renders. A sealing
+// failure queues nothing: the token never lands in clear.
+func (s *Service) enqueueSecretEmail(
+	ctx context.Context, orgUID, address, template string, loc i18n.Locale, data any,
+	secrets map[string]any,
 ) bool {
 	if s.jobsSvc == nil || address == "" {
 		return false
@@ -738,6 +796,18 @@ func (s *Service) enqueueEmail(
 		TemplateData: data,
 		Locale:       loc.Lang(),
 		Timezone:     loc.Timezone(),
+	}
+
+	if len(secrets) > 0 {
+		sealed, err := s.jobSecrets.Seal(ctx, orgUID, secrets)
+		if err != nil {
+			slog.ErrorContext(ctx, "Failed to seal email job secrets",
+				"template", template, "error", err)
+
+			return false
+		}
+
+		cfg.SealedTemplateData = sealed
 	}
 
 	raw, err := json.Marshal(cfg)
@@ -903,7 +973,7 @@ func (s *Service) completeLogin(
 		slog.ErrorContext(ctx, "Failed to update user last_active_at", "error", updateErr, "userUID", user.UID)
 	}
 
-	userInfo := newUserInfo(user, role)
+	userInfo := s.sessionUserInfo(ctx, user, role, resolvedOrg)
 
 	if resolvedOrg == nil {
 		accessToken, tokenErr := s.generateAccessToken(user.UID, "", role, "", user.Demo, authTime)
@@ -1630,7 +1700,7 @@ func (s *Service) Refresh(ctx context.Context, refreshTokenValue string) (*Login
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         newUserInfo(user, role),
+		User:         s.sessionUserInfo(ctx, user, role, org),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }
@@ -1858,7 +1928,7 @@ func (s *Service) GetUserInfo(ctx context.Context, claims *Claims) (*MeResponse,
 	hasPassword := user.PasswordHash != nil && *user.PasswordHash != ""
 
 	return &MeResponse{
-		User:                      newUserInfo(user, role),
+		User:                      s.sessionUserInfo(ctx, user, role, org),
 		Organization:              newOrganizationInfo(org),
 		Organizations:             orgs,
 		TOTPEnabled:               user.TOTPEnabled,
@@ -2007,6 +2077,7 @@ func tokenToInfo(tok *models.UserToken, orgSlug, callerRefreshUID string) TokenI
 		LastUsedAt:   tok.LastActiveAt,
 		LastActiveAt: tok.LastActiveAt,
 		ExpiresAt:    tok.ExpiresAt,
+		Scopes:       scopesFromProperties(tok.Properties),
 		// A refresh (session) or oauth_refresh (grant) row whose uid matches the
 		// caller's RefreshUID is the credential the caller is riding on. PATs
 		// never back a RefreshUID, so they can never be flagged current.
@@ -2137,15 +2208,25 @@ func (s *Service) CreatePAT(
 		return nil, err
 	}
 
+	if err = ValidatePATScopes(req.Scopes); err != nil {
+		return nil, err
+	}
+
 	// Check membership (super admins bypass)
 	if !user.SuperAdmin {
-		_, memberErr := s.db.GetMemberByUserAndOrg(ctx, userUID, org.UID)
+		member, memberErr := s.db.GetMemberByUserAndOrg(ctx, userUID, org.UID)
 		if memberErr != nil {
 			if errors.Is(memberErr, sql.ErrNoRows) {
 				return nil, ErrUserNotFound
 			}
 
 			return nil, memberErr
+		}
+
+		// Every evidence route is admin-only (spec 2026-12-16-33): a token a
+		// member creates would answer 403 everywhere.
+		if IsEvidenceScopes(req.Scopes) && !member.Role.AtLeast(models.MemberRoleAdmin) {
+			return nil, ErrEvidenceTokenForbidden
 		}
 	}
 
@@ -2183,6 +2264,7 @@ func (s *Service) CreatePAT(
 			"token_name":   req.Name,
 			"token_prefix": tokenDisplayPrefix(tokenValue),
 			"scope_count":  len(req.Scopes),
+			"scopes":       auditScopes(req.Scopes),
 		})
 
 	return &CreateTokenResponse{
@@ -2192,6 +2274,17 @@ func (s *Service) CreatePAT(
 		ExpiresAt: token.ExpiresAt,
 		CreatedAt: token.CreatedAt,
 	}, nil
+}
+
+// auditScopes is the scope list of a new PAT as the audit payload stores it:
+// always a list, empty for a full-access token.
+func auditScopes(scopes []string) []any {
+	out := make([]any, 0, len(scopes))
+	for _, scope := range scopes {
+		out = append(out, scope)
+	}
+
+	return out
 }
 
 // tokenDisplayPrefix returns the leading, non-secret slice of a token value —
@@ -2365,7 +2458,7 @@ func (s *Service) SwitchOrg(
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         newUserInfo(user, role),
+		User:         s.sessionUserInfo(ctx, user, role, org),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }
@@ -2629,7 +2722,7 @@ type RegisterResponse struct {
 const (
 	registrationKeyPrefix = "email_registration:"
 	registrationTTL       = 3 * 24 * time.Hour
-	inviteKeyPrefix       = "invite:"
+	inviteKeyPrefix       = models.InviteStateKeyPrefix
 	// inviteEmailKeyPrefix keys the global per-invitee index:
 	// invite_email:<sha256(lower(email))>:<orgUID>, value {orgUID, inviteKey}.
 	inviteEmailKeyPrefix = "invite_email:"
@@ -2795,8 +2888,8 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 		s.fullCfg.Server.BaseURL, config.DashboardBasePath, token)
 	// No account yet: the mail is written in the language and zone the
 	// signup form sent, the ones the account will start with.
-	s.enqueueEmail(ctx, "", req.Email, "registration.html", i18n.New(req.Locale, req.Timezone),
-		map[string]any{"ConfirmURL": confirmURL},
+	s.enqueueSecretEmail(ctx, "", req.Email, "registration.html", i18n.New(req.Locale, req.Timezone),
+		nil, map[string]any{"ConfirmURL": confirmURL},
 	)
 
 	return registerSuccessResponse, nil
@@ -2982,7 +3075,7 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         newUserInfo(user, role),
+		User:         s.sessionUserInfo(ctx, user, role, org),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }
@@ -3168,14 +3261,15 @@ func (s *Service) RequestPasswordReset(
 		s.fullCfg.Server.BaseURL, config.DashboardBasePath, token)
 
 	emailTemplate := "password-reset.html"
-	templateData := map[string]any{"ResetURL": resetURL}
+	templateData := map[string]any{}
 
 	if !hasPassword {
 		emailTemplate = "password-reset-sso.html"
 		templateData["Providers"] = ssoProviderLabel
 	}
 
-	s.enqueueEmail(ctx, "", req.Email, emailTemplate, loc, templateData)
+	s.enqueueSecretEmail(ctx, "", req.Email, emailTemplate, loc, templateData,
+		map[string]any{"ResetURL": resetURL})
 
 	return successMsg, nil
 }
@@ -3517,6 +3611,8 @@ func (s *Service) resetChangePasswordCounter(ctx context.Context, userUID string
 //     A first password is a new sign-in factor, so the session must come
 //     from a sign-in within the last 10 minutes (ErrReauthenticationRequired
 //     otherwise, spec 2026-10-31-02).
+//   - A forced rotation (MustChangePassword) accepts an empty currentPassword
+//     from a sign-in within the same 10 minutes (spec 2026-12-17-01).
 //   - currentRefreshUID (the caller's own Claims.RefreshUID) is spared by the
 //     revocation sweep. Changing your password from the settings page must not
 //     bounce you to the login screen; every *other* session still dies.
@@ -3585,8 +3681,9 @@ func (s *Service) ChangePassword(
 }
 
 // checkPasswordChange applies the password rules of ChangePassword: the
-// current password (when the account has one), the minimum length, and "must
-// differ".
+// current password (when the account has one, see checkCurrentPassword), the
+// minimum length, and "must differ" (checked against the stored hash, so it
+// holds even when a forced rotation skipped the current password).
 func checkPasswordChange(ctx context.Context, user *models.User, req ChangePasswordRequest) error {
 	hasPassword := userHasPassword(user)
 
@@ -3599,10 +3696,8 @@ func checkPasswordChange(ctx context.Context, user *models.User, req ChangePassw
 	}
 
 	if hasPassword {
-		// Always run the verify — even for an empty currentPassword — so the
-		// "field missing" and "field wrong" cases cost the same time.
-		if !passwords.Verify(req.CurrentPassword, *user.PasswordHash) {
-			return ErrInvalidCurrentPassword
+		if err := checkCurrentPassword(ctx, user, req.CurrentPassword); err != nil {
+			return err
 		}
 	}
 
@@ -3616,6 +3711,27 @@ func checkPasswordChange(ctx context.Context, user *models.User, req ChangePassw
 	if hasPassword && passwords.Verify(req.NewPassword, *user.PasswordHash) {
 		return fmt.Errorf("%w: new password must be different from the current one",
 			ErrInvalidCredentials)
+	}
+
+	return nil
+}
+
+// checkCurrentPassword verifies the current password of an account that has
+// one. A forced rotation (MustChangePassword) may leave it empty when the
+// session comes from a primary sign-in within reauthSignInWindow: the user
+// proved the password seconds ago (spec 2026-12-17-01). A stale or unknown
+// sign-in answers ErrReauthenticationRequired so the screen can ask for it.
+// An impersonation session never qualifies: the admin behind it never proved
+// the target's password.
+func checkCurrentPassword(ctx context.Context, user *models.User, currentPassword string) error {
+	if currentPassword == "" && user.MustChangePassword && !callerIsImpersonation(ctx) {
+		return requireRecentSignIn(ctx)
+	}
+
+	// Always run the verify — even for an empty currentPassword — so the
+	// "field missing" and "field wrong" cases cost the same time.
+	if !passwords.Verify(currentPassword, *user.PasswordHash) {
+		return ErrInvalidCurrentPassword
 	}
 
 	return nil
@@ -4569,7 +4685,7 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		RefreshToken:  refreshTokenValue,
 		ExpiresIn:     int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:     tokenTypeBearer,
-		User:          newUserInfo(user, role),
+		User:          s.sessionUserInfo(ctx, user, role, matchedOrg),
 		Organization:  newOrganizationInfo(matchedOrg),
 		Organizations: orgSummaries,
 	}, nil
@@ -4641,6 +4757,19 @@ type OrgSettingsResponse struct {
 	// check) or `required` (plaintext check secrets refused), spec
 	// 2026-11-08-01. ALWAYS PRESENT; `optional` when never set.
 	BrowserSealingMode string `json:"browserSealingMode"`
+	// RequireTwoFactor is whether every member must have a second factor
+	// (TOTP or a passkey) to use the org (spec 2026-12-13-10). ALWAYS
+	// PRESENT; true when the server switch enforces it.
+	RequireTwoFactor bool `json:"requireTwoFactor"`
+	// RequireTwoFactorEnforcedByServer is true when auth.require_two_factor
+	// is on server-wide: the org setting cannot be turned off.
+	RequireTwoFactorEnforcedByServer bool `json:"requireTwoFactorEnforcedByServer"`
+	// MembersWithoutTwoFactor counts the members who have no second factor:
+	// those the requirement blocks, or would block once turned on.
+	MembersWithoutTwoFactor int `json:"membersWithoutTwoFactor"`
+	// AuditRetentionSettings is the audit log retention (spec 2026-12-16-32),
+	// flattened into the response.
+	AuditRetentionSettings
 }
 
 // GetOrgSettings returns settings for an organization.
@@ -4704,16 +4833,25 @@ func (s *Service) GetOrgSettings(ctx context.Context, orgSlug string) (*OrgSetti
 		return nil, err
 	}
 
+	twoFactor, err := s.getOrgTwoFactorSettings(ctx, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
 	return &OrgSettingsResponse{
-		BrowserSealingMode:             sealingMode,
-		ReminderIntervalSeconds:        reminderInterval,
-		RegistrationEmailPattern:       pattern,
-		SessionMaxDurationSeconds:      sessionMaxDurationSeconds,
-		DefaultEscalationPolicyUID:     org.DefaultEscalationPolicyUID,
-		InheritingCheckCount:           inheritingCount,
-		TracerouteOnFailure:            paramBoolDefaultTrue(traceParam),
-		AvailabilityExcludeMaintenance: models.ExcludeMaintenanceFromParam(maintParam),
-		StatusPageAllowedEmbedOrigins:  EmbedOriginsFromParam(embedParam),
+		AuditRetentionSettings:           auditRetentionSettings(audit.EffectiveRetention(ctx, s.db, s.fullCfg, org.UID)),
+		RequireTwoFactor:                 twoFactor.required,
+		RequireTwoFactorEnforcedByServer: twoFactor.enforcedByServer,
+		MembersWithoutTwoFactor:          twoFactor.membersWithoutTwo,
+		BrowserSealingMode:               sealingMode,
+		ReminderIntervalSeconds:          reminderInterval,
+		RegistrationEmailPattern:         pattern,
+		SessionMaxDurationSeconds:        sessionMaxDurationSeconds,
+		DefaultEscalationPolicyUID:       org.DefaultEscalationPolicyUID,
+		InheritingCheckCount:             inheritingCount,
+		TracerouteOnFailure:              paramBoolDefaultTrue(traceParam),
+		AvailabilityExcludeMaintenance:   models.ExcludeMaintenanceFromParam(maintParam),
+		StatusPageAllowedEmbedOrigins:    EmbedOriginsFromParam(embedParam),
 	}, nil
 }
 
@@ -4785,9 +4923,21 @@ type UpdateOrgSettingsRequest struct {
 	// BrowserSealingMode sets `optional` or `required` (spec 2026-11-08-01).
 	// Switching never touches stored checks. Omit to leave it unchanged.
 	BrowserSealingMode *string `json:"browserSealingMode"`
+	// RequireTwoFactor turns the org-wide two-factor requirement on or off
+	// (spec 2026-12-13-10). Turning it on needs a second factor on the
+	// caller's own account; turning it off is refused while the server
+	// switch enforces it. Omit to leave it unchanged.
+	RequireTwoFactor *bool `json:"requireTwoFactor"`
+	// AuditRetentionDays raises the org's audit retention (spec
+	// 2026-12-16-32): 0 removes the org value (back to the server window),
+	// otherwise above the server window and at most the server maximum.
+	// Owners only (checked by the handler). Omit to leave it unchanged.
+	AuditRetentionDays *int `json:"auditRetentionDays"`
 }
 
 // UpdateOrgSettings updates settings for an organization.
+//
+//nolint:gocritic // req by value: value semantics keep the many call sites simple.
 func (s *Service) UpdateOrgSettings(
 	ctx context.Context, orgSlug string, req UpdateOrgSettingsRequest,
 ) (*OrgSettingsResponse, error) {
@@ -4799,7 +4949,7 @@ func (s *Service) UpdateOrgSettings(
 	// Validated BEFORE the first write: a refused embed origin or reminder
 	// interval must refuse the whole PATCH, not land a 400 after the fields
 	// above it were saved.
-	if validErr := validateOrgSettingsEnums(&req); validErr != nil {
+	if validErr := s.validateOrgSettings(ctx, &req); validErr != nil {
 		return nil, validErr
 	}
 
@@ -4829,8 +4979,14 @@ func (s *Service) UpdateOrgSettings(
 		}
 	}
 
-	if updateErr := s.updateOrgParameters(ctx, org.UID, &req, embedOrigins); updateErr != nil {
+	if updateErr := s.updateOrgParameters(ctx, org, &req, embedOrigins); updateErr != nil {
 		return nil, updateErr
+	}
+
+	if req.RequireTwoFactor != nil {
+		if updateErr := s.updateRequireTwoFactor(ctx, org, *req.RequireTwoFactor); updateErr != nil {
+			return nil, updateErr
+		}
 	}
 
 	if changed := orgSettingsChangedFields(req); len(changed) > 0 {
@@ -4840,6 +4996,20 @@ func (s *Service) UpdateOrgSettings(
 	}
 
 	return s.GetOrgSettings(ctx, orgSlug)
+}
+
+// validateOrgSettings checks a settings PATCH before anything is written: the
+// range and enum fields, then the two-factor requirement.
+func (s *Service) validateOrgSettings(ctx context.Context, req *UpdateOrgSettingsRequest) error {
+	if err := validateOrgSettingsEnums(req); err != nil {
+		return err
+	}
+
+	if err := s.validateAuditRetention(ctx, req.AuditRetentionDays); err != nil {
+		return err
+	}
+
+	return s.validateRequireTwoFactor(ctx, req.RequireTwoFactor)
 }
 
 // validateOrgSettingsEnums checks the range and enum fields of a settings
@@ -4862,6 +5032,8 @@ func validateOrgSettingsEnums(req *UpdateOrgSettingsRequest) error {
 // that decides who may auto-join the org, and session_max_duration is a
 // security control — knowing they were touched, by whom and when is the audit
 // fact; reconstructing them is what GetOrgSettings is for.
+//
+//nolint:gocritic // req by value, like UpdateOrgSettings.
 func orgSettingsChangedFields(req UpdateOrgSettingsRequest) []string {
 	var changed []string
 
@@ -4904,8 +5076,10 @@ func orgSettingsChangedFields(req UpdateOrgSettingsRequest) []string {
 // traceroute default, the embed allowlist (already normalized) and the
 // reminder interval (already range-checked).
 func (s *Service) updateOrgParameters(
-	ctx context.Context, orgUID string, req *UpdateOrgSettingsRequest, embedOrigins []string,
+	ctx context.Context, org *models.Organization, req *UpdateOrgSettingsRequest, embedOrigins []string,
 ) error {
+	orgUID := org.UID
+
 	if req.TracerouteOnFailure != nil {
 		if err := s.db.SetOrgParameter(
 			ctx, orgUID, models.ParamKeyTracerouteEnabled, *req.TracerouteOnFailure, false,
@@ -4938,6 +5112,10 @@ func (s *Service) updateOrgParameters(
 		if err := sealing.SetBrowserSealingMode(ctx, s.db, orgUID, *req.BrowserSealingMode); err != nil {
 			return fmt.Errorf("set browser sealing mode: %w", err)
 		}
+	}
+
+	if req.AuditRetentionDays != nil {
+		return s.updateAuditRetention(ctx, org, *req.AuditRetentionDays)
 	}
 
 	return nil
@@ -5012,6 +5190,19 @@ func (s *Service) updateSessionMaxDuration(ctx context.Context, orgUID string, s
 	}
 
 	return s.db.SetOrgParameter(ctx, orgUID, string(systemconfig.KeySessionMaxDuration), seconds, false)
+}
+
+// PATScopes returns the scopes stored on a PAT row (empty for a full-access
+// token). The evidence API lists the organization's evidence tokens with it.
+func PATScopes(token *models.UserToken) []string {
+	return scopesFromProperties(token.Properties)
+}
+
+// PATName returns the name a PAT was created with.
+func PATName(token *models.UserToken) string {
+	name, _ := token.Properties[keyName].(string)
+
+	return name
 }
 
 // scopesFromProperties extracts the scopes list previously stored on a
@@ -5091,12 +5282,12 @@ func (s *Service) sendInvitationEmail(
 	viewModel := map[string]any{
 		"Role":        role,
 		"InviterName": inviterName(inviter),
-		"InviteURL":   inviteURL,
 		"ExpiresIn":   InviteExpiresIn(loc, expiresIn),
 	}
 	email.ApplyOrgBranding(viewModel, org.Name, org.Slug, org.LogoURL)
 
-	queued := s.enqueueEmail(ctx, org.UID, recipientEmail, "invitation.html", loc, viewModel)
+	queued := s.enqueueSecretEmail(ctx, org.UID, recipientEmail, "invitation.html", loc, viewModel,
+		map[string]any{"InviteURL": inviteURL})
 
 	return s.fullCfg.Email.Enabled && queued
 }
@@ -5121,7 +5312,10 @@ const (
 	twoFAPurpose         = "2fa"
 	twoFATempTokenExpiry = 5 * time.Minute
 	recoveryCodeCount    = 10
-	recoveryCodeBytes    = 5 // 10 hex chars
+	// 16 random bytes (128 bits) per code → 32 hex chars. Hashed at rest
+	// before storage, so the 128-bit entropy is what stands between an
+	// attacker and the account, not the storage format.
+	recoveryCodeBytes = 16
 
 	// Authenticated 2FA-verification rate limit. TOTP and recovery-code
 	// verification share one per-user budget under this key prefix, on the
@@ -5218,8 +5412,14 @@ func (s *Service) Setup2FA(ctx context.Context, userUID string, req Setup2FARequ
 	}
 
 	secret := key.Secret()
+
+	sealed, err := s.sealTOTPSecret(ctx, secret)
+	if err != nil {
+		return nil, err
+	}
+
 	if updateErr := s.db.UpdateUser(ctx, userUID, &models.UserUpdate{
-		TOTPSecret: &secret,
+		TOTPSecret: &sealed,
 	}); updateErr != nil {
 		return nil, updateErr
 	}
@@ -5261,11 +5461,16 @@ func (s *Service) Confirm2FA(ctx context.Context, userUID string, req Confirm2FA
 		return nil, ErrTwoFANotEnabled
 	}
 
-	if err = s.checkTOTPSetupToken(req.SetupToken, userUID, *user.TOTPSecret); err != nil {
+	secret, err := s.openTOTPSecret(ctx, *user.TOTPSecret)
+	if err != nil {
 		return nil, err
 	}
 
-	if err = s.consumeTOTPCode(ctx, userUID, req.Code, *user.TOTPSecret); err != nil {
+	if err = s.checkTOTPSetupToken(req.SetupToken, userUID, secret); err != nil {
+		return nil, err
+	}
+
+	if err = s.consumeTOTPCode(ctx, userUID, req.Code, secret); err != nil {
 		return nil, err
 	}
 
@@ -5274,10 +5479,20 @@ func (s *Service) Confirm2FA(ctx context.Context, userUID string, req Confirm2FA
 		return nil, fmt.Errorf("failed to generate recovery codes: %w", err)
 	}
 
+	// Store only the password-hash digests (Argon2id by default): the
+	// plaintext codes exist in the response and nowhere else on the server side.
+	hashedCodes := make([]string, len(recoveryCodes))
+	for i, code := range recoveryCodes {
+		hashedCodes[i], err = passwords.Hash(code)
+		if err != nil {
+			return nil, fmt.Errorf("failed to hash recovery code: %w", err)
+		}
+	}
+
 	enabled := true
 	if updateErr := s.db.UpdateUser(ctx, userUID, &models.UserUpdate{
 		TOTPEnabled:       &enabled,
-		TOTPRecoveryCodes: &recoveryCodes,
+		TOTPRecoveryCodes: &hashedCodes,
 	}); updateErr != nil {
 		return nil, updateErr
 	}
@@ -5342,9 +5557,14 @@ func (s *Service) Verify2FA(
 		return nil, ErrTwoFANotEnabled
 	}
 
+	secret, err := s.openTOTPSecret(ctx, *user.TOTPSecret)
+	if err != nil {
+		return nil, err
+	}
+
 	// Single use: a replayed code is refused like a wrong one and, the
 	// budget being spent above, counts as a failed attempt.
-	if err = s.consumeTOTPCode(ctx, claims.UserUID, code, *user.TOTPSecret); err != nil {
+	if err = s.consumeTOTPCode(ctx, claims.UserUID, code, secret); err != nil {
 		return nil, err
 	}
 
@@ -5387,12 +5607,17 @@ func (s *Service) Recovery2FA(
 		return nil, ErrTwoFANotEnabled
 	}
 
-	// Find and remove the recovery code
+	// Verify the candidate against every stored entry, never exiting early:
+	// the configured password hash is deliberately slow, and skipping it for some
+	// entries would let the response time hint at where a matching code sits.
+	// Fresh entries are hashes; rows written before hashing store the
+	// plaintext code and keep verifying through the constant-time fallback.
 	found := false
 	remaining := make([]string, 0, len(user.TOTPRecoveryCodes))
 
 	for _, storedCode := range user.TOTPRecoveryCodes {
-		if storedCode == recoveryCode && !found {
+		matched := verifyRecoveryCode(recoveryCode, storedCode)
+		if matched && !found {
 			found = true
 
 			continue
@@ -5446,8 +5671,13 @@ func (s *Service) Disable2FA(ctx context.Context, userUID, code string) error {
 		return ErrTwoFANotEnabled
 	}
 
+	secret, err := s.openTOTPSecret(ctx, *user.TOTPSecret)
+	if err != nil {
+		return err
+	}
+
 	// The code that just signed the user in cannot also remove the factor.
-	if err = s.consumeTOTPCode(ctx, userUID, code, *user.TOTPSecret); err != nil {
+	if err = s.consumeTOTPCode(ctx, userUID, code, secret); err != nil {
 		return err
 	}
 

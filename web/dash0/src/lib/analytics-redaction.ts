@@ -1,9 +1,8 @@
 /**
  * Credential redaction for everything the dashboard sends to PostHog.
  *
- * Replay and events stay unmasked on purpose (see the header of
- * `analytics.ts`): typed values, clicked text and layout are recorded as-is.
- * This module is NOT a return to masking. It is a credentials filter: session
+ * Replay keeps page text and layout (only typed values are masked, see the
+ * header of `analytics.ts`). This module is a credentials filter: session
  * tokens, one-time codes and single-use links must never reach PostHog,
  * whatever page they happen to ride on.
  *
@@ -49,7 +48,8 @@ export const REDACTED = "REDACTED";
 
 /**
  * Query (and param-shaped fragment) keys whose value is a credential. Matched
- * case-insensitively.
+ * case-insensitively. Mirrors credentialParams in server/internal/scrub/scrub.go:
+ * keep the two lists in sync. `kiosk` is the status-page TV-mode token.
  */
 export const CREDENTIAL_QUERY_PARAMS: readonly string[] = [
   "access_token",
@@ -59,6 +59,7 @@ export const CREDENTIAL_QUERY_PARAMS: readonly string[] = [
   "state",
   "tempToken",
   "id_token",
+  "kiosk",
 ];
 
 /**

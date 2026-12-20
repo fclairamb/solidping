@@ -3,15 +3,18 @@ package jobtypes
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
@@ -27,7 +30,10 @@ type notificationEnv struct {
 	server   *httptest.Server
 	status   atomic.Int64
 	received atomic.Int64
-	job      *models.Job
+	// drop makes the receiver cut each connection without answering: a network
+	// failure on a port the test still owns.
+	drop atomic.Bool
+	job  *models.Job
 }
 
 func newNotificationEnv(t *testing.T) *notificationEnv {
@@ -39,6 +45,14 @@ func newNotificationEnv(t *testing.T) *notificationEnv {
 	env.status.Store(http.StatusOK)
 
 	env.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if env.drop.Load() {
+			if conn, _, err := http.NewResponseController(w).Hijack(); err == nil {
+				_ = conn.Close()
+			}
+
+			return
+		}
+
 		env.received.Add(1)
 		w.WriteHeader(int(env.status.Load()))
 	}))
@@ -202,11 +216,13 @@ func TestNotificationJob_DeliveryOutcomes(t *testing.T) {
 
 		r := require.New(t)
 		env := newNotificationEnv(t)
-		env.server.Close()
+		// Not env.server.Close(): a closed port can be reused at once by another
+		// parallel test's server, which then answers (CI failure of 2026-12-14).
+		env.drop.Store(true)
 
 		err := env.run(t, env.webhook.UID, env.incident.UID)
 		r.Error(err)
-		r.True(jobdef.IsRetryable(err), "a network failure is worth a retry")
+		r.True(jobdef.IsRetryable(err), "a network failure is worth a retry: %v", err)
 
 		status, _, _ := env.audit(t)
 		r.Equal(models.IncidentNotificationStatusPending, status, "the retry will settle the row")
@@ -327,6 +343,30 @@ func TestNotificationJob_DeletedCheckIsPermanent(t *testing.T) {
 	r.True(jobdef.IsPermanent(err), "a vanished check is a permanent outcome")
 	r.False(jobdef.IsRetryable(err))
 	r.Zero(env.received.Load(), "nothing is sent")
+}
+
+// A connection of a type the operator forbids never sends: permanent error,
+// no retry (spec 2026-12-12-06).
+func TestNotificationJob_ForbiddenTypeIsPermanent(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newNotificationEnv(t)
+
+	env.jctx.AppConfig = &config.Config{
+		Integrations: config.IntegrationsConfig{Disabled: []string{string(models.ConnectionTypeWebhook)}},
+	}
+
+	err := env.run(t, env.webhook.UID, env.incident.UID)
+
+	r.ErrorIs(err, notifications.ErrTypeDisabled)
+	r.True(jobdef.IsPermanent(err))
+	r.False(jobdef.IsRetryable(err))
+	r.Zero(env.received.Load(), "the sender is never called")
+
+	env.jctx.AppConfig = &config.Config{}
+	r.NoError(env.run(t, env.webhook.UID, env.incident.UID))
+	r.EqualValues(1, env.received.Load())
 }
 
 func notificationCredentials(t *testing.T, env *notificationEnv) {
@@ -624,4 +664,75 @@ func TestLookupCheckContext(t *testing.T) {
 	resolved := run.buildPayload(t.Context(), env.jctx, env.jctx.Logger, conn, &models.Incident{}, env.check, true)
 	r.Equal("Network", resolved.CheckGroupName)
 	r.Equal(map[string]string{"env": "prod", "group": "network"}, resolved.CheckLabels)
+}
+
+// errorSender is a notifications.Sender that fails with a fixed error.
+type errorSender struct{ err error }
+
+func (s errorSender) Send(context.Context, *jobdef.JobContext, *notifications.Payload) error {
+	return s.err
+}
+
+// A failed delivery is stored on the notification row, which every org member
+// reads: the URL of a chat webhook (a credential) is masked out of it, a
+// failure that carries no URL is stored as is.
+func TestNotificationJob_DeliveryErrorHidesTheWebhookURL(t *testing.T) {
+	t.Parallel()
+
+	t.Run("url error", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+		env.jctx.Job.RetryCount = 99 // last attempt: the row is settled as failed
+
+		sendErr := fmt.Errorf("sending slack webhook: %w", &url.Error{
+			Op: "Post", URL: "https://hooks.slack.com/services/T0/B0/secret", Err: errConnRefused,
+		})
+
+		run := &NotificationJobRun{}
+		err := run.sendAndAudit(t.Context(), env.jctx, errorSender{err: sendErr}, &notifications.Payload{})
+		r.Error(err)
+
+		status, errMsg, _ := env.audit(t)
+		r.Equal(models.IncidentNotificationStatusFailed, status)
+		r.NotContains(errMsg, "secret")
+		r.NotContains(errMsg, "/services/")
+		r.Contains(errMsg, "hooks.slack.com")
+	})
+
+	t.Run("plain error", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+
+		sendErr := fmt.Errorf("%w: status 400: invalid_payload", notifications.ErrWebhookRequestFailed)
+
+		run := &NotificationJobRun{}
+		r.Error(run.sendAndAudit(t.Context(), env.jctx, errorSender{err: sendErr}, &notifications.Payload{}))
+
+		status, errMsg, _ := env.audit(t)
+		r.Equal(models.IncidentNotificationStatusFailed, status)
+		r.Equal(sendErr.Error(), errMsg)
+	})
+
+	t.Run("unreachable receiver", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+		env.drop.Store(true)
+		env.jctx.Job.RetryCount = 99 // last attempt: the error is stored
+
+		settings := models.JSONMap{"url": env.server.URL + "/hooks/secret-path?token=secret-token"}
+		r.NoError(env.db.UpdateChannel(t.Context(), env.webhook.UID, &models.IntegrationUpdate{Settings: &settings}))
+
+		r.Error(env.run(t, env.webhook.UID, env.incident.UID))
+
+		_, errMsg, _ := env.audit(t)
+		r.NotEmpty(errMsg)
+		r.NotContains(errMsg, "secret")
+		r.Contains(errMsg, "127.0.0.1")
+	})
 }

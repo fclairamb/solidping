@@ -103,7 +103,7 @@ func privateLocationRegion(checkJob *models.CheckJob) string {
 func privateLocationEvaluation(
 	region string, agents []*models.Agent, everEvaluated bool, now time.Time,
 ) (checkerdef.Status, map[string]any, bool) {
-	active, offline, lastSeen := tallyLocationAgents(agents, regions.LivenessCutoff(now))
+	active, offline, lastSeen := tallyLocationAgents(agents, now)
 
 	if len(active) == 0 && !everEvaluated {
 		return 0, nil, true
@@ -154,7 +154,7 @@ func privateLocationEvaluation(
 // among them, the offline ones, and returns the newest last_seen_at of any
 // agent bound to the location (revoked included, as region health does).
 func tallyLocationAgents(
-	agents []*models.Agent, cutoff time.Time,
+	agents []*models.Agent, now time.Time,
 ) ([]*models.Agent, []*models.Agent, *time.Time) {
 	var (
 		active   []*models.Agent
@@ -173,7 +173,7 @@ func tallyLocationAgents(
 
 		active = append(active, agent)
 
-		if !regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
+		if !regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 			offline = append(offline, agent)
 		}
 	}

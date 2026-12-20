@@ -6,11 +6,13 @@ import {
   Hash,
   Mail,
   MessageCircle,
+  MessageCircleDashed,
   MessageSquare,
   MessageSquareText,
   MessagesSquare,
   MonitorSmartphone,
   Phone,
+  RadioTower,
   Router,
   Send,
   Siren,
@@ -19,6 +21,8 @@ import {
   Webhook,
   Bot,
   Sparkles,
+  ScrollText,
+  ServerCog,
 } from "lucide-react";
 import type { ConnectionType } from "@/api/hooks";
 
@@ -40,6 +44,8 @@ const ICONS: Record<ConnectionType, typeof Webhook> = {
   "telegram-bot": Send,
   ntfy: Bell,
   gotify: Bell,
+  waha: MessageCircleDashed,
+  mqtt: RadioTower,
   matrix: MessageSquareText,
   zulip: Hash,
   pagerduty: Siren,
@@ -50,6 +56,8 @@ const ICONS: Record<ConnectionType, typeof Webhook> = {
   twilio: Phone,
   smsfactor: Smartphone,
   a2a: Sparkles,
+  "otlp-logs": ScrollText,
+  syslog: ServerCog,
 };
 
 export function IntegrationIcon({ type, className }: IntegrationIconProps) {
@@ -92,6 +100,10 @@ export function integrationLabel(type: ConnectionType): string {
       return "ntfy";
     case "gotify":
       return "Gotify";
+    case "waha":
+      return "WAHA";
+    case "mqtt":
+      return "MQTT";
     case "matrix":
       return "Matrix";
     case "zulip":
@@ -112,6 +124,10 @@ export function integrationLabel(type: ConnectionType): string {
       return "SMS Factor (SMS)";
     case "a2a":
       return "AI agent (A2A)";
+    case "otlp-logs":
+      return "OpenTelemetry (OTLP logs)";
+    case "syslog":
+      return "Syslog (TCP / TLS)";
     default:
       return type;
   }

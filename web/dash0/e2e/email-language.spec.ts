@@ -396,7 +396,6 @@ test.describe("Email language", () => {
 
     // Positive control: once the rotation is done, the same session writes.
     const newPassword = "Rotated-Pass-456!";
-    await page.getByTestId("forced-password-current").fill(oldPassword);
     await page.getByTestId("forced-password-new").fill(newPassword);
     await page.getByTestId("forced-password-confirm").fill(newPassword);
     await page.getByTestId("forced-password-submit").click();

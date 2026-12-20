@@ -2,10 +2,10 @@
 # production base image, so `make bench-memory BENCH_MEM_MODE=docker` can measure
 # a *modified* build and not just a released tag.
 #
-# Why it is not the main Dockerfile: that one rebuilds dash0, status0 and the
-# whole Docusaurus site from source (minutes, and a build context that includes
+# Why it is not the main Dockerfile: that one rebuilds dash0 and status0
+# from source (minutes, and a build context that includes
 # every node_modules). This one takes the embedded assets already present in the
-# working tree — `server/internal/app/{res,dash0res,status0res,docsres}`,
+# working tree — `server/internal/app/{res,dash0res,status0res}`,
 # produced by `make build` — and only recompiles Go. Same embedded bytes, same
 # base image, a fraction of the time.
 #
@@ -61,5 +61,9 @@ WORKDIR /app
 COPY --from=build /solidping /app/solidping
 
 EXPOSE 4000
+
+# The nonroot user of the distroless base, stated so the image's user is
+# explicit (and scanners do not read the missing USER as root).
+USER 65532:65532
 
 ENTRYPOINT ["/app/solidping", "serve"]

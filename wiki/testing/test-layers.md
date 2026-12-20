@@ -157,7 +157,7 @@ It complements `scripts/check-frozen-migrations.sh` (static) and does not replac
 
 CI builds its own Go-only binary for the `upgrade` job (no frontends), so the layer also runs on
 release-please PRs, where `build` is skipped. The `ci` gate only fails on `failure`/`cancelled`,
-so a skipped upgrade job (wiki-only change, tag push) still passes.
+so a skipped upgrade job (wiki-only or docs-only change, tag push) still passes.
 
 ### Positive control: proving the layer can go red
 
@@ -184,6 +184,8 @@ per-PR job:
 | `internal/checkers/checkssl/checker_live_test.go` | Public internet (real TLS dial) |
 | `internal/tlsedge/acme_e2e_test.go` | Docker (Pebble ACME CA) |
 | `internal/tlsedge/pebble_test.go` | Docker (plumbing for the above) |
+| `internal/notifications/otlp_audit_live_test.go` | Docker (OpenTelemetry Collector receiving an audit batch over OTLP/HTTP) |
+| `internal/notifications/syslog_audit_live_test.go` | Docker (syslog-ng receiving an audit batch as RFC 5424 over TCP, octet-counted) |
 
 ```bash
 make test-slow
@@ -195,6 +197,13 @@ would otherwise skip them into invisibility.
 
 `golangci-lint` is configured with `build-tags: [slowtests]`, so these files are
 still linted on every PR even though they are not compiled into any PR test run.
+
+The same workflow runs **Trivy** (job `trivy`), report-only: it scans the tree
+(Go and bun dependencies), the Dockerfiles/Helm/compose config, and the
+`nightly`, `latest`, `latest-chrome` and `sp:latest` images, then uploads the
+HIGH/CRITICAL fixable findings to the Security tab (code scanning, one category
+per target). It never fails the run. Accept a finding by adding its ID to
+`.trivyignore.yaml` with the reason, scoped to its path.
 
 Note: `internal/db/postgres/support_inbox_migration_postgres_test.go` mentions
 `testcontainers` in a comment but does **not** use it — it is a pure text

@@ -9,6 +9,11 @@
     "gen-changelog": "bun scripts/gen-changelog.ts",
     "clean-api-docs": "docusaurus clean-api-docs all",
     "build": "bun run gen-changelog && docusaurus gen-api-docs all && docusaurus build && bun scripts/gen-api-markdown.ts",
+    "build:fr": "DOCS_LOCALES=en,fr bun run build",
+    "write-translations": "docusaurus write-translations",
+    "check:i18n": "bun scripts/i18n/check-translations.ts",
+    "update:i18n-manifest": "bun scripts/i18n/update-manifest.ts",
+    "verify:i18n": "bun scripts/i18n/verify-locale-build.ts",
     "swizzle": "docusaurus swizzle",
     "clear": "docusaurus clear",
     "serve": "docusaurus serve",
@@ -17,6 +22,7 @@
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
+    "@docusaurus/plugin-client-redirects": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-mermaid": "3.10.2",
     "@easyops-cn/docusaurus-search-local": "^0.55.3",
@@ -36,7 +42,14 @@
     "typescript": "~6.0.0"
   },
   "overrides": {
-    "webpack": "5.113.0"
+    "webpack": "5.114.1",
+    "websocket-driver": "^0.8.3",
+    "serialize-javascript": "^7.0.3",
+    "tinypool": "^2.1.2",
+    "lodash": "^4.18.1",
+    "openapi-to-postmanv2": {
+      "js-yaml": "^5.0.0"
+    }
   },
   "browserslist": {
     "production": [">0.5%", "not dead", "not op_mini all"],
@@ -49,5 +62,5 @@
   "engines": {
     "node": ">=20.0"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }

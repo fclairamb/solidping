@@ -1,6 +1,7 @@
 package slack
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -178,4 +179,28 @@ func TestResponseURLHTTPClient_RefusesRedirects(t *testing.T) {
 
 	require.NotNil(t, responseURLHTTPClient.CheckRedirect)
 	require.ErrorIs(t, responseURLHTTPClient.CheckRedirect(nil, nil), http.ErrUseLastResponse)
+}
+
+// TestPostResponseURLWith_TransportErrorHidesTheURL: a response_url is a
+// bearer capability, and the *url.Error of a failed POST embeds it. The error,
+// which the caller logs, must name the host only, never a path segment.
+func TestPostResponseURLWith_TransportErrorHidesTheURL(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	transport := roundTripFunc(func(_ *http.Request) (*http.Response, error) {
+		return nil, context.Canceled
+	})
+
+	const target = "https://hooks.slack.com/actions/T0ACME/1293456/s3cr3tT0k3n"
+
+	err := postResponseURLWith(t.Context(), newResponseURLClient(transport), target, ephemeral("hello"))
+	r.Error(err)
+	r.ErrorIs(err, context.Canceled)
+	r.Contains(err.Error(), slackResponseURLHost)
+
+	for _, segment := range strings.Split(strings.TrimPrefix(target, "https://hooks.slack.com/"), "/") {
+		r.NotContains(err.Error(), segment)
+	}
 }

@@ -42,7 +42,11 @@ export function pickTranslation(source: TranslationSource | undefined): string |
   if (!source?.translations) return undefined;
   const language = source.language ?? i18n.resolvedLanguage ?? i18n.language;
   if (!language) return undefined;
-  const code = language.toLowerCase().split(/[-_]/)[0];
+  // Regional variants first ("pt-BR" keys map), then the primary subtag.
+  const normalized = language.trim().replace(/_/g, "-");
+  const exact = source.translations[normalized]?.[source.field];
+  if (exact) return exact;
+  const code = normalized.toLowerCase().split("-")[0];
   const value = source.translations[code]?.[source.field];
   return value ? value : undefined;
 }
@@ -80,7 +84,7 @@ export function localizeGenerated(
 }
 
 /** The UI languages a translation can be written in (same set as the server). */
-export const TRANSLATION_LANGUAGES = ["en", "fr", "de", "es", "zh"] as const;
+export const TRANSLATION_LANGUAGES = ["en", "fr", "de", "es", "zh", "ru", "pt-BR", "pt-PT"] as const;
 
 /**
  * The payload for a translations draft: groups left empty mean "no

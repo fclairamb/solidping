@@ -27,13 +27,16 @@ type scenario struct {
 	// Caveat is appended to the result — typically what the scenario cannot
 	// measure. A caveat that does not reach the report does not exist.
 	Caveat string
-	// LocalOnly marks a scenario that cannot run in a container (embedded
-	// Postgres downloads a distribution at boot).
+	// LocalOnly marks a scenario that cannot run in a container (it reaches
+	// the dev Postgres on the host's localhost).
 	LocalOnly bool
 	// WarmUp, when non-zero, replaces -warmup for this scenario: a scenario
 	// that measures a fixed moment after boot must not move with the flag.
 	WarmUp time.Duration
 }
+
+// devPostgresURL is the database docker-compose.dev.yml creates (init-db.sh).
+const devPostgresURL = "postgres://solidping:solidping@localhost:55432/solidping?sslmode=disable"
 
 // freshBootWarmUp is the moment the fresh-boot scenario measures: 60 s after a
 // first boot on an empty database (spec 2026-10-12-04).
@@ -108,9 +111,9 @@ func allScenarios() []scenario {
 		},
 		{
 			Name:      "idle-api-postgres",
-			Env:       map[string]string{"SP_DB_TYPE": "postgres-embedded", "SP_NODE_ROLE": "api"},
+			Env:       map[string]string{"SP_DB_TYPE": "postgres", "SP_DB_URL": devPostgresURL, "SP_NODE_ROLE": "api"},
 			LocalOnly: true,
-			Caveat:    "embedded Postgres downloads and runs its own distribution, so this scenario is local-mode only",
+			Caveat:    "uses the docker-compose.dev.yml Postgres on localhost (docker compose -f docker-compose.dev.yml up -d postgres), so this scenario is local-mode only",
 		},
 		checksScenario(100),
 		checksScenario(200),
@@ -125,14 +128,6 @@ func allScenarios() []scenario {
 			// how high the bounded concurrency lets the peak go.
 			LoadEvery: 2 * time.Second,
 			Caveat:    "argon2id peak — the 64 MiB per hash is a SECURITY parameter and is measured, never lowered",
-		},
-		{
-			Name:      "docs-crawl",
-			Env:       sqliteEnv("all"),
-			Load:      docsCrawl,
-			LoadEvery: 10 * time.Second,
-			Caveat: "every path in /docs/sitemap.xml, once per iteration — the embedded-asset peak, " +
-				"which is a peak and not a baseline",
 		},
 		{
 			Name:      "dash0-reload",
@@ -167,53 +162,6 @@ func loginBurst(ctx context.Context, c *client) error {
 	wg.Wait()
 
 	return nil
-}
-
-// docsCrawl fetches every documented path once. Cached between iterations so
-// the sitemap is not re-fetched each time.
-func docsCrawl(ctx context.Context, c *client) error {
-	paths, err := cachedDocsPaths(ctx, c)
-	if err != nil {
-		return err
-	}
-
-	for _, path := range paths {
-		select {
-		case <-ctx.Done():
-			return nil
-		default:
-		}
-
-		_ = c.get(ctx, path)
-	}
-
-	return nil
-}
-
-// docsPathCache memoises the sitemap per base URL.
-//
-//nolint:gochecknoglobals // process-lifetime memo for a single-run CLI
-var (
-	docsPathCache   = map[string][]string{}
-	docsPathCacheMu sync.Mutex
-)
-
-func cachedDocsPaths(ctx context.Context, c *client) ([]string, error) {
-	docsPathCacheMu.Lock()
-	defer docsPathCacheMu.Unlock()
-
-	if paths, ok := docsPathCache[c.baseURL]; ok {
-		return paths, nil
-	}
-
-	paths, err := c.docsPaths(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	docsPathCache[c.baseURL] = paths
-
-	return paths, nil
 }
 
 // dash0Reload loads the dashboard shell repeatedly, the way a browser refresh

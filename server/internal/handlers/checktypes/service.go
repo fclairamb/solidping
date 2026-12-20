@@ -30,6 +30,11 @@ type CheckTypeResponse struct {
 	// dashboard gates its tunnel selector on this flag rather than on a
 	// hard-coded type list.
 	SupportsTunnel bool `json:"supportsTunnel"`
+	// SupportsDiscovery mirrors CheckTypeMeta.SupportsDiscovery: the type
+	// lists what its target holds and accepts the `discovery` config key
+	// (spec 2026-12-19-02). DefaultGoneAfter is its default goneAfter.
+	SupportsDiscovery bool `json:"supportsDiscovery"`
+	DefaultGoneAfter  int  `json:"defaultGoneAfter,omitempty"`
 	// SupportsIPVersion mirrors CheckTypeMeta.SupportsIPVersion: the type honors
 	// the shared `ipVersion` config key (auto/ipv4/ipv6). Same reasoning as
 	// SupportsTunnel — the dashboard gates its selector on the flag, not on a
@@ -213,6 +218,8 @@ func toResponse(statuses []checkerdef.CheckTypeStatus) ListCheckTypesResponse {
 			MaxPeriodSeconds:     durationToSeconds(statuses[idx].MaxPeriod),
 			DefaultPeriodSeconds: durationToSeconds(statuses[idx].DefaultPeriod),
 			SupportsTunnel:       statuses[idx].SupportsTunnel,
+			SupportsDiscovery:    statuses[idx].SupportsDiscovery,
+			DefaultGoneAfter:     statuses[idx].DefaultGoneAfter,
 			SupportsIPVersion:    statuses[idx].SupportsIPVersion,
 			SupportsLocalSocket:  statuses[idx].SupportsLocalSocket,
 			LocalSocketOnServer:  statuses[idx].LocalSocketOnServer,

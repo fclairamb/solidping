@@ -857,6 +857,7 @@ func TestMemoryBudgetKeepsShortThrownMessage(t *testing.T) {
 //
 //nolint:paralleltest // Swaps the package-level isolation settings.
 func TestMemoryBudgetChargesRegexpSymbolMethods(t *testing.T) {
+	skipUnderRace(t)
 	inProcess(t)
 
 	tests := []refusalCase{

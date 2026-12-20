@@ -2,6 +2,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { consumeLanguageQuery } from "./lib/language-query";
+import { resolveLang } from "./lib/languages";
 import en_account from "./locales/en/account.json";
 import en_auth from "./locales/en/auth.json";
 import en_badges from "./locales/en/badges.json";
@@ -27,9 +28,9 @@ import en_statusPages from "./locales/en/statusPages.json";
 import en_statusUpdates from "./locales/en/statusUpdates.json";
 import en_support from "./locales/en/support.json";
 
-// English is the fallback language and stays in the main chunk. fr, de, es and
-// zh each live in one lazily loaded chunk (all namespaces together), so a visitor
-// only downloads and parses the language they use.
+// English is the fallback language and stays in the main chunk. fr, de, es,
+// zh, ru, pt-BR and pt-PT each live in one lazily loaded chunk (all namespaces
+// together), so a visitor only downloads and parses the language they use.
 type Bundle = Record<string, Record<string, unknown>>;
 
 export const localeLoaders: Record<string, () => Promise<{ default: Bundle }>> = {
@@ -37,31 +38,32 @@ export const localeLoaders: Record<string, () => Promise<{ default: Bundle }>> =
   de: () => import("./locales/bundles/de"),
   es: () => import("./locales/bundles/es"),
   zh: () => import("./locales/bundles/zh"),
+  ru: () => import("./locales/bundles/ru"),
+  "pt-BR": () => import("./locales/bundles/pt-BR"),
+  "pt-PT": () => import("./locales/bundles/pt-PT"),
 };
 
 const loaded = new Map<string, Promise<void>>();
 
-function baseLanguage(lng: string): string {
-  return lng.split("-")[0].toLowerCase();
-}
-
 /** Loads a language's translations (once). Rejects if the chunk fails; a failed attempt is retried next time. */
 export function loadLanguage(lng: string): Promise<void> {
-  const base = baseLanguage(lng);
-  const loader = localeLoaders[base];
+  // Resolve first: pt-BR loads the pt-BR bundle, pt and pt-PT load pt-PT,
+  // fr-CA loads fr — the same rule the server applies.
+  const code = resolveLang(lng);
+  const loader = localeLoaders[code];
   if (!loader) return Promise.resolve();
-  let p = loaded.get(base);
+  let p = loaded.get(code);
   if (!p) {
     p = loader().then((mod) => {
       for (const [ns, data] of Object.entries(mod.default)) {
-        i18n.addResourceBundle(base, ns, data, true, true);
+        i18n.addResourceBundle(code, ns, data, true, true);
       }
     });
     p = p.catch((err) => {
-      loaded.delete(base);
+      loaded.delete(code);
       throw err;
     });
-    loaded.set(base, p);
+    loaded.set(code, p);
   }
   return p;
 }
@@ -130,8 +132,11 @@ const initPromise = i18n
 // the load fails it rejects and the current language stays active.
 const originalChangeLanguage = i18n.changeLanguage.bind(i18n);
 i18n.changeLanguage = (async (lng?: string, callback?: Parameters<typeof originalChangeLanguage>[1]) => {
-  if (lng) await loadLanguage(lng);
-  return originalChangeLanguage(lng, callback);
+  // Normalize before switching: the bundle is registered under the resolved
+  // code ("pt-PT"), so the language passed to i18next must be the same code.
+  const code = lng ? resolveLang(lng) : undefined;
+  if (code) await loadLanguage(code);
+  return originalChangeLanguage(code, callback);
 }) as typeof i18n.changeLanguage;
 
 const LOAD_TIMEOUT_MS = 2000;
@@ -142,7 +147,7 @@ const LOAD_TIMEOUT_MS = 2000;
  */
 export const i18nReady: Promise<void> = initPromise.then(async () => {
   const detected = i18n.language;
-  if (!detected || baseLanguage(detected) === "en") return;
+  if (!detected || resolveLang(detected) === "en") return;
   const load = i18n.changeLanguage(detected).then(() => undefined);
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, LOAD_TIMEOUT_MS));
   try {
