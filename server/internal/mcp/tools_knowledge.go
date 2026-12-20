@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	knowledgehandlers "github.com/fclairamb/solidping/server/internal/handlers/knowledge"
 	"github.com/fclairamb/solidping/server/internal/knowledge"
 )
@@ -239,10 +240,26 @@ func (h *Handler) toolWriteKnowledge(ctx context.Context, orgSlug string, args m
 
 	entry, err := h.knowledgeSvc.Create(ctx, orgSlug, create)
 	if err != nil {
-		return errorResult(err.Error())
+		return knowledgeWriteErrorResult(err)
 	}
 
 	return marshalResult(entry)
+}
+
+// knowledgeWriteErrorResult turns a knowledge write error into a tool error. An
+// agent over its daily note limit gets the RATE_LIMITED code REST answers with
+// (spec 2026-12-11-12), in the text and in structuredContent, so it can tell a
+// limit from a bad request and stop writing rather than retry.
+func knowledgeWriteErrorResult(err error) ToolCallResult {
+	if !errors.Is(err, knowledgehandlers.ErrAgentRateLimited) {
+		return errorResult(err.Error())
+	}
+
+	code := string(base.ErrorCodeRateLimited)
+	result := errorResult(code + ": " + err.Error())
+	result.StructuredContent = map[string]string{errorDataCodeKey: code, "message": err.Error()}
+
+	return result
 }
 
 func decodeTrigger(raw map[string]any) (*models.KnowledgeTrigger, error) {

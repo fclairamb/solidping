@@ -1,12 +1,15 @@
 package mcp
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	knowledgehandlers "github.com/fclairamb/solidping/server/internal/handlers/knowledge"
+	"github.com/fclairamb/solidping/server/internal/knowledge"
 )
 
 // newAgent creates the service-account user of an A2A integration (spec
@@ -121,4 +124,48 @@ func TestKnowledgeWriteScopeForPeople(t *testing.T) {
 	_, isError = env.tool(t, toolWriteKnowledge, map[string]any{"uid": book["uid"], "trigger": map[string]any{"on": 3}},
 		env.claims(env.users[models.MemberRoleUser], scopeMCP))
 	r.True(isError, "a malformed trigger")
+}
+
+// TestAgentNoteRateLimitedOverMCP: past the daily note limit of a scope, the
+// write is refused with the RATE_LIMITED code, as over REST (spec 2026-12-11-12).
+func TestAgentNoteRateLimitedOverMCP(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	env := newKnowledgeEnv(t)
+	token := env.claims(env.newAgent(t, "Triage bot"), scopeMCPRead, scopeKnowledgeWrite)
+	args := func(i int) map[string]any {
+		return map[string]any{
+			"scopeType": "check", "scopeUid": env.check.UID, "kind": "note",
+			"title": fmt.Sprintf("Hint %d", i), "body": fmt.Sprintf("Logs in journald, unit %d", i),
+		}
+	}
+
+	for i := range knowledge.MaxAgentNotesPerScopePerDay {
+		_, isError := env.tool(t, toolWriteKnowledge, args(i), token)
+		r.False(isError, "note %d", i)
+	}
+
+	resp := env.rpc(t, "tools/call", map[string]any{
+		"name": toolWriteKnowledge, "arguments": args(knowledge.MaxAgentNotesPerScopePerDay),
+	}, token)
+	r.Nil(resp.Error)
+
+	result, _ := resp.Result.(map[string]any)
+	r.Equal(true, result["isError"])
+	structured, _ := result["structuredContent"].(map[string]any)
+	r.Equal("RATE_LIMITED", structured["code"])
+
+	content, _ := result["content"].([]any)
+	first, _ := content[0].(map[string]any)
+	r.Contains(first["text"], "RATE_LIMITED")
+}
+
+func TestKnowledgeWriteErrorResultKeepsOtherErrors(t *testing.T) {
+	t.Parallel()
+
+	result := knowledgeWriteErrorResult(knowledgehandlers.ErrTooManyUnvalidated)
+	require.True(t, result.IsError)
+	require.Nil(t, result.StructuredContent)
+	require.Equal(t, knowledgehandlers.ErrTooManyUnvalidated.Error(), result.Content[0].Text)
 }
