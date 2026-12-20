@@ -18,7 +18,7 @@ import {
  * the operator switch removes both surfaces.
  */
 
-const REPO_URL = "https://github.com/fclairamb/solidping";
+const REPO_URL = "https://github.com/solidping/solidping";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function stubStats(
@@ -179,7 +179,7 @@ test.describe("GitHub star prompt", () => {
     const popupPromise = page.context().waitForEvent("page");
     await page.getByTestId("github-star-prompt-star").click();
     const popup = await popupPromise;
-    expect(popup.url()).toContain("github.com/fclairamb/solidping");
+    expect(popup.url()).toContain("github.com/solidping/solidping");
     await popup.close();
     await expect(page.getByTestId("github-star-prompt")).toHaveCount(0);
 
