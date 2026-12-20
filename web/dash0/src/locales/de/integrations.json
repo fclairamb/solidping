@@ -515,7 +515,19 @@
     "testButton": "Testen",
     "testFailed": "Fehlgeschlagen",
     "protocolVersion": "A2A {{version}}",
-    "noSkills": "Die Karte listet keine Fähigkeiten auf."
+    "noSkills": "Die Karte listet keine Fähigkeiten auf.",
+    "agentTokens": {
+      "title": "Agenten-Token",
+      "description": "Das eigene MCP-Token des Agenten: Er liest über MCP und schreibt Notizen, sonst nichts. Was er schreibt, ist vom Agenten signiert, nie von Ihnen.",
+      "create": "Agenten-Token erstellen",
+      "created": "Kopieren Sie dieses Token jetzt: Es wird nicht erneut angezeigt.",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "mcpUrl": "MCP-Server",
+      "empty": "Noch kein Agenten-Token.",
+      "revoke": "Widerrufen",
+      "revoked": "Token widerrufen"
+    }
   },
   "personalChannels": {
     "text": "Persönliche Kanäle (Telegram, WhatsApp, SMS, Direktnachrichten) werden pro Benutzer eingerichtet und über Eskalationsrichtlinien erreicht.",

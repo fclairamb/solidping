@@ -2332,7 +2332,11 @@
       "empty": "Nenhuma anotação ainda.",
       "archived": "arquivada",
       "archive": "Arquivar",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "agent": "Agente de IA",
+      "unverified": "Não verificada",
+      "validate": "Validar",
+      "validated": "Validada"
     },
     "agent": {
       "title": "O que o agente vê",
@@ -2344,8 +2348,44 @@
         "dependencies": "dependências",
         "older-notes": "anotações além das 10 mais recentes",
         "context-trimmed": "contextos mais longos encurtados",
-        "notes": "todas as anotações"
+        "notes": "todas as anotações",
+        "agent-notes": "notas não verificadas de agentes de IA",
+        "runbook-titles": "títulos dos outros procedimentos",
+        "runbooks-trimmed": "procedimentos aplicáveis encurtados"
       }
+    },
+    "runbooks": {
+      "title": "Procedimentos",
+      "description": "O que fazer quando algo quebra. Um procedimento cujo gatilho corresponde a um incidente é entregue inteiro ao agente; os outros, pelo título.",
+      "add": "Adicionar um procedimento",
+      "empty": "Nenhum procedimento ainda.",
+      "titlePlaceholder": "Título, por exemplo Disco cheio",
+      "bodyPlaceholder": "Os passos a seguir",
+      "always": "Sempre relevante neste escopo"
+    },
+    "trigger": {
+      "title": "Gatilho",
+      "hint": "Separados por vírgula. Cada campo preenchido precisa corresponder; deixe todos vazios para um procedimento que sempre se aplica.",
+      "checkTypes": "Tipos de check",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Rótulos",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "A causa da falha contém",
+      "failureReasonPlaceholder": "disco cheio, no space left",
+      "on": "Em",
+      "on_incident": "Incidente",
+      "on_degraded": "Degradação",
+      "on_any": "Incidente ou degradação",
+      "matches": "Corresponde hoje a {{count}} dos {{total}} checks deste escopo, por tipo e rótulos. A causa da falha é comparada quando um incidente é aberto."
+    },
+    "review": {
+      "title": "A validar",
+      "description": "Notas escritas por agentes de IA. O próximo incidente as lê à parte, como pistas, até que uma pessoa as valide.",
+      "empty": "Nada a validar.",
+      "badge": "{{count}} notas de agentes de IA a validar"
+    },
+    "incidentNotes": {
+      "title": "Notas escritas por agentes de IA durante este incidente"
     }
   }
 }

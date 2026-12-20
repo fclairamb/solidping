@@ -2332,7 +2332,11 @@
       "empty": "Todavía no hay notas.",
       "archived": "archivada",
       "archive": "Archivar",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "agent": "Agente de IA",
+      "unverified": "Sin verificar",
+      "validate": "Validar",
+      "validated": "Validada"
     },
     "agent": {
       "title": "Lo que ve el agente",
@@ -2344,8 +2348,44 @@
         "dependencies": "dependencias",
         "older-notes": "notas más allá de las 10 más recientes",
         "context-trimmed": "contextos más largos recortados",
-        "notes": "todas las notas"
+        "notes": "todas las notas",
+        "agent-notes": "notas sin verificar de agentes de IA",
+        "runbook-titles": "títulos de los demás procedimientos",
+        "runbooks-trimmed": "procedimientos aplicables recortados"
       }
+    },
+    "runbooks": {
+      "title": "Procedimientos",
+      "description": "Qué hacer cuando algo falla. Un procedimiento cuyo disparador coincide con un incidente se entrega completo al agente; los demás, por su título.",
+      "add": "Añadir un procedimiento",
+      "empty": "Aún no hay procedimientos.",
+      "titlePlaceholder": "Título, p. ej. Disco lleno",
+      "bodyPlaceholder": "Los pasos a seguir",
+      "always": "Siempre pertinente en este ámbito"
+    },
+    "trigger": {
+      "title": "Disparador",
+      "hint": "Separados por comas. Cada campo que rellene debe coincidir; déjelos todos vacíos para un procedimiento que siempre aplica.",
+      "checkTypes": "Tipos de check",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Etiquetas",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "La causa del fallo contiene",
+      "failureReasonPlaceholder": "disco lleno, no space left",
+      "on": "En",
+      "on_incident": "Incidente",
+      "on_degraded": "Degradación",
+      "on_any": "Incidente o degradación",
+      "matches": "Coincide hoy con {{count}} de los {{total}} checks de este ámbito, por tipo y etiquetas. La causa del fallo se compara al abrirse un incidente."
+    },
+    "review": {
+      "title": "Por validar",
+      "description": "Notas escritas por agentes de IA. El próximo incidente las lee aparte, como pistas, hasta que una persona las valide.",
+      "empty": "Nada que validar.",
+      "badge": "{{count}} notas de agentes de IA por validar"
+    },
+    "incidentNotes": {
+      "title": "Notas escritas por agentes de IA durante este incidente"
     }
   }
 }

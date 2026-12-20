@@ -2332,7 +2332,11 @@
       "empty": "Aucune note pour l'instant.",
       "archived": "archivée",
       "archive": "Archiver",
-      "restore": "Restaurer"
+      "restore": "Restaurer",
+      "agent": "Agent IA",
+      "unverified": "Non vérifiée",
+      "validate": "Valider",
+      "validated": "Validée"
     },
     "agent": {
       "title": "Ce que voit l'agent",
@@ -2344,8 +2348,44 @@
         "dependencies": "dépendances",
         "older-notes": "notes au-delà des 10 plus récentes",
         "context-trimmed": "contextes les plus longs raccourcis",
-        "notes": "toutes les notes"
+        "notes": "toutes les notes",
+        "agent-notes": "notes non vérifiées d'agents IA",
+        "runbook-titles": "titres des autres procédures",
+        "runbooks-trimmed": "procédures applicables raccourcies"
       }
+    },
+    "runbooks": {
+      "title": "Procédures",
+      "description": "Ce qu'il faut faire quand quelque chose casse. Une procédure dont le déclencheur correspond à un incident est transmise en entier à l'agent ; les autres par leur titre.",
+      "add": "Ajouter une procédure",
+      "empty": "Aucune procédure pour le moment.",
+      "titlePlaceholder": "Titre, par exemple Disque plein",
+      "bodyPlaceholder": "Les étapes à suivre",
+      "always": "Toujours pertinente dans ce périmètre"
+    },
+    "trigger": {
+      "title": "Déclencheur",
+      "hint": "Valeurs séparées par des virgules. Chaque champ rempli doit correspondre ; laissez-les tous vides pour une procédure qui s'applique toujours.",
+      "checkTypes": "Types de check",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Libellés",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "La cause d'échec contient",
+      "failureReasonPlaceholder": "disque plein, no space left",
+      "on": "Sur",
+      "on_incident": "Incident",
+      "on_degraded": "Dégradation",
+      "on_any": "Incident ou dégradation",
+      "matches": "Correspond à {{count}} des {{total}} checks de ce périmètre aujourd'hui, par type et libellés. La cause d'échec est comparée à l'ouverture d'un incident."
+    },
+    "review": {
+      "title": "À valider",
+      "description": "Notes écrites par des agents IA. Le prochain incident les lit comme des indices, à part, jusqu'à ce qu'une personne les valide.",
+      "empty": "Rien à valider.",
+      "badge": "{{count}} notes d'agents IA à valider"
+    },
+    "incidentNotes": {
+      "title": "Notes écrites par des agents IA pendant cet incident"
     }
   }
 }

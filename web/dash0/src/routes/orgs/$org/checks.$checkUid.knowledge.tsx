@@ -4,7 +4,7 @@ import { ArrowLeft, BookOpen } from "lucide-react";
 
 import { useCheck } from "@/api/hooks";
 import { KnowledgePanel } from "@/components/knowledge/knowledge-panel";
-import { CheckTabs } from "@/components/knowledge/knowledge-tabs";
+import { CheckTabsWithCount } from "@/components/knowledge/knowledge-tabs-count";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 
@@ -41,7 +41,7 @@ function CheckKnowledgePage() {
           </Button>
         }
       />
-      <CheckTabs org={org} checkUid={checkUid} active="knowledge" />
+      <CheckTabsWithCount org={org} checkUid={checkUid} active="knowledge" />
       {check && (
         <KnowledgePanel
           org={org}

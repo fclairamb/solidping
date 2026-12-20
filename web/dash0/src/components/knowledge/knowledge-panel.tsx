@@ -22,6 +22,8 @@ import {
   type KnowledgeFields,
   type KnowledgeScope,
 } from "@/api/knowledge";
+import { AgentNoteActions, AgentNoteBadges, ToValidateCard } from "@/components/knowledge/agent-notes";
+import { RunbooksCard } from "@/components/knowledge/runbooks-card";
 import { CommentBody } from "@/components/shared/comment-body";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -109,6 +111,7 @@ export function KnowledgePanel({
   const active = data.data.filter((entry) => entry.status === "active");
   const context = active.find((entry) => entry.kind === "context");
   const notes = data.data.filter((entry) => entry.kind === "note");
+  const runbooks = data.data.filter((entry) => entry.kind === "runbook");
 
   return (
     <div className="space-y-6" data-testid="knowledge-panel">
@@ -120,6 +123,7 @@ export function KnowledgePanel({
           )}
         </Alert>
       )}
+      {scope.scopeType === "org" && <ToValidateCard org={org} />}
       <ContextCard
         key={`${context?.uid ?? "new"}-${context?.version ?? 0}`}
         org={org}
@@ -127,6 +131,7 @@ export function KnowledgePanel({
         entry={context}
         canEdit={canEdit}
       />
+      <RunbooksCard org={org} scope={scope} runbooks={runbooks} canEdit={canEdit} />
       <NotesCard org={org} scope={scope} notes={notes} canEdit={canEdit} />
       {checkUid && <AgentViewCard org={org} checkUid={checkUid} />}
     </div>
@@ -552,8 +557,9 @@ function NotesCard({
             data-testid="knowledge-note-item"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-medium">
-                {note.title}{" "}
+              <div className="flex flex-wrap items-center gap-2 font-medium">
+                {note.title}
+                <AgentNoteBadges entry={note} />
                 {note.status === "archived" && (
                   <Badge variant="secondary">
                     {t("knowledge.notes.archived")}
@@ -603,6 +609,9 @@ function NotesCard({
             </div>
             <div className="mt-1 text-sm whitespace-pre-wrap">
               <CommentBody text={note.body} />
+            </div>
+            <div className="mt-2 empty:hidden">
+              <AgentNoteActions org={org} entry={note} />
             </div>
           </div>
         ))}

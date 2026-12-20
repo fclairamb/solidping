@@ -305,6 +305,14 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:dialog.importPayload": ["fr"], // "Configuration"
   "checks:groupForm.detailsTitle": ["de"], // "Details"
   "checks:knowledge.tabDetails": ["de"], // "Details"
+  // Runbook trigger editor (spec 2026-12-11-12): sample values, and words
+  // spelled the same.
+  "checks:knowledge.trigger.checkTypesPlaceholder": ["fr", "de", "es", "zh", "ru", "pt-BR", "pt-PT"], // "http, tcp"
+  "checks:knowledge.trigger.labelsPlaceholder": ["fr", "de", "es", "zh", "ru", "pt-BR", "pt-PT"], // "env:prod, team:web"
+  "checks:knowledge.trigger.failureReasonPlaceholder": ["de"], // "disk full, no space left"
+  "checks:knowledge.trigger.on_incident": ["fr"], // "Incident"
+  "checks:knowledge.trigger.labels": ["de"], // "Labels"
+  "checks:knowledge.runbooks.title": ["de"], // "Runbooks"
   "checks:groupForm.description": ["fr"], // "Description"
   "checks:form.host": ["de", "es", "pt-BR", "pt-PT"], // "Host"
   "checks:form.port": ["fr", "de"], // "Port"

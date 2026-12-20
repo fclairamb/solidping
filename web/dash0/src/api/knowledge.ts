@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./client";
 
 export type KnowledgeScopeType = "org" | "group" | "check";
-export type KnowledgeKind = "context" | "note";
+export type KnowledgeKind = "context" | "note" | "runbook";
 export type KnowledgeStatus = "active" | "archived";
 
 export interface KnowledgeFields {
@@ -16,6 +16,14 @@ export interface KnowledgeFields {
   access?: string;
   logs?: string;
   criticality?: "low" | "medium" | "high" | "critical";
+}
+
+/** When a runbook applies (spec 2026-12-11-12): every key given must match. */
+export interface KnowledgeTrigger {
+  checkTypes?: string[];
+  failureReasonContains?: string[];
+  labels?: string[];
+  on?: "incident" | "degraded" | "any";
 }
 
 export interface KnowledgeEntry {
@@ -26,10 +34,15 @@ export interface KnowledgeEntry {
   title?: string;
   body: string;
   fields?: KnowledgeFields;
+  trigger?: KnowledgeTrigger;
   status: KnowledgeStatus;
+  /** "agent" for a note an AI agent wrote. */
   authorType: string;
   authorUid?: string;
   authorName?: string;
+  validatedAt?: string;
+  /** An AI agent wrote it and no person validated it yet. */
+  unverified?: boolean;
   version: number;
   canEdit: boolean;
   createdAt: string;
@@ -100,7 +113,55 @@ export interface KnowledgeWrite {
   title?: string;
   body?: string;
   fields?: KnowledgeFields;
+  trigger?: KnowledgeTrigger;
   status?: KnowledgeStatus;
+}
+
+/**
+ * The notes AI agents wrote that no person validated yet (spec
+ * 2026-12-11-12), of one scope or of the whole organization.
+ */
+export function useToValidate(org: string, scope?: KnowledgeScope) {
+  const query = new URLSearchParams({ unvalidated: "true" });
+  if (scope) {
+    query.set("scopeType", scope.scopeType);
+    if (scope.scopeUid) query.set("scopeUid", scope.scopeUid);
+  }
+  return useQuery({
+    queryKey: [...knowledgeKey(org), "to-validate", scope?.scopeType ?? "", scope?.scopeUid ?? ""],
+    queryFn: () => apiFetch<KnowledgeList>(`/api/v1/orgs/${org}/knowledge?${query.toString()}`),
+    enabled: !!org && (!scope || scope.scopeType === "org" || !!scope.scopeUid),
+  });
+}
+
+/** The notes AI agents wrote while an incident was open. */
+export function useIncidentAgentNotes(org: string, incidentUid: string) {
+  return useQuery({
+    queryKey: [...knowledgeKey(org), "incident-notes", incidentUid],
+    queryFn: () =>
+      apiFetch<KnowledgeList>(
+        `/api/v1/orgs/${org}/knowledge?incidentUid=${encodeURIComponent(incidentUid)}`,
+      ),
+    enabled: !!org && !!incidentUid,
+  });
+}
+
+export interface TriggerMatches {
+  data: { uid: string; name: string; slug?: string; type: string }[];
+  total: number;
+}
+
+/** The checks of a scope a runbook trigger matches today. */
+export function useTriggerMatches(org: string, scope: KnowledgeScope, trigger: KnowledgeTrigger) {
+  return useQuery({
+    queryKey: [...knowledgeKey(org), "trigger-matches", scope.scopeType, scope.scopeUid ?? "", trigger],
+    queryFn: () =>
+      apiFetch<TriggerMatches>(`/api/v1/orgs/${org}/knowledge/trigger-matches`, {
+        method: "POST",
+        body: JSON.stringify({ ...scope, trigger }),
+      }),
+    enabled: !!org,
+  });
 }
 
 /** Create (no uid) or update (uid) an entry, revert, or delete. */
@@ -141,5 +202,11 @@ export function useKnowledgeMutations(org: string) {
     onSuccess,
   });
 
-  return { create, update, revert, remove };
+  const validate = useMutation({
+    mutationFn: (uid: string) =>
+      apiFetch<KnowledgeEntry>(`/api/v1/orgs/${org}/knowledge/${uid}/validate`, { method: "POST" }),
+    onSuccess,
+  });
+
+  return { create, update, revert, remove, validate };
 }

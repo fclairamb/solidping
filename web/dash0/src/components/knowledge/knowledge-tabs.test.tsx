@@ -41,4 +41,15 @@ describe("knowledge tabs", () => {
       "/orgs/$org/check-groups/$uid/edit",
     );
   });
+
+  it("shows the count of agent notes to validate, none when zero", () => {
+    render(<CheckTabs org="acme" checkUid="c1" active="main" toValidate={3} />);
+    expect(screen.getByTestId("check-tab-knowledge-badge").textContent).toBe("3");
+    cleanup();
+    render(<GroupTabs org="acme" uid="g1" active="main" toValidate={0} />);
+    expect(screen.queryByTestId("group-tab-knowledge-badge")).toBeNull();
+    cleanup();
+    render(<GroupTabs org="acme" uid="g1" active="main" toValidate={2} />);
+    expect(screen.getByTestId("group-tab-knowledge-badge").textContent).toBe("2");
+  });
 });

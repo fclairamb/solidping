@@ -2262,7 +2262,11 @@
       "empty": "还没有笔记。",
       "archived": "已归档",
       "archive": "归档",
-      "restore": "恢复"
+      "restore": "恢复",
+      "agent": "AI 代理",
+      "unverified": "未验证",
+      "validate": "验证",
+      "validated": "已验证"
     },
     "agent": {
       "title": "代理看到的内容",
@@ -2274,8 +2278,44 @@
         "dependencies": "依赖",
         "older-notes": "最新 10 条之外的笔记",
         "context-trimmed": "最长的上下文已截短",
-        "notes": "所有笔记"
+        "notes": "所有笔记",
+        "agent-notes": "AI 代理未验证的笔记",
+        "runbook-titles": "其他操作手册的标题",
+        "runbooks-trimmed": "匹配的操作手册已截短"
       }
+    },
+    "runbooks": {
+      "title": "操作手册",
+      "description": "出现故障时的处理步骤。触发条件与事件匹配的手册会完整交给代理，其他手册只给标题。",
+      "add": "添加操作手册",
+      "empty": "还没有操作手册。",
+      "titlePlaceholder": "标题，例如：磁盘已满",
+      "bodyPlaceholder": "要执行的步骤",
+      "always": "在此范围内始终适用"
+    },
+    "trigger": {
+      "title": "触发条件",
+      "hint": "用逗号分隔。填写的每一项都必须匹配；全部留空表示手册始终适用。",
+      "checkTypes": "检查类型",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "标签",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "失败原因包含",
+      "failureReasonPlaceholder": "磁盘已满, no space left",
+      "on": "适用于",
+      "on_incident": "事件",
+      "on_degraded": "性能下降",
+      "on_any": "事件或性能下降",
+      "matches": "今天按类型和标签匹配此范围 {{total}} 个检查中的 {{count}} 个。失败原因在事件发生时比对。"
+    },
+    "review": {
+      "title": "待验证",
+      "description": "AI 代理写的笔记。在有人验证之前，下一次事件会将其作为提示单独读取。",
+      "empty": "没有待验证的内容。",
+      "badge": "{{count}} 条 AI 代理笔记待验证"
+    },
+    "incidentNotes": {
+      "title": "此事件期间 AI 代理写的笔记"
     }
   }
 }

@@ -2332,7 +2332,11 @@
       "empty": "Noch keine Notiz.",
       "archived": "archiviert",
       "archive": "Archivieren",
-      "restore": "Wiederherstellen"
+      "restore": "Wiederherstellen",
+      "agent": "KI-Agent",
+      "unverified": "Ungeprüft",
+      "validate": "Bestätigen",
+      "validated": "Bestätigt"
     },
     "agent": {
       "title": "Was der Agent sieht",
@@ -2344,8 +2348,44 @@
         "dependencies": "Abhängigkeiten",
         "older-notes": "Notizen über die 10 neuesten hinaus",
         "context-trimmed": "längste Kontexte gekürzt",
-        "notes": "alle Notizen"
+        "notes": "alle Notizen",
+        "agent-notes": "ungeprüfte Notizen von KI-Agenten",
+        "runbook-titles": "Titel der anderen Runbooks",
+        "runbooks-trimmed": "passende Runbooks gekürzt"
       }
+    },
+    "runbooks": {
+      "title": "Runbooks",
+      "description": "Abläufe für den Störungsfall. Ein Runbook, dessen Auslöser zu einem Vorfall passt, geht vollständig an den Agenten, die anderen nur mit Titel.",
+      "add": "Runbook hinzufügen",
+      "empty": "Noch kein Runbook.",
+      "titlePlaceholder": "Titel, z. B. Festplatte voll",
+      "bodyPlaceholder": "Die Schritte",
+      "always": "In diesem Bereich immer relevant"
+    },
+    "trigger": {
+      "title": "Auslöser",
+      "hint": "Durch Kommas getrennt. Jedes ausgefüllte Feld muss passen; alle leer lassen für ein Runbook, das immer gilt.",
+      "checkTypes": "Check-Typen",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Labels",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "Fehlerursache enthält",
+      "failureReasonPlaceholder": "disk full, no space left",
+      "on": "Bei",
+      "on_incident": "Vorfall",
+      "on_degraded": "Beeinträchtigung",
+      "on_any": "Vorfall oder Beeinträchtigung",
+      "matches": "Passt heute zu {{count}} von {{total}} Checks dieses Bereichs, nach Typ und Labels. Die Fehlerursache wird beim Öffnen eines Vorfalls geprüft."
+    },
+    "review": {
+      "title": "Zu bestätigen",
+      "description": "Notizen von KI-Agenten. Der nächste Vorfall liest sie getrennt als Hinweise, bis eine Person sie bestätigt.",
+      "empty": "Nichts zu bestätigen.",
+      "badge": "{{count}} Notizen von KI-Agenten zu bestätigen"
+    },
+    "incidentNotes": {
+      "title": "Notizen von KI-Agenten während dieses Vorfalls"
     }
   }
 }

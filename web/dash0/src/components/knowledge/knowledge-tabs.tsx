@@ -11,6 +11,21 @@ import { cn } from "@/lib/utils";
 
 type Active = "main" | "knowledge";
 
+/** The count of notes AI agents wrote that wait for a person (spec 2026-12-11-12). */
+function ToValidateBadge({ count, testId }: { count?: number; testId: string }) {
+  const { t } = useTranslation("checks");
+  if (!count) return null;
+  return (
+    <span
+      className="rounded-full bg-amber-500/15 px-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400"
+      title={t("knowledge.review.badge", { count })}
+      data-testid={testId}
+    >
+      {count}
+    </span>
+  );
+}
+
 const tabClass = (active: boolean) =>
   cn(
     "inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors",
@@ -31,10 +46,13 @@ export function CheckTabs({
   org,
   checkUid,
   active,
+  toValidate,
 }: {
   org: string;
   checkUid: string;
   active: Active;
+  /** Notes of AI agents to validate on this check. */
+  toValidate?: number;
 }) {
   const { t } = useTranslation("checks");
   return (
@@ -60,6 +78,7 @@ export function CheckTabs({
       >
         <BookOpen className="h-4 w-4" />
         {t("knowledge.tab")}
+        <ToValidateBadge count={toValidate} testId="check-tab-knowledge-badge" />
       </Link>
     </TabBar>
   );
@@ -69,10 +88,13 @@ export function GroupTabs({
   org,
   uid,
   active,
+  toValidate,
 }: {
   org: string;
   uid: string;
   active: Active;
+  /** Notes of AI agents to validate on this group. */
+  toValidate?: number;
 }) {
   const { t } = useTranslation("checks");
   return (
@@ -98,6 +120,7 @@ export function GroupTabs({
       >
         <BookOpen className="h-4 w-4" />
         {t("knowledge.tab")}
+        <ToValidateBadge count={toValidate} testId="group-tab-knowledge-badge" />
       </Link>
     </TabBar>
   );

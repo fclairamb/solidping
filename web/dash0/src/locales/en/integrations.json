@@ -515,7 +515,19 @@
     "testButton": "Test",
     "testFailed": "Failed",
     "protocolVersion": "A2A {{version}}",
-    "noSkills": "The card lists no skills."
+    "noSkills": "The card lists no skills.",
+    "agentTokens": {
+      "title": "Agent token",
+      "description": "The agent's own MCP token: it reads through MCP and writes notes, nothing else. What it writes is signed by the agent, never by you.",
+      "create": "Create agent token",
+      "created": "Copy this token now: it is not shown again.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "mcpUrl": "MCP server",
+      "empty": "No agent token yet.",
+      "revoke": "Revoke",
+      "revoked": "Token revoked"
+    }
   },
   "personalChannels": {
     "text": "Personal channels (Telegram, WhatsApp, SMS, direct messages) are set per user and reached through escalation policies.",

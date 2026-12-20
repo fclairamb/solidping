@@ -2332,7 +2332,11 @@
       "empty": "No note yet.",
       "archived": "archived",
       "archive": "Archive",
-      "restore": "Restore"
+      "restore": "Restore",
+      "agent": "AI agent",
+      "unverified": "Unverified",
+      "validate": "Validate",
+      "validated": "Validated"
     },
     "agent": {
       "title": "What the agent sees",
@@ -2344,8 +2348,44 @@
         "dependencies": "dependencies",
         "older-notes": "notes beyond the 10 newest",
         "context-trimmed": "longest contexts trimmed",
-        "notes": "all notes"
+        "notes": "all notes",
+        "agent-notes": "unverified notes of AI agents",
+        "runbook-titles": "titles of the other runbooks",
+        "runbooks-trimmed": "matching runbooks trimmed"
       }
+    },
+    "runbooks": {
+      "title": "Runbooks",
+      "description": "Procedures for when something breaks. A runbook whose trigger matches an incident is handed to the agent in full; the others by title.",
+      "add": "Add a runbook",
+      "empty": "No runbook yet.",
+      "titlePlaceholder": "Title, e.g. Disk full",
+      "bodyPlaceholder": "The steps to follow",
+      "always": "Always relevant in this scope"
+    },
+    "trigger": {
+      "title": "Trigger",
+      "hint": "Comma-separated. Every field you fill must match; leave them all empty for a runbook that always applies.",
+      "checkTypes": "Check types",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Labels",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "Failure reason contains",
+      "failureReasonPlaceholder": "disk full, no space left",
+      "on": "On",
+      "on_incident": "Incident",
+      "on_degraded": "Degraded",
+      "on_any": "Incident or degraded",
+      "matches": "Matches {{count}} of the {{total}} checks of this scope today, by type and labels. The failure reason is matched when an incident opens."
+    },
+    "review": {
+      "title": "To validate",
+      "description": "Notes AI agents wrote. The next incident reads them as hints, apart from the rest, until a person validates them.",
+      "empty": "Nothing to validate.",
+      "badge": "{{count}} notes of AI agents to validate"
+    },
+    "incidentNotes": {
+      "title": "Notes written by AI agents during this incident"
     }
   }
 }

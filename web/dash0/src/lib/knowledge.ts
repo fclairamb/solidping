@@ -50,3 +50,16 @@ export function lineDiff(before: string, after: string): DiffLine[] {
 export function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;
 }
+
+/** A comma-separated input as a list of trimmed, non-empty values. */
+export function splitList(text: string): string[] {
+  return text
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => value !== "");
+}
+
+/** A list as the text of a comma-separated input. */
+export function joinList(values?: string[]): string {
+  return (values ?? []).join(", ");
+}

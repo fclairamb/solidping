@@ -34,7 +34,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { DocsLink } from "@/components/shared/docs-link";
-import { GroupTabs } from "@/components/knowledge/knowledge-tabs";
+import { GroupTabsWithCount } from "@/components/knowledge/knowledge-tabs-count";
 import { EscalationSelect } from "@/components/checks/form/sections/escalation";
 import { ParentGroupField } from "@/components/shared/parent-group-field";
 import { GroupTeamsCard } from "@/components/shared/group-teams-card";
@@ -292,7 +292,7 @@ function CheckGroupEditForm({
         </div>
       </div>
 
-      <GroupTabs org={org} uid={group.uid} active="main" />
+      <GroupTabsWithCount org={org} uid={group.uid} active="main" />
 
       {/* A viewer edits only the groups a team gives them the edit right on
           (spec 2026-12-08-03). The server decides; this only says so. */}

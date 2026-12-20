@@ -2332,7 +2332,11 @@
       "empty": "Ainda não há anotações.",
       "archived": "arquivada",
       "archive": "Arquivar",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "agent": "Agente de IA",
+      "unverified": "Não verificada",
+      "validate": "Validar",
+      "validated": "Validada"
     },
     "agent": {
       "title": "O que o agente vê",
@@ -2344,8 +2348,44 @@
         "dependencies": "dependências",
         "older-notes": "anotações além das 10 mais recentes",
         "context-trimmed": "contextos mais longos encurtados",
-        "notes": "todas as anotações"
+        "notes": "todas as anotações",
+        "agent-notes": "notas não verificadas de agentes de IA",
+        "runbook-titles": "títulos dos outros procedimentos",
+        "runbooks-trimmed": "procedimentos aplicáveis encurtados"
       }
+    },
+    "runbooks": {
+      "title": "Procedimentos",
+      "description": "O que fazer quando algo falha. Um procedimento cujo acionador corresponde a um incidente é entregue por inteiro ao agente; os restantes, pelo título.",
+      "add": "Adicionar um procedimento",
+      "empty": "Ainda não há procedimentos.",
+      "titlePlaceholder": "Título, por exemplo Disco cheio",
+      "bodyPlaceholder": "Os passos a seguir",
+      "always": "Sempre relevante neste âmbito"
+    },
+    "trigger": {
+      "title": "Acionador",
+      "hint": "Separados por vírgulas. Cada campo preenchido tem de corresponder; deixe-os todos vazios para um procedimento que se aplica sempre.",
+      "checkTypes": "Tipos de verificação",
+      "checkTypesPlaceholder": "http, tcp",
+      "labels": "Etiquetas",
+      "labelsPlaceholder": "env:prod, team:web",
+      "failureReason": "A causa da falha contém",
+      "failureReasonPlaceholder": "disco cheio, no space left",
+      "on": "Em",
+      "on_incident": "Incidente",
+      "on_degraded": "Degradação",
+      "on_any": "Incidente ou degradação",
+      "matches": "Corresponde hoje a {{count}} das {{total}} verificações deste âmbito, por tipo e etiquetas. A causa da falha é comparada quando um incidente é aberto."
+    },
+    "review": {
+      "title": "Por validar",
+      "description": "Notas escritas por agentes de IA. O próximo incidente lê-as à parte, como pistas, até que uma pessoa as valide.",
+      "empty": "Nada por validar.",
+      "badge": "{{count}} notas de agentes de IA por validar"
+    },
+    "incidentNotes": {
+      "title": "Notas escritas por agentes de IA durante este incidente"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { byteLength, lineDiff, secretWarningLines } from "./knowledge";
+import { byteLength, joinList, lineDiff, secretWarningLines, splitList } from "./knowledge";
 
 describe("knowledge helpers", () => {
   it("warns on lines that look like secrets, never on prose", () => {
@@ -22,5 +22,12 @@ describe("knowledge helpers", () => {
 
   it("counts bytes", () => {
     expect(byteLength("é")).toBe(2);
+  });
+
+  it("splits and joins a comma-separated trigger list", () => {
+    expect(splitList(" http, tcp ,, env:prod ")).toEqual(["http", "tcp", "env:prod"]);
+    expect(splitList("")).toEqual([]);
+    expect(joinList(["http", "tcp"])).toBe("http, tcp");
+    expect(joinList(undefined)).toBe("");
   });
 });
