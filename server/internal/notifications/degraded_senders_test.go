@@ -62,7 +62,7 @@ func degradedTestSenders() map[string]func(t *testing.T, payload *Payload) strin
 	senders["a2a"] = func(t *testing.T, p *Payload) string {
 		t.Helper()
 
-		msg := buildA2AMessage(p, "")
+		msg := buildA2AMessage(p, "", "")
 
 		return a2aMessageText(msg) + "\n" + mustJSON(t, msg)
 	}

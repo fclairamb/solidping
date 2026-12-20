@@ -2082,6 +2082,40 @@ func (m *mockDBService) DeleteCheckDependenciesForCheck(_ context.Context, _ str
 	panic("not implemented")
 }
 
+func (m *mockDBService) CreateKnowledgeEntry(_ context.Context, _ *models.KnowledgeEntry) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetKnowledgeEntry(_ context.Context, _, _ string) (*models.KnowledgeEntry, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListKnowledgeEntries(
+	_ context.Context, _ *models.KnowledgeFilter,
+) ([]*models.KnowledgeEntry, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) UpdateKnowledgeEntry(_ context.Context, _, _ *models.KnowledgeEntry) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteKnowledgeEntry(_ context.Context, _ string) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListKnowledgeEntryVersions(
+	_ context.Context, _ string,
+) ([]*models.KnowledgeEntryVersion, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetKnowledgeEntryVersion(
+	_ context.Context, _ string, _ int,
+) (*models.KnowledgeEntryVersion, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ListSuppressedChildIncidents(
 	_ context.Context, _ string,
 ) ([]*models.Incident, error) {

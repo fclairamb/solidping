@@ -25,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpclientpool"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/knowledge"
 )
 
 // A2A (Agent2Agent) sender, spec 2026-10-18-02. SolidPing is the A2A client:
@@ -535,7 +536,7 @@ func (s *A2ASender) Send(ctx context.Context, jctx *jobdef.JobContext, payload *
 		return err
 	}
 
-	msg := buildA2AMessage(payload, settings.Instructions)
+	msg := buildA2AMessage(payload, settings.Instructions, a2aKnowledge(ctx, jctx, payload))
 
 	result, err := client.SendMessage(ctx, &a2a.SendMessageRequest{
 		Message: msg,
@@ -633,9 +634,53 @@ func a2aTime(t *time.Time) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
+// a2aOpensHandoff reports whether the event opens a handoff to the agent: only
+// those carry the effective context, the agent already has it in the
+// conversation for the other events.
+func a2aOpensHandoff(eventType string) bool {
+	return eventType == eventTypeIncidentCreated || eventType == eventTypeIncidentReopened
+}
+
+// a2aKnowledge is the effective context of the incident (spec 2026-12-11-11)
+// for a message that opens a handoff, "" otherwise. A failure is logged and
+// leaves the text out: knowledge never blocks an incident handoff.
+func a2aKnowledge(ctx context.Context, jctx *jobdef.JobContext, payload *Payload) string {
+	if !a2aOpensHandoff(payload.EventType) || jctx == nil || jctx.DBService == nil ||
+		payload.Incident == nil {
+		return ""
+	}
+
+	checkUID := ""
+	if payload.Check != nil {
+		checkUID = payload.Check.UID
+	}
+
+	assembled, err := knowledge.Assemble(ctx, jctx.DBService,
+		payload.Incident.OrganizationUID, checkUID, payload.Incident.UID)
+	if err != nil {
+		a2aLogger(jctx).WarnContext(ctx, "A2A handoff sent without the knowledge context",
+			"error", err, "incidentUid", payload.Incident.UID)
+
+		return ""
+	}
+
+	return assembled.Markdown
+}
+
+// a2aContextURL is the REST endpoint of the incident's effective context.
+func a2aContextURL(baseURL, orgSlug, incidentUID string) string {
+	if baseURL == "" || orgSlug == "" {
+		return ""
+	}
+
+	return strings.TrimRight(baseURL, "/") + "/api/v1/orgs/" + neturl.PathEscape(orgSlug) +
+		"/incidents/" + neturl.PathEscape(incidentUID) + "/context"
+}
+
 // buildA2AMessage is the message the agent receives: a human summary in a
-// text part and the ids in a data part.
-func buildA2AMessage(payload *Payload, instructions string) *a2a.Message {
+// text part and the ids in a data part. knowledgeText, the effective context,
+// goes after the integration's instructions and before the MCP hint.
+func buildA2AMessage(payload *Payload, instructions, knowledgeText string) *a2a.Message {
 	incident := payload.Incident
 	check := payload.Check
 	checkName := getCheckName(check)
@@ -682,7 +727,11 @@ func buildA2AMessage(payload *Payload, instructions string) *a2a.Message {
 		fmt.Fprintf(&text, "\n%s\n", trimmed)
 	}
 
-	mcpHint := "\nYou can investigate with SolidPing's MCP tools (get_incident, diagnose_check, list_results) " +
+	if trimmed := strings.TrimSpace(knowledgeText); trimmed != "" {
+		fmt.Fprintf(&text, "\n%s\n", trimmed)
+	}
+
+	mcpHint := "\nYou can investigate with SolidPing's MCP tools (get_incident, get_ops_context, diagnose_check, list_results) " +
 		"using the incidentUid, checkUid and orgSlug of the data part"
 	if mcpURL != "" {
 		mcpHint += ", MCP server: " + mcpURL
@@ -708,6 +757,7 @@ func buildA2AMessage(payload *Payload, instructions string) *a2a.Message {
 		"resolvedAt":    resolvedAt,
 		"dashboardUrl":  dashboardURL,
 		"mcpUrl":        mcpURL,
+		"contextUrl":    a2aContextURL(payload.AppBaseURL, payload.OrgSlug, incident.UID),
 	}
 
 	return &a2a.Message{
