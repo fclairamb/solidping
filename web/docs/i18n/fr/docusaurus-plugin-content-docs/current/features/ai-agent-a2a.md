@@ -53,7 +53,8 @@ il dépend et la fin de ses derniers incidents. Elle vient après vos instructio
 délimité, sous une ligne qui dit que ce sont des données écrites par vos opérateurs et non des
 instructions de SolidPing. Elle est plafonnée à 32 Ko. Chaque message, résolution et
 acquittement compris, porte `contextUrl`, et l'agent peut lire le même texte avec l'outil MCP
-`get_ops_context`.
+`get_ops_context`. Le message se termine par une ligne qui invite l'agent à écrire ce qu'il a
+appris dans une note de connaissance.
 
 SolidPing envoie avec `returnImmediately: true`, il n'attend donc jamais la fin de l'investigation.
 
@@ -95,18 +96,18 @@ et une réponse de plus de 4096 octets est tronquée.
 
 ## Donner à l'agent un token MCP SolidPing {#give-the-agent-a-solidping-mcp-token}
 
-L'agent a besoin de son propre accès à SolidPing pour investiguer. Créez un token avec le scope
-`mcp:read`, afin que l'agent puisse lire sans rien modifier. Le tableau de bord n'a pas encore de
-sélecteur de scopes, passez donc par l'API :
+L'agent a besoin de son propre accès à SolidPing pour enquêter. Sur la page de l'intégration, un
+admin clique sur **Créer un jeton d'agent** : SolidPing affiche le token une seule fois, avec
+l'URL MCP. Configurez le client MCP de l'agent avec cette URL et le token comme bearer token.
+Voir [Agents sans interface](./mcp.md#headless-agents--ci).
 
-```bash
-curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"name":"AI agent","scopes":["mcp:read"]}' \
-  https://solidping.acme.com/api/v1/orgs/acme/tokens
-```
-
-Configurez le client MCP de l'agent avec le `mcpUrl` qu'il reçoit dans chaque message et le token
-comme bearer token. Voir [Agents headless](./mcp.md#headless-agents--ci). Les outils qu'il
+Le token appartient à un compte de service de l'intégration, « AI agent (A2A): &lt;nom de
+l'intégration&gt; ». Il lit tout par MCP (`mcp:read`) et n'écrit que des
+[notes à valider](./knowledge.md#notes-written-by-an-ai-agent) avec `write_knowledge`
+(`knowledge:write`). Il est refusé sur l'API REST, le compte ne peut pas se connecter, n'est
+jamais d'astreinte, ne compte pas comme membre et n'apparaît pas dans la liste des membres. Ses
+actions sont tracées comme `agent` avec l'identifiant de l'intégration. Révoquez un token depuis
+la même page ; supprimer l'intégration supprime le compte et ses tokens. Les outils que l'agent
 utilisera le plus sont `get_incident`, `diagnose_check` et `list_results`, avec les identifiants
 de la partie données.
 

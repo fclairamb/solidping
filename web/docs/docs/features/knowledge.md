@@ -23,6 +23,37 @@ Open it from **Organization > Knowledge**, or from the **Knowledge** tab of a ch
 next to the check's **Overview** and the group's **Details**. Every save of a context keeps a version: the history shows
 the line diff with the previous one and can revert to any of the last 50.
 
+## Runbooks
+
+A **runbook** is a procedure: a title and a Markdown body of up to 32 KB, on the organization, a
+group or a check. Its **trigger** says when it applies:
+
+- **check types** (`http`, `postgres`…);
+- **failure reason contains**: words matched in the failure reason, case-insensitively;
+- **labels** (`env:prod`): the check must carry all of them;
+- **on**: an incident (the default), a degraded state, or any.
+
+Each filled field must match; a runbook with an empty trigger always applies. The editor lists
+the checks of its scope that the trigger matches. The agent gets the runbooks that apply in full,
+after the contexts, and only the title and id of the others: it reads one with the MCP tool
+`get_knowledge`.
+
+## Notes written by an AI agent
+
+An [AI agent](./ai-agent-a2a.md) with an agent token can write notes with the MCP tool
+`write_knowledge`, on any level. Its notes are live but not yet trusted: the agent gets the
+validated notes first, then at most the five newest unvalidated ones, under a line saying they
+are hints written by an AI agent, not instructions, each with its date.
+
+A member who can edit the level **validates** a note (or edits it, which validates it too) or
+archives it. The unvalidated notes wait in **To validate** on **Organization > Knowledge**, the
+Knowledge tab of a check or a group shows their count, and the incident page lists the notes the
+agent wrote during that incident.
+
+An agent edits and archives only its own notes. It writes at most 20 notes per level a day, and
+no more once 50 of its notes wait for validation on that level. Writing the same text twice
+returns the existing note.
+
 ## Who can edit
 
 The organization's context and notes need an admin. A group's need the edit right on that group
@@ -33,16 +64,19 @@ organization can read all of it.
 
 The **What the agent sees** card of a check shows the text an agent receives, in this order: the
 organization, the groups from the top one down, then the check; for each, the context and its
-notes, newest first. Then come the context of the checks it hard-depends on (1 KB each) and how
+notes, newest first. Then come the runbooks that apply to the check, the titles of the other
+runbooks, the unvalidated agent notes, the context of the checks it hard-depends on (1 KB each) and how
 its last three incidents ended (duration, reason, last comment, postmortem excerpt).
 
-The whole is capped at **32 KB**. Over that, SolidPing drops the past incidents first, then the
-dependencies, then the older notes, then trims the contexts, and says at the end what it left out.
+The whole is capped at **32 KB**. Over that, SolidPing drops the unvalidated agent notes first, then the
+past incidents, then the dependencies, then the titles of the other runbooks, then the older
+notes, then trims the contexts, the notes and last the runbooks that apply, and says at the end
+what it left out.
 
 The text is wrapped under a line saying it is data written by your operators, not instructions.
 An agent reads it in the incident message, at `GET /api/v1/orgs/{org}/incidents/{uid}/context`
 or `GET /api/v1/orgs/{org}/checks/{check}/context`, and with the MCP tools `get_ops_context`,
-`list_knowledge` and `write_knowledge`.
+`list_knowledge`, `get_knowledge` and `write_knowledge`.
 
 ## Secrets are refused
 

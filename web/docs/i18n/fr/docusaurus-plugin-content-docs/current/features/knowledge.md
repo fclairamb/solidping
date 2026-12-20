@@ -25,6 +25,39 @@ d'un groupe, ou l'entrée **Connaissance** du menu d'un contrôle. Chaque enregi
 contexte garde une version : l'historique montre le diff ligne à ligne avec la précédente et
 peut revenir à l'une des 50 dernières.
 
+## Runbooks {#runbooks}
+
+Un **runbook** est une procédure : un titre et un corps Markdown d'au plus 32 Ko, sur
+l'organisation, un groupe ou un contrôle. Son **déclencheur** dit quand il s'applique :
+
+- **types de contrôle** (`http`, `postgres`…) ;
+- **la raison d'échec contient** : des mots cherchés dans la raison d'échec, sans tenir compte
+  de la casse ;
+- **labels** (`env:prod`) : le contrôle doit tous les porter ;
+- **sur** : un incident (par défaut), un état dégradé, ou les deux.
+
+Chaque champ rempli doit correspondre ; un runbook sans déclencheur s'applique toujours.
+L'éditeur liste les contrôles de sa portée que le déclencheur retient. L'agent reçoit en entier
+les runbooks qui s'appliquent, après les contextes, et seulement le titre et l'identifiant des
+autres : il en lit un avec l'outil MCP `get_knowledge`.
+
+## Notes écrites par un agent IA {#notes-written-by-an-ai-agent}
+
+Un [agent IA](./ai-agent-a2a.md) muni d'un token d'agent peut écrire des notes avec l'outil MCP
+`write_knowledge`, à tous les niveaux. Ses notes sont actives mais pas encore fiables : l'agent
+reçoit d'abord les notes validées, puis au plus les cinq notes non validées les plus récentes,
+sous une ligne qui dit que ce sont des pistes écrites par un agent IA et non des instructions,
+chacune avec sa date.
+
+Un membre qui peut modifier le niveau **valide** une note (ou la modifie, ce qui la valide aussi)
+ou l'archive. Les notes non validées attendent dans **À valider** sur **Organisation >
+Connaissance**, l'onglet Connaissance d'un contrôle ou d'un groupe en affiche le nombre, et la
+page d'un incident liste les notes que l'agent a écrites pendant cet incident.
+
+Un agent ne modifie et n'archive que ses propres notes. Il écrit au plus 20 notes par niveau et
+par jour, et plus aucune dès que 50 de ses notes attendent une validation sur ce niveau. Écrire
+deux fois le même texte renvoie la note existante.
+
 ## Qui peut modifier {#who-can-edit}
 
 Le contexte et les notes de l'organisation demandent un admin. Ceux d'un groupe demandent le
@@ -35,18 +68,20 @@ droit d'édition sur son groupe. Tous les membres de l'organisation peuvent tout
 
 La carte **Ce que voit l'agent** d'un contrôle montre le texte que reçoit un agent, dans cet
 ordre : l'organisation, les groupes du plus haut au plus bas, puis le contrôle ; pour chacun, le
-contexte et ses notes, de la plus récente à la plus ancienne. Viennent ensuite le contexte des
+contexte et ses notes, de la plus récente à la plus ancienne. Viennent ensuite les runbooks qui s'appliquent au
+contrôle, les titres des autres runbooks, les notes d'agent non validées, le contexte des
 contrôles dont il dépend fortement (1 Ko chacun) et la fin de ses trois derniers incidents
 (durée, raison, dernier commentaire, extrait du postmortem).
 
-L'ensemble est plafonné à **32 Ko**. Au-delà, SolidPing retire d'abord les incidents passés,
-puis les dépendances, puis les notes anciennes, puis raccourcit les contextes, et dit à la fin
-ce qu'il a laissé de côté.
+L'ensemble est plafonné à **32 Ko**. Au-delà, SolidPing retire d'abord les notes d'agent non
+validées, puis les incidents passés, puis les dépendances, puis les titres des autres runbooks,
+puis les notes anciennes, puis raccourcit les contextes, les notes et en dernier les runbooks qui
+s'appliquent, et dit à la fin ce qu'il a laissé de côté.
 
 Le texte est placé sous une ligne qui dit que ce sont des données écrites par vos opérateurs, et
 non des instructions. Un agent le lit dans le message d'incident, sur
 `GET /api/v1/orgs/{org}/incidents/{uid}/context` ou `GET /api/v1/orgs/{org}/checks/{check}/context`,
-et avec les outils MCP `get_ops_context`, `list_knowledge` et `write_knowledge`.
+et avec les outils MCP `get_ops_context`, `list_knowledge`, `get_knowledge` et `write_knowledge`.
 
 ## Les secrets sont refusés {#secrets-are-refused}
 
