@@ -59,8 +59,12 @@ var (
 type envelopeJSON struct {
 	Version int    `json:"v"`
 	Alg     string `json:"alg"`
-	Nonce   string `json:"nonce"`
-	CT      string `json:"ct"`
+	// KID is the fingerprint of the master key that wrapped a data key. Only a
+	// wrapped DEK carries it; absent, the envelope was wrapped by whichever
+	// loaded key opens it.
+	KID   string `json:"kid,omitempty"`
+	Nonce string `json:"nonce"`
+	CT    string `json:"ct"`
 }
 
 // DEKStore lets the service load and persist per-org DEKs. The store is
@@ -91,7 +95,8 @@ type Service interface {
 
 // service implements Service.
 type service struct {
-	kek      []byte
+	kek      []byte // current master key
+	ring     *KeyRing
 	store    DEKStore
 	dekCache sync.Map // map[orgUID][]byte
 }
@@ -103,20 +108,28 @@ func NewService(masterKey []byte, store DEKStore) (Service, error) {
 	return newService(masterKey, store)
 }
 
+// NewServiceWithRing builds a credentials service over a master key ring: it
+// wraps with the current key and opens data keys wrapped by any loaded one.
+func NewServiceWithRing(ring *KeyRing, store DEKStore) Service {
+	return newServiceWithRing(ring, store)
+}
+
+func newServiceWithRing(ring *KeyRing, store DEKStore) *service {
+	if ring == nil {
+		ring = &KeyRing{}
+	}
+
+	return &service{kek: ring.current, ring: ring, store: store}
+}
+
 // newService is NewService with the concrete type, for callers inside the package.
 func newService(masterKey []byte, store DEKStore) (*service, error) {
-	if len(masterKey) == 0 {
-		return &service{kek: nil, store: store}, nil
+	ring, err := NewKeyRing(masterKey)
+	if err != nil {
+		return nil, err
 	}
 
-	if len(masterKey) != 32 {
-		return nil, ErrInvalidKey
-	}
-
-	keyCopy := make([]byte, len(masterKey))
-	copy(keyCopy, masterKey)
-
-	return &service{kek: keyCopy, store: store}, nil
+	return newServiceWithRing(ring, store), nil
 }
 
 // DecodeMasterKey parses a base64 string into the 32-byte raw key. Returns
@@ -143,7 +156,7 @@ func DecodeMasterKey(encoded string) ([]byte, error) {
 }
 
 func (s *service) Enabled() bool {
-	return s.kek != nil
+	return s.ring.Enabled()
 }
 
 // DEKCacheLen returns the number of per-org DEKs currently cached. The cache is
@@ -176,7 +189,7 @@ func (s *service) EnsureOrgKey(ctx context.Context, orgUID string) error {
 	}
 
 	if found {
-		dek, dekErr := s.decryptWith(s.kek, wrapped)
+		dek, _, dekErr := s.ring.Unwrap(wrapped)
 		if dekErr != nil {
 			return fmt.Errorf("%w: unwrap org DEK: %w", ErrOrgKeyUnavailable, dekErr)
 		}
@@ -191,7 +204,7 @@ func (s *service) EnsureOrgKey(ctx context.Context, orgUID string) error {
 		return fmt.Errorf("%w: generate org DEK: %w", ErrOrgKeyUnavailable, randErr)
 	}
 
-	wrappedEnvelope, err := s.encryptWith(s.kek, dek)
+	wrappedEnvelope, err := s.ring.Wrap(dek)
 	if err != nil {
 		return fmt.Errorf("%w: wrap new org DEK: %w", ErrOrgKeyUnavailable, err)
 	}
@@ -228,7 +241,7 @@ func (s *service) verifyStoredDEK(ctx context.Context, orgUID string, dek []byte
 		return fmt.Errorf("%w: %w: not found after save", ErrOrgKeyUnavailable, ErrDEKRoundTrip)
 	}
 
-	reloaded, err := s.decryptWith(s.kek, stored)
+	reloaded, _, err := s.ring.Unwrap(stored)
 	if err != nil {
 		return fmt.Errorf("%w: %w: unwrap org DEK: %w", ErrOrgKeyUnavailable, ErrDEKRoundTrip, err)
 	}
@@ -336,7 +349,7 @@ func (s *service) reloadOrgKey(ctx context.Context, orgUID string) error {
 		return fmt.Errorf("%w: org DEK row is gone", ErrOrgKeyUnavailable)
 	}
 
-	dek, err := s.decryptWith(s.kek, wrapped)
+	dek, _, err := s.ring.Unwrap(wrapped)
 	if err != nil {
 		return fmt.Errorf("%w: unwrap org DEK: %w", ErrOrgKeyUnavailable, err)
 	}
@@ -374,6 +387,20 @@ func (s *service) openWithOrgKey(ctx context.Context, orgUID, envelope string) (
 }
 
 func (s *service) encryptWith(key, plaintext []byte) ([]byte, error) {
+	return encryptEnvelope(key, plaintext, "")
+}
+
+func (s *service) decryptWith(key, raw []byte) ([]byte, error) {
+	return decryptEnvelope(key, raw)
+}
+
+func jsonUnmarshal(raw []byte, out any) error {
+	return json.Unmarshal(raw, out)
+}
+
+// encryptEnvelope seals plaintext under key; kid, when set, names the master
+// key in the envelope.
+func encryptEnvelope(key, plaintext []byte, kid string) ([]byte, error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, fmt.Errorf("new cipher: %w", err)
@@ -394,6 +421,7 @@ func (s *service) encryptWith(key, plaintext []byte) ([]byte, error) {
 	envelope := envelopeJSON{
 		Version: envelopeVersion,
 		Alg:     envelopeAlg,
+		KID:     kid,
 		Nonce:   base64.StdEncoding.EncodeToString(nonce),
 		CT:      base64.StdEncoding.EncodeToString(cipherText),
 	}
@@ -401,7 +429,7 @@ func (s *service) encryptWith(key, plaintext []byte) ([]byte, error) {
 	return json.Marshal(envelope)
 }
 
-func (s *service) decryptWith(key, raw []byte) ([]byte, error) {
+func decryptEnvelope(key, raw []byte) ([]byte, error) {
 	var env envelopeJSON
 	if err := json.Unmarshal(raw, &env); err != nil {
 		return nil, fmt.Errorf("parse envelope: %w", err)

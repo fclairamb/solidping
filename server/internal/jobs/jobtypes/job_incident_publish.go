@@ -11,6 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/statussubscribers"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 	"github.com/fclairamb/solidping/server/internal/realtime"
 	clockpkg "github.com/fclairamb/solidping/server/internal/utils/clock"
 )
@@ -114,24 +115,23 @@ func newJobPublicationService(jctx *jobdef.JobContext) *incidentpublications.Ser
 		svc.SetSubscriberNotifier(statussubscribers.NewNotifier(
 			jctx.DBService, jctx.Services.EmailSender, jctx.Services.EmailFormatter,
 			baseURL, jctx.Logger, jctx.Services.Credentials, egressGuardFrom(jctx),
-			tokenSecretFromConfig(jctx),
+			keySourceFromConfig(jctx),
 		))
 	}
 
 	return svc
 }
 
-// tokenSecretFromConfig returns the HMAC key of the subscriber unsubscribe
+// keySourceFromConfig returns the JWT key source of the subscriber unsubscribe
 // link tokens from the job's config snapshot; nil when the job runs without
-// one. A nil secret yields tokens that verify nowhere, which matches the
-// pre-migration behavior of a config-less job: it has no base URL either, so
-// the mails it could send are unusable regardless.
-func tokenSecretFromConfig(jctx *jobdef.JobContext) []byte {
+// one (such a job has no base URL either, so the mails it could send are
+// unusable regardless, and the notifier logs the signing failure).
+func keySourceFromConfig(jctx *jobdef.JobContext) jwtkeys.Source {
 	if jctx.AppConfig == nil {
 		return nil
 	}
 
-	return []byte(jctx.AppConfig.Auth.JWTSecret)
+	return jctx.AppConfig.Auth.KeySource()
 }
 
 // IncidentPublishScheduler enqueues the debounce job. It satisfies

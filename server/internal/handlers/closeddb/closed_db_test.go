@@ -42,6 +42,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/uistate"
 	"github.com/fclairamb/solidping/server/internal/handlers/unsubscribe"
 	"github.com/fclairamb/solidping/server/internal/handlers/usernotifications"
+	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 )
@@ -93,7 +94,7 @@ func TestServicesReportAClosedDatabase(t *testing.T) {
 		{"statusupdates", func(d db.Service) any { return statusupdates.NewService(d) }},
 		{"system", func(d db.Service) any { return system.NewService(d) }},
 		{"uistate", func(d db.Service) any { return uistate.NewService(d) }},
-		{"unsubscribe", func(d db.Service) any { return unsubscribe.NewService(d, []byte("secret")) }},
+		{"unsubscribe", func(d db.Service) any { return unsubscribe.NewService(d, jwtkeys.Static([]byte("secret"))) }},
 		{"usernotifications", func(d db.Service) any { return usernotifications.NewService(d, newCreds(d)) }},
 		{"entitlements", func(d db.Service) any {
 			return entitlements.NewService(d, entitlements.DefaultsFor(""), 0)

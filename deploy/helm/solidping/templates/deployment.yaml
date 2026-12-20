@@ -46,11 +46,23 @@ spec:
           env:
             - name: SP_BASE_URL
               value: {{ .Values.baseUrl | quote }}
+            {{- /*
+              SP_AUTH_JWT_SECRET is deprecated (the server signs with a key ring in
+              the database). It is only passed through while an auth Secret
+              exists, so the first upgrade imports it and keeps every session and
+              link; a fresh install renders nothing.
+              KEPT ON PURPOSE (deviation from the spec's "stop rendering it"):
+              dropping it would orphan the secret of an existing install and
+              invalidate every session and link. Removed by the follow-up spec
+              2026-12-20-03-jwt-secret-env-ignored.md.
+            */}}
+            {{- if or .Values.auth.existingSecret (lookup "v1" "Secret" .Release.Namespace (include "solidping.authSecret" .)) }}
             - name: SP_AUTH_JWT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ include "solidping.authSecret" . }}
                   key: jwt-secret
+            {{- end }}
             {{- if .Values.database.cnpg.enabled }}
             {{- if .Values.database.existingSecret }}
             {{- fail "set either database.cnpg.enabled or database.existingSecret, not both" }}

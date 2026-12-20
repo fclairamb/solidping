@@ -2086,6 +2086,30 @@ func (m *mockDBService) DeleteCheckDependenciesForCheck(_ context.Context, _ str
 	panic("not implemented")
 }
 
+func (m *mockDBService) CreateJWTSigningKey(_ context.Context, _ *models.JWTSigningKey) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListJWTSigningKeys(_ context.Context) ([]*models.JWTSigningKey, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) RotateJWTSigningKey(_ context.Context, _ *models.JWTSigningKey, _, _ time.Time) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) SetJWTSigningKeySecret(_ context.Context, _, _ string) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteJWTSigningKey(_ context.Context, _ string) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteExpiredJWTSigningKeys(_ context.Context, _ time.Time) (int, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) CreateKnowledgeEntry(_ context.Context, _ *models.KnowledgeEntry) error {
 	panic("not implemented")
 }

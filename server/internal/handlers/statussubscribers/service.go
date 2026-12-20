@@ -23,6 +23,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspageassets"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
+	"github.com/fclairamb/solidping/server/internal/jwtkeys"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
 )
 
@@ -45,6 +46,9 @@ var (
 	ErrIncidentNotFound = errors.New("incident not found")
 	// ErrInvalidToken is returned when a confirm/unsubscribe token does not match a row.
 	ErrInvalidToken = errors.New("invalid or expired token")
+	// ErrTokenExpired is returned when an unsubscribe link is genuine but past
+	// its expiry: the landing page then offers to send a fresh link.
+	ErrTokenExpired = errors.New("unsubscribe link expired")
 	// ErrSubscriberNotFound is returned when an admin subscriber lookup fails.
 	ErrSubscriberNotFound = errors.New("subscriber not found")
 )
@@ -71,12 +75,25 @@ type Service struct {
 	// budget caps the double opt-in mails of the public subscribe endpoint
 	// (spec 2026-10-28-02). Defaults to config.DefaultStatusSubscribersConfig.
 	budget config.StatusSubscribersConfig
-	// tokenSecret signs the deterministic unsubscribe link tokens
-	// (incidentlinks, purpose "spsub"). Required: without it no unsubscribe
-	// link could be minted or verified. It is the JWT secret's bytes — rotating
-	// it invalidates every already-sent unsubscribe link, exactly like the
-	// incident ack links.
-	tokenSecret []byte
+	// keys signs and verifies the unsubscribe link tokens (incidentlinks,
+	// purpose "spsub") with the JWT key ring. Required: without it no
+	// unsubscribe link could be minted or verified. A link expires after
+	// incidentlinks.StatusSubscriberTokenTTL and every mail carries a fresh one;
+	// revoking the key that signed a link invalidates it.
+	keys jwtkeys.Source
+	// linkMailer sends a fresh unsubscribe link to a subscriber whose link
+	// expired. nil disables the "send me a new link" offer.
+	linkMailer LinkMailer
+}
+
+// LinkMailer mails a subscriber a fresh unsubscribe link (the Notifier).
+type LinkMailer interface {
+	SendFreshLink(ctx context.Context, sub *models.StatusPageSubscriber) error
+}
+
+// WithLinkMailer installs the mailer of fresh unsubscribe links.
+func WithLinkMailer(mailer LinkMailer) Option {
+	return func(s *Service) { s.linkMailer = mailer }
 }
 
 // Option configures the subscribers service.
@@ -105,14 +122,14 @@ const confirmBudgetWindow = time.Hour
 // address itself (PII).
 const confirmCounterPrefix = "status_subscriber_confirm:"
 
-// NewService creates a new status subscribers service. tokenSecret is the
-// HMAC key of the signed unsubscribe link tokens (the bytes of the JWT
-// secret); it is required, not an option, so no construction site can forget
-// it and silently mint unverifiable links.
-func NewService(dbService db.Service, creds credentials.Service, tokenSecret []byte, opts ...Option) *Service {
+// NewService creates a new status subscribers service. keys is the JWT key
+// ring signing the unsubscribe link tokens (cfg.Auth.KeySource()); it is
+// required, not an option, so no construction site can forget it and silently
+// mint unverifiable links.
+func NewService(dbService db.Service, creds credentials.Service, keys jwtkeys.Source, opts ...Option) *Service {
 	svc := &Service{
 		db: dbService, creds: creds, budget: config.DefaultStatusSubscribersConfig(),
-		tokenSecret: tokenSecret,
+		keys: keys,
 	}
 	for _, opt := range opts {
 		opt(svc)
@@ -121,12 +138,14 @@ func NewService(dbService db.Service, creds credentials.Service, tokenSecret []b
 	return svc
 }
 
-// unsubscribeTokenFor builds the signed, deterministic unsubscribe token of
-// one subscriber: the same plaintext for as long as the row lives, so every
-// mail of a subscription carries the same working link. The DB layer stores
-// only its hash.
-func (s *Service) unsubscribeTokenFor(pageUID, subUID string) string {
-	return incidentlinks.SignStatusSubscriberUnsubscribe(s.tokenSecret, pageUID, subUID)
+// unsubscribeTokenFor builds a signed unsubscribe token of one subscriber with
+// the active ring key. It expires after incidentlinks.StatusSubscriberTokenTTL;
+// every mail carries a fresh one. The DB layer stores only the hash of the
+// first one, which is NOT a way in: ResolveUnsubscribeToken never falls back to
+// the hash for a signed token.
+func (s *Service) unsubscribeTokenFor(ctx context.Context, pageUID, subUID string) (string, error) {
+	return incidentlinks.SignStatusSubscriberLink(
+		ctx, s.keys, pageUID, subUID, nowUTC().Add(incidentlinks.StatusSubscriberTokenTTL))
 }
 
 // SubscriberResponse is the public/admin representation of a subscriber.
@@ -450,7 +469,11 @@ func (s *Service) upsertSubscriber(
 		// Reuse the row: soft-undelete, refresh tokens, require re-confirmation.
 		// The unsubscribe token is deterministic (page + subscriber), so it is
 		// accepted non-rotating — the links already mailed keep working.
-		unsubToken := s.unsubscribeTokenFor(pageUID, existing.UID)
+		unsubToken, tokenErr := s.unsubscribeTokenFor(ctx, pageUID, existing.UID)
+		if tokenErr != nil {
+			return nil, tokenErr
+		}
+
 		if reErr := s.db.ResubscribeSubscriber(ctx, existing.UID, confirmToken, unsubToken); reErr != nil {
 			return nil, reErr
 		}
@@ -468,7 +491,13 @@ func (s *Service) upsertSubscriber(
 	sub := models.NewStatusPageSubscriber(orgUID, pageUID, email, scope)
 	sub.IncidentUID = incidentUID
 	sub.ConfirmToken = confirmToken
-	sub.UnsubscribeToken = s.unsubscribeTokenFor(pageUID, sub.UID)
+
+	unsubToken, tokenErr := s.unsubscribeTokenFor(ctx, pageUID, sub.UID)
+	if tokenErr != nil {
+		return nil, tokenErr
+	}
+
+	sub.UnsubscribeToken = unsubToken
 
 	if createErr := s.db.CreateSubscriber(ctx, sub); createErr != nil {
 		return nil, createErr
@@ -535,13 +564,12 @@ func (s *Service) Unsubscribe(ctx context.Context, token string) (*ConfirmResult
 }
 
 // ResolveUnsubscribeToken resolves an unsubscribe token to its live
-// subscriber. First the signed token is verified with the service's secret
-// and the row loaded directly (page + subscriber UIDs); when verification
-// fails or the row is missing — a token signed by a rotated-away secret, or a
-// legacy random token from before the signed-token scheme — the DB layer's
-// hash + legacy-plaintext lookup takes over, so old links keep working across
-// migration and secret rotation (for as long as their stored hash matches).
-// Returns ErrInvalidToken when nothing resolves.
+// subscriber. A signed token (it has a `.`) is verified with the ring key it
+// names and the row loaded directly (page + subscriber UIDs): a token past its
+// expiry is ErrTokenExpired, and one whose key was revoked or dropped is
+// ErrInvalidToken, never rescued by the hash lookup. Only a legacy random token
+// from before the signed-token scheme resolves through the DB layer's hash +
+// legacy-plaintext lookup. Returns ErrInvalidToken when nothing resolves.
 func (s *Service) ResolveUnsubscribeToken(
 	ctx context.Context, token string,
 ) (*models.StatusPageSubscriber, error) {
@@ -549,11 +577,8 @@ func (s *Service) ResolveUnsubscribeToken(
 		return nil, ErrInvalidToken
 	}
 
-	if pageUID, subUID, err := incidentlinks.VerifyStatusSubscriberUnsubscribe(s.tokenSecret, token); err == nil {
-		sub, getErr := s.db.GetSubscriber(ctx, pageUID, subUID)
-		if getErr == nil && sub != nil {
-			return sub, nil
-		}
+	if isSignedToken(token) {
+		return s.resolveSignedToken(ctx, token)
 	}
 
 	sub, err := s.db.GetSubscriberByUnsubToken(ctx, token)
@@ -650,4 +675,53 @@ func (s *Service) RemoveSubscriber(ctx context.Context, orgSlug, statusPageUID, 
 	}
 
 	return s.db.SoftDeleteSubscriber(ctx, sub.UID)
+}
+
+// isSignedToken reports whether a token has the shape of a signed link
+// (`[<kid>~]<payload>.<signature>`); legacy random tokens never contain a dot.
+func isSignedToken(token string) bool {
+	return strings.Contains(token, ".")
+}
+
+// resolveSignedToken resolves a signed unsubscribe token to its live subscriber.
+func (s *Service) resolveSignedToken(ctx context.Context, token string) (*models.StatusPageSubscriber, error) {
+	pageUID, subUID, err := incidentlinks.VerifyStatusSubscriberLink(ctx, s.keys, token)
+
+	switch {
+	case errors.Is(err, incidentlinks.ErrExpired):
+		if sub, getErr := s.db.GetSubscriber(ctx, pageUID, subUID); getErr == nil && sub != nil {
+			return sub, ErrTokenExpired
+		}
+
+		return nil, ErrInvalidToken
+	case err != nil:
+		return nil, ErrInvalidToken
+	}
+
+	sub, getErr := s.db.GetSubscriber(ctx, pageUID, subUID)
+	if getErr != nil || sub == nil {
+		return nil, ErrInvalidToken
+	}
+
+	return sub, nil
+}
+
+// SendFreshUnsubscribeLink mails the subscriber of an expired link a fresh one.
+// The token only has to be genuine (its signature checked, expired or not): the
+// mail goes to the subscriber's own address, never to the caller.
+func (s *Service) SendFreshUnsubscribeLink(ctx context.Context, token string) error {
+	if s.linkMailer == nil || token == "" {
+		return ErrInvalidToken
+	}
+
+	sub, err := s.ResolveUnsubscribeToken(ctx, token)
+	if err != nil && !errors.Is(err, ErrTokenExpired) {
+		return err
+	}
+
+	if sub == nil || sub.Channel != models.SubscriberChannelEmail {
+		return ErrInvalidToken
+	}
+
+	return s.linkMailer.SendFreshLink(ctx, sub)
 }

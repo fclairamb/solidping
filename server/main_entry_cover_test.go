@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
@@ -8,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -108,6 +110,35 @@ func TestEncryptCredentialsCommand(t *testing.T) {
 	t.Setenv("SP_ENCRYPTION_MASTER_KEY", base64.StdEncoding.EncodeToString(key))
 
 	require.NoError(t, encryptCredentials(ctx, &cli.Command{}))
+}
+
+func TestRotateMasterKeyCommand(t *testing.T) {
+	isolateEnv(t)
+
+	ctx := context.Background()
+
+	// No master key: refuses.
+	err := rotateMasterKey(ctx, &cli.Command{})
+	require.Error(t, err)
+
+	current, previous := make([]byte, 32), make([]byte, 32)
+	_, err = rand.Read(current)
+	require.NoError(t, err)
+	_, err = rand.Read(previous)
+	require.NoError(t, err)
+
+	t.Setenv("SP_ENCRYPTION_MASTER_KEY", base64.StdEncoding.EncodeToString(current))
+	t.Setenv("SP_ENCRYPTION_MASTER_KEY_PREVIOUS", base64.StdEncoding.EncodeToString(previous))
+
+	require.NoError(t, rotateMasterKey(ctx, &cli.Command{}))
+
+	// --generate needs the generated-key setup.
+	cmd := &cli.Command{Flags: []cli.Flag{&cli.BoolFlag{Name: "generate"}}}
+	require.NoError(t, cmd.Set("generate", "true"))
+	require.Error(t, rotateMasterKey(ctx, cmd))
+
+	t.Setenv("SP_DB_TYPE", "oracle")
+	require.Error(t, rotateMasterKey(ctx, &cli.Command{}))
 }
 
 func TestHealthcheckAction(t *testing.T) {
@@ -216,4 +247,99 @@ func TestServeFailsOnBrokenDatabase(t *testing.T) {
 	t.Setenv("SP_DB_DIR", file+"/sub")
 
 	require.Error(t, serve(context.Background(), nil))
+}
+
+func TestRotateMasterKeyCommandGenerate(t *testing.T) {
+	isolateEnv(t)
+
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "encryption.key")
+
+	oldKey := make([]byte, 32)
+	_, err := rand.Read(oldKey)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, []byte(base64.StdEncoding.EncodeToString(oldKey)+"\n"), 0o600))
+
+	t.Setenv("SP_ENCRYPTION_MASTER_KEY_FILE", path)
+	t.Setenv("SP_ENCRYPTION_GENERATE_KEY", "true")
+
+	var out bytes.Buffer
+
+	root := &cli.Command{Writer: &out, Flags: []cli.Flag{&cli.BoolFlag{Name: "generate"}}}
+	require.NoError(t, root.Set("generate", "true"))
+	require.NoError(t, rotateMasterKey(ctx, root))
+	require.Contains(t, out.String(), "old master key")
+	require.FileExists(t, path+".previous")
+}
+
+// runJWTKeys runs one `solidping jwt-keys` subcommand and returns its output.
+func runJWTKeys(t *testing.T, args ...string) (string, error) {
+	t.Helper()
+
+	// cli.Exit would end the test process.
+	previous := cli.OsExiter
+	cli.OsExiter = func(int) {}
+
+	t.Cleanup(func() { cli.OsExiter = previous })
+
+	var out bytes.Buffer
+
+	root := buildRootCommand()
+	root.Writer = &out
+	root.ErrWriter = &out
+
+	err := root.Run(context.Background(), append([]string{"solidping", "jwt-keys"}, args...))
+
+	return out.String(), err
+}
+
+func TestJWTKeysCommands(t *testing.T) { //nolint:paralleltest // shares process-global state
+	isolateEnv(t)
+
+	// The first command creates the active key.
+	out, err := runJWTKeys(t, "list")
+	require.NoError(t, err)
+	require.Contains(t, out, "KID")
+
+	out, err = runJWTKeys(t, "rotate")
+	require.NoError(t, err)
+	require.Contains(t, out, "new active key: ")
+
+	kid := strings.TrimSpace(strings.TrimPrefix(strings.SplitN(out, "\n", 2)[0], "new active key: "))
+	require.NotEmpty(t, kid)
+
+	out, err = runJWTKeys(t, "list")
+	require.NoError(t, err)
+	require.Contains(t, out, kid)
+	require.Contains(t, out, "generated")
+	require.NotContains(t, strings.ToLower(out), "secret")
+
+	// Revoking asks for --yes and a kid.
+	_, err = runJWTKeys(t, "revoke")
+	require.Error(t, err)
+
+	_, err = runJWTKeys(t, "revoke", kid)
+	require.Error(t, err)
+
+	_, err = runJWTKeys(t, "revoke", "ghost", "--yes")
+	require.Error(t, err)
+
+	// Revoking the active key creates its successor first.
+	out, err = runJWTKeys(t, "revoke", kid, "--yes")
+	require.NoError(t, err)
+	require.Contains(t, out, "revoked")
+
+	out, err = runJWTKeys(t, "list")
+	require.NoError(t, err)
+	require.NotContains(t, out, kid)
+}
+
+func TestJWTKeysCommandsFailOnABrokenSetup(t *testing.T) {
+	isolateEnv(t)
+	t.Setenv("SP_DB_TYPE", "oracle")
+
+	_, err := runJWTKeys(t, "list")
+	require.Error(t, err)
+
+	require.Equal(t, "-", formatOptionalTime(nil))
 }

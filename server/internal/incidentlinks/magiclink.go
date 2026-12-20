@@ -14,7 +14,7 @@
 // slug, recipient email, and check scope — so the audit trail is complete
 // even when the recipient never logged into the dashboard.
 //
-// Threat-model caveat (per the spec): rotating SP_AUTH_JWT_SECRET invalidates
+// Threat-model caveat (per the spec): revoking the JWT signing key that signed a link invalidates
 // every outstanding token. Per-token revocation lists are explicitly out of
 // scope for v1.
 package incidentlinks
@@ -178,7 +178,9 @@ func verifyExt(secret []byte, token, wantPurpose string, wantFields int, require
 		}
 
 		if time.Now().After(time.Unix(expUnix, 0)) {
-			return nil, ErrExpired
+			// The signature and purpose are valid: the fields are trustworthy
+			// and let the caller offer a fresh link (status-page subscribers).
+			return fields, ErrExpired
 		}
 	}
 
@@ -193,7 +195,7 @@ func verify(secret []byte, token, wantPurpose string, wantFields int) ([]string,
 
 // Sign builds a magic-link ack token. exp is the absolute expiry time (the
 // spec uses incident.created_at + 7d). secret is the bytes of the HMAC key —
-// the caller passes []byte(cfg.Auth.JWTSecret).
+// a key of the JWT key ring (see SignAckLink, which picks the active one).
 //
 // Token shape (URL-safe base64, no padding): `<b64-payload>.<b64-sig>` where
 // payload = `ack|<incident>|<email>|<unix-exp>`. The leading "ack|" purpose

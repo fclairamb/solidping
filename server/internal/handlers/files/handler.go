@@ -118,7 +118,7 @@ func (h *Handler) PublicGet(writer http.ResponseWriter, req *http.Request) error
 
 	sig := query.Get("sig")
 
-	verifyErr := signedurl.Verify([]byte(h.cfg.Auth.JWTSecret), fileUID, exp, sig, time.Now())
+	verifyErr := signedurl.VerifyWith(req.Context(), h.cfg.Auth.KeySource(), fileUID, exp, sig, time.Now())
 	switch {
 	case errors.Is(verifyErr, signedurl.ErrSignedURLBadSignature):
 		return h.WriteError(writer, http.StatusForbidden, errCodeBadSignature, "Invalid signature")

@@ -307,7 +307,7 @@ avant ou juste après la mise à niveau. Aucune migration n'est nécessaire.
 
 Sur un déploiement où des utilisateurs non fiables peuvent créer des contrôles (inscription
 ouverte), l'environnement du serveur était joignable via `${env:}` avant ce changement : pensez à
-faire tourner `SP_AUTH_JWT_SECRET`, les identifiants de la base de données et la clé maîtresse de
+faire tourner les clés JWT (`solidping jwt-keys rotate`), les identifiants de la base de données et la clé maîtresse de
 chiffrement.
 :::
 

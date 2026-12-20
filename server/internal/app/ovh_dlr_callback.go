@@ -2,8 +2,12 @@ package app
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
 	"log/slog"
 	"net/url"
+	"os"
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -47,15 +51,15 @@ func (s *Server) configureOVHDeliveryCallback(ctx context.Context) {
 		return
 	}
 
-	tokenSource := "derived"
-	if strings.TrimSpace(s.config.SMS.OVH.DLRToken) != "" {
+	tokenSource := "stored"
+	if os.Getenv(config.EnvSMSOVHDLRToken) != "" {
 		tokenSource = "explicit"
 	}
 
 	token := s.ovhDLRToken()
 	if token == "" {
 		slog.WarnContext(ctx, "ovh sms delivery receipts disabled: no DLR token "+
-			"(set SP_SMS_OVH_DLR_TOKEN or a non-default auth.jwt_secret)")
+			"(set SP_SMS_OVH_DLR_TOKEN)")
 
 		return
 	}
@@ -80,4 +84,58 @@ func (s *Server) configureOVHDeliveryCallback(ctx context.Context) {
 
 	slog.InfoContext(ctx, "ovh sms delivery receipts enabled",
 		"tokenSource", tokenSource, "callbackRegistered", true)
+}
+
+// ovhDLRTokenParam is the system parameter holding the OVH delivery-receipt
+// token on its own, sealed like the other secrets (spec 2026-12-20-02). Before
+// the key ring the token was derived from the JWT secret.
+const ovhDLRTokenParam = "sms.ovh_dlr_token"
+
+// ensureOVHDLRToken gives the instance its OVH delivery-receipt token: the
+// explicit SP_SMS_OVH_DLR_TOKEN when set, else the stored one, else a new one,
+// stored. An instance upgrading from the derived token keeps its current value
+// (derived once from the secret it imported), so the URL registered at OVH does
+// not change. The result lands in cfg.SMS.OVH.DLRToken, where ResolveToken
+// reads it.
+func (s *Server) ensureOVHDLRToken(ctx context.Context, cfg *config.Config, legacySecret string) error {
+	if strings.TrimSpace(cfg.SMS.OVH.DLRToken) != "" || !smssvc.IsOVHSender(s.instanceSMSSender) {
+		return nil
+	}
+
+	param, err := s.dbService.GetSystemParameter(ctx, ovhDLRTokenParam)
+	if err != nil {
+		return fmt.Errorf("read the OVH delivery-receipt token: %w", err)
+	}
+
+	if param != nil {
+		if stored, ok := param.Value["value"].(string); ok && stored != "" {
+			cfg.SMS.OVH.DLRToken = stored
+
+			return nil
+		}
+	}
+
+	token := ovhsmscb.DerivedTokenFromSecret(legacySecret)
+	if token == "" {
+		if token, err = randomHex(32); err != nil {
+			return err
+		}
+	}
+
+	if err = s.dbService.SetSystemParameter(ctx, ovhDLRTokenParam, token, true); err != nil {
+		return fmt.Errorf("store the OVH delivery-receipt token: %w", err)
+	}
+
+	cfg.SMS.OVH.DLRToken = token
+
+	return nil
+}
+
+func randomHex(size int) (string, error) {
+	buf := make([]byte, size)
+	if _, err := rand.Read(buf); err != nil {
+		return "", fmt.Errorf("generate a random token: %w", err)
+	}
+
+	return hex.EncodeToString(buf), nil
 }

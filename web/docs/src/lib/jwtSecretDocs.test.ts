@@ -27,12 +27,12 @@ describe("JWT secret docs", () => {
     });
   }
 
-  test("the JWT section says to leave it empty and when to set it", () => {
+  test("the JWT section describes the key ring and the deprecation", () => {
     const en = read("docs/configuration/authentication.md");
-    expect(en).toContain("**Leave it empty**");
-    expect(en).toContain("load balancer");
+    expect(en).toContain("key ring");
+    expect(en).toContain("`SP_AUTH_JWT_SECRET` is deprecated");
     const fr = read("i18n/fr/docusaurus-plugin-content-docs/current/configuration/authentication.md");
-    expect(fr).toContain("**Laissez-le vide**");
-    expect(fr).toContain("répartiteur de charge");
+    expect(fr).toContain("trousseau de clés");
+    expect(fr).toContain("`SP_AUTH_JWT_SECRET` est obsolète");
   });
 });

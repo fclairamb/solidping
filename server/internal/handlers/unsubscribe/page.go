@@ -31,7 +31,7 @@ func (h *Handler) pageLocale(req *http.Request, token string) i18n.Locale {
 	email := ""
 
 	if token != "" {
-		if payload, err := incidentlinks.VerifyUnsubscribe(h.svc.secret, token); err == nil {
+		if payload, err := incidentlinks.VerifyUnsubscribeLink(req.Context(), h.svc.keys, token); err == nil {
 			email = payload.Email
 		}
 	}

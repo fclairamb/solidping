@@ -103,6 +103,11 @@ func NewSystemSealer(masterKey []byte, database SystemParameterDB) (*SystemSeale
 	return &SystemSealer{svc: svc}, nil
 }
 
+// NewSystemSealerWithRing is NewSystemSealer over a master key ring.
+func NewSystemSealerWithRing(ring *KeyRing, database SystemParameterDB) *SystemSealer {
+	return &SystemSealer{svc: newServiceWithRing(ring, NewSystemDEKStore(database))}
+}
+
 // Enabled reports whether a master key is configured.
 func (s *SystemSealer) Enabled() bool {
 	return s != nil && s.svc.Enabled()

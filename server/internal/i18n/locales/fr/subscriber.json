@@ -46,6 +46,19 @@
       "title": "Une erreur s'est produite",
       "body": "Veuillez réessayer plus tard."
     },
-    "back": "Retour à la page de statut"
+    "back": "Retour à la page de statut",
+    "linkExpired": {
+      "title": "Ce lien a expiré",
+      "body": "Les liens de désabonnement expirent au bout d'un an. Nous pouvons en envoyer un nouveau à l'adresse de votre abonnement.",
+      "button": "Envoyez-moi un nouveau lien"
+    },
+    "linkSent": {
+      "title": "Consultez votre boîte de réception",
+      "body": "Si cet abonnement est toujours actif, un nouveau lien de désabonnement est en route vers son adresse."
+    }
+  },
+  "freshLink": {
+    "title": "Votre nouveau lien de désabonnement",
+    "body": "Vous avez demandé un nouveau lien de désabonnement. Utilisez le lien de désabonnement en bas de cet e-mail."
   }
 }

@@ -8,7 +8,7 @@
     },
     "cli.md": {
       "sourceHash": "sha256:1c9fdb0c314769ab6533f767976dafbe4f4ab7ee08d537c810dd6bfe339e9056",
-      "translatedHash": "sha256:6798c90798e3e606e9dc8066689e6d76835e527cb4e6a3c5c1ce8d2b3e01f189"
+      "translatedHash": "sha256:43eb403e35bbf5aa43691fa1e8bcc944b06986e6af73278f8f1c276bfd9e7b9e"
     },
     "configuration/analytics.md": {
       "sourceHash": "sha256:b26e646de963a1cf6b30c172080c4d6eac65b05616964f44d3b6044a24a29f6f",
@@ -16,7 +16,7 @@
     },
     "configuration/authentication.md": {
       "sourceHash": "sha256:aceb8ce9fefadf6150e10b3f9d8cfda8432782aee59eeab26a6228589c4060aa",
-      "translatedHash": "sha256:f5932b73fcf8512a26fdc10de6b96f5eca91c78f31e19aa86c7e5dabc9a14f38"
+      "translatedHash": "sha256:25c682bd1838b9318ce9dabcb0da5bf7980f878043ac1673b66c16b7ca158b37"
     },
     "configuration/data-retention.md": {
       "sourceHash": "sha256:4c9df75aac3eec0b9c586f3376c65b474bc647471516e59f5bb6d90c99fdae56",
@@ -36,7 +36,7 @@
     },
     "configuration/index.md": {
       "sourceHash": "sha256:a98bc78da66a02525baa37dcb25e4033dc092fda0d80c05746782d4adba0176a",
-      "translatedHash": "sha256:0fc091959145b8a1347b7380bcae53d937df9d6d72ad5602d862182c09a4f014"
+      "translatedHash": "sha256:2ceb9a8715b061c2cc8bfd5c429847101f484c244b40527bb24011b941bf69d2"
     },
     "configuration/notifications.md": {
       "sourceHash": "sha256:17196c7a81c4317275dc49ae3f9a95e0b66313d20bef9becf77d3491a7ff1308",
@@ -60,7 +60,7 @@
     },
     "configuration/security.md": {
       "sourceHash": "sha256:eb275773af6ecdd109dc9e8108ca1189ef61c3f13a114f7faeff1f1f162af709",
-      "translatedHash": "sha256:6b585eb9398e834440748206a49b0ed4b5fb895222a8681999db964ae9fa195d"
+      "translatedHash": "sha256:f0e77c3aad07f4091f8eeebe7938b8fbc0fed2e7ad876e2bcd91d7ab74231e44"
     },
     "configuration/sms.md": {
       "sourceHash": "sha256:f0d3a7dd68cb1df61f9cd41b862a95d111a9e073adb3385f0af82c376fd80a42",

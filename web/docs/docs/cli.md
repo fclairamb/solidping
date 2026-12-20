@@ -223,7 +223,7 @@ Without the list, anyone allowed to write a check config could make a check read
 :::warning Upgrading to a version with the allowlist
 Existing checks keep their `${env:NAME}` references, but those stop resolving until the name is listed: each such check goes red with `unresolved secret reference: env:NAME` on its next run. If you use `${env:}`, set `SP_CHECK_ENV_ALLOWLIST` on the server and on every private-location agent before or right after upgrading. No migration is needed.
 
-On a deployment where untrusted users could create checks (open signup), the server's own environment was reachable through `${env:}` before this change: consider rotating `SP_AUTH_JWT_SECRET`, the database credentials and the encryption master key.
+On a deployment where untrusted users could create checks (open signup), the server's own environment was reachable through `${env:}` before this change: consider rotating the JWT keys (`solidping jwt-keys rotate`), the database credentials and the encryption master key.
 :::
 
 ## Output Formats

@@ -79,6 +79,10 @@ const (
 	// (stage 2), so the jobs table stops growing unbounded. Global, self-
 	// rescheduling daily; its own terminal rows self-clean (spec 2026-07-11-17).
 	JobTypeJobsCleanup JobType = "jobs_cleanup"
+	// JobTypeJWTKeyMaintenance rotates the JWT signing key when it is older than
+	// auth.jwt_rotation_interval and deletes the retired keys past their
+	// verify_until (spec 2026-12-20-02). Global, self-rescheduling hourly.
+	JobTypeJWTKeyMaintenance JobType = "jwt_key_maintenance"
 	// JobTypeSchedulingReview is the daily scheduling review (spec
 	// 2026-12-08-01): it moves checks out of crowded seconds by pinning their
 	// phase, then reports whether each region has too few or too many check

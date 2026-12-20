@@ -112,6 +112,8 @@
     "agent.connected": "Agente ligado",
     "agent.disconnected": "Agente desligado",
     "agent.outdated": "Agente desatualizado",
+    "auth.jwt_key_rotated": "Chave de assinatura JWT rodada",
+    "auth.jwt_key_revoked": "Chave de assinatura JWT revogada",
     "agent.sealing_key_rotated": "Chave de selagem do agente rodada",
     "agent.out_of_sync": "Agente fora de sincronização",
     "private_region.sealing_switched": "Selagem da região privada alterada",

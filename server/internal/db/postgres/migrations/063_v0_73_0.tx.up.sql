@@ -8,6 +8,7 @@
 --   SECTION: results-maintenance     results autovacuum/autoanalyze thresholds, statistics targets (fclairamb/solidping-business#193)
 --   SECTION: knowledge               knowledge_entries, knowledge_entry_versions
 --   SECTION: knowledge-agents        knowledge_entries.trigger, users.agent_integration_uid, events actor_type agent
+--   SECTION: jwt-key-ring            jwt_signing_keys
 
 -- ==========================================================================
 -- SECTION: discovery-from-checks
@@ -406,3 +407,27 @@ alter table events drop constraint if exists events_actor_type_check;
 
 alter table events add constraint events_actor_type_check
   check (actor_type in ('system', 'user', 'api_token', 'service', 'agent'));
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: jwt-key-ring
+-- ==========================================================================
+-- The keys that sign sessions, ack links, unsubscribe links and signed file
+-- URLs (spec 2026-12-20-02). secret is sealed with the system data key when a
+-- master key is configured. Exactly one key is active (retired_at is null): the
+-- unique index lets instances started together on an empty database converge
+-- on one key.
+create table if not exists jwt_signing_keys (
+  kid           text         primary key,
+  secret        text         not null,
+  created_at    timestamptz  not null default now(),
+  retired_at    timestamptz,
+  verify_until  timestamptz,
+  source        text         not null default 'generated'
+);
+
+--bun:split
+
+create unique index if not exists jwt_signing_keys_active_idx
+  on jwt_signing_keys ((retired_at is null)) where retired_at is null;
