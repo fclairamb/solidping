@@ -1,0 +1,61 @@
+import {
+  test,
+  expect,
+  API_BASE,
+  getAuthToken,
+  createHeartbeatCheck,
+  uniqueStamp,
+} from "./fixtures";
+
+// Knowledge, phase 1 (spec 2026-12-11-11): an operator writes the context of
+// a check group, then opens a check of that group and finds the group's
+// context in "What the agent sees", the text an agent receives on handoff.
+test.describe("Knowledge", () => {
+  test("a group context shows in the check's agent view", async ({ authenticatedPage: page }) => {
+    const token = await getAuthToken(page);
+    const stamp = uniqueStamp();
+    const groupResp = await page.request.post(
+      `${API_BASE}/api/v1/orgs/test/check-groups`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { name: `Knowledge ${stamp}` },
+      },
+    );
+    expect(groupResp.status()).toBe(201);
+    const group = await groupResp.json();
+    const check = await createHeartbeatCheck(
+      page,
+      token,
+      `knowledge-${stamp}`,
+      group.uid,
+      "01:00:00",
+    );
+
+    await test.step("write the group context", async () => {
+      await page.goto(`orgs/test/check-groups/${group.uid}/knowledge`);
+      await expect(page.getByTestId("knowledge-panel")).toBeVisible();
+      await page.getByTestId("knowledge-field-owner").fill("team-core");
+      await page
+        .getByTestId("knowledge-context-body")
+        .fill(`Restart the core workers first ${stamp}`);
+      await page.getByTestId("knowledge-context-save").click();
+      await expect(page.getByTestId("knowledge-history-button")).toBeVisible();
+    });
+
+    await test.step("a pasted token is refused with its line", async () => {
+      await page
+        .getByTestId("knowledge-context-body")
+        .fill("line one\nkey ghp_abcdefghijklmnopqrstuvwxyz0123456789");
+      await page.getByTestId("knowledge-context-save").click();
+      await expect(page.getByText(/line 2/).first()).toBeVisible();
+    });
+
+    await test.step("the check's agent view carries it", async () => {
+      await page.goto(`orgs/test/checks/${check.uid}/knowledge`);
+      const view = page.getByTestId("knowledge-agent-markdown");
+      await expect(view).toContainText(`Restart the core workers first ${stamp}`);
+      await expect(view).toContainText("team-core");
+      await expect(page.getByTestId("knowledge-agent-bytes")).toBeVisible();
+    });
+  });
+});
