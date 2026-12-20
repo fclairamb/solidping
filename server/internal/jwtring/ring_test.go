@@ -484,7 +484,7 @@ func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paral
 type faultyStore struct {
 	jwtring.Store
 	failCreate, failRotate, failDelete, failExpired bool
-	failListAfterDelete                              bool
+	failListAfterDelete                             bool
 }
 
 var errFault = context.DeadlineExceeded
