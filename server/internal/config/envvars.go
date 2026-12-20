@@ -285,6 +285,8 @@ func manualReaderServerEnvVars() []string {
 		// reported as unrecognized.
 		"SP_ENCRYPTION_MASTER_KEY",
 		"SP_ENCRYPTION_MASTER_KEY_FILE",
+		"SP_ENCRYPTION_MASTER_KEY_PREVIOUS",
+		"SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE",
 		"SP_ENCRYPTION_AUTO_MIGRATE",
 		"SP_ENCRYPTION_GENERATE_KEY",
 	}, append(manualReaderSchedulingEnvVars(),

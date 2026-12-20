@@ -76,6 +76,8 @@ func TestCheckEnvironEncryptionMasterKeySilent(t *testing.T) {
 	r.Empty(checkEnviron([]string{"SP_ENCRYPTION_MASTER_KEY=deadbeef"}))
 	r.Empty(checkEnviron([]string{"SP_ENCRYPTION_MASTER_KEY_FILE=/run/secrets/kek"}))
 	r.Empty(checkEnviron([]string{"SP_ENCRYPTION_AUTO_MIGRATE=false"}))
+	r.Empty(checkEnviron([]string{"SP_ENCRYPTION_MASTER_KEY_PREVIOUS=a,b"}))
+	r.Empty(checkEnviron([]string{"SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE=/run/secrets/old"}))
 }
 
 // TestCheckEnvironManualReaderGapsSilent is the regression test for the

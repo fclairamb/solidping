@@ -146,6 +146,23 @@ func buildRootCommand() *cli.Command {
 				},
 				Action: encryptCredentials,
 			},
+			{
+				Name: "rotate-master-key",
+				Usage: "Re-wrap the data keys under the current master key " +
+					"(previous keys: SP_ENCRYPTION_MASTER_KEY_PREVIOUS[_FILE])",
+				Flags: []cli.Flag{
+					&cli.BoolFlag{
+						Name: "generate",
+						Usage: "Rotate the server-generated key file (SP_ENCRYPTION_GENERATE_KEY): " +
+							"write a new key, re-wrap, then swap the files",
+					},
+					&cli.BoolFlag{
+						Name:  "force",
+						Usage: "Do not wait for live direct-DB workers to hold the new key",
+					},
+				},
+				Action: rotateMasterKey,
+			},
 			serviceCommand(),
 			devCommand(),
 			spCli.BinaryVersionCommand(),
@@ -677,6 +694,61 @@ func encryptCredentials(ctx context.Context, cmd *cli.Command) error {
 		"connectionsMigrated", stats.ConnectionsMigrated,
 		"connectionsReconciled", recStats.ConnectionsReconciled,
 		"pushoverNormalized", poStats.Normalized)
+
+	return nil
+}
+
+// rotateMasterKey is `solidping rotate-master-key` (spec 2026-12-20-01).
+func rotateMasterKey(ctx context.Context, cmd *cli.Command) error {
+	cfg, err := config.Load()
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to load configuration", "error", err)
+
+		return err
+	}
+
+	setupLogger(cfg.LogLevel, cfg.LogFormat)
+
+	dbSvc, err := openDB(ctx, cfg)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if closeErr := dbSvc.Close(); closeErr != nil {
+			slog.ErrorContext(ctx, "Failed to close database service", "error", closeErr)
+		}
+	}()
+
+	if initErr := dbSvc.Initialize(ctx); initErr != nil {
+		return fmt.Errorf("init db: %w", initErr)
+	}
+
+	result, err := app.RotateMasterKey(ctx, cfg, dbSvc, cmd.Bool("generate"), cmd.Bool("force"))
+	if err != nil {
+		return cli.Exit("rotate-master-key failed: "+err.Error(), 1)
+	}
+
+	out := io.Writer(os.Stdout)
+	if root := cmd.Root(); root != nil && root.Writer != nil {
+		out = root.Writer
+	}
+
+	fmt.Fprintf(out, "data keys re-wrapped: %d\ncurrent master key: %s\n",
+		result.Rewrapped, result.NewFingerprint)
+
+	if result.PreviousPath != "" {
+		fmt.Fprintf(out, "old master key %s kept in %s\n"+
+			"Copy %s next to the database backups taken before this rotation, "+
+			"and back up the new key file. The server deletes it once no data key needs it.\n",
+			result.OldFingerprint, result.PreviousPath, result.PreviousPath)
+	}
+
+	for fingerprint, count := range result.Remaining {
+		if fingerprint != result.NewFingerprint && count > 0 {
+			fmt.Fprintf(out, "data keys still wrapped by %s: %d\n", fingerprint, count)
+		}
+	}
 
 	return nil
 }

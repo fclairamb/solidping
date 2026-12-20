@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
-	"os"
 	"path"
 	"strings"
 	"sync"
@@ -222,8 +221,15 @@ type Server struct {
 	// sysParams is dbService's sealing decorator for the secret system
 	// parameters (spec 2026-11-25-04); kept for the startup sweep and warning.
 	sysParams *sysparamseal.Service
-	jobSvc    jobsvc.Service
-	services  *services.Registry
+	// keyRing is the master key ring (current + previous keys) and masterKeys
+	// the state of its re-wrap (spec 2026-12-20-01).
+	keyRing    *credentials.KeyRing
+	masterKeys masterKeyState
+	// rotatingNewFingerprint is the fingerprint of an encryption.key.new found
+	// at start: data keys wrapped by it belong to a rotation in flight.
+	rotatingNewFingerprint string
+	jobSvc                 jobsvc.Service
+	services               *services.Registry
 	// aiChecks authors and repairs AI-written js checks (spec 2026-10-03-07).
 	aiChecks *aichecks.Service
 	// testRunLimiter is the admission control shared by every on-demand run
@@ -368,6 +374,12 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		return nil, fmt.Errorf("%w: %s", ErrUnsupportedDatabaseType, cfg.Database.Type)
 	}
 
+	// Finish or undo a key file rotation a crash interrupted (spec
+	// 2026-12-20-01), before anything reads the key file.
+	if err = recoverGeneratedKeyFiles(ctx, &cfg.Encryption, dbService); err != nil {
+		return nil, fmt.Errorf("recover master key files: %w", err)
+	}
+
 	// Create the master key file first when SP_ENCRYPTION_GENERATE_KEY asks for it.
 	if err = ensureGeneratedMasterKey(ctx, &cfg.Encryption, dbService); err != nil {
 		return nil, fmt.Errorf("init master key: %w", err)
@@ -378,6 +390,11 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// reader sees plaintext and every secret write is sealed. Installed even
 	// without a master key: a sealed row must then fail loudly, never read as
 	// missing.
+	keyRing, err := LoadEncryptionKeyRing(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("init system parameter encryption: load master keys: %w", err)
+	}
+
 	sysParams, err := BuildSystemParamSealer(cfg, dbService)
 	if err != nil {
 		return nil, fmt.Errorf("init system parameter encryption: %w", err)
@@ -632,19 +649,21 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	aiChecksSvc.SetRunLimiter(testRunLimiter)
 
 	server := &Server{
-		dbService:         dbService,
-		sysParams:         sysParams,
-		jobSvc:            jobService,
-		services:          svcList,
-		aiChecks:          aiChecksSvc,
-		testRunLimiter:    testRunLimiter,
-		config:            cfg,
-		instanceSMSSender: instanceSMSSender,
-		authService:       authService,
-		profilerSrv:       profiler.New(&cfg.Profiler),
-		customDomainCache: newCustomDomainCache(customDomainCacheTTL),
-		embedOrigins:      newEmbedOriginsCache(embedOriginsCacheTTL),
-		dbFault:           dbfault.NewLatch(slog.Default()),
+		dbService:              dbService,
+		sysParams:              sysParams,
+		keyRing:                keyRing,
+		rotatingNewFingerprint: newKeyFileFingerprint(&cfg.Encryption),
+		jobSvc:                 jobService,
+		services:               svcList,
+		aiChecks:               aiChecksSvc,
+		testRunLimiter:         testRunLimiter,
+		config:                 cfg,
+		instanceSMSSender:      instanceSMSSender,
+		authService:            authService,
+		profilerSrv:            profiler.New(&cfg.Profiler),
+		customDomainCache:      newCustomDomainCache(customDomainCacheTTL),
+		embedOrigins:           newEmbedOriginsCache(embedOriginsCacheTTL),
+		dbFault:                dbfault.NewLatch(slog.Default()),
 	}
 
 	return server, nil
@@ -2923,6 +2942,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Use(authMiddleware.RequireAuth).
 		Use(authMiddleware.RequireSuperAdmin)
 	mgmtAdmin.GET("/memory", s.getMemory)
+	// Master key fingerprints, data keys per key and the re-wrap state (spec
+	// 2026-12-20-01).
+	mgmtAdmin.GET("/encryption", s.getEncryption)
 	// Scheduler cost/delay distribution (super-admin, read-only): aggregate
 	// percentiles of cost_ewma_ms / delay_ewma_ms across check_jobs plus
 	// fast/slow counts at a candidate threshold. Low-cardinality analysis for
@@ -4609,6 +4631,7 @@ func (s *Server) startPassiveEvaluator(ctx context.Context) {
 // whatever its role.
 func (s *Server) startReplicaRunners(ctx context.Context) {
 	s.startOrgParamSealRetry(ctx)
+	s.startMasterKeyRewrapRetry(ctx)
 	s.startWorkerTaskWatcher(ctx)
 }
 
@@ -4981,6 +5004,16 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 		}
 
 		return s.maybeNormalizePushoverSettings(ctx, nil)
+	}
+
+	// The master keys: report them, refuse a data key nobody can open, and
+	// re-wrap under the current key when previous ones are loaded.
+	if err := s.checkMasterKeys(ctx); err != nil {
+		return err
+	}
+
+	if _, err := s.maybeRewrapMasterKey(ctx, true); err != nil {
+		return err
 	}
 
 	if !s.config.Encryption.AutoMigrate {
@@ -5510,12 +5543,12 @@ func newFreeboxConnectionResolver(
 // Exported so the encrypt-credentials CLI command can build the same
 // service the server uses, without duplicating the wiring.
 func BuildCredentialsService(cfg *config.Config, dbService db.Service) (credentials.Service, error) {
-	kek, err := loadEncryptionMasterKey(cfg)
+	ring, err := LoadEncryptionKeyRing(cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	return credentials.NewService(kek, credentials.NewParamStore(dbService))
+	return credentials.NewServiceWithRing(ring, credentials.NewParamStore(dbService)), nil
 }
 
 // BuildSystemParamSealer wraps dbService with the decorator that seals the
@@ -5523,53 +5556,14 @@ func BuildCredentialsService(cfg *config.Config, dbService db.Service) (credenti
 // key as the per-org DEKs. With no master key the decorator writes plaintext
 // (the documented fallback) and refuses to read sealed rows.
 func BuildSystemParamSealer(cfg *config.Config, dbService db.Service) (*sysparamseal.Service, error) {
-	kek, err := loadEncryptionMasterKey(cfg)
+	ring, err := LoadEncryptionKeyRing(cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	sealer, err := credentials.NewSystemSealer(kek, dbService)
-	if err != nil {
-		return nil, err
-	}
+	sealer := credentials.NewSystemSealerWithRing(ring, dbService)
 
 	return sysparamseal.Wrap(dbService, sealer, systemconfig.ShouldSealParameter), nil
-}
-
-// loadEncryptionMasterKey returns the raw KEK bytes from the env-derived
-// config. Returns nil (with no error) when no key is configured — that
-// disables encryption. Both base64 and base64-without-padding are
-// accepted, matching what kubectl create secret typically emits.
-func loadEncryptionMasterKey(cfg *config.Config) ([]byte, error) {
-	source := cfg.Encryption.MasterKey
-	if cfg.Encryption.MasterKeyFile != "" {
-		// File path wins when both are set — matches the spec contract.
-		// Read lazily here so a missing file fails loudly at startup
-		// rather than silently disabling encryption.
-		bytes, err := readMasterKeyFile(cfg.Encryption.MasterKeyFile)
-		if err != nil {
-			return nil, fmt.Errorf("read master key file: %w", err)
-		}
-		source = bytes
-	}
-
-	if source == "" {
-		return nil, nil
-	}
-
-	return credentials.DecodeMasterKey(source)
-}
-
-// readMasterKeyFile slurps the file at path and returns its trimmed
-// contents. Trim is important — env-mounted secrets often have a trailing
-// newline. The contents are still treated as a base64 string by the
-// caller, so any other whitespace would break decoding anyway.
-func readMasterKeyFile(path string) (string, error) {
-	bytes, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(bytes)), nil
 }
 
 // statusPageUnlockGrant installs the request's own status-page unlock decision

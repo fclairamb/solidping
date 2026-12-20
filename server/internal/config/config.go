@@ -534,6 +534,13 @@ type EncryptionConfig struct {
 	// SP_ENCRYPTION_MASTER_KEY_FILE. Wins over MasterKey when both set —
 	// matches the Kubernetes secret-mount pattern.
 	MasterKeyFile string `koanf:"master_key_file"`
+	// MasterKeyPrevious is a comma-separated list of base64 KEKs kept only to
+	// open data keys wrapped before a rotation (spec 2026-12-20-01).
+	// SP_ENCRYPTION_MASTER_KEY_PREVIOUS.
+	MasterKeyPrevious string `koanf:"master_key_previous"`
+	// MasterKeyPreviousFile is a file with one base64 previous KEK per line.
+	// SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE. Wins over MasterKeyPrevious.
+	MasterKeyPreviousFile string `koanf:"master_key_previous_file"`
 	// AutoMigrate runs the encrypt-credentials sweep at startup when a
 	// master key is configured. Defaults to true; set
 	// SP_ENCRYPTION_AUTO_MIGRATE=false to opt out and run the CLI command
@@ -3826,6 +3833,14 @@ func applyEncryptionEnv(cfg *EncryptionConfig) {
 
 	if v := os.Getenv("SP_ENCRYPTION_MASTER_KEY_FILE"); v != "" {
 		cfg.MasterKeyFile = v
+	}
+
+	if v := os.Getenv("SP_ENCRYPTION_MASTER_KEY_PREVIOUS"); v != "" {
+		cfg.MasterKeyPrevious = v
+	}
+
+	if v := os.Getenv("SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE"); v != "" {
+		cfg.MasterKeyPreviousFile = v
 	}
 
 	if v := os.Getenv("SP_ENCRYPTION_AUTO_MIGRATE"); v != "" {

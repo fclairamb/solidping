@@ -26,6 +26,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 )
@@ -59,6 +60,8 @@ type Result struct {
 	NewFingerprint string
 	Rewrapped      int
 	PreviousPath   string
+	// Resumed is true when another run (or a recovery) had already done the work.
+	Resumed bool
 }
 
 // Recovery is what Recover did.
@@ -140,27 +143,34 @@ func inspect(ctx context.Context, database *bun.DB, ring *credentials.KeyRing) (
 	return report, nil
 }
 
-// Rotate runs procedure 2: a new key file, a re-wrap, the renames.
-func Rotate(ctx context.Context, database *bun.DB, path string, hook Hook) (*Result, error) {
+// Options tune Rotate.
+type Options struct {
+	// Hook observes the steps (tests kill the rotation between them).
+	Hook Hook
+	// Gate is asked, once the new key is on disk, which live direct-DB workers do
+	// not hold the new fingerprint yet; any blocker stops the rotation before a
+	// row depends on the new key.
+	Gate func(ctx context.Context, newFingerprint string) ([]string, error)
+}
+
+// ErrFleetGate marks a rotation held back by workers that lack the new key.
+var ErrFleetGate = errors.New("live direct-DB workers do not hold the new master key yet")
+
+// Rotate runs procedure 2: a new key file, a re-wrap, the renames. An
+// encryption.key.new left by an interrupted or held-back run is resumed, so two
+// concurrent runs end on one new key, not two.
+func Rotate(ctx context.Context, database *bun.DB, path string, opts Options) (*Result, error) {
 	step := func(name string) error {
-		if hook == nil {
+		if opts.Hook == nil {
 			return nil
 		}
 
-		return hook(name)
+		return opts.Hook(name)
 	}
 
-	if _, err := Recover(ctx, database, path); err != nil {
+	recovery, err := Recover(ctx, database, path)
+	if err != nil {
 		return nil, err
-	}
-
-	if exists(path + NewSuffix) {
-		return nil, fmt.Errorf("%w: %s exists", ErrRotationInProgress, path+NewSuffix)
-	}
-
-	if exists(path + PreviousSuffix) {
-		return nil, fmt.Errorf("%w: %s; back it up next to older database backups, then remove it",
-			ErrPreviousInUse, path+PreviousSuffix)
 	}
 
 	oldKey, err := credentials.ReadKeyFile(path)
@@ -168,13 +178,42 @@ func Rotate(ctx context.Context, database *bun.DB, path string, hook Hook) (*Res
 		return nil, err
 	}
 
-	newKey, err := writeNewKey(path + NewSuffix)
+	if recovery.CompletedRotation {
+		// An interrupted rotation was finished: that is the rotation.
+		return &Result{NewFingerprint: credentials.Fingerprint(oldKey), Resumed: true}, nil
+	}
+
+	if exists(path + PreviousSuffix) {
+		return nil, fmt.Errorf("%w: %s; back it up next to older database backups, then remove it",
+			ErrPreviousInUse, path+PreviousSuffix)
+	}
+
+	var newKey []byte
+
+	if exists(path + NewSuffix) {
+		newKey, err = credentials.ReadKeyFile(path + NewSuffix)
+	} else {
+		newKey, err = writeNewKey(path + NewSuffix)
+	}
+
 	if err != nil {
 		return nil, err
 	}
 
 	if err := step("new-written"); err != nil {
 		return nil, err
+	}
+
+	if opts.Gate != nil {
+		blockers, gateErr := opts.Gate(ctx, credentials.Fingerprint(newKey))
+		if gateErr != nil {
+			return nil, gateErr
+		}
+
+		if len(blockers) > 0 {
+			return nil, fmt.Errorf("%w: %v: restart them with %s mounted, then run the command again",
+				ErrFleetGate, blockers, path)
+		}
 	}
 
 	ring, err := credentials.NewKeyRing(newKey, oldKey)
@@ -189,6 +228,12 @@ func Rotate(ctx context.Context, database *bun.DB, path string, hook Hook) (*Res
 
 	if err := step("rewrapped"); err != nil {
 		return nil, err
+	}
+
+	// Another run may have finished the renames while this one waited on the lock.
+	if now, readErr := credentials.ReadKeyFile(path); readErr != nil ||
+		credentials.Fingerprint(now) != credentials.Fingerprint(oldKey) {
+		return &Result{NewFingerprint: credentials.Fingerprint(newKey), Rewrapped: rewrapped, Resumed: true}, nil
 	}
 
 	if err := os.Rename(path, path+PreviousSuffix); err != nil {
@@ -379,4 +424,35 @@ func removeUnusedPrevious(ctx context.Context, database *bun.DB, path string, ou
 	out.RemovedPrevious = true
 
 	return nil
+}
+
+// LoadRing builds the master key ring from the configuration: the current key,
+// the previous ones, and with SP_ENCRYPTION_GENERATE_KEY the
+// encryption.key.new / .previous files next to the generated key.
+func LoadRing(enc *config.EncryptionConfig) (*credentials.KeyRing, error) {
+	ring, err := credentials.LoadKeyRing(enc.MasterKey, enc.MasterKeyFile, enc.MasterKeyPrevious, enc.MasterKeyPreviousFile)
+	if err != nil {
+		return nil, err
+	}
+
+	if !enc.GenerateKey || enc.MasterKeyFile == "" || enc.MasterKey != "" || !ring.Enabled() {
+		return ring, nil
+	}
+
+	var extra [][]byte
+
+	for _, suffix := range []string{NewSuffix, PreviousSuffix} {
+		if !exists(enc.MasterKeyFile + suffix) {
+			continue
+		}
+
+		key, readErr := credentials.ReadKeyFile(enc.MasterKeyFile + suffix)
+		if readErr != nil {
+			return nil, fmt.Errorf("%s%s: %w", enc.MasterKeyFile, suffix, readErr)
+		}
+
+		extra = append(extra, key)
+	}
+
+	return ring.With(extra...)
 }

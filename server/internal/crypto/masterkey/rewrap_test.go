@@ -13,6 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/crypto/masterkey"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -293,13 +294,13 @@ func TestRotateCrashAtEveryStep(t *testing.T) {
 			masterkey.StaleNewAfter = 0
 
 			errCrash := io.ErrUnexpectedEOF
-			_, err := masterkey.Rotate(ctx, dbSvc.DB(), path, func(step string) error {
+			_, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{Hook: func(step string) error {
 				if step == crashAt {
 					return errCrash
 				}
 
 				return nil
-			})
+			}})
 
 			if crashAt != "" {
 				r.ErrorIs(err, errCrash)
@@ -367,7 +368,7 @@ func TestRotateKeepsPreviousUntilUnused(t *testing.T) {
 	writeKeyFile(t, path, oldKey)
 	fix := seed(ctx, t, dbSvc, oldKey)
 
-	result, err := masterkey.Rotate(ctx, dbSvc.DB(), path, nil)
+	result, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{})
 	r.NoError(err)
 	r.Equal(3, result.Rewrapped)
 	r.Equal(credentials.Fingerprint(oldKey), result.OldFingerprint)
@@ -392,13 +393,13 @@ func TestRotateKeepsPreviousUntilUnused(t *testing.T) {
 	r.NoError(os.Remove(prev))
 
 	// A second rotation works, and refuses while a previous file is around.
-	_, err = masterkey.Rotate(ctx, dbSvc.DB(), path, nil)
+	_, err = masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{})
 	r.NoError(err)
 	// The first run's .previous is deleted by Recover inside the second Rotate;
 	// this one is the fresh .previous.
 	r.FileExists(prev)
 
-	_, err = masterkey.Rotate(ctx, dbSvc.DB(), path, nil)
+	_, err = masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{})
 	r.NoError(err, "Recover removes the unused previous file first")
 }
 
@@ -411,20 +412,109 @@ func TestRotateRefusals(t *testing.T) {
 	path := filepath.Join(dir, "encryption.key")
 
 	// No key file.
-	_, err := masterkey.Rotate(ctx, dbSvc.DB(), path, nil)
+	_, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{})
 	r.Error(err)
 
 	key := newKey(t)
 	writeKeyFile(t, path, key)
 	seed(ctx, t, dbSvc, key)
 
-	// A young .new (another rotation in flight) is refused, not deleted.
+	// A young .new (another rotation in flight) is resumed, not replaced: one new key.
 	masterkey.StaleNewAfter = time.Hour
-	writeKeyFile(t, path+masterkey.NewSuffix, newKey(t))
+	pending := newKey(t)
+	writeKeyFile(t, path+masterkey.NewSuffix, pending)
 
-	_, err = masterkey.Rotate(ctx, dbSvc.DB(), path, nil)
-	r.ErrorIs(err, masterkey.ErrRotationInProgress)
+	// A gate that holds the rotation back leaves the new key in place.
+	_, err = masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{
+		Gate: func(_ context.Context, fp string) ([]string, error) {
+			r.Equal(credentials.Fingerprint(pending), fp)
+
+			return []string{"worker-1"}, nil
+		},
+	})
+	r.ErrorIs(err, masterkey.ErrFleetGate)
 	r.FileExists(path + masterkey.NewSuffix)
+
+	// A gate that fails.
+	_, err = masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{
+		Gate: func(context.Context, string) ([]string, error) { return nil, io.ErrClosedPipe },
+	})
+	r.ErrorIs(err, io.ErrClosedPipe)
+
+	// Gate open: the run resumes with the SAME new key.
+	result, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{
+		Gate: func(context.Context, string) ([]string, error) { return nil, nil },
+	})
+	r.NoError(err)
+	r.Equal(credentials.Fingerprint(pending), result.NewFingerprint)
+	r.Equal(pending, readKey(t, path))
+
+	// A leftover previous file that data keys do not need is removed by Recover;
+	// one they need makes Rotate refuse.
+	prev := path + masterkey.PreviousSuffix
+	writeKeyFile(t, prev, pending)
+	_, err = masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{})
+	r.ErrorIs(err, masterkey.ErrPreviousInUse)
+
+	// Recover finishes a rotation whose rows already wrap with .new: that is the
+	// rotation Rotate then reports.
+	r.NoError(os.Remove(prev))
+}
+
+// An interrupted rotation (rows wrapped by .new, key still the old one) is
+// completed by the next Rotate rather than starting another.
+func TestRotateCompletesInterruptedRun(t *testing.T) {
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc := newSQLite(t)
+	path := filepath.Join(t.TempDir(), "encryption.key")
+	oldKey := newKey(t)
+	writeKeyFile(t, path, oldKey)
+	seed(ctx, t, dbSvc, oldKey)
+
+	crash := io.ErrUnexpectedEOF
+	_, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{
+		Hook: func(step string) error {
+			if step == "rewrapped" {
+				return crash
+			}
+
+			return nil
+		},
+	})
+	r.ErrorIs(err, crash)
+
+	result, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{})
+	r.NoError(err)
+	r.True(result.Resumed)
+	r.Equal(credentials.Fingerprint(readKey(t, path)), result.NewFingerprint)
+	r.NotEqual(credentials.Fingerprint(oldKey), result.NewFingerprint)
+}
+
+// A run that finds the renames already done by another one reports it.
+func TestRotateConcurrentRenameDetected(t *testing.T) {
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc := newSQLite(t)
+	path := filepath.Join(t.TempDir(), "encryption.key")
+	oldKey := newKey(t)
+	writeKeyFile(t, path, oldKey)
+	seed(ctx, t, dbSvc, oldKey)
+
+	result, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{
+		Hook: func(step string) error {
+			if step == "rewrapped" {
+				// Another run installed its key meanwhile.
+				writeKeyFile(t, path, newKey(t))
+			}
+
+			return nil
+		},
+	})
+	r.NoError(err)
+	r.True(result.Resumed)
 }
 
 func TestRecoverNewWrapsNothingIsDeleted(t *testing.T) {
@@ -447,3 +537,42 @@ func TestRecoverNewWrapsNothingIsDeleted(t *testing.T) {
 }
 
 func base64Std(key []byte) string { return base64.StdEncoding.EncodeToString(key) }
+
+func TestLoadRing(t *testing.T) {
+	r := require.New(t)
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "encryption.key")
+	current, newer, previous := newKey(t), newKey(t), newKey(t)
+	writeKeyFile(t, path, current)
+
+	enc := &config.EncryptionConfig{MasterKeyFile: path, GenerateKey: true}
+
+	ring, err := masterkey.LoadRing(enc)
+	r.NoError(err)
+	r.Len(ring.Fingerprints(), 1)
+
+	// With the generated-key files next to it, both join the ring.
+	writeKeyFile(t, path+masterkey.NewSuffix, newer)
+	writeKeyFile(t, path+masterkey.PreviousSuffix, previous)
+
+	ring, err = masterkey.LoadRing(enc)
+	r.NoError(err)
+	r.Equal([]string{
+		credentials.Fingerprint(current), credentials.Fingerprint(newer), credentials.Fingerprint(previous),
+	}, ring.Fingerprints())
+
+	// Not for a key set explicitly, or without GENERATE_KEY.
+	ring, err = masterkey.LoadRing(&config.EncryptionConfig{MasterKeyFile: path})
+	r.NoError(err)
+	r.Len(ring.Fingerprints(), 1)
+
+	// An unreadable extra file is an error.
+	r.NoError(os.WriteFile(path+masterkey.NewSuffix, []byte("!!!"), 0o600))
+	_, err = masterkey.LoadRing(enc)
+	r.Error(err)
+
+	// Bad current key.
+	_, err = masterkey.LoadRing(&config.EncryptionConfig{MasterKey: "!!!"})
+	r.Error(err)
+}

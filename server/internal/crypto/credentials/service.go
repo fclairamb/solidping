@@ -63,8 +63,8 @@ type envelopeJSON struct {
 	// wrapped DEK carries it; absent, the envelope was wrapped by whichever
 	// loaded key opens it.
 	KID   string `json:"kid,omitempty"`
-	Nonce   string `json:"nonce"`
-	CT      string `json:"ct"`
+	Nonce string `json:"nonce"`
+	CT    string `json:"ct"`
 }
 
 // DEKStore lets the service load and persist per-org DEKs. The store is

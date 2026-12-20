@@ -110,6 +110,35 @@ func TestEncryptCredentialsCommand(t *testing.T) {
 	require.NoError(t, encryptCredentials(ctx, &cli.Command{}))
 }
 
+func TestRotateMasterKeyCommand(t *testing.T) {
+	isolateEnv(t)
+
+	ctx := context.Background()
+
+	// No master key: refuses.
+	err := rotateMasterKey(ctx, &cli.Command{})
+	require.Error(t, err)
+
+	current, previous := make([]byte, 32), make([]byte, 32)
+	_, err = rand.Read(current)
+	require.NoError(t, err)
+	_, err = rand.Read(previous)
+	require.NoError(t, err)
+
+	t.Setenv("SP_ENCRYPTION_MASTER_KEY", base64.StdEncoding.EncodeToString(current))
+	t.Setenv("SP_ENCRYPTION_MASTER_KEY_PREVIOUS", base64.StdEncoding.EncodeToString(previous))
+
+	require.NoError(t, rotateMasterKey(ctx, &cli.Command{}))
+
+	// --generate needs the generated-key setup.
+	cmd := &cli.Command{Flags: []cli.Flag{&cli.BoolFlag{Name: "generate"}}}
+	require.NoError(t, cmd.Set("generate", "true"))
+	require.Error(t, rotateMasterKey(ctx, cmd))
+
+	t.Setenv("SP_DB_TYPE", "oracle")
+	require.Error(t, rotateMasterKey(ctx, &cli.Command{}))
+}
+
 func TestHealthcheckAction(t *testing.T) {
 	isolateEnv(t)
 

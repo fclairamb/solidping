@@ -10,8 +10,11 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/uptrace/bun"
+
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/crypto/masterkey"
 	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
@@ -47,7 +50,7 @@ func ensureGeneratedMasterKey(ctx context.Context, cfg *config.EncryptionConfig,
 	}
 
 	if _, err := os.Stat(cfg.MasterKeyFile); !errors.Is(err, fs.ErrNotExist) {
-		// Present, or unreadable: loadEncryptionMasterKey reports the latter.
+		// Present, or unreadable: LoadEncryptionKeyRing reports the latter.
 		return nil
 	}
 
@@ -57,6 +60,11 @@ func ensureGeneratedMasterKey(ctx context.Context, cfg *config.EncryptionConfig,
 	}
 
 	if used {
+		if _, prevErr := os.Stat(cfg.MasterKeyFile + masterkey.PreviousSuffix); prevErr == nil {
+			return fmt.Errorf("%w: %s is the key of an interrupted rotation, restore it as %s",
+				errKeyFileLost, cfg.MasterKeyFile+masterkey.PreviousSuffix, cfg.MasterKeyFile)
+		}
+
 		return fmt.Errorf("%w: restore %s (or set SP_ENCRYPTION_MASTER_KEY to the original key)",
 			errKeyFileLost, cfg.MasterKeyFile)
 	}
@@ -125,4 +133,50 @@ func isMissingTable(err error) bool {
 	fault := dbfault.Describe(err)
 
 	return fault != nil && fault.Reason == "undefined_table"
+}
+
+// recoverGeneratedKeyFiles finishes or undoes a rotation of the generated key
+// file that a crash interrupted, and deletes a previous key file no data key
+// needs any more (spec 2026-12-20-01). It runs before the key file is read.
+func recoverGeneratedKeyFiles(ctx context.Context, cfg *config.EncryptionConfig, database interface{ DB() *bun.DB }) error {
+	if !cfg.GenerateKey || cfg.MasterKeyFile == "" || cfg.MasterKey != "" {
+		return nil
+	}
+
+	recovery, err := masterkey.Recover(ctx, database.DB(), cfg.MasterKeyFile)
+	if err != nil {
+		return err
+	}
+
+	if recovery.CompletedRotation {
+		slog.WarnContext(ctx, "completed an interrupted master key rotation",
+			"path", cfg.MasterKeyFile, "previous", cfg.MasterKeyFile+masterkey.PreviousSuffix,
+			"how_to_fix", "copy encryption.key.previous next to the database backups taken before the rotation")
+	}
+
+	if recovery.RemovedNew {
+		slog.WarnContext(ctx, "deleted an unused encryption.key.new left by an interrupted rotation", "path", cfg.MasterKeyFile)
+	}
+
+	if recovery.RemovedPrevious {
+		slog.InfoContext(ctx, "deleted encryption.key.previous: no data key is wrapped by it any more",
+			"path", cfg.MasterKeyFile+masterkey.PreviousSuffix)
+	}
+
+	return nil
+}
+
+// newKeyFileFingerprint is the fingerprint of an encryption.key.new next to the
+// generated key file, "" when there is none.
+func newKeyFileFingerprint(cfg *config.EncryptionConfig) string {
+	if !cfg.GenerateKey || cfg.MasterKeyFile == "" {
+		return ""
+	}
+
+	key, err := credentials.ReadKeyFile(cfg.MasterKeyFile + masterkey.NewSuffix)
+	if err != nil {
+		return ""
+	}
+
+	return credentials.Fingerprint(key)
 }

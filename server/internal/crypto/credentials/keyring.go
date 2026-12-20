@@ -314,3 +314,19 @@ func ReadKeyFile(path string) ([]byte, error) {
 
 	return DecodeMasterKey(strings.TrimSpace(string(content)))
 }
+
+// KEKCapabilityPrefix is the capability a direct-DB worker reports for every
+// master key it holds: `kek-<fingerprint>` (a lowercase slug, as capabilities
+// must be). The fleet gate of a re-wrap reads it.
+const KEKCapabilityPrefix = "kek-"
+
+// KEKCapabilities lists the capabilities that report the master keys a ring holds.
+func (r *KeyRing) KEKCapabilities() []string {
+	var out []string
+
+	for _, fingerprint := range r.Fingerprints() {
+		out = append(out, KEKCapabilityPrefix+fingerprint)
+	}
+
+	return out
+}
