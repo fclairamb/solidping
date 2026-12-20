@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen } from "lucide-react";
 
 import { useCheckGroup } from "@/api/hooks";
 import { KnowledgePanel } from "@/components/knowledge/knowledge-panel";
+import { GroupTabs } from "@/components/knowledge/knowledge-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 
@@ -36,6 +37,7 @@ function GroupKnowledgePage() {
           </Button>
         }
       />
+      <GroupTabs org={org} uid={uid} active="knowledge" />
       {group && (
         <KnowledgePanel
           org={org}

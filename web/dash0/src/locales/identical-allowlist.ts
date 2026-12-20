@@ -304,6 +304,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:dialog.importSource": ["fr"], // "Source"
   "checks:dialog.importPayload": ["fr"], // "Configuration"
   "checks:groupForm.detailsTitle": ["de"], // "Details"
+  "checks:knowledge.tabDetails": ["de"], // "Details"
   "checks:groupForm.description": ["fr"], // "Description"
   "checks:form.host": ["de", "es", "pt-BR", "pt-PT"], // "Host"
   "checks:form.port": ["fr", "de"], // "Port"

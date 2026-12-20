@@ -19,8 +19,8 @@ Each level holds:
 - **notes**: short dated entries (a title and up to 2 KB) for what changed or what was learned,
   at most 200 live notes per level. Archive a note when it no longer applies.
 
-Open it from **Organization > Knowledge**, the **Knowledge** button of a group's edit page, or the
-**Knowledge** item of a check's menu. Every save of a context keeps a version: the history shows
+Open it from **Organization > Knowledge**, or from the **Knowledge** tab of a check or a group,
+next to the check's **Overview** and the group's **Details**. Every save of a context keeps a version: the history shows
 the line diff with the previous one and can revert to any of the last 50.
 
 ## Who can edit

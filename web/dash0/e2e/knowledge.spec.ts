@@ -32,7 +32,12 @@ test.describe("Knowledge", () => {
     );
 
     await test.step("write the group context", async () => {
-      await page.goto(`orgs/test/check-groups/${group.uid}/knowledge`);
+      // Knowledge is a tab of the group page, visible without a menu.
+      await page.goto(`orgs/test/check-groups/${group.uid}/edit`);
+      await expect(page.getByTestId("group-tab-details")).toHaveAttribute("aria-selected", "true");
+      await page.getByTestId("group-tab-knowledge").click();
+      await expect(page).toHaveURL(new RegExp(`check-groups/${group.uid}/knowledge`));
+      await expect(page.getByTestId("group-tab-knowledge")).toHaveAttribute("aria-selected", "true");
       await expect(page.getByTestId("knowledge-panel")).toBeVisible();
       await page.getByTestId("knowledge-field-owner").fill("team-core");
       await page
@@ -51,7 +56,11 @@ test.describe("Knowledge", () => {
     });
 
     await test.step("the check's agent view carries it", async () => {
-      await page.goto(`orgs/test/checks/${check.uid}/knowledge`);
+      // Knowledge is a tab of the check page, next to its overview.
+      await page.goto(`orgs/test/checks/${check.uid}`);
+      await expect(page.getByTestId("check-tab-overview")).toHaveAttribute("aria-selected", "true");
+      await page.getByTestId("check-tab-knowledge").click();
+      await expect(page).toHaveURL(new RegExp(`checks/${check.uid}/knowledge`));
       const view = page.getByTestId("knowledge-agent-markdown");
       await expect(view).toContainText(`Restart the core workers first ${stamp}`);
       await expect(view).toContainText("team-core");

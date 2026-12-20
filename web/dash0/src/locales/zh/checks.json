@@ -2207,6 +2207,8 @@
   },
   "knowledge": {
     "tab": "知识",
+    "tabOverview": "概览",
+    "tabDetails": "详情",
     "back": "返回",
     "checkTitle": "{{name}} 的知识",
     "checkDescription": "团队对此检查的了解，以及 AI 代理接手其事件时读取的内容。",

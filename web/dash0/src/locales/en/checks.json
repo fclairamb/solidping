@@ -2277,6 +2277,8 @@
   },
   "knowledge": {
     "tab": "Knowledge",
+    "tabOverview": "Overview",
+    "tabDetails": "Details",
     "back": "Back",
     "checkTitle": "Knowledge of {{name}}",
     "checkDescription": "What your team knows about this check, and what an AI agent reads when one of its incidents is handed off.",

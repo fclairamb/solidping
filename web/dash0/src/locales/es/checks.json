@@ -2277,6 +2277,8 @@
   },
   "knowledge": {
     "tab": "Conocimiento",
+    "tabOverview": "Resumen",
+    "tabDetails": "Detalles",
     "back": "Volver",
     "checkTitle": "Conocimiento de {{name}}",
     "checkDescription": "Lo que tu equipo sabe de este check y lo que lee un agente de IA cuando se le entrega uno de sus incidentes.",

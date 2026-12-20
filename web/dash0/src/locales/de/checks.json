@@ -2277,6 +2277,8 @@
   },
   "knowledge": {
     "tab": "Wissen",
+    "tabOverview": "Übersicht",
+    "tabDetails": "Details",
     "back": "Zurück",
     "checkTitle": "Wissen zu {{name}}",
     "checkDescription": "Was Ihr Team über diesen Check weiß und was ein KI-Agent liest, wenn ihm ein Vorfall übergeben wird.",

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, BookOpen, Loader2, Lock, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useCheckGroup,
@@ -34,6 +34,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { DocsLink } from "@/components/shared/docs-link";
+import { GroupTabs } from "@/components/knowledge/knowledge-tabs";
 import { EscalationSelect } from "@/components/checks/form/sections/escalation";
 import { ParentGroupField } from "@/components/shared/parent-group-field";
 import { GroupTeamsCard } from "@/components/shared/group-teams-card";
@@ -287,24 +288,11 @@ function CheckGroupEditForm({
               <span className="hidden sm:inline">{t("menu.deleteGroup")}</span>
             </Button>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            asChild
-            data-testid="group-knowledge-link"
-          >
-            <Link
-              data-testid="group-knowledge-link-anchor"
-              to="/orgs/$org/check-groups/$uid/knowledge"
-              params={{ org, uid: group.uid }}
-            >
-              <BookOpen className="sm:mr-2 h-4 w-4" />
-              <span className="hidden sm:inline">{t("knowledge.tab")}</span>
-            </Link>
-          </Button>
           <DocsLink href="https://docs.solidping.io/features/check-groups" />
         </div>
       </div>
+
+      <GroupTabs org={org} uid={group.uid} active="main" />
 
       {/* A viewer edits only the groups a team gives them the edit right on
           (spec 2026-12-08-03). The server decides; this only says so. */}
