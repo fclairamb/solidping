@@ -26,12 +26,14 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/incidentpublications"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
 	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
+	knowledgehandlers "github.com/fclairamb/solidping/server/internal/handlers/knowledge"
 	"github.com/fclairamb/solidping/server/internal/handlers/maintenancewindows"
 	regionshandler "github.com/fclairamb/solidping/server/internal/handlers/regions"
 	"github.com/fclairamb/solidping/server/internal/handlers/results"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
 	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/knowledge"
 	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/notifier"
@@ -96,6 +98,7 @@ type Handler struct {
 	maintenanceSvc  *maintenancewindows.Service
 	integrationsSvc *integrations.Service
 	checkGroupsSvc  *checkgroups.Service
+	knowledgeSvc    *knowledgehandlers.Service
 	runNowSvc       *checkrunnow.Service
 	regionsSvc      *regionshandler.Service
 	// publicationsSvc manages the status-page incident publication overlay
@@ -213,6 +216,7 @@ func NewHandler(
 		// only for the Twilio test-run verification bypass today.
 		integrationsSvc: integrations.NewService(dbService, creds, nil, cfg),
 		checkGroupsSvc:  checkgroups.NewService(dbService),
+		knowledgeSvc:    knowledgehandlers.NewService(dbService),
 		runNowSvc:       checkrunnow.NewService(dbService, eventNotifier, clock.Real{}),
 		regionsSvc:      regionshandler.NewService(dbService),
 		publicationsSvc: incidentpublications.NewService(dbService, clock.Real{}, rtPub),
@@ -443,6 +447,8 @@ func (h *Handler) dispatch(
 		return h.handleResourcesList(req)
 	case methodResourcesRead:
 		return h.handleResourcesRead(ctx, req, orgSlug)
+	case methodResourceTemplatesList:
+		return h.handleResourceTemplatesList(req)
 	case methodPromptsList:
 		return h.handlePromptsList(req)
 	case methodPromptsGet:
@@ -554,7 +560,11 @@ func (h *Handler) handleToolsCall(
 
 		// Only an admin changes the discovery settings of a check (spec
 		// 2026-12-19-02), as on the REST surface.
-		ctx = checks.WithDiscoveryEditor(ctx, h.hasOrgRole(ctx, orgSlug, models.MemberRoleAdmin, claims))
+		// Only an admin writes the organization's own knowledge (spec
+		// 2026-12-11-11), as on the REST surface.
+		isAdmin := h.hasOrgRole(ctx, orgSlug, models.MemberRoleAdmin, claims)
+		ctx = checks.WithDiscoveryEditor(ctx, isAdmin)
+		ctx = knowledge.WithOrgEditor(ctx, isAdmin)
 	}
 
 	result := toolFn(ctx, orgSlug, params.Arguments)

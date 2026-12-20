@@ -203,10 +203,10 @@ func TestRegisterTools(t *testing.T) {
 
 	handler := newTestHandler()
 
-	// 31 listed tools (core 15, statuspages 8, admin 8) + 19 legacy aliases.
-	r.Len(handler.tools, 50)
-	r.Len(handler.toolMap, 50)
-	r.Len(handler.toolsets, 50)
+	// 34 listed tools (core 18, statuspages 8, admin 8) + 19 legacy aliases.
+	r.Len(handler.tools, 53)
+	r.Len(handler.toolMap, 53)
+	r.Len(handler.toolsets, 53)
 
 	// Every tool definition should have a corresponding function in the map
 	for _, tool := range handler.tools {

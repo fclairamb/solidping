@@ -23,6 +23,20 @@ func (h *Handler) getResourceDefinitions() []ResourceDefinition {
 	}
 }
 
+// handleResourceTemplatesList lists the parameterized resources: the
+// effective context of a check (spec 2026-12-11-11).
+func (h *Handler) handleResourceTemplatesList(req *Request) (*Response, int) {
+	resp := successResponse(req.ID, ResourceTemplatesListResult{ResourceTemplates: []ResourceTemplate{{
+		URITemplate: uriCheckContextTemplate,
+		Name:        "Check ops context",
+		Description: "What the operators wrote about a check, its groups and the organization, " +
+			"assembled as for get_ops_context.",
+		MimeType: mimeTypeJSON,
+	}}})
+
+	return &resp, http.StatusOK
+}
+
 func (h *Handler) handleResourcesList(req *Request) (*Response, int) {
 	resp := successResponse(req.ID, ResourcesListResult{Resources: h.getResourceDefinitions()})
 	return &resp, http.StatusOK
@@ -43,6 +57,10 @@ func (h *Handler) handleResourcesRead(
 	case uriRegions:
 		return h.readRegionsResource(ctx, req, orgSlug)
 	default:
+		if checkUID := checkContextResourceUID(params.URI, orgSlug); checkUID != "" {
+			return h.readCheckContextResource(ctx, req, params.URI, orgSlug, checkUID)
+		}
+
 		resp := errorResponse(req.ID, CodeNotFound, "Resource not found: "+params.URI)
 		return &resp, http.StatusOK
 	}

@@ -13,7 +13,7 @@ type registeredTool struct {
 	toolset string
 }
 
-// listedTools are the 31 tools of the core, statuspages and admin toolsets.
+// listedTools are the 34 tools of the core, statuspages and admin toolsets.
 func (h *Handler) listedTools() []registeredTool {
 	return []registeredTool{
 		// core: checks, their results and incidents (15 tools).
@@ -31,6 +31,9 @@ func (h *Handler) listedTools() []registeredTool {
 		{listCheckTypesDef(), h.toolListCheckTypes, toolsetCore},
 		{listRegionsDef(), h.toolListRegions, toolsetCore},
 		{listCheckGroupsDef(), h.toolListCheckGroups, toolsetCore},
+		{getOpsContextDef(), h.toolGetOpsContext, toolsetCore},
+		{listKnowledgeDef(), h.toolListKnowledge, toolsetCore},
+		{writeKnowledgeDef(), h.toolWriteKnowledge, toolsetCore},
 		// js check authoring probes (spec 2026-10-03-07): no LLM involved,
 		// so they are listed whether or not an AI provider is configured.
 		{probeDef(), h.toolProbe, toolsetCore},

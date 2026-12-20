@@ -70,7 +70,7 @@ func TestServerCard_ToolsMatchTheRegistry(t *testing.T) {
 	}
 
 	r.Equal(want, got, "the card must list exactly the default tools/list")
-	r.Len(got, 23)
+	r.Len(got, 26)
 	r.False(got[toolCreateStatusPageSection], "legacy aliases are not on the card")
 	r.True(got["list_checks"], "positive control: a known tool is present")
 	r.False(got["not_a_registered_tool"], "negative control: an unregistered name is absent")
