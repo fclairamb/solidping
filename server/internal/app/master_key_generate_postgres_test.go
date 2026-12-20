@@ -4,11 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
-	"github.com/fclairamb/solidping/server/internal/crypto/masterkey"
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 )
@@ -52,6 +52,8 @@ func TestEnsureGeneratedMasterKeyFreshPostgres(t *testing.T) {
 // migrations, when the parameters table does not exist yet. A leftover
 // encryption.key.new that wraps nothing must not fail that boot.
 func TestRecoverGeneratedKeyFilesUnmigratedPostgres(t *testing.T) {
+	t.Parallel()
+
 	if testing.Short() {
 		t.Skip("skipping embedded-postgres test in -short mode")
 	}
@@ -76,9 +78,7 @@ func TestRecoverGeneratedKeyFilesUnmigratedPostgres(t *testing.T) {
 		r.NoError(os.WriteFile(path+suffix, raw, 0o600))
 	}
 
-	masterkey.StaleNewAfter = 0
-
-	r.NoError(recoverGeneratedKeyFiles(ctx, cfg, database))
+	r.NoError(recoverGeneratedKeyFiles(ctx, cfg, database, time.Nanosecond))
 	r.NoFileExists(path + ".new")
 	r.NoFileExists(path + ".previous")
 }

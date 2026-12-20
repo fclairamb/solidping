@@ -30,6 +30,8 @@ var (
 	ErrKeyNotLoaded = errors.New("no loaded master key opens this data key")
 	// ErrDuplicateKey marks a previous key that is the current key (or repeated).
 	ErrDuplicateKey = errors.New("the same master key is configured twice")
+	// ErrNoCurrentKey marks previous master keys configured without a current one.
+	ErrNoCurrentKey = errors.New("previous master keys are set but no current master key is")
 )
 
 // Fingerprint identifies a master key without revealing it: the first 8 bytes,
@@ -55,7 +57,7 @@ func NewKeyRing(current []byte, previous ...[]byte) (*KeyRing, error) {
 
 	if len(current) == 0 {
 		if len(previous) > 0 {
-			return nil, errors.New("previous master keys are set but no current master key is")
+			return nil, ErrNoCurrentKey
 		}
 
 		return ring, nil
@@ -153,7 +155,7 @@ func envelopeKID(raw []byte) string {
 // Unwrap opens a wrapped data key with the key its `kid` names, or, without a
 // `kid`, with the current key then each previous one. It returns the fingerprint
 // of the key that opened it.
-func (r *KeyRing) Unwrap(wrapped []byte) (dek []byte, fingerprint string, err error) {
+func (r *KeyRing) Unwrap(wrapped []byte) ([]byte, string, error) {
 	if !r.Enabled() {
 		return nil, "", ErrDisabled
 	}
@@ -196,7 +198,7 @@ func (r *KeyRing) Wrap(dek []byte) ([]byte, error) {
 
 // Rewrap re-wraps a wrapped data key under the current key. changed is false
 // when it already was, with a kid, and nothing needs writing.
-func (r *KeyRing) Rewrap(wrapped []byte) (rewrapped []byte, changed bool, err error) {
+func (r *KeyRing) Rewrap(wrapped []byte) ([]byte, bool, error) {
 	dek, opener, err := r.Unwrap(wrapped)
 	if err != nil {
 		return nil, false, err
@@ -322,9 +324,10 @@ const KEKCapabilityPrefix = "kek-"
 
 // KEKCapabilities lists the capabilities that report the master keys a ring holds.
 func (r *KeyRing) KEKCapabilities() []string {
-	var out []string
+	fingerprints := r.Fingerprints()
+	out := make([]string, 0, len(fingerprints))
 
-	for _, fingerprint := range r.Fingerprints() {
+	for _, fingerprint := range fingerprints {
 		out = append(out, KEKCapabilityPrefix+fingerprint)
 	}
 

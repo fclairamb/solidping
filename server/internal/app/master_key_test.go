@@ -191,12 +191,15 @@ func TestMasterKeyStartupRewrapAndStatus(t *testing.T) {
 	cancel()
 	srv.workersWg.Wait()
 
-	// The worker restarts with the new key: the re-wrap runs.
+	// The worker restarts with the new key: the retry loop re-wraps by itself.
 	r.NoError(fix.raw.UpdateWorkerHeartbeat(ctx, "0b7c1f7e-0000-4000-8000-000000000002",
 		[]string{"kek-" + credentials.Fingerprint(fix.newKey)}, ""))
 
-	deferred, err = srv.maybeRewrapMasterKey(ctx, false)
-	r.NoError(err)
+	srv.masterKeyRetryEvery = 5 * time.Millisecond
+	srv.startMasterKeyRewrapRetry(ctx)
+	srv.workersWg.Wait() // the loop ends once nothing is deferred
+
+	deferred, _ = srv.masterKeys.get()
 	r.False(deferred)
 
 	status = statusOf(t, srv)
@@ -351,6 +354,8 @@ func TestRotateMasterKeyEnvProcedure(t *testing.T) {
 }
 
 func TestRotateMasterKeyGenerate(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	r := require.New(t)
 
@@ -394,6 +399,8 @@ func TestRotateMasterKeyGenerate(t *testing.T) {
 }
 
 func TestRecoverGeneratedKeyFilesAtStart(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	r := require.New(t)
 
@@ -402,19 +409,20 @@ func TestRecoverGeneratedKeyFilesAtStart(t *testing.T) {
 	r.NoError(os.WriteFile(path, []byte(b64Key(fix.oldKey)+"\n"), 0o600))
 
 	cfg := &config.EncryptionConfig{GenerateKey: true, MasterKeyFile: path}
+	const stale = time.Nanosecond
 
 	// Off, or an explicit key: nothing to do.
-	r.NoError(recoverGeneratedKeyFiles(ctx, &config.EncryptionConfig{}, fix.raw))
+	r.NoError(recoverGeneratedKeyFiles(ctx, &config.EncryptionConfig{}, fix.raw, stale))
 	r.NoError(recoverGeneratedKeyFiles(ctx, &config.EncryptionConfig{
 		GenerateKey: true, MasterKeyFile: path, MasterKey: "x",
-	}, fix.raw))
+	}, fix.raw, stale))
 	r.Empty(newKeyFileFingerprint(&config.EncryptionConfig{}))
 	r.Empty(newKeyFileFingerprint(cfg))
 
 	// An interrupted rotation (killed after the re-wrap) is completed at start.
-	masterkey.StaleNewAfter = 0
 
 	_, err := masterkey.Rotate(ctx, fix.raw.DB(), path, masterkey.Options{
+		StaleNewAfter: stale,
 		Hook: func(step string) error {
 			if step == "rewrapped" {
 				return os.ErrClosed
@@ -426,20 +434,20 @@ func TestRecoverGeneratedKeyFilesAtStart(t *testing.T) {
 	r.ErrorIs(err, os.ErrClosed)
 	r.NotEmpty(newKeyFileFingerprint(cfg))
 
-	r.NoError(recoverGeneratedKeyFiles(ctx, cfg, fix.raw))
+	r.NoError(recoverGeneratedKeyFiles(ctx, cfg, fix.raw, stale))
 	newKey, err := credentials.ReadKeyFile(path)
 	r.NoError(err)
 	fix.requireOpensWith(ctx, t, newKey)
 
 	// A leftover .new that wraps nothing is deleted, and an unused previous too.
 	r.NoError(os.WriteFile(path+".new", []byte(b64Key(randKey(t))+"\n"), 0o600))
-	r.NoError(recoverGeneratedKeyFiles(ctx, cfg, fix.raw))
+	r.NoError(recoverGeneratedKeyFiles(ctx, cfg, fix.raw, stale))
 	r.NoFileExists(path + ".new")
 	r.NoFileExists(path + ".previous")
 
 	// Unreadable key file: an error.
 	r.NoError(os.WriteFile(path+".new", []byte("!!!"), 0o600))
-	r.Error(recoverGeneratedKeyFiles(ctx, cfg, fix.raw))
+	r.Error(recoverGeneratedKeyFiles(ctx, cfg, fix.raw, stale))
 }
 
 func TestEnsureGeneratedMasterKeyHintsPreviousFile(t *testing.T) {

@@ -280,8 +280,12 @@ func ringFromDir(t *testing.T, path string) *credentials.KeyRing {
 // A crash after each step of the rotation leaves every secret readable with
 // the keys on disk, and Recover (what the next start runs) settles the files.
 func TestRotateCrashAtEveryStep(t *testing.T) {
+	t.Parallel()
+
 	for _, crashAt := range []string{"new-written", "rewrapped", "renamed-previous", "renamed-new", ""} {
 		t.Run("crash after "+crashAt, func(t *testing.T) {
+			t.Parallel()
+
 			r := require.New(t)
 			ctx := t.Context()
 
@@ -291,16 +295,17 @@ func TestRotateCrashAtEveryStep(t *testing.T) {
 			writeKeyFile(t, path, oldKey)
 			fix := seed(ctx, t, dbSvc, oldKey)
 
-			masterkey.StaleNewAfter = 0
-
 			errCrash := io.ErrUnexpectedEOF
-			_, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{Hook: func(step string) error {
-				if step == crashAt {
-					return errCrash
-				}
+			_, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{
+				StaleNewAfter: time.Nanosecond,
+				Hook: func(step string) error {
+					if step == crashAt {
+						return errCrash
+					}
 
-				return nil
-			}})
+					return nil
+				},
+			})
 
 			if crashAt != "" {
 				r.ErrorIs(err, errCrash)
@@ -333,7 +338,7 @@ func TestRotateCrashAtEveryStep(t *testing.T) {
 			}
 
 			// The next start recovers.
-			_, err = masterkey.Recover(ctx, dbSvc.DB(), path)
+			_, err = masterkey.Recover(ctx, dbSvc.DB(), path, time.Nanosecond)
 			r.NoError(err)
 
 			settled := ringFromDir(t, path)
@@ -347,7 +352,7 @@ func TestRotateCrashAtEveryStep(t *testing.T) {
 			_, err = (&masterkey.Rewrapper{DB: dbSvc.DB(), Ring: settled}).Rewrap(ctx)
 			r.NoError(err)
 
-			_, err = masterkey.Recover(ctx, dbSvc.DB(), path)
+			_, err = masterkey.Recover(ctx, dbSvc.DB(), path, time.Nanosecond)
 			r.NoError(err)
 
 			fix.requireReadable(ctx, t, readKey(t, path))
@@ -359,6 +364,8 @@ func TestRotateCrashAtEveryStep(t *testing.T) {
 }
 
 func TestRotateKeepsPreviousUntilUnused(t *testing.T) {
+	t.Parallel()
+
 	r := require.New(t)
 	ctx := t.Context()
 
@@ -378,7 +385,7 @@ func TestRotateKeepsPreviousUntilUnused(t *testing.T) {
 	fix.requireReadable(ctx, t, readKey(t, path))
 
 	// Nothing wraps with the previous fingerprint: the next start deletes it.
-	recovery, err := masterkey.Recover(ctx, dbSvc.DB(), path)
+	recovery, err := masterkey.Recover(ctx, dbSvc.DB(), path, time.Nanosecond)
 	r.NoError(err)
 	r.True(recovery.RemovedPrevious)
 	r.NoFileExists(result.PreviousPath)
@@ -386,7 +393,7 @@ func TestRotateKeepsPreviousUntilUnused(t *testing.T) {
 	// A previous key file that a data key still needs is kept.
 	prev := path + masterkey.PreviousSuffix
 	writeKeyFile(t, prev, readKey(t, path)) // same key as current: counts as used
-	recovery, err = masterkey.Recover(ctx, dbSvc.DB(), path)
+	recovery, err = masterkey.Recover(ctx, dbSvc.DB(), path, time.Nanosecond)
 	r.NoError(err)
 	r.False(recovery.RemovedPrevious)
 	r.FileExists(prev)
@@ -404,6 +411,8 @@ func TestRotateKeepsPreviousUntilUnused(t *testing.T) {
 }
 
 func TestRotateRefusals(t *testing.T) {
+	t.Parallel()
+
 	r := require.New(t)
 	ctx := t.Context()
 
@@ -420,7 +429,6 @@ func TestRotateRefusals(t *testing.T) {
 	seed(ctx, t, dbSvc, key)
 
 	// A young .new (another rotation in flight) is resumed, not replaced: one new key.
-	masterkey.StaleNewAfter = time.Hour
 	pending := newKey(t)
 	writeKeyFile(t, path+masterkey.NewSuffix, pending)
 
@@ -464,6 +472,8 @@ func TestRotateRefusals(t *testing.T) {
 // An interrupted rotation (rows wrapped by .new, key still the old one) is
 // completed by the next Rotate rather than starting another.
 func TestRotateCompletesInterruptedRun(t *testing.T) {
+	t.Parallel()
+
 	r := require.New(t)
 	ctx := t.Context()
 
@@ -494,6 +504,8 @@ func TestRotateCompletesInterruptedRun(t *testing.T) {
 
 // A run that finds the renames already done by another one reports it.
 func TestRotateConcurrentRenameDetected(t *testing.T) {
+	t.Parallel()
+
 	r := require.New(t)
 	ctx := t.Context()
 
@@ -518,6 +530,8 @@ func TestRotateConcurrentRenameDetected(t *testing.T) {
 }
 
 func TestRecoverNewWrapsNothingIsDeleted(t *testing.T) {
+	t.Parallel()
+
 	r := require.New(t)
 	ctx := t.Context()
 
@@ -528,9 +542,8 @@ func TestRecoverNewWrapsNothingIsDeleted(t *testing.T) {
 	seed(ctx, t, dbSvc, key)
 
 	writeKeyFile(t, path+masterkey.NewSuffix, newKey(t))
-	masterkey.StaleNewAfter = 0
 
-	recovery, err := masterkey.Recover(ctx, dbSvc.DB(), path)
+	recovery, err := masterkey.Recover(ctx, dbSvc.DB(), path, time.Nanosecond)
 	r.NoError(err)
 	r.True(recovery.RemovedNew)
 	r.NoFileExists(path + masterkey.NewSuffix)
@@ -539,6 +552,8 @@ func TestRecoverNewWrapsNothingIsDeleted(t *testing.T) {
 func base64Std(key []byte) string { return base64.StdEncoding.EncodeToString(key) }
 
 func TestLoadRing(t *testing.T) {
+	t.Parallel()
+
 	r := require.New(t)
 
 	dir := t.TempDir()
@@ -574,5 +589,134 @@ func TestLoadRing(t *testing.T) {
 
 	// Bad current key.
 	_, err = masterkey.LoadRing(&config.EncryptionConfig{MasterKey: "!!!"})
+	r.Error(err)
+}
+
+// Crashed between the two renames: encryption.key is gone, .new holds the key.
+func TestRecoverBetweenRenames(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc := newSQLite(t)
+	path := filepath.Join(t.TempDir(), "encryption.key")
+	oldKey, newer := newKey(t), newKey(t)
+	writeKeyFile(t, path+masterkey.PreviousSuffix, oldKey)
+	writeKeyFile(t, path+masterkey.NewSuffix, newer)
+
+	recovery, err := masterkey.Recover(ctx, dbSvc.DB(), path, time.Hour)
+	r.NoError(err)
+	r.True(recovery.CompletedRotation)
+	r.Equal(newer, readKey(t, path))
+	r.NoFileExists(path + masterkey.NewSuffix)
+	// No data key needs the old key: it is deleted in the same pass.
+	r.True(recovery.RemovedPrevious)
+}
+
+// Rows wrapped by .new while the key file still holds the old key: finish step
+// 3, replacing a stale previous file nothing needs.
+func TestRecoverCompletesOverStalePrevious(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc := newSQLite(t)
+	path := filepath.Join(t.TempDir(), "encryption.key")
+	oldKey, newer := newKey(t), newKey(t)
+	writeKeyFile(t, path, oldKey)
+	fix := seed(ctx, t, dbSvc, oldKey)
+	writeKeyFile(t, path+masterkey.NewSuffix, newer)
+	writeKeyFile(t, path+masterkey.PreviousSuffix, newKey(t))
+
+	ring, err := credentials.NewKeyRing(newer, oldKey)
+	r.NoError(err)
+	_, err = (&masterkey.Rewrapper{DB: dbSvc.DB(), Ring: ring}).Rewrap(ctx)
+	r.NoError(err)
+
+	recovery, err := masterkey.Recover(ctx, dbSvc.DB(), path, time.Hour)
+	r.NoError(err)
+	r.True(recovery.CompletedRotation)
+	r.Equal(newer, readKey(t, path))
+	fix.requireReadable(ctx, t, newer)
+
+	// The old key is kept as .previous until nothing needs it... nothing does.
+	r.False(recovery.RemovedPrevious && !recovery.CompletedRotation)
+}
+
+func TestRecoverRefusesNeededPrevious(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc := newSQLite(t)
+	path := filepath.Join(t.TempDir(), "encryption.key")
+	oldKey, newer := newKey(t), newKey(t)
+	writeKeyFile(t, path, oldKey)
+	seed(ctx, t, dbSvc, oldKey)
+	writeKeyFile(t, path+masterkey.NewSuffix, newer)
+	// A previous file that is the same key as .new: rows wrapped by it need it.
+	writeKeyFile(t, path+masterkey.PreviousSuffix, newer)
+
+	ring, err := credentials.NewKeyRing(newer, oldKey)
+	r.NoError(err)
+	_, err = (&masterkey.Rewrapper{DB: dbSvc.DB(), Ring: ring}).Rewrap(ctx)
+	r.NoError(err)
+
+	_, err = masterkey.Recover(ctx, dbSvc.DB(), path, time.Hour)
+	r.ErrorIs(err, masterkey.ErrPreviousInUse)
+}
+
+func TestRecoverErrors(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc := newSQLite(t)
+	path := filepath.Join(t.TempDir(), "encryption.key")
+	writeKeyFile(t, path, newKey(t))
+
+	// Unreadable .new.
+	r.NoError(os.WriteFile(path+masterkey.NewSuffix, []byte("!!!"), 0o600))
+	_, err := masterkey.Recover(ctx, dbSvc.DB(), path, time.Hour)
+	r.Error(err)
+
+	// Unreadable .previous.
+	r.NoError(os.Remove(path + masterkey.NewSuffix))
+	r.NoError(os.WriteFile(path+masterkey.PreviousSuffix, []byte("!!!"), 0o600))
+	_, err = masterkey.Recover(ctx, dbSvc.DB(), path, time.Hour)
+	r.Error(err)
+
+	// A database that fails.
+	writeKeyFile(t, path+masterkey.PreviousSuffix, newKey(t))
+	r.NoError(dbSvc.Close())
+	_, err = masterkey.Recover(ctx, dbSvc.DB(), path, time.Hour)
+	r.Error(err)
+
+	// An unreadable key file.
+	r.NoError(os.WriteFile(path, []byte("!!!"), 0o600))
+	_, err = masterkey.Recover(ctx, dbSvc.DB(), path, time.Hour)
+	r.Error(err)
+}
+
+func TestRotateWriteFailure(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc := newSQLite(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "encryption.key")
+	writeKeyFile(t, path, newKey(t))
+	seed(ctx, t, dbSvc, readKey(t, path))
+
+	// A read-only directory: the new key cannot be created.
+	r.NoError(os.Chmod(dir, 0o500))
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores directory permissions")
+	}
+
+	_, err := masterkey.Rotate(ctx, dbSvc.DB(), path, masterkey.Options{})
 	r.Error(err)
 }

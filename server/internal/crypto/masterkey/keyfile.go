@@ -37,9 +37,10 @@ const (
 	PreviousSuffix = ".previous"
 )
 
-// StaleNewAfter is how old an unused encryption.key.new must be before Recover
-// deletes it: a younger one may belong to a rotation another replica is running.
-var StaleNewAfter = 10 * time.Minute //nolint:gochecknoglobals // overridden by tests
+// DefaultStaleNewAfter is how old an unused encryption.key.new must be before
+// Recover deletes it: a younger one may belong to a rotation another replica is
+// running.
+const DefaultStaleNewAfter = 10 * time.Minute
 
 // Errors of the key file rotation.
 var (
@@ -106,23 +107,23 @@ func writeNewKey(path string) ([]byte, error) {
 	_, writeErr := file.WriteString(base64.StdEncoding.EncodeToString(raw) + "\n")
 	syncErr := file.Sync()
 
-	if err := errors.Join(writeErr, syncErr, file.Close()); err != nil {
+	if closeErr := errors.Join(writeErr, syncErr, file.Close()); closeErr != nil {
 		_ = os.Remove(path)
 
-		return nil, fmt.Errorf("write %s: %w", path, err)
+		return nil, fmt.Errorf("write %s: %w", path, closeErr)
 	}
 
-	if err := syncDir(filepath.Dir(path)); err != nil {
+	if dirErr := syncDir(filepath.Dir(path)); dirErr != nil {
 		_ = os.Remove(path)
 
-		return nil, err
+		return nil, dirErr
 	}
 
-	back, err := credentials.ReadKeyFile(path)
-	if err != nil || !bytes.Equal(back, raw) {
+	back, readErr := credentials.ReadKeyFile(path)
+	if readErr != nil || !bytes.Equal(back, raw) {
 		_ = os.Remove(path)
 
-		return nil, errors.Join(ErrReadBackMismatch, err)
+		return nil, errors.Join(ErrReadBackMismatch, readErr)
 	}
 
 	return raw, nil
@@ -147,6 +148,8 @@ func inspect(ctx context.Context, database *bun.DB, ring *credentials.KeyRing) (
 type Options struct {
 	// Hook observes the steps (tests kill the rotation between them).
 	Hook Hook
+	// StaleNewAfter overrides DefaultStaleNewAfter (zero keeps the default).
+	StaleNewAfter time.Duration
 	// Gate is asked, once the new key is on disk, which live direct-DB workers do
 	// not hold the new fingerprint yet; any blocker stops the rotation before a
 	// row depends on the new key.
@@ -160,15 +163,7 @@ var ErrFleetGate = errors.New("live direct-DB workers do not hold the new master
 // encryption.key.new left by an interrupted or held-back run is resumed, so two
 // concurrent runs end on one new key, not two.
 func Rotate(ctx context.Context, database *bun.DB, path string, opts Options) (*Result, error) {
-	step := func(name string) error {
-		if opts.Hook == nil {
-			return nil
-		}
-
-		return opts.Hook(name)
-	}
-
-	recovery, err := Recover(ctx, database, path)
+	recovery, err := Recover(ctx, database, path, opts.staleAfter())
 	if err != nil {
 		return nil, err
 	}
@@ -188,32 +183,17 @@ func Rotate(ctx context.Context, database *bun.DB, path string, opts Options) (*
 			ErrPreviousInUse, path+PreviousSuffix)
 	}
 
-	var newKey []byte
-
-	if exists(path + NewSuffix) {
-		newKey, err = credentials.ReadKeyFile(path + NewSuffix)
-	} else {
-		newKey, err = writeNewKey(path + NewSuffix)
-	}
-
+	newKey, err := resumeOrWriteNewKey(path + NewSuffix)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := step("new-written"); err != nil {
+	if err = opts.step("new-written"); err != nil {
 		return nil, err
 	}
 
-	if opts.Gate != nil {
-		blockers, gateErr := opts.Gate(ctx, credentials.Fingerprint(newKey))
-		if gateErr != nil {
-			return nil, gateErr
-		}
-
-		if len(blockers) > 0 {
-			return nil, fmt.Errorf("%w: %v: restart them with %s mounted, then run the command again",
-				ErrFleetGate, blockers, path)
-		}
+	if err = opts.gate(ctx, path, credentials.Fingerprint(newKey)); err != nil {
+		return nil, err
 	}
 
 	ring, err := credentials.NewKeyRing(newKey, oldKey)
@@ -226,47 +206,100 @@ func Rotate(ctx context.Context, database *bun.DB, path string, opts Options) (*
 		return nil, err
 	}
 
-	if err := step("rewrapped"); err != nil {
+	if err = opts.step("rewrapped"); err != nil {
 		return nil, err
 	}
 
-	// Another run may have finished the renames while this one waited on the lock.
-	if now, readErr := credentials.ReadKeyFile(path); readErr != nil ||
-		credentials.Fingerprint(now) != credentials.Fingerprint(oldKey) {
-		return &Result{NewFingerprint: credentials.Fingerprint(newKey), Rewrapped: rewrapped, Resumed: true}, nil
-	}
-
-	if err := os.Rename(path, path+PreviousSuffix); err != nil {
-		return nil, fmt.Errorf("keep the old key: %w", err)
-	}
-
-	if err := step("renamed-previous"); err != nil {
-		return nil, err
-	}
-
-	if err := os.Rename(path+NewSuffix, path); err != nil {
-		return nil, fmt.Errorf("install the new key: %w", err)
-	}
-
-	if err := syncDir(filepath.Dir(path)); err != nil {
-		return nil, err
-	}
-
-	if err := step("renamed-new"); err != nil {
-		return nil, err
-	}
-
-	return &Result{
+	result := &Result{
 		OldFingerprint: credentials.Fingerprint(oldKey),
 		NewFingerprint: credentials.Fingerprint(newKey),
 		Rewrapped:      rewrapped,
 		PreviousPath:   path + PreviousSuffix,
-	}, nil
+	}
+
+	// Another run may have finished the renames while this one waited on the lock.
+	if now, readErr := credentials.ReadKeyFile(path); readErr != nil ||
+		credentials.Fingerprint(now) != result.OldFingerprint {
+		result.Resumed = true
+
+		return result, nil //nolint:nilerr // the other run did the renames
+	}
+
+	if err = installNewKey(path, opts); err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+func (o Options) staleAfter() time.Duration {
+	if o.StaleNewAfter > 0 {
+		return o.StaleNewAfter
+	}
+
+	return DefaultStaleNewAfter
+}
+
+func (o Options) step(name string) error {
+	if o.Hook == nil {
+		return nil
+	}
+
+	return o.Hook(name)
+}
+
+// gate holds the rotation back while live workers lack the new key.
+func (o Options) gate(ctx context.Context, path, fingerprint string) error {
+	if o.Gate == nil {
+		return nil
+	}
+
+	blockers, err := o.Gate(ctx, fingerprint)
+	if err != nil {
+		return err
+	}
+
+	if len(blockers) > 0 {
+		return fmt.Errorf("%w: %v: restart them with %s mounted, then run the command again",
+			ErrFleetGate, blockers, path)
+	}
+
+	return nil
+}
+
+// resumeOrWriteNewKey reuses the encryption.key.new of an earlier run, or writes one.
+func resumeOrWriteNewKey(newPath string) ([]byte, error) {
+	if exists(newPath) {
+		return credentials.ReadKeyFile(newPath)
+	}
+
+	return writeNewKey(newPath)
+}
+
+// installNewKey is step 3: the old key becomes .previous, the new one the key.
+func installNewKey(path string, opts Options) error {
+	if err := os.Rename(path, path+PreviousSuffix); err != nil {
+		return fmt.Errorf("keep the old key: %w", err)
+	}
+
+	if err := opts.step("renamed-previous"); err != nil {
+		return err
+	}
+
+	if err := os.Rename(path+NewSuffix, path); err != nil {
+		return fmt.Errorf("install the new key: %w", err)
+	}
+
+	if err := syncDir(filepath.Dir(path)); err != nil {
+		return err
+	}
+
+	return opts.step("renamed-new")
 }
 
 // Recover finishes or undoes an interrupted rotation and deletes a previous key
 // file nothing needs any more. It is idempotent and safe to run at every start.
-func Recover(ctx context.Context, database *bun.DB, path string) (Recovery, error) {
+func Recover(ctx context.Context, database *bun.DB, path string, staleAfter time.Duration) (Recovery, error) {
 	var out Recovery
 
 	newPath, prevPath := path+NewSuffix, path+PreviousSuffix
@@ -284,7 +317,7 @@ func Recover(ctx context.Context, database *bun.DB, path string) (Recovery, erro
 
 		out.CompletedRotation = true
 	case exists(path) && exists(newPath):
-		if err := recoverNew(ctx, database, path, &out); err != nil {
+		if err := recoverNew(ctx, database, path, staleAfter, &out); err != nil {
 			return out, err
 		}
 	}
@@ -328,7 +361,7 @@ func ringOf(path string, extra ...string) (*credentials.KeyRing, error) {
 	return ring.With(keys...)
 }
 
-func recoverNew(ctx context.Context, database *bun.DB, path string, out *Recovery) error {
+func recoverNew(ctx context.Context, database *bun.DB, path string, staleAfter time.Duration, out *Recovery) error {
 	newPath, prevPath := path+NewSuffix, path+PreviousSuffix
 
 	ring, err := ringOf(path, newPath, prevPath)
@@ -349,8 +382,8 @@ func recoverNew(ctx context.Context, database *bun.DB, path string, out *Recover
 	if report.Counts[credentials.Fingerprint(newKey)] == 0 {
 		// Wraps nothing. A young one may be another replica's rotation in flight.
 		info, statErr := os.Stat(newPath)
-		if statErr != nil || time.Since(info.ModTime()) < StaleNewAfter {
-			return nil
+		if statErr != nil || time.Since(info.ModTime()) < staleAfter {
+			return nil //nolint:nilerr // gone, or too young to be sure it is abandoned
 		}
 
 		if err := os.Remove(newPath); err != nil {
@@ -430,7 +463,8 @@ func removeUnusedPrevious(ctx context.Context, database *bun.DB, path string, ou
 // the previous ones, and with SP_ENCRYPTION_GENERATE_KEY the
 // encryption.key.new / .previous files next to the generated key.
 func LoadRing(enc *config.EncryptionConfig) (*credentials.KeyRing, error) {
-	ring, err := credentials.LoadKeyRing(enc.MasterKey, enc.MasterKeyFile, enc.MasterKeyPrevious, enc.MasterKeyPreviousFile)
+	ring, err := credentials.LoadKeyRing(
+		enc.MasterKey, enc.MasterKeyFile, enc.MasterKeyPrevious, enc.MasterKeyPreviousFile)
 	if err != nil {
 		return nil, err
 	}

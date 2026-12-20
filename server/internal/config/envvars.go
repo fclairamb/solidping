@@ -285,13 +285,21 @@ func manualReaderServerEnvVars() []string {
 		// reported as unrecognized.
 		"SP_ENCRYPTION_MASTER_KEY",
 		"SP_ENCRYPTION_MASTER_KEY_FILE",
-		"SP_ENCRYPTION_MASTER_KEY_PREVIOUS",
-		"SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE",
 		"SP_ENCRYPTION_AUTO_MIGRATE",
 		"SP_ENCRYPTION_GENERATE_KEY",
 	}, append(manualReaderSchedulingEnvVars(),
 		append(manualReaderWorkerPoolEnvVars(),
-			append(manualReaderACMEEnvVars(), manualReaderAuditEnvVars()...)...)...)...)
+			append(manualReaderACMEEnvVars(),
+				append(manualReaderAuditEnvVars(), manualReaderKeyRotationEnvVars()...)...)...)...)...)
+}
+
+// manualReaderKeyRotationEnvVars: applyEncryptionEnv, the former master keys
+// (spec 2026-12-20-01).
+func manualReaderKeyRotationEnvVars() []string {
+	return []string{
+		"SP_ENCRYPTION_MASTER_KEY_PREVIOUS",
+		"SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE",
+	}
 }
 
 // manualReaderAuditEnvVars: applyAuditEnv and applyAuditSyslogEnv.

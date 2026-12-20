@@ -116,7 +116,9 @@ func isLiveDirectWorker(worker *models.Worker, now time.Time) bool {
 		return false
 	}
 
-	return !(agents.IsWorkerSlug(worker.Slug) && strings.HasPrefix(worker.Name, "agent:"))
+	isAgent := agents.IsWorkerSlug(worker.Slug) && strings.HasPrefix(worker.Name, "agent:")
+
+	return !isAgent
 }
 
 // releaseCore matches the `X.Y.Z` a build version starts with (`0.57.0`,

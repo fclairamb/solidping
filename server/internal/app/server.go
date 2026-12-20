@@ -42,6 +42,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/crawltask"
 	"github.com/fclairamb/solidping/server/internal/credmigrate"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/crypto/masterkey"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 	"github.com/fclairamb/solidping/server/internal/db/dblock"
@@ -225,6 +226,8 @@ type Server struct {
 	// the state of its re-wrap (spec 2026-12-20-01).
 	keyRing    *credentials.KeyRing
 	masterKeys masterKeyState
+	// masterKeyRetryEvery overrides the re-wrap retry interval (tests).
+	masterKeyRetryEvery time.Duration
 	// rotatingNewFingerprint is the fingerprint of an encryption.key.new found
 	// at start: data keys wrapped by it belong to a rotation in flight.
 	rotatingNewFingerprint string
@@ -376,7 +379,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 
 	// Finish or undo a key file rotation a crash interrupted (spec
 	// 2026-12-20-01), before anything reads the key file.
-	if err = recoverGeneratedKeyFiles(ctx, &cfg.Encryption, dbService); err != nil {
+	if err = recoverGeneratedKeyFiles(ctx, &cfg.Encryption, dbService, masterkey.DefaultStaleNewAfter); err != nil {
 		return nil, fmt.Errorf("recover master key files: %w", err)
 	}
 
@@ -5006,13 +5009,7 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 		return s.maybeNormalizePushoverSettings(ctx, nil)
 	}
 
-	// The master keys: report them, refuse a data key nobody can open, and
-	// re-wrap under the current key when previous ones are loaded.
-	if err := s.checkMasterKeys(ctx); err != nil {
-		return err
-	}
-
-	if _, err := s.maybeRewrapMasterKey(ctx, true); err != nil {
+	if err := s.prepareMasterKeys(ctx); err != nil {
 		return err
 	}
 

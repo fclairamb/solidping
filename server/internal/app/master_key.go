@@ -32,7 +32,9 @@ func LoadEncryptionKeyRing(cfg *config.Config) (*credentials.KeyRing, error) {
 // direct-DB worker does not hold the master key with the given fingerprint. A
 // worker on a build that predates fingerprint reporting (it reports no `kek-*`
 // capability, or no capability set at all) counts as not holding it.
-func directWorkerKEKGate(store workerLister, now func() time.Time) func(ctx context.Context, fingerprint string) ([]string, error) {
+func directWorkerKEKGate(
+	store workerLister, now func() time.Time,
+) func(ctx context.Context, fingerprint string) ([]string, error) {
 	return func(ctx context.Context, fingerprint string) ([]string, error) {
 		workers, err := store.ListWorkers(ctx)
 		if err != nil {
@@ -75,7 +77,7 @@ func (m *masterKeyState) set(deferred bool, blockers []string) {
 	m.deferred, m.blockedBy = deferred, blockers
 }
 
-func (m *masterKeyState) get() (deferred bool, blockers []string) {
+func (m *masterKeyState) get() (bool, []string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -89,6 +91,22 @@ func (s *Server) rewrapper() *masterkey.Rewrapper {
 	}
 
 	return &masterkey.Rewrapper{DB: s.dbService.DB(), Ring: s.keyRing}
+}
+
+// errUnknownDataKeys marks data keys wrapped by a master key nobody loaded.
+var errUnknownDataKeys = errors.New("data keys are wrapped by a master key that is not loaded")
+
+// prepareMasterKeys is the startup step for the master keys: report them,
+// refuse a data key nobody can open, and re-wrap under the current key when
+// previous ones are loaded.
+func (s *Server) prepareMasterKeys(ctx context.Context) error {
+	if err := s.checkMasterKeys(ctx); err != nil {
+		return err
+	}
+
+	_, err := s.maybeRewrapMasterKey(ctx, true)
+
+	return err
 }
 
 // checkMasterKeys logs each loaded fingerprint with the number of data keys it
@@ -110,9 +128,9 @@ func (s *Server) checkMasterKeys(ctx context.Context) error {
 	}
 
 	if len(report.Unknown) > 0 {
-		return fmt.Errorf("%d data key(s) are wrapped by a master key that is not loaded (%v): "+
+		return fmt.Errorf("%w: %d data key(s) (%v): "+
 			"set the missing key as SP_ENCRYPTION_MASTER_KEY, or as SP_ENCRYPTION_MASTER_KEY_PREVIOUS "+
-			"when it is a former key", len(report.Unknown), report.Unknown)
+			"when it is a former key", errUnknownDataKeys, len(report.Unknown), report.Unknown)
 	}
 
 	return nil
@@ -123,7 +141,7 @@ func (s *Server) checkMasterKeys(ctx context.Context) error {
 // whether the re-wrap is still deferred by the fleet gate.
 func (s *Server) maybeRewrapMasterKey(ctx context.Context, atBoot bool) (bool, error) {
 	rewrapper := s.rewrapper()
-	if rewrapper == nil || len(s.keyRing.Fingerprints()) < 2 { //nolint:mnd // current + at least one previous
+	if rewrapper == nil || len(s.keyRing.Fingerprints()) <= 1 {
 		return false, nil
 	}
 
@@ -194,7 +212,12 @@ func (s *Server) startMasterKeyRewrapRetry(ctx context.Context) {
 	go func() {
 		defer s.workersWg.Done()
 
-		ticker := time.NewTicker(regions.WorkerLivenessWindow)
+		every := s.masterKeyRetryEvery
+		if every <= 0 {
+			every = regions.WorkerLivenessWindow
+		}
+
+		ticker := time.NewTicker(every)
 		defer ticker.Stop()
 
 		for {

@@ -734,11 +734,11 @@ func rotateMasterKey(ctx context.Context, cmd *cli.Command) error {
 		out = root.Writer
 	}
 
-	fmt.Fprintf(out, "data keys re-wrapped: %d\ncurrent master key: %s\n",
+	_, _ = fmt.Fprintf(out, "data keys re-wrapped: %d\ncurrent master key: %s\n",
 		result.Rewrapped, result.NewFingerprint)
 
 	if result.PreviousPath != "" {
-		fmt.Fprintf(out, "old master key %s kept in %s\n"+
+		_, _ = fmt.Fprintf(out, "old master key %s kept in %s\n"+
 			"Copy %s next to the database backups taken before this rotation, "+
 			"and back up the new key file. The server deletes it once no data key needs it.\n",
 			result.OldFingerprint, result.PreviousPath, result.PreviousPath)
@@ -746,7 +746,7 @@ func rotateMasterKey(ctx context.Context, cmd *cli.Command) error {
 
 	for fingerprint, count := range result.Remaining {
 		if fingerprint != result.NewFingerprint && count > 0 {
-			fmt.Fprintf(out, "data keys still wrapped by %s: %d\n", fingerprint, count)
+			_, _ = fmt.Fprintf(out, "data keys still wrapped by %s: %d\n", fingerprint, count)
 		}
 	}
 

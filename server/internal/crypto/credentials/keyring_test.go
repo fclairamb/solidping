@@ -19,7 +19,7 @@ func TestFingerprintStable(t *testing.T) {
 	r := require.New(t)
 
 	key := newKey(t)
-	r.Equal(credentials.Fingerprint(key), credentials.Fingerprint(key))
+	r.Equal(credentials.Fingerprint(append([]byte{}, key...)), credentials.Fingerprint(key))
 	r.Len(credentials.Fingerprint(key), 16)
 	r.NotEqual(credentials.Fingerprint(key), credentials.Fingerprint(newKey(t)))
 }
@@ -243,4 +243,50 @@ func TestServiceWithRingOpensOldDEK(t *testing.T) {
 		DecryptForOrg(ctx, org.UID, envelope)
 	r.ErrorIs(err, credentials.ErrOrgKeyUnavailable)
 	r.ErrorIs(err, credentials.ErrKeyNotLoaded)
+}
+
+func TestKeyRingWithAndCapabilities(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	cur, held, extra := newKey(t), newKey(t), newKey(t)
+	ring, err := credentials.NewKeyRing(cur, held)
+	r.NoError(err)
+
+	more, err := ring.With(held, extra) // held is skipped
+	r.NoError(err)
+	r.Len(more.Fingerprints(), 3)
+	r.Equal([]string{
+		"kek-" + credentials.Fingerprint(cur), "kek-" + credentials.Fingerprint(held),
+		"kek-" + credentials.Fingerprint(extra),
+	}, more.KEKCapabilities())
+
+	disabled, err := credentials.NewKeyRing(nil)
+	r.NoError(err)
+	same, err := disabled.With(extra)
+	r.NoError(err)
+	r.False(same.Enabled())
+
+	_, err = ring.With(extra[:3])
+	r.ErrorIs(err, credentials.ErrInvalidKey)
+}
+
+func TestReadKeyFileAndParseDEKParameterValue(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	key := newKey(t)
+	path := filepath.Join(t.TempDir(), "k")
+	r.NoError(os.WriteFile(path, []byte(b64(key)+"\n"), 0o600))
+
+	got, err := credentials.ReadKeyFile(path)
+	r.NoError(err)
+	r.Equal(key, got)
+
+	_, err = credentials.ReadKeyFile(path + "-missing")
+	r.Error(err)
+
+	env, err := credentials.ParseDEKParameterValue([]byte(`{"value":"{\"v\":1}"}`))
+	r.NoError(err)
+	r.JSONEq(`{"v":1}`, string(env))
 }

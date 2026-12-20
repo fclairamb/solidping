@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/uptrace/bun"
 
@@ -138,12 +139,14 @@ func isMissingTable(err error) bool {
 // recoverGeneratedKeyFiles finishes or undoes a rotation of the generated key
 // file that a crash interrupted, and deletes a previous key file no data key
 // needs any more (spec 2026-12-20-01). It runs before the key file is read.
-func recoverGeneratedKeyFiles(ctx context.Context, cfg *config.EncryptionConfig, database interface{ DB() *bun.DB }) error {
+func recoverGeneratedKeyFiles(
+	ctx context.Context, cfg *config.EncryptionConfig, database interface{ DB() *bun.DB }, staleAfter time.Duration,
+) error {
 	if !cfg.GenerateKey || cfg.MasterKeyFile == "" || cfg.MasterKey != "" {
 		return nil
 	}
 
-	recovery, err := masterkey.Recover(ctx, database.DB(), cfg.MasterKeyFile)
+	recovery, err := masterkey.Recover(ctx, database.DB(), cfg.MasterKeyFile, staleAfter)
 	if err != nil {
 		return err
 	}
@@ -155,7 +158,8 @@ func recoverGeneratedKeyFiles(ctx context.Context, cfg *config.EncryptionConfig,
 	}
 
 	if recovery.RemovedNew {
-		slog.WarnContext(ctx, "deleted an unused encryption.key.new left by an interrupted rotation", "path", cfg.MasterKeyFile)
+		slog.WarnContext(ctx, "deleted an unused encryption.key.new left by an interrupted rotation",
+			"path", cfg.MasterKeyFile)
 	}
 
 	if recovery.RemovedPrevious {

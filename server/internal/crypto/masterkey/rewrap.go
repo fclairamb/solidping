@@ -60,7 +60,7 @@ func (r *Rewrapper) rows(ctx context.Context, db bun.IDB) ([]Row, error) {
 
 	err := db.NewSelect().
 		Model(&params).
-		Where("key IN (?)", bun.In([]string{credentials.OrgDEKParameterKey, credentials.SystemDEKParameterKey})).
+		Where("key IN (?)", bun.List([]string{credentials.OrgDEKParameterKey, credentials.SystemDEKParameterKey})).
 		Where("deleted_at IS NULL").
 		Order("uid ASC").
 		Scan(ctx)
