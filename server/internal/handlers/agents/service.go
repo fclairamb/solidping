@@ -1064,6 +1064,11 @@ type WorkerResponse struct {
 	// AgentUID is the agent behind the row, agent kinds only: the dashboard
 	// shows agent-only actions on those rows.
 	AgentUID *string `json:"agentUid,omitempty"`
+	// Runtime, SelfUpdated and System are what an agent reported about itself
+	// (null/false on built-in workers).
+	Runtime     *string      `json:"runtime"`
+	SelfUpdated bool         `json:"selfUpdated"`
+	System      *AgentSystem `json:"system"`
 }
 
 // ListWorkersResponse wraps the worker list.
@@ -1117,6 +1122,9 @@ func (s *Service) ListSystemWorkers(ctx context.Context) (*ListWorkersResponse, 
 			MinVersion:       agentcrypto.MinAgentVersion,
 			LastSeenAt:       worker.LastActiveAt,
 			Online:           regions.IsWorkerLive(worker, now),
+			Runtime:          worker.AgentRuntime,
+			SelfUpdated:      worker.SelfUpdated,
+			System:           systemOf(worker),
 		}
 
 		if worker.Region != nil {

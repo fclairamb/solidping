@@ -142,12 +142,12 @@ function RegionsPage() {
         <p className="text-xs text-muted-foreground">
           {t("regions.agentsHint")}{" "}
           <Link
-            to="/orgs/$org/server/agents"
+            to="/orgs/$org/server/workers"
             params={{ org }}
             className="underline underline-offset-2"
             data-testid="server-regions-agents-link"
           >
-            {t("tabs.agents")}
+            {t("tabs.workers")}
           </Link>
         </p>
       </CardContent>

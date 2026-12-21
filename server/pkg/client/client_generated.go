@@ -13296,14 +13296,21 @@ type SystemWorker struct {
 	Online       bool             `json:"online"`
 
 	// Org Owning organization slug, org agents only
-	Org              *string `json:"org,omitempty"`
-	Outdated         bool    `json:"outdated"`
-	Region           string  `json:"region"`
-	Slug             string  `json:"slug"`
-	Uid              string  `json:"uid"`
-	Version          *string `json:"version"`
-	VersionPinned    bool    `json:"versionPinned"`
-	VersionSupported bool    `json:"versionSupported"`
+	Org      *string `json:"org,omitempty"`
+	Outdated bool    `json:"outdated"`
+	Region   string  `json:"region"`
+
+	// Runtime Where the agent runs (kubernetes, docker, podman, binary), agents only
+	Runtime     *string `json:"runtime"`
+	SelfUpdated *bool   `json:"selfUpdated,omitempty"`
+	Slug        string  `json:"slug"`
+
+	// System The host the agent reports it runs on, agents only
+	System           *map[string]any `json:"system"`
+	Uid              string          `json:"uid"`
+	Version          *string         `json:"version"`
+	VersionPinned    bool            `json:"versionPinned"`
+	VersionSupported bool            `json:"versionSupported"`
 }
 
 // SystemWorkerKind defines model for SystemWorker.Kind.

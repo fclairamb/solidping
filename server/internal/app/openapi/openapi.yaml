@@ -25457,6 +25457,17 @@ components:
         agentUid:
           type: string
           description: The agent behind the row, agent kinds only
+        runtime:
+          type: string
+          nullable: true
+          description: Where the agent runs (kubernetes, docker, podman, binary), agents only
+        selfUpdated:
+          type: boolean
+        system:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: The host the agent reports it runs on, agents only
 
     OrgAgent:
       type: object
