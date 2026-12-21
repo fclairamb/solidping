@@ -1109,47 +1109,7 @@ func (s *Service) ListSystemWorkers(ctx context.Context) (*ListWorkersResponse, 
 	data := make([]WorkerResponse, 0, len(workers))
 
 	for _, worker := range workers {
-		item := WorkerResponse{
-			UID:              worker.UID,
-			Kind:             WorkerKindBuiltin,
-			Name:             worker.Name,
-			Slug:             worker.Slug,
-			Version:          worker.Version,
-			VersionPinned:    worker.VersionPinned,
-			ImageVersion:     worker.ImageVersion,
-			VersionSupported: versionSupported(worker.Version),
-			Outdated:         versionOutdated(worker.Version),
-			MinVersion:       agentcrypto.MinAgentVersion,
-			LastSeenAt:       worker.LastActiveAt,
-			Online:           regions.IsWorkerLive(worker, now),
-			Runtime:          worker.AgentRuntime,
-			SelfUpdated:      worker.SelfUpdated,
-			System:           systemOf(worker),
-		}
-
-		if worker.Region != nil {
-			item.Region = *worker.Region
-		}
-
-		if agent, ok := agentBySlug[worker.Slug]; ok {
-			agentUID := agent.UID
-			item.AgentUID = &agentUID
-			item.Name = agent.Name
-			item.Region = agent.Region
-			item.Kind = WorkerKindOrgAgent
-
-			if agent.Kind == models.AgentKindSystem {
-				item.Kind = WorkerKindSystemAgent
-			}
-
-			if agent.OrganizationUID != nil {
-				if slug, found := slugByUID[*agent.OrganizationUID]; found {
-					item.Org = &slug
-				}
-			}
-		}
-
-		data = append(data, item)
+		data = append(data, workerRow(worker, agentBySlug[worker.Slug], slugByUID, now))
 	}
 
 	slices.SortStableFunc(data, func(left, right WorkerResponse) int {
@@ -1161,6 +1121,54 @@ func (s *Service) ListSystemWorkers(ctx context.Context) (*ListWorkersResponse, 
 	})
 
 	return &ListWorkersResponse{Data: data}, nil
+}
+
+// workerRow builds a worker's row; agent is the agent behind it, nil for a
+// built-in worker.
+func workerRow(
+	worker *models.Worker, agent *models.Agent, slugByUID map[string]string, now time.Time,
+) WorkerResponse {
+	item := WorkerResponse{
+		UID:              worker.UID,
+		Kind:             WorkerKindBuiltin,
+		Name:             worker.Name,
+		Slug:             worker.Slug,
+		Version:          worker.Version,
+		VersionPinned:    worker.VersionPinned,
+		ImageVersion:     worker.ImageVersion,
+		VersionSupported: versionSupported(worker.Version),
+		Outdated:         versionOutdated(worker.Version),
+		MinVersion:       agentcrypto.MinAgentVersion,
+		LastSeenAt:       worker.LastActiveAt,
+		Online:           regions.IsWorkerLive(worker, now),
+		Runtime:          worker.AgentRuntime,
+		SelfUpdated:      worker.SelfUpdated,
+		System:           systemOf(worker),
+	}
+
+	if worker.Region != nil {
+		item.Region = *worker.Region
+	}
+
+	if agent != nil {
+		agentUID := agent.UID
+		item.AgentUID = &agentUID
+		item.Name = agent.Name
+		item.Region = agent.Region
+		item.Kind = WorkerKindOrgAgent
+
+		if agent.Kind == models.AgentKindSystem {
+			item.Kind = WorkerKindSystemAgent
+		}
+
+		if agent.OrganizationUID != nil {
+			if slug, found := slugByUID[*agent.OrganizationUID]; found {
+				item.Org = &slug
+			}
+		}
+	}
+
+	return item
 }
 
 // RevokeAgent revokes an agent. A revoked agent can no longer authenticate (any

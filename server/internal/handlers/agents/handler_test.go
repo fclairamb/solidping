@@ -195,7 +195,9 @@ func TestListSystemWorkersOneRowPerKind(t *testing.T) {
 	r.NoError(dbSvc.UpsertSystemAgentEnrollmentToken(ctx,
 		models.NewSystemAgentEnrollmentToken("jp-1", sysHash, time.Now().Add(time.Hour), nil)))
 
-	sysAgent, err := dbSvc.EnrollAgent(ctx, agentcrypto.HashEnrollmentToken(sysToken), "sys-agent", "ed2", "age2x", "fp-sys")
+	sysAgent, err := dbSvc.EnrollAgent(
+		ctx, agentcrypto.HashEnrollmentToken(sysToken), "sys-agent", "ed2", "age2x", "fp-sys",
+	)
 	r.NoError(err)
 
 	now := time.Now()
@@ -244,4 +246,28 @@ func TestListSystemWorkersOneRowPerKind(t *testing.T) {
 	sysRow := byKind[agents.WorkerKindSystemAgent]
 	r.Nil(sysRow.Org)
 	r.NotNil(sysRow.AgentUID)
+}
+
+// TestListSystemWorkersDatabaseFailure: a database failure is a 500, not a
+// partial list.
+func TestListSystemWorkersDatabaseFailure(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
+	r.NoError(err)
+	r.NoError(dbSvc.Initialize(ctx))
+
+	creds, err := credentials.NewService(nil, credentials.ParamStore{})
+	r.NoError(err)
+
+	handler := agents.NewHandler(agents.NewService(dbSvc, creds, nil), &config.Config{})
+	r.NoError(dbSvc.Close())
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/system/workers", http.NoBody)
+	_ = handler.ListSystemWorkers(rec, req)
+	r.Equal(http.StatusInternalServerError, rec.Code)
 }
