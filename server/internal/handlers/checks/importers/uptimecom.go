@@ -669,7 +669,7 @@ func uptimeComDNSConfig(source *uptimeComCheck, host string) map[string]any {
 	cfg := map[string]any{cfgKeyHost: host, "record_type": recordType}
 
 	if source.DNSServer != "" {
-		cfg["nameserver"] = withDefaultPort(source.DNSServer, dnsDefaultPort)
+		cfg["nameserver"] = withDNSPort(source.DNSServer)
 	}
 
 	expected := strings.FieldsFunc(source.ExpectString, func(r rune) bool {

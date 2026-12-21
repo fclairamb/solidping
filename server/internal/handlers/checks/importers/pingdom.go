@@ -623,7 +623,7 @@ func pingdomExchangeConfig(host string, settings *pingdomSettings) map[string]an
 func pingdomDNSConfig(host string, settings *pingdomSettings) map[string]any {
 	cfg := map[string]any{cfgKeyHost: host, "record_type": "A"}
 	if settings.Nameserver != "" {
-		cfg["nameserver"] = withDefaultPort(settings.Nameserver, dnsDefaultPort)
+		cfg["nameserver"] = withDNSPort(settings.Nameserver)
 	}
 
 	if settings.ExpectedIP != "" {

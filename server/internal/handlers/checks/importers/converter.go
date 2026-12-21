@@ -409,9 +409,9 @@ func assertionConfig(node *checkhttp.AssertionNode) map[string]any {
 	return decoded
 }
 
-// withDefaultPort appends a default port to a bare host, for config fields that
-// require the host:port form (the DNS checker's nameserver).
-func withDefaultPort(host string, port int) string {
+// withDNSPort appends the default DNS port to a bare nameserver address, since
+// the DNS checker's nameserver field requires the host:port form.
+func withDNSPort(host string) string {
 	trimmed := strings.TrimSpace(host)
 	if trimmed == "" {
 		return ""
@@ -421,7 +421,7 @@ func withDefaultPort(host string, port int) string {
 		return trimmed
 	}
 
-	return net.JoinHostPort(trimmed, strconv.Itoa(port))
+	return net.JoinHostPort(trimmed, strconv.Itoa(dnsDefaultPort))
 }
 
 // dnsDefaultPort is the port appended to a bare nameserver address.

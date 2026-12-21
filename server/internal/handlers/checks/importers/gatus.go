@@ -408,7 +408,7 @@ func gatusDNSConfig(endpoint *gatusEndpoint, target gatusTarget, timeout string)
 		cfg["record_type"] = strings.ToUpper(endpoint.DNS.QueryType)
 	}
 
-	if resolver := withDefaultPort(strings.TrimPrefix(target.host, "dns://"), dnsDefaultPort); resolver != "" {
+	if resolver := withDNSPort(strings.TrimPrefix(target.host, "dns://")); resolver != "" {
 		cfg["nameserver"] = resolver
 	}
 
