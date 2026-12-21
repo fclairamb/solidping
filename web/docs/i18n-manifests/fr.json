@@ -200,7 +200,7 @@
     },
     "features/migrate/from-chrome-recorder.md": {
       "sourceHash": "sha256:0831aafbc4001f360ab13943a89f5d62104714db8ef2ec3c43cfa0883a52d681",
-      "translatedHash": "sha256:f62be349cee83a79f9ef8ac9ef661297cef392c414d6726c1bc6afe4846cfcf5"
+      "translatedHash": "sha256:0b3fd9fcfebdfbc28e73e6f40652e7c626cffccb659fddfdfb00ba746423f7b4"
     },
     "features/migrate/from-gatus.md": {
       "sourceHash": "sha256:727edb5f2542f39394e1d9688577085c964c03f5d80099fe645a8ddd58e483ac",
@@ -209,6 +209,10 @@
     "features/migrate/from-pingdom.md": {
       "sourceHash": "sha256:3426b7ff49a8d1cce41503cfd70bf520ee6d8a0677aa79fe597f2e5fa6fccdb3",
       "translatedHash": "sha256:0b8efb6b48b97095aa9853998eb543ec48b7977f327d181856b4b61732147c92"
+    },
+    "features/migrate/from-uptime-com.md": {
+      "sourceHash": "sha256:dcf71d5dff106d713f921a7762e6eea5dc6fc311e20de0aa9882bf1ec85c316f",
+      "translatedHash": "sha256:b1d78e7564df81194ea17f3e52a63534e18f3ef118c388fee3caefb62ca65d24"
     },
     "features/migrate/from-uptime-kuma.md": {
       "sourceHash": "sha256:5af9307df32d82b1d87bb9a4cfbb4b021a85fcb6db8a8a23628e4effb4510158",
@@ -220,7 +224,7 @@
     },
     "features/migrate/index.md": {
       "sourceHash": "sha256:13638213d9ddd1da5c25a2e968879bf81e2feccce593780c69149ce1593e57d6",
-      "translatedHash": "sha256:7bfcff9ae51f125c9ac87ad240815292dec098e20f196323a81c9ae9a8179b6b"
+      "translatedHash": "sha256:ea3f0e5664e4f8525bbae80fbbfd645815d2a301b6ffb92e9d7f81054acc303b"
     },
     "features/migrate/leaving-solidping.md": {
       "sourceHash": "sha256:d9b9df4c23393187a32b812111581bc9fc65bd34cc5ba55b27a157122c25e67f",

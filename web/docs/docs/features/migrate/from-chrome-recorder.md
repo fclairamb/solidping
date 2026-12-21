@@ -1,5 +1,5 @@
 ---
-sidebar_position: 6
+sidebar_position: 7
 title: Record a flow with Chrome and import it
 description: Record a login or checkout flow in Chrome DevTools, export it as JSON and import it as a SolidPing JavaScript browser check.
 ---
