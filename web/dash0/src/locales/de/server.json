@@ -52,7 +52,7 @@
     "baseUrlHelp": "Öffentliche URL, unter der SolidPing erreichbar ist.",
     "jwtSecret": "JWT-Secret",
     "appName": "Anwendungsname",
-    "jwtKeyRingNote": "Sitzungstokens werden mit einem automatisch rotierten Schlüsselring signiert. Verwaltung über `solidping signing-keys` (list, rotate, revoke)."
+    "jwtKeyRingNote": "Sitzungstokens werden mit einem automatisch rotierten Schlüsselring signiert. Verwaltung über `solidping jwt-keys` (list, rotate, retire)."
   },
   "mail": {
     "title": "E-Mail",

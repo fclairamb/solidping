@@ -52,7 +52,7 @@
     "baseUrlHelp": "SolidPing 对外提供服务的访问地址。",
     "jwtSecret": "JWT 密钥",
     "appName": "应用名称",
-    "jwtKeyRingNote": "会话令牌使用自动轮换的密钥环签名。请使用 `solidping signing-keys`（list、rotate、retire）管理。"
+    "jwtKeyRingNote": "会话令牌使用自动轮换的密钥环签名。请使用 `solidping jwt-keys`（list、rotate、retire）管理。"
   },
   "mail": {
     "title": "邮件",
