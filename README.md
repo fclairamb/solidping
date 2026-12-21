@@ -326,6 +326,16 @@ Bug reports, ideas and use cases are welcome, in [issues](https://github.com/sol
 [discussions](https://github.com/solidping/solidping/discussions) — and the community lives on [Discord](https://discord.gg/sdEQSynua8): come say hi before writing code.
 Before contributing, read [`CONTRIBUTING.md`](CONTRIBUTING.md): most changes are made by the maintainer from the issue. Found a security issue? See [`SECURITY.md`](SECURITY.md) rather than opening a public issue.
 
+## ⭐ Star history
+
+<a href="https://www.star-history.com/?repos=solidping%2Fsolidping&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=solidping/solidping&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=solidping/solidping&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=solidping/solidping&type=date&legend=top-left" />
+ </picture>
+</a>
+
 ## ⚖️ License
 
 AGPL-3.0 - See [LICENSE](LICENSE).
