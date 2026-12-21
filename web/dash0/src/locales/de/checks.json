@@ -1213,6 +1213,8 @@
   },
   "jsonAssertionAnd": "UND",
   "jsonAssertionOr": "ODER",
+  "jsonAssertionAndHint": "alle müssen erfüllt sein",
+  "jsonAssertionOrHint": "mindestens eine muss erfüllt sein",
   "mail": {
     "useStarttls": "STARTTLS verwenden",
     "checkAuthSupport": "AUTH-Unterstützung prüfen",

@@ -1267,6 +1267,8 @@
   },
   "jsonAssertionAnd": "И",
   "jsonAssertionOr": "ИЛИ",
+  "jsonAssertionAndHint": "все должны выполняться",
+  "jsonAssertionOrHint": "хотя бы одно должно выполняться",
   "mail": {
     "useStarttls": "Использовать STARTTLS",
     "checkAuthSupport": "Проверять поддержку AUTH",
