@@ -26,6 +26,13 @@ export interface CheckGroupPickerProps {
    * its label.
    */
   noneOption?: { value: string; label: string };
+  /**
+   * Forwarded to the Radix Popover. When the picker is rendered inside a modal
+   * AlertDialog/Dialog, it must be true: otherwise the dialog's RemoveScroll
+   * only shards its own content and blocks wheel events over the portaled
+   * popover list, so the group list cannot be scrolled (solidping#1702).
+   */
+  modal?: boolean;
 }
 
 type PickerEntry = { kind: "none"; label: string } | { kind: "group"; group: CheckGroup };
@@ -53,6 +60,7 @@ export function CheckGroupPicker({
   selectedLabel,
   triggerTestId,
   noneOption,
+  modal,
 }: CheckGroupPickerProps) {
   const { t } = useTranslation(["statusPages", "checkGroups", "common"]);
   const [open, setOpen] = useState(false);
@@ -176,7 +184,7 @@ export function CheckGroupPicker({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={modal}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -240,7 +248,7 @@ export function CheckGroupPicker({
             }}
           />
         </div>
-        <div className="max-h-64 overflow-y-auto p-1">
+        <div className="max-h-64 overflow-y-auto p-1" data-testid="check-group-picker-list">
           {entries.length === 0 ? (
             <p className="px-2 py-3 text-center text-xs text-muted-foreground">
               {t("statusPages:resources.noGroupMatches")}

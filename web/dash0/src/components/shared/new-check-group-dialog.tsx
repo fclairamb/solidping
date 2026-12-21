@@ -157,7 +157,7 @@ export function NewCheckGroupDialog({
               </p>
             )}
           </div>
-          <ParentGroupField org={org} value={parentUid} onChange={setParentUid} id="inline-group-parent" />
+          <ParentGroupField org={org} value={parentUid} onChange={setParentUid} id="inline-group-parent" modal />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={close}>

@@ -2665,6 +2665,7 @@ function ChecksIndexPage() {
               value={newGroupParent}
               onChange={setNewGroupParent}
               id="new-group-parent"
+              modal
             />
           </div>
           <DialogFooter>

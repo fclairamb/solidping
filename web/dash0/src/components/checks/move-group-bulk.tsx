@@ -73,6 +73,7 @@ export function MoveGroupBulkDialog({
           onChange={(uid) => setTarget(uid ?? "")}
           noneOption={{ value: NO_GROUP, label: t("bulkSelection.move.none") }}
           triggerTestId="move-group-select"
+          modal
         />
         <AlertDialogFooter>
           <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
