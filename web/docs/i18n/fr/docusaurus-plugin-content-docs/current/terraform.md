@@ -11,7 +11,7 @@ et routage, pages de statut, réponse aux incidents (sévérités, politiques
 d'escalade, plannings d'astreinte, équipes), SLO et réglages de l'organisation. Il parle à la même API REST que le
 tableau de bord et la [CLI](/cli).
 
-- Source et tickets : [github.com/fclairamb/terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping)
+- Source et tickets : [github.com/solidping/terraform-provider-solidping](https://github.com/solidping/terraform-provider-solidping)
 - Documentation de référence : [Terraform Registry](https://registry.terraform.io/providers/solidping/solidping/latest/docs)
 
 ## Mise en place {#setting-up}
@@ -48,6 +48,14 @@ Le même bloc fonctionne avec `terraform init` et `tofu init`. OpenTofu résout
 absent de celui-ci, écrivez l'adresse complète
 `registry.terraform.io/solidping/solidping` comme `source`, qu'OpenTofu
 installe et vérifie tout aussi bien.
+
+Jusqu'à la v0.2.0, le provider était publié sous `fclairamb/solidping`. Ces versions restent
+téléchargeables. Pour passer une configuration à `solidping/solidping`, changez `source` et
+lancez une fois (`tofu` fonctionne de même) :
+
+```bash
+terraform state replace-provider fclairamb/solidping solidping/solidping
+```
 
 ## Ce qu'il gère {#what-it-manages}
 
