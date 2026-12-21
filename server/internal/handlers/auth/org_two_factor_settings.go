@@ -157,7 +157,7 @@ func (s *Service) notifyTwoFactorRequired(ctx context.Context, org *models.Organ
 	for _, member := range members {
 		s.enqueueEmail(ctx, org.UID, member.Email, email.TemplateTwoFactorRequired, recipient.ForUser(member),
 			map[string]any{
-				"OrgName":      org.Name,
+				"OrgName":      org.DisplayName(),
 				keySecurityURL: securityURL,
 			},
 		)

@@ -420,8 +420,8 @@ func (b *Builder) measure(
 	}
 
 	data := &Data{
-		OrgName:    org.Name,
-		BrandName:  org.Name,
+		OrgName:    org.DisplayName(),
+		BrandName:  org.DisplayName(),
 		OrgLogoURL: orgLogoURL(org),
 		Timezone:   schedule.Timezone,
 		CheckCount: len(checks),
