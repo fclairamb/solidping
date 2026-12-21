@@ -1,5 +1,5 @@
 // Package importers converts third-party monitoring configurations (Gatus,
-// Better Stack, Uptime Kuma, UptimeRobot) into SolidPing's portable ExportDocument, which is
+// Better Stack, Uptime Kuma, UptimeRobot, Pingdom, Uptime.com) into SolidPing's portable ExportDocument, which is
 // then fed through the existing apply/import pipeline.
 //
 // Converters are pure functions: bytes in, ExportDocument + warnings out. They
@@ -40,6 +40,8 @@ const (
 	SourcePingdom = "pingdom"
 	// SourceChromeRecorder is a Chrome DevTools Recorder JSON export (one browser check).
 	SourceChromeRecorder = "chrome-recorder"
+	// SourceUptimeCom is the Uptime.com REST API v1 source (token fetch or pasted JSON).
+	SourceUptimeCom = "uptime-com"
 )
 
 // Config keys shared by several converters. Extracted so the same literal is
@@ -61,6 +63,7 @@ const (
 	srcRedis     = "redis"
 	srcSQLServer = "sqlserver"
 	srcHTTP      = "http"
+	srcHTTPS     = "https"
 	srcJSONQuery = "json-query"
 )
 
@@ -428,5 +431,6 @@ const dnsDefaultPort = 53
 func SupportedSources() []string {
 	return []string{
 		SourceGatus, SourceBetterStack, SourceUptimeKuma, SourceUptimeRobot, SourcePingdom, SourceChromeRecorder,
+		SourceUptimeCom,
 	}
 }

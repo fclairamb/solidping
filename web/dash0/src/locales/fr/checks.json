@@ -128,7 +128,8 @@
       "uptime-kuma": "Uptime Kuma (sauvegarde JSON)",
       "uptimerobot": "UptimeRobot (JSON getMonitors)",
       "pingdom": "Pingdom (jeton d'API ou JSON)",
-      "chrome-recorder": "Chrome Recorder (JSON exporté)"
+      "chrome-recorder": "Chrome Recorder (JSON exporté)",
+      "uptime-com": "Uptime.com (jeton d'API ou JSON)"
     },
     "importSourceHelp": {
       "solidping": "Un document produit par le bouton Exporter, en JSON ou YAML.",
@@ -137,7 +138,8 @@
       "uptime-kuma": "Uptime Kuma 1.x : Paramètres → Sauvegarde → Exporter le JSON. La version 2.x ne propose plus cet export.",
       "uptimerobot": "Collez le JSON obtenu via l'appel getMonitors de l'API v2 d'UptimeRobot — voir la documentation pour la commande curl exacte.",
       "pingdom": "Créez un jeton en lecture seule dans My Pingdom > Settings > Pingdom API > Add API token (accès en lecture), ou collez le JSON de GET /api/3.1/checks.",
-      "chrome-recorder": "Dans Chrome DevTools > Recorder, enregistrez votre parcours puis Exporter > JSON. Collez ou importez le fichier : il devient un check navigateur avec une étape par action. Les mots de passe vont dans les secrets chiffrés du check."
+      "chrome-recorder": "Dans Chrome DevTools > Recorder, enregistrez votre parcours puis Exporter > JSON. Collez ou importez le fichier : il devient un check navigateur avec une étape par action. Les mots de passe vont dans les secrets chiffrés du check.",
+      "uptime-com": "Copiez votre jeton d'API dans Uptime.com > Settings > API, ou collez le JSON de GET /api/v1/checks/."
     },
     "importPlaceholder": {
       "solidping": "Collez le document JSON ou YAML exporté…",
@@ -145,7 +147,8 @@
       "uptime-kuma": "Collez la sauvegarde JSON Uptime Kuma…",
       "uptimerobot": "Collez le JSON getMonitors d'UptimeRobot…",
       "pingdom": "Ou collez le JSON de vos checks Pingdom…",
-      "chrome-recorder": "Collez votre JSON Chrome Recorder…"
+      "chrome-recorder": "Collez votre JSON Chrome Recorder…",
+      "uptime-com": "Ou collez le JSON de vos checks Uptime.com…"
     },
     "importPayload": "Configuration",
     "importUpload": "Envoyer un fichier",
@@ -153,7 +156,8 @@
     "importTokenNoticeTitle": "Le jeton n'est pas conservé",
     "importTokenNotice": "Il est envoyé une seule fois pour lire vos moniteurs et heartbeats, et n'est jamais enregistré par SolidPing.",
     "importWarnings": "{{count}} élément(s) n'ont pas été convertis à l'identique",
-    "importTokenPingdom": "Jeton d'API Pingdom (accès en lecture)"
+    "importTokenPingdom": "Jeton d'API Pingdom (accès en lecture)",
+    "importTokenUptimeCom": "Jeton d'API Uptime.com"
   },
   "groupForm": {
     "title": "Modifier le groupe",

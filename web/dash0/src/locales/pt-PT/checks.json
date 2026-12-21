@@ -128,7 +128,8 @@
       "uptime-kuma": "Uptime Kuma (cópia de segurança JSON)",
       "uptimerobot": "UptimeRobot (JSON do getMonitors)",
       "pingdom": "Pingdom (token de API ou JSON)",
-      "chrome-recorder": "Chrome Recorder (JSON exportado)"
+      "chrome-recorder": "Chrome Recorder (JSON exportado)",
+      "uptime-com": "Uptime.com (token de API ou JSON)"
     },
     "importSourceHelp": {
       "solidping": "Um documento produzido pelo botão Exportar, em JSON ou YAML.",
@@ -137,7 +138,8 @@
       "uptime-kuma": "Uptime Kuma 1.x: Definições → Backup → Exportar JSON. A versão 2.x já não oferece esta exportação.",
       "uptimerobot": "Cole o JSON da chamada getMonitors da API v2 do UptimeRobot — veja a documentação para o comando curl exato.",
       "pingdom": "Crie um token só de leitura em My Pingdom > Settings > Pingdom API > Add API token (acesso de leitura), ou cole o JSON de GET /api/3.1/checks.",
-      "chrome-recorder": "No Chrome DevTools > Recorder, grave o seu fluxo e depois Export > JSON. Cole ou carregue o ficheiro: torna-se um monitor de navegador com uma etapa por ação. As palavras-passe vão para os segredos encriptados do monitor."
+      "chrome-recorder": "No Chrome DevTools > Recorder, grave o seu fluxo e depois Export > JSON. Cole ou carregue o ficheiro: torna-se um monitor de navegador com uma etapa por ação. As palavras-passe vão para os segredos encriptados do monitor.",
+      "uptime-com": "Copie o seu token de API em Uptime.com > Settings > API, ou cole o JSON de GET /api/v1/checks/."
     },
     "importPlaceholder": {
       "solidping": "Cole o documento JSON ou YAML exportado…",
@@ -145,7 +147,8 @@
       "uptime-kuma": "Cole o seu JSON de cópia de segurança do Uptime Kuma…",
       "uptimerobot": "Cole o seu JSON do getMonitors do UptimeRobot…",
       "pingdom": "Ou cole o seu JSON de monitores do Pingdom…",
-      "chrome-recorder": "Cole o seu JSON do Chrome Recorder…"
+      "chrome-recorder": "Cole o seu JSON do Chrome Recorder…",
+      "uptime-com": "Ou cole o seu JSON de monitores do Uptime.com…"
     },
     "importPayload": "Configuração",
     "importUpload": "Carregar um ficheiro",
@@ -153,7 +156,8 @@
     "importTokenNoticeTitle": "O token não é armazenado",
     "importTokenNotice": "É enviado uma única vez para ler os seus monitores e heartbeats, e nunca é guardado pelo SolidPing.",
     "importWarnings": "{{count}} item(ns) não mapeado(s) com exatidão",
-    "importTokenPingdom": "Token de API do Pingdom (acesso de leitura)"
+    "importTokenPingdom": "Token de API do Pingdom (acesso de leitura)",
+    "importTokenUptimeCom": "Token de API do Uptime.com"
   },
   "groupForm": {
     "title": "Editar grupo",
