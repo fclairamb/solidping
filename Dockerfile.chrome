@@ -33,7 +33,7 @@ RUN setcap cap_net_raw+p /app/solidping \
 
 # Renovate keeps this tag on the numbered tag `stable` points to, like the
 # `browser` service of docker-compose.yml: bump them together.
-FROM chromedp/headless-shell:160.0.8195.19
+FROM chromedp/headless-shell:160.0.8195.45
 
 WORKDIR /app
 

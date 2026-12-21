@@ -265,6 +265,33 @@ Secret sous la clé `url` et définissez `database.type=postgres` et
 [`values.yaml`](https://github.com/solidping/solidping/blob/main/deploy/helm/solidping/values.yaml)
 du chart.
 
+### Chiffrement {#encryption}
+
+Le chart chiffre les secrets stockés d'emblée : avec les valeurs par défaut, le
+serveur génère sa clé maître dans `/data/encryption.key` au premier démarrage,
+sur le volume persistant, si bien qu'une sauvegarde de la base seule ne révèle
+aucun secret. Sauvegardez ce fichier de clé séparément de la base — le perdre
+fait perdre tous les secrets chiffrés. La clé se trouve avec la base sur le même
+volume, elle ne protège donc pas contre le vol du volume lui-même.
+
+Pour gérer la clé vous-même, mettez une clé de 32 octets encodée en base64 dans
+un Secret et définissez `encryption.existingSecret` :
+
+```bash
+kubectl create secret generic solidping-encryption \
+  --from-literal=master-key="$(openssl rand -base64 32)"
+helm install solidping oci://ghcr.io/fclairamb/charts/solidping \
+  --set baseUrl=https://status.example.com \
+  --set encryption.existingSecret=solidping-encryption
+```
+
+Le chart la transmet au pod sous la forme de `SP_ENCRYPTION_MASTER_KEY` (sous la
+clé `encryption.existingSecretKey`, `master-key` par défaut), qui l'emporte sur
+le fichier généré. Comme un volume non persistant perdrait une clé générée dès le
+premier redémarrage du pod, `persistence.enabled=false` exige
+`encryption.existingSecret` — le chart refuse de se rendre sans. Voir
+[Sécurité et chiffrement](/configuration/security).
+
 ## PostgreSQL sur Kubernetes {#postgresql-on-kubernetes}
 
 Si vous avez besoin de PostgreSQL sur le même cluster :
@@ -375,7 +402,7 @@ headless **à chaque Deployment de checks-worker** et parlez-lui via localhost :
             - name: SP_CHECKERS_BROWSER_CDP_URL
               value: "ws://127.0.0.1:9222"
         - name: browser
-          image: chromedp/headless-shell:160.0.8195.19
+          image: chromedp/headless-shell:160.0.8195.45
           args:
             # The pod's localhost only: the worker shares it, nothing else needs it.
             - --remote-debugging-address=127.0.0.1
