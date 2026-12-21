@@ -23,7 +23,7 @@ too, with the same version fields.
 |------|------------|
 | Built-in | The check worker that runs inside a server node (`solidping serve`). One per node. |
 | System agent | A deported agent operated by the platform, owned by no organization. |
-| Org agent | A deported agent of an organization's [private location](./private-locations.md). The organization is shown next to it. |
+| Org agent | A deported agent of an organization's [private location](/features/private-locations). The organization is shown next to it. |
 
 An organization's admins keep seeing only their own agents, on their Private
 Locations page. Built-in workers never appear there.
