@@ -24,7 +24,14 @@ export interface ParentGroupFieldProps {
  * group itself or one of its sub-groups, and never one so deep that the group
  * and its sub-groups would go past three levels.
  */
-export function ParentGroupField({ org, value, onChange, groupUid, id = "group-parent", modal = false }: ParentGroupFieldProps) {
+export function ParentGroupField({
+  org,
+  value,
+  onChange,
+  groupUid,
+  id = "group-parent",
+  modal = false,
+}: ParentGroupFieldProps) {
   const { t } = useTranslation("checks");
   const { data: groups = [] } = useCheckGroups(org);
 
