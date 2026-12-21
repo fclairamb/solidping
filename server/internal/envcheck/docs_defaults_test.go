@@ -194,6 +194,15 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_STATUS_SUBSCRIBERS_CONFIRM_PER_IP_PER_HOUR": intOf(func(c *config.Config) int {
 		return c.StatusSubscribers.ConfirmPerIPPerHour
 	}),
+	"SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_SUBSCRIBER_PER_HOUR": intOf(func(c *config.Config) int {
+		return c.StatusSubscribers.FreshLinkPerSubscriberPerHour
+	}),
+	"SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_PAGE_PER_HOUR": intOf(func(c *config.Config) int {
+		return c.StatusSubscribers.FreshLinkPerPagePerHour
+	}),
+	"SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_IP_PER_HOUR": intOf(func(c *config.Config) int {
+		return c.StatusSubscribers.FreshLinkPerIPPerHour
+	}),
 }
 
 func fixed(v string) func(*config.Config) string { return func(*config.Config) string { return v } }

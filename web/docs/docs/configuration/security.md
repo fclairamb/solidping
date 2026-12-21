@@ -257,6 +257,8 @@ A token is meant for a script, a CI job or the CLI, so it cannot change how your
 
 To do any of that, sign in to the dashboard, or with `sp auth login`. A token can still create another token in its own organization, so a CI job can rotate its own token, but never one that outlives it: when the calling token expires, the new token must have an expiry no later than the caller's. A request with no `expiresAt`, or a later one, answers `403 PAT_FORBIDDEN`. Revoking a token, or letting it expire, therefore leaves no longer-lived copy behind. A token that never expires is not limited, and the dashboard can always create a token without expiry.
 
+Listing and revoking your sessions and tokens stays in that organization too (since v0.73.0). With a token, `GET /api/v1/auth/tokens` returns only the sessions, tokens and grants of the token's organization, and `DELETE /api/v1/auth/tokens/{uid}` revokes the token itself or another credential of that organization; one of another organization answers `404`, as an unknown token does. Signed in to the dashboard, you still see and revoke them all.
+
 Adding a passkey sends you an email, with a link to your account security page: a passkey signs in to every organization of the account and survives a password reset, so one you did not add must not go unnoticed. Turning on 2FA sends one too.
 
 ## Connecting the Browser Extension
@@ -295,6 +297,20 @@ Anyone can subscribe an email address to a public status page, with no account. 
 Over budget, the form still answers `202` but sends nothing. Subscribing an address that is already confirmed changes nothing and sends nothing either, with the same `202`. So the form tells nobody whether an address is subscribed, and nobody can cancel someone else's subscription through it.
 
 A confirm link expires after 7 days. The cleanup job then deletes the unconfirmed subscription.
+
+### Fresh Unsubscribe Links
+
+*Since v0.73.*
+
+An unsubscribe link expires. Its landing page then offers to mail a new one to the subscriber's own address. That mail has three hourly budgets of its own:
+
+| Variable | Default | Counts |
+|---|---|---|
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_SUBSCRIBER_PER_HOUR` | `1` | new links mailed to one subscriber |
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_PAGE_PER_HOUR` | `100` | new links sent by one status page |
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_IP_PER_HOUR` | `20` | new links one client IP can trigger |
+
+`0` turns a budget off. Only an expired link gets a new one: a link that still works can unsubscribe already, so it gets no mail. Over budget, or for a link that still works, the page answers "Check your inbox" all the same and sends nothing.
 
 ## Super-Admin Impersonation
 

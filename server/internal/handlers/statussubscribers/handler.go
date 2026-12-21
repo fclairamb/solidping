@@ -606,14 +606,14 @@ func (h *Handler) writeFreshLinkOffer(writer http.ResponseWriter, loc i18n.Local
 }
 
 // SendFreshLink handles POST /api/v1/public/status-subscribers/unsubscribe/fresh-link:
-// it mails the subscriber of an expired unsubscribe link a fresh one. The answer
-// does not depend on the token, so the endpoint reveals nothing about who is
-// subscribed.
+// it mails the subscriber of an expired unsubscribe link a fresh one, within the
+// fresh-link budgets. The answer depends neither on the token nor on the
+// budgets, so the endpoint reveals nothing about who is subscribed.
 func (h *Handler) SendFreshLink(writer http.ResponseWriter, req *http.Request) error {
 	token := req.FormValue("token")
 	loc := h.landingLocale(req, h.tokenSubscriber(req.Context(), token, true))
 
-	if err := h.svc.SendFreshUnsubscribeLink(req.Context(), token); err != nil &&
+	if err := h.svc.SendFreshUnsubscribeLink(req.Context(), token, h.clientIP(req)); err != nil &&
 		!errors.Is(err, ErrInvalidToken) {
 		h.logger.ErrorContext(req.Context(), "status subscriber fresh link failed", "error", err)
 	}
