@@ -52,7 +52,7 @@
     "baseUrlHelp": "Публичный URL, по которому доступен SolidPing.",
     "jwtSecret": "Секрет JWT",
     "appName": "Название приложения",
-    "jwtKeyRingNote": "Токены сессий подписываются автоматически обновляемым набором ключей. Управление: `solidping signing-keys` (list, rotate, revoke)."
+    "jwtKeyRingNote": "Токены сессий подписываются автоматически обновляемым набором ключей. Управление: `solidping jwt-keys` (list, rotate, retire)."
   },
   "mail": {
     "title": "Почта",
