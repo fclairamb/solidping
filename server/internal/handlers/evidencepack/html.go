@@ -158,7 +158,7 @@ func (s *Service) writeREADME(archive *packWriter, pack *Pack) error {
 	var buf bytes.Buffer
 
 	err := readmeTemplate.Execute(&buf, map[string]any{
-		"OrgName": pack.Org.Name, "OrgSlug": pack.Org.Slug, "Files": packFiles,
+		"OrgName": pack.Org.DisplayName(), "OrgSlug": pack.Org.Slug, "Files": packFiles,
 		"Period":       stamp(pack.Params.From) + " to " + stamp(pack.Params.To) + " (" + pack.Params.Timezone + ")",
 		"From":         stamp(pack.Params.From),
 		"To":           stamp(pack.Params.To),
@@ -282,7 +282,7 @@ func (s *Service) writeIncidentsHTML(
 	var buf bytes.Buffer
 
 	err := incidentsTemplate.Execute(&buf, map[string]any{
-		"OrgName": pack.Org.Name,
+		"OrgName": pack.Org.DisplayName(),
 		"Period": pack.Params.From.In(loc).Format("2006-01-02") + " to " +
 			pack.Params.To.In(loc).Format("2006-01-02") + " (" + pack.Params.Timezone + ")",
 		"Count":        insights.Summary.IncidentCount,

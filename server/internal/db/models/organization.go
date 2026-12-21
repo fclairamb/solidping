@@ -51,6 +51,17 @@ func NewOrganization(slug, name string) *Organization {
 	}
 }
 
+// DisplayName is the name to show people: the organization's name, or its
+// slug when no name was set. The default org of a self-hosted install is
+// created without a name, so text built from Name alone comes out blank.
+func (o *Organization) DisplayName() string {
+	if o.Name != "" {
+		return o.Name
+	}
+
+	return o.Slug
+}
+
 // OrganizationUpdate represents fields that can be updated.
 type OrganizationUpdate struct {
 	Slug *string
