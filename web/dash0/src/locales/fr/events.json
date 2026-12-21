@@ -114,6 +114,8 @@
     "agent.connected": "Agent connecté",
     "agent.disconnected": "Agent déconnecté",
     "agent.outdated": "Agent obsolète",
+    "auth.signing_key_rotated": "Clé de signature changée",
+    "auth.signing_key_revoked": "Clé de signature révoquée",
     "agent.sealing_key_rotated": "Clé de chiffrement de l'agent changée",
     "agent.out_of_sync": "Agent désynchronisé",
     "private_region.sealing_switched": "Lieu privé passé aux clés post-quantiques",
@@ -125,9 +127,7 @@
     "knowledge.archived": "Connaissance archivée",
     "knowledge.deleted": "Connaissance supprimée",
     "knowledge.reverted": "Connaissance restaurée",
-    "knowledge.validated": "Connaissance validée",
-    "auth.jwt_key_rotated": "Clé de signature JWT changée",
-    "auth.jwt_key_revoked": "Clé de signature JWT révoquée"
+    "knowledge.validated": "Connaissance validée"
   },
   "descriptions": {
     "org.activation.signup_completed": "Votre organisation est configurée et prête à l'emploi.",
