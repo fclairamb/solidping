@@ -343,8 +343,8 @@
       "translatedHash": "sha256:e24311dcb6d8aaeb59e72ed7737a80d7b14773173589db13bd61b2f8b4bca190"
     },
     "installation/kubernetes.md": {
-      "sourceHash": "sha256:5ebf042eb1e3c515991282f58079d4b8b993534ab54baf30ae40c41c9d4e7cb1",
-      "translatedHash": "sha256:06a5d205516376516a22d2bf8f16271b0ac6f716ae713d59003d3f05c8d5e96b"
+      "sourceHash": "sha256:bdcc37eb3df327855032c5906fe17f418e0a684a148fed8b5c41704ec3e2c75a",
+      "translatedHash": "sha256:b3d1148dab82be8cc53a94f24c61b277e345da18bf466c26d5ecbc283f3e4eec"
     },
     "installation/linux.md": {
       "sourceHash": "sha256:83dd43591e981b1c8b504be98702d4577769b960f9581bcfbd7e116c950ffe4b",
