@@ -31,10 +31,7 @@ func (s *Service) Render(
 	checkNames := s.checkNames(ctx, org.UID, rows)
 	loc := i18n.New(lang, "")
 
-	orgName := org.Name
-	if orgName == "" {
-		orgName = org.Slug
-	}
+	orgName := org.DisplayName()
 
 	dashboard := strings.TrimRight(baseURL, "/") + config.DashboardBasePath + "/orgs/" + org.Slug
 

@@ -30,10 +30,7 @@ func (s *Service) orgNameAndNotificationsURL(ctx context.Context, orgUID string)
 	if orgUID != "" {
 		if org, err := s.db.GetOrganization(ctx, orgUID); err == nil && org != nil {
 			notificationsURL = fmt.Sprintf("%s/orgs/%s/account/notifications", dashboardURL, org.Slug)
-			orgName = org.Name
-			if orgName == "" {
-				orgName = org.Slug
-			}
+			orgName = org.DisplayName()
 		}
 	}
 
