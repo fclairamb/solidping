@@ -1002,6 +1002,28 @@ d'incident). Les contrôles existants qui ne définissent que le seuil unique hi
 continuent de fonctionner sans changement — il est traité comme Jours critiques, les Jours
 d'avertissement valant par défaut la même valeur.
 
+#### Renouvellement déjà payé {#domain-paid-until}
+
+*Depuis la v0.73.*
+
+Un registrar prélève souvent le paiement du prochain renouvellement plusieurs semaines à
+l'avance et affiche aussitôt la nouvelle date d'expiration dans sa console, mais ne renouvelle
+auprès du registre que quelques jours avant l'expiration, voire le jour même. D'ici là, RDAP et
+WHOIS donnent encore l'ancienne date, et le contrôle avertit, puis alerte, pour un
+renouvellement pourtant déjà payé.
+
+Renseignez **Date d'expiration chez le registrar** avec la date affichée par le registrar. Tant
+que la date d'expiration du registre est encore à venir et antérieure à cette date, les Jours
+d'avertissement et les Jours critiques décomptent jusqu'à cette date. Le contrôle ignore le
+champ :
+
+- dès que le registre publie une date égale ou postérieure (le renouvellement est fait :
+  mettez le champ à jour l'année suivante, ou videz-le) ;
+- dès que la date d'expiration du registre est passée : le domaine a bien expiré, quoi qu'il ait
+  été payé, donc le contrôle passe **indisponible**.
+
+Le résultat porte alors `paid_until`, et `paid_days_remaining` quand le champ pilote les seuils.
+
 ### DNSBL (DNS Blocklist) {#dnsbl-dns-blocklist}
 
 Vérifiez si une adresse IP ou un nom d'hôte est listé sur des listes de blocage DNS (DNSBL)
