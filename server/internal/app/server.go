@@ -2225,10 +2225,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// is how the seeded admin@solidping.io gets a real address.
 	systemActions.GET("/users/:uid", systemHandler.GetUser)
 	systemActions.PATCH("/users/:uid", authHandler.AdminUpdateUser)
-	// Fleet-wide agent view (spec 2026-08-05-01): org agents are already
-	// listed per-org, but system agents (kind='system', no owning org) are
-	// otherwise visible nowhere short of querying the DB by hand.
-	systemActions.GET("/agents", agentsAdminHandler.ListAllAgents)
+	// Fleet-wide worker view (specs 2026-08-05-01, 2026-12-21-03): built-in
+	// workers of every server node plus system and org agents, with versions.
+	systemActions.GET("/workers", agentsAdminHandler.ListSystemWorkers)
 	// Region migration (spec 2026-08-24-08): renaming a worker region strands
 	// every check_job materialized under the old slug, in every org at once.
 	// Recovering is a deployment-level operation, so it lives here rather than

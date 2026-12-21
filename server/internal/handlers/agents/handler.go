@@ -145,11 +145,11 @@ func (h *Handler) ListAgents(writer http.ResponseWriter, req *http.Request) erro
 	return h.WriteJSON(writer, http.StatusOK, resp)
 }
 
-// ListAllAgents handles GET /api/v1/system/agents. Superadmin only: returns
-// every agent across all orgs plus platform-operated system agents, which are
-// otherwise invisible to any org-scoped view.
-func (h *Handler) ListAllAgents(writer http.ResponseWriter, req *http.Request) error {
-	resp, err := h.svc.ListAllAgents(req.Context())
+// ListSystemWorkers handles GET /api/v1/system/workers. Superadmin only:
+// returns every live worker, the built-in workers of each server node
+// included, with the version each one runs.
+func (h *Handler) ListSystemWorkers(writer http.ResponseWriter, req *http.Request) error {
+	resp, err := h.svc.ListSystemWorkers(req.Context())
 	if err != nil {
 		return h.writeServiceError(writer, req, err)
 	}

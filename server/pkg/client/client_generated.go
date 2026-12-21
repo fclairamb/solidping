@@ -4167,6 +4167,57 @@ func (e SetTeamLinkRequestEntityType) Valid() bool {
 	}
 }
 
+// Defines values for SigningKeyRotateResponseRotatedType.
+const (
+	SigningKeyRotateResponseRotatedTypeLink    SigningKeyRotateResponseRotatedType = "link"
+	SigningKeyRotateResponseRotatedTypeSession SigningKeyRotateResponseRotatedType = "session"
+)
+
+// Valid indicates whether the value is a known member of the SigningKeyRotateResponseRotatedType enum.
+func (e SigningKeyRotateResponseRotatedType) Valid() bool {
+	switch e {
+	case SigningKeyRotateResponseRotatedTypeLink:
+		return true
+	case SigningKeyRotateResponseRotatedTypeSession:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SigningKeysResponseKeysSource.
+const (
+	SigningKeysResponseKeysSourceImportedEnv SigningKeysResponseKeysSource = "imported_env"
+)
+
+// Valid indicates whether the value is a known member of the SigningKeysResponseKeysSource enum.
+func (e SigningKeysResponseKeysSource) Valid() bool {
+	switch e {
+	case SigningKeysResponseKeysSourceImportedEnv:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SigningKeysResponseKeysType.
+const (
+	SigningKeysResponseKeysTypeLink    SigningKeysResponseKeysType = "link"
+	SigningKeysResponseKeysTypeSession SigningKeysResponseKeysType = "session"
+)
+
+// Valid indicates whether the value is a known member of the SigningKeysResponseKeysType enum.
+func (e SigningKeysResponseKeysType) Valid() bool {
+	switch e {
+	case SigningKeysResponseKeysTypeLink:
+		return true
+	case SigningKeysResponseKeysTypeSession:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusPageAutoResolve.
 const (
 	StatusPageAutoResolveAlways      StatusPageAutoResolve = "always"
@@ -4539,6 +4590,27 @@ func (e SupportThreadStatus) Valid() bool {
 	case SupportThreadStatusOpen:
 		return true
 	case SupportThreadStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SystemWorkerKind.
+const (
+	SystemWorkerKindBuiltin     SystemWorkerKind = "builtin"
+	SystemWorkerKindOrgAgent    SystemWorkerKind = "org-agent"
+	SystemWorkerKindSystemAgent SystemWorkerKind = "system-agent"
+)
+
+// Valid indicates whether the value is a known member of the SystemWorkerKind enum.
+func (e SystemWorkerKind) Valid() bool {
+	switch e {
+	case SystemWorkerKindBuiltin:
+		return true
+	case SystemWorkerKindOrgAgent:
+		return true
+	case SystemWorkerKindSystemAgent:
 		return true
 	default:
 		return false
@@ -5409,6 +5481,21 @@ func (e GetAccessReviewParamsFormat) Valid() bool {
 	}
 }
 
+// Defines values for RevokeAgent200JSONResponseBodyStatus.
+const (
+	RevokeAgent200JSONResponseBodyStatusRevoked RevokeAgent200JSONResponseBodyStatus = "revoked"
+)
+
+// Valid indicates whether the value is a known member of the RevokeAgent200JSONResponseBodyStatus enum.
+func (e RevokeAgent200JSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case RevokeAgent200JSONResponseBodyStatusRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RotateAgentSealingKey202JSONResponseBodyStatus.
 const (
 	RotateAgentSealingKey202JSONResponseBodyStatusRequested RotateAgentSealingKey202JSONResponseBodyStatus = "requested"
@@ -6255,6 +6342,24 @@ func (e RetrySystemAuditStreamParamsSink) Valid() bool {
 	case RetrySystemAuditStreamParamsSinkOtlp:
 		return true
 	case RetrySystemAuditStreamParamsSinkSyslog:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RotateSigningKeyParamsType.
+const (
+	RotateSigningKeyParamsTypeLink    RotateSigningKeyParamsType = "link"
+	RotateSigningKeyParamsTypeSession RotateSigningKeyParamsType = "session"
+)
+
+// Valid indicates whether the value is a known member of the RotateSigningKeyParamsType enum.
+func (e RotateSigningKeyParamsType) Valid() bool {
+	switch e {
+	case RotateSigningKeyParamsTypeLink:
+		return true
+	case RotateSigningKeyParamsTypeSession:
 		return true
 	default:
 		return false
@@ -9100,6 +9205,38 @@ type EmailSuppressionListResponse struct {
 	Data *[]EmailSuppression `json:"data,omitempty"`
 }
 
+// EncryptionStatus defines model for EncryptionStatus.
+type EncryptionStatus struct {
+	// Enabled Whether a master key is configured.
+	Enabled bool `json:"enabled"`
+
+	// Keys The master keys this process loaded, the current one first.
+	Keys []struct {
+		Current bool `json:"current"`
+
+		// DataKeys Data keys (one per organization plus the system one) wrapped by this key.
+		DataKeys int `json:"dataKeys"`
+
+		// Fingerprint First 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1").
+		//
+		// Example: 3f9a1c7e5b2d8a40
+		Fingerprint string `json:"fingerprint"`
+	} `json:"keys"`
+	Rewrap struct {
+		// BlockedBy Slugs of the workers that hold the re-wrap back.
+		BlockedBy []string `json:"blockedBy"`
+
+		// Deferred A live direct-DB worker does not hold the current key yet, so the re-wrap waits.
+		Deferred bool `json:"deferred"`
+
+		// Pending Some data key is not wrapped by the current key.
+		Pending bool `json:"pending"`
+	} `json:"rewrap"`
+
+	// UnknownDataKeys Data keys that no loaded master key opens.
+	UnknownDataKeys int `json:"unknownDataKeys"`
+}
+
 // EntitlementLimits Per-org numeric limits; null/absent means unlimited
 type EntitlementLimits struct {
 	// MaxAiTokensPerDay LLM tokens (input + output) per UTC day for AI-authored js checks (null = unlimited)
@@ -11182,6 +11319,25 @@ type OncallUserRef struct {
 	Uid   openapi_types.UUID `json:"uid"`
 }
 
+// OrgAgent A deported agent. More fields (sealing, system, runtime) may be present.
+type OrgAgent struct {
+	EnrolledAt           *time.Time     `json:"enrolledAt,omitempty"`
+	Fingerprint          *string        `json:"fingerprint,omitempty"`
+	LastSeenAt           *time.Time     `json:"lastSeenAt,omitempty"`
+	MinVersion           string         `json:"minVersion"`
+	Name                 string         `json:"name"`
+	Online               bool           `json:"online"`
+	Outdated             bool           `json:"outdated"`
+	Region               string         `json:"region"`
+	RevokedAt            *time.Time     `json:"revokedAt,omitempty"`
+	Status               string         `json:"status"`
+	Uid                  string         `json:"uid"`
+	Version              *string        `json:"version"`
+	VersionPinned        bool           `json:"versionPinned"`
+	VersionSupported     bool           `json:"versionSupported"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // OrgDefaultRegions defines model for OrgDefaultRegions.
 type OrgDefaultRegions struct {
 	// Inherited The system default regions, else every cloud region.
@@ -12491,6 +12647,44 @@ type SeverityListResponse struct {
 	Data *[]Severity `json:"data,omitempty"`
 }
 
+// SigningKeyRotateResponse defines model for SigningKeyRotateResponse.
+type SigningKeyRotateResponse struct {
+	// Rotated The new active key of each rotated ring.
+	Rotated []struct {
+		// Kid The id of the new active key.
+		Kid  string                              `json:"kid"`
+		Type SigningKeyRotateResponseRotatedType `json:"type"`
+	} `json:"rotated"`
+}
+
+// SigningKeyRotateResponseRotatedType defines model for SigningKeyRotateResponse.Rotated.Type.
+type SigningKeyRotateResponseRotatedType string
+
+// SigningKeysResponse defines model for SigningKeysResponse.
+type SigningKeysResponse struct {
+	Keys []struct {
+		Active    bool      `json:"active"`
+		CreatedAt time.Time `json:"createdAt"`
+
+		// Kid Example: 9f2c41ab07de
+		Kid       string     `json:"kid"`
+		RetiredAt *time.Time `json:"retiredAt,omitempty"`
+
+		// Source imported_env for the secret imported from SP_AUTH_JWT_SECRET (or the one an older version stored), which only verifies. Absent for a key the server generated.
+		Source *SigningKeysResponseKeysSource `json:"source,omitempty"`
+
+		// Type session signs session tokens; link signs the links sent in mails and messages and the signed file URLs.
+		Type        SigningKeysResponseKeysType `json:"type"`
+		VerifyUntil *time.Time                  `json:"verifyUntil,omitempty"`
+	} `json:"keys"`
+}
+
+// SigningKeysResponseKeysSource imported_env for the secret imported from SP_AUTH_JWT_SECRET (or the one an older version stored), which only verifies. Absent for a key the server generated.
+type SigningKeysResponseKeysSource string
+
+// SigningKeysResponseKeysType session signs session tokens; link signs the links sent in mails and messages and the signed file URLs.
+type SigningKeysResponseKeysType string
+
 // StatusCounts Tallies the page's resources per overallStatus category.
 type StatusCounts struct {
 	Degraded    int `json:"degraded"`
@@ -13089,6 +13283,31 @@ type SystemRegionConfig struct {
 		Slug  string  `json:"slug"`
 	} `json:"regions"`
 }
+
+// SystemWorker defines model for SystemWorker.
+type SystemWorker struct {
+	// AgentUid The agent behind the row, agent kinds only
+	AgentUid     *string          `json:"agentUid,omitempty"`
+	ImageVersion *string          `json:"imageVersion,omitempty"`
+	Kind         SystemWorkerKind `json:"kind"`
+	LastSeenAt   *time.Time       `json:"lastSeenAt,omitempty"`
+	MinVersion   string           `json:"minVersion"`
+	Name         string           `json:"name"`
+	Online       bool             `json:"online"`
+
+	// Org Owning organization slug, org agents only
+	Org              *string `json:"org,omitempty"`
+	Outdated         bool    `json:"outdated"`
+	Region           string  `json:"region"`
+	Slug             string  `json:"slug"`
+	Uid              string  `json:"uid"`
+	Version          *string `json:"version"`
+	VersionPinned    bool    `json:"versionPinned"`
+	VersionSupported bool    `json:"versionSupported"`
+}
+
+// SystemWorkerKind defines model for SystemWorker.Kind.
+type SystemWorkerKind string
 
 // Team A named list of members of the organization, linked to entities with a right (spec 2026-12-08-03).
 type Team struct {
@@ -14398,6 +14617,14 @@ type ListAdminJobsParams struct {
 	Offset *JobOffsetQuery `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// RevokeAgent200JSONResponseBodyStatus defines model for RevokeAgent200JSONResponseBody.Status.
+type RevokeAgent200JSONResponseBodyStatus string
+
+// UpdateAgentJSONBody defines body for UpdateAgent for application/json ContentType.
+type UpdateAgentJSONBody struct {
+	Name string `json:"name"`
+}
+
 // RotateAgentSealingKey202JSONResponseBodyStatus defines model for RotateAgentSealingKey202JSONResponseBody.Status.
 type RotateAgentSealingKey202JSONResponseBodyStatus string
 
@@ -15510,6 +15737,15 @@ type ListSystemJobsParams struct {
 	Offset *JobOffsetQuery `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// RotateSigningKeyParams defines parameters for RotateSigningKey.
+type RotateSigningKeyParams struct {
+	// Type Rotate only this ring. Both rotate when omitted.
+	Type *RotateSigningKeyParamsType `form:"type,omitempty" json:"type,omitempty"`
+}
+
+// RotateSigningKeyParamsType defines parameters for RotateSigningKey.
+type RotateSigningKeyParamsType string
+
 // ListAdminUsersParams defines parameters for ListAdminUsers.
 type ListAdminUsersParams struct {
 	// Q Case-insensitive substring match on email or name. A literal `%` or `_` is matched literally, never as a wildcard.
@@ -15600,6 +15836,9 @@ type UpdateOrgProfileJSONRequestBody = UpdateOrgProfileRequest
 
 // CompleteAccessReviewJSONRequestBody defines body for CompleteAccessReview for application/json ContentType.
 type CompleteAccessReviewJSONRequestBody CompleteAccessReviewJSONBody
+
+// UpdateAgentJSONRequestBody defines body for UpdateAgent for application/json ContentType.
+type UpdateAgentJSONRequestBody UpdateAgentJSONBody
 
 // ApplyManifestJSONRequestBody defines body for ApplyManifest for application/json ContentType.
 type ApplyManifestJSONRequestBody = ApplyManifestJSONBody
@@ -15952,6 +16191,249 @@ type ImpersonateUserJSONRequestBody ImpersonateUserJSONBody
 
 // RunToolJSONRequestBody defines body for RunTool for application/json ContentType.
 type RunToolJSONRequestBody = ToolRunRequest
+
+// Getter for additional properties for OrgAgent. Returns the specified
+// element and whether it was found
+func (a OrgAgent) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for OrgAgent
+func (a *OrgAgent) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for OrgAgent to handle AdditionalProperties
+func (a *OrgAgent) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["enrolledAt"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.EnrolledAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'enrolledAt': %w", err)
+		}
+		delete(object, "enrolledAt")
+	}
+
+	if raw, found := object["fingerprint"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Fingerprint)
+		if err != nil {
+			return fmt.Errorf("error reading 'fingerprint': %w", err)
+		}
+		delete(object, "fingerprint")
+	}
+
+	if raw, found := object["lastSeenAt"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.LastSeenAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'lastSeenAt': %w", err)
+		}
+		delete(object, "lastSeenAt")
+	}
+
+	if raw, found := object["minVersion"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.MinVersion)
+		if err != nil {
+			return fmt.Errorf("error reading 'minVersion': %w", err)
+		}
+		delete(object, "minVersion")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["online"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Online)
+		if err != nil {
+			return fmt.Errorf("error reading 'online': %w", err)
+		}
+		delete(object, "online")
+	}
+
+	if raw, found := object["outdated"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Outdated)
+		if err != nil {
+			return fmt.Errorf("error reading 'outdated': %w", err)
+		}
+		delete(object, "outdated")
+	}
+
+	if raw, found := object["region"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Region)
+		if err != nil {
+			return fmt.Errorf("error reading 'region': %w", err)
+		}
+		delete(object, "region")
+	}
+
+	if raw, found := object["revokedAt"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.RevokedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'revokedAt': %w", err)
+		}
+		delete(object, "revokedAt")
+	}
+
+	if raw, found := object["status"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Status)
+		if err != nil {
+			return fmt.Errorf("error reading 'status': %w", err)
+		}
+		delete(object, "status")
+	}
+
+	if raw, found := object["uid"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Uid)
+		if err != nil {
+			return fmt.Errorf("error reading 'uid': %w", err)
+		}
+		delete(object, "uid")
+	}
+
+	if raw, found := object["version"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Version)
+		if err != nil {
+			return fmt.Errorf("error reading 'version': %w", err)
+		}
+		delete(object, "version")
+	}
+
+	if raw, found := object["versionPinned"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.VersionPinned)
+		if err != nil {
+			return fmt.Errorf("error reading 'versionPinned': %w", err)
+		}
+		delete(object, "versionPinned")
+	}
+
+	if raw, found := object["versionSupported"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.VersionSupported)
+		if err != nil {
+			return fmt.Errorf("error reading 'versionSupported': %w", err)
+		}
+		delete(object, "versionSupported")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for OrgAgent to handle AdditionalProperties
+func (a OrgAgent) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.EnrolledAt != nil {
+		object["enrolledAt"], err = runtime.JSONMarshal(a.EnrolledAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'enrolledAt': %w", err)
+		}
+	}
+
+	if a.Fingerprint != nil {
+		object["fingerprint"], err = runtime.JSONMarshal(a.Fingerprint)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'fingerprint': %w", err)
+		}
+	}
+
+	if a.LastSeenAt != nil {
+		object["lastSeenAt"], err = runtime.JSONMarshal(a.LastSeenAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'lastSeenAt': %w", err)
+		}
+	}
+
+	object["minVersion"], err = runtime.JSONMarshal(a.MinVersion)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'minVersion': %w", err)
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	object["online"], err = runtime.JSONMarshal(a.Online)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'online': %w", err)
+	}
+
+	object["outdated"], err = runtime.JSONMarshal(a.Outdated)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'outdated': %w", err)
+	}
+
+	object["region"], err = runtime.JSONMarshal(a.Region)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'region': %w", err)
+	}
+
+	if a.RevokedAt != nil {
+		object["revokedAt"], err = runtime.JSONMarshal(a.RevokedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'revokedAt': %w", err)
+		}
+	}
+
+	object["status"], err = runtime.JSONMarshal(a.Status)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'status': %w", err)
+	}
+
+	object["uid"], err = runtime.JSONMarshal(a.Uid)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'uid': %w", err)
+	}
+
+	object["version"], err = runtime.JSONMarshal(a.Version)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'version': %w", err)
+	}
+
+	object["versionPinned"], err = runtime.JSONMarshal(a.VersionPinned)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'versionPinned': %w", err)
+	}
+
+	object["versionSupported"], err = runtime.JSONMarshal(a.VersionSupported)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'versionSupported': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // Getter for additional properties for TemplateDocument. Returns the specified
 // element and whether it was found
@@ -16338,6 +16820,13 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+
+	// GetEncryptionStatus Master key fingerprints and re-wrap state
+	//
+	// Returns the fingerprints of the master keys this process loaded (the current key first), how many data keys each one wraps, and whether a re-wrap of the data keys under the current key is pending or deferred (and by which direct-DB workers). A fingerprint is the first 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies a key without revealing it. Once no data key is left under a previous key, that key can be removed from the configuration. Super-admin only.
+	//
+	// Corresponds with GET /api/mgmt/encryption (the `GetEncryptionStatus` operationId).
+	GetEncryptionStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetHealth System health check
 	//
@@ -17131,6 +17620,38 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/admin/jobs/{uid}/chain (the `GetAdminJobChain` operationId).
 	GetAdminJobChain(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListAgents List the agents of the organization
+	//
+	// Org admin only. The deported agents of the organization (active and revoked), with the version each one runs. Built-in workers and system agents are not listed: see `GET /system/workers`.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/agents (the `ListAgents` operationId).
+	ListAgents(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeAgent Revoke an agent
+	//
+	// Org admin only. Revokes an active agent; on an already revoked agent it purges the row.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/agents/{uid} (the `RevokeAgent` operationId).
+	RevokeAgent(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateAgentWithBody Rename an agent
+	//
+	// Org admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+	UpdateAgentWithBody(ctx context.Context, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateAgent Rename an agent
+	//
+	// Org admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+	UpdateAgent(ctx context.Context, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RotateAgentSealingKey Ask an agent to rotate its sealing key
 	//
@@ -20607,6 +21128,27 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/system/scheduling/lane-load (the `GetSchedulingLaneLoad` operationId).
 	GetSchedulingLaneLoad(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSigningKeys List the signing keys
+	//
+	// Lists the keys of the two signing key rings, session keys first. The session ring signs session tokens (retired keys verify for about an hour); the link ring signs the links sent in mails and messages and the signed file URLs (retired keys verify for up to a year). Each ring has one active key; retired keys keep verifying what they signed until `verifyUntil`. Never returns a secret. Super-admin only.
+	//
+	// Corresponds with GET /api/v1/system/signing-keys (the `ListSigningKeys` operationId).
+	ListSigningKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RotateSigningKey Rotate the signing keys
+	//
+	// Makes a new key the active one in the session ring, the link ring, or both (the default). The previous key is retired and keeps verifying the sessions and links it signed until they have all expired, so nobody is signed out. Each rotation is recorded in the audit trail of the caller's current organization. Super-admin only.
+	//
+	// Corresponds with POST /api/v1/system/signing-keys/rotate (the `RotateSigningKey` operationId).
+	RotateSigningKey(ctx context.Context, params *RotateSigningKeyParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeSigningKey Revoke a signing key
+	//
+	// Deletes a key at once, for a leaked secret, whichever ring holds it. Every session, link or signed URL it signed stops working. Revoking the active key of a ring creates its successor first. Recorded in the audit trail of the caller's current organization. Super-admin only.
+	//
+	// Corresponds with DELETE /api/v1/system/signing-keys/{kid} (the `RevokeSigningKey` operationId).
+	RevokeSigningKey(ctx context.Context, kid string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SendTestEmailWithBody Send a test email
 	//
 	// Sends a test email to the given recipient using the currently saved SMTP parameters, and reports whether the send succeeded. Super-admin only.
@@ -20730,6 +21272,13 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/system/users/{uid}/impersonate (the `ImpersonateUser` operationId).
 	ImpersonateUser(ctx context.Context, uid openapi_types.UUID, body ImpersonateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSystemWorkers List every live worker with its version
+	//
+	// Super-admin only. Every worker seen within the liveness window: the built-in (in-process) check workers of each server node, the platform's system agents and the organizations' private-location agents. It tells which version each node runs during a rolling upgrade. `kind` is `builtin`, `system-agent` or `org-agent`; `org` is the owning organization slug, set on `org-agent` rows only. The version fields are judged exactly as for agents: `versionSupported` is false below the oldest version the server still serves in full, `outdated` below `minVersion`, and a `null` version means the worker never reported one. Replaces `GET /system/agents`.
+	//
+	// Corresponds with GET /api/v1/system/workers (the `ListSystemWorkers` operationId).
+	ListSystemWorkers(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RunToolWithBody Run one check once, anonymously
 	//
 	// Runs an `http` (GET), `ssl`, `dns` or `tcp` check once against a public target and returns the normalised result. Nothing is stored. Disabled (404) unless `SP_TOOLS_ENABLED=true` (system parameter `tools.enabled`). Every run goes through an egress guard that refuses private, loopback, link-local and reserved addresses, whatever `SP_EGRESS_ALLOW_PRIVATE` says, as well as the instance's own hosts. Limits: 10 runs a minute and 100 a day per client IP, 16 runs in flight server-wide, 10 s per run, 5 redirects for `http`. A result is cached 60 s per (type, target, options). Error codes: `INVALID_TARGET` (400), `TARGET_NOT_ALLOWED` (403), `RESOLVE_FAILED` (422), `RATE_LIMITED` (429), `SERVICE_BUSY` (503, with `Retry-After`), `TIMEOUT` (504).
@@ -20754,6 +21303,23 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /embed/v1/widget.js (the `GetEmbedWidgetV1` operationId).
 	GetEmbedWidgetV1(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// GetEncryptionStatus Master key fingerprints and re-wrap state
+//
+// Returns the fingerprints of the master keys this process loaded (the current key first), how many data keys each one wraps, and whether a re-wrap of the data keys under the current key is pending or deferred (and by which direct-DB workers). A fingerprint is the first 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies a key without revealing it. Once no data key is left under a previous key, that key can be removed from the configuration. Super-admin only.
+//
+// Corresponds with GET /api/mgmt/encryption (the `GetEncryptionStatus` operationId).
+func (c *Client) GetEncryptionStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEncryptionStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // GetHealth System health check
@@ -22359,6 +22925,78 @@ func (c *Client) GetAdminJob(ctx context.Context, org OrgPath, uid JobUidPath, r
 // Corresponds with GET /api/v1/orgs/{org}/admin/jobs/{uid}/chain (the `GetAdminJobChain` operationId).
 func (c *Client) GetAdminJobChain(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAdminJobChainRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAgents List the agents of the organization
+//
+// Org admin only. The deported agents of the organization (active and revoked), with the version each one runs. Built-in workers and system agents are not listed: see `GET /system/workers`.
+//
+// Corresponds with GET /api/v1/orgs/{org}/agents (the `ListAgents` operationId).
+func (c *Client) ListAgents(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAgentsRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeAgent Revoke an agent
+//
+// Org admin only. Revokes an active agent; on an already revoked agent it purges the row.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/agents/{uid} (the `RevokeAgent` operationId).
+func (c *Client) RevokeAgent(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeAgentRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateAgentWithBody Rename an agent
+//
+// Org admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+func (c *Client) UpdateAgentWithBody(ctx context.Context, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAgentRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateAgent Rename an agent
+//
+// Org admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+func (c *Client) UpdateAgent(ctx context.Context, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAgentRequest(c.Server, org, uid, body)
 	if err != nil {
 		return nil, err
 	}
@@ -30322,6 +30960,57 @@ func (c *Client) GetSchedulingLaneLoad(ctx context.Context, reqEditors ...Reques
 	return c.Client.Do(req)
 }
 
+// ListSigningKeys List the signing keys
+//
+// Lists the keys of the two signing key rings, session keys first. The session ring signs session tokens (retired keys verify for about an hour); the link ring signs the links sent in mails and messages and the signed file URLs (retired keys verify for up to a year). Each ring has one active key; retired keys keep verifying what they signed until `verifyUntil`. Never returns a secret. Super-admin only.
+//
+// Corresponds with GET /api/v1/system/signing-keys (the `ListSigningKeys` operationId).
+func (c *Client) ListSigningKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSigningKeysRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RotateSigningKey Rotate the signing keys
+//
+// Makes a new key the active one in the session ring, the link ring, or both (the default). The previous key is retired and keeps verifying the sessions and links it signed until they have all expired, so nobody is signed out. Each rotation is recorded in the audit trail of the caller's current organization. Super-admin only.
+//
+// Corresponds with POST /api/v1/system/signing-keys/rotate (the `RotateSigningKey` operationId).
+func (c *Client) RotateSigningKey(ctx context.Context, params *RotateSigningKeyParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRotateSigningKeyRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeSigningKey Revoke a signing key
+//
+// Deletes a key at once, for a leaked secret, whichever ring holds it. Every session, link or signed URL it signed stops working. Revoking the active key of a ring creates its successor first. Recorded in the audit trail of the caller's current organization. Super-admin only.
+//
+// Corresponds with DELETE /api/v1/system/signing-keys/{kid} (the `RevokeSigningKey` operationId).
+func (c *Client) RevokeSigningKey(ctx context.Context, kid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeSigningKeyRequest(c.Server, kid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // SendTestEmailWithBody Send a test email
 //
 // Sends a test email to the given recipient using the currently saved SMTP parameters, and reports whether the send succeeded. Super-admin only.
@@ -30535,6 +31224,23 @@ func (c *Client) ImpersonateUser(ctx context.Context, uid openapi_types.UUID, bo
 	return c.Client.Do(req)
 }
 
+// ListSystemWorkers List every live worker with its version
+//
+// Super-admin only. Every worker seen within the liveness window: the built-in (in-process) check workers of each server node, the platform's system agents and the organizations' private-location agents. It tells which version each node runs during a rolling upgrade. `kind` is `builtin`, `system-agent` or `org-agent`; `org` is the owning organization slug, set on `org-agent` rows only. The version fields are judged exactly as for agents: `versionSupported` is false below the oldest version the server still serves in full, `outdated` below `minVersion`, and a `null` version means the worker never reported one. Replaces `GET /system/agents`.
+//
+// Corresponds with GET /api/v1/system/workers (the `ListSystemWorkers` operationId).
+func (c *Client) ListSystemWorkers(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSystemWorkersRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // RunToolWithBody Run one check once, anonymously
 //
 // Runs an `http` (GET), `ssl`, `dns` or `tcp` check once against a public target and returns the normalised result. Nothing is stored. Disabled (404) unless `SP_TOOLS_ENABLED=true` (system parameter `tools.enabled`). Every run goes through an egress guard that refuses private, loopback, link-local and reserved addresses, whatever `SP_EGRESS_ALLOW_PRIVATE` says, as well as the instance's own hosts. Limits: 10 runs a minute and 100 a day per client IP, 16 runs in flight server-wide, 10 s per run, 5 redirects for `http`. A result is cached 60 s per (type, target, options). Error codes: `INVALID_TARGET` (400), `TARGET_NOT_ALLOWED` (403), `RESOLVE_FAILED` (422), `RATE_LIMITED` (429), `SERVICE_BUSY` (503, with `Retry-After`), `TIMEOUT` (504).
@@ -30588,6 +31294,33 @@ func (c *Client) GetEmbedWidgetV1(ctx context.Context, reqEditors ...RequestEdit
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewGetEncryptionStatusRequest constructs an http.Request for the GetEncryptionStatus method
+func NewGetEncryptionStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/mgmt/encryption"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewGetHealthRequest constructs an http.Request for the GetHealth method
@@ -32908,6 +33641,135 @@ func NewGetAdminJobChainRequest(server string, org OrgPath, uid JobUidPath) (*ht
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewListAgentsRequest constructs an http.Request for the ListAgents method
+func NewListAgentsRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/agents"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRevokeAgentRequest constructs an http.Request for the RevokeAgent method
+func NewRevokeAgentRequest(server string, org OrgPath, uid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/agents/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateAgentRequest calls the generic UpdateAgent builder with application/json body
+func NewUpdateAgentRequest(server string, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateAgentRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewUpdateAgentRequestWithBody constructs an http.Request for the UpdateAgent method, with any body, and a specified content type
+func NewUpdateAgentRequestWithBody(server string, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/agents/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -50951,6 +51813,121 @@ func NewGetSchedulingLaneLoadRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListSigningKeysRequest constructs an http.Request for the ListSigningKeys method
+func NewListSigningKeysRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/signing-keys"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRotateSigningKeyRequest constructs an http.Request for the RotateSigningKey method
+func NewRotateSigningKeyRequest(server string, params *RotateSigningKeyParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/signing-keys/rotate"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRevokeSigningKeyRequest constructs an http.Request for the RevokeSigningKey method
+func NewRevokeSigningKeyRequest(server string, kid string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "kid", kid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/signing-keys/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSendTestEmailRequest calls the generic SendTestEmail builder with application/json body
 func NewSendTestEmailRequest(server string, body SendTestEmailJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -51224,6 +52201,33 @@ func NewImpersonateUserRequestWithBody(server string, uid openapi_types.UUID, co
 	return req, nil
 }
 
+// NewListSystemWorkersRequest constructs an http.Request for the ListSystemWorkers method
+func NewListSystemWorkersRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/workers"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRunToolRequest calls the generic RunTool builder with application/json body
 func NewRunToolRequest(server string, body RunToolJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -51334,6 +52338,15 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
+
+	// GetEncryptionStatusWithResponse Master key fingerprints and re-wrap state
+	//
+	// Returns the fingerprints of the master keys this process loaded (the current key first), how many data keys each one wraps, and whether a re-wrap of the data keys under the current key is pending or deferred (and by which direct-DB workers). A fingerprint is the first 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies a key without revealing it. Once no data key is left under a previous key, that key can be removed from the configuration. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/mgmt/encryption (the `GetEncryptionStatus` operationId).
+	GetEncryptionStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEncryptionStatusResult, error)
 
 	// GetHealthWithResponse System health check
 	//
@@ -52191,6 +53204,42 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/admin/jobs/{uid}/chain (the `GetAdminJobChain` operationId).
 	GetAdminJobChainWithResponse(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*GetAdminJobChainResult, error)
+
+	// ListAgentsWithResponse List the agents of the organization
+	//
+	// Org admin only. The deported agents of the organization (active and revoked), with the version each one runs. Built-in workers and system agents are not listed: see `GET /system/workers`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/agents (the `ListAgents` operationId).
+	ListAgentsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListAgentsResult, error)
+
+	// RevokeAgentWithResponse Revoke an agent
+	//
+	// Org admin only. Revokes an active agent; on an already revoked agent it purges the row.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/agents/{uid} (the `RevokeAgent` operationId).
+	RevokeAgentWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RevokeAgentResult, error)
+
+	// UpdateAgentWithBodyWithResponse Rename an agent
+	//
+	// Org admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+	UpdateAgentWithBodyWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAgentResult, error)
+
+	// UpdateAgentWithResponse Rename an agent
+	//
+	// Org admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+	UpdateAgentWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAgentResult, error)
 
 	// RotateAgentSealingKeyWithResponse Ask an agent to rotate its sealing key
 	//
@@ -56125,6 +57174,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/system/scheduling/lane-load (the `GetSchedulingLaneLoad` operationId).
 	GetSchedulingLaneLoadWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSchedulingLaneLoadResult, error)
 
+	// ListSigningKeysWithResponse List the signing keys
+	//
+	// Lists the keys of the two signing key rings, session keys first. The session ring signs session tokens (retired keys verify for about an hour); the link ring signs the links sent in mails and messages and the signed file URLs (retired keys verify for up to a year). Each ring has one active key; retired keys keep verifying what they signed until `verifyUntil`. Never returns a secret. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/signing-keys (the `ListSigningKeys` operationId).
+	ListSigningKeysWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSigningKeysResult, error)
+
+	// RotateSigningKeyWithResponse Rotate the signing keys
+	//
+	// Makes a new key the active one in the session ring, the link ring, or both (the default). The previous key is retired and keeps verifying the sessions and links it signed until they have all expired, so nobody is signed out. Each rotation is recorded in the audit trail of the caller's current organization. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/signing-keys/rotate (the `RotateSigningKey` operationId).
+	RotateSigningKeyWithResponse(ctx context.Context, params *RotateSigningKeyParams, reqEditors ...RequestEditorFn) (*RotateSigningKeyResult, error)
+
+	// RevokeSigningKeyWithResponse Revoke a signing key
+	//
+	// Deletes a key at once, for a leaked secret, whichever ring holds it. Every session, link or signed URL it signed stops working. Revoking the active key of a ring creates its successor first. Recorded in the audit trail of the caller's current organization. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/system/signing-keys/{kid} (the `RevokeSigningKey` operationId).
+	RevokeSigningKeyWithResponse(ctx context.Context, kid string, reqEditors ...RequestEditorFn) (*RevokeSigningKeyResult, error)
+
 	// SendTestEmailWithBodyWithResponse Send a test email
 	//
 	// Sends a test email to the given recipient using the currently saved SMTP parameters, and reports whether the send succeeded. Super-admin only.
@@ -56254,6 +57330,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/system/users/{uid}/impersonate (the `ImpersonateUser` operationId).
 	ImpersonateUserWithResponse(ctx context.Context, uid openapi_types.UUID, body ImpersonateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*ImpersonateUserResult, error)
 
+	// ListSystemWorkersWithResponse List every live worker with its version
+	//
+	// Super-admin only. Every worker seen within the liveness window: the built-in (in-process) check workers of each server node, the platform's system agents and the organizations' private-location agents. It tells which version each node runs during a rolling upgrade. `kind` is `builtin`, `system-agent` or `org-agent`; `org` is the owning organization slug, set on `org-agent` rows only. The version fields are judged exactly as for agents: `versionSupported` is false below the oldest version the server still serves in full, `outdated` below `minVersion`, and a `null` version means the worker never reported one. Replaces `GET /system/agents`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/workers (the `ListSystemWorkers` operationId).
+	ListSystemWorkersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSystemWorkersResult, error)
+
 	// RunToolWithBodyWithResponse Run one check once, anonymously
 	//
 	// Runs an `http` (GET), `ssl`, `dns` or `tcp` check once against a public target and returns the normalised result. Nothing is stored. Disabled (404) unless `SP_TOOLS_ENABLED=true` (system parameter `tools.enabled`). Every run goes through an egress guard that refuses private, loopback, link-local and reserved addresses, whatever `SP_EGRESS_ALLOW_PRIVATE` says, as well as the instance's own hosts. Limits: 10 runs a minute and 100 a day per client IP, 16 runs in flight server-wide, 10 s per run, 5 redirects for `http`. A result is cached 60 s per (type, target, options). Error codes: `INVALID_TARGET` (400), `TARGET_NOT_ALLOWED` (403), `RESOLVE_FAILED` (422), `RATE_LIMITED` (429), `SERVICE_BUSY` (503, with `Retry-After`), `TIMEOUT` (504).
@@ -56280,6 +57365,61 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /embed/v1/widget.js (the `GetEmbedWidgetV1` operationId).
 	GetEmbedWidgetV1WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEmbedWidgetV1Result, error)
+}
+
+type GetEncryptionStatusResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EncryptionStatus
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEncryptionStatusResult) GetJSON200() *EncryptionStatus {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEncryptionStatusResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEncryptionStatusResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEncryptionStatusResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEncryptionStatusResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEncryptionStatusResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEncryptionStatusResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type GetHealthResult struct {
@@ -59330,6 +60470,200 @@ func (r GetAdminJobChainResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAdminJobChainResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListAgentsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []OrgAgent `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAgentsResult) GetJSON200() *struct {
+	Data []OrgAgent `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListAgentsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListAgentsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListAgentsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAgentsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAgentsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAgentsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAgentsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeAgentResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Status *RevokeAgent200JSONResponseBodyStatus `json:"status,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RevokeAgentResult) GetJSON200() *struct {
+	Status *RevokeAgent200JSONResponseBodyStatus `json:"status,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevokeAgentResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevokeAgentResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RevokeAgentResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeAgentResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeAgentResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeAgentResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeAgentResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateAgentResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OrgAgent
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateAgentResult) GetJSON200() *OrgAgent {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateAgentResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateAgentResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateAgentResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateAgentResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateAgentResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateAgentResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateAgentResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -79776,6 +81110,164 @@ func (r GetSchedulingLaneLoadResult) ContentType() string {
 	return ""
 }
 
+type ListSigningKeysResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SigningKeysResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSigningKeysResult) GetJSON200() *SigningKeysResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSigningKeysResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListSigningKeysResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSigningKeysResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSigningKeysResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSigningKeysResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSigningKeysResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RotateSigningKeyResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SigningKeyRotateResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RotateSigningKeyResult) GetJSON200() *SigningKeyRotateResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RotateSigningKeyResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RotateSigningKeyResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r RotateSigningKeyResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RotateSigningKeyResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RotateSigningKeyResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RotateSigningKeyResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeSigningKeyResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevokeSigningKeyResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevokeSigningKeyResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeSigningKeyResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeSigningKeyResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeSigningKeyResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeSigningKeyResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SendTestEmailResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -80141,6 +81633,65 @@ func (r ImpersonateUserResult) ContentType() string {
 	return ""
 }
 
+type ListSystemWorkersResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []SystemWorker `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSystemWorkersResult) GetJSON200() *struct {
+	Data []SystemWorker `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSystemWorkersResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListSystemWorkersResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSystemWorkersResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSystemWorkersResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSystemWorkersResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSystemWorkersResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RunToolResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -80270,6 +81821,21 @@ func (r GetEmbedWidgetV1Result) ContentType() string {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
 	return ""
+}
+
+// GetEncryptionStatusWithResponse Master key fingerprints and re-wrap state
+//
+// Returns the fingerprints of the master keys this process loaded (the current key first), how many data keys each one wraps, and whether a re-wrap of the data keys under the current key is pending or deferred (and by which direct-DB workers). A fingerprint is the first 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies a key without revealing it. Once no data key is left under a previous key, that key can be removed from the configuration. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/mgmt/encryption (the `GetEncryptionStatus` operationId).
+func (c *ClientWithResponses) GetEncryptionStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEncryptionStatusResult, error) {
+	rsp, err := c.GetEncryptionStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEncryptionStatusResult(rsp)
 }
 
 // GetHealthWithResponse System health check
@@ -81619,6 +83185,66 @@ func (c *ClientWithResponses) GetAdminJobChainWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseGetAdminJobChainResult(rsp)
+}
+
+// ListAgentsWithResponse List the agents of the organization
+//
+// Org admin only. The deported agents of the organization (active and revoked), with the version each one runs. Built-in workers and system agents are not listed: see `GET /system/workers`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/agents (the `ListAgents` operationId).
+func (c *ClientWithResponses) ListAgentsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListAgentsResult, error) {
+	rsp, err := c.ListAgents(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAgentsResult(rsp)
+}
+
+// RevokeAgentWithResponse Revoke an agent
+//
+// Org admin only. Revokes an active agent; on an already revoked agent it purges the row.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/agents/{uid} (the `RevokeAgent` operationId).
+func (c *ClientWithResponses) RevokeAgentWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RevokeAgentResult, error) {
+	rsp, err := c.RevokeAgent(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeAgentResult(rsp)
+}
+
+// UpdateAgentWithBodyWithResponse Rename an agent
+//
+// Org admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+func (c *ClientWithResponses) UpdateAgentWithBodyWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAgentResult, error) {
+	rsp, err := c.UpdateAgentWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAgentResult(rsp)
+}
+
+// UpdateAgentWithResponse Rename an agent
+//
+// Org admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+func (c *ClientWithResponses) UpdateAgentWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAgentResult, error) {
+	rsp, err := c.UpdateAgent(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAgentResult(rsp)
 }
 
 // RotateAgentSealingKeyWithResponse Ask an agent to rotate its sealing key
@@ -88241,6 +89867,51 @@ func (c *ClientWithResponses) GetSchedulingLaneLoadWithResponse(ctx context.Cont
 	return ParseGetSchedulingLaneLoadResult(rsp)
 }
 
+// ListSigningKeysWithResponse List the signing keys
+//
+// Lists the keys of the two signing key rings, session keys first. The session ring signs session tokens (retired keys verify for about an hour); the link ring signs the links sent in mails and messages and the signed file URLs (retired keys verify for up to a year). Each ring has one active key; retired keys keep verifying what they signed until `verifyUntil`. Never returns a secret. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/signing-keys (the `ListSigningKeys` operationId).
+func (c *ClientWithResponses) ListSigningKeysWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSigningKeysResult, error) {
+	rsp, err := c.ListSigningKeys(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSigningKeysResult(rsp)
+}
+
+// RotateSigningKeyWithResponse Rotate the signing keys
+//
+// Makes a new key the active one in the session ring, the link ring, or both (the default). The previous key is retired and keeps verifying the sessions and links it signed until they have all expired, so nobody is signed out. Each rotation is recorded in the audit trail of the caller's current organization. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/signing-keys/rotate (the `RotateSigningKey` operationId).
+func (c *ClientWithResponses) RotateSigningKeyWithResponse(ctx context.Context, params *RotateSigningKeyParams, reqEditors ...RequestEditorFn) (*RotateSigningKeyResult, error) {
+	rsp, err := c.RotateSigningKey(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRotateSigningKeyResult(rsp)
+}
+
+// RevokeSigningKeyWithResponse Revoke a signing key
+//
+// Deletes a key at once, for a leaked secret, whichever ring holds it. Every session, link or signed URL it signed stops working. Revoking the active key of a ring creates its successor first. Recorded in the audit trail of the caller's current organization. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/system/signing-keys/{kid} (the `RevokeSigningKey` operationId).
+func (c *ClientWithResponses) RevokeSigningKeyWithResponse(ctx context.Context, kid string, reqEditors ...RequestEditorFn) (*RevokeSigningKeyResult, error) {
+	rsp, err := c.RevokeSigningKey(ctx, kid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeSigningKeyResult(rsp)
+}
+
 // SendTestEmailWithBodyWithResponse Send a test email
 //
 // Sends a test email to the given recipient using the currently saved SMTP parameters, and reports whether the send succeeded. Super-admin only.
@@ -88424,6 +90095,21 @@ func (c *ClientWithResponses) ImpersonateUserWithResponse(ctx context.Context, u
 	return ParseImpersonateUserResult(rsp)
 }
 
+// ListSystemWorkersWithResponse List every live worker with its version
+//
+// Super-admin only. Every worker seen within the liveness window: the built-in (in-process) check workers of each server node, the platform's system agents and the organizations' private-location agents. It tells which version each node runs during a rolling upgrade. `kind` is `builtin`, `system-agent` or `org-agent`; `org` is the owning organization slug, set on `org-agent` rows only. The version fields are judged exactly as for agents: `versionSupported` is false below the oldest version the server still serves in full, `outdated` below `minVersion`, and a `null` version means the worker never reported one. Replaces `GET /system/agents`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/workers (the `ListSystemWorkers` operationId).
+func (c *ClientWithResponses) ListSystemWorkersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSystemWorkersResult, error) {
+	rsp, err := c.ListSystemWorkers(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSystemWorkersResult(rsp)
+}
+
 // RunToolWithBodyWithResponse Run one check once, anonymously
 //
 // Runs an `http` (GET), `ssl`, `dns` or `tcp` check once against a public target and returns the normalised result. Nothing is stored. Disabled (404) unless `SP_TOOLS_ENABLED=true` (system parameter `tools.enabled`). Every run goes through an egress guard that refuses private, loopback, link-local and reserved addresses, whatever `SP_EGRESS_ALLOW_PRIVATE` says, as well as the instance's own hosts. Limits: 10 runs a minute and 100 a day per client IP, 16 runs in flight server-wide, 10 s per run, 5 redirects for `http`. A result is cached 60 s per (type, target, options). Error codes: `INVALID_TARGET` (400), `TARGET_NOT_ALLOWED` (403), `RESOLVE_FAILED` (422), `RATE_LIMITED` (429), `SERVICE_BUSY` (503, with `Retry-After`), `TIMEOUT` (504).
@@ -88467,6 +90153,46 @@ func (c *ClientWithResponses) GetEmbedWidgetV1WithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseGetEmbedWidgetV1Result(rsp)
+}
+
+// ParseGetEncryptionStatusResult parses an HTTP response from a GetEncryptionStatusWithResponse call
+func ParseGetEncryptionStatusResult(rsp *http.Response) (*GetEncryptionStatusResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEncryptionStatusResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EncryptionStatus
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseGetHealthResult parses an HTTP response from a GetHealthWithResponse call
@@ -90666,6 +92392,154 @@ func ParseGetAdminJobChainResult(rsp *http.Response) (*GetAdminJobChainResult, e
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListAgentsResult parses an HTTP response from a ListAgentsWithResponse call
+func ParseListAgentsResult(rsp *http.Response) (*ListAgentsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAgentsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []OrgAgent `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeAgentResult parses an HTTP response from a RevokeAgentWithResponse call
+func ParseRevokeAgentResult(rsp *http.Response) (*RevokeAgentResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeAgentResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Status *RevokeAgent200JSONResponseBodyStatus `json:"status,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateAgentResult parses an HTTP response from a UpdateAgentWithResponse call
+func ParseUpdateAgentResult(rsp *http.Response) (*UpdateAgentResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateAgentResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OrgAgent
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound
@@ -106060,6 +107934,128 @@ func ParseGetSchedulingLaneLoadResult(rsp *http.Response) (*GetSchedulingLaneLoa
 	return response, nil
 }
 
+// ParseListSigningKeysResult parses an HTTP response from a ListSigningKeysWithResponse call
+func ParseListSigningKeysResult(rsp *http.Response) (*ListSigningKeysResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSigningKeysResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SigningKeysResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRotateSigningKeyResult parses an HTTP response from a RotateSigningKeyWithResponse call
+func ParseRotateSigningKeyResult(rsp *http.Response) (*RotateSigningKeyResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RotateSigningKeyResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SigningKeyRotateResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeSigningKeyResult parses an HTTP response from a RevokeSigningKeyWithResponse call
+func ParseRevokeSigningKeyResult(rsp *http.Response) (*RevokeSigningKeyResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeSigningKeyResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseSendTestEmailResult parses an HTTP response from a SendTestEmailWithResponse call
 func ParseSendTestEmailResult(rsp *http.Response) (*SendTestEmailResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -106329,6 +108325,48 @@ func ParseImpersonateUserResult(rsp *http.Response) (*ImpersonateUserResult, err
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListSystemWorkersResult parses an HTTP response from a ListSystemWorkersWithResponse call
+func ParseListSystemWorkersResult(rsp *http.Response) (*ListSystemWorkersResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSystemWorkersResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []SystemWorker `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	}
 
