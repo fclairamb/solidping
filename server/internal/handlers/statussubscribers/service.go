@@ -114,13 +114,18 @@ func WithConfirmBudget(budget config.StatusSubscribersConfig) Option {
 	return func(s *Service) { s.budget = budget }
 }
 
-// confirmBudgetWindow is the sliding window every confirm-mail budget counts on.
-const confirmBudgetWindow = time.Hour
+// budgetWindow is the sliding window every confirm-mail and fresh-link budget
+// counts on.
+const budgetWindow = time.Hour
 
 // confirmCounterPrefix namespaces the confirm-mail counters in the global
 // state entries. The recipient key carries a hash of the address, never the
 // address itself (PII).
 const confirmCounterPrefix = "status_subscriber_confirm:"
+
+// freshLinkCounterPrefix namespaces the fresh unsubscribe-link counters (spec
+// 2026-12-21-01). The subscriber key is its UID, never its address.
+const freshLinkCounterPrefix = "status_subscriber_fresh_link:"
 
 // NewService creates a new status subscribers service. keys is the signing key
 // ring signing the unsubscribe link tokens (cfg.Auth.LinkKeySource()); it is
@@ -422,27 +427,57 @@ func (s *Service) Subscribe(
 
 // spendConfirmBudget counts one confirm mail against the per-client-IP,
 // per-recipient and per-page budgets, in that order, and reports whether all
-// of them still had room. The first spent budget stops the count, so a
-// refused attempt does not eat into the later budgets. clientIP "" skips the
-// IP budget.
+// of them still had room. clientIP "" skips the IP budget.
 func (s *Service) spendConfirmBudget(ctx context.Context, pageUID, email, clientIP string) (bool, error) {
 	recipientHash := sha256.Sum256([]byte(email))
 
-	budgets := []struct {
-		key   string
-		limit int
-	}{
-		{confirmCounterPrefix + "ip:" + clientIP, s.budget.ConfirmPerIPPerHour},
+	return s.spendBudgets(ctx, []hourlyBudget{
+		{ipBudgetKey(confirmCounterPrefix, clientIP), s.budget.ConfirmPerIPPerHour},
 		{confirmCounterPrefix + "rcpt:" + hex.EncodeToString(recipientHash[:]), s.budget.ConfirmPerRecipientPerHour},
 		{confirmCounterPrefix + "page:" + pageUID, s.budget.ConfirmPerPagePerHour},
+	})
+}
+
+// spendFreshLinkBudget counts one fresh unsubscribe-link mail against the
+// per-client-IP, per-subscriber and per-page budgets, in that order, and
+// reports whether all of them still had room. clientIP "" skips the IP budget.
+func (s *Service) spendFreshLinkBudget(
+	ctx context.Context, sub *models.StatusPageSubscriber, clientIP string,
+) (bool, error) {
+	return s.spendBudgets(ctx, []hourlyBudget{
+		{ipBudgetKey(freshLinkCounterPrefix, clientIP), s.budget.FreshLinkPerIPPerHour},
+		{freshLinkCounterPrefix + "sub:" + sub.UID, s.budget.FreshLinkPerSubscriberPerHour},
+		{freshLinkCounterPrefix + "page:" + sub.StatusPageUID, s.budget.FreshLinkPerPagePerHour},
+	})
+}
+
+// hourlyBudget is one counter of the global state entries and its limit per
+// budgetWindow. An empty key or a limit of 0 is not enforced.
+type hourlyBudget struct {
+	key   string
+	limit int
+}
+
+// ipBudgetKey is the counter key of a per-client-IP budget, "" (not enforced)
+// when the IP is unknown.
+func ipBudgetKey(prefix, clientIP string) string {
+	if clientIP == "" {
+		return ""
 	}
 
-	for i, budget := range budgets {
-		if budget.limit <= 0 || (i == 0 && clientIP == "") {
+	return prefix + "ip:" + clientIP
+}
+
+// spendBudgets counts one mail against each budget in order and reports
+// whether all of them still had room. The first spent budget stops the count,
+// so a refused attempt does not eat into the later budgets.
+func (s *Service) spendBudgets(ctx context.Context, budgets []hourlyBudget) (bool, error) {
+	for _, budget := range budgets {
+		if budget.limit <= 0 || budget.key == "" {
 			continue
 		}
 
-		limited, err := s.db.BumpGlobalCounter(ctx, budget.key, budget.limit, confirmBudgetWindow)
+		limited, err := s.db.BumpGlobalCounter(ctx, budget.key, budget.limit, budgetWindow)
 		if err != nil {
 			return false, err
 		}
@@ -707,20 +742,33 @@ func (s *Service) resolveSignedToken(ctx context.Context, token string) (*models
 }
 
 // SendFreshUnsubscribeLink mails the subscriber of an expired link a fresh one.
-// The token only has to be genuine (its signature checked, expired or not): the
-// mail goes to the subscriber's own address, never to the caller.
-func (s *Service) SendFreshUnsubscribeLink(ctx context.Context, token string) error {
+// The token has to be genuine (its signature checked) and expired: a live link
+// still unsubscribes, so it earns no mail. The mail goes to the subscriber's
+// own address, never to the caller, and is budgeted per client IP (clientIP,
+// trusted-proxy resolution; "" skips that budget), per subscriber and per page.
+// A live token and a spent budget send nothing and return nil, so the caller
+// answers exactly as when the mail went out.
+func (s *Service) SendFreshUnsubscribeLink(ctx context.Context, token, clientIP string) error {
 	if s.linkMailer == nil || token == "" {
 		return ErrInvalidToken
 	}
 
 	sub, err := s.ResolveUnsubscribeToken(ctx, token)
-	if err != nil && !errors.Is(err, ErrTokenExpired) {
+	if err == nil {
+		return nil
+	}
+
+	if !errors.Is(err, ErrTokenExpired) {
 		return err
 	}
 
 	if sub == nil || sub.Channel != models.SubscriberChannelEmail {
 		return ErrInvalidToken
+	}
+
+	allowed, err := s.spendFreshLinkBudget(ctx, sub, clientIP)
+	if err != nil || !allowed {
+		return err
 	}
 
 	return s.linkMailer.SendFreshLink(ctx, sub)

@@ -2,6 +2,7 @@ package statussubscribers_test
 
 import (
 	"bytes"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -26,7 +27,7 @@ type freshLinkSetup struct {
 	svc    *statussubscribers.Service
 }
 
-func newFreshLinkSetup(t *testing.T, withMailer bool) *freshLinkSetup {
+func newFreshLinkSetup(t *testing.T, withMailer bool, extra ...statussubscribers.Option) *freshLinkSetup {
 	t.Helper()
 
 	s := newSubSetup(t)
@@ -38,6 +39,8 @@ func newFreshLinkSetup(t *testing.T, withMailer bool) *freshLinkSetup {
 	if withMailer {
 		opts = append(opts, statussubscribers.WithLinkMailer(notifier))
 	}
+
+	opts = append(opts, extra...)
 
 	svc := statussubscribers.NewService(s.dbSvc, nil, testTokenSecret, opts...)
 
@@ -68,6 +71,16 @@ func (f *freshLinkSetup) expiredToken(t *testing.T, pageUID, subUID string) stri
 func (f *freshLinkSetup) request(t *testing.T, method, path string, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 
+	return f.requestFrom(t, "", method, path, form)
+}
+
+// requestFrom is request with the peer address set to remoteAddr ("" keeps
+// httptest's default).
+func (f *freshLinkSetup) requestFrom(
+	t *testing.T, remoteAddr, method, path string, form url.Values,
+) *httptest.ResponseRecorder {
+	t.Helper()
+
 	var body *bytes.Buffer
 	if form != nil {
 		body = bytes.NewBufferString(form.Encode())
@@ -78,6 +91,10 @@ func (f *freshLinkSetup) request(t *testing.T, method, path string, form url.Val
 	req := httptest.NewRequestWithContext(t.Context(), method, path, body)
 	if form != nil {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+
+	if remoteAddr != "" {
+		req.RemoteAddr = remoteAddr
 	}
 
 	rec := httptest.NewRecorder()
@@ -169,7 +186,7 @@ func TestExpiredLinkWithoutMailerIsAPlainExpiredPage(t *testing.T) {
 	r.Contains(rec.Body.String(), "Link expired")
 	r.NotContains(rec.Body.String(), "fresh-link-button")
 
-	r.ErrorIs(f.svc.SendFreshUnsubscribeLink(t.Context(), expired), statussubscribers.ErrInvalidToken)
+	r.ErrorIs(f.svc.SendFreshUnsubscribeLink(t.Context(), expired, ""), statussubscribers.ErrInvalidToken)
 }
 
 // TestSignedTokenIsNeverRescuedByTheStoredHash: the hash the DB keeps of the
@@ -208,4 +225,125 @@ func TestSignedTokenIsNeverRescuedByTheStoredHash(t *testing.T) {
 	gone := f.expiredToken(t, f.page.UID, "no-such-subscriber")
 	_, err = f.svc.ResolveUnsubscribeToken(ctx, gone)
 	r.ErrorIs(err, statussubscribers.ErrInvalidToken)
+}
+
+const freshLinkPath = "/api/v1/public/status-subscribers/unsubscribe/fresh-link"
+
+func (f *freshLinkSetup) askFreshLink(t *testing.T, remoteAddr, token string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	return f.requestFrom(t, remoteAddr, http.MethodPost, freshLinkPath, url.Values{"token": {token}})
+}
+
+// TestFreshLinkIsMailedOncePerHour is the regression of spec 2026-12-21-01:
+// one genuine expired token used to mail its subscriber on every request.
+// Over budget nothing is sent, and the answer is the one of a sent mail.
+func TestFreshLinkIsMailedOncePerHour(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newFreshLinkSetup(t, true)
+
+	res := f.subscribe(t, "reader@example.com")
+	expired := f.expiredToken(t, f.page.UID, res.Subscriber.UID)
+
+	sent := f.askFreshLink(t, "", expired)
+	r.Equal(http.StatusOK, sent.Code)
+	r.Contains(sent.Body.String(), "Check your inbox")
+	r.Len(f.sender.sent(), 1)
+
+	throttled := f.askFreshLink(t, "", expired)
+	r.Len(f.sender.sent(), 1, "a second request inside the hour sends nothing")
+	r.Equal(sent.Code, throttled.Code)
+	r.Equal(sent.Body.String(), throttled.Body.String(), "the answer says nothing about the budget")
+
+	// Another subscriber of the same page still gets theirs.
+	other := f.subscribe(t, "other@example.com")
+	f.askFreshLink(t, "", f.expiredToken(t, f.page.UID, other.Subscriber.UID))
+	r.Len(f.sender.sent(), 2)
+}
+
+// TestFreshLinkRefusesALiveToken: a link that still works earns no mail, and
+// the answer is the same as for an expired one.
+func TestFreshLinkRefusesALiveToken(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	f := newFreshLinkSetup(t, true)
+
+	res := f.subscribe(t, "reader@example.com")
+	live := res.Subscriber.UnsubscribeToken
+	r.NotEmpty(live)
+
+	rec := f.askFreshLink(t, "", live)
+	r.Equal(http.StatusOK, rec.Code)
+	r.Contains(rec.Body.String(), "Check your inbox")
+	r.Empty(f.sender.sent(), "a live token gets no mail")
+
+	r.NoError(f.svc.SendFreshUnsubscribeLink(t.Context(), live, ""))
+	r.Empty(f.sender.sent())
+
+	// The live link still unsubscribes.
+	_, err := f.svc.Unsubscribe(t.Context(), live)
+	r.NoError(err)
+}
+
+// TestFreshLinkPerIPBudget: one client IP stops getting mails sent past its
+// budget, whichever subscribers it names; another IP is not affected.
+func TestFreshLinkPerIPBudget(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	const ipLimit = 3
+
+	budget := config.DefaultStatusSubscribersConfig()
+	budget.FreshLinkPerIPPerHour = ipLimit
+	f := newFreshLinkSetup(t, true, statussubscribers.WithConfirmBudget(budget))
+
+	tokens := make([]string, 0, ipLimit+2)
+
+	for i := range ipLimit + 2 {
+		res := f.subscribe(t, fmt.Sprintf("reader%d@example.com", i))
+		tokens = append(tokens, f.expiredToken(t, f.page.UID, res.Subscriber.UID))
+	}
+
+	var first *httptest.ResponseRecorder
+
+	for i := range ipLimit + 1 {
+		rec := f.askFreshLink(t, "198.51.100.7:4000", tokens[i])
+		if first == nil {
+			first = rec
+		}
+
+		r.Equal(first.Code, rec.Code)
+		r.Equal(first.Body.String(), rec.Body.String())
+	}
+
+	r.Len(f.sender.sent(), ipLimit, "the IP gets no mail past its budget")
+
+	// The refused subscriber's own budget was not spent: from another IP
+	// it is mailed, as is a new one.
+	f.askFreshLink(t, "203.0.113.9:4000", tokens[ipLimit])
+	f.askFreshLink(t, "203.0.113.9:4000", tokens[ipLimit+1])
+	r.Len(f.sender.sent(), ipLimit+2)
+}
+
+// TestFreshLinkPerPageBudget caps what one status page sends across subscribers.
+func TestFreshLinkPerPageBudget(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	budget := config.DefaultStatusSubscribersConfig()
+	budget.FreshLinkPerPagePerHour = 1
+	f := newFreshLinkSetup(t, true, statussubscribers.WithConfirmBudget(budget))
+
+	for i := range 3 {
+		res := f.subscribe(t, fmt.Sprintf("reader%d@example.com", i))
+		f.askFreshLink(t, fmt.Sprintf("198.51.100.%d:4000", i+1),
+			f.expiredToken(t, f.page.UID, res.Subscriber.UID))
+	}
+
+	r.Len(f.sender.sent(), 1)
 }

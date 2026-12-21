@@ -295,6 +295,24 @@ est abonnée, et personne ne peut annuler l'abonnement d'autrui par son biais.
 Un lien de confirmation expire après 7 jours. La tâche de nettoyage supprime
 alors l'abonnement non confirmé.
 
+### Nouveaux liens de désabonnement {#fresh-unsubscribe-links}
+
+*Depuis la v0.73.*
+
+Un lien de désabonnement expire. Sa page propose alors d'envoyer un nouveau lien
+à l'adresse de l'abonné lui-même. Cet e-mail a ses propres budgets horaires :
+
+| Variable | Défaut | Comptabilise |
+|---|---|---|
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_SUBSCRIBER_PER_HOUR` | `1` | nouveaux liens envoyés à un abonné |
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_PAGE_PER_HOUR` | `100` | nouveaux liens envoyés par une page de statut |
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_IP_PER_HOUR` | `20` | nouveaux liens qu'une seule IP cliente peut déclencher |
+
+`0` désactive un budget. Seul un lien expiré en obtient un nouveau : un lien
+encore valide permet déjà de se désabonner, il ne déclenche donc aucun e-mail.
+Au-delà du budget, ou pour un lien encore valide, la page répond quand même
+« Consultez votre boîte de réception » et n'envoie rien.
+
 ## Impersonnalisation par super administrateur {#super-admin-impersonation}
 
 Un super administrateur peut se connecter comme un autre utilisateur pour voir

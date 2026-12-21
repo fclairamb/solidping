@@ -296,6 +296,20 @@ Over budget, the form still answers `202` but sends nothing. Subscribing an addr
 
 A confirm link expires after 7 days. The cleanup job then deletes the unconfirmed subscription.
 
+### Fresh Unsubscribe Links
+
+*Since v0.73.*
+
+An unsubscribe link expires. Its landing page then offers to mail a new one to the subscriber's own address. That mail has three hourly budgets of its own:
+
+| Variable | Default | Counts |
+|---|---|---|
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_SUBSCRIBER_PER_HOUR` | `1` | new links mailed to one subscriber |
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_PAGE_PER_HOUR` | `100` | new links sent by one status page |
+| `SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_IP_PER_HOUR` | `20` | new links one client IP can trigger |
+
+`0` turns a budget off. Only an expired link gets a new one: a link that still works can unsubscribe already, so it gets no mail. Over budget, or for a link that still works, the page answers "Check your inbox" all the same and sends nothing.
+
 ## Super-Admin Impersonation
 
 A super admin can sign in as another user to see exactly what they see: **Server → Users**, then the eye icon on the user's row. It is meant for support and debugging, and it is built so it cannot become an account takeover:
