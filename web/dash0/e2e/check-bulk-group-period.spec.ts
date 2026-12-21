@@ -208,4 +208,68 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
       await cleanup(page, token, checks, [groupA, groupB]);
     }
   });
+
+  // The move dialog is a modal AlertDialog; before #1702 was fixed, its
+  // RemoveScroll only sharded the dialog's own content and blocked wheel
+  // events over the portaled popover list, so the group list could not be
+  // scrolled with the mouse wheel.
+  test("the move dialog's group list scrolls with the wheel and closes before the dialog", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const marker = `BulkScroll${Date.now()}`;
+    // Enough groups to overflow the 16rem-tall list; no count assumptions: the
+    // org is shared across parallel specs.
+    const groupUids = [] as string[];
+    for (let i = 0; i < 12; i++) {
+      groupUids.push(await createGroup(page, token, `${marker} group ${String(i).padStart(2, "0")}`));
+    }
+    const checks = await createChecks(page, token, marker, 1);
+
+    const list = page.getByTestId("check-group-picker-list");
+
+    try {
+      await english(page);
+      await page.goto(`orgs/test/checks?q=${marker}`);
+      await expect(page.getByTestId("check-row")).toHaveCount(1);
+
+      await page.getByTestId("check-row-checkbox").click();
+      await page.getByTestId("checks-bulk-move-group-button").click();
+      await page.getByTestId("move-group-select").click();
+
+      await expect(list).toBeVisible();
+      // The seeded groups alone exceed the list height; poll because rows
+      // render from a client-side query.
+      await expect
+        .poll(async () => (await list.evaluate((el) => el.scrollHeight - el.clientHeight)))
+        .toBeGreaterThan(0);
+
+      // Regression: wheel over the list must scroll it (blocked before the fix).
+      expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
+      await list.hover();
+      await page.mouse.wheel(0, 500);
+      await expect.poll(async () => (await list.evaluate((el) => el.scrollTop))).toBeGreaterThan(0);
+
+      // Escape closes only the popover; the move dialog stays open.
+      await page.keyboard.press("Escape");
+      await expect(list).toBeHidden();
+      await expect(page.getByTestId("move-group-dialog")).toBeVisible();
+
+      // Re-open, then click the dialog chrome outside the popover: again only
+      // the popover closes.
+      await page.getByTestId("move-group-select").click();
+      await expect(list).toBeVisible();
+      // While the modal popover is open Radix aria-hides the dialog content
+      // and makes it pointer-events: none, so click by real coordinates on the
+      // heading rather than through a locator (which waits for hit-testing).
+      const title = await page.getByTestId("move-group-dialog").locator("h2").boundingBox();
+      expect(title).not.toBeNull();
+      await page.mouse.click(title!.x + title!.width / 2, title!.y + title!.height / 2);
+      await expect(list).toBeHidden();
+      await expect(page.getByTestId("move-group-dialog")).toBeVisible();
+    } finally {
+      await cleanup(page, token, checks, groupUids);
+    }
+  });
 });

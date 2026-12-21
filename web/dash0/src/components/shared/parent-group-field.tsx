@@ -14,6 +14,8 @@ export interface ParentGroupFieldProps {
   /** The group being edited; undefined when creating a new group. */
   groupUid?: string;
   id?: string;
+  /** Forwarded to the picker's Popover; true when rendered inside a modal dialog. */
+  modal?: boolean;
 }
 
 /**
@@ -22,7 +24,7 @@ export interface ParentGroupFieldProps {
  * group itself or one of its sub-groups, and never one so deep that the group
  * and its sub-groups would go past three levels.
  */
-export function ParentGroupField({ org, value, onChange, groupUid, id = "group-parent" }: ParentGroupFieldProps) {
+export function ParentGroupField({ org, value, onChange, groupUid, id = "group-parent", modal = false }: ParentGroupFieldProps) {
   const { t } = useTranslation("checks");
   const { data: groups = [] } = useCheckGroups(org);
 
@@ -48,6 +50,7 @@ export function ParentGroupField({ org, value, onChange, groupUid, id = "group-p
         placeholder={t("groupForm.parentNone")}
         disabled={locked}
         triggerTestId="group-parent-picker"
+        modal={modal}
       />
       <p className="text-xs text-muted-foreground" data-testid="group-parent-help">
         {locked && groups.some((g) => g.uid !== groupUid)
