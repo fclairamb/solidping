@@ -71,6 +71,13 @@ func (c *Claims) IsPAT() bool {
 // session from a PAT request, whatever the route, and the device consent and
 // self-service email change refuse a PAT in the service too.
 //
+// Listing and revoking the owner's tokens (GET /auth/tokens, DELETE
+// /auth/tokens/{tokenUid}) stay allowed, but bound to the PAT's org (spec
+// 2026-12-21-02, v0.73.0): Service.GetAllUserTokensAs returns only the tokens
+// of that org, and Service.RevokeTokenAs answers ErrTokenNotFound for a token
+// of another org, or of none. The other rows would carry where and from what
+// the owner signs in to every org, and let the PAT sign them out there.
+//
 //nolint:gochecknoglobals // Effectively a constant table; Go has no const slices.
 var patForbiddenRoutes = []demoAllowedRoute{
 	// Session minting: a full session, with a refresh token, in any org of

@@ -2337,8 +2337,42 @@ func tokenDisplayPrefix(value string) string {
 	return value[:prefixLen]
 }
 
-// RevokeToken revokes (deletes) a user token. User-scoped, no org check needed.
+// RevokeToken revokes (deletes) a user token. User-scoped, no org check: use
+// RevokeTokenAs for a request, so a personal access token stays in its org.
 func (s *Service) RevokeToken(ctx context.Context, userUID, tokenUID string) error {
+	return s.revokeToken(ctx, userUID, tokenUID, "")
+}
+
+// RevokeTokenAs revokes a token of the caller. A personal access token is
+// bound to one org (spec 2026-12-21-02): it may revoke itself and the other
+// tokens of its org, but a token of another org, or of no org, answers
+// ErrTokenNotFound, as someone else's token does.
+func (s *Service) RevokeTokenAs(ctx context.Context, caller *Claims, tokenUID string) error {
+	if !isPATCaller(ctx, caller) {
+		return s.revokeToken(ctx, caller.UserUID, tokenUID, "")
+	}
+
+	org, err := s.db.GetOrganizationBySlug(ctx, caller.OrgSlug)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrTokenNotFound
+		}
+
+		return err
+	}
+
+	return s.revokeToken(ctx, caller.UserUID, tokenUID, org.UID)
+}
+
+// isPATCaller reports whether the request authenticated with a personal
+// access token, from the claims or from the request context.
+func isPATCaller(ctx context.Context, caller *Claims) bool {
+	return caller.IsPAT() || IsPATCredential(ctx)
+}
+
+// revokeToken deletes the token tokenUID of userUID. A non-empty boundOrgUID
+// refuses a token that is not bound to that org.
+func (s *Service) revokeToken(ctx context.Context, userUID, tokenUID, boundOrgUID string) error {
 	token, err := s.db.GetUserToken(ctx, tokenUID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -2350,6 +2384,10 @@ func (s *Service) RevokeToken(ctx context.Context, userUID, tokenUID string) err
 
 	// Verify token belongs to the user
 	if token.UserUID != userUID {
+		return ErrTokenNotFound
+	}
+
+	if boundOrgUID != "" && (token.OrganizationUID == nil || *token.OrganizationUID != boundOrgUID) {
 		return ErrTokenNotFound
 	}
 
@@ -2501,6 +2539,31 @@ func (s *Service) SwitchOrg(
 		User:         s.sessionUserInfo(ctx, user, role, org, signIn.mfa),
 		Organization: newOrganizationInfo(org),
 	}, nil
+}
+
+// GetAllUserTokensAs lists the caller's tokens. A session sees every org; a
+// personal access token sees only the tokens of the org it is bound to (spec
+// 2026-12-21-02), since the others carry where and from what its owner signs
+// in to the orgs it cannot reach.
+func (s *Service) GetAllUserTokensAs(
+	ctx context.Context, caller *Claims, tokenType string,
+) (*TokenListResponse, error) {
+	resp, err := s.GetAllUserTokens(ctx, caller.UserUID, tokenType, caller.RefreshUID)
+	if err != nil || !isPATCaller(ctx, caller) {
+		return resp, err
+	}
+
+	kept := make([]TokenInfo, 0, len(resp.Data))
+
+	for i := range resp.Data {
+		if resp.Data[i].OrgSlug != "" && resp.Data[i].OrgSlug == caller.OrgSlug {
+			kept = append(kept, resp.Data[i])
+		}
+	}
+
+	resp.Data = kept
+
+	return resp, nil
 }
 
 // GetAllUserTokens returns all tokens for a user across all orgs (for

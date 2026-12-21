@@ -257,6 +257,8 @@ A token is meant for a script, a CI job or the CLI, so it cannot change how your
 
 To do any of that, sign in to the dashboard, or with `sp auth login`. A token can still create another token in its own organization, so a CI job can rotate its own token, but never one that outlives it: when the calling token expires, the new token must have an expiry no later than the caller's. A request with no `expiresAt`, or a later one, answers `403 PAT_FORBIDDEN`. Revoking a token, or letting it expire, therefore leaves no longer-lived copy behind. A token that never expires is not limited, and the dashboard can always create a token without expiry.
 
+Listing and revoking your sessions and tokens stays in that organization too (since v0.73.0). With a token, `GET /api/v1/auth/tokens` returns only the sessions, tokens and grants of the token's organization, and `DELETE /api/v1/auth/tokens/{uid}` revokes the token itself or another credential of that organization; one of another organization answers `404`, as an unknown token does. Signed in to the dashboard, you still see and revoke them all.
+
 Adding a passkey sends you an email, with a link to your account security page: a passkey signs in to every organization of the account and survives a password reset, so one you did not add must not go unnoticed. Turning on 2FA sends one too.
 
 ## Connecting the Browser Extension
