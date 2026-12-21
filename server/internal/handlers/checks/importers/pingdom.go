@@ -41,7 +41,6 @@ const (
 	pingdomPOP3       = "pop3"
 	pingdomIMAP       = "imap"
 	pingdomPaused     = "paused"
-	pingdomHTTPS      = "https"
 	pingdomHTTPPort   = 80
 	pingdomHTTPSPort  = 443
 )
@@ -525,14 +524,25 @@ func pingdomLabels(tags []pingdomTag) map[string]string {
 		return nil
 	}
 
+	names := make([]string, 0, len(tags))
+	for _, tag := range tags {
+		names = append(names, tag.Name)
+	}
+
+	return tagLabels(names)
+}
+
+// tagLabels turns source tag names into labels: each non-blank tag becomes a
+// slugified key with the value "true".
+func tagLabels(tags []string) map[string]string {
 	labels := map[string]string{}
 
 	for _, tag := range tags {
-		if strings.TrimSpace(tag.Name) == "" {
+		if strings.TrimSpace(tag) == "" {
 			continue
 		}
 
-		labels[slugify(tag.Name)] = "true"
+		labels[slugify(tag)] = "true"
 	}
 
 	if len(labels) == 0 {
@@ -548,7 +558,7 @@ func pingdomHTTPConfig(host string, settings *pingdomSettings, name string, warn
 	defaultPort := pingdomHTTPPort
 
 	if settings.Encryption {
-		scheme = pingdomHTTPS
+		scheme = srcHTTPS
 		defaultPort = pingdomHTTPSPort
 	}
 
@@ -613,7 +623,7 @@ func pingdomExchangeConfig(host string, settings *pingdomSettings) map[string]an
 func pingdomDNSConfig(host string, settings *pingdomSettings) map[string]any {
 	cfg := map[string]any{cfgKeyHost: host, "record_type": "A"}
 	if settings.Nameserver != "" {
-		cfg["nameserver"] = withDefaultPort(settings.Nameserver, dnsDefaultPort)
+		cfg["nameserver"] = withDNSPort(settings.Nameserver)
 	}
 
 	if settings.ExpectedIP != "" {

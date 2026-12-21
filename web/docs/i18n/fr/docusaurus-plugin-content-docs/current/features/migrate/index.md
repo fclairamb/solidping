@@ -1,7 +1,7 @@
 ---
 sidebar_position: 0
 title: Vue d'ensemble
-description: Importez vos moniteurs existants dans SolidPing depuis Gatus, Better Stack, Uptime Kuma, UptimeRobot, Pingdom ou un flux Chrome Recorder.
+description: Importez vos moniteurs existants dans SolidPing depuis Gatus, Better Stack, Uptime Kuma, UptimeRobot, Pingdom, Uptime.com ou un flux Chrome Recorder.
 ---
 
 # Migrer vers SolidPing
@@ -21,6 +21,7 @@ seuils intacts.
 | Uptime Kuma | La CLI `sp` lit votre `kuma.db` (2.x), ou un JSON de sauvegarde 1.x | [Migrer depuis Uptime Kuma](./from-uptime-kuma.md) |
 | UptimeRobot | Le JSON `getMonitors` de l'API v2 | [Migrer depuis UptimeRobot](./from-uptimerobot.md) |
 | Pingdom | Un jeton d'API en lecture seule, ou le JSON `GET /checks` | [Migrer depuis Pingdom](./from-pingdom.md) |
+| Uptime.com | Un jeton d'API, ou le JSON `GET /api/v1/checks/` | [Migrer depuis Uptime.com](./from-uptime-com.md) |
 | Chrome Recorder | Un flux exporté depuis DevTools > Recorder en JSON | [Enregistrer un flux avec Chrome et l'importer](./from-chrome-recorder.md) |
 
 ## Recommandé : laissez un agent IA faire la traduction {#recommended-let-an-ai-agent-do-the-translation}
@@ -129,8 +130,8 @@ curl -s -X POST \
   'https://your-instance/api/v1/orgs/myorg/checks/import/convert?source=gatus&dryRun=true' | jq '.'
 ```
 
-Les valeurs `source` valides sont `gatus`, `betterstack`, `uptime-kuma` et
-`uptimerobot`. Retirez `dryRun=true` pour appliquer. La réponse porte les comptages
+Les valeurs `source` valides sont `gatus`, `betterstack`, `uptime-kuma`,
+`uptimerobot`, `pingdom`, `uptime-com` et `chrome-recorder`. Retirez `dryRun=true` pour appliquer. La réponse porte les comptages
 `created` et `updated` et la liste complète des avertissements.
 
 ## Quitter SolidPing {#leaving-solidping}
