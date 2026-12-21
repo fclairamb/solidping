@@ -684,3 +684,30 @@ func TestBuilderFailsWhenTheInsightsIncidentLoadFails(t *testing.T) {
 	r.ErrorIs(err, errListIncidents)
 	r.Contains(err.Error(), "list incidents for insights")
 }
+
+// TestBuilderNamesAnUnnamedOrgBySlug covers #1692: the default org of a
+// self-hosted install has no name, and the weekly subject read
+// ", Dec 14 – Dec 20: 99.445% uptime". The report must fall back to the slug.
+func TestBuilderNamesAnUnnamedOrgBySlug(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	env := newBuilderEnv(t)
+	now := testNow()
+	window := currentMonth(now)
+
+	// Positive control: a named org keeps its name.
+	data, err := env.builder.Build(env.ctx, env.org, monthlySchedule(env.org.UID), window, now)
+	r.NoError(err)
+	r.Equal("Report Org", data.OrgName)
+	r.Equal("Report Org", data.BrandName)
+
+	unnamed := models.NewOrganization(fmt.Sprintf("unn-%d", time.Now().UnixNano()%1_000_000_000), "")
+	r.NoError(env.db.CreateOrganization(env.ctx, unnamed))
+
+	data, err = env.builder.Build(env.ctx, unnamed, monthlySchedule(unnamed.UID), window, now)
+	r.NoError(err)
+	r.Equal(unnamed.Slug, data.OrgName)
+	r.Equal(unnamed.Slug, data.BrandName)
+}
