@@ -10,7 +10,7 @@ OpenTofu: checks and check groups, notification channels and routing, status pag
 response (severities, escalation policies, on-call schedules, teams), SLOs and organization
 settings. It talks to the same REST API as the dashboard and the [CLI](/cli).
 
-- Source and issues: [github.com/fclairamb/terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping)
+- Source and issues: [github.com/solidping/terraform-provider-solidping](https://github.com/solidping/terraform-provider-solidping)
 - Reference documentation: [Terraform Registry](https://registry.terraform.io/providers/solidping/solidping/latest/docs)
 
 ## Setting up
@@ -45,6 +45,14 @@ The same block works with `terraform init` and `tofu init`. OpenTofu resolves `s
 from its own registry; if `tofu init` reports it missing there, write the full address
 `registry.terraform.io/solidping/solidping` as the `source`, which OpenTofu installs and verifies
 just as well.
+
+Up to v0.2.0 the provider was published as `fclairamb/solidping`. Those versions stay
+downloadable. To move a configuration to `solidping/solidping`, change `source` and run once
+(`tofu` works the same):
+
+```bash
+terraform state replace-provider fclairamb/solidping solidping/solidping
+```
 
 ## What it manages
 
