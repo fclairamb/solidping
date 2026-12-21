@@ -1,5 +1,5 @@
 ---
-sidebar_position: 6
+sidebar_position: 7
 title: Enregistrer un flux avec Chrome et l'importer
 description: Enregistrez un flux de connexion ou de commande dans Chrome DevTools, exportez-le en JSON et importez-le comme contrôle de navigateur JavaScript SolidPing.
 ---

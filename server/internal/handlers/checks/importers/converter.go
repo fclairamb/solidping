@@ -1,5 +1,5 @@
 // Package importers converts third-party monitoring configurations (Gatus,
-// Better Stack, Uptime Kuma, UptimeRobot) into SolidPing's portable ExportDocument, which is
+// Better Stack, Uptime Kuma, UptimeRobot, Pingdom, Uptime.com) into SolidPing's portable ExportDocument, which is
 // then fed through the existing apply/import pipeline.
 //
 // Converters are pure functions: bytes in, ExportDocument + warnings out. They
@@ -40,6 +40,8 @@ const (
 	SourcePingdom = "pingdom"
 	// SourceChromeRecorder is a Chrome DevTools Recorder JSON export (one browser check).
 	SourceChromeRecorder = "chrome-recorder"
+	// SourceUptimeCom is the Uptime.com REST API v1 source (token fetch or pasted JSON).
+	SourceUptimeCom = "uptime-com"
 )
 
 // Config keys shared by several converters. Extracted so the same literal is
@@ -61,6 +63,7 @@ const (
 	srcRedis     = "redis"
 	srcSQLServer = "sqlserver"
 	srcHTTP      = "http"
+	srcHTTPS     = "https"
 	srcJSONQuery = "json-query"
 )
 
@@ -406,9 +409,9 @@ func assertionConfig(node *checkhttp.AssertionNode) map[string]any {
 	return decoded
 }
 
-// withDefaultPort appends a default port to a bare host, for config fields that
-// require the host:port form (the DNS checker's nameserver).
-func withDefaultPort(host string, port int) string {
+// withDNSPort appends the default DNS port to a bare nameserver address, since
+// the DNS checker's nameserver field requires the host:port form.
+func withDNSPort(host string) string {
 	trimmed := strings.TrimSpace(host)
 	if trimmed == "" {
 		return ""
@@ -418,7 +421,7 @@ func withDefaultPort(host string, port int) string {
 		return trimmed
 	}
 
-	return net.JoinHostPort(trimmed, strconv.Itoa(port))
+	return net.JoinHostPort(trimmed, strconv.Itoa(dnsDefaultPort))
 }
 
 // dnsDefaultPort is the port appended to a bare nameserver address.
@@ -428,5 +431,6 @@ const dnsDefaultPort = 53
 func SupportedSources() []string {
 	return []string{
 		SourceGatus, SourceBetterStack, SourceUptimeKuma, SourceUptimeRobot, SourcePingdom, SourceChromeRecorder,
+		SourceUptimeCom,
 	}
 }

@@ -2428,6 +2428,7 @@ export const CONVERT_SOURCES = [
   "uptimerobot",
   "pingdom",
   "chrome-recorder",
+  "uptime-com",
 ] as const;
 export type ConvertSource = (typeof CONVERT_SOURCES)[number];
 

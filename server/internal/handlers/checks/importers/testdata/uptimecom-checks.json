@@ -1,0 +1,56 @@
+{
+  "count": 16,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "pk": 101, "name": "Website", "check_type": "HTTP",
+      "msp_address": "https://www.acme.com/health", "msp_interval": 1, "msp_threshold": 20,
+      "msp_status_code": "200", "msp_expect_string": "ok", "msp_expect_string_type": "STRING",
+      "msp_headers": "Accept: application/json\nAuthorization: Bearer abc123\n",
+      "tags": ["production", "Web Team"], "locations": ["US-East", "GBR"],
+      "contact_groups": ["Default"], "msp_notes": "Main site", "is_paused": false
+    },
+    {
+      "pk": 102, "name": "API login", "check_type": "HTTP",
+      "msp_address": "api.acme.com/login", "msp_protocol": "http", "msp_port": 8080, "msp_interval": 5,
+      "msp_send_string": "{\"ping\":true}", "msp_expect_string": "error|fail",
+      "msp_expect_string_type": "INVERSE_REGEX", "msp_status_code": "200,201",
+      "msp_username": "alice", "msp_password": "secret", "is_paused": true
+    },
+    {
+      "pk": 103, "name": "Regex page", "check_type": "HTTP",
+      "msp_address": "https://acme.com/", "msp_expect_string": "v[0-9]+", "msp_expect_string_type": "REGEX",
+      "msp_status_code": "<400", "msp_proxy": "http://proxy.acme.com:3128", "msp_interval": 1
+    },
+    {
+      "pk": 104, "name": "DNS A", "check_type": "DNS", "msp_address": "acme.com",
+      "msp_dns_server": "1.1.1.1", "msp_dns_record_type": "A", "msp_expect_string": "192.0.2.1, 192.0.2.2",
+      "msp_interval": 5
+    },
+    {
+      "pk": 105, "name": "DNS MX", "check_type": "DNS", "msp_address": "acme.com",
+      "msp_dns_record_type": "MX", "msp_expect_string": "mail.acme.com", "msp_interval": 10
+    },
+    { "pk": 106, "name": "Gateway ping", "check_type": "ICMP", "msp_address": "192.0.2.10", "msp_interval": 1 },
+    {
+      "pk": 107, "name": "Redis port", "check_type": "TCP", "msp_address": "db.acme.com", "msp_port": 6379,
+      "msp_send_string": "PING", "msp_expect_string": "PONG", "msp_encryption": "", "msp_interval": 2
+    },
+    { "pk": 108, "name": "Game server", "check_type": "UDP", "msp_address": "game.acme.com", "msp_port": 27015, "msp_interval": 5 },
+    { "pk": 109, "name": "Bastion", "check_type": "SSH", "msp_address": "ssh.acme.com", "msp_port": 22, "msp_interval": 5 },
+    {
+      "pk": 110, "name": "Mail relay", "check_type": "SMTP", "msp_address": "mail.acme.com", "msp_port": 587,
+      "msp_encryption": "SSL_TLS", "msp_expect_string": "ESMTP", "msp_interval": 5
+    },
+    { "pk": 111, "name": "IMAP", "check_type": "IMAP", "msp_address": "mail.acme.com", "msp_port": 993, "msp_encryption": "SSL_TLS", "msp_interval": 5 },
+    { "pk": 112, "name": "Certificate", "check_type": "SSL_CERT", "msp_address": "www.acme.com", "msp_port": 443, "msp_threshold": 14 },
+    { "pk": 113, "name": "Domain expiry", "check_type": "WHOIS", "msp_address": "acme.com", "msp_threshold": 30, "msp_expect_string": "Registrar: Acme Registrar" },
+    {
+      "pk": 114, "name": "Nightly backup", "check_type": "HEARTBEAT", "msp_interval": 1440,
+      "heartbeat_url": "https://uptime.com/api/v1/heartbeat/abc"
+    },
+    { "pk": 115, "name": "Checkout flow", "check_type": "TRANSACTION", "msp_script": "[]", "msp_interval": 5 },
+    { "pk": 116, "name": "Page speed", "check_type": "PAGESPEED", "msp_address": "https://acme.com", "msp_interval": 60 }
+  ]
+}
