@@ -1,8 +1,29 @@
 import { test, expect, type Page } from "./fixtures";
 
 // Spec 2026-12-09-01: an agent reports its host (os/arch, OS name, kernel,
-// CPUs); the fleet agents page and the org's private locations
+// CPUs); the workers page and the org's private locations
 // page show it as a compact `os/arch` cell, "unknown" when never reported.
+
+function worker(uid: string, system: unknown) {
+  return {
+    uid,
+    kind: "org-agent",
+    org: "test",
+    name: `agent-${uid}`,
+    slug: `agent-${uid}`,
+    region: "@acme-paris",
+    lastSeenAt: new Date().toISOString(),
+    version: "0.17.0",
+    versionPinned: false,
+    versionSupported: true,
+    outdated: false,
+    minVersion: "0.62.0",
+    online: true,
+    agentUid: uid,
+    runtime: "docker",
+    system,
+  };
+}
 
 function agent(uid: string, system: unknown) {
   return {
@@ -22,21 +43,21 @@ function agent(uid: string, system: unknown) {
   };
 }
 
-async function mockAgents(page: Page, url: string) {
+async function mockAgents(page: Page, url: string, make: typeof agent | typeof worker = agent) {
   await page.route(url, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         data: [
-          agent("known", {
+          make("known", {
             os: "linux",
             arch: "arm64",
             kernel: "6.1.0",
             osName: "Debian GNU/Linux 12",
             cpus: 4,
           }),
-          agent("never", null),
+          make("never", null),
         ],
       }),
     }),
@@ -48,16 +69,16 @@ test.describe("Agent system info", () => {
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    await mockAgents(page, "**/api/v1/system/agents*");
+    await mockAgents(page, "**/api/v1/system/workers*", worker);
 
-    await page.goto("orgs/test/server/agents");
+    await page.goto("orgs/test/server/workers");
 
-    const known = page.getByTestId("fleet-agent-system-known");
+    const known = page.getByTestId("worker-system-known");
     await expect(known).toHaveText("linux/arm64");
-    await expect(page.getByTestId("fleet-agent-system-never")).toHaveText("unknown");
+    await expect(page.getByTestId("worker-system-never")).toHaveText("unknown");
 
     await known.hover();
-    const details = page.getByTestId("fleet-agent-system-known-details").first();
+    const details = page.getByTestId("worker-system-known-details").first();
     await expect(details).toContainText("Debian GNU/Linux 12");
     await expect(details).toContainText("6.1.0");
     await expect(details).toContainText("4 CPUs");

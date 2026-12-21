@@ -436,6 +436,42 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationError"
 
+  /api/v1/system/workers:
+    get:
+      tags: [System]
+      summary: List every live worker with its version
+      operationId: listSystemWorkers
+      description: >
+        Super-admin only. Every worker seen within the liveness window: the
+        built-in (in-process) check workers of each server node, the platform's
+        system agents and the organizations' private-location agents. It tells
+        which version each node runs during a rolling upgrade. `kind` is
+        `builtin`, `system-agent` or `org-agent`; `org` is the owning
+        organization slug, set on `org-agent` rows only. The version fields are
+        judged exactly as for agents: `versionSupported` is false below the
+        oldest version the server still serves in full, `outdated` below
+        `minVersion`, and a `null` version means the worker never reported one.
+        Replaces `GET /system/agents`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Live workers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SystemWorker"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/v1/system/regions/health:
     get:
       tags: [System]
@@ -2338,6 +2374,117 @@ paths:
                 $ref: "#/components/schemas/CreateTokenResponse"
 
   # Private locations
+  /api/v1/orgs/{org}/agents:
+    get:
+      tags: [Private locations]
+      summary: List the agents of the organization
+      operationId: listAgents
+      description: >
+        Org admin only. The deported agents of the organization (active and
+        revoked), with the version each one runs. Built-in workers and system
+        agents are not listed: see `GET /system/workers`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: Agents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OrgAgent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/agents/{uid}:
+    patch:
+      tags: [Private locations]
+      summary: Rename an agent
+      operationId: updateAgent
+      description: Org admin only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: uid
+          in: path
+          required: true
+          description: Agent UID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        "200":
+          description: The updated agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgAgent"
+        "400":
+          description: Invalid body or name
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Private locations]
+      summary: Revoke an agent
+      operationId: revokeAgent
+      description: >
+        Org admin only. Revokes an active agent; on an already revoked agent it
+        purges the row.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: uid
+          in: path
+          required: true
+          description: Agent UID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Agent revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [revoked]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/agents/{uid}/rotate-sealing-key:
     post:
       tags: [Private locations]
@@ -25270,6 +25417,96 @@ components:
           description: The system default regions, else every cloud region.
           items:
             type: string
+
+    SystemWorker:
+      type: object
+      required: [uid, kind, name, slug, region, version, versionPinned, versionSupported, outdated, minVersion, online]
+      properties:
+        uid:
+          type: string
+        kind:
+          type: string
+          enum: [builtin, system-agent, org-agent]
+        org:
+          type: string
+          description: Owning organization slug, org agents only
+        name:
+          type: string
+        slug:
+          type: string
+        region:
+          type: string
+        version:
+          type: string
+          nullable: true
+        versionPinned:
+          type: boolean
+        imageVersion:
+          type: string
+        versionSupported:
+          type: boolean
+        outdated:
+          type: boolean
+        minVersion:
+          type: string
+        lastSeenAt:
+          type: string
+          format: date-time
+        online:
+          type: boolean
+        agentUid:
+          type: string
+          description: The agent behind the row, agent kinds only
+        runtime:
+          type: string
+          nullable: true
+          description: Where the agent runs (kubernetes, docker, podman, binary), agents only
+        selfUpdated:
+          type: boolean
+        system:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: The host the agent reports it runs on, agents only
+
+    OrgAgent:
+      type: object
+      description: A deported agent. More fields (sealing, system, runtime) may be present.
+      required: [uid, name, region, status, version, versionPinned, versionSupported, outdated, minVersion, online]
+      additionalProperties: true
+      properties:
+        uid:
+          type: string
+        name:
+          type: string
+        region:
+          type: string
+        fingerprint:
+          type: string
+        status:
+          type: string
+        version:
+          type: string
+          nullable: true
+        versionPinned:
+          type: boolean
+        versionSupported:
+          type: boolean
+        outdated:
+          type: boolean
+        minVersion:
+          type: string
+        online:
+          type: boolean
+        lastSeenAt:
+          type: string
+          format: date-time
+        enrolledAt:
+          type: string
+          format: date-time
+        revokedAt:
+          type: string
+          format: date-time
 
     SystemRegionConfig:
       type: object

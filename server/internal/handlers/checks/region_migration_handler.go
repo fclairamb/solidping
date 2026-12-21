@@ -23,7 +23,7 @@ const (
 // organization. Recovering from one must not need per-org admin credentials
 // (that limitation is exactly why the live 2026-08-24 incident left ~125 jobs
 // stranded after the manual remediation). Registered on the existing
-// systemActions group, same as GET /system/agents.
+// systemActions group, same as GET /system/workers.
 func (h *Handler) MigrateRegion(writer http.ResponseWriter, req *http.Request) error {
 	var body RegionMigrationRequest
 	if err := json.NewDecoder(req.Body).Decode(&body); err != nil {

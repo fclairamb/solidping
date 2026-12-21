@@ -75,6 +75,7 @@ import { Route as OrgsOrgStatusPagesNewRouteImport } from './routes/orgs/$org/st
 import { Route as OrgsOrgStatusPagesStatusPageUidRouteImport } from './routes/orgs/$org/status-pages.$statusPageUid'
 import { Route as OrgsOrgSlosNewRouteImport } from './routes/orgs/$org/slos.new'
 import { Route as OrgsOrgSlosUidRouteImport } from './routes/orgs/$org/slos.$uid'
+import { Route as OrgsOrgServerWorkersRouteImport } from './routes/orgs/$org/server.workers'
 import { Route as OrgsOrgServerWebRouteImport } from './routes/orgs/$org/server.web'
 import { Route as OrgsOrgServerUsageRouteImport } from './routes/orgs/$org/server.usage'
 import { Route as OrgsOrgServerSlackRouteImport } from './routes/orgs/$org/server.slack'
@@ -89,7 +90,6 @@ import { Route as OrgsOrgServerAuthRouteImport } from './routes/orgs/$org/server
 import { Route as OrgsOrgServerAuditStreamsRouteImport } from './routes/orgs/$org/server.audit-streams'
 import { Route as OrgsOrgServerAnalyticsRouteImport } from './routes/orgs/$org/server.analytics'
 import { Route as OrgsOrgServerAggregationRouteImport } from './routes/orgs/$org/server.aggregation'
-import { Route as OrgsOrgServerAgentsRouteImport } from './routes/orgs/$org/server.agents'
 import { Route as OrgsOrgServerActivationRouteImport } from './routes/orgs/$org/server.activation'
 import { Route as OrgsOrgOrganizationComplianceRouteImport } from './routes/orgs/$org/organization_.compliance'
 import { Route as OrgsOrgOrganizationAccessReviewRouteImport } from './routes/orgs/$org/organization_.access-review'
@@ -521,6 +521,11 @@ const OrgsOrgSlosUidRoute = OrgsOrgSlosUidRouteImport.update({
   path: '/$uid',
   getParentRoute: () => OrgsOrgSlosRoute,
 } as any)
+const OrgsOrgServerWorkersRoute = OrgsOrgServerWorkersRouteImport.update({
+  id: '/workers',
+  path: '/workers',
+  getParentRoute: () => OrgsOrgServerRoute,
+} as any)
 const OrgsOrgServerWebRoute = OrgsOrgServerWebRouteImport.update({
   id: '/web',
   path: '/web',
@@ -595,11 +600,6 @@ const OrgsOrgServerAggregationRoute =
     path: '/aggregation',
     getParentRoute: () => OrgsOrgServerRoute,
   } as any)
-const OrgsOrgServerAgentsRoute = OrgsOrgServerAgentsRouteImport.update({
-  id: '/agents',
-  path: '/agents',
-  getParentRoute: () => OrgsOrgServerRoute,
-} as any)
 const OrgsOrgServerActivationRoute = OrgsOrgServerActivationRouteImport.update({
   id: '/activation',
   path: '/activation',
@@ -1201,7 +1201,6 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/organization/access-review': typeof OrgsOrgOrganizationAccessReviewRoute
   '/orgs/$org/organization/compliance': typeof OrgsOrgOrganizationComplianceRoute
   '/orgs/$org/server/activation': typeof OrgsOrgServerActivationRoute
-  '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
   '/orgs/$org/server/audit-streams': typeof OrgsOrgServerAuditStreamsRoute
@@ -1216,6 +1215,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/server/slack': typeof OrgsOrgServerSlackRoute
   '/orgs/$org/server/usage': typeof OrgsOrgServerUsageRoute
   '/orgs/$org/server/web': typeof OrgsOrgServerWebRoute
+  '/orgs/$org/server/workers': typeof OrgsOrgServerWorkersRoute
   '/orgs/$org/slos/$uid': typeof OrgsOrgSlosUidRouteWithChildren
   '/orgs/$org/slos/new': typeof OrgsOrgSlosNewRoute
   '/orgs/$org/status-pages/$statusPageUid': typeof OrgsOrgStatusPagesStatusPageUidRouteWithChildren
@@ -1351,7 +1351,6 @@ export interface FileRoutesByTo {
   '/orgs/$org/organization/access-review': typeof OrgsOrgOrganizationAccessReviewRoute
   '/orgs/$org/organization/compliance': typeof OrgsOrgOrganizationComplianceRoute
   '/orgs/$org/server/activation': typeof OrgsOrgServerActivationRoute
-  '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
   '/orgs/$org/server/audit-streams': typeof OrgsOrgServerAuditStreamsRoute
@@ -1366,6 +1365,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/server/slack': typeof OrgsOrgServerSlackRoute
   '/orgs/$org/server/usage': typeof OrgsOrgServerUsageRoute
   '/orgs/$org/server/web': typeof OrgsOrgServerWebRoute
+  '/orgs/$org/server/workers': typeof OrgsOrgServerWorkersRoute
   '/orgs/$org/slos/new': typeof OrgsOrgSlosNewRoute
   '/orgs/$org/status-pages/new': typeof OrgsOrgStatusPagesNewRoute
   '/orgs/$org/status-updates/$updateUid': typeof OrgsOrgStatusUpdatesUpdateUidRouteWithChildren
@@ -1523,7 +1523,6 @@ export interface FileRoutesById {
   '/orgs/$org/organization_/access-review': typeof OrgsOrgOrganizationAccessReviewRoute
   '/orgs/$org/organization_/compliance': typeof OrgsOrgOrganizationComplianceRoute
   '/orgs/$org/server/activation': typeof OrgsOrgServerActivationRoute
-  '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
   '/orgs/$org/server/audit-streams': typeof OrgsOrgServerAuditStreamsRoute
@@ -1538,6 +1537,7 @@ export interface FileRoutesById {
   '/orgs/$org/server/slack': typeof OrgsOrgServerSlackRoute
   '/orgs/$org/server/usage': typeof OrgsOrgServerUsageRoute
   '/orgs/$org/server/web': typeof OrgsOrgServerWebRoute
+  '/orgs/$org/server/workers': typeof OrgsOrgServerWorkersRoute
   '/orgs/$org/slos/$uid': typeof OrgsOrgSlosUidRouteWithChildren
   '/orgs/$org/slos/new': typeof OrgsOrgSlosNewRoute
   '/orgs/$org/status-pages/$statusPageUid': typeof OrgsOrgStatusPagesStatusPageUidRouteWithChildren
@@ -1698,7 +1698,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/access-review'
     | '/orgs/$org/organization/compliance'
     | '/orgs/$org/server/activation'
-    | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
     | '/orgs/$org/server/audit-streams'
@@ -1713,6 +1712,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/slack'
     | '/orgs/$org/server/usage'
     | '/orgs/$org/server/web'
+    | '/orgs/$org/server/workers'
     | '/orgs/$org/slos/$uid'
     | '/orgs/$org/slos/new'
     | '/orgs/$org/status-pages/$statusPageUid'
@@ -1848,7 +1848,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/access-review'
     | '/orgs/$org/organization/compliance'
     | '/orgs/$org/server/activation'
-    | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
     | '/orgs/$org/server/audit-streams'
@@ -1863,6 +1862,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/slack'
     | '/orgs/$org/server/usage'
     | '/orgs/$org/server/web'
+    | '/orgs/$org/server/workers'
     | '/orgs/$org/slos/new'
     | '/orgs/$org/status-pages/new'
     | '/orgs/$org/status-updates/$updateUid'
@@ -2019,7 +2019,6 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization_/access-review'
     | '/orgs/$org/organization_/compliance'
     | '/orgs/$org/server/activation'
-    | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
     | '/orgs/$org/server/audit-streams'
@@ -2034,6 +2033,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/slack'
     | '/orgs/$org/server/usage'
     | '/orgs/$org/server/web'
+    | '/orgs/$org/server/workers'
     | '/orgs/$org/slos/$uid'
     | '/orgs/$org/slos/new'
     | '/orgs/$org/status-pages/$statusPageUid'
@@ -2592,6 +2592,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgSlosUidRouteImport
       parentRoute: typeof OrgsOrgSlosRoute
     }
+    '/orgs/$org/server/workers': {
+      id: '/orgs/$org/server/workers'
+      path: '/workers'
+      fullPath: '/orgs/$org/server/workers'
+      preLoaderRoute: typeof OrgsOrgServerWorkersRouteImport
+      parentRoute: typeof OrgsOrgServerRoute
+    }
     '/orgs/$org/server/web': {
       id: '/orgs/$org/server/web'
       path: '/web'
@@ -2688,13 +2695,6 @@ declare module '@tanstack/react-router' {
       path: '/aggregation'
       fullPath: '/orgs/$org/server/aggregation'
       preLoaderRoute: typeof OrgsOrgServerAggregationRouteImport
-      parentRoute: typeof OrgsOrgServerRoute
-    }
-    '/orgs/$org/server/agents': {
-      id: '/orgs/$org/server/agents'
-      path: '/agents'
-      fullPath: '/orgs/$org/server/agents'
-      preLoaderRoute: typeof OrgsOrgServerAgentsRouteImport
       parentRoute: typeof OrgsOrgServerRoute
     }
     '/orgs/$org/server/activation': {
@@ -3703,7 +3703,6 @@ const OrgsOrgOrganizationRouteWithChildren =
 
 interface OrgsOrgServerRouteChildren {
   OrgsOrgServerActivationRoute: typeof OrgsOrgServerActivationRoute
-  OrgsOrgServerAgentsRoute: typeof OrgsOrgServerAgentsRoute
   OrgsOrgServerAggregationRoute: typeof OrgsOrgServerAggregationRoute
   OrgsOrgServerAnalyticsRoute: typeof OrgsOrgServerAnalyticsRoute
   OrgsOrgServerAuditStreamsRoute: typeof OrgsOrgServerAuditStreamsRoute
@@ -3718,6 +3717,7 @@ interface OrgsOrgServerRouteChildren {
   OrgsOrgServerSlackRoute: typeof OrgsOrgServerSlackRoute
   OrgsOrgServerUsageRoute: typeof OrgsOrgServerUsageRoute
   OrgsOrgServerWebRoute: typeof OrgsOrgServerWebRoute
+  OrgsOrgServerWorkersRoute: typeof OrgsOrgServerWorkersRoute
   OrgsOrgServerIndexRoute: typeof OrgsOrgServerIndexRoute
   OrgsOrgServerEntitlementsTargetOrgRoute: typeof OrgsOrgServerEntitlementsTargetOrgRoute
   OrgsOrgServerRegionsEditRoute: typeof OrgsOrgServerRegionsEditRoute
@@ -3729,7 +3729,6 @@ interface OrgsOrgServerRouteChildren {
 
 const OrgsOrgServerRouteChildren: OrgsOrgServerRouteChildren = {
   OrgsOrgServerActivationRoute: OrgsOrgServerActivationRoute,
-  OrgsOrgServerAgentsRoute: OrgsOrgServerAgentsRoute,
   OrgsOrgServerAggregationRoute: OrgsOrgServerAggregationRoute,
   OrgsOrgServerAnalyticsRoute: OrgsOrgServerAnalyticsRoute,
   OrgsOrgServerAuditStreamsRoute: OrgsOrgServerAuditStreamsRoute,
@@ -3744,6 +3743,7 @@ const OrgsOrgServerRouteChildren: OrgsOrgServerRouteChildren = {
   OrgsOrgServerSlackRoute: OrgsOrgServerSlackRoute,
   OrgsOrgServerUsageRoute: OrgsOrgServerUsageRoute,
   OrgsOrgServerWebRoute: OrgsOrgServerWebRoute,
+  OrgsOrgServerWorkersRoute: OrgsOrgServerWorkersRoute,
   OrgsOrgServerIndexRoute: OrgsOrgServerIndexRoute,
   OrgsOrgServerEntitlementsTargetOrgRoute:
     OrgsOrgServerEntitlementsTargetOrgRoute,

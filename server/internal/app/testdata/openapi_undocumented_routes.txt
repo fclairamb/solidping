@@ -72,9 +72,6 @@ GET /api/v1/on-call-schedules/{secret}/feed.ics
 GET /api/v1/orgs/{org}/agent-enrollment-tokens
 POST /api/v1/orgs/{org}/agent-enrollment-tokens
 DELETE /api/v1/orgs/{org}/agent-enrollment-tokens/{uid}
-GET /api/v1/orgs/{org}/agents
-DELETE /api/v1/orgs/{org}/agents/{uid}
-PATCH /api/v1/orgs/{org}/agents/{uid}
 GET /api/v1/orgs/{org}/channels/{uid}/discord/destinations
 POST /api/v1/orgs/{org}/channels/{uid}/discord/dm
 GET /api/v1/orgs/{org}/channels/{uid}/msteams/destinations
@@ -126,7 +123,6 @@ GET /api/v1/public/status-subscribers/unsubscribe
 POST /api/v1/public/status-subscribers/unsubscribe/fresh-link
 GET /api/v1/regions
 GET /api/v1/status-pages/{org}/{slug}/nojs.gif
-GET /api/v1/system/agents
 GET /api/v1/system/operator-notifications
 PUT /api/v1/system/operator-notifications
 POST /api/v1/system/operator-notifications/test

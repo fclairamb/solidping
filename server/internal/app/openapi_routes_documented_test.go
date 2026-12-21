@@ -3,6 +3,8 @@ package app
 import (
 	"bufio"
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"sort"
@@ -129,4 +131,38 @@ func loadUndocumentedRoutes(t *testing.T) map[string]bool {
 	require.NoError(t, scanner.Err())
 
 	return routes
+}
+
+// TestSystemAgentsRouteRemoved: GET /api/v1/system/agents is gone (replaced by
+// GET /api/v1/system/workers, spec 2026-12-21-03) and answers 404.
+func TestSystemAgentsRouteRemoved(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := context.Background()
+
+	cfg := &config.Config{}
+	cfg.Database.Type = dbTypeSQLiteMemory
+	cfg.Auth.JWTSecret = "openapi-routes-secret"
+	cfg.Auth.AccessTokenExpiry = time.Hour
+	cfg.Auth.RefreshTokenExpiry = time.Hour
+
+	server, err := NewServer(ctx, cfg)
+	r.NoError(err)
+	t.Cleanup(func() { _ = server.dbService.Close() })
+	r.NoError(server.Initialize(ctx))
+	r.NoError(server.InitializeSystemConfig(ctx, cfg))
+	server.SetupRoutes(ctx)
+
+	registered := map[string]bool{}
+	r.NoError(server.router.Walk(func(method, pattern string) error {
+		registered[method+" "+pattern] = true
+
+		return nil
+	}))
+	r.False(registered["GET /api/v1/system/agents"])
+	r.True(registered["GET /api/v1/system/workers"])
+
+	rec := httptest.NewRecorder()
+	server.router.ServeHTTP(rec, httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/system/agents", http.NoBody))
+	r.Equal(http.StatusNotFound, rec.Code)
 }

@@ -10286,7 +10286,7 @@ export interface PrivateLocationMonitor {
 export interface AgentInfo {
   uid: string;
   name: string;
-  /** Only populated on the fleet-wide view (useAllAgents) — "org" or "system". */
+  /** Only populated on the fleet-wide view (system workers view) — "org" or "system". */
   kind?: "org" | "system";
   /** Owning org slug, only populated on the fleet-wide view. Absent/null for
    * system agents, which have no owning organization. */
@@ -10470,17 +10470,42 @@ export function useAgents(
   });
 }
 
-/** Fleet-wide agent list (superadmin only): every org agent plus every
- * platform-operated system agent, across all organizations. */
-export function useAllAgents(options?: {
+export interface SystemWorker {
+  uid: string;
+  /** builtin: in-process worker of a server node; otherwise an agent's worker. */
+  kind: "builtin" | "system-agent" | "org-agent";
+  /** Owning org slug, org agents only. */
+  org?: string | null;
+  name: string;
+  slug: string;
+  region: string;
+  /** null: never reported. */
+  version: string | null;
+  versionPinned: boolean;
+  imageVersion?: string | null;
+  versionSupported: boolean;
+  outdated: boolean;
+  minVersion: string;
+  lastSeenAt?: string | null;
+  online: boolean;
+  /** Set on agent rows only. */
+  agentUid?: string;
+  runtime?: AgentInfo["runtime"];
+  selfUpdated?: boolean;
+  system?: AgentInfo["system"];
+}
+
+/** Every live worker (superadmin only): the built-in workers of each server
+ * node, the system agents and the org agents, with their versions. */
+export function useSystemWorkers(options?: {
   refetchInterval?: number;
   enabled?: boolean;
 }) {
   return useQuery({
-    queryKey: ["system-agents"],
+    queryKey: ["system-workers"],
     queryFn: async () => {
-      const response = await apiFetch<{ data?: AgentInfo[] }>(
-        `/api/v1/system/agents`,
+      const response = await apiFetch<{ data?: SystemWorker[] }>(
+        `/api/v1/system/workers`,
       );
       return response.data || [];
     },
