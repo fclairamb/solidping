@@ -216,14 +216,18 @@ common_env=(
     SP_SERVER_RATE_LIMITING_MAX_CONCURRENT=0
 )
 
-old_args=()
-new_env=()
+# The image generates its credentials master key in /data/encryption.key on
+# first start (SP_ENCRYPTION_GENERATE_KEY). A real deployment keeps /data on a
+# volume, so the harness does too (both engines) and hands HEAD the same key
+# file: without it HEAD cannot open the signing keys the old version sealed.
+datadir="$workdir/data"
+mkdir -p "$datadir"
+# The distroless image runs as uid 65532; run as the caller so the HEAD
+# binary can open the files the old one created.
+old_args=(--user "$(id -u):$(id -g)" -v "$datadir:/data")
+new_env=("SP_ENCRYPTION_MASTER_KEY_FILE=$datadir/encryption.key" "SP_ENCRYPTION_GENERATE_KEY=true")
 if [[ "$engine" == "sqlite" ]]; then
-    datadir="$workdir/data"
-    mkdir -p "$datadir"
-    # The distroless image runs as uid 65532; run as the caller so the HEAD
-    # binary can open the files the old one created.
-    old_args+=(--user "$(id -u):$(id -g)" -v "$datadir:/data" -e "SP_DB_DIR=/data")
+    old_args+=(-e "SP_DB_DIR=/data")
     new_env+=("SP_DB_DIR=$datadir" "SP_FILESTORAGE_LOCAL_ROOT=$datadir/files")
 else
     step "starting $pg_image"

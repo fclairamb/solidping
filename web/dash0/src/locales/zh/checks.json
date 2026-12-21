@@ -1186,6 +1186,8 @@
   },
   "jsonAssertionAnd": "且",
   "jsonAssertionOr": "或",
+  "jsonAssertionAndHint": "全部必须通过",
+  "jsonAssertionOrHint": "至少一项必须通过",
   "mail": {
     "useStarttls": "使用 STARTTLS",
     "checkAuthSupport": "检查 AUTH 支持",
