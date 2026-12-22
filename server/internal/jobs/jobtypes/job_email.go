@@ -171,29 +171,7 @@ func (r *EmailJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 
 	result, err := jctx.Services.EmailSender.Send(ctx, msg)
 	if err != nil {
-		// The process-wide send rate left no token in time: not a failure.
-		// The worker puts the job back to the queue 10-30 s later without
-		// consuming a retry, and frees its slot meanwhile.
-		if errors.Is(err, email.ErrSendDeferred) {
-			return jobdef.NewDeferredError(err, 0)
-		}
-
-		// Check if this is a network error (retryable)
-		if isNetworkError(err) || email.IsRetryableSendError(err) {
-			log.WarnContext(ctx, "Email send failed due to network error, will retry",
-				"error", err,
-			)
-
-			return jobdef.NewRetryableError(fmt.Errorf("network error sending email: %w", err))
-		}
-
-		// A refused recipient (unknown mailbox) is bad input: it bounces the
-		// same way on every run, so the worker logs it once at WARN.
-		if email.IsRecipientRejection(err) {
-			return jobdef.NewPermanentError(fmt.Errorf("recipient rejected: %w", err))
-		}
-
-		return fmt.Errorf("sending email: %w", err)
+		return sendFailure(ctx, jctx, err)
 	}
 
 	// Store send result in job output
@@ -213,6 +191,41 @@ func (r *EmailJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 	)
 
 	return nil
+}
+
+// sendFailure maps a refused send to the outcome of the job.
+func sendFailure(ctx context.Context, jctx *jobdef.JobContext, err error) error {
+	// Queued before the address was blocked: nothing to retry and nothing
+	// broken, the job is done and its output says why nothing left.
+	if errors.Is(err, email.ErrSeedAddress) {
+		jctx.Job.Output = models.JSONMap{"sent": false, "message": err.Error()}
+
+		return nil
+	}
+
+	// The process-wide send rate left no token in time: not a failure.
+	// The worker puts the job back to the queue 10-30 s later without
+	// consuming a retry, and frees its slot meanwhile.
+	if errors.Is(err, email.ErrSendDeferred) {
+		return jobdef.NewDeferredError(err, 0)
+	}
+
+	// Check if this is a network error (retryable)
+	if isNetworkError(err) || email.IsRetryableSendError(err) {
+		jctx.Logger.WarnContext(ctx, "Email send failed due to network error, will retry",
+			"error", err,
+		)
+
+		return jobdef.NewRetryableError(fmt.Errorf("network error sending email: %w", err))
+	}
+
+	// A refused recipient (unknown mailbox) is bad input: it bounces the
+	// same way on every run, so the worker logs it once at WARN.
+	if email.IsRecipientRejection(err) {
+		return jobdef.NewPermanentError(fmt.Errorf("recipient rejected: %w", err))
+	}
+
+	return fmt.Errorf("sending email: %w", err)
 }
 
 // invalidAddresses returns the configured addresses the sender cannot parse.

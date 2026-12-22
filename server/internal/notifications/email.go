@@ -391,9 +391,19 @@ func (s *EmailSender) Send(ctx context.Context, jctx *jobdef.JobContext, payload
 			"invalid", email.RedactAddresses(invalid))
 	}
 
-	emailAddresses = valid
-	if len(emailAddresses) == 0 {
+	if len(valid) == 0 {
 		return ErrNoValidRecipients
+	}
+
+	// Filtered before the loop: a refusal by the sender would end the job for
+	// the recipients after this one.
+	emailAddresses, hadSeed := email.WithoutSeedAddress(valid)
+	if len(emailAddresses) == 0 {
+		return email.ErrSeedAddress
+	}
+
+	if hadSeed {
+		jctx.Logger.WarnContext(ctx, "Email notification: skipping the default admin address, change it to receive emails")
 	}
 
 	prefix, _ := payload.Integration.Settings["subject_prefix"].(string)

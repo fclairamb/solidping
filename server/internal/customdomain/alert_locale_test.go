@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/customdomain"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
@@ -64,6 +65,7 @@ func TestAlertDemoted_SpeaksEachAdminsLanguage(t *testing.T) {
 	r.NoError(dbSvc.CreateOrganization(t.Context(), org))
 	addAdmin(t, dbSvc, org.UID, "lea@acme.com", &models.UserPreferences{Locale: "fr", Timezone: "Europe/Paris"})
 	addAdmin(t, dbSvc, org.UID, "sam@acme.com", nil)
+	addAdmin(t, dbSvc, org.UID, defaults.Email, nil) // gets no job (issue #1726)
 
 	page := models.NewStatusPage(org.UID, "Acme Status", "status")
 	domain := "status.acme.com"
