@@ -2370,8 +2370,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Keeps io.github.fclairamb/solidping on registry.modelcontextprotocol.io
-      # at the released version. Auth is GitHub OIDC, no secret needed.
+      # Keeps io.github.solidping/solidping on registry.modelcontextprotocol.io
+      # at the released version. Auth is GitHub OIDC, no secret needed: it only
+      # allows the io.github.<repository owner>/* names.
       - name: Publish server.json
         run: |
           VERSION="${GITHUB_REF#refs/tags/v}"
@@ -2448,7 +2449,7 @@ jobs:
           echo "$GH_TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
           helm lint deploy/helm/solidping
           helm package deploy/helm/solidping --version "$VERSION" --app-version "$VERSION"
-          helm push "solidping-${VERSION}.tgz" "oci://ghcr.io/${OWNER}/charts"
+          scripts/helm-push.sh "solidping-${VERSION}.tgz" "oci://ghcr.io/${OWNER}/charts"
 
       # Same chart under oci://ghcr.io/fclairamb/charts once the repository
       # belongs to the solidping organization: Artifact Hub and every
@@ -2460,4 +2461,4 @@ jobs:
         run: |
           VERSION="${GITHUB_REF#refs/tags/v}"
           echo "$GHCR_LEGACY_TOKEN" | helm registry login ghcr.io -u fclairamb --password-stdin
-          helm push "solidping-${VERSION}.tgz" oci://ghcr.io/fclairamb/charts
+          scripts/helm-push.sh "solidping-${VERSION}.tgz" oci://ghcr.io/fclairamb/charts
