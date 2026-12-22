@@ -11,12 +11,15 @@ It connects to the hosted service or to your own server, and needs Home Assistan
 
 ## Install
 
-1. In [HACS](https://www.hacs.xyz/), open the menu, **Custom repositories**, and add
-   `https://github.com/solidping/home-assistant` with the type **Integration**.
-2. Download **SolidPing** and restart Home Assistant.
+1. [Open the integration in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=solidping&repository=home-assistant&category=integration) of your Home Assistant and select **Install**. By hand:
+   **Settings > Marketplace > Add from link**, with `https://github.com/solidping/home-assistant`.
+2. Restart Home Assistant if it asks for it.
 3. Create an API token in SolidPing, in your account's **Tokens** page.
-4. In Home Assistant, go to **Settings > Devices & services > Add integration > SolidPing**, and give the address of
-   your server and the token.
+4. [Add the integration](https://my.home-assistant.io/redirect/config_flow_start/?domain=solidping), or go to **Settings > Devices & services > Add integration > SolidPing**, and give the
+   address of your server and the token.
+
+Home Assistant 2026.10 has no Marketplace: use [HACS](https://www.hacs.xyz/) there, and add the same address in
+**Custom repositories** with the type **Integration**.
 
 A token belongs to one organization: add the integration once per organization.
 
