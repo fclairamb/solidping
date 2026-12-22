@@ -314,6 +314,7 @@ func (s *Service) diffCheck(
 	// the five numerics above), so it is compared unconditionally — the same
 	// way "enabled" is a few lines up.
 	add(fieldDegradedEnabled, strconv.FormatBool(current.DegradedEnabled), strconv.FormatBool(desired.DegradedEnabled))
+	add("inverted", strconv.FormatBool(current.Inverted), strconv.FormatBool(desired.Inverted)) // issue #1732
 
 	changes = append(changes, s.diffRegions(ctx, org, existing, current, desired)...)
 

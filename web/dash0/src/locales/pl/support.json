@@ -1,0 +1,64 @@
+{
+  "title": "Skrzynka wsparcia",
+  "subtitle": "Wiadomości od użytkowników przechwycone z kanałów bota. Dotyczą całej instancji, dostęp tylko dla superadministratora.",
+  "empty": "Brak wiadomości wsparcia.",
+  "emptyFiltered": "Żadne wątki nie pasują do tych filtrów.",
+  "search": "Szukaj nadawcy lub tematu",
+  "allChannels": "Wszystkie kanały",
+  "allStatuses": "Wszystkie statusy",
+  "backToInbox": "Wróć do skrzynki odbiorczej",
+  "sections": {
+    "active": "Aktywne",
+    "activeHelp": "Otwarte i oczekujące wątki, na które wciąż możemy odpowiedzieć.",
+    "expired": "Bez możliwości odpowiedzi",
+    "expiredHelp": "Wciąż bez odpowiedzi, a nie możemy odpowiedzieć - minęło okno swobodnej odpowiedzi lub nie ma drogi powrotnej do nadawcy.",
+    "closed": "Zamknięte",
+    "closedHelp": "Załatwione. Usuwane po okresie przechowywania."
+  },
+  "status": {
+    "open": "Otwarty",
+    "pending": "Oczekujący",
+    "closed": "Zamknięty",
+    "label": "Status"
+  },
+  "thread": {
+    "unread_one": "{{count}} nieprzeczytana wiadomość",
+    "unread_few": "{{count}} nieprzeczytane wiadomości",
+    "unread_many": "{{count}} nieprzeczytanych wiadomości",
+    "unread_other": "{{count}} nieprzeczytanej wiadomości",
+    "lastMessage": "Ostatnia wiadomość",
+    "attribution": "Przypisano do",
+    "attributionHelp": "Wskazówka, kto napisał. Nie daje tej organizacji dostępu do tego wątku.",
+    "noAttribution": "Nadawca nieprzypisany",
+    "truncated": "Ta wiadomość została obcięta podczas zapisywania.",
+    "inbound": "Od nich",
+    "outbound": "Od nas",
+    "deliveryFailed": "Nie udało się dostarczyć",
+    "noMessages": "Ten wątek nie ma wiadomości."
+  },
+  "window": {
+    "open": "Okno odpowiedzi otwarte",
+    "expired": "Okno odpowiedzi zamknięte",
+    "expiresAt": "Swobodne odpowiedzi dozwolone do {{time}}",
+    "costsMoney": "Każda odpowiedź kosztuje",
+    "cannotReply": "Nie można odpowiedzieć na ten wątek"
+  },
+  "reply": {
+    "placeholder": "Napisz odpowiedź…",
+    "send": "Wyślij odpowiedź",
+    "sending": "Wysyłanie…",
+    "sent": "Odpowiedź wysłana",
+    "failed": "Nie udało się wysłać odpowiedzi",
+    "disabledNoRoute": "Na ten wątek nie można odpowiedzieć stąd.",
+    "costWarning": "Ten kanał pobiera opłatę za każdy segment wiadomości. Odpowiedzi podlegają tym samym zabezpieczeniom wydatków co powiadamianie alarmowe.",
+    "resend": "Wyślij ponownie",
+    "resending": "Ponowne wysyłanie…",
+    "resent": "Odpowiedź wysłana ponownie",
+    "resendFailed": "Nie udało się ponownie wysłać odpowiedzi"
+  },
+  "actions": {
+    "markPending": "Oznacz jako oczekujący",
+    "reopen": "Otwórz ponownie",
+    "close": "Zamknij wątek"
+  }
+}

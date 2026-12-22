@@ -497,6 +497,9 @@ export interface CheckFormData {
   degradedSlowWindow?: number;
   slowThresholdMs?: number;
   degradedEnabled?: boolean;
+  /** Invert the result (succeeding reports down, failing reports up). Always
+   * sent — a boolean has no "unset" spelling. */
+  inverted?: boolean;
   labels?: Record<string, string>;
   connectionUids?: string[];
   /** Staged "depends on" edges, with the kind + description for each. */
@@ -1017,6 +1020,9 @@ const showSlugFromNameOffer =
   const [degradedEnabled, setDegradedEnabled] = useState(
     initialData?.degradedEnabled ?? mode === "create",
   );
+  // Result inversion: off unless the check carries it. Unlike degradedEnabled
+  // there is no rollout default — a boolean, always sent.
+  const [inverted, setInverted] = useState(initialData?.inverted ?? false);
   const [error, setError] = useState<string | null>(null);
   // Bumped on every submit attempt; collapsible sections that own a live
   // validation error read it via expandSignal to force-expand + scroll.
@@ -1739,6 +1745,8 @@ const showSlugFromNameOffer =
         // Degraded detection — see buildDegradedPayload for the 0-vs-blank
         // contract it enforces.
         ...buildDegradedPayload(degradedFields),
+        // Result inversion is always sent: a boolean has no "unset" spelling.
+        inverted,
         ...(mode === "create" || labelsDirty ? { labels: { ...labels, ...reservedLabels } } : {}),
         ...(connectionUids !== null ? { connectionUids } : {}),
         ...(dependsOnParents !== null
@@ -1908,6 +1916,13 @@ const showSlugFromNameOffer =
               })
             : t("form.degraded.summarySlowOff"),
       });
+
+  // Result inversion's summary: it leads with the flip's state, since the
+  // section has a single switch. "On" when active, otherwise off.
+  const invertedCustomized = inverted !== false;
+  const invertedSummary = inverted
+    ? t("form.invertedOn")
+    : t("form.invertedOff");
 
   const flappingCustomized = [
     reopenCooldownMultiplier,
@@ -3235,6 +3250,41 @@ const showSlugFromNameOffer =
                 )}
               </div>
             </div>
+          </CollapsibleSection>
+
+          {/* Result inversion (issue #1732): one switch, all check types. It
+              flips the meaning of the verdict — a succeeding probe reports
+              down and a failing one up — so the section stays minimal. */}
+          <CollapsibleSection
+            id="inverted"
+            data-testid="section-inverted-trigger"
+            title={t("form.invertedSummary")}
+            summary={invertedSummary}
+            customized={invertedCustomized}
+            defaultOpen={sectionOpen("inverted", invertedCustomized)}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs text-muted-foreground">
+                {t("form.invertedHelp")}
+              </p>
+              <DocsLink
+                href="https://docs.solidping.io/features/check-types#inverted-result"
+                className="shrink-0"
+                testId="inverted-docs-link"
+              />
+            </div>
+            <label
+              htmlFor="inverted"
+              className="flex items-center justify-between gap-4 py-1 text-sm font-medium"
+            >
+              <span>{t("form.inverted")}</span>
+              <Switch
+                id="inverted"
+                checked={inverted}
+                onCheckedChange={setInverted}
+                data-testid="inverted-switch"
+              />
+            </label>
           </CollapsibleSection>
 
           <CollapsibleSection

@@ -1,0 +1,64 @@
+{
+  "confirm": {
+    "subject": "Potwierdź subskrypcję {page}",
+    "preheader": "Potwierdź swój adres, aby zacząć otrzymywać aktualizacje {page}.",
+    "heading": "Potwierdź swoją subskrypcję",
+    "intro": "Poprosiłeś o otrzymywanie aktualizacji statusu dla <strong>{page}</strong>. Potwierdź swój adres e-mail, aby zacząć otrzymywać powiadomienia.",
+    "button": "Potwierdź subskrypcję",
+    "ignore": "Jeśli o to nie prosiłeś, możesz zignorować tę wiadomość.",
+    "textIntro": "Poprosiłeś o otrzymywanie aktualizacji statusu. Potwierdź swój adres e-mail:"
+  },
+  "update": {
+    "subject": "{page}: {title}",
+    "kind": {
+      "incidentOpened": "Nowy incydent",
+      "update": "Aktualizacja statusu",
+      "resolved": "Rozwiązany",
+      "maintenance": "Zaplanowana konserwacja"
+    },
+    "viewStatusPage": "Wyświetl stronę statusu",
+    "moreInfo": "Więcej informacji",
+    "reason": "Otrzymujesz tę wiadomość, ponieważ subskrybujesz {page}.",
+    "components": "Dotknięte komponenty",
+    "componentChange": "{name}: {from} → {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "Działa",
+      "degraded_performance": "Ograniczona wydajność",
+      "partial_outage": "Częściowa awaria",
+      "major_outage": "Poważna awaria"
+    }
+  },
+  "landing": {
+    "confirmed": {
+      "title": "Subskrypcja potwierdzona",
+      "body": "Subskrybujesz teraz aktualizacje dla {page}."
+    },
+    "unsubscribed": {
+      "title": "Wypisano",
+      "body": "Nie będziesz już otrzymywać aktualizacji dla {page}."
+    },
+    "expired": {
+      "title": "Link wygasł",
+      "body": "Ten link nie jest już ważny. Mógł zostać już użyty."
+    },
+    "failed": {
+      "title": "Coś poszło nie tak",
+      "body": "Spróbuj ponownie później."
+    },
+    "back": "Powrót do strony statusu",
+    "linkExpired": {
+      "title": "Ten link wygasł",
+      "body": "Linki wypisu wygasają po roku. Możemy wysłać nowy na adres, którego użyłeś do subskrypcji.",
+      "button": "Wyślij mi nowy link"
+    },
+    "linkSent": {
+      "title": "Sprawdź skrzynkę",
+      "body": "Jeśli ta subskrypcja jest nadal aktywna, nowy link do wypisu jest w drodze na jej adres."
+    }
+  },
+  "freshLink": {
+    "title": "Twój nowy link do wypisu",
+    "body": "Poprosiłeś o nowy link do wypisu. Użyj linku do wypisu na dole tej wiadomości."
+  }
+}

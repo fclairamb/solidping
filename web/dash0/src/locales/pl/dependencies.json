@@ -1,0 +1,43 @@
+{
+  "title": "Zależności",
+  "dependsOn": "Zależy od",
+  "dependsOnHelp": "Ta kontrola ulega awarii, gdy one ulegają awarii",
+  "dependedOnBy": "Zależne od niej",
+  "dependedOnByHelp": "One ulegają awarii, gdy ta ulega awarii",
+  "addDependency": "Dodaj zależność",
+  "saveDependency": "Zapisz",
+  "cancel": "Anuluj",
+  "kind": "Rodzaj",
+  "kindHard": "Twarda",
+  "kindSoft": "Miękka",
+  "kindHardTooltip": "Awaria tego rodzica wstrzymuje powiadamianie dla tej kontroli",
+  "kindSoftTooltip": "Informacyjna - powiadamianie nadal jest wysyłane",
+  "description": "Opis",
+  "descriptionPlaceholder": "Opcjonalnie - jaki jest związek?",
+  "noDependencies": "Brak skonfigurowanych zależności. Użyj Edytuj, aby dodać rodzica i rozpocząć kaskadowe zwijanie incydentów.",
+  "noParents": "Brak kontroli nadrzędnych - wybierz jedną poniżej.",
+  "noDependents": "Nic jeszcze nie zależy od tej kontroli.",
+  "unknownCheck": "Nieznana kontrola",
+  "editDependencies": "Edytuj zależności",
+  "viewInTree": "Pokaż tę kontrolę w drzewie zależności",
+  "remove": "Usuń zależność",
+  "removeConfirmTitle": "Usunąć zależność od {{parent}}?",
+  "removeConfirmBody": "To zatrzymuje kaskadowe zwijanie incydentów dla tej krawędzi.",
+  "removeConfirmAction": "Usuń",
+  "errors": {
+    "cycle": "To utworzyłoby cykl: {{path}}",
+    "duplicate": "Jest już rodzicem.",
+    "notFound": "Nie znaleziono kontroli.",
+    "self": "Kontrola nie może zależeć od samej siebie.",
+    "generic": "Nie udało się dodać zależności."
+  },
+  "pickCheck": "Wybierz kontrolę…",
+  "searchChecks": "Szukaj kontroli…",
+  "noMatches": "Brak dopasowań.",
+  "warnings": {
+    "confirmationMargin": {
+      "title": "Potwierdza szybciej, niż {{parent}} może wykryć",
+      "body": "Potwierdzenie tej kontroli ({{current}} s) jest krótsze niż {{recommended}} s, których twardy rodzic {{parent}} może potrzebować, aby zauważyć tę samą awarię. Nic nie jest zepsute: dopóki rodzic wciąż weryfikuje, incydent tej kontroli jest wstrzymywany, aby wysłano tylko jeden raport - ale oznacza to, że powiadomienie stąd może dotrzeć później niż po {{current}} s."
+    }
+  }
+}

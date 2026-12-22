@@ -16,7 +16,7 @@ and lives in the repository; the other languages are synced both ways by
 | `web/status0/src/locales/en/*.json` | `web/status0/src/locales/<lang>/` |
 | `server/internal/i18n/locales/en/*.json` | `server/internal/i18n/locales/<lang>/` (emails) |
 
-`<lang>` is the code the apps use: `fr`, `de`, `es`, `zh`, `ru`, `ja`, `pt-BR`, `pt-PT`
+`<lang>` is the code the apps use: `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `pt-BR`, `pt-PT`
 (Crowdin's `es-ES` and `zh-CN` are mapped). The docs site (`web/docs`) is not
 synced: it builds English only until the i18n pipeline of PR #1484 lands, and
 `crowdin.yml` holds the commented block to enable then.
@@ -25,7 +25,7 @@ synced: it builds English only until the i18n pipeline of PR #1484 lands, and
 
 - **Upload**, on each push to `main` that touches a locale file: the English
   sources, and the translations committed with them. A code PR still adds its
-  keys in all nine languages (the parity tests require it), and the upload
+  keys in all ten languages (the parity tests require it), and the upload
   hands those translations to Crowdin.
 - **Download**, right after each upload, daily at 05:17 UTC, and by hand
   (Actions → Crowdin → Run workflow, which uploads first): one PR,
@@ -57,7 +57,7 @@ workflow again.
 ## One-time setup
 
 1. Create the project on crowdin.com: source language English, target
-   languages French, German, Spanish, Chinese Simplified, Russian, Japanese,
+   languages French, German, Spanish, Chinese Simplified, Russian, Polish, Japanese,
    Portuguese (Brazilian), Portuguese. Public project.
 2. Ask for the free open-source plan (https://crowdin.com/page/open-source-project-setup-request):
    the Free plan's word limit is reached by the existing translations.
@@ -89,8 +89,8 @@ It reaches the repository only when the code loads it:
    `languages_mapping` entry if its two-letter code is not the code we use).
 
 Plural forms: dash0 and status0 files are `i18next_json`, so Crowdin asks
-each language for its own plural categories (ru one/few/many/other, zh and
-ja other only) and the parity test checks them against `Intl.PluralRules`, both ways:
+each language for its own plural categories (ru and pl one/few/many/other,
+zh and ja other only) and the parity test checks them against `Intl.PluralRules`, both ways:
 a missing category fails, and so does an extra one (a zh `_one`), which
 `scripts/i18n-normalize.mjs` removes. The server
 catalogs stay plain `json` (en's `_one` / `_other` in every language), because

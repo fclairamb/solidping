@@ -53,7 +53,9 @@
     "abandoned": "Abgebrochen",
     "unknown": "Unbekannt",
     "timeout": "Zeitüberschreitung",
-    "error": "Fehler"
+    "error": "Fehler",
+    "inverted": "Invertiert",
+    "invertedTitle": "Erfolg wird als ausgefallen gemeldet"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} aktiv",
@@ -423,6 +425,11 @@
       "summarySlowArmed": "{{slow}} von {{slowWindow}} Probes über {{threshold}} ms",
       "summarySlowOff": "Langsam-Regel aus"
     },
+    "inverted": "Ergebnis invertieren",
+    "invertedHelp": "Ein erfolgreicher Check wird als ausgefallen gemeldet, ein fehlgeschlagener als erreichbar. Für Dinge gedacht, die ausgeschaltet bleiben müssen: ein geschlossener Port, ein nicht erreichbarer Host.",
+    "invertedSummary": "Invertiertes Ergebnis",
+    "invertedOn": "Ein",
+    "invertedOff": "Aus",
     "privateLocationIntervalHint": "Wie oft SolidPing prüft, ob die Agenten des Standorts verbunden sind. Ein Agent gilt nach 5 Minuten ohne Kontakt als getrennt.",
     "placement": {
       "autoSummary_one": "Automatisch ({{count}} Region)",

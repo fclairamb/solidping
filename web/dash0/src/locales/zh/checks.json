@@ -50,7 +50,9 @@
     "abandoned": "已放弃",
     "unknown": "未知",
     "timeout": "超时",
-    "error": "错误"
+    "error": "错误",
+    "inverted": "已反转",
+    "invertedTitle": "成功时报告为宕机"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} 正常",
@@ -415,6 +417,11 @@
       "summarySlowArmed": "{{slowWindow}} 次探测中 {{slow}} 次超过 {{threshold}} 毫秒",
       "summarySlowOff": "慢速规则关闭"
     },
+    "inverted": "反转结果",
+    "invertedHelp": "成功的检查会被报告为宕机，失败的检查会被报告为正常。用于必须保持关闭的目标：已关闭的端口、无法访问的主机。",
+    "invertedSummary": "结果反转",
+    "invertedOn": "开启",
+    "invertedOff": "关闭",
     "privateLocationIntervalHint": "SolidPing 检查该位置的代理是否已连接的频率。代理超过 5 分钟无联系即视为离线。",
     "placement": {
       "autoSummary_other": "自动（{{count}} 个区域）",

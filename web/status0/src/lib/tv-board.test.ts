@@ -563,6 +563,29 @@ describe("failingResources", () => {
     expect(failingResources(page)).toEqual([]);
   });
 
+  // Its status is frozen at whatever it was when somebody switched it off.
+  test("a disabled check is never named, unless an incident declares it (issue #1729)", () => {
+    const check = {
+      type: "http",
+      status: "down",
+      inMaintenance: false,
+      disabled: true,
+    };
+    const page = pageWith([
+      "Core",
+      [
+        resource("off", "down", { check }),
+        resource("declared", "down", { check, impact: "partial_outage" }),
+        resource("live", "down"),
+      ],
+    ]);
+
+    expect(failingResources(page).map((r) => r.uid)).toEqual([
+      "live",
+      "declared",
+    ]);
+  });
+
   test("falls back through publicName -> check name -> empty", () => {
     const page = pageWith([
       "Core",

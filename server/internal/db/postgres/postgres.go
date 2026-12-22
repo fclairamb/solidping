@@ -2810,6 +2810,9 @@ func applyDegradedFieldsPg(query *bun.UpdateQuery, update *models.CheckUpdate) *
 	if update.DegradedEnabled != nil {
 		query = query.Set("degraded_enabled = ?", *update.DegradedEnabled)
 	}
+	if update.Inverted != nil {
+		query = query.Set("inverted = ?", *update.Inverted)
+	}
 
 	if update.DegradedEvaluatedAt != nil {
 		query = query.Set("degraded_evaluated_at = ?", *update.DegradedEvaluatedAt)

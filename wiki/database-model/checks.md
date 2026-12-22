@@ -78,6 +78,7 @@ Monitoring configurations that define what to monitor.
 | escalation_threshold | integer | Failures before escalation (default 10) |
 | confirmation_period_seconds | integer | Sustained failure time before an incident opens (default 0) |
 | recovery_period_seconds | integer | Sustained success time before an incident auto-resolves (default 0) |
+| inverted | boolean | When true, the result meaning flips: a succeeding check reports down, a failing (down/timeout) one reports up — warning flips to down too, error stays error (default false) |
 | reopen_cooldown_multiplier | integer | Multiplier for adaptive cooldown before reopening (NULL = system default) |
 | flapping_window_seconds | integer | Rolling window over which outages accumulate the recovery backoff. 0 = adaptive recovery off (default 21600) |
 | flap_backoff_factor | integer | Multiplies required recovery time per flap inside the window. 1 = off (default 2) |

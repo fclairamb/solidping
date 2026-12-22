@@ -179,6 +179,15 @@ func (h *Handler) toolGetCheck(ctx context.Context, orgSlug string, args map[str
 	return marshalResult(result)
 }
 
+// invertedProp is the create_check schema property for the inverted flag
+// (issue #1732), shared so the long description lives in one place.
+func invertedProp() map[string]any {
+	return boolProp(
+		"Flip the check's meaning (issue #1732): up reports as down, down/timeout report as up, " +
+			"warning reports as down, error stays error. Default false.",
+	)
+}
+
 func createCheckDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolCreateCheck,
@@ -230,7 +239,8 @@ func createCheckDef() ToolDefinition {
 				"Automatic placement only: the cloud region slugs the scheduler may choose from, e.g. " +
 					"[\"paris\",\"gravelines\"]. Omit for any cloud region. Implies placement auto.",
 			),
-			schemaKeyEnabled: boolProp("Whether the check should run. Default true."),
+			schemaKeyEnabled:  boolProp("Whether the check should run. Default true."),
+			schemaKeyInverted: invertedProp(),
 			schemaKeyPeriod: stringProp(
 				"Check interval as HH:MM:SS, e.g. \"00:00:30\" for 30 seconds, " +
 					"\"00:01:00\" for 1 minute (default).",
@@ -273,6 +283,7 @@ func (h *Handler) toolCreateCheck(ctx context.Context, orgSlug string, args map[
 		Config:      config,
 		Regions:     getStringSliceArg(args, schemaKeyRegions),
 		Enabled:     getBoolArg(args, schemaKeyEnabled),
+		Inverted:    getBoolArg(args, schemaKeyInverted),
 		Description: getStringArg(args, schemaKeyDescription),
 		Labels:      getStringMapArg(args, "labels"),
 	}
@@ -348,6 +359,10 @@ func updateCheckDef() ToolDefinition {
 				"Automatic placement only: candidate cloud region slugs; an empty array means any. " +
 					"Implies placement auto.",
 			),
+			schemaKeyInverted: boolProp(
+				"Flip the check's meaning (issue #1732): up reports as down, down/timeout report as up, " +
+					"warning reports as down, error stays error. Omit to leave unchanged.",
+			),
 			schemaKeyEnabled: boolProp(
 				"Toggle whether the check runs. Set to false to pause the check, true to resume it.",
 			),
@@ -410,6 +425,7 @@ func (h *Handler) toolUpdateCheck(ctx context.Context, orgSlug string, args map[
 		req.RegionPool = &v
 	}
 	req.Enabled = getBoolArg(args, schemaKeyEnabled)
+	req.Inverted = getBoolArg(args, schemaKeyInverted)
 	req.ResolveOpenIncidents = getBoolArg(args, "resolveOpenIncidents")
 	if v := getStringArg(args, schemaKeyPeriod); v != "" {
 		req.Period = &v
@@ -485,12 +501,15 @@ func (h *Handler) toolDeleteCheck(ctx context.Context, orgSlug string, args map[
 // this documents without freezing the whole DTO into the contract.
 func checkResponseOutputProps() map[string]any {
 	return map[string]any{
-		propUID:              stringProp("Check UID."),
-		schemaKeyName:        stringProp("Human-readable name."),
-		schemaKeySlug:        stringProp("URL-friendly slug."),
-		schemaKeyType:        stringProp("Check type, e.g. \"http\"."),
-		"config":             objectProp("Check-specific configuration for the type."),
-		schemaKeyEnabled:     boolProp("Whether the check runs."),
+		propUID:          stringProp("Check UID."),
+		schemaKeyName:    stringProp("Human-readable name."),
+		schemaKeySlug:    stringProp("URL-friendly slug."),
+		schemaKeyType:    stringProp("Check type, e.g. \"http\"."),
+		"config":         objectProp("Check-specific configuration for the type."),
+		schemaKeyEnabled: boolProp("Whether the check runs."),
+		schemaKeyInverted: boolProp(
+			"True when the check's meaning is flipped (issue #1732): up reports as down, down/timeout as up.",
+		),
 		schemaKeyPeriod:      stringProp("Check interval as HH:MM:SS."),
 		propStatus:           stringProp("Synthesized status: up, down, validating, created or degraded."),
 		schemaKeyRegions:     arrayOfStringsProp("Regions the check runs from."),

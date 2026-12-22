@@ -30,6 +30,7 @@ function formData(overrides: Partial<CheckFormData> = {}): CheckFormData {
     degradedSlowWindow: 6,
     slowThresholdMs: 900,
     degradedEnabled: true,
+    inverted: true,
     connectionUids: ["conn-1"],
     dependsOn: [{ parentCheckUid: "parent-1", kind: "hard", description: "" }],
     initialDependsOn: [],
@@ -78,6 +79,33 @@ describe("toUpdateCheckRequest", () => {
 
     expect(body).toHaveProperty("degradedEnabled");
     expect(body.degradedEnabled).toBe(false);
+  });
+
+  // Issue #1732: result inversion. A boolean has no "unset" spelling, so the
+  // form always sends it — the deny-list must not drop it in either direction.
+  it("forwards inverted: true to the PATCH body", () => {
+    const body = toUpdateCheckRequest(formData()) as Record<string, unknown>;
+
+    expect(body).toHaveProperty("inverted");
+    expect(body.inverted).toBe(true);
+  });
+
+  it("forwards inverted: false to the PATCH body rather than dropping it", () => {
+    const body = toUpdateCheckRequest(
+      formData({ inverted: false }),
+    ) as Record<string, unknown>;
+
+    expect(body).toHaveProperty("inverted");
+    expect(body.inverted).toBe(false);
+  });
+
+  it("forwards inverted to the POST body on create, false by default", () => {
+    const on = toCreateCheckRequest(formData()) as Record<string, unknown>;
+    expect(on).toHaveProperty("inverted");
+    expect(on.inverted).toBe(true);
+
+    const off = toCreateCheckRequest(formData({ inverted: false })) as Record<string, unknown>;
+    expect(off.inverted).toBe(false);
   });
 
   it("keeps carrying the fields an earlier regression dropped", () => {

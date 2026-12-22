@@ -19,6 +19,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/realtime"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 )
 
@@ -349,6 +350,10 @@ func (s *Service) recordBeat(
 			outputMessage, req.UserAgent, req.RemoteAddr, req.HTTPMethod, callerData),
 		CreatedAt: time.Now(),
 	}
+
+	// Invert the result here, once, before the save (issue #1732): a beat on
+	// time reports down, a deliberate failure beat reports up.
+	resultinvert.ApplyInverted(check, result)
 
 	s.tagMaintenance(ctx, check.UID, result)
 

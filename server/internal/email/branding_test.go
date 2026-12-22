@@ -95,6 +95,8 @@ func TestBranding_OrgLogoReplacesTheProductLogo(t *testing.T) {
 
 	r.Contains(html, `src="https://solidping.example/pub/assets/7c9e6679-7425-40de-944b-e07fc1f90ae7"`)
 	r.Contains(html, `alt="Acme Corp"`)
+	// The org is named next to its logo: a mark alone does not say who it is.
+	r.Regexp(`<span class="header-logo"[^>]*>Acme Corp</span>`, html)
 	r.Contains(html, "sent by SolidPing")
 	// The product logo is not shown alongside it — one primary mark only.
 	r.NotContains(html, "/d/logo.png")
@@ -116,6 +118,9 @@ func TestBranding_ExternalOrgLogoPassesThrough(t *testing.T) {
 	html := renderBranded(t, brandingTestBaseURL, data)
 
 	r.Contains(html, `src="https://cdn.acme.com/logo.png"`)
+	// No brand name in the view model: the logo stands alone, without an empty
+	// name beside it.
+	r.NotContains(html, `class="header-logo"`)
 	r.NotContains(html, "https://solidping.example/https://cdn.acme.com")
 }
 

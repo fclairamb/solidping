@@ -1,7 +1,7 @@
 // Package i18n localizes the text SolidPing renders on the server: emails
 // first (spec 2026-10-21-01), in English, French, German, Spanish, Simplified
-// Chinese, Russian, Japanese and Portuguese (Brazil and Portugal), the same
-// set as the dashboard.
+// Chinese, Russian, Polish, Japanese and Portuguese (Brazil and Portugal), the
+// same set as the dashboard.
 //
 // A Locale is a language plus a timezone. Its zero value is English in UTC,
 // which is also what every unknown or unset preference falls back to. Strings
@@ -29,6 +29,7 @@ const (
 	LangSpanish      = "es"
 	LangChinese      = "zh"
 	LangRussian      = "ru"
+	LangPolish       = "pl"
 	LangJapanese     = "ja"
 	LangPortugueseBR = "pt-BR"
 	LangPortuguesePT = "pt-PT"
@@ -55,6 +56,7 @@ var normalizeTable = []normalizeEntry{
 	{LangSpanish, "es", false},
 	{LangChinese, "zh", false},
 	{LangRussian, "ru", false},
+	{LangPolish, "pl", false},
 	{LangJapanese, "ja", false},
 	{LangPortugueseBR, "pt", false},
 	{LangPortuguesePT, "pt", true},
@@ -65,7 +67,7 @@ var normalizeTable = []normalizeEntry{
 func Supported() []string {
 	return []string{
 		LangEnglish, LangFrench, LangGerman, LangSpanish, LangChinese,
-		LangRussian, LangJapanese, LangPortugueseBR, LangPortuguesePT,
+		LangRussian, LangPolish, LangJapanese, LangPortugueseBR, LangPortuguesePT,
 	}
 }
 
@@ -206,7 +208,7 @@ func New(locale, timezone string) Locale {
 	return out
 }
 
-// Lang is the language code: "en", "fr", "de", "es", "zh", "ru", "ja", "pt-BR" or "pt-PT".
+// Lang is the language code: "en", "fr", "de", "es", "zh", "ru", "pl", "ja", "pt-BR" or "pt-PT".
 func (l Locale) Lang() string {
 	if l.lang == "" {
 		return LangEnglish

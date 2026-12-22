@@ -50,7 +50,9 @@
     "abandoned": "放棄",
     "unknown": "不明",
     "timeout": "タイムアウト",
-    "error": "エラー"
+    "error": "エラー",
+    "inverted": "反転",
+    "invertedTitle": "成功するとダウンとして報告されます"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} 正常",
@@ -415,6 +417,11 @@
       "summarySlowArmed": "{{slowWindow}} プローブ中 {{slow}} が {{threshold}} ms 超過",
       "summarySlowOff": "遅延ルール無効"
     },
+    "inverted": "結果を反転",
+    "invertedHelp": "成功したチェックはダウン、失敗したチェックは正常として報告されます。閉じたポートや到達できないホストなど、停止したままであるべき対象に使用します。",
+    "invertedSummary": "結果の反転",
+    "invertedOn": "オン",
+    "invertedOff": "オフ",
     "privateLocationIntervalHint": "SolidPing がロケーションのエージェントの接続を確認する頻度です。エージェントは 5 分間接触がないとオフラインとみなされます。",
     "placement": {
       "autoSummary_other": "自動（{{count}} リージョン）",

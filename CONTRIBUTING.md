@@ -104,7 +104,7 @@ for the full rule and why.
 
 ## Translations
 
-SolidPing speaks English, French, German, Spanish, Chinese, Russian, Japanese and
+SolidPing speaks English, French, German, Spanish, Chinese, Russian, Polish, Japanese and
 Portuguese (Brazil and Portugal). To fix a wording or translate missing strings, use
 [Crowdin](https://crowdin.com/project/solidping): sign in, pick a language,
 edit or vote on any string in the web editor. No JSON, no pull request: a
@@ -113,7 +113,7 @@ for a new language, open an issue or start translating it on Crowdin; it
 ships once the apps load it.
 
 Editing the locale JSON files directly in a PR works too. Every key exists in
-all nine languages (the parity tests fail otherwise), and the terms already
+all ten languages (the parity tests fail otherwise), and the terms already
 chosen per language are in
 [`wiki/conventions/dash0-translations.md`](wiki/conventions/dash0-translations.md).
 How the sync works: [`wiki/conventions/crowdin.md`](wiki/conventions/crowdin.md).

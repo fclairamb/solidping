@@ -1,0 +1,128 @@
+{
+  "supportMessage": {
+    "subjectNewMessage": "Nowa wiadomość na {channel} od {from}",
+    "subjectNewThread": "Nowy wątek wsparcia na {channel} od {from}",
+    "channel": "Kanał: {channel}",
+    "from": "Od:    {from}",
+    "folded_one": "…i jeszcze {count} wiadomość w tym wątku od ostatniego powiadomienia.",
+    "folded_other": "…i kolejne wiadomości w tym wątku od ostatniego powiadomienia: {count}.",
+    "replyWarning": "Odpowiedź na to powiadomienie NIE dotrze do nadawcy - otwórz wątek, aby mu odpowiedzieć."
+  },
+  "userRegistered": {
+    "subject": "Nowa rejestracja: {email} ({method})",
+    "intro": "Nowy użytkownik właśnie zarejestrował się na tej instancji SolidPing.",
+    "email": "E-mail:  {email}",
+    "name": "Imię:   {name}",
+    "method": "Metoda: {method}",
+    "methods": {
+      "password": "hasło",
+      "invite": "zaproszenie"
+    },
+    "org": "Organizacja:    {orgs}",
+    "orgs": "Organizacja:    {orgs}",
+    "noOrg": "Organizacja:    brak organizacji"
+  },
+  "test": {
+    "subject": "Test powiadomień operatora",
+    "intro": "To jest test powiadomień operatora na tej instancji SolidPing.",
+    "works": "Jeśli to czytasz, trasa, którą dotarło, działa.",
+    "requestedBy": "Zamówione przez {email}."
+  },
+  "watchdogRegion": {
+    "subjectDark": "Region {region} jest ciemny",
+    "subjectStalled": "Region {region} jest zablokowany",
+    "subjectRecovered": "Region {region} wrócił do działania po {duration}",
+    "darkHeadline_one": "region „{region}” jest CIEMNY (brak aktywnego workera) od {since}: przypisano {count} zadanie, przeterminowane: {overdue}",
+    "darkHeadline_other": "region „{region}” jest CIEMNY (brak aktywnego workera) od {since}: liczba przypisanych zadań: {count}, przeterminowane: {overdue}",
+    "organizations_one": "{count} organizacja",
+    "organizations_other": "Liczba organizacji: {count}",
+    "darkChecks_one": "{count} kontrola w {orgs} działa tylko z tego regionu i nie jest uruchomiona; każda z tych organizacji została powiadomiona e-mailem.",
+    "darkChecks_other": "Kontrole działające tylko z tego regionu w {orgs}, które nie są uruchomione: {count}; każda z tych organizacji została powiadomiona e-mailem.",
+    "moved_one": "{count} automatycznie rozmieszczona kontrola została przeniesiona do innego regionu.",
+    "moved_other": "Liczba automatycznie rozmieszczonych kontroli przeniesionych do innego regionu: {count}.",
+    "darkRemediation": "Środki naprawcze: przywróć workera dla „{region}” lub {command}.",
+    "liveWorkers_one": "{count} aktywny worker",
+    "liveWorkers_other": "Aktywne workery: {count}",
+    "stalledHeadline_one": "region „{region}” jest zablokowany: {workers}, ale {count} zadanie jest przeterminowane, najstarsze od {since}",
+    "stalledHeadline_other": "region „{region}” jest zablokowany: {workers}, ale liczba przeterminowanych zadań: {count}, najstarsze od {since}",
+    "stalledCause": "Workery wysyłają sygnały, ale nie pobierają zadań. Organizacje nie zostały powiadomione.",
+    "stalledInspect": "Sprawdź: GET /api/v1/system/regions/health, a następnie logi workerów.",
+    "recovered_one": "Region „{region}” znów jest zdrowy po {duration} ({phase} od {since}). Powiadomiono {count} organizację.",
+    "recovered_other": "Region „{region}” znów jest zdrowy po {duration} ({phase} od {since}). Liczba powiadomionych organizacji: {count}.",
+    "phase": {
+      "dark": "ciemny",
+      "stalled": "zablokowany"
+    }
+  },
+  "watchdogDigest": {
+    "allClear_one": "Wszystko w porządku: naprawiono {count} problem",
+    "allClear_other": "Wszystko w porządku: liczba naprawionych problemów: {count}",
+    "anomalies_one": "{count} problem",
+    "anomalies_other": "Liczba problemów: {count}",
+    "subjectTitle": ": {title}",
+    "critical_one": " ({count} krytyczny)",
+    "critical_other": " (krytyczne: {count})",
+    "recovered_one": " (+{count} naprawiony)",
+    "recovered_other": " (naprawione: +{count})",
+    "generatedAt": "Wygenerowano {date}",
+    "anomaliesTitle": "PROBLEMY",
+    "severity": {
+      "info": "INFORMACJA",
+      "warning": "OSTRZEŻENIE",
+      "critical": "KRYTYCZNY"
+    },
+    "new": "nowe",
+    "stillBroken": "trwa nadal od {date}",
+    "fix": "Co zrobić: {remediation}",
+    "id": "id: {fingerprint}",
+    "recoveredTitle": "NAPRAWIONO",
+    "clearAgain": "{title}: powrót do normy (pierwsze wystąpienie {date}, id: {fingerprint})",
+    "failuresTitle": "NIESPRAWDZONE (te detektory zawiodły w tym przebiegu, ich problemy mogły zostać pominięte)",
+    "title": {
+      "dark-region": "Region nie uruchamia swoich kontroli",
+      "fleet-collapse": "Uruchomiono znacznie mniej kontroli niż dzień wcześniej",
+      "stale-incidents": "Incydenty utknęły w stanie otwartym",
+      "stale-checks": "Kontrole przestały się uruchamiać"
+    }
+  },
+  "aiRepair": {
+    "subject": "Naprawiono kontrolę: {check}",
+    "intro": "SolidPing naprawił skrypt kontroli „{check}” (wersja {version}).",
+    "reason": {
+      "drifted": "Naprawa AI: skrypt odbiegł od normy",
+      "error": "Naprawa AI: skrypt odbiegł od normy: {error}",
+      "step": "Naprawa AI: skrypt odbiegł od normy w kroku {step}"
+    },
+    "diff": "Różnice:",
+    "review": "Przejrzyj lub cofnij: {link}"
+  },
+  "smsDestinationProbing": {
+    "subject": "Sondowanie odbiorców SMS od {org}",
+    "intro_one": "{count} wysłanie SMS z jednej organizacji zostało odrzucone przez listę dozwolonych krajów (SP_SMS_ALLOWED_COUNTRIES) w ciągu {minutes} minut: prawdopodobna próba pompowania SMS (SMS pumping).",
+    "intro_other": "Odrzucone wysłania SMS z jednej organizacji przez listę dozwolonych krajów (SP_SMS_ALLOWED_COUNTRIES) w ciągu {minutes} minut: {count}, prawdopodobna próba pompowania SMS (SMS pumping).",
+    "org": "Organizacja:      {org}",
+    "prefixes": "Prefiksy: {prefixes}",
+    "blocked": "Kody weryfikacyjne tego podmiotu przez telefon i WhatsApp będą odrzucane przez najbliższe {minutes} minut."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "Całoserwerowy strumień audytu {sink} nie działa",
+      "reminderSubject": "Przypomnienie: całoserwerowy strumień audytu {sink} nadal nie działa",
+      "intro": "Całoserwerowy strumień audytu {sink} nie może dostarczyć zdarzeń audytu do kolektora. Dostarczanie jest ponawiane z rosnącym odstępem; nic nie ginie, dopóki zdarzenia są przechowywane.",
+      "since": "Nie działa od: {since}",
+      "lastError": "Ostatni błąd:    {error}",
+      "pending": "Oczekuje:       liczba zdarzeń: {count}",
+      "retention": "Zdarzenia audytu są usuwane po {days} dniach: zdarzenia niedostarczone do tego czasu zostają utracone."
+    },
+    "recovered": {
+      "subject": "Całoserwerowy strumień audytu {sink} znów dostarcza dane",
+      "intro": "Całoserwerowy strumień audytu {sink} znów dostarcza zdarzenia audytu do swojego kolektora. Zdarzenia, które czekały, są wysyłane w kolejności.",
+      "outage": "Awaria od {since} do {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Zdarzenia audytu zostały usunięte, zanim całoserwerowy strumień audytu {sink} mógł je dostarczyć",
+      "intro": "Retencja audytu ({days} dni) usunęła zdarzenia, których całoserwerowy strumień audytu {sink} jeszcze nie dostarczył. Strumień wznawia działanie po nich.",
+      "range": "Utracone zdarzenia utworzone między {from} a {to}."
+    }
+  }
+}

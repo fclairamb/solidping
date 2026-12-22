@@ -2529,6 +2529,7 @@ All check types support these common options:
 | `recoveryPeriodSeconds` | Seconds of passing results before the incident resolves (`0` = on the first success) | `120` |
 | `reminderIntervalSeconds` | Re-notify the channels every this many seconds while an incident is open and unacknowledged: `0` off, or `900` to `86400`. See [Reminders](./incidents.md#reminders) | `null` (organization default, itself off) |
 | `ipVersion` | Address family to probe over (`auto`, `ipv4`, `ipv6`) | `auto` |
+| `inverted` | Report a succeeding check as down and a failing one as up — see [Inverted result](#inverted-result) | `false` |
 
 Escalation, checks with several regions (`failQuorum`) and flap backoff: see
 [Incidents](./incidents.md#thresholds).
@@ -2663,6 +2664,44 @@ UDP- and ICMP-based types (`icmp`, `udp`, `ntp`, `snmp`, `dns`, `dnsbl`, `sip`,
 `a2s`) cannot tunnel — an SSH `direct-tcpip` forward and a SOCKS5 `CONNECT` are
 TCP only. The dashboard only shows the option on types that support it, driven
 by `supportsTunnel` on `/api/v1/orgs/{org}/check-types`.
+
+### Inverted result {#inverted-result}
+
+*Since v0.75.*
+
+Some checks describe the state that should **not** happen: a port that must
+stay closed, a host that must stay unreachable, a process that must not be
+running. Set `inverted` on such a check and the meaning of the result flips:
+**condition met = down**. A succeeding check is reported down, a failing one
+is reported up, and notifications and incidents follow the flipped verdict.
+
+| Raw status | Stored status | Why |
+|---|---|---|
+| `up` | `down` | The condition (the thing that should be wrong) was met. |
+| `down` | `up` | Condition not met — healthy. |
+| `timeout` | `up` | A firewalled or unreachable target usually times out, so a timeout means the condition is not met. |
+| `warning` | `down` | A warning counts as up today, so it flips with it. |
+| `error` | `error` | A broken probe must never look healthy. |
+
+Lifecycle statuses (`created`, `running`, `degraded`) are unchanged.
+
+An inverted check that reports down fails with the sentence **"Expected the
+check to fail, but it succeeded"**; the original probe detail stays available
+on the result (`original_error` / `original_message`, and `original_status`
+carries the raw verdict). The dashboard marks inverted checks with an
+**Inverted** badge on the checks list, the split view and the detail page.
+
+It works on every check type, including the passive ones. For a heartbeat or
+email reception check the received signal is the condition, so an inverted
+heartbeat alerts when a beat arrives and a missed one counts as healthy.
+
+The option is available on the create form under a dedicated **Invert result**
+section (deep-linkable with `?section=inverted`), as `inverted` on the
+[API](/api) and in [config as code](./config-as-code.md), and on import from
+Uptime Kuma as the monitor's *upside-down* mode. Toggling it on an existing
+check applies from the next result — history and incidents are not rewritten.
+The [`POST checks/test-run`](/api) response always shows the raw, non-inverted
+verdict, regardless of the setting.
 
 ## Check Intervals
 

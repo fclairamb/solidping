@@ -21,7 +21,8 @@
         },
         "enabled": true,
         "period": "3m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "API expected codes",
@@ -41,7 +42,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Shop keyword",
@@ -53,7 +55,8 @@
         },
         "enabled": false,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "No maintenance banner",
@@ -65,7 +68,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Gateway ping",
@@ -76,7 +80,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Postgres port",
@@ -89,7 +94,8 @@
         },
         "enabled": true,
         "period": "2m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Syslog udp",
@@ -101,7 +107,8 @@
         },
         "enabled": true,
         "period": "2m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Mail relay",
@@ -113,7 +120,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Mailbox pop",
@@ -125,7 +133,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Mailbox imap",
@@ -137,7 +146,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Apex dns",
@@ -148,7 +158,8 @@
         },
         "enabled": true,
         "period": "10m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "IPv6 only tcp",
@@ -161,7 +172,8 @@
         },
         "enabled": true,
         "period": "2m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "IPv4 pinned ping",
@@ -173,7 +185,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Dns pinned v6",
@@ -184,7 +197,8 @@
         },
         "enabled": true,
         "period": "10m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Nightly backup",
@@ -194,7 +208,8 @@
         "enabled": true,
         "period": "24h",
         "confirmationPeriodSeconds": 3600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Hourly sync",
@@ -203,7 +218,8 @@
         "config": {},
         "enabled": false,
         "period": "1h",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Weekly report",
@@ -213,7 +229,8 @@
         "enabled": true,
         "period": "168h",
         "confirmationPeriodSeconds": 2592000,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       }
     ]
   },

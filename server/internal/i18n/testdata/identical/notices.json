@@ -4,6 +4,7 @@
     "pt-BR": "the id abbreviation, same in every language",
     "pt-PT": "the id abbreviation, same in every language",
     "ru": "the id abbreviation, same in every language",
+    "pl": "id abbreviation is the same",
     "ja": "the id abbreviation, same in every language"
   },
   "notices.watchdogDigest.severity.info": {
@@ -16,5 +17,8 @@
   "notices.aiRepair.diff": {
     "pt-BR": "technical term for a code diff",
     "pt-PT": "technical term for a code diff"
+  },
+  "notices.watchdogDigest.anomalies_one": {
+    "pl": "same word in Polish"
   }
 }

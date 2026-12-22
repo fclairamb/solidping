@@ -91,6 +91,7 @@ type noScriptStrings struct {
 	HoursAgo            string `json:"hoursAgo"`
 	Today               string `json:"today"`
 	NoData              string `json:"noData"`
+	DisabledLastStatus  string `json:"disabledLastStatus"`
 }
 
 // noScriptLanguage picks the snapshot language from the page's own setting,
@@ -171,6 +172,27 @@ func noScriptResourceStatus(resource *statuspages.StatusPageResourceResponse) mo
 	}
 }
 
+// noScriptDisabled grays out a disabled check (issue #1729): its status is the
+// last one it had, maintenance included, and the tooltip says so. An impact an
+// open incident declares is not a frozen probe result, so it stays as is.
+func noScriptDisabled(
+	item *noScriptItem, resource *statuspages.StatusPageResourceResponse, labels *noScriptStrings,
+) {
+	if resource.Check == nil || !resource.Check.Disabled ||
+		(resource.Impact != nil && resource.Impact.Rank() > 0) {
+		return
+	}
+
+	last := *resource
+	check := *resource.Check
+	check.InMaintenance = false
+	last.Check = &check
+
+	item.Status = labels.status(string(noScriptResourceStatus(&last)))
+	item.Class = noScriptStatusClass(models.PageStatusUnknown)
+	item.Title = strings.ReplaceAll(labels.DisabledLastStatus, "{{status}}", item.Status)
+}
+
 func noScriptResourceName(resource *statuspages.StatusPageResourceResponse) string {
 	if resource.PublicName != nil && strings.TrimSpace(*resource.PublicName) != "" {
 		return *resource.PublicName
@@ -185,6 +207,8 @@ func noScriptResourceName(resource *statuspages.StatusPageResourceResponse) stri
 
 type noScriptItem struct {
 	Name, Status, Class string
+	// Title is the status's native tooltip, set only on a disabled check.
+	Title string
 	// Uptime is the resource's availability over the page's history period,
 	// formatted like status0 ("99.982%"), or "" when the page hides it.
 	Uptime string
@@ -411,6 +435,7 @@ func buildNoScriptView(page *statuspages.StatusPageResponse, orgSlug string, now
 				Status: labels.status(string(status)),
 				Class:  noScriptStatusClass(status),
 			}
+			noScriptDisabled(&item, resource, &labels)
 			noScriptAvailability(&item, resource.Availability, &labels)
 			section.Resources = append(section.Resources, item)
 		}

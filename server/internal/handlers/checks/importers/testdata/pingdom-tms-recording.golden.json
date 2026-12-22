@@ -20,7 +20,8 @@
         },
         "enabled": false,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       }
     ]
   },
