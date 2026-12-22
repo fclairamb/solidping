@@ -243,6 +243,15 @@ sp apply -f config.yaml                    # prompts, then applies
 sp apply -f config.yaml --prune --yes      # non-interactive, deletes by absence
 ```
 
+## Modèles de contrôles {#check-templates}
+
+Les étiquettes réservées de [modèles de contrôles](./check-templates.md)
+(`solidping-template` et ses sœurs `-linked`, `-source`, `-hash`) sont
+écrites par SolidPing uniquement. `apply` et `import` conservent celles stockées
+d'un contrôle existant quoi que dise le document, les retirent d'un contrôle
+qu'ils créent, et le signalent dans leurs avertissements au lieu de faire échouer
+le document. Elles n'apparaissent jamais comme un changement dans un plan.
+
 ## Au-delà des contrôles : canaux, fenêtres de maintenance et pages de statut {#beyond-checks-channels-maintenance-windows-and-status-pages}
 
 Un manifeste peut aussi porter `channels`, `maintenanceWindows` et `statusPages` à côté de
