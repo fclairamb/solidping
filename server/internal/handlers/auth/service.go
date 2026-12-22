@@ -806,10 +806,7 @@ func (s *Service) enqueueSecretEmail(
 		return false
 	}
 
-	if !email.ValidAddress(address) {
-		slog.WarnContext(ctx, "Email job skipped: invalid recipient address",
-			"template", template, "recipient", email.RedactAddress(address))
-
+	if !email.CanReceive(ctx, slog.Default(), address, "template", template) {
 		return false
 	}
 

@@ -488,6 +488,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// 2026-12-19-01); every replica's watcher relays them to its workers.
 	svcList.WorkerTasks.SetNotifier(eventNotifier)
 
+	// No email to the seeded admin address, except on SaaS (issue #1726).
+	email.SetDeploymentMode(cfg.Deployment.Mode)
+
 	// Create email services
 	// The sender resolves the effective email config (env over DB) on every
 	// send, so a saved SMTP setting applies without a restart.
