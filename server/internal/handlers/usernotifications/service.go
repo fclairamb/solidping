@@ -861,10 +861,12 @@ func (s *Service) dispatchTestRoute(
 			return ErrWebPushNotConfigured
 		}
 
-		return webpush.Send(ctx, wpOpts, target.Contact.Value, webpush.Message{
-			Title: "Test alert from SolidPing",
-			Body:  "This is a test notification.",
-			URL:   "",
+		return webpush.Send(ctx, wpOpts, target.Contact.Value, &webpush.Message{
+			Title:  "Test alert from SolidPing",
+			Body:   "This is a test notification.",
+			URL:    "",
+			Event:  webpush.EventTest,
+			Urgent: true,
 		})
 	default:
 		return fmt.Errorf("provider not configured for contact type %q", target.Contact.Type) //nolint:err113

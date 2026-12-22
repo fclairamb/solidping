@@ -22,6 +22,8 @@ const handoffInvalidTitle = "Sign-in code invalid, expired or already used"
 // HandoffExchangeRequest is the body of POST /api/v1/auth/handoff/exchange.
 type HandoffExchangeRequest struct {
 	Code string `json:"code"`
+	// CodeVerifier is the PKCE verifier of a sign-in started by a mobile app.
+	CodeVerifier string `json:"codeVerifier,omitempty"`
 }
 
 // HandoffExchangeResponse is the login-shaped answer to a redeemed handoff
@@ -55,10 +57,17 @@ type HandoffExchangeResponse struct {
 // 2026-10-16-14) answers requires2Fa and the temp token only, plus where to
 // land: no session, and no user or organization info, the same disclosure as
 // a password login stopped at the code prompt.
-func (s *Service) ExchangeHandoffCode(ctx context.Context, code string) (*HandoffExchangeResponse, error) {
+//
+// A code minted for a mobile app needs the verifier of its challenge. A wrong
+// one burns the code like any other failed exchange.
+func (s *Service) ExchangeHandoffCode(ctx context.Context, code, verifier string) (*HandoffExchangeResponse, error) {
 	session, err := authhandoff.Redeem(ctx, s.db, code)
 	if err != nil {
 		return nil, err
+	}
+
+	if session.Challenge != "" && !verifyDevicePKCE(verifier, session.Challenge) {
+		return nil, authhandoff.ErrInvalidCode
 	}
 
 	if session.Requires2FA {
@@ -131,7 +140,7 @@ func (h *Handler) ExchangeHandoff(writer http.ResponseWriter, req *http.Request)
 		})
 	}
 
-	resp, err := h.svc.ExchangeHandoffCode(req.Context(), body.Code)
+	resp, err := h.svc.ExchangeHandoffCode(req.Context(), body.Code, body.CodeVerifier)
 	if err != nil {
 		if errors.Is(err, authhandoff.ErrInvalidCode) {
 			return h.WriteError(writer, http.StatusUnauthorized, base.ErrorCodeUnauthorized, handoffInvalidTitle)

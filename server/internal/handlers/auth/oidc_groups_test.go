@@ -284,7 +284,7 @@ func TestOIDCGroups_RoleChangesInLoginResponse(t *testing.T) {
 		code, err := authhandoff.Issue(ctx, svc.db, outcome.handoffSession("/"))
 		require.NoError(t, err)
 
-		resp, err := svc.authService.ExchangeHandoffCode(ctx, code)
+		resp, err := svc.authService.ExchangeHandoffCode(ctx, code, "")
 		require.NoError(t, err)
 
 		return resp.RoleChanges

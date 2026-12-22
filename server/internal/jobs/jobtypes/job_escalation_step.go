@@ -816,7 +816,7 @@ func (r *EscalationStepJobRun) sendWebPush(
 // UID, and the URL is the in-app incident page (relative, like the org-channel
 // webpush sender — the service worker resolves it against its own origin) so a
 // click lands on the incident rather than the generic dashboard.
-func escalationWebPushMessage(incident *models.Incident, checkName, orgSlug string) webpush.Message {
+func escalationWebPushMessage(incident *models.Incident, checkName, orgSlug string) *webpush.Message {
 	ref := "Incident"
 	if incident.Number > 0 {
 		ref = fmt.Sprintf("Incident #%d", incident.Number)
@@ -827,10 +827,15 @@ func escalationWebPushMessage(incident *models.Incident, checkName, orgSlug stri
 		url = config.DashboardBasePath + "/orgs/" + orgSlug + "/incidents/" + incident.UID
 	}
 
-	return webpush.Message{
+	return &webpush.Message{
 		Title: "[ESCALATED] " + checkName,
 		Body:  fmt.Sprintf("%s for %s requires your attention.", ref, checkName),
 		URL:   url,
+		Event: string(models.EventTypeIncidentEscalated),
+		// Same rule as the other channels: a degradation does not raise the priority.
+		Critical:    incident.Kind != models.IncidentKindDegraded,
+		IncidentUID: incident.UID,
+		Urgent:      true,
 	}
 }
 
