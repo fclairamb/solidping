@@ -288,7 +288,9 @@ func (n *Notifier) mail(ctx context.Context, integration *models.Integration, te
 	email.ApplyOrgBranding(data, org.Name, org.Slug, org.LogoURL)
 
 	for _, member := range members {
-		if !member.Role.AtLeast(models.MemberRoleAdmin) || member.User == nil || !email.ValidAddress(member.User.Email) {
+		if !member.Role.AtLeast(models.MemberRoleAdmin) || member.User == nil ||
+			!email.CanReceive(ctx, n.logger(), member.User.Email,
+				"template", template, "integrationUid", integration.UID) {
 			continue
 		}
 

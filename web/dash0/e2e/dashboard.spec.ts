@@ -643,6 +643,10 @@ test.describe("Dashboard", () => {
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
+    // The fixture leaves the page on the real dashboard, which may still be
+    // loading: leave it, or its own strip request (real checks of the shared
+    // org) is counted with the ones below.
+    await page.goto("about:blank");
     await mockDashboard(page, { checks: fleetOf120("71"), incidents: [] });
     const stripRequests: string[][] = [];
     page.on("request", (req) => {

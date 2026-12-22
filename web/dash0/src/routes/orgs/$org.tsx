@@ -41,6 +41,7 @@ import { CredentialsEncryptionBanner } from "@/components/shared/credentials-enc
 import { CapacityBanner } from "@/components/shared/capacity-banner";
 import { DemoBanner } from "@/components/shared/demo-banner";
 import { ImpersonationBanner } from "@/components/shared/impersonation-banner";
+import { SeedEmailBanner } from "@/components/shared/seed-email-banner";
 import { CommandMenu, CommandMenuTrigger } from "@/components/CommandMenu";
 import { ShortcutsHelp } from "@/components/shortcuts-help";
 import { Separator } from "@/components/ui/separator";
@@ -1350,6 +1351,8 @@ function OrgLayout() {
             <ImpersonationBanner />
             {/* Super admins only: no master key, secrets in plaintext. */}
             <CredentialsEncryptionBanner />
+            {/* The user still has the default admin address, which gets no mail. */}
+            <SeedEmailBanner org={org} />
             {/* Super admins only: a region has too few or too many workers. */}
             <CapacityBanner org={org} />
             <Outlet />

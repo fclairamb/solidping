@@ -9,6 +9,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 )
 
@@ -145,4 +146,23 @@ func TestTestEmail_UsesEffectiveConfig(t *testing.T) {
 	r.NoError(err)
 	r.True(resp.Sent)
 	r.Equal("from-env", got.Password)
+}
+
+// TestTestEmail_SeedAddressShowsTheReason: the SMTP test, through the real
+// sender, tells the admin why nothing left.
+//
+//nolint:paralleltest // reads the package-level newEmailSender seam.
+func TestTestEmail_SeedAddressShowsTheReason(t *testing.T) {
+	r := require.New(t)
+
+	formatter, err := email.NewFormatter()
+	r.NoError(err)
+
+	svc := NewService(newTestEmailEnv(t))
+	svc.SetEmailFormatter(formatter)
+
+	resp, err := svc.TestEmail(t.Context(), defaults.Email)
+	r.NoError(err)
+	r.False(resp.Sent)
+	r.Contains(resp.Message, email.ErrSeedAddress.Error())
 }
