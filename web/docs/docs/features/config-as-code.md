@@ -121,6 +121,12 @@ list pins a check. See [Region placement](./region-placement.md).
 the default. A document that leaves it out puts the check back on the default,
 and the plan shows that change.
 
+`inverted` flips the meaning of the result — a succeeding check reports down
+and a failing one up (see [Inverted result](./check-types.md#inverted-result)).
+It exports as `inverted: true` only when set; leaving it out puts the check
+back on the default (`false`), and the plan shows the change. It round-trips:
+the export carries it and an import or apply restores it.
+
 ## What `secrets: stripped` means
 
 Every export carries `secrets: stripped`, and it is a promise about two sets of

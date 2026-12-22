@@ -123,12 +123,12 @@
       "translatedHash": "sha256:be16bacf6e7ee6a4f8e7dfc00c47c8ebb324c7495e1a04d92dc23e1a63019e97"
     },
     "features/check-types.md": {
-      "sourceHash": "sha256:35cd342a602e28be2957f790167e20f0af3a0850942aa4fb13d1bb31735bcfc9",
-      "translatedHash": "sha256:d08e11b55c9c5838e2a26d649606b9ea5ece11688c85c951251f025d9da22deb"
+      "sourceHash": "sha256:2fafb8a73ff2b758f9ec3042bd867c43bcc62ee9fa39760c17349efbe4e601db",
+      "translatedHash": "sha256:864721c4c499db6ccbd564a2515aab00b635221e5777a3e2b927e22a681f2799"
     },
     "features/config-as-code.md": {
-      "sourceHash": "sha256:e06b4d29e8c3c622a4d47596f4fc2bb244e1365ce03b44b43f1dbca4cbd7f142",
-      "translatedHash": "sha256:882e1723cdcf4b932c73209935ef56c0ad2147dc2d20e6e6498d83a4ee9d2cdc"
+      "sourceHash": "sha256:27afae40ea9a84a067b3202326b22b8202a253bd9d1e1806a1ac780af3949c7a",
+      "translatedHash": "sha256:4b4abfa09218c83fbb232380dde3c93fc1ab1bd205ce519fca279e816c7e166f"
     },
     "features/custom-domains.md": {
       "sourceHash": "sha256:b11d4770200ab3252663af71144b9a042ff78b34a6cf7fcea4b32222f92906a4",

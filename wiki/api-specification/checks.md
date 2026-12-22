@@ -98,6 +98,16 @@ Semantics:
 ### POST /api/v1/orgs/:org/checks
 Create a new check. Type can be inferred from the config URL. Name and slug are auto-generated if omitted. Auth: required
 
+`inverted` (boolean, default `false`, accepted on POST, PATCH, PUT-by-slug,
+import and apply; always present on check responses and export documents as
+`inverted: false|true`) flips the meaning of the result before it is stored:
+`up` → `down`, `down`/`timeout` → `up`, `warning` → `down`; `error` and the
+lifecycle statuses are unchanged. An inverted failure carries the wording
+"Expected the check to fail, but it succeeded" plus `original_status` /
+`original_error` / `original_message` in the result output. Toggling it
+applies from the next result; history is not rewritten. The Uptime Kuma
+importer maps the monitor's `upsideDown` mode to it.
+
 **`internal` is not writable.** It marks server-created plumbing (the worker
 self-stat checks) and is what exempts a check from `maxChecks`, from the
 checks-per-minute demand figure and from the per-org execution rate limit — so
