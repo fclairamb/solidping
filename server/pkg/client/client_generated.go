@@ -8931,8 +8931,11 @@ type DeviceAuthorizationRequest struct {
 	// CodeChallenge PKCE S256 challenge (base64url, 43 characters) of the redirect mode
 	CodeChallenge *string `json:"codeChallenge,omitempty"`
 
-	// RedirectUri Redirect mode (since v0.71): the redirect URI of a browser extension (https://<extension-id>.chromiumapp.org/, or https://<sha1>.extensions.allizom.org/ in Firefox) or one registered for a first-party app. The approval sends a one-time code there, and the request is no longer delivered by polling. Requires codeChallenge.
+	// RedirectUri Redirect mode (since v0.71): the redirect URI of a browser extension (https://<extension-id>.chromiumapp.org/, or https://<sha1>.extensions.allizom.org/ in Firefox) or a registered one, such as Home Assistant's (since v0.74). The approval sends a one-time code there, and the request is no longer delivered by polling. Requires codeChallenge.
 	RedirectUri *string `json:"redirectUri,omitempty"`
+
+	// State Redirect mode (since v0.74): sent back unchanged as the state parameter of the redirect URI. The user code when absent.
+	State *string `json:"state,omitempty"`
 }
 
 // DeviceAuthorizationResponse defines model for DeviceAuthorizationResponse.
@@ -8987,6 +8990,9 @@ type DeviceConsentInfoStatus string
 // DeviceConsentRequest defines model for DeviceConsentRequest.
 type DeviceConsentRequest struct {
 	Approve *bool `json:"approve,omitempty"`
+
+	// ExpiresInDays Lifetime of the token in days, 0 for no expiration (since v0.74). 90 when omitted.
+	ExpiresInDays *int `json:"expiresInDays,omitempty"`
 
 	// Org Slug of the organization the approved token is scoped to. Defaults to the approving session's organization when omitted.
 	Org      *string `json:"org,omitempty"`
