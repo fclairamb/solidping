@@ -1220,6 +1220,10 @@ Web Push relies on [VAPID](https://datatracker.ietf.org/doc/html/rfc8292) keys t
 server holds. Once configured, each user opts in from their notification settings, and
 the browser registers a push subscription.
 
+Pushes for an incident that opens, reopens or escalates, and test pushes, are sent with
+`Urgency: high` so that a sleeping phone receives them at once. The other events
+(recovery, comments, acknowledgements) use normal urgency.
+
 ### Environment Variables
 
 ```bash

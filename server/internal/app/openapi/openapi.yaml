@@ -16582,6 +16582,11 @@ components:
         code:
           type: string
           description: The single-use code from the /d/auth/complete redirect
+        codeVerifier:
+          type: string
+          description: >-
+            The PKCE verifier, required when the sign-in was started by a mobile
+            app (`redirect_uri=/d/auth/app?client=...&challenge=...`).
 
     HandoffExchangeResponse:
       allOf:

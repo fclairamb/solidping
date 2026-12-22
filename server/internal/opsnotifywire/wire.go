@@ -269,7 +269,7 @@ func sendWebPush(registry *services.Registry) opsnotify.SendWebPushFunc {
 			return errNoWebPush
 		}
 
-		if err := webpush.Send(ctx, registry.WebPushOptions, subscription, webpush.Message{
+		if err := webpush.Send(ctx, registry.WebPushOptions, subscription, &webpush.Message{
 			Title: title,
 			Body:  body,
 			URL:   url,
