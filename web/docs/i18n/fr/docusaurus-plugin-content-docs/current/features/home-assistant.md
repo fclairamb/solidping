@@ -16,14 +16,18 @@ récent.
    **Installer**. À la main : **Paramètres > Marketplace > Ajouter grâce à un lien**, avec
    `https://github.com/solidping/home-assistant`.
 2. Redémarrez Home Assistant s'il le demande.
-3. Créez un jeton d'API dans SolidPing, dans la page **Jetons** de votre compte.
-4. [Ajoutez l'intégration](https://my.home-assistant.io/redirect/config_flow_start/?domain=solidping), ou allez dans **Paramètres > Appareils et services > Ajouter une intégration >
-   SolidPing**, et donnez l'adresse de votre serveur et le jeton.
+3. [Ajoutez l'intégration](https://my.home-assistant.io/redirect/config_flow_start/?domain=solidping), ou allez dans **Paramètres > Appareils et services > Ajouter une intégration >
+   SolidPing**, et donnez l'adresse de votre serveur.
+4. SolidPing s'ouvre dans votre navigateur : choisissez l'organisation et cliquez sur **Approuver**.
 
 Home Assistant 2026.10 n'a pas de Marketplace : utilisez-y [HACS](https://www.hacs.xyz/), et ajoutez la même adresse
 dans **Dépôts personnalisés** avec le type **Intégration**.
 
-Un jeton appartient à une organisation : ajoutez l'intégration une fois par organisation.
+Ajoutez l'intégration une fois par organisation.
+
+L'approbation crée un jeton d'API dans votre compte, valable 90 jours. Home Assistant vous demande ensuite d'approuver de
+nouveau. Vous pouvez aussi créer un jeton vous-même, dans la page **Jetons** de votre compte, et le saisir dans le
+formulaire.
 
 ## Ce que vous obtenez {#what-you-get}
 
