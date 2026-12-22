@@ -18,7 +18,6 @@ package errorreport
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -28,6 +27,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/analytics"
 	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/internal/utils/ctxerr"
 )
 
 // Headers the dashboard sends so a server exception can be linked to its
@@ -72,10 +72,10 @@ func SetIdentity(ctx context.Context, orgUID, userUID string) {
 // hub (skipped when absent, so non-HTTP callers stay silent there) and to
 // PostHog error tracking.
 //
-// An error caused by the client going away (see callerCanceled) is not a server
-// fault and is not reported.
+// An error caused by the client going away (see ctxerr.CallerCanceled) is not a
+// server fault and is not reported.
 func CaptureOnRequest(req *http.Request, err error) {
-	if req == nil || err == nil || callerCanceled(req.Context(), err) {
+	if req == nil || err == nil || ctxerr.CallerCanceled(req.Context(), err) {
 		return
 	}
 
@@ -128,30 +128,13 @@ func requestException(req *http.Request, err error, stack string) *analytics.Exc
 	return exc
 }
 
-// callerCanceled reports whether err is only the echo of ctx having been
-// canceled: a client that closed the tab or dropped the connection, or the
-// process shutting down. Neither is a server fault. A deadline (ours or an
-// outgoing call's) is not filtered: a timeout stays reported.
-//
-// database/sql rolls a transaction back as soon as its context is canceled, so
-// the COMMIT that follows fails with sql.ErrTxDone, which does not wrap
-// context.Canceled. On a canceled context that error is the same echo. With a
-// live context it is a real double commit or rollback and stays reported.
-func callerCanceled(ctx context.Context, err error) bool {
-	if ctx == nil || !errors.Is(ctx.Err(), context.Canceled) {
-		return false
-	}
-
-	return errors.Is(err, context.Canceled) || errors.Is(err, sql.ErrTxDone)
-}
-
 // CaptureWithTags reports err with the given tags to both sinks, on the context
 // hub when one is present and on the current (process-wide) hub otherwise. Tags
 // with an empty value are skipped so an absent field never becomes a "" facet.
 // An error caused by ctx itself being canceled (graceful shutdown) is not
 // reported.
 func CaptureWithTags(ctx context.Context, err error, tags map[string]string) {
-	if err == nil || callerCanceled(ctx, err) {
+	if err == nil || ctxerr.CallerCanceled(ctx, err) {
 		return
 	}
 

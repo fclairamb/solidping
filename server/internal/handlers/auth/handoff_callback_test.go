@@ -444,7 +444,7 @@ func runDiscordCallback(t *testing.T, opts callbackOpts) callbackRun {
 	handler := NewDiscordOAuthHandler(svc, svc.cfg)
 	loginPath := "/api/v1/auth/discord/login"
 	state := mintState(t, opts, handler.Login, loginPath, returnTo, func() (string, error) {
-		return svc.GenerateOAuthState(t.Context(), returnTo)
+		return svc.GenerateOAuthState(t.Context(), returnTo, "")
 	})
 
 	if opts.failExchange {
@@ -467,7 +467,7 @@ func runSlackCallback(t *testing.T, opts callbackOpts) callbackRun {
 	handler := NewSlackOAuthHandler(svc, svc.cfg)
 	loginPath := "/api/v1/auth/slack/login"
 	state := mintState(t, opts, handler.Login, loginPath, returnTo, func() (string, error) {
-		return svc.GenerateOAuthState(ctx, returnTo)
+		return svc.GenerateOAuthState(ctx, returnTo, "")
 	})
 
 	if opts.failExchange {

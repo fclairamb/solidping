@@ -671,6 +671,11 @@
     "redirecting": "正在跳转到套餐页面…",
     "unavailable": "只有组织管理员可以更改套餐，或者此部署没有计费功能。请联系你组织的管理员。"
   },
+  "seedEmail": {
+    "title": "您的账户收不到任何邮件",
+    "description": "此服务器不会向默认管理员地址 {{email}} 发送任何邮件：在您更改该地址之前，收不到告警、加入申请或密码重置邮件。",
+    "link": "更改您的邮箱地址"
+  },
   "credentialsEncryption": {
     "title": "已存储的凭据未加密",
     "description": "此服务器未设置主密钥，因此检查凭据和集成令牌以明文形式存储在数据库中。请设置 SP_ENCRYPTION_MASTER_KEY（或同时设置 SP_ENCRYPTION_GENERATE_KEY 和 SP_ENCRYPTION_MASTER_KEY_FILE）并重启：现有的密钥会被自动加密。",

@@ -45,8 +45,7 @@ func browserToSleep(ctx context.Context, cmd *cli.Command) error {
 	setupLogger(cfg.LogLevel, cfg.LogFormat)
 
 	if validationErr := cfg.Validate(); validationErr != nil {
-		slog.ErrorContext(ctx, "Invalid configuration", "error", validationErr)
-		return cli.Exit(validationErr.Error(), 1)
+		return invalidConfiguration(ctx, validationErr)
 	}
 
 	// Guard 1: never against a SaaS (production multi-tenant) deployment. This

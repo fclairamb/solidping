@@ -59,6 +59,7 @@ import {
   isOAuthAuthorizeReturnTo,
   resolveDestination,
   isInviteReturnTo,
+  oauthErrorCodeFromReturnTo,
   oauthErrorFromReturnTo,
   orgCreationReturnTo,
   parseLoginNotice,
@@ -67,6 +68,7 @@ import {
   type LoginDestination,
   type LoginNotice,
 } from "@/lib/login-destination";
+import { oauthErrorMessage } from "@/lib/oauth-error";
 import { clearPendingLoginReturn } from "@/lib/pending-login-return";
 import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
 import { SignupLegalNotice } from "@/components/auth/signup-legal-notice";
@@ -88,6 +90,7 @@ export const Route = createFileRoute("/orgs/$org/login")({
     returnTo?: string;
     demo?: boolean;
     notice?: LoginNotice;
+    error?: string;
     error_description?: string;
   } => ({
     // TanStack Router's default search parser already coerces "true"/"false"
@@ -115,6 +118,11 @@ export const Route = createFileRoute("/orgs/$org/login")({
     notice: parseLoginNotice(search.notice),
     // A provider login that failed server-side (unknown org, denied consent…)
     // lands here with the reason, so the visitor always sees something.
+    // The code picks a translated message (lib/oauth-error.ts).
+    error:
+      typeof search.error === "string"
+        ? search.error
+        : oauthErrorCodeFromReturnTo(typeof search.returnTo === "string" ? search.returnTo : undefined),
     error_description:
       typeof search.error_description === "string"
         ? search.error_description
@@ -133,10 +141,12 @@ function LoginPage() {
     returnTo,
     demo: demoAutoLogin,
     notice,
+    error: oauthErrorCode,
     error_description: oauthErrorDescription,
   } = useSearch({
     from: "/orgs/$org/login",
   });
+  const oauthError = oauthErrorMessage(t, oauthErrorCode, oauthErrorDescription);
   const auth = useAuth();
   const {
     login,
@@ -695,14 +705,14 @@ function LoginPage() {
             </Alert>
           )}
 
-          {(error || oauthErrorDescription) && (
+          {(error || oauthError) && (
             <Alert
               variant="destructive"
               className="mb-4"
               data-testid="login-error"
             >
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error || oauthErrorDescription}</AlertDescription>
+              <AlertDescription>{error || oauthError}</AlertDescription>
             </Alert>
           )}
 

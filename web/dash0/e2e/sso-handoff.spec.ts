@@ -118,10 +118,15 @@ const TEST_MEMBER: FakeIdentity = { sub: "e2e-oidc-test-user", email: "test@test
 
 /**
  * Just enough of an OpenID provider for the server's go-oidc connector:
- * discovery, an authorize endpoint that approves immediately, a token endpoint
+ * discovery, an authorize endpoint that answers immediately (a code, or
+ * `access_denied` when `refuses()`), a token endpoint
  * returning an RS256 ID token for `identity()`, and the JWKS to verify it.
  */
-function startFakeOIDCProvider(port: number, identity: () => FakeIdentity): Promise<Server> {
+function startFakeOIDCProvider(
+  port: number,
+  identity: () => FakeIdentity,
+  refuses: () => boolean,
+): Promise<Server> {
   const issuer = `http://127.0.0.1:${port}`;
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: "jwk" }), kid: "e2e-key", alg: "RS256", use: "sig" };
@@ -167,7 +172,8 @@ function startFakeOIDCProvider(port: number, identity: () => FakeIdentity): Prom
         return json({ keys: [jwk] });
       case "/authorize": {
         const back = new URL(url.searchParams.get("redirect_uri") ?? "");
-        back.searchParams.set("code", "e2e-provider-code");
+        if (refuses()) back.searchParams.set("error", "access_denied");
+        else back.searchParams.set("code", "e2e-provider-code");
         back.searchParams.set("state", url.searchParams.get("state") ?? "");
         res.writeHead(302, { Location: back.toString() });
         return res.end();
@@ -200,12 +206,17 @@ test.describe("Federated login handoff", () => {
   test.describe("OIDC round trip", () => {
     let idp: Server | undefined;
     let identity: FakeIdentity = TEST_MEMBER;
+    let refused = false;
 
     test.beforeAll(async () => {
       if (!FAKE_OIDC_PORT) return;
       const { providers } = await fetchAuthCapabilities(API_BASE);
       if (!providers.some((p) => p.type === "oidc")) return;
-      idp = await startFakeOIDCProvider(FAKE_OIDC_PORT, () => identity);
+      idp = await startFakeOIDCProvider(
+        FAKE_OIDC_PORT,
+        () => identity,
+        () => refused,
+      );
     });
 
     test.afterAll(async () => {
@@ -219,6 +230,52 @@ test.describe("Federated login handoff", () => {
           "and E2E_FAKE_OIDC_PORT set — see file header",
       );
       identity = TEST_MEMBER;
+      refused = false;
+    });
+
+    test("a cancelled sign-in returns to its login page with the reason and the returnTo", async ({
+      page,
+    }) => {
+      refused = true;
+      const returnTo = `${DASH_BASE}/orgs/test/checks`;
+
+      // Another org was visited last: the page must come from the sign-in, not
+      // from this browser's memory.
+      await page.goto(`${DASH_BASE}/orgs/test/login`);
+      await page.evaluate(() => localStorage.setItem("solidping_org", "default"));
+
+      await page.goto(
+        `${API_BASE}/api/v1/auth/oidc/login?org=test&redirect_uri=${encodeURIComponent(returnTo)}`,
+      );
+
+      await expect(page.getByTestId("login-error")).toHaveText(/Sign-in was cancelled/, {
+        timeout: 20000,
+      });
+      const url = new URL(page.url());
+      expect(url.pathname).toBe(`${new URL(DASH_BASE, API_BASE).pathname}/orgs/test/login`);
+      expect(url.searchParams.get("returnTo")).toBe(returnTo);
+
+      // The retry lands on the page asked for in the first place.
+      refused = false;
+      await page.goto(
+        `${API_BASE}/api/v1/auth/oidc/login?org=test&redirect_uri=${encodeURIComponent(
+          url.searchParams.get("returnTo") ?? "",
+        )}`,
+      );
+      await page.waitForURL(new RegExp(`${escapeRegExp(returnTo)}$`), { timeout: 20000 });
+    });
+
+    test("a cancelled sign-in without a valid state still shows the reason", async ({ page }) => {
+      await page.goto(`${API_BASE}/api/v1/auth/oidc/callback?error=access_denied`);
+      await expect(page.getByTestId("login-error")).toHaveText(/Sign-in was cancelled/, {
+        timeout: 20000,
+      });
+
+      // Translated, not the server's English text.
+      await page.goto(`${API_BASE}/api/v1/auth/oidc/callback?code=x&state=never-minted`);
+      await expect(page.getByTestId("login-error")).toHaveText(/This sign-in attempt has expired/, {
+        timeout: 20000,
+      });
     });
 
     test("lands on the dashboard signed in, with no token in any URL", async ({ page }) => {

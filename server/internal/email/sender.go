@@ -102,6 +102,8 @@ type SendResult struct {
 }
 
 // Send delivers an email. Returns nil immediately if email is disabled (no-op).
+// The seeded admin address is removed from the recipients; ErrSeedAddress means
+// that nobody else was left.
 func (s *SMTPSender) Send(ctx context.Context, msg *Message) (*SendResult, error) {
 	if s.provider != nil {
 		fresh, err := s.provider(ctx)
@@ -122,6 +124,12 @@ func (s *SMTPSender) Send(ctx context.Context, msg *Message) (*SendResult, error
 
 	if len(msg.Recipients.To) == 0 {
 		return nil, ErrNoRecipients
+	}
+
+	// Last line of defense for every path, present and future.
+	msg, err := withoutSeedRecipients(ctx, s.logger, msg)
+	if err != nil {
+		return nil, err
 	}
 
 	mailMsg, err := s.buildMessage(msg)

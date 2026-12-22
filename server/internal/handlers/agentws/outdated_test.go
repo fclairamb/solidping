@@ -9,6 +9,7 @@ import (
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentws"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
@@ -40,10 +41,14 @@ func outdatedEnv(t *testing.T) *env {
 	})
 
 	ctx := t.Context()
-	user := models.NewUser(outdatedAdmin)
-	require.NoError(t, e.dbSvc.CreateUser(ctx, user))
-	require.NoError(t, e.dbSvc.CreateOrganizationMember(ctx,
-		models.NewOrganizationMember(e.org.UID, user.UID, models.MemberRoleAdmin)))
+
+	// The admin on the default address gets no job (issue #1726).
+	for _, address := range []string{outdatedAdmin, defaults.Email} {
+		user := models.NewUser(address)
+		require.NoError(t, e.dbSvc.CreateUser(ctx, user))
+		require.NoError(t, e.dbSvc.CreateOrganizationMember(ctx,
+			models.NewOrganizationMember(e.org.UID, user.UID, models.MemberRoleAdmin)))
+	}
 
 	return e
 }

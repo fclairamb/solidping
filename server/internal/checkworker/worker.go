@@ -839,8 +839,10 @@ func (r *CheckWorker) heartbeatLoop(ctx context.Context) {
 // `kek-<fingerprint>` capabilities, so the server re-wraps its data keys only
 // once every live direct-DB worker can open them (spec 2026-12-20-01). An
 // unreadable configuration reports none: such a worker could not open anything.
+// A deported agent holds no master key by design and is not part of that gate,
+// so it does not look for one.
 func (r *CheckWorker) masterKeyCapabilities(ctx context.Context) []string {
-	if r.config == nil {
+	if r.config == nil || r.config.IsAgentMode() {
 		return nil
 	}
 
