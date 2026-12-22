@@ -81,6 +81,7 @@ import {
 } from "@/components/checks/sample";
 import {
   CheckTypeBadge,
+  CheckTypeTile,
   translatedCheckTypeLabel,
 } from "@/components/shared/check-type-identity";
 import { formatDurationCoarse } from "@/components/shared/relative-time";
@@ -328,211 +329,216 @@ export function CheckDetailHeader({
         onDelete={() => setDeleteOpen(true)}
       />
       <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1 basis-64">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1
-              className="text-xl font-semibold tracking-tight sm:text-2xl min-w-0 max-w-full truncate"
-              data-testid="check-detail-title"
-            >
-              {checkDisplayName}
-            </h1>
-            {isTemplate ? (
-              <TemplateBadge className="shrink-0" />
-            ) : isPausedSample(check) ? (
-              <CouldNotRunBadge />
-            ) : check.enabled === false ? (
-<DisabledBadge lastStatus={headerStatus} />
-            ) : (
-              <StatusBadge status={headerStatus} className="shrink-0" />
-            )}
-            <CheckTypeBadge type={check.type} withIcon className="shrink-0" />
-            {check.sample && <SampleBadge />}
-            {check.uid && <SloCoverageChip org={org} checkUid={check.uid} />}
-            {isPendingFirstRun && !isTemplate && (
-              <Badge
-                variant="outline"
-                className="hidden shrink-0 gap-1 text-muted-foreground sm:inline-flex"
-                aria-live="polite"
-                data-testid="check-pending-first-run"
+        {/* basis-76: the tile, its gap and a 64-unit text column, the width
+            under which the actions wrap below the title. */}
+        <div className="flex min-w-0 flex-1 basis-76 items-start gap-3">
+          <CheckTypeTile type={check.type} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h1
+                className="text-xl font-semibold tracking-tight sm:text-2xl min-w-0 max-w-full truncate"
+                data-testid="check-detail-title"
               >
-                <Loader2 className="h-3 w-3 animate-spin" />
-                {t("checks:detail.pendingFirstRun")}
-              </Badge>
-            )}
-            {checkLiveError && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge
-                    variant="warning"
-                    className="shrink-0 gap-1"
-                    data-testid="check-live-error-badge"
-                    aria-live="polite"
-                  >
-                    <AlertTriangle className="h-3 w-3" />
-                    {t("checks:detail.liveUnavailable")}
-                  </Badge>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {t("checks:detail.liveUnavailableTooltip", {
-                    title: checkLiveError.title,
-                  })}
-                </TooltipContent>
-              </Tooltip>
-            )}
-          </div>
-          <div
-            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
-            data-testid="check-detail-meta"
-          >
-            {headerTarget && (
-              <span
-                className="inline-flex min-w-0 max-w-full items-center gap-1.5"
-                data-testid="check-meta-target"
-              >
-                {headerTargetIsUrl ? (
-                  <a
-                    data-testid="check-meta-target-link"
-                    href={headerTarget}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-w-0 items-center gap-1 hover:text-foreground hover:underline"
-                  >
-                    <span className="truncate">{headerTarget}</span>
-                    <ExternalLink
-                      className="h-3.5 w-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </a>
-                ) : (
-                  <span className="truncate">{headerTarget}</span>
-                )}
-              </span>
-            )}
-            {headerPeriodMs != null && (
-              <span
-                className="hidden items-center gap-1.5 md:inline-flex"
-                data-testid="check-meta-interval"
-              >
-                <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("checks:detail.every", {
-                  period: formatDurationCoarse(headerPeriodMs),
-                })}
-              </span>
-            )}
-            {check.regions && (
-              <span
-                className="inline-flex items-center gap-1.5"
-                data-testid="check-meta-regions"
-              >
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                {check.regions.length === 0
-                  ? t("checks:detail.allRegions")
-                  : t("checks:detail.regionCount", {
-                      count: check.regions.length,
+                {checkDisplayName}
+              </h1>
+              {isTemplate ? (
+                <TemplateBadge className="shrink-0" />
+              ) : isPausedSample(check) ? (
+                <CouldNotRunBadge />
+              ) : check.enabled === false ? (
+  <DisabledBadge lastStatus={headerStatus} />
+              ) : (
+                <StatusBadge status={headerStatus} className="shrink-0" />
+              )}
+              <CheckTypeBadge type={check.type} className="shrink-0" />
+              {check.sample && <SampleBadge />}
+              {check.uid && <SloCoverageChip org={org} checkUid={check.uid} />}
+              {isPendingFirstRun && !isTemplate && (
+                <Badge
+                  variant="outline"
+                  className="hidden shrink-0 gap-1 text-muted-foreground sm:inline-flex"
+                  aria-live="polite"
+                  data-testid="check-pending-first-run"
+                >
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  {t("checks:detail.pendingFirstRun")}
+                </Badge>
+              )}
+              {checkLiveError && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge
+                      variant="warning"
+                      className="shrink-0 gap-1"
+                      data-testid="check-live-error-badge"
+                      aria-live="polite"
+                    >
+                      <AlertTriangle className="h-3 w-3" />
+                      {t("checks:detail.liveUnavailable")}
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {t("checks:detail.liveUnavailableTooltip", {
+                      title: checkLiveError.title,
                     })}
-              </span>
-            )}
-            {!isPendingFirstRun && headerLastResultAt && (
-              <span
-                className="inline-flex items-center gap-1.5"
-                data-testid="check-meta-last-check"
-              >
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                <Trans
-                  t={t}
-                  i18nKey="checks:detail.checkedAgo"
-                  components={{ time: <TimeAgo date={headerLastResultAt} /> }}
-                />
-              </span>
-            )}
-            {check.slug && !editingSlug && (
-              <div className="hidden md:flex items-center gap-1">
-                <Link
-                  data-testid="check-slug-link"
-                  to="/orgs/$org/checks/$checkUid"
-                  params={{ org, checkUid: check.slug }}
-                  search={{
-                    graphPeriod: undefined,
-                    graphFull: undefined,
-                    region: undefined,
-                    graphFrom: undefined,
-                    graphTo: undefined,
-                    graphSelected: undefined,
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+            <div
+              className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
+              data-testid="check-detail-meta"
+            >
+              {headerTarget && (
+                <span
+                  className="inline-flex min-w-0 max-w-full items-center gap-1.5"
+                  data-testid="check-meta-target"
                 >
-                  <Hash className="h-3 w-3" aria-hidden="true" />
-                  {check.slug}
-                </Link>
-                <button
-                  type="button"
-                  onClick={startEditingSlug}
-                  data-testid="check-slug-edit-button"
-                  className="text-muted-foreground hover:text-foreground p-0.5 rounded"
-                >
-                  <Pencil className="h-3 w-3" />
-                </button>
-              </div>
-            )}
-            {editingSlug && (
-              <div className="hidden md:flex items-center gap-1">
-                <Hash className="h-3 w-3" aria-hidden="true" />
-                <input
-                  ref={slugInputRef}
-                  data-testid="check-slug-inline-input"
-                  value={slugValue}
-                  onChange={(e) => setSlugValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") saveSlug();
-                    if (e.key === "Escape") cancelEditingSlug();
-                  }}
-                  className="h-6 rounded border bg-background px-1.5 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-ring"
-                  disabled={updateCheck.isPending}
-                />
-                <button
-                  type="button"
-                  onClick={saveSlug}
-                  data-testid="check-slug-save-button"
-                  disabled={updateCheck.isPending}
-                  className="text-muted-foreground hover:text-green-500 p-0.5 rounded"
-                >
-                  {updateCheck.isPending ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                  {headerTargetIsUrl ? (
+                    <a
+                      data-testid="check-meta-target-link"
+                      href={headerTarget}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-w-0 items-center gap-1 hover:text-foreground hover:underline"
+                    >
+                      <span className="truncate">{headerTarget}</span>
+                      <ExternalLink
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </a>
                   ) : (
-                    <CheckIcon className="h-3 w-3" />
+                    <span className="truncate">{headerTarget}</span>
                   )}
-                </button>
-                <button
-                  data-testid="check-slug-cancel-button"
-                  type="button"
-                  onClick={cancelEditingSlug}
-                  disabled={updateCheck.isPending}
-                  className="text-muted-foreground hover:text-red-500 p-0.5 rounded"
+                </span>
+              )}
+              {headerPeriodMs != null && (
+                <span
+                  className="hidden items-center gap-1.5 md:inline-flex"
+                  data-testid="check-meta-interval"
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            )}
-            {check.uid && checkUid !== check.uid && (
-              <div className="hidden md:flex items-center gap-1">
-                <Link
-                  data-testid="check-uid-link"
-                  to="/orgs/$org/checks/$checkUid"
-                  params={{ org, checkUid: check.uid }}
-                  search={{
-                    graphPeriod: undefined,
-                    graphFull: undefined,
-                    region: undefined,
-                    graphFrom: undefined,
-                    graphTo: undefined,
-                    graphSelected: undefined,
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
+                  <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("checks:detail.every", {
+                    period: formatDurationCoarse(headerPeriodMs),
+                  })}
+                </span>
+              )}
+              {check.regions && (
+                <span
+                  className="inline-flex items-center gap-1.5"
+                  data-testid="check-meta-regions"
                 >
-                  {t("detail.uidShort", { uid: check.uid.slice(0, 8) })}
-                </Link>
-              </div>
-            )}
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  {check.regions.length === 0
+                    ? t("checks:detail.allRegions")
+                    : t("checks:detail.regionCount", {
+                        count: check.regions.length,
+                      })}
+                </span>
+              )}
+              {!isPendingFirstRun && headerLastResultAt && (
+                <span
+                  className="inline-flex items-center gap-1.5"
+                  data-testid="check-meta-last-check"
+                >
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Trans
+                    t={t}
+                    i18nKey="checks:detail.checkedAgo"
+                    components={{ time: <TimeAgo date={headerLastResultAt} /> }}
+                  />
+                </span>
+              )}
+              {check.slug && !editingSlug && (
+                <div className="hidden md:flex items-center gap-1">
+                  <Link
+                    data-testid="check-slug-link"
+                    to="/orgs/$org/checks/$checkUid"
+                    params={{ org, checkUid: check.slug }}
+                    search={{
+                      graphPeriod: undefined,
+                      graphFull: undefined,
+                      region: undefined,
+                      graphFrom: undefined,
+                      graphTo: undefined,
+                      graphSelected: undefined,
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <Hash className="h-3 w-3" aria-hidden="true" />
+                    {check.slug}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={startEditingSlug}
+                    data-testid="check-slug-edit-button"
+                    className="text-muted-foreground hover:text-foreground p-0.5 rounded"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
+              {editingSlug && (
+                <div className="hidden md:flex items-center gap-1">
+                  <Hash className="h-3 w-3" aria-hidden="true" />
+                  <input
+                    ref={slugInputRef}
+                    data-testid="check-slug-inline-input"
+                    value={slugValue}
+                    onChange={(e) => setSlugValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") saveSlug();
+                      if (e.key === "Escape") cancelEditingSlug();
+                    }}
+                    className="h-6 rounded border bg-background px-1.5 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-ring"
+                    disabled={updateCheck.isPending}
+                  />
+                  <button
+                    type="button"
+                    onClick={saveSlug}
+                    data-testid="check-slug-save-button"
+                    disabled={updateCheck.isPending}
+                    className="text-muted-foreground hover:text-green-500 p-0.5 rounded"
+                  >
+                    {updateCheck.isPending ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <CheckIcon className="h-3 w-3" />
+                    )}
+                  </button>
+                  <button
+                    data-testid="check-slug-cancel-button"
+                    type="button"
+                    onClick={cancelEditingSlug}
+                    disabled={updateCheck.isPending}
+                    className="text-muted-foreground hover:text-red-500 p-0.5 rounded"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
+              {check.uid && checkUid !== check.uid && (
+                <div className="hidden md:flex items-center gap-1">
+                  <Link
+                    data-testid="check-uid-link"
+                    to="/orgs/$org/checks/$checkUid"
+                    params={{ org, checkUid: check.uid }}
+                    search={{
+                      graphPeriod: undefined,
+                      graphFull: undefined,
+                      region: undefined,
+                      graphFrom: undefined,
+                      graphTo: undefined,
+                      graphSelected: undefined,
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {t("detail.uidShort", { uid: check.uid.slice(0, 8) })}
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
