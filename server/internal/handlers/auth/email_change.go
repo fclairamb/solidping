@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/defaults"
@@ -150,6 +149,8 @@ type emailChange struct {
 	keepRefreshUID string
 	// name is an optional profile name change applied in the same UPDATE.
 	name *string
+	// username is an optional username change applied in the same UPDATE.
+	username *usernameChange
 }
 
 // ensureEmailAvailable returns ErrEmailAlreadyTaken when another non-deleted
@@ -177,15 +178,18 @@ func (s *Service) applyEmailChange(ctx context.Context, change *emailChange) err
 
 	oldEmail := change.user.Email
 
-	if err := s.db.UpdateUser(ctx, change.user.UID, &models.UserUpdate{
+	update := &models.UserUpdate{
 		Name:                 change.name,
 		Email:                &change.newEmail,
 		ClearEmailVerifiedAt: true,
-	}); err != nil {
+	}
+	change.username.setOn(update)
+
+	if err := s.db.UpdateUser(ctx, change.user.UID, update); err != nil {
 		// The pre-check above loses a race against a concurrent signup or
 		// change: the unique index is the real guard.
 		if db.IsUniqueViolation(err) {
-			return ErrEmailAlreadyTaken
+			return s.takenIdentifierError(ctx, change)
 		}
 
 		return fmt.Errorf("failed to update email: %w", err)
@@ -222,36 +226,46 @@ func (s *Service) applyEmailChange(ctx context.Context, change *emailChange) err
 
 	s.recordEmailChanged(ctx, change, oldEmail)
 
+	if change.username != nil {
+		s.recordUsernameChanged(ctx, change.username, change.newEmail)
+	}
+
 	return nil
 }
 
 // recordEmailChanged writes auth.email_changed in every organization the user
-// belongs to, so each org's admins see that a member's sign-in changed.
+// belongs to.
 func (s *Service) recordEmailChanged(ctx context.Context, change *emailChange, oldEmail string) {
-	members, err := s.db.ListMembersByUser(ctx, change.user.UID)
-	if err != nil {
-		slog.ErrorContext(ctx, "Failed to list memberships for the email-change audit", "error", err)
+	s.recordInUserOrgs(ctx, change.actorUID, change.user.UID, change.newEmail, models.EventTypeAuthEmailChanged,
+		models.JSONMap{
+			auditKeyOldEmail:  oldEmail,
+			auditKeyNewEmail:  change.newEmail,
+			auditKeyChangedBy: change.changedBy,
+		})
+}
 
-		return
+// takenIdentifierError says which value of a refused update another account
+// holds: the violation can come from either unique index.
+func (s *Service) takenIdentifierError(ctx context.Context, change *emailChange) error {
+	if err := s.ensureEmailAvailable(ctx, change.user.UID, change.newEmail); err != nil {
+		return err
 	}
 
-	actorCtx := auditActorCtx(ctx, change.actorUID, Context{})
-
-	for _, member := range members {
-		audit.Record(actorCtx, s.db, member.OrganizationUID, models.EventTypeAuthEmailChanged,
-			audit.Target{Type: auditTargetUser, UID: change.user.UID, Name: change.newEmail},
-			models.JSONMap{
-				auditKeyOldEmail:  oldEmail,
-				auditKeyNewEmail:  change.newEmail,
-				auditKeyChangedBy: change.changedBy,
-			})
+	if change.username != nil && change.username.newUsername != "" {
+		if err := s.ensureUsernameAvailable(ctx, change.user.UID, change.username.newUsername); err != nil {
+			return err
+		}
 	}
+
+	return ErrEmailAlreadyTaken
 }
 
 // changeOwnEmail validates and applies a self-service email change requested
 // through PATCH /auth/me. It returns (false, nil) when the address is
-// unchanged, so the caller only applies the name.
-func (s *Service) changeOwnEmail(ctx context.Context, claims *Claims, req UpdateProfileRequest) (bool, error) {
+// unchanged, so the caller applies the name and the username itself.
+func (s *Service) changeOwnEmail(
+	ctx context.Context, claims *Claims, req UpdateProfileRequest, username *usernameChange,
+) (bool, error) {
 	newEmail, err := normalizeEmail(*req.Email)
 	if err != nil {
 		return false, err
@@ -295,6 +309,7 @@ func (s *Service) changeOwnEmail(ctx context.Context, claims *Claims, req Update
 		actorUID:       user.UID,
 		keepRefreshUID: claims.RefreshUID,
 		name:           req.Name,
+		username:       username,
 	}); err != nil {
 		return false, err
 	}

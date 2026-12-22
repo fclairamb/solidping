@@ -407,8 +407,8 @@ func (h *Helper) promptForCredentials(ctx context.Context) (*TokenData, error) {
 
 	reader := bufio.NewReader(os.Stdin)
 
-	// Prompt for email
-	fmt.Fprint(os.Stderr, "Email: ")
+	// Prompt for email or username
+	fmt.Fprint(os.Stderr, "Email or username: ")
 	email, err := reader.ReadString('\n')
 	if err != nil {
 		return nil, fmt.Errorf("failed to read email: %w", err)

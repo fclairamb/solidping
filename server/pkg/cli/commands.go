@@ -20,12 +20,12 @@ func GetCommands() []*cli.Command {
 					Flags: []cli.Flag{
 						&cli.BoolFlag{
 							Name:  "with-password",
-							Usage: "Log in with email and password instead of the device flow",
+							Usage: "Log in with an email or username and a password instead of the device flow",
 						},
 						&cli.StringFlag{
 							Name:    "email",
 							Aliases: []string{"e"},
-							Usage:   "Email for non-interactive password login",
+							Usage:   "Email or username for non-interactive password login",
 							Sources: cli.EnvVars("SOLIDPING_EMAIL"),
 						},
 						&cli.StringFlag{

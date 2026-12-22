@@ -44,6 +44,10 @@ func testService(t *testing.T, svc db.Service) {
 		testUsersWithOrg(ctx, t, svc)
 	})
 
+	t.Run("Usernames", func(t *testing.T) {
+		testUsernames(ctx, t, svc)
+	})
+
 	t.Run("ChecksWithOrg", func(t *testing.T) {
 		testChecksWithOrg(ctx, t, svc)
 	})
@@ -1174,6 +1178,113 @@ func testUsersWithOrg(ctx context.Context, t *testing.T, svc db.Service) {
 		require.NotNil(t, members[0].Organization)
 		assert.Equal(t, "Member Named Org", members[0].Organization.Name)
 		assert.Equal(t, "member-named-org", members[0].Organization.Slug)
+	})
+}
+
+// testUsernames covers the optional sign-in name (issue #1751): lookup,
+// uniqueness among live users, update semantics, search and erasure.
+func testUsernames(ctx context.Context, t *testing.T, svc db.Service) {
+	t.Helper()
+
+	set := func(user *models.User, name string) error {
+		return svc.UpdateUser(ctx, user.UID, &models.UserUpdate{Username: &name})
+	}
+	newUser := func(t *testing.T, email string) *models.User {
+		t.Helper()
+
+		user := models.NewUser(email)
+		require.NoError(t, svc.CreateUser(ctx, user))
+
+		return user
+	}
+
+	t.Run("LookupIgnoresCaseAndDeletedUsers", func(t *testing.T) {
+		r := require.New(t)
+		user := newUser(t, "lookup@acme.com")
+
+		_, err := svc.GetUserByUsername(ctx, "lookup-name")
+		r.ErrorIs(err, sql.ErrNoRows)
+
+		r.NoError(set(user, "lookup-name"))
+
+		found, err := svc.GetUserByUsername(ctx, "LOOKUP-Name")
+		r.NoError(err)
+		r.Equal(user.UID, found.UID)
+		r.Equal("lookup-name", found.UsernameOrEmpty())
+
+		r.NoError(svc.DeleteUser(ctx, user.UID))
+		_, err = svc.GetUserByUsername(ctx, "lookup-name")
+		r.ErrorIs(err, sql.ErrNoRows)
+	})
+
+	t.Run("UniqueAmongLiveUsersIgnoringCase", func(t *testing.T) {
+		r := require.New(t)
+		first := newUser(t, "unique1@acme.com")
+		second := newUser(t, "unique2@acme.com") // neither has a name: several NULLs coexist
+		r.Nil(first.Username)
+
+		r.NoError(set(first, "unique"))
+
+		for _, name := range []string{"unique", "UNIQUE"} {
+			err := set(second, name)
+			r.Error(err)
+			r.True(db.IsUniqueViolation(err), err.Error())
+		}
+
+		// A deleted holder frees the name.
+		r.NoError(svc.DeleteUser(ctx, first.UID))
+		r.NoError(set(second, "unique"))
+	})
+
+	t.Run("SetClearAndLeaveAlone", func(t *testing.T) {
+		r := require.New(t)
+		user := newUser(t, "update@acme.com")
+		r.NoError(set(user, "updated"))
+
+		name := "Alice"
+		r.NoError(svc.UpdateUser(ctx, user.UID, &models.UserUpdate{Name: &name}))
+
+		kept, err := svc.GetUser(ctx, user.UID)
+		r.NoError(err)
+		r.Equal("updated", kept.UsernameOrEmpty(), "an unrelated update leaves the username alone")
+
+		ignored := "ignored"
+		r.NoError(svc.UpdateUser(ctx, user.UID, &models.UserUpdate{Username: &ignored, ClearUsername: true}))
+
+		cleared, err := svc.GetUser(ctx, user.UID)
+		r.NoError(err)
+		r.Nil(cleared.Username, "the clear flag wins")
+	})
+
+	t.Run("SearchMatches", func(t *testing.T) {
+		r := require.New(t)
+		user := newUser(t, "search@acme.com")
+
+		rows, total, err := svc.SearchUsers(ctx, models.UserSearchFilter{Query: "FINDable"})
+		r.NoError(err)
+		r.Zero(total)
+		r.Empty(rows)
+
+		r.NoError(set(user, "very-findable"))
+
+		rows, total, err = svc.SearchUsers(ctx, models.UserSearchFilter{Query: "FINDable"})
+		r.NoError(err)
+		r.Equal(1, total)
+		r.Equal(user.UID, rows[0].UID)
+	})
+
+	t.Run("AnonymizeErasesAndFrees", func(t *testing.T) {
+		r := require.New(t)
+		user := newUser(t, "erased@acme.com")
+		r.NoError(set(user, "erased"))
+		r.NoError(svc.AnonymizeUser(ctx, user.UID, time.Now()))
+
+		row := new(models.User)
+		r.NoError(svc.DB().NewSelect().Model(row).Where("uid = ?", user.UID).Scan(ctx))
+		r.NotNil(row.DeletedAt)
+		r.Nil(row.Username)
+
+		r.NoError(set(newUser(t, "heir@acme.com"), "erased"))
 	})
 }
 

@@ -193,3 +193,25 @@ func TestListMembersByUsers_EmptyInputSkipsQuery(t *testing.T) {
 	r.NoError(err)
 	r.Empty(members)
 }
+
+// TestGetUserByUsernameUsesItsIndex: every unknown sign-in identifier runs
+// this lookup, so it must not scan the users table.
+func TestGetUserByUsernameUsesItsIndex(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	r := require.New(t)
+	s := newUsersSearchTestDB(t)
+
+	var plan []struct {
+		ID      int    `bun:"id"`
+		Parent  int    `bun:"parent"`
+		NotUsed int    `bun:"notused"`
+		Detail  string `bun:"detail"`
+	}
+
+	r.NoError(s.DB().NewRaw("EXPLAIN QUERY PLAN SELECT * FROM users "+
+		"WHERE (lower(username) = lower(?)) AND (deleted_at IS NULL)", "alice").Scan(ctx, &plan))
+	r.Len(plan, 1)
+	r.Contains(plan[0].Detail, "users_username_idx")
+}
