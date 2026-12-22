@@ -467,7 +467,7 @@ envoie un également.
 
 ## Connecter l'extension de navigateur {#connecting-the-browser-extension}
 
-*Depuis la v0.71 pour Chrome ; Firefox à partir de la version suivant la v0.71.* L'extension de navigateur SolidPing se connecte avec **Connect** : elle ouvre une fenêtre SolidPing, vous choisissez l'organisation et cliquez sur **Approve**, et la fenêtre se ferme. Elle utilise la connexion d'appareil de `sp auth login` avec une redirection : le serveur envoie un code à usage unique à une adresse que seule l'extension peut recevoir (`https://<extension-id>.chromiumapp.org/` dans Chrome, `https://<hash>.extensions.allizom.org/` dans Firefox), et l'extension l'échange, avec un vérificateur PKCE, contre un token d'API de l'organisation choisie, valable 90 jours. Vous recevez le même e-mail que pour toute connexion d'appareil.
+*Depuis la v0.71 pour Chrome ; Firefox à partir de la version suivant la v0.71.* L'extension de navigateur SolidPing se connecte avec **Connect** : elle ouvre une fenêtre SolidPing, vous choisissez l'organisation et cliquez sur **Approve**, et la fenêtre se ferme. Elle utilise la connexion d'appareil de `sp auth login` avec une redirection : le serveur envoie un code à usage unique à une adresse que seule l'extension peut recevoir (`https://<extension-id>.chromiumapp.org/` dans Chrome, `https://<hash>.extensions.allizom.org/` dans Firefox), et l'extension l'échange, avec un vérificateur PKCE, contre un token d'API de l'organisation choisie, valable 90 jours ou la durée que vous choisissez sur cette page (depuis la v0.74). Vous recevez le même e-mail que pour toute connexion d'appareil.
 
 C'est pourquoi cette page ne demande ni code à comparer ni case « J'ai lancé moi-même cette connexion » : un lien qu'on vous envoie ne donne rien à son auteur, puisque le code part vers votre navigateur et est inutile sans son vérificateur, et qu'une telle demande ne peut pas être menée à terme par interrogation.
 
@@ -476,6 +476,10 @@ N'importe quelle extension de navigateur peut se connecter ainsi : une version d
 | Variable | Défaut | Description |
 |----------|---------|-------------|
 | `SP_AUTH_APP_REDIRECT_URIS` | (aucun) | Callbacks supplémentaires présentés comme l'application officielle, séparés par des virgules, sous la forme `solidping-chrome=https://<extension-id>.chromiumapp.org/` |
+
+## Connecter Home Assistant {#connecting-home-assistant}
+
+*Depuis la v0.74.* L'[intégration Home Assistant](../features/home-assistant.md) se connecte de la même façon, sauf pour l'adresse qui reçoit le code à usage unique : `https://my.home-assistant.io/redirect/oauth`, celle que Home Assistant utilise pour tous les services. Cette page renvoie le navigateur vers le Home Assistant que vous y avez réglé, qui n'accepte que la réponse à une demande qu'il a faite lui-même.
 
 ## Ajouter un facteur de connexion demande qui vous êtes {#adding-a-sign-in-factor-asks-who-you-are}
 

@@ -19,8 +19,9 @@ import (
 )
 
 const (
-	testChromeRedirect = "https://hcnhhaakdkjagfnbaogeeghgfkibiphn.chromiumapp.org/"
-	testVerifier       = "a-verifier-of-at-least-forty-three-characters-0123456789"
+	testChromeRedirect        = "https://hcnhhaakdkjagfnbaogeeghgfkibiphn.chromiumapp.org/"
+	testHomeAssistantRedirect = "https://my.home-assistant.io/redirect/oauth"
+	testVerifier              = "a-verifier-of-at-least-forty-three-characters-0123456789"
 )
 
 func testChallenge(verifier string) string {
@@ -87,6 +88,23 @@ func TestDeviceRedirectValidation(t *testing.T) {
 		{name: "firefox redirect with an uppercase hash", mutate: func(r *DeviceRedirectRequest) {
 			r.RedirectURI = "https://" + strings.Repeat("AB", 20) + ".extensions.allizom.org/"
 		}},
+		{name: "home assistant", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = testHomeAssistantRedirect
+			r.State = "a.signed.state"
+		}, ok: true, clientName: "Home Assistant", verified: true},
+		{name: "extension with a state", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = "https://" + otherExtension + ".chromiumapp.org/"
+			r.State = "a&b"
+		}, ok: true, clientName: "Acme app", extensionID: otherExtension},
+		{name: "another page of my home assistant", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = "https://my.home-assistant.io/redirect/config"
+		}},
+		{name: "registered redirect with a query", mutate: func(r *DeviceRedirectRequest) {
+			r.RedirectURI = testHomeAssistantRedirect + "?state=x"
+		}},
+		{name: "oversized state", mutate: func(r *DeviceRedirectRequest) {
+			r.State = strings.Repeat("x", deviceStateMaxLength+1)
+		}},
 		{name: "website redirect", mutate: func(r *DeviceRedirectRequest) {
 			r.RedirectURI = "https://acme.com/callback"
 		}},
@@ -117,6 +135,7 @@ func TestDeviceRedirectValidation(t *testing.T) {
 			}
 
 			require.NoError(t, err)
+			require.Equal(t, redirect.RedirectURI, start.RedirectURI)
 
 			info, err := svc.GetDeviceConsent(ctx, start.UserCode)
 			require.NoError(t, err)
@@ -168,6 +187,111 @@ func TestDeviceRedirectLifecycle(t *testing.T) {
 	// Exactly once.
 	_, err = svc.ExchangeDeviceCode(ctx, start.DeviceCode, code, testVerifier)
 	r.ErrorIs(err, ErrDeviceInvalidGrant)
+}
+
+// TestDeviceRedirectState: the state of the app comes back as is, with the
+// code or with the denial, and the code is exchanged as usual.
+func TestDeviceRedirectState(t *testing.T) {
+	t.Parallel()
+
+	svc, dbSvc, ctx := setupAuthTestServiceWithConfig(t, "https://ping.example.com")
+	org, _, claims := deviceTestUser(ctx, t, dbSvc, "redirect-state", "redirect-state@example.com")
+
+	for _, approve := range []bool{true, false} {
+		r := require.New(t)
+
+		redirect := chromeRedirect()
+		redirect.RedirectURI = testHomeAssistantRedirect
+		redirect.State = "header.pay+load/&=.signature"
+
+		start, err := svc.StartDeviceAuthorizationWithRedirect(ctx, "", DeviceRequester{}, redirect)
+		r.NoError(err)
+
+		redirectTo, err := svc.RespondToDeviceConsentWithRedirect(ctx, claims, start.UserCode, org.Slug, approve)
+		r.NoError(err)
+
+		parsed, err := url.Parse(redirectTo)
+		r.NoError(err)
+		r.Equal(testHomeAssistantRedirect, parsed.Scheme+"://"+parsed.Host+parsed.Path)
+		r.Equal([]string{redirect.State}, parsed.Query()["state"])
+
+		if !approve {
+			r.Equal("access_denied", parsed.Query().Get("error"))
+
+			continue
+		}
+
+		token, err := svc.ExchangeDeviceCode(ctx, start.DeviceCode, parsed.Query().Get("code"), testVerifier)
+		r.NoError(err)
+		r.NotEmpty(token)
+	}
+}
+
+// TestDeviceConsentExpiry: the PAT lives as long as the user chose.
+func TestDeviceConsentExpiry(t *testing.T) {
+	t.Parallel()
+
+	svc, dbSvc, ctx := setupAuthTestServiceWithConfig(t, "https://ping.example.com")
+	org, user, claims := deviceTestUser(ctx, t, dbSvc, "device-expiry", "device-expiry@example.com")
+
+	days := func(n int) *int { return &n }
+
+	for name, test := range map[string]struct {
+		days *int
+		want time.Duration
+		err  error
+	}{
+		"default":       {want: DevicePATExpiry},
+		"one-year":      {days: days(365), want: 365 * 24 * time.Hour},
+		"no-expiration": {days: days(0)},
+		"negative":      {days: days(-1), err: ErrDeviceInvalidExpiry},
+		"too-long":      {days: days(deviceMaxExpiryDays + 1), err: ErrDeviceInvalidExpiry},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+
+			start, err := svc.StartDeviceAuthorization(ctx, name, DeviceRequester{})
+			r.NoError(err)
+
+			_, err = svc.DecideDeviceConsent(ctx, claims, &DeviceConsentRequest{
+				UserCode: start.UserCode, Org: org.Slug, Approve: true, ExpiresInDays: test.days,
+			})
+			if test.err != nil {
+				r.ErrorIs(err, test.err)
+
+				// Refused before anything was decided.
+				info, infoErr := svc.GetDeviceConsent(ctx, start.UserCode)
+				r.NoError(infoErr)
+				r.Equal(models.DeviceAuthStatusPending, info.Status)
+
+				return
+			}
+
+			r.NoError(err)
+
+			tokens, err := dbSvc.ListUserTokens(ctx, user.UID)
+			r.NoError(err)
+
+			for _, token := range tokens {
+				if token.Properties["name"] != name {
+					continue
+				}
+
+				if test.want == 0 {
+					r.Nil(token.ExpiresAt)
+				} else {
+					r.NotNil(token.ExpiresAt)
+					r.WithinDuration(time.Now().Add(test.want), *token.ExpiresAt, 2*time.Hour)
+				}
+
+				return
+			}
+
+			r.Fail("the approved token must exist")
+		})
+	}
 }
 
 func TestDeviceRedirectBadExchangeBurnsTheRequest(t *testing.T) {

@@ -38,7 +38,14 @@ import (
 // for. An unregistered extension (an unpacked build, a fork, the Edge store
 // build) shows its self-declared name, flagged as unverified, with its ID.
 
-// AppClient is a first-party app allowed to use the redirect mode.
+// Home Assistant is registered too: https://my.home-assistant.io/redirect/oauth
+// is the callback every Home Assistant shares. It is a static page that sends
+// the browser on to the Home Assistant its user configured there, so the code
+// reaches the installation of the person who approved, never the requester's.
+// That installation resumes its own setup from the OAuth state, which it signs:
+// hence the State of the request. It refuses the state of another one.
+
+// AppClient is an app allowed to use the redirect mode.
 type AppClient struct {
 	ID           string
 	Name         string
@@ -51,7 +58,12 @@ const ChromeExtensionClientID = "solidping-chrome"
 // FirefoxExtensionClientID is the client ID of the SolidPing Firefox add-on.
 const FirefoxExtensionClientID = "solidping-firefox"
 
+// HomeAssistantClientID is the client ID of the Home Assistant integration.
+const HomeAssistantClientID = "home-assistant"
+
 const (
+	// deviceStateMaxLength bounds the opaque OAuth state of a request.
+	deviceStateMaxLength = 1024
 	// deviceAuthCodeBytes is the entropy of the one-time code.
 	deviceAuthCodeBytes = 32
 	// deviceAuthCodeTTL bounds the time between approval and exchange: the
@@ -86,6 +98,11 @@ var firstPartyAppClients = []AppClient{
 		// The add-on browser-extension@solidping.io: its host is the SHA-1 of that ID.
 		RedirectURIs: []string{"https://1acbdf4695d52f355c2df10d81e184283e8f8184.extensions.allizom.org/"},
 	},
+	{
+		ID:           HomeAssistantClientID,
+		Name:         "Home Assistant",
+		RedirectURIs: []string{"https://my.home-assistant.io/redirect/oauth"},
+	},
 }
 
 // extensionRedirectPatterns match the redirect URI that identity.getRedirectURL()
@@ -114,6 +131,26 @@ type DeviceRedirectRequest struct {
 	ClientID      string
 	RedirectURI   string
 	CodeChallenge string
+	// State is sent back as is on the redirect URI. Empty means the user code.
+	State string
+}
+
+// storedURI is the redirect URI as stored, with the state of the app: the
+// browser is sent there with the outcome added.
+func (r *DeviceRedirectRequest) storedURI() string {
+	if r.State == "" {
+		return r.RedirectURI
+	}
+
+	return deviceRedirectTarget(r.RedirectURI, map[string]string{keyState: r.State})
+}
+
+// withoutQuery returns the redirect URI that a stored one was built from:
+// neither the registered URIs nor those of the extensions have a query.
+func withoutQuery(redirectURI string) string {
+	uri, _, _ := strings.Cut(redirectURI, "?")
+
+	return uri
 }
 
 // appClient returns the first-party app client with this ID, with the extra
@@ -147,7 +184,8 @@ func (s *Service) appClient(clientID string) (AppClient, bool) {
 // verified false for any other browser-extension redirect. ClientID is
 // informational.
 func (s *Service) validateDeviceRedirect(redirect *DeviceRedirectRequest) (string, bool, error) {
-	if redirect.RedirectURI == "" || len(redirect.CodeChallenge) != deviceCodeChallengeLength {
+	if redirect.RedirectURI == "" || len(redirect.CodeChallenge) != deviceCodeChallengeLength ||
+		len(redirect.State) > deviceStateMaxLength {
 		return "", false, ErrDeviceInvalidRedirect
 	}
 
@@ -220,8 +258,8 @@ func (s *Service) denyDeviceRequest(
 }
 
 // deviceRedirectTarget builds the URL the consent page sends the browser to
-// after the decision: the one-time code (or access_denied) and the user code
-// as state.
+// after the decision: the one-time code (or access_denied), and as state the
+// one the app gave, else the user code.
 func deviceRedirectTarget(redirectURI string, params map[string]string) string {
 	parsed, err := url.Parse(redirectURI)
 	if err != nil {
@@ -230,6 +268,10 @@ func deviceRedirectTarget(redirectURI string, params map[string]string) string {
 
 	query := parsed.Query()
 	for key, value := range params {
+		if key == keyState && query.Has(keyState) {
+			continue
+		}
+
 		query.Set(key, value)
 	}
 

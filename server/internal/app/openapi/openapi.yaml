@@ -16368,13 +16368,19 @@ components:
           description: >-
             Redirect mode (since v0.71): the redirect URI of a browser
             extension (https://<extension-id>.chromiumapp.org/, or
-            https://<sha1>.extensions.allizom.org/ in Firefox) or one
-            registered for a first-party app. The approval sends a one-time
+            https://<sha1>.extensions.allizom.org/ in Firefox) or a
+            registered one, such as Home Assistant's (since v0.74). The approval sends a one-time
             code there, and the request is no longer delivered by polling.
             Requires codeChallenge.
         codeChallenge:
           type: string
           description: PKCE S256 challenge (base64url, 43 characters) of the redirect mode
+        state:
+          type: string
+          maxLength: 1024
+          description: >-
+            Redirect mode (since v0.74): sent back unchanged as the state
+            parameter of the redirect URI. The user code when absent.
 
     DeviceAuthorizationResponse:
       type: object
@@ -16508,6 +16514,13 @@ components:
             the approving session's organization when omitted.
         approve:
           type: boolean
+        expiresInDays:
+          type: integer
+          minimum: 0
+          maximum: 3650
+          description: >-
+            Lifetime of the token in days, 0 for no expiration (since v0.74).
+            90 when omitted.
 
     DeviceConsentResponse:
       type: object

@@ -22,6 +22,7 @@ import {
   type CreateTokenResponse,
 } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
+import { TOKEN_EXPIRY_OPTIONS } from "@/lib/token-expiry";
 import { Badge } from "@/components/ui/badge";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
@@ -136,14 +137,6 @@ function TokenRow({
     </TableRow>
   );
 }
-
-const EXPIRY_OPTIONS = [
-  { labelKey: "tokens.expiry7days", value: "7" },
-  { labelKey: "tokens.expiry30days", value: "30" },
-  { labelKey: "tokens.expiry90days", value: "90" },
-  { labelKey: "tokens.expiry1year", value: "365" },
-  { labelKey: "tokens.expiryNone", value: "none" },
-];
 
 function TokensPage() {
   const { t } = useTranslation("account");
@@ -425,7 +418,7 @@ function TokensPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {EXPIRY_OPTIONS.map((opt) => (
+                      {TOKEN_EXPIRY_OPTIONS.map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>
                           {t(opt.labelKey)}
                         </SelectItem>

@@ -107,7 +107,7 @@ cela fonctionne par SSH, dans des conteneurs et sur des serveurs headless.
 
 Sur la page de consentement, vous choisissez pour quelle organisation est la connexion (lorsque
 vous appartenez à plus d'une) ; l'approbation fabrique un Personal Access Token nommé et limité à
-cette organisation, valable 90 jours, que vous pouvez consulter et révoquer depuis
+cette organisation, que vous pouvez consulter et révoquer depuis
 **Account → Tokens**.
 
 La page de consentement montre quand la requête a été ouverte, depuis quelle adresse IP et avec

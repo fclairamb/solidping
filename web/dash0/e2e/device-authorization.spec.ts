@@ -108,6 +108,11 @@ test.describe("Device authorization consent", () => {
     await page.getByTestId("device-confirm-started").click();
     await expect(page.getByTestId("device-approve")).toBeEnabled();
 
+    // The lifetime is the approving user's choice, 90 days unless changed.
+    await expect(page.getByTestId("device-expiry-select")).toHaveText("90 days");
+    await page.getByTestId("device-expiry-select").click();
+    await page.getByRole("option", { name: "No expiration" }).click();
+
     await page.getByTestId("device-approve").click();
     await expect(page.getByTestId("device-approved")).toBeVisible();
 
@@ -125,6 +130,12 @@ test.describe("Device authorization consent", () => {
     await page.goto("orgs/test/account/tokens");
     await expect(page.locator(`[data-testid="token-row"][data-token-name=${JSON.stringify(clientName)}]`)).toBeVisible();
 
+    await expect(
+      page
+        .locator(`[data-testid="token-row"][data-token-name=${JSON.stringify(clientName)}]`)
+        .getByTestId("token-expiry"),
+    ).toHaveText("Never");
+
     // Clean up so repeated runs do not pile tokens up.
     const token = await getAuthToken(page);
     const list = await page.request.get(
@@ -139,6 +150,40 @@ test.describe("Device authorization consent", () => {
       `${API_BASE}/api/v1/auth/tokens/${minted.uid}`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
+  });
+
+  test("Home Assistant gets its code and its state on its callback", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const callback = "https://my.home-assistant.io/redirect/oauth";
+    await page.route(`${callback}*`, (route) =>
+      route.fulfill({ body: "back in Home Assistant" }),
+    );
+
+    const resp = await page.request.post(`${API_BASE}/api/v1/auth/device`, {
+      data: {
+        clientName: "ignored",
+        redirectUri: callback,
+        codeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+        state: "a.signed.state",
+      },
+    });
+    const authz = (await resp.json()) as DeviceAuthorization;
+    await page.goto(`orgs/test/account/device?user_code=${authz.user_code}`);
+
+    await expect(page.getByTestId("device-client-name")).toHaveText(
+      "Home Assistant",
+    );
+    await expect(page.getByTestId("device-unverified-app")).toHaveCount(0);
+    await expect(page.getByTestId("device-confirm-started")).toHaveCount(0);
+
+    // Denied, so that the run leaves no token behind.
+    await page.getByTestId("device-deny").click();
+    await page.waitForURL(`${callback}*`);
+    const query = new URL(page.url()).searchParams;
+    expect(query.get("state")).toBe("a.signed.state");
+    expect(query.get("error")).toBe("access_denied");
   });
 
   test("denying a device request grants nothing", async ({

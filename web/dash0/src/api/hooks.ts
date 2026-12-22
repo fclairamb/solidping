@@ -4264,6 +4264,8 @@ export interface DeviceConsentRequest {
   /** Slug of the org the approved token is scoped to. */
   org?: string;
   approve: boolean;
+  /** Lifetime of the token, 0 for no expiration. */
+  expiresInDays?: number;
 }
 
 /** Looks up a pending device-authorization request by its short user code. */
