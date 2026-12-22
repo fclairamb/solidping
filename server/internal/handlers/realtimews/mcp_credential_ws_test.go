@@ -72,3 +72,36 @@ func TestServe_EvidenceTokenRejectedWith403(t *testing.T) {
 
 	r.Equal(http.StatusForbidden, resp.StatusCode)
 }
+
+// TestServe_PersonalAccessTokenOpensSocket: long-lived clients such as the Home
+// Assistant integration authenticate with an API token, not a session, and
+// receive the same hints.
+func TestServe_PersonalAccessTokenOpensSocket(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	fx := newWSFixture(t, wsFixtureOpts{})
+	fx.seedOrgAndUser(t)
+
+	member, err := fx.dbSvc.GetUserByEmail(ctx, "member@example.com")
+	r.NoError(err)
+
+	pat, err := fx.authService.CreatePAT(ctx, "test", member.UID, auth.CreateTokenRequest{Name: "home-assistant"})
+	r.NoError(err)
+
+	conn, resp, err := websocket.Dial(ctx, fx.wsURL, &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": []string{"Bearer " + pat.Token}},
+	})
+	r.NoError(err)
+	t.Cleanup(func() { _ = conn.CloseNow() })
+
+	if resp.Body != nil {
+		t.Cleanup(func() { _ = resp.Body.Close() })
+	}
+
+	r.Equal("hello", readJSON[helloFrame](t, conn).Type)
+
+	r.NoError(conn.Write(ctx, websocket.MessageText, []byte(`{"type":"subscribe","entity":"checks"}`)))
+	r.Equal("subscribed", readJSON[helloFrame](t, conn).Type)
+}
