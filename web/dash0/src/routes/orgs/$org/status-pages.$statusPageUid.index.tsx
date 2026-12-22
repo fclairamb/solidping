@@ -1586,10 +1586,18 @@ function StatusPageDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3 justify-between">
-        <div className="min-w-0 flex-1">
+      {/*
+        Same wrapping as PageHeader: on a phone the title takes the whole row
+        and the actions drop below it, instead of squeezing it to nothing.
+        From sm up they share the row when both fit.
+      */}
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1 basis-full sm:basis-40">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl truncate">
+            <h1
+              className="text-xl font-semibold tracking-tight sm:text-2xl truncate"
+              data-testid="status-page-detail-title"
+            >
               {page.name}
             </h1>
             {page.isDefault && (
@@ -1606,12 +1614,18 @@ function StatusPageDetailPage() {
               restrictedLabel={t("statusPages:visibility.restricted")}
             />
           </div>
-          <p className="text-muted-foreground mt-1">
+          <p
+            className="text-muted-foreground mt-1"
+            data-testid="status-page-detail-description"
+          >
             /{page.slug}
             {page.description && ` - ${page.description}`}
           </p>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div
+          className="flex max-w-full shrink-0 flex-wrap gap-2 sm:ml-auto"
+          data-testid="status-page-detail-actions"
+        >
           <Link to="/orgs/$org/status-pages" params={{ org }}>
             <Button
               variant="ghost"
