@@ -27,6 +27,34 @@
     "noData": "No data",
     "disabledLastStatus": "Disabled, last status: {{status}}"
   },
+  "ja": {
+    "operational": "正常",
+    "degraded": "性能低下",
+    "partial": "一部障害",
+    "down": "障害",
+    "maintenance": "メンテナンス",
+    "unknown": "不明",
+    "allOperational": "すべてのシステムが正常",
+    "someDegraded": "一部のシステムで性能低下",
+    "partialOutage": "システムの一部に障害",
+    "systemOutage": "システム障害",
+    "underMaintenance": "メンテナンス中",
+    "statusUnknown": "状態不明",
+    "activeIncidents": "進行中のインシデント",
+    "maintenanceOngoing": "実施中のメンテナンス",
+    "maintenanceUpcoming": "予定されたメンテナンス",
+    "ends": "終了",
+    "noJsNote": "JavaScript が無効です。これは毎分更新されるスナップショットです。",
+    "feed": "RSS で購読",
+    "poweredBy": "SolidPing 提供",
+    "updatedAt": "最終更新",
+    "uptime": "の稼働率",
+    "daysAgo": "{{count}} 日前",
+    "hoursAgo": "{{count}} 時間前",
+    "today": "今日",
+    "noData": "データなし",
+    "disabledLastStatus": "無効、最後のステータス: {{status}}"
+  },
   "fr": {
     "operational": "Opérationnel",
     "degraded": "Dégradé",
@@ -192,7 +220,8 @@
     "daysAgo": "{{count}} dni temu",
     "hoursAgo": "{{count}} godz. temu",
     "today": "Dzisiaj",
-    "noData": "Brak danych"
+    "noData": "Brak danych",
+    "disabledLastStatus": "Ostatni status przed wyłączeniem: {{status}}"
   },
   "pt-BR": {
     "operational": "Operacional",

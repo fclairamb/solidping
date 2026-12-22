@@ -1,0 +1,89 @@
+{
+  "title": "依存関係ツリー",
+  "purpose": "チェック同士の依存関係を可視化し、何が正常で、障害がどこから始まったかを確認できます。",
+  "actions": {
+    "fit": "全体表示",
+    "copyMermaid": "Mermaid としてコピー",
+    "copyMermaidTitle": "依存関係グラフを Mermaid フローチャートのコードとしてコピーし、ドキュメントに貼り付けたり AI エージェントに渡したりできます",
+    "copyMermaidDone": "Mermaid グラフをコピーしました",
+    "copyMermaidFailed": "Mermaid グラフをコピーできませんでした",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "clearFocus": "フォーカスを解除",
+    "expandAll": "すべて展開",
+    "collapse": "折りたたむ",
+    "expandConfirmTitle": "{{count}} 個のノードを描画しますか？",
+    "expandConfirmBody": "大きなグラフは動作が遅くなります。フィルターやノードへのフォーカスを使う方が速く絞り込めます。",
+    "confirm": "それでも展開",
+    "cancel": "キャンセル",
+    "expandDisabledTitle": "描画できるノード数を超えています。フィルター、検索、フォーカスを使ってください。",
+    "nothingHiddenTitle": "すべて表示されています。",
+    "showHidden": "非表示の依存元 {{count}} 件を表示"
+  },
+  "filters": {
+    "search": "検索",
+    "searchPlaceholder": "名前またはスラッグで検索…",
+    "status": "状態",
+    "allStatuses": "すべての状態",
+    "type": "タイプ",
+    "allTypes": "すべてのタイプ",
+    "group": "グループ",
+    "allGroups": "すべてのグループ",
+    "kind": "エッジの種類",
+    "kindAll": "すべてのエッジ",
+    "kindHard": "ハード",
+    "kindSoft": "ソフト",
+    "showDisconnected": "依存関係のないチェックを表示",
+    "clear": "フィルターをクリア",
+    "activeCount": "{{count}} 件が有効"
+  },
+  "hiddenCount": "+{{count}} 件を非表示",
+  "status": {
+    "up": "正常",
+    "down": "ダウン",
+    "warning": "警告",
+    "degraded": "性能低下",
+    "stale": "更新なし",
+    "validating": "検証中",
+    "created": "作成済み",
+    "unknown": "不明"
+  },
+  "incident": {
+    "rootCause": "進行中のインシデント（連鎖の起点）",
+    "rolledUp": "インシデントは別のノードに集約されています"
+  },
+  "empty": {
+    "noDependenciesTitle": "依存関係はまだありません",
+    "noDependenciesBody": "依存関係はチェック同士を結び付けます。親が障害になると、子のページングは個別に発火せず親の下に集約されます。チェックを開いて「編集」を選び、「依存関係」で親を追加してグラフを組み立ててください。",
+    "noDependenciesAction": "チェック一覧を開く",
+    "noMatchesTitle": "これらのフィルターに一致するものはありません",
+    "noMatchesBody": "状態、タイプ、検索のフィルターを広げてみてください。",
+    "noMatchesAction": "フィルターをクリア"
+  },
+  "cycle": {
+    "banner": "データ内に依存関係の循環が見つかったため、グラフを描くために 1 つのエッジを無視しました。循環を防ぐため依存関係は通常チェックされています。この表示を見かけたら報告してください。"
+  },
+  "focusedOn": "{{name}} にフォーカスしています。直近の依存関係を表示しています。",
+  "node": {
+    "label": "{{name}}（{{status}}）",
+    "groupPrefix": "グループ: {{group}}"
+  },
+  "a11y": {
+    "tableLabel": "リスト形式の依存関係ツリー",
+    "statusColumn": "状態",
+    "nameColumn": "名前",
+    "typeColumn": "タイプ",
+    "groupColumn": "グループ",
+    "canvasLabel": "依存関係グラフ。矢印キーでノード間を移動、Enter で開く、F でフォーカス、Escape で解除します。"
+  },
+  "panel": {
+    "disabled": "無効",
+    "checkType": "チェックタイプ",
+    "group": "チェックグループ",
+    "lastStatusChange": "最終状態変更",
+    "openCheck": "チェックを開く",
+    "editDependencies": "依存関係を編集",
+    "openIncidents": "進行中のインシデント",
+    "focus": "このノードにフォーカス"
+  }
+}

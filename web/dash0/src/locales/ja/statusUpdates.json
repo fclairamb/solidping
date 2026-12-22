@@ -1,0 +1,82 @@
+{
+  "title": "更新とお知らせ",
+  "subtitle": "ステータスページに公開するナラティブな投稿です。メンテナンスのお知らせ、一般のアナウンス、公開されたインシデントの下に続く更新があります。",
+  "newStatusUpdate": "新規更新",
+  "editStatusUpdate": "更新を編集",
+  "noStatusUpdates": "更新はまだありません",
+  "noStatusUpdatesHint": "最初の更新を公開して、インシデントの間ユーザーに状況を伝えましょう。",
+  "noMatch": "フィルターに一致する更新はありません",
+  "searchPlaceholder": "タイトルで検索…",
+  "viewPublic": "公開中の更新を表示",
+  "partOfPublication": "公開されたインシデントの一部",
+  "table": {
+    "title": "タイトル",
+    "kind": "種類",
+    "date": "日付"
+  },
+  "filters": {
+    "allPages": "すべてのページ",
+    "allSections": "すべてのセクション",
+    "allChecks": "すべてのチェック",
+    "allKinds": "すべての種類"
+  },
+  "kinds": {
+    "investigating": "調査中",
+    "identified": "特定済み",
+    "monitoring": "監視中",
+    "resolved": "解決済み",
+    "maintenance": "メンテナンス",
+    "info": "お知らせ"
+  },
+  "deleteDialog": {
+    "title": "ステータス更新を削除しますか？",
+    "description": "ステータスページからこの更新が削除されます。この操作は元に戻せません。"
+  },
+  "toast": {
+    "created": "ステータス更新を作成しました",
+    "updated": "ステータス更新を保存しました",
+    "deleted": "ステータス更新を削除しました",
+    "deleteFailed": "ステータス更新を削除できませんでした"
+  },
+  "form": {
+    "details": "詳細",
+    "createDescription": "ステータスページに新しい更新を公開します。",
+    "editDescription": "このステータス更新を編集します。",
+    "statusPage": "ステータスページ",
+    "selectStatusPage": "ステータスページを選択",
+    "section": "セクション（任意）",
+    "noSection": "セクションなし",
+    "check": "チェック（任意）",
+    "kind": "種類",
+    "title": "タイトル",
+    "noCheck": "チェックなし",
+    "titlePlaceholder": "エラー率の上昇を調査しています",
+    "body": "本文",
+    "bodyPlaceholder": "次の問題を調査しています…",
+    "linkUrl": "リンク URL（任意）",
+    "linkUrlPlaceholder": "https://status.example.com/incident/123",
+    "publishedAt": "公開日時",
+    "cancel": "キャンセル",
+    "saving": "保存中…",
+    "create": "作成",
+    "saveChanges": "変更を保存"
+  },
+  "translations": {
+    "heading": "他の言語",
+    "description": "タイトルと本文を別の言語で完全に入力してください。その言語でページを閲覧している訪問者にはこちらが表示され、それ以外の人には上のテキストが表示されます。グループを空のままにすると翻訳されません。",
+    "titleLabel": "タイトル",
+    "bodyLabel": "本文（Markdown）",
+    "languages": {
+      "en": "英語",
+      "fr": "フランス語",
+      "de": "ドイツ語",
+      "es": "スペイン語",
+      "zh": "中国語（簡体字）",
+      "ru": "ロシア語",
+      "pl": "ポーランド語",
+      "ja": "日本語",
+      "pt-BR": "ポルトガル語（ブラジル）",
+      "pt-PT": "ポルトガル語（ポルトガル）"
+    }
+  }
+}

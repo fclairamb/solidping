@@ -1,0 +1,103 @@
+{
+  "subject": "{org}、{period}: 可用率 {pct}",
+  "heading": "{org} の稼働率レポート、{period}",
+  "preheader": {
+    "withData": "可用率 {pct} · {incidents} · {period}。",
+    "noData": "可用率データなし · {incidents} · {period}。"
+  },
+  "incidents_one": "{count} 件のインシデント",
+  "incidents_other": "インシデント: {count}",
+  "title": "稼働率レポート",
+  "noData": "データなし",
+  "metricLabel": "可用率 · {period}",
+  "versus": "{period} 対比（{previous}）",
+  "period": {
+    "range": "{start} – {end}",
+    "versusWeek": "{start} – {end}"
+  },
+  "scope": {
+    "all": "すべてのチェック（{count}）",
+    "named_one": "{name}（{count} 件のチェック）",
+    "named_other": "{name}（チェック数: {count}）"
+  },
+  "downAll": {
+    "check": "{check} は期間全体を通じてダウンしていました。",
+    "every": "監視していたすべてのチェックが期間全体を通じてダウンしていました。"
+  },
+  "labels": {
+    "checksMonitored": "監視したチェック",
+    "incidents": "インシデント",
+    "totalDowntime": "合計ダウンタイム"
+  },
+  "incidentStats": {
+    "longest": "最長 {duration}",
+    "average": "平均 {duration}"
+  },
+  "delta": {
+    "points": "{value} ポイント",
+    "percent": "{value}%",
+    "noChange": "変化なし"
+  },
+  "latency": {
+    "title": "レスポンスタイム",
+    "average": "平均",
+    "range": "最速 / 最遅",
+    "slowProbes": "遅いプローブ"
+  },
+  "units": {
+    "ms": "{value} ms",
+    "s": "{value} s"
+  },
+  "slow": {
+    "samples_one": "{count} 件のサンプル",
+    "samples_other": "サンプル: {count}",
+    "peaks_one": "{count} 件のピーク",
+    "peaks_other": "ピーク: {count}",
+    "both": "{samples} および {peaks} が {threshold} を超過",
+    "some": "{counted} が {threshold} を超過",
+    "none": "{threshold} を超えたものはなし",
+    "peakNote": "ピークとは、最も遅いサンプルが {threshold} を超えたロールアップされた期間のことです。古いデータはロールアップとして保存されるため、正確なサンプル数は報告できません。",
+    "includesFailures": "レスポンスタイムには失敗したサンプルも含まれます。"
+  },
+  "checks": {
+    "title": "チェック別 · 悪い順",
+    "truncated": "{total} 件のチェックのうち、稼働率が最も低い {shown} 件を表示しています。",
+    "downAllPeriod": "期間全体でダウン"
+  },
+  "strip": {
+    "label": "日ごとの可用率、{start} – {end}（UTC）",
+    "legend": "{label}：緑は {good} 以上、琥珀色は {warn} 以上、オレンジは {poor} 以上、赤はそれ以下。灰色はその日に何も記録されていないことを意味するため、期間の途中で作成されたチェックは赤ではなく灰色で表示されます。",
+    "maintenance": "青は計画されたメンテナンスを意味します: メンテナンスウィンドウ中に記録されたプローブはパーセンテージから除外されます。",
+    "budgetNote_one": "日ごとの可用率のバーは {count} 件のチェックのみに表示しています。稼働率が最も低い 1 件です。メールがメールクライアントに切り詰められないように、残りは省略しました。",
+    "budgetNote_other": "日ごとの可用率のバーは、稼働率が最も低い {count} 件のチェックのみに表示しています。メールがメールクライアントに切り詰められないように、残りは省略しました。"
+  },
+  "slo": {
+    "title": "目標",
+    "vsTarget": "{value} / 目標 {target}",
+    "budgetRemaining": "残りバジェット: {budget}",
+    "state": {
+      "healthy": "正常",
+      "atRisk": "リスクあり",
+      "breached": "未達"
+    }
+  },
+  "cta": "ダッシュボードを開く",
+  "text": {
+    "overall": "全体の可用率",
+    "versus": "{period} 対比: {previous}",
+    "latencyHeading": "レスポンスタイム:",
+    "perCheck": "チェック別、悪い順:",
+    "perCheckTruncated": "チェック別、悪い順（{total} 件のうち稼働率が最も低い {shown} 件を表示）:",
+    "objectivesHeading": "目標:",
+    "budgetRemaining": "残りバジェット {budget}"
+  },
+  "insights": {
+    "title": "インシデントが最多",
+    "resolve": "解決までの時間の中央値: {duration}",
+    "acknowledge": "承認までの時間の中央値: {duration}",
+    "acknowledged": "{total} 件のうち {count} 件を承認",
+    "rowDetail": "{incidents}、{relapses}",
+    "relapses_one": "{count} 回の再発",
+    "relapses_other": "再発: {count} 回"
+  }
+}
