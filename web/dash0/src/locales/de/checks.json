@@ -2312,7 +2312,9 @@
       "logs": "Protokolle",
       "logsPlaceholder": "Wo die Protokolle liegen",
       "criticality": "Kritikalität",
-      "criticalityNone": "Nicht gesetzt"
+      "criticalityNone": "Nicht gesetzt",
+      "add": "Eigenschaft hinzufügen",
+      "remove": "{{name}} entfernen"
     },
     "criticality": {
       "low": "Niedrig",

@@ -2242,7 +2242,9 @@
       "logs": "日志",
       "logsPlaceholder": "日志所在位置",
       "criticality": "重要性",
-      "criticalityNone": "未设置"
+      "criticalityNone": "未设置",
+      "add": "添加属性",
+      "remove": "移除{{name}}"
     },
     "criticality": {
       "low": "低",
