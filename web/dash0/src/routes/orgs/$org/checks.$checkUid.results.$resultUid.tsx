@@ -414,7 +414,8 @@ function ResultDetailPage() {
         checkUid={checkUid}
         checkType={check?.type}
         output={data.output as Record<string, unknown> | undefined}
-        periodStart={data.periodStart}
+        // A rollup starts at its bucket, not when the evaluation ran.
+        periodStart={isAggregate ? undefined : data.periodStart}
       />
 
       {hasCallerInfo && (

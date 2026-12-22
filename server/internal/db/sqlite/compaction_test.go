@@ -102,6 +102,7 @@ func hourRollupAggregate(orgUID, checkUID string, bucketStart time.Time) models.
 			Region:          &region,
 			Status:          &status,
 			TotalChecks:     &total,
+			Output:          models.JSONMap{"message": "refused"},
 			CreatedAt:       time.Now(),
 		}
 
@@ -152,6 +153,7 @@ func TestCompactResults_HappyPath(t *testing.T) {
 	r.Len(hourRows, 1)
 	r.NotNil(hourRows[0].TotalChecks)
 	r.Equal(3, *hourRows[0].TotalChecks)
+	r.Equal(models.JSONMap{"message": "refused"}, hourRows[0].Output)
 }
 
 // TestCompactResults_RollsBackOnFailureBetweenUpsertAndDelete injects a failure

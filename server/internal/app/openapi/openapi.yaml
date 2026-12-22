@@ -19941,7 +19941,10 @@ components:
           type: object
           description: >
             Diagnostic output (with=output). Free-form and check-type
-            specific. For passive checks (heartbeat, email), rows written by
+            specific. A rollup row (hour/day/month) carries the top-level
+            keys whose value was the same in every result it covers, so a
+            rollup of a single result carries that result's whole output;
+            absent when nothing was common. For passive checks (heartbeat, email), rows written by
             the scheduler rather than by an inbound signal carry
             `evaluation: true` plus `lastSignalAt` /
             `lastSignalResultUid`; see the "Two kinds of result rows"
