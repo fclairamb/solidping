@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.fclairamb/solidping",
+  "name": "io.github.solidping/solidping",
   "title": "SolidPing",
   "description": "Self-hostable uptime monitoring: create checks, read incidents, manage status pages.",
   "version": "0.37.0",
