@@ -176,7 +176,7 @@ test.describe("Account > Profile > Username", () => {
     await page.goto("orgs/test/server/users");
     await page.getByTestId("users-search").fill(username);
 
-    const row = page.getByRole("row", { name: new RegExp(email.replace(/[.+]/g, "\\$&")) });
+    const row = page.getByRole("row", { name: email });
     await expect(row.locator('[data-testid^="users-username-"]')).toHaveText(username);
   });
 });
