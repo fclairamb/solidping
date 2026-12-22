@@ -31,12 +31,15 @@ const (
 	// DevicePollIntervalSeconds is the minimum spacing the client must keep
 	// between polls (RFC 8628 `interval`). Polling faster earns slow_down.
 	DevicePollIntervalSeconds = 5
-	// DevicePATExpiry is the lifetime of the PAT minted at consent time. It
-	// matches the dashboard's default token expiry (90 days).
+	// DevicePATExpiry is the lifetime of the PAT minted at consent time when
+	// the approving user chose none. It matches the dashboard's default token
+	// expiry (90 days).
 	DevicePATExpiry = 90 * 24 * time.Hour
 
 	// deviceUserCodeLength is the length of the canonical (dashless) user code.
 	deviceUserCodeLength = 8
+	// deviceMaxExpiryDays bounds the lifetime the approving user may choose.
+	deviceMaxExpiryDays = 3650
 	// deviceUserCodeAttempts bounds the collision-retry loop on user codes.
 	deviceUserCodeAttempts = 5
 	// deviceCodeBytes is the entropy behind the device code — the real
@@ -85,6 +88,8 @@ var (
 	ErrDeviceAuthAlreadyResolved = errors.New("device authorization request already responded to")
 	// ErrDeviceClientNameTooLong rejects an oversized consent-page label.
 	ErrDeviceClientNameTooLong = errors.New("client_name is too long")
+	// ErrDeviceInvalidExpiry rejects a token lifetime out of range.
+	ErrDeviceInvalidExpiry = errors.New("invalid expiresInDays")
 	// errDeviceUserCodesExhausted means user-code generation kept colliding
 	// with live requests — practically impossible, so it is a 500.
 	errDeviceUserCodesExhausted = errors.New("exhausted user code attempts")
@@ -219,7 +224,8 @@ func (s *Service) StartDeviceAuthorizationWithRedirect(
 			deviceUserAgentMaxLength, ""))
 
 		if redirect != nil {
-			req.RedirectURI = &redirect.RedirectURI
+			redirectURI := redirect.storedURI()
+			req.RedirectURI = &redirectURI
 			req.CodeChallenge = &redirect.CodeChallenge
 		}
 
@@ -253,7 +259,7 @@ func (s *Service) StartDeviceAuthorizationWithRedirect(
 	}
 
 	if created.RedirectURI != nil {
-		resp.RedirectURI = *created.RedirectURI
+		resp.RedirectURI = withoutQuery(*created.RedirectURI)
 	}
 
 	return resp, nil
@@ -283,9 +289,11 @@ func (s *Service) GetDeviceConsent(ctx context.Context, rawUserCode string) (*De
 	}
 
 	if req.RedirectURI != nil {
-		_, info.RedirectVerified = s.registeredAppClient(*req.RedirectURI)
+		redirectURI := withoutQuery(*req.RedirectURI)
+
+		_, info.RedirectVerified = s.registeredAppClient(redirectURI)
 		if !info.RedirectVerified {
-			info.ExtensionID = extensionIDFromRedirect(*req.RedirectURI)
+			info.ExtensionID = extensionIDFromRedirect(redirectURI)
 		}
 	}
 
@@ -323,6 +331,42 @@ func (s *Service) RespondToDeviceConsent(
 func (s *Service) RespondToDeviceConsentWithRedirect(
 	ctx context.Context, claims *Claims, rawUserCode, orgSlug string, approve bool,
 ) (string, error) {
+	return s.DecideDeviceConsent(ctx, claims, &DeviceConsentRequest{
+		UserCode: rawUserCode,
+		Org:      orgSlug,
+		Approve:  approve,
+	})
+}
+
+// devicePATExpiresAt returns when the PAT of an approval expires: after the
+// days the user chose, never for 0, and after the default when they chose
+// nothing.
+func devicePATExpiresAt(days *int) (*time.Time, error) {
+	if days == nil {
+		expiresAt := time.Now().Add(DevicePATExpiry)
+
+		return &expiresAt, nil
+	}
+
+	if *days < 0 || *days > deviceMaxExpiryDays {
+		return nil, ErrDeviceInvalidExpiry
+	}
+
+	if *days == 0 {
+		return nil, nil //nolint:nilnil // No expiration is a valid choice.
+	}
+
+	expiresAt := time.Now().AddDate(0, 0, *days)
+
+	return &expiresAt, nil
+}
+
+// DecideDeviceConsent records the decision of the consent page, with every
+// choice the user made there. See RespondToDeviceConsentWithRedirect for what
+// it returns.
+func (s *Service) DecideDeviceConsent(
+	ctx context.Context, claims *Claims, consent *DeviceConsentRequest,
+) (string, error) {
 	// A PAT must not approve a device grant (spec 2026-10-28-01): the org is
 	// taken from the body, so it would mint a PAT for any org of its owner.
 	// RequireAuth refuses the route already; this holds if it is ever reached
@@ -331,7 +375,12 @@ func (s *Service) RespondToDeviceConsentWithRedirect(
 		return "", ErrPATForbidden
 	}
 
-	userCode := NormalizeDeviceUserCode(rawUserCode)
+	expiresAt, err := devicePATExpiresAt(consent.ExpiresInDays)
+	if err != nil {
+		return "", err
+	}
+
+	userCode := NormalizeDeviceUserCode(consent.UserCode)
 	if userCode == "" {
 		return "", ErrDeviceAuthNotFound
 	}
@@ -345,10 +394,11 @@ func (s *Service) RespondToDeviceConsentWithRedirect(
 		return "", ErrDeviceAuthAlreadyResolved
 	}
 
-	if !approve {
+	if !consent.Approve {
 		return s.denyDeviceRequest(ctx, claims, req)
 	}
 
+	orgSlug := consent.Org
 	if strings.TrimSpace(orgSlug) == "" {
 		orgSlug = claims.OrgSlug
 	}
@@ -366,14 +416,12 @@ func (s *Service) RespondToDeviceConsentWithRedirect(
 		}
 	}
 
-	expiresAt := time.Now().Add(DevicePATExpiry)
-
 	// CreatePAT enforces membership in orgSlug (super admins bypass), so a
 	// user cannot mint a token for an org they do not belong to by posting a
 	// different slug.
 	pat, err := s.CreatePAT(ctx, orgSlug, claims.UserUID, CreateTokenRequest{
 		Name:      req.ClientName,
-		ExpiresAt: &expiresAt,
+		ExpiresAt: expiresAt,
 	})
 	if err != nil {
 		return "", err
