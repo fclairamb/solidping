@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
@@ -203,11 +204,13 @@ func TestCreateInvitation_ReportsEmailSentStatus(t *testing.T) {
 	cases := []struct {
 		name          string
 		orgSlug       string
+		invitee       string
 		emailEnabled  bool
 		wantEmailSent bool
 	}{
-		{"email enabled", "invite-email-on", true, true},
-		{"email disabled", "invite-email-off", false, false},
+		{"email enabled", "invite-email-on", "invitee-on@example.com", true, true},
+		{"email disabled", "invite-email-off", "invitee-off@example.com", false, false},
+		{"default admin address", "invite-email-seed", defaults.Email, true, false},
 	}
 
 	for _, tc := range cases {
@@ -246,7 +249,7 @@ func TestCreateInvitation_ReportsEmailSentStatus(t *testing.T) {
 			r.NoError(dbService.CreateOrganizationMember(ctx, member))
 
 			resp, err := svc.CreateInvitation(ctx, tc.orgSlug, user.UID, InviteRequest{
-				Email:     "invitee-" + tc.orgSlug + "@example.com",
+				Email:     tc.invitee,
 				Role:      "user",
 				ExpiresIn: "1h",
 				App:       "dash0",

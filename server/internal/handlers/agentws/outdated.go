@@ -198,7 +198,8 @@ func (h *Handler) notifyOutdated(
 
 	for _, member := range members {
 		if !member.Role.AtLeast(models.MemberRoleAdmin) || member.User == nil ||
-			!email.ValidAddress(member.User.Email) {
+			!email.CanReceive(ctx, h.logger, member.User.Email,
+				"template", email.TemplateAgentOutdated, "organization_uid", orgUID) {
 			continue
 		}
 

@@ -10,6 +10,7 @@ import (
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
@@ -99,10 +100,13 @@ func TestAgentOutdatedSweep(t *testing.T) {
 	r := require.New(t)
 	jctx, dbSvc, orgUID := newAgentGCTestContext(t)
 
-	user := models.NewUser("admin@acme.test")
-	r.NoError(dbSvc.CreateUser(t.Context(), user))
-	r.NoError(dbSvc.CreateOrganizationMember(t.Context(),
-		models.NewOrganizationMember(orgUID, user.UID, models.MemberRoleAdmin)))
+	// The admin on the default address gets no job (issue #1726).
+	for _, address := range []string{"admin@acme.test", defaults.Email} {
+		user := models.NewUser(address)
+		r.NoError(dbSvc.CreateUser(t.Context(), user))
+		r.NoError(dbSvc.CreateOrganizationMember(t.Context(),
+			models.NewOrganizationMember(orgUID, user.UID, models.MemberRoleAdmin)))
+	}
 
 	now := time.Now()
 	oldUID := seedOutdatedAgent(t, dbSvc, orgUID, "old-1", "0.40.0", now)

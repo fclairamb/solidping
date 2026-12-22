@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/auditstream"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 )
@@ -88,6 +89,7 @@ func newNoticeFixture(t *testing.T) *noticeFixture {
 	for address, role := range map[string]models.MemberRole{
 		"owner@acme.com":  models.MemberRoleOwner,
 		"admin@acme.com":  models.MemberRoleAdmin,
+		defaults.Email:    models.MemberRoleAdmin, // gets no job (issue #1726)
 		"member@acme.com": models.MemberRoleUser,
 	} {
 		user := models.NewUser(address)
