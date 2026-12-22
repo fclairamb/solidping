@@ -30,6 +30,8 @@ func TestAcceptedLanguage(t *testing.T) {
 		{header: "pt_PT", want: "pt-PT"},
 		{header: "ru-RU,ru;q=0.9", want: "ru"},
 		{header: "ru-BY, en;q=0.5", want: "ru"},
+		{header: "ko-KR,ko;q=0.9", want: "ko"},
+		{header: "ko_KR, en;q=0.5", want: "ko"},
 		{header: "it-IT, ja;q=0.8", want: ""},
 		{header: "*", want: ""},
 		{header: "not a tag;;", want: ""},

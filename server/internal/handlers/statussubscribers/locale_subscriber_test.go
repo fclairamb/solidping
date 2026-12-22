@@ -66,18 +66,21 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			"es": "Nueva incidencia", "zh": "新故障",
 			i18n.LangPortugueseBR: "Novo incidente", i18n.LangPortuguesePT: "Novo incidente",
 			i18n.LangRussian: "Новый инцидент",
+			i18n.LangKorean:  "새 인시던트",
 		},
 		"update": {
 			"en": "Status update", "fr": "Mise à jour", "de": "Status-Update",
 			"es": "Actualización de estado", "zh": "状态更新",
 			i18n.LangPortugueseBR: "Atualização de status", i18n.LangPortuguesePT: "Atualização de estado",
 			i18n.LangRussian: "Обновление статуса",
+			i18n.LangKorean:  "상태 업데이트",
 		},
 		"resolved": {
 			"en": "Resolved", "fr": "Résolu", "de": "Behoben",
 			"es": "Resuelto", "zh": "已解决",
 			i18n.LangPortugueseBR: "Resolvido", i18n.LangPortuguesePT: "Resolvido",
 			i18n.LangRussian: "Устранено",
+			i18n.LangKorean:  "해결됨",
 		},
 	}
 	common := map[string]subscriberCopy{
@@ -128,6 +131,12 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			unsubscribeLine: "Отказаться от рассылки: " +
 				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
 			moreInfo: "Подробнее: https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangKorean: {
+			subject: "Acme Status: API outage", reason: "Acme Status을(를) 구독했기 때문에 이 메일을 받았습니다.",
+			unsubscribeLine: "구독 해지: " +
+				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo: "자세한 정보: https://status.example.com/s/acme/acme-status",
 		},
 	}
 	incidentUID := "incident-1"
@@ -261,6 +270,11 @@ func TestSubscriberConfirmMailFollowsThePageLanguage(t *testing.T) {
 			"Подтвердите подписку",
 			"Подтвердить подписку",
 		},
+		i18n.LangKorean: {
+			"Acme Status 구독 확인",
+			"구독 확인",
+			"구독 확인",
+		},
 	}
 
 	for _, lang := range i18n.Supported() {
@@ -349,6 +363,13 @@ func TestSubscriberLandingPagesFollowThePageLanguage(t *testing.T) {
 			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Вы отписаны</h1>" +
 				"<p>Вы больше не будете получать обновления Acme Status.</p>",
 			"Вернуться на страницу статуса",
+		},
+		i18n.LangKorean: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">구독 확인됨</h1>" +
+				"<p>이제 Acme Status 업데이트를 구독 중입니다.</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">구독 해지됨</h1>" +
+				"<p>더 이상 Acme Status 업데이트를 받지 않습니다.</p>",
+			"상태 페이지로 돌아가기",
 		},
 	}
 

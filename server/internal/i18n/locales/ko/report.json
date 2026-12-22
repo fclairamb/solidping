@@ -1,0 +1,103 @@
+{
+  "subject": "{org}, {period}: 가동률 {pct}",
+  "heading": "{org} 가동률 보고서, {period}",
+  "preheader": {
+    "withData": "가용성 {pct} · {incidents} · {period}.",
+    "noData": "가용성 데이터 없음 · {incidents} · {period}."
+  },
+  "incidents_one": "인시던트 {count}건",
+  "incidents_other": "인시던트 {count}건",
+  "title": "가동률 보고서",
+  "noData": "데이터 없음",
+  "metricLabel": "가용성 · {period}",
+  "versus": "이전 {period} 대비 ({previous})",
+  "period": {
+    "range": "{start} – {end}",
+    "versusWeek": "{start} – {end}"
+  },
+  "scope": {
+    "all": "전체 체크 ({count})",
+    "named_one": "{name} (체크 {count}개)",
+    "named_other": "{name} (체크 {count}개)"
+  },
+  "downAll": {
+    "check": "{check}이(가) 기간 전체에 걸쳐 다운 상태였습니다.",
+    "every": "모니터링된 모든 체크가 기간 전체에 걸쳐 다운 상태였습니다."
+  },
+  "labels": {
+    "checksMonitored": "모니터링된 체크",
+    "incidents": "인시던트",
+    "totalDowntime": "총 다운타임"
+  },
+  "incidentStats": {
+    "longest": "최장 {duration}",
+    "average": "평균 {duration}"
+  },
+  "delta": {
+    "points": "{value} 포인트",
+    "percent": "{value}%",
+    "noChange": "변화 없음"
+  },
+  "latency": {
+    "title": "응답 시간",
+    "average": "평균",
+    "range": "가장 빠른 / 가장 느린",
+    "slowProbes": "느린 프로브"
+  },
+  "units": {
+    "ms": "{value}ms",
+    "s": "{value}초"
+  },
+  "slow": {
+    "samples_one": "샘플 {count}개",
+    "samples_other": "샘플 {count}개",
+    "peaks_one": "피크 {count}개",
+    "peaks_other": "피크 {count}개",
+    "both": "{samples}, {peaks}가 {threshold} 초과",
+    "some": "{counted}개가 {threshold} 초과",
+    "none": "{threshold} 초과 없음",
+    "peakNote": "피크는 가장 느린 샘플이 {threshold}를 초과한 롤업 기간입니다. 오래된 데이터는 롤업으로 저장되어 정확한 샘플 수를 알 수 없습니다.",
+    "includesFailures": "응답 시간에는 실패한 샘플도 포함됩니다."
+  },
+  "checks": {
+    "title": "체크별 · 가동률 낮은 순",
+    "truncated": "가동률이 가장 낮은 체크 {shown}개를 표시합니다 (전체 {total}개).",
+    "downAllPeriod": "기간 전체 다운"
+  },
+  "strip": {
+    "label": "일별 가용성, {start} – {end} (UTC)",
+    "legend": "{label}: 초록 ≥ {good}, 노랑 ≥ {warn}, 주황 ≥ {poor}, 그 미만은 빨강. 회색은 그날 기록된 것이 없다는 뜻이며, 기간 중간에 만들어진 체크는 빨강이 아닌 회색으로 표시됩니다.",
+    "maintenance": "파랑은 계획된 유지보수입니다: 유지보수 기간 중 기록된 프로브는 백분율에서 제외됩니다.",
+    "budgetNote_one": "일별 스트립은 가동률이 가장 낮은 체크 {count}개에만 표시됩니다. 이메일이 메일 클라이언트의 크기 제한을 넘지 않도록 나머지는 생략했습니다.",
+    "budgetNote_other": "일별 스트립은 가동률이 가장 낮은 체크 {count}개에만 표시됩니다. 이메일이 메일 클라이언트의 크기 제한을 넘지 않도록 나머지는 생략했습니다."
+  },
+  "slo": {
+    "title": "목표",
+    "vsTarget": "{value} / 목표 {target}",
+    "budgetRemaining": "남은 버짓: {budget}",
+    "state": {
+      "healthy": "정상",
+      "atRisk": "위험",
+      "breached": "위반"
+    }
+  },
+  "cta": "대시보드 열기",
+  "text": {
+    "overall": "전체 가용성",
+    "versus": "이전 {period} 대비: {previous}",
+    "latencyHeading": "응답 시간:",
+    "perCheck": "체크별, 가동률 낮은 순:",
+    "perCheckTruncated": "체크별, 가동률 낮은 순 (가동률이 가장 낮은 체크 {shown}개 표시, 전체 {total}개):",
+    "objectivesHeading": "목표:",
+    "budgetRemaining": "남은 버짓 {budget}"
+  },
+  "insights": {
+    "title": "인시던트 가장 많음",
+    "resolve": "중간 해결 시간: {duration}",
+    "acknowledge": "중간 확인 시간: {duration}",
+    "acknowledged": "{total}건 중 {count}건 확인됨",
+    "rowDetail": "{incidents}, {relapses}",
+    "relapses_one": "재발 {count}회",
+    "relapses_other": "재발 {count}회"
+  }
+}

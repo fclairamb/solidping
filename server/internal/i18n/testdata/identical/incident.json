@@ -6,9 +6,11 @@
     "zh": "markup only, no words",
     "pt-BR": "markup only, no words",
     "pt-PT": "markup only, no words",
-    "ru": "markup only, no words"
+    "ru": "markup only, no words",
+    "ko": "markup only, no words"
   },
   "incident.channel.slack": {
+    "ko": "channel brand name",
     "fr": "brand name",
     "de": "brand name",
     "es": "brand name",
@@ -24,7 +26,8 @@
     "zh": "brand name",
     "pt-BR": "brand name",
     "pt-PT": "brand name",
-    "ru": "brand name"
+    "ru": "brand name",
+    "ko": "channel brand name"
   },
   "incident.channel.telegram": {
     "fr": "brand name",
@@ -33,7 +36,8 @@
     "zh": "brand name",
     "pt-BR": "brand name",
     "pt-PT": "brand name",
-    "ru": "brand name"
+    "ru": "brand name",
+    "ko": "channel brand name"
   },
   "incident.channel.mattermost": {
     "fr": "brand name",
@@ -42,7 +46,8 @@
     "zh": "brand name",
     "pt-BR": "brand name",
     "pt-PT": "brand name",
-    "ru": "brand name"
+    "ru": "brand name",
+    "ko": "channel brand name"
   },
   "incident.via.slack": {
     "fr": "French also says via before a chat tool, and Slack is a brand name",

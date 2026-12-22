@@ -20,6 +20,10 @@ func TestNormalize(t *testing.T) {
 		"es":          "es",
 		"zh":          "zh",
 		"ru":          "ru",
+		"ko":          "ko",
+		"ko-KR":       "ko",
+		"ko_KR":       "ko",
+		"KO":          "ko",
 		"ru-RU":       "ru",
 		"ru_BY":       "ru",
 		"RU":          "ru",
@@ -285,11 +289,13 @@ func TestDate(t *testing.T) {
 		{LangGerman, "Europe/Paris", when, "5. Juli, 12:00 CEST"},
 		{LangSpanish, "Europe/Paris", when, "5 jul, 12:00 CEST"},
 		{LangChinese, "Europe/Paris", when, "7月5日 12:00 CEST"},
+		{LangKorean, "Europe/Paris", when, "7월 5일 12:00 CEST"},
 		{LangEnglish, "Europe/Paris", lastYear, "Jul 5, 2025, 12:00 CEST"},
 		{LangFrench, "Europe/Paris", lastYear, "5 juil. 2025, 12:00 CEST"},
 		{LangGerman, "Europe/Paris", lastYear, "5. Juli 2025, 12:00 CEST"},
 		{LangSpanish, "Europe/Paris", lastYear, "5 jul 2025, 12:00 CEST"},
 		{LangChinese, "Europe/Paris", lastYear, "2025年7月5日 12:00 CEST"},
+		{LangKorean, "Europe/Paris", lastYear, "2025년 7월 5일 12:00 CEST"},
 		// French writes the first of the month as an ordinal, the others not.
 		{LangFrench, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1er nov., 10:00 CET"},
 		{LangEnglish, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "Nov 1, 10:00 CET"},
@@ -331,6 +337,7 @@ func TestDay(t *testing.T) {
 		LangGerman:  {"12. Juli", "12. Juli 2027"},
 		LangSpanish: {"12 jul", "12 jul 2027"},
 		LangChinese: {"7月12日", "2027年7月12日"},
+		LangKorean:  {"7월 12일", "2027년 7월 12일"},
 	}
 
 	for lang, want := range cases {
@@ -371,6 +378,7 @@ func TestMonth(t *testing.T) {
 		LangSpanish: "julio de 2026",
 		LangChinese: "2026年7月",
 		LangRussian: "июль 2026",
+		LangKorean:  "2026년 7월",
 	}
 
 	for lang, want := range cases {
@@ -429,6 +437,7 @@ func TestDuration(t *testing.T) {
 		LangSpanish: {"1 h 5 min", "1 d 2 h"},
 		LangChinese: {"1小时5分钟", "1天2小时"},
 		LangRussian: {"1 ч 5 мин", "1 д 2 ч"},
+		LangKorean:  {"1시간 5분", "1일 2시간"},
 	}
 
 	for lang, want := range localized {
@@ -470,6 +479,7 @@ func TestNumberAndPct(t *testing.T) {
 		LangSpanish: {"1.234,5", "99,95 %", "99,950"},
 		LangChinese: {"1,234.5", "99.95%", "99.950"},
 		LangRussian: {"1\u00a0234,5", "99,95\u00a0%", "99,950"},
+		LangKorean:  {"1,234.5", "99.95%", "99.950"},
 	}
 
 	for lang, want := range cases {

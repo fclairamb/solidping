@@ -172,6 +172,8 @@ describe("supportedLanguage", () => {
     expect(supportedLanguage("zh-Hant-TW")).toBe("zh");
     expect(supportedLanguage("ru")).toBe("ru");
     expect(supportedLanguage("ru-KZ")).toBe("ru");
+    expect(supportedLanguage("ko")).toBe("ko");
+    expect(supportedLanguage("ko-KR")).toBe("ko");
     expect(supportedLanguage("en-GB")).toBe("en");
     expect(supportedLanguage("es-419")).toBe("es");
     expect(supportedLanguage("")).toBeNull();

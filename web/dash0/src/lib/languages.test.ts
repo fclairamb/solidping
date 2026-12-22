@@ -17,6 +17,9 @@ describe("supportedLanguage", () => {
     ["zh-Hant-TW", "zh"],
     ["zh-CN", "zh"],
     ["ru", "ru"],
+    ["ko", "ko"],
+    ["ko-KR", "ko"],
+    ["KO", "ko"],
     ["ru-BY", "ru"],
     ["RU", "ru"],
     ["fr-FR", "fr"],
@@ -79,6 +82,7 @@ describe("LANGUAGES", () => {
       "es",
       "zh",
       "ru",
+      "ko",
       "pt-BR",
       "pt-PT",
     ]);
@@ -86,6 +90,7 @@ describe("LANGUAGES", () => {
 
   it("names each language in itself (endonyms, never translated)", () => {
     expect(LANGUAGES.find((l) => l.code === "ru")?.label).toBe("Русский");
+    expect(LANGUAGES.find((l) => l.code === "ko")?.label).toBe("한국어");
     expect(LANGUAGES.find((l) => l.code === "pt-BR")?.label).toBe("Português (Brasil)");
     expect(LANGUAGES.find((l) => l.code === "pt-PT")?.label).toBe("Português (Portugal)");
   });

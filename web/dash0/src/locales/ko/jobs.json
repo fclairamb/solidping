@@ -1,0 +1,86 @@
+{
+  "title": "작업",
+  "subtitle": "백그라운드 작업과 체크 스케줄의 실시간 관측 정보입니다.",
+  "refresh": "새로 고침",
+  "back": "뒤로",
+  "scope": {
+    "thisOrg": "이 조직",
+    "allOrgs": "모든 조직 (시스템)"
+  },
+  "overview": {
+    "title": "활동 개요",
+    "pending": "대기",
+    "running": "실행 중",
+    "failed24h": "실패 (24시간)",
+    "scheduled": "예약됨",
+    "dueNow": "실행 예정",
+    "inFlight": "진행 중",
+    "stalled": "정체",
+    "crashLooping": "크래시 반복"
+  },
+  "tabs": {
+    "backgroundJobs": "백그라운드 작업",
+    "checkSchedule": "체크 스케줄"
+  },
+  "filters": {
+    "status": "상태",
+    "type": "유형",
+    "allStatuses": "모든 상태",
+    "allTypes": "모든 유형"
+  },
+  "status": {
+    "pending": "대기",
+    "running": "실행 중",
+    "success": "성공",
+    "retried": "재시도됨",
+    "failed": "실패"
+  },
+  "state": {
+    "idle": "유휴",
+    "inFlight": "진행 중",
+    "stalled": "정체",
+    "crashLooping": "크래시 반복"
+  },
+  "columns": {
+    "type": "유형",
+    "status": "상태",
+    "org": "조직",
+    "scheduled": "예약됨",
+    "retries": "재시도",
+    "updated": "수정됨",
+    "check": "체크",
+    "region": "리전",
+    "state": "상태",
+    "period": "주기",
+    "nextRun": "다음 실행",
+    "leaseWorker": "리스 워커",
+    "leaseExpiry": "리스 만료",
+    "attempts": "시도 횟수",
+    "created": "생성됨"
+  },
+  "detail": {
+    "backgroundJobTitle": "백그라운드 작업",
+    "checkJobTitle": "체크 스케줄 작업",
+    "meta": "세부 정보",
+    "config": "설정",
+    "output": "출력",
+    "retryChain": "재시도 체인",
+    "noConfig": "설정 없음",
+    "noOutput": "출력 없음",
+    "encryptedKeys": "암호화된 키",
+    "noEncryptedKeys": "없음",
+    "secretsHidden": "시크릿 값은 절대 노출되지 않으며 암호화된 키의 이름만 표시됩니다.",
+    "viewCheck": "체크 보기",
+    "thisJob": "이 작업"
+  },
+  "labels": {
+    "system": "시스템",
+    "none": "—"
+  },
+  "empty": {
+    "backgroundJobs": "백그라운드 작업이 없습니다.",
+    "checkSchedule": "예약된 체크가 없습니다."
+  },
+  "notFound": "작업을 찾을 수 없습니다.",
+  "loadError": "작업을 불러오지 못했습니다."
+}

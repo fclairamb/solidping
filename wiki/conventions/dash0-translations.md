@@ -1,18 +1,18 @@
-# dash0 translations (en, fr, de, es, zh, ru, pt-BR, pt-PT)
+# dash0 translations (en, fr, de, es, zh, ru, ko, pt-BR, pt-PT)
 
 Read when adding or changing any user-visible dash0 string.
-Every user-visible string goes through `t()` and exists in all eight
+Every user-visible string goes through `t()` and exists in all nine
 `src/locales/<lang>/<namespace>.json` language directories (`en`, `fr`, `de`,
-`es`, `zh`, `ru`, and the two Portuguese catalogs `pt-BR` and `pt-PT`; a bare `pt`
+`es`, `zh`, `ru`, `ko`, and the two Portuguese catalogs `pt-BR` and `pt-PT`; a bare `pt`
 resolves to pt-PT — see `conventions/portuguese-translations.md`).
 Translators can also work on Crowdin, synced to these files by a daily PR
 (`conventions/crowdin.md`). Three unit
 tests and one lint rule guard this (spec 2026-09-26-01 for the last two):
 
-- `locale-parity.test.ts`: every locale has `en`'s keys. Plural leaves are compared by base key: a language must provide every category its `Intl.PluralRules` produces for realistic counts, so `ru` carries `_one`/`_few`/`_many`/`_other`. A leaf in a category the language never uses fails too: `zh` has `_other` only, never `_one` (Crowdin drops it on export, so it would reappear as a removal in every download PR).
+- `locale-parity.test.ts`: every locale has `en`'s keys. Plural leaves are compared by base key: a language must provide every category its `Intl.PluralRules` produces for realistic counts, so `ru` carries `_one`/`_few`/`_many`/`_other`. A leaf in a category the language never uses fails too: `zh` and `ko` have `_other` only, never `_one` (Intl.PluralRules("ko") has a single "other" category; Crowdin drops the unused category on export, so it would reappear as a removal in every download PR).
 - `translated-defaults.test.ts`: every `t("key", "default")` resolves to a real
   `en` key.
-- `untranslated-values.test.ts`: a fr/de/es/zh/ru/pt-BR/pt-PT value identical to
+- `untranslated-values.test.ts`: a fr/de/es/zh/ru/ko/pt-BR/pt-PT value identical to
   the `en` value fails, unless `src/locales/identical-allowlist.ts` names that
   key for that locale, including extra plural-category leaves. It also requires each
   translation to keep `en`'s `{{placeholders}}` and Trans `<tags>`, fails on stale
@@ -58,3 +58,6 @@ protocol term), "短信流量欺诈" (SMS pumping), "已定位" /
 "已确认" / "已解决" (identified / acknowledged / resolved), "轻微" /
 "重大" / "严重" (severity), 称呼用"你"（不用"您"）；事件类型名用名词式
 （"监控项创建"，不用"监控项已创建"）；不用破折号"——"，标签分隔用"·"。
+ko "패스키" (passkey), "체크" (check), "체크 그룹" (check group), "온콜"
+(on-call); 합니다체 sentences, noun-form buttons; see
+`conventions/korean-translations.md` for the exact terminology table.

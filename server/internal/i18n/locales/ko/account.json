@@ -1,0 +1,217 @@
+{
+  "duration": {
+    "hours_one": "{count}시간",
+    "hours_other": "{count}시간",
+    "days_one": "{count}일",
+    "days_other": "{count}일"
+  },
+  "registration": {
+    "subject": "SolidPing 계정 확인",
+    "preheader": "한 번의 클릭으로 주소를 확인하고 SolidPing 설정을 마치세요.",
+    "title": "계정 확인",
+    "intro": "거의 다 왔습니다. 아래를 클릭해 SolidPing 계정을 확인하고 설정을 마치세요.",
+    "introText": "거의 다 왔습니다. SolidPing 계정을 확인해 설정을 마치세요:",
+    "cta": "계정 확인",
+    "expiry": "이 확인 링크는 {expiresIn} 후 만료됩니다. SolidPing에 가입하신 적이 없다면 이 메일은 무셔도 괜찮습니다."
+  },
+  "welcome": {
+    "title": "SolidPing에 오신 것을 환영합니다",
+    "preheader": "계정이 준비되었습니다. 1분 안에 첫 체크를 추가하세요.",
+    "lead": "계정이 준비되었습니다. 5분이면 되는 세 가지가 서비스를 지키는 데 도움이 됩니다:",
+    "addCheck": {
+      "label": "1. 체크 추가",
+      "detail": "웹사이트, API, DNS 레코드, 크론 작업…"
+    },
+    "getAlerted": {
+      "label": "2. 경고 받기",
+      "detail": "이메일은 지금 바로 사용할 수 있습니다. 장애 발생 시 연락받으려면 Slack, SMS 또는 전화를 추가하세요."
+    },
+    "shareStatus": {
+      "label": "3. 상태 공유",
+      "detail": "상태 페이지가 있으면 사용자가 묻기 전에 상황을 알려줄 수 있습니다."
+    },
+    "cta": "대시보드 열기",
+    "help": "궁금한 점이 있나요? 이 메일에 회신하세요. 담당자가 직접 읽습니다.",
+    "introText": "SolidPing에 가입해 주셔서 감사합니다. 서비스가 정상적으로 운영되도록 도와드리고, 문제가 생기면 즉시 알려 드리겠습니다.",
+    "helpText": "시작에 도움이 필요하신가요? 이 메일에 회신해 주세요."
+  },
+  "passwordReset": {
+    "subject": "SolidPing 비밀번호 재설정",
+    "preheader": "새 비밀번호를 설정하세요. 링크는 {expiresIn} 후 만료됩니다.",
+    "title": "비밀번호 재설정",
+    "intro": "SolidPing 비밀번호 재설정 요청을 받았습니다. 아래를 클릭해 새 비밀번호를 설정하세요.",
+    "introText": "SolidPing 비밀번호 재설정 요청을 받았습니다. 여기서 재설정하세요:",
+    "cta": "비밀번호 재설정",
+    "expiry": "이 재설정 링크는 {expiresIn} 후 만료됩니다. 비밀번호 재설정을 요청하지 않으셨다면 이 메일은 무셔도 괜찮습니다. 비밀번호는 변경되지 않습니다."
+  },
+  "passwordResetSSO": {
+    "preheader": "{providers}으로 로그인 중입니다. 아래에서 비밀번호를 설정하세요.",
+    "intro": "SolidPing 비밀번호 재설정 요청을 받았습니다. 평소에는 <strong>{providers}</strong>으로 SolidPing에 로그인하십니다. 그대로 로그인해도 되고, 아래 링크로 비밀번호를 설정해도 됩니다.",
+    "introText": "SolidPing 비밀번호 재설정 요청을 받았습니다. 평소에는 {providers}으로 SolidPing에 로그인하십니다. 그대로 로그인해도 되고, 여기서 비밀번호를 설정해도 됩니다:",
+    "cta": "비밀번호 설정",
+    "expiry": "이 재설정 링크는 {expiresIn} 후 만료됩니다. 요청하지 않으셨다면 이 메일은 무셔도 괜찮습니다. 아무것도 바뀌지 않으며 계속 {providers}으로 로그인할 수 있습니다."
+  },
+  "securityNotice": {
+    "preheader": "{date}에 변경되었습니다. 본인이 아니라면 지금 조치하세요.",
+    "warning": "본인이 아니라면 즉시 관리자에게 연락하세요. 계정이 침해되었을 수 있습니다."
+  },
+  "passwordChanged": {
+    "subject": "SolidPing 비밀번호가 변경되었습니다",
+    "title": "비밀번호가 변경되었습니다",
+    "body": "SolidPing 비밀번호가 {date}에 변경되었음을 확인합니다."
+  },
+  "emailChanged": {
+    "subject": "SolidPing 이메일 주소가 변경되었습니다",
+    "title": "이메일 주소가 변경되었습니다",
+    "body": "SolidPing 계정의 이메일 주소가 {date}에 {oldEmail}에서 {newEmail}(으)로 변경되었습니다.",
+    "newAddress": "이제 {newEmail}으로 로그인합니다. 이 주소로는 더 이상 계정 이메일을 받지 않습니다."
+  },
+  "deviceTokenCreated": {
+    "subject": "기기가 SolidPing 계정에 로그인했습니다",
+    "preheader": "{client}에 {org}의 API 토큰이 발급되었습니다.",
+    "title": "새 기기 토큰이 생성되었습니다",
+    "body": "{date}에 기기 로그인을 승인하셨습니다. \"{client}\"(이)라고 밝힌 애플리케이션이 조직 {org}의 API 토큰을 90일 유효 기간으로 받았습니다.",
+    "requester": "요청은 IP 주소 {ip}에서 시작되었습니다.",
+    "revoke": "이 로그인을 직접 시작하지 않으셨다면 계정 토큰 페이지에서 지금 토큰을 해지하세요:",
+    "cta": "내 토큰 검토"
+  },
+  "passkeyAdded": {
+    "subject": "SolidPing 계정에 패스키가 추가되었습니다",
+    "preheader": "\"{name}\"이(가) 이제 계정에 로그인할 수 있습니다.",
+    "title": "새 패스키가 추가되었습니다",
+    "body": "\"{name}\"이라는 패스키가 {date}에 SolidPing 계정에 추가되었습니다. 이 패스키로 계정의 모든 조직에 로그인할 수 있습니다.",
+    "revoke": "직접 추가하지 않으셨다면 계정 보안 페이지에서 지금 제거하고 비밀번호를 변경하세요:",
+    "cta": "내 패스키 검토"
+  },
+  "totpEnabled": {
+    "subject": "SolidPing 계정에 2단계 인증이 켜졌습니다",
+    "preheader": "이제 로그인할 때 인증 앱의 코드를 묻습니다.",
+    "title": "2단계 인증이 켜졌습니다",
+    "body": "{date}에 SolidPing 계정에 2단계 인증이 켜졌습니다. 이제 로그인할 때 설정에 사용한 인증 앱의 코드를 묻습니다.",
+    "revoke": "직접 켜지 않으셨다면 즉시 관리자에게 연락하고 비밀번호를 변경하세요:",
+    "cta": "계정 보안 검토"
+  },
+  "totpDisabled": {
+    "subject": "SolidPing 계정에서 2단계 인증이 꺼졌습니다",
+    "preheader": "더 이상 로그인할 때 인증 앱의 코드를 묻지 않습니다.",
+    "title": "2단계 인증이 꺼졌습니다",
+    "body": "{date}에 SolidPing 계정에서 2단계 인증이 꺼졌습니다. 더 이상 로그인할 때 인증 앱의 코드를 묻지 않습니다.",
+    "revoke": "직접 끄지 않으셨다면 즉시 관리자에게 연락하고, 비밀번호를 변경한 뒤 다시 켜세요:",
+    "cta": "계정 보안 검토"
+  },
+  "discordLinked": {
+    "subject": "Discord 계정이 SolidPing 계정에 연결되었습니다",
+    "preheader": "이제 이 계정으로 로그인할 수 있습니다.",
+    "title": "Discord 계정이 연결되었습니다",
+    "body": "{date}에 Discord 계정이 SolidPing 계정에 연결되었습니다. 이제 Discord로 로그인하면 계정이 열립니다.",
+    "revoke": "직접 연결하지 않으셨다면 즉시 관리자에게 연락해 제거하세요. 보안 페이지에서 비밀번호를 변경할 수 있습니다:",
+    "cta": "비밀번호 변경"
+  },
+  "telegramLinked": {
+    "subject": "Telegram 계정이 SolidPing 계정에 연결되었습니다",
+    "preheader": "이제 이 계정으로 로그인할 수 있습니다.",
+    "title": "Telegram 계정이 연결되었습니다",
+    "body": "{date}에 Telegram 계정이 SolidPing 계정에 연결되었습니다. 이제 Telegram으로 로그인하면 계정이 열립니다.",
+    "revoke": "본인이 아니라면 알림 설정에서 제거하고 비밀번호를 변경하세요:",
+    "cta": "내 알림 설정 열기"
+  },
+  "contactAdded": {
+    "subject": "SolidPing 계정에 알림 방식이 추가되었습니다",
+    "preheader": "이제 {org}의 인시던트 페이지도 해당 주소로 전달됩니다.",
+    "title": "알림 방식이 추가되었습니다",
+    "body": "{date}에 {value}이(가) {org}의 알림 방식에 추가되었습니다. 이 조직의 인시던트 페이지도 해당 주소로 전달됩니다.",
+    "revoke": "본인이 아니라면 알림 설정에서 제거하고 비밀번호를 변경하세요:",
+    "cta": "내 알림 설정 열기"
+  },
+  "contactVerifyCode": {
+    "subject": "SolidPing 인증 코드: {code}",
+    "preheader": "이 주소를 확인하면 {org}의 인시던트 경고를 받을 수 있습니다.",
+    "title": "이 이메일 주소를 확인하세요",
+    "body": "SolidPing 계정 {account}이(가) 이 주소로 {org}의 인시던트 경고를 받도록 요청했습니다. 확인하려면 SolidPing에 이 코드를 입력하세요:",
+    "expiry": "코드는 10분 후 만료됩니다.",
+    "ignore": "요청하지 않은 메일이라면 무셔도 괜찮습니다. 이 주소로 경고가 발송되지 않습니다."
+  },
+  "invitation": {
+    "subject": "SolidPing의 {org} 초대",
+    "preheader": {
+      "admin": "관리자로 {org}에 합류하세요. 초대는 {expiresIn} 후 만료됩니다.",
+      "user": "사용자로 {org}에 합류하세요. 초대는 {expiresIn} 후 만료됩니다.",
+      "viewer": "뷰어로 {org}에 합류하세요. 초대는 {expiresIn} 후 만료됩니다."
+    },
+    "title": "{org}에 초대되었습니다",
+    "body": {
+      "byInviter": {
+        "admin": "{inviter}님이 SolidPing의 <strong>{org}</strong>에 <strong>관리자</strong>로 합류하도록 초대했습니다.",
+        "user": "{inviter}님이 SolidPing의 <strong>{org}</strong>에 <strong>사용자</strong>로 합류하도록 초대했습니다.",
+        "viewer": "{inviter}님이 SolidPing의 <strong>{org}</strong>에 <strong>뷰어</strong>로 합류하도록 초대했습니다."
+      },
+      "anonymous": {
+        "admin": "SolidPing의 <strong>{org}</strong>에 <strong>관리자</strong>로 합류하도록 초대받았습니다.",
+        "user": "SolidPing의 <strong>{org}</strong>에 <strong>사용자</strong>로 합류하도록 초대받았습니다.",
+        "viewer": "SolidPing의 <strong>{org}</strong>에 <strong>뷰어</strong>로 합류하도록 초대받았습니다."
+      }
+    },
+    "bodyText": {
+      "byInviter": {
+        "admin": "{inviter}님이 SolidPing의 {org}에 관리자로 합류하도록 초대했습니다.",
+        "user": "{inviter}님이 SolidPing의 {org}에 사용자로 합류하도록 초대했습니다.",
+        "viewer": "{inviter}님이 SolidPing의 {org}에 뷰어로 합류하도록 초대했습니다."
+      },
+      "anonymous": {
+        "admin": "SolidPing의 {org}에 관리자로 합류하도록 초대받았습니다.",
+        "user": "SolidPing의 {org}에 사용자로 합류하도록 초대받았습니다.",
+        "viewer": "SolidPing의 {org}에 뷰어로 합류하도록 초대받았습니다."
+      }
+    },
+    "cta": "초대 수락",
+    "acceptText": "초대를 수락하세요:",
+    "expiry": "이 초대는 {expiresIn} 후 만료됩니다. 예상하지 못한 초대라면 무셔도 괜찮습니다."
+  },
+  "membershipRequest": {
+    "subject": "{org}에서 {requester}님의 새 가입 요청",
+    "preheader": "{requester}님이 관리자의 승인을 기다리고 있습니다.",
+    "title": "새 가입 요청",
+    "body": "<strong>{requester}</strong>님({email})이 SolidPing의 <strong>{org}</strong>에 가입을 요청했습니다.",
+    "bodyText": "{requester}님({email})이 SolidPing의 {org}에 가입을 요청했습니다.",
+    "quotedMessage": "\"{message}\"",
+    "cta": "대기 중인 요청 검토",
+    "why": "{org}의 관리자이므로 이 메일을 받았습니다."
+  },
+  "membershipDecision": {
+    "approved": {
+      "subject": "{org} 가입 요청이 승인되었습니다",
+      "preheader": "{org} 가입 요청이 승인되었습니다.",
+      "title": "가입 요청 승인됨",
+      "body": {
+        "admin": "SolidPing의 <strong>{org}</strong> 가입 요청이 승인되었습니다. 이제 <strong>관리자</strong> 역할의 멤버입니다.",
+        "user": "SolidPing의 <strong>{org}</strong> 가입 요청이 승인되었습니다. 이제 <strong>사용자</strong> 역할의 멤버입니다.",
+        "viewer": "SolidPing의 <strong>{org}</strong> 가입 요청이 승인되었습니다. 이제 <strong>뷰어</strong> 역할의 멤버입니다."
+      },
+      "bodyText": {
+        "admin": "SolidPing의 {org} 가입 요청이 승인되었습니다. 이제 관리자 역할의 멤버입니다.",
+        "user": "SolidPing의 {org} 가입 요청이 승인되었습니다. 이제 사용자 역할의 멤버입니다.",
+        "viewer": "SolidPing의 {org} 가입 요청이 승인되었습니다. 이제 뷰어 역할의 멤버입니다."
+      },
+      "cta": "{org} 열기"
+    },
+    "rejected": {
+      "subject": "{org} 가입 요청이 거부되었습니다",
+      "preheader": "{org} 가입 요청이 거부되었습니다.",
+      "title": "가입 요청 거부됨",
+      "body": "SolidPing의 <strong>{org}</strong> 가입 요청이 거부되었습니다.",
+      "bodyText": "SolidPing의 {org} 가입 요청이 거부되었습니다.",
+      "reasonIntro": "관리자의 답변:",
+      "retry": "대기 기간이 지나면 새 요청을 제출할 수 있습니다."
+    }
+  },
+  "personalOrg": {
+    "name": "{firstName}의 조직"
+  },
+  "twoFactorRequired": {
+    "subject": "{org}에서 이제 2단계 인증이 필요합니다",
+    "preheader": "계속 사용하려면 인증 앱 또는 패스키를 설정하세요.",
+    "title": "이제 2단계 인증이 필요합니다",
+    "body": "{org}에서 이제 모든 멤버에게 2단계 인증을 요구합니다. 인증 앱 또는 패스키를 설정하기 전까지는 SolidPing에서 이 조직을 사용할 수 없습니다.",
+    "cta": "2단계 인증 설정"
+  }
+}
