@@ -219,3 +219,29 @@ func TestResolveClientsetRejectsExecKubeconfig(t *testing.T) {
 	_, statErr := os.Stat(marker)
 	r.ErrorIs(statErr, os.ErrNotExist)
 }
+
+// TestResolveOnAgent: an agent reaches the cluster it runs in when its operator
+// opted in, and never a cluster connection, whose credentials stay on the server.
+//
+//nolint:paralleltest // swaps package-level seams; must run serially.
+func TestResolveOnAgent(t *testing.T) {
+	r := require.New(t)
+
+	restore := integrationk8s.SetAllowInCluster(false)
+	t.Cleanup(restore)
+	t.Cleanup(integrationk8s.SetInClusterConfig(func() (*rest.Config, error) {
+		return &rest.Config{Host: "https://kubernetes.default.svc"}, nil
+	}))
+
+	_, err := integrationk8s.ResolveOnAgent(t.Context(), "")
+	r.ErrorIs(err, integrationk8s.ErrInClusterDisabled)
+
+	integrationk8s.SetAllowInCluster(true)
+
+	clientset, err := integrationk8s.ResolveOnAgent(t.Context(), "")
+	r.NoError(err)
+	r.NotNil(clientset)
+
+	_, err = integrationk8s.ResolveOnAgent(t.Context(), "0190c0de-0000-7000-8000-000000000001")
+	r.ErrorIs(err, integrationk8s.ErrConnectionOnAgent)
+}

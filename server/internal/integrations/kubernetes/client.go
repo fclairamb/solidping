@@ -77,6 +77,36 @@ func ResolveClientset(
 	return clientsetFactory(restCfg)
 }
 
+// ErrConnectionOnAgent is returned on a private-location agent for a check that
+// names a cluster connection: its credentials stay on the server.
+var ErrConnectionOnAgent = errors.New(
+	"kubernetes: a cluster connection cannot be used from a private location: " +
+		"set inCluster instead of clusterUid and run the agent in the cluster")
+
+// ResolveInCluster returns a clientset for the cluster this process runs in,
+// with the service account of its pod. ErrInClusterDisabled unless the operator
+// opted in with SP_K8S_ALLOW_IN_CLUSTER.
+func ResolveInCluster(ctx context.Context) (kubernetes.Interface, error) {
+	restCfg, err := BuildRestConfig(&models.KubernetesSettings{InCluster: true}, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	applyEgressGuard(ctx, restCfg)
+
+	return clientsetFactory(restCfg)
+}
+
+// ResolveOnAgent resolves the cluster of a check run by a private-location
+// agent, which has no database: only its own cluster (an empty clusterUID).
+func ResolveOnAgent(ctx context.Context, clusterUID string) (kubernetes.Interface, error) {
+	if clusterUID != "" {
+		return nil, ErrConnectionOnAgent
+	}
+
+	return ResolveInCluster(ctx)
+}
+
 // resolveClusterConnection loads the connection, verifies org + type, parses
 // the public settings, and decrypts the secret half. Mirrors the freebox
 // resolveGrantedFreeboxChannel helper but with no handler dependencies.

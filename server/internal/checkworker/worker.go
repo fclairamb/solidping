@@ -83,6 +83,11 @@ var (
 	// ErrDockerNotAvailableInSaaS (issue #1000): a SaaS shared worker never
 	// reports on its own host's units. Same message as the create gate.
 	ErrSystemdNotAvailableInSaaS = errors.New("systemd checks are not available on this deployment")
+	// ErrInClusterNotAvailableInSaaS is its Kubernetes twin: the service
+	// account of a shared worker's pod is never a tenant's.
+	ErrInClusterNotAvailableInSaaS = errors.New(
+		"in-cluster checks are not available on this deployment's shared regions")
+
 	// ErrHostLocalNotAvailableInSaaS is the generic sibling of
 	// ErrDockerNotAvailableInSaaS for every other host-local check (a Unix
 	// socket target, spec 2026-11-24-01). Same message as the create gate.
@@ -2279,6 +2284,8 @@ func hostLocalRefusal(blocked bool, checkType checkerdef.CheckType, cfg checkerd
 		return ErrDockerNotAvailableInSaaS
 	case checkerdef.CheckTypeSystemd:
 		return ErrSystemdNotAvailableInSaaS
+	case checkerdef.CheckTypeKubernetes:
+		return ErrInClusterNotAvailableInSaaS
 	}
 
 	return ErrHostLocalNotAvailableInSaaS

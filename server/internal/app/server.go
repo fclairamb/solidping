@@ -5475,6 +5475,11 @@ func newKubernetesClientsetResolver(
 			return nil, notifications.CheckTypeAllowed(cfg, models.ConnectionTypeKubernetes)
 		}
 
+		// An in-cluster check: this node's own cluster, if the operator opted in.
+		if clusterUID == "" {
+			return integrationk8s.ResolveInCluster(ctx)
+		}
+
 		// The check's own organization, never the connection's: a cluster of
 		// another organization resolves as not found.
 		orgUID := checkerdef.OrganizationUIDFrom(ctx)

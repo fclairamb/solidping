@@ -119,26 +119,31 @@ test.describe("Uptime report schedules", () => {
 });
 
 test.describe("Organization breadcrumb", () => {
-  // Coverage for spec 2026-08-21-03: every tab under Organization must
-  // resolve a breadcrumb leaf, not just the original four (members,
-  // invitations, usage, settings).
+  // The tabs are read from the page, not listed here: a tab added later is
+  // covered too (spec 2026-08-21-03 listed three, and later ones had no leaf).
   test("resolves a leaf on every Organization tab", async ({
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    const header = () => page.locator("header").first();
+    const breadcrumbs = page.getByTestId("breadcrumbs");
 
-    for (const [path, label] of [
-      ["requests", "Requests"],
-      ["private-locations", "Private locations"],
-      ["report-schedules", "Uptime reports"],
-    ] as const) {
-      await page.goto(`orgs/test/organization/${path}`);
-      // Section root on its own index page renders as plain (non-link) text
-      // — the negative control that keeps "the leaf is visible" from passing
-      // vacuously on a blank page.
-      await expect(page.getByTestId("breadcrumbs")).toContainText(label);
-      await expect(header().getByRole("link", { name: label })).toHaveCount(0);
+    await page.goto("orgs/test/organization/members");
+    const links = page.getByTestId("tab-nav").getByRole("link");
+    await expect(links.first()).toBeVisible();
+    const tabs = await links.evaluateAll((elements) =>
+      elements.map((element) => ({
+        href: (element as HTMLAnchorElement).href,
+        // The first span is the label, a badge may follow.
+        label: element.querySelector("span")?.textContent ?? "",
+      })),
+    );
+    expect(tabs.map((tab) => tab.label)).toContain("Audit");
+
+    for (const { href, label } of tabs) {
+      await page.goto(href);
+      await expect(breadcrumbs).toHaveText(`Organization${label}`);
+      // The current page's crumb is plain text, only "Organization" is a link.
+      await expect(breadcrumbs.getByRole("link")).toHaveText(["Organization"]);
     }
   });
 
@@ -184,6 +189,11 @@ test.describe("Organization breadcrumb", () => {
         { headers: { Authorization: `Bearer ${token}` } },
       );
     }
+
+    // teams/new: a section whose detail pages had no crumb at all.
+    await page.goto("orgs/test/organization/teams/new");
+    await expect(page.getByTestId("breadcrumbs")).toHaveText("OrganizationTeamsNew");
+    await expect(header().getByRole("link", { name: "Teams" })).toBeVisible();
 
     // private-locations/register: section crumb becomes a link, leaf is
     // "Register".
