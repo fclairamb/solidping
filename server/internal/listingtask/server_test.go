@@ -679,8 +679,8 @@ func TestDatabaseErrors(t *testing.T) {
 	r.Error(SyncStates(ctx, h.db.DB(), check))
 	r.Error(OffLifecycle(ctx, h.db.DB(), nil, uid))
 
-	r.Error(h.srv.closeState(ctx, &models.CheckDiscoveryState{UID: "x"}, 0, true, ""))
-	r.NoError(h.srv.closeState(ctx, nil, 0, true, ""))
+	r.Error(h.srv.closeState(ctx, &models.CheckDiscoveryState{UID: "x"}, &listingOutcome{complete: true}))
+	r.NoError(h.srv.closeState(ctx, nil, nil))
 
 	// A task without a check: nothing to record.
 	r.NoError(h.srv.updateState(ctx, models.NewWorkerTask(h.org.UID, Kind, ""), nil))

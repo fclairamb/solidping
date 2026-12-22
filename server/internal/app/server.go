@@ -1486,6 +1486,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Credentials: s.services.Credentials,
 		// Promoted checks follow their source (spec 2026-12-19-03).
 		Updater: checksService,
+		// A source with autoCreate on creates its checks (spec 2026-12-22-01).
+		Promoter: discoverySvc,
 		// LAN listings draw the daily address entitlement (spec 2026-12-19-05).
 		Quota: lanAddressQuota(s.services.Entitlements),
 	})

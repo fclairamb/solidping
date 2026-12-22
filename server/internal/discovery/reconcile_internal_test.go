@@ -86,7 +86,7 @@ type noopUpdater struct{}
 func (noopUpdater) NormalizeConfig(_ string, config map[string]any) map[string]any { return config }
 
 func (noopUpdater) UpdateFromDiscovery(
-	_ context.Context, _ *models.Check, _ *string, _ map[string]any, _ string,
+	_ context.Context, _ *models.Check, _ *CheckUpdate,
 ) error {
 	return nil
 }

@@ -38,6 +38,9 @@ var (
 	// ErrUnknownRegion means the region named is not one the check runs in.
 	ErrUnknownRegion = errors.New("the check does not run in this region")
 
+	// ErrCheckQuotaReached means the organization may hold no more checks.
+	ErrCheckQuotaReached = errors.New("the check quota of the organization is reached")
+
 	errListingActive = errors.New("a listing is active")
 )
 
@@ -45,6 +48,13 @@ var (
 // capability given (regions.Service).
 type LiveAgents interface {
 	HasLiveAgentWith(ctx context.Context, orgUID, region string, capabilities ...string) (bool, error)
+}
+
+// Promoter turns a listed row into a check without a person, on the path of a
+// promotion by hand. It returns an error wrapping ErrCheckQuotaReached when the
+// organization may hold no more checks.
+type Promoter interface {
+	PromoteAutomatically(ctx context.Context, source *models.Check, row *models.DiscoveredCheck) error
 }
 
 // QuotaFunc returns the daily address quota of an organization's LAN
@@ -64,6 +74,9 @@ type Deps struct {
 	// Updater reconciles the promoted checks when the sink has none (spec
 	// 2026-12-19-03): the checks service.
 	Updater discovery.CheckUpdater
+	// Promoter creates the checks of a source with autoCreate on (spec
+	// 2026-12-22-01): the discovery service. Nil: they are only suggested.
+	Promoter Promoter
 	// Quota is the daily address quota of LAN listings (spec 2026-12-19-05).
 	// Nil: none.
 	Quota QuotaFunc
@@ -561,22 +574,9 @@ func (s *Server) complete(ctx context.Context, task *models.WorkerTask, body jso
 		return codePayloadRejected, nil
 	}
 
-	region := taskJobRegion(task)
-	idb := s.deps.DB.DB()
-
 	state, err := s.state(ctx, task)
 	if err != nil {
 		return "", err
-	}
-
-	hash := ""
-	if task.SliceCount == 0 {
-		hash = discovery.PageHash(page.Items)
-	}
-
-	code, err := s.recordLast(ctx, task, page, state, hash)
-	if err != nil || code != "" {
-		return code, err
 	}
 
 	check, err := s.source(ctx, task)
@@ -588,21 +588,123 @@ func (s *Server) complete(ctx context.Context, task *models.WorkerTask, body jso
 		return codeSourceGone, nil
 	}
 
-	if !page.Partial && !payloadBool(task, payloadManual) {
-		settings, _ := checkerdef.DiscoverySettingsFrom(check.Config)
+	hash := ""
+	if task.SliceCount == 0 {
+		hash = discovery.PageHash(check, page.Items, page.IncludesStopped)
+	}
 
+	code, err := s.recordLast(ctx, task, page, state, hash)
+	if err != nil || code != "" {
+		return code, err
+	}
+
+	return "", s.closeListing(ctx, task, check, state, page, hash)
+}
+
+// closeListing closes a listing whose pages are all recorded: the misses, the
+// checks to pause, resume and create, then the state.
+func (s *Server) closeListing(
+	ctx context.Context, task *models.WorkerTask, check *models.Check, state *models.CheckDiscoveryState,
+	page *Page, hash string,
+) error {
+	region := taskJobRegion(task)
+	idb := s.deps.DB.DB()
+	settings, _ := checkerdef.DiscoverySettingsFrom(check.Config)
+	counted := !page.Partial && !payloadBool(task, payloadManual)
+
+	if !counted {
+		// It did not count what it missed: an identical listing after it must
+		// not mark those rows as seen.
+		hash = ""
+	}
+
+	if counted {
 		if _, missErr := discovery.CountMisses(ctx, idb, check.UID, region, task.CreatedAt,
 			settings.EffectiveGoneAfter(checkerdef.CheckType(check.Type))); missErr != nil {
-			return "", missErr
+			return missErr
 		}
+	}
+
+	if followErr := s.deps.Sink.FollowPresence(ctx, idb, check, region, task.CreatedAt,
+		page.IncludesStopped && !page.Partial); followErr != nil {
+		return followErr
+	}
+
+	if !page.Partial {
+		if createErr := s.autoCreate(ctx, task, check, &settings); createErr != nil {
+			return createErr
+		}
+	}
+
+	warning := ""
+	if settings.AutoCreates() && !page.IncludesStopped {
+		warning = models.ListingErrorAgentOutdated
 	}
 
 	count, err := discovery.CountSeen(ctx, idb, check.UID, region, task.CreatedAt)
 	if err != nil {
-		return "", err
+		return err
 	}
 
-	return "", s.closeState(ctx, state, count, !page.Partial, hash)
+	return s.closeState(ctx, state, &listingOutcome{
+		count: count, complete: !page.Partial, hash: hash, warning: warning,
+	})
+}
+
+// autoCreate creates the checks of the rows a complete listing holds, when the
+// settings of the source ask for it. It stops at the check quota of the
+// organization, which the next listing tries again. Any other error is kept on
+// its row and does not stop the others.
+func (s *Server) autoCreate(
+	ctx context.Context, task *models.WorkerTask, check *models.Check, settings *checkerdef.DiscoverySettings,
+) error {
+	// Several regions are refused on save. Automatic placement may still have
+	// added one since: each container would get its checks twice.
+	if s.deps.Promoter == nil || !settings.AutoCreates() || len(StateRegions(check)) != 1 {
+		return nil
+	}
+
+	idb := s.deps.DB.DB()
+
+	rows, err := discovery.AutoCreatable(ctx, idb, check.UID, taskJobRegion(task), settings.AutoCreate, task.CreatedAt)
+	if err != nil {
+		return err
+	}
+
+	for _, row := range rows {
+		createErr := s.deps.Promoter.PromoteAutomatically(ctx, check, row)
+		if createErr == nil {
+			continue
+		}
+
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+
+		if errors.Is(createErr, ErrCheckQuotaReached) {
+			s.writeError(ctx, task, models.ListingErrorCheckQuotaReached)
+
+			return nil
+		}
+
+		s.logger.WarnContext(ctx, "Failed to create a check from a listing", "check_uid", check.UID,
+			"row", row.UID, "error", createErr)
+
+		if storeErr := discovery.StoreCreationError(ctx, idb, row, createErr); storeErr != nil {
+			return storeErr
+		}
+	}
+
+	return nil
+}
+
+// listingOutcome is what closes a listing the server recorded.
+type listingOutcome struct {
+	count    int
+	complete bool
+	hash     string
+	// warning is stored as the error when nothing worse was.
+	warning string
 }
 
 // recordLast records the last page, or, for a one-page listing identical to
@@ -646,7 +748,7 @@ func (s *Server) state(ctx context.Context, task *models.WorkerTask) (*models.Ch
 
 // closeState records a listing the server recorded.
 func (s *Server) closeState(
-	ctx context.Context, state *models.CheckDiscoveryState, count int, complete bool, hash string,
+	ctx context.Context, state *models.CheckDiscoveryState, outcome *listingOutcome,
 ) error {
 	if state == nil {
 		return nil
@@ -656,21 +758,27 @@ func (s *Server) closeState(
 
 	update := s.deps.DB.DB().NewUpdate().Model((*models.CheckDiscoveryState)(nil)).
 		Set("last_succeeded_at = ?", now).
-		Set("item_count = ?", count).
-		Set("complete = ?", complete).
+		Set("item_count = ?", outcome.count).
+		Set("complete = ?", outcome.complete).
 		Set("updated_at = ?", now).
 		Where("uid = ?", state.UID)
 
-	if hash != "" {
-		update = update.Set("listing_hash = ?", hash)
+	if outcome.hash != "" {
+		update = update.Set("listing_hash = ?", outcome.hash)
 	} else {
 		update = update.Set("listing_hash = NULL")
 	}
 
-	// An inventory_full or a quota_exceeded this listing wrote stays: the
-	// listing did not record everything. Anything else went well.
-	update = update.Set("error = CASE WHEN error IN (?, ?) THEN error ELSE NULL END",
-		models.ListingErrorInventoryFull, models.ListingErrorQuotaExceeded)
+	// What this listing wrote about a part it did not record stays. Anything
+	// else went well, but for the warning.
+	var warning any
+	if outcome.warning != "" {
+		warning = outcome.warning
+	}
+
+	update = update.Set("error = CASE WHEN error IN (?, ?, ?) THEN error ELSE ? END",
+		models.ListingErrorInventoryFull, models.ListingErrorQuotaExceeded, models.ListingErrorCheckQuotaReached,
+		warning)
 
 	if _, err := update.Exec(ctx); err != nil {
 		return fmt.Errorf("record listing state: %w", err)

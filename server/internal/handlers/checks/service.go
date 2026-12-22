@@ -31,8 +31,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkworker/scheduling"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
+	"github.com/fclairamb/solidping/server/internal/db/dbctx"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sloghook"
+	"github.com/fclairamb/solidping/server/internal/discovery"
 	"github.com/fclairamb/solidping/server/internal/egress"
 	entcore "github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
@@ -4393,6 +4395,11 @@ func (s *Service) emitEvent(
 	// check.updated is emitted with its version by the DB layer.
 	if eventType == models.EventTypeCheckCreated {
 		event.Payload["version"] = 1
+
+		// Why the server created it on its own (spec 2026-12-22-01).
+		if source := dbctx.ChangeSourceFromContext(ctx); source != nil && source.Reason != "" {
+			event.Payload["reason"] = source.Reason
+		}
 	}
 
 	if err := s.db.CreateEvent(ctx, event); err != nil {
@@ -6080,6 +6087,11 @@ func (s *Service) cloneCopyLabels(ctx context.Context, sourceUID, cloneUID strin
 
 	uids := make([]string, 0, len(labels))
 	for _, lbl := range labels {
+		// It names the one check a listed row became (spec 2026-12-22-01).
+		if lbl.Key == discovery.ItemLabelKey {
+			continue
+		}
+
 		uids = append(uids, lbl.UID)
 	}
 

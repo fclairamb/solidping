@@ -8,6 +8,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	disc "github.com/fclairamb/solidping/server/internal/discovery"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/listingtask"
@@ -114,7 +115,7 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 
 	out := make([]DiscoveredCheckResponse, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, DiscoveredCheckResponse{DiscoveredCheck: row, State: row.State()})
+		out = append(out, discoveredCheckResponse(row))
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, map[string]any{keyData: out})
@@ -125,6 +126,13 @@ type DiscoveredCheckResponse struct {
 	*models.DiscoveredCheck
 
 	State string `json:"state"`
+	// Automatic is set on a promoted row whose check a listing created (spec
+	// 2026-12-22-01).
+	Automatic bool `json:"automatic,omitempty"`
+}
+
+func discoveredCheckResponse(row *models.DiscoveredCheck) DiscoveredCheckResponse {
+	return DiscoveredCheckResponse{DiscoveredCheck: row, State: row.State(), Automatic: disc.CreatedAutomatically(row)}
 }
 
 // splitList splits a comma-separated query parameter, skipping blanks.
@@ -164,7 +172,7 @@ func (h *Handler) RestoreCheck(writer http.ResponseWriter, req *http.Request) er
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, map[string]any{
-		keyData: DiscoveredCheckResponse{DiscoveredCheck: row, State: row.State()},
+		keyData: discoveredCheckResponse(row),
 	})
 }
 
