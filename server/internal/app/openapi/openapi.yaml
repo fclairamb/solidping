@@ -9761,8 +9761,9 @@ paths:
       description: |
         Admin only. Creates one real check per referenced discovered-check row
         (config/name/slug already on the row; `overrides` may adjust name/period).
-        Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-        (`discovery-source: <checkUid>` for a row a check found). A row a check
+        Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+        and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+        check found). A row a check
         found gets a hard dependency on that check when its relation is
         `depends` or `through`; `relations` turns a `depends` row autonomous.
       operationId: promoteDiscoveredChecks
@@ -18195,8 +18196,10 @@ components:
           nullable: true
           description: >-
             Set once the thing missed `discovery.goneAfter` listings in a row:
-            the check is gone from its source. It keeps running. Cleared when
-            the thing is listed again.
+            the check is gone from its source. A check a listing created
+            (`discovery.autoCreate`) is then paused, and resumed when the thing
+            is listed again; any other one keeps running. Cleared when the
+            thing is listed again.
         reconcileError:
           type: string
           nullable: true
@@ -24132,6 +24135,9 @@ components:
         dismissedAt:
           type: string
           format: date-time
+        automatic:
+          type: boolean
+          description: Set on a promoted row whose check a listing created (`discovery.autoCreate`), and absent otherwise.
 
     DiscoverySource:
       type: object
@@ -24166,7 +24172,7 @@ components:
                 format: date-time
               error:
                 type: string
-                description: Why the last attempt recorded nothing or only a part (no_capable_worker, list_failed, payload_rejected, inventory_full, quota_exceeded, discovery_disabled, discovery_not_allowed, egress_refused, FREEBOX_NOT_GRANTED)
+                description: Why the last attempt recorded nothing or only a part (no_capable_worker, list_failed, payload_rejected, inventory_full, check_quota_reached, quota_exceeded, discovery_disabled, discovery_not_allowed, egress_refused, FREEBOX_NOT_GRANTED), or agent_outdated when the listing went well but its agent is too old for discovery to pause the checks of removed containers
               itemCount:
                 type: integer
               complete:
@@ -25605,6 +25611,9 @@ components:
         defaultGoneAfter:
           type: integer
           description: Default of `discovery.goneAfter` for the type. Absent on a type without discovery.
+        supportsAutoCreate:
+          type: boolean
+          description: The listings of the type can create checks (`discovery.autoCreate` and `discovery.address`).
         supportsIpVersion:
           type: boolean
           description: The type honours the shared `ipVersion` key (auto/ipv4/ipv6).

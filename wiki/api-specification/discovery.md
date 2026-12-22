@@ -33,7 +33,38 @@ It probes 128 addresses per slice and draws the org's
 `maxDiscoveryAgentAddressesPerDay` per UTC day. Listing error codes, stored on
 the check's discovery state: `no_capable_worker`, `quota_exceeded`,
 `discovery_disabled`, `discovery_not_allowed`, `egress_refused`,
-`FREEBOX_NOT_GRANTED`, `inventory_full`.
+`FREEBOX_NOT_GRANTED`, `inventory_full`, `check_quota_reached` (automatic
+creation stopped at the check quota, the next listing goes on) and
+`agent_outdated` (listed, but the agent does not list stopped containers, so
+nothing is paused).
+
+### Automatic creation (`docker`)
+
+Two keys of `config.discovery`, accepted only on the types whose
+`GET /check-types` entry says `supportsAutoCreate`:
+
+- `autoCreate`: `off` (default), `labeled` (containers with
+  `solidping.enable=true` or an explicit `solidping.checks.<key>` label) or
+  `all` (every container except `solidping.enable=false`). Refused with
+  `schedule: manual`, and on a check in several regions.
+- `address`: host name or IP of the Docker host. Published ports get an
+  automatic check only when their address is known: this one, else the host of
+  a `tcp://` connection.
+
+Labels read on a container: `solidping.enable`, `solidping.name`,
+`solidping.period`, `solidping.checks.<key>` (`http://`, `https://` or
+`tcp://host:port`). The errors of a label are in `metadata.labelErrors`
+(`[{label, code}]`) of the rows of the container, with the codes
+`unknown_label`, `invalid_key`, `invalid_url`, `unsupported_scheme`,
+`invalid_boolean`, `invalid_name`, `invalid_period`, `truncated`.
+
+Creation happens on the server, when a complete listing closes, through the
+same promotion as the button, as a system change. The check goes in the check
+group of the source and carries the label `discovery-item: <rowUid>`: a
+promotion interrupted between the creation and the mark adopts that check
+instead of creating a second one. When its thing is gone the check is paused,
+when it is back the check is resumed, unless a person changed `enabled` since:
+then discovery leaves it alone.
 
 ### GET /api/v1/orgs/:org/discovery/sources
 List the listing checks of the org with their discovery state; each carries
@@ -51,6 +82,7 @@ List the discovered checks for the org. Auth: required. Returns
 `{ "data": [<discoveredCheck>, ...] }`. Each row carries a `source`
 discriminator identifying which discovery type produced it, and a `region`
 (omitted when the server itself found it, `@slug` when a private region did).
+`automatic: true` marks a promoted row whose check a listing created.
 
 ### POST /api/v1/orgs/:org/discovery/checks/promote
 Promote discovered checks into real checks. Auth: admin. **Bulk and
