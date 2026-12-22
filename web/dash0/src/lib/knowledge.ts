@@ -1,4 +1,5 @@
 // Helpers of the Knowledge editor (spec 2026-12-11-11).
+import type { KnowledgeFields } from "@/api/knowledge";
 
 /** Lines the server would refuse are checked server-side; these only warn. */
 const WARNING_PATTERN = /\b(password|token|secret)\s*[:=]/i;
@@ -62,4 +63,19 @@ export function splitList(text: string): string[] {
 /** A list as the text of a comma-separated input. */
 export function joinList(values?: string[]): string {
   return (values ?? []).join(", ");
+}
+
+/** The properties of a context, in display order. All are optional. */
+export const CONTEXT_PROPERTIES = ["owner", "access", "logs", "criticality"] as const;
+
+export type ContextPropertyName = (typeof CONTEXT_PROPERTIES)[number];
+
+/** A missing key is not shown; an empty string is added but not filled yet. */
+export type ContextPropertyValues = Partial<Record<ContextPropertyName, string>>;
+
+/** The properties to save: trimmed, without the ones left empty. */
+export function filledFields(values: ContextPropertyValues): KnowledgeFields {
+  return Object.fromEntries(
+    CONTEXT_PROPERTIES.map((name) => [name, values[name]?.trim()]).filter(([, value]) => value),
+  );
 }

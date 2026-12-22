@@ -39,6 +39,8 @@ test.describe("Knowledge", () => {
       await expect(page).toHaveURL(new RegExp(`check-groups/${group.uid}/knowledge`));
       await expect(page.getByTestId("group-tab-knowledge")).toHaveAttribute("aria-selected", "true");
       await expect(page.getByTestId("knowledge-panel")).toBeVisible();
+      await page.getByTestId("knowledge-property-add").click();
+      await page.getByTestId("knowledge-property-option-owner").click();
       await page.getByTestId("knowledge-field-owner").fill("team-core");
       await page
         .getByTestId("knowledge-context-body")
@@ -65,6 +67,89 @@ test.describe("Knowledge", () => {
       await expect(view).toContainText(`Restart the core workers first ${stamp}`);
       await expect(view).toContainText("team-core");
       await expect(page.getByTestId("knowledge-agent-bytes")).toBeVisible();
+    });
+  });
+
+  // The context's properties are optional: only the set ones show, the menu
+  // adds the others, and removing one clears it once saved.
+  test("context properties are added and removed one at a time", async ({ authenticatedPage: page }) => {
+    const token = await getAuthToken(page);
+    const headers = { Authorization: `Bearer ${token}` };
+    const stamp = uniqueStamp();
+    const check = await createHeartbeatCheck(page, token, `properties-${stamp}`, undefined, "01:00:00");
+    const storedFields = async () => {
+      const resp = await page.request.get(
+        `${API_BASE}/api/v1/orgs/test/knowledge?scopeType=check&scopeUid=${check.uid}`,
+        { headers },
+      );
+      expect(resp.status()).toBe(200);
+      const list = await resp.json();
+      return list.data.find((entry: { kind: string }) => entry.kind === "context")?.fields ?? {};
+    };
+    const add = page.getByTestId("knowledge-property-add");
+    const owner = page.getByTestId("knowledge-field-owner");
+    const criticality = page.getByTestId("knowledge-field-criticality");
+
+    await test.step("add properties with the keyboard", async () => {
+      await page.goto(`orgs/test/checks/${check.uid}/knowledge`);
+      await expect(add).toBeVisible();
+      await expect(owner).toHaveCount(0);
+      await expect(criticality).toHaveCount(0);
+
+      await add.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByTestId("knowledge-property-option-owner")).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(owner).toBeFocused();
+      await page.keyboard.type("team-core");
+
+      await add.focus();
+      await page.keyboard.press("Enter");
+      // Owner is set: the menu offers only the three others.
+      await expect(page.getByTestId("knowledge-property-menu").getByRole("menuitem")).toHaveCount(3);
+      await expect(page.getByTestId("knowledge-property-option-access")).toBeFocused();
+      await page.keyboard.press("End");
+      await expect(page.getByTestId("knowledge-property-option-criticality")).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(criticality).toBeFocused();
+      await page.keyboard.press("Enter");
+      await page.getByRole("option", { name: "High" }).press("Enter");
+      await expect(criticality).toContainText("High");
+    });
+
+    await test.step("an added property left empty is not saved", async () => {
+      await add.click();
+      await page.getByTestId("knowledge-property-option-logs").click();
+      await expect(page.getByTestId("knowledge-field-logs")).toBeFocused();
+      await page.getByTestId("knowledge-context-save").click();
+      await expect(page.getByTestId("knowledge-history-button")).toBeVisible();
+      await expect(page.getByTestId("knowledge-field-logs")).toHaveCount(0);
+      expect(await storedFields()).toEqual({ owner: "team-core", criticality: "high" });
+    });
+
+    await test.step("stored properties show again, and fit a phone", async () => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.reload();
+      await expect(owner).toHaveValue("team-core");
+      await expect(criticality).toContainText("High");
+      const overflow = await page
+        .getByTestId("knowledge-properties")
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+
+    await test.step("remove one, clear the other", async () => {
+      await page.getByTestId("knowledge-property-remove-criticality").click();
+      await expect(criticality).toHaveCount(0);
+      await expect(add).toBeFocused();
+      await owner.fill("");
+      await page.getByTestId("knowledge-context-save").click();
+      await expect(owner).toHaveCount(0);
+      await expect.poll(storedFields).toEqual({});
+      await page.reload();
+      await expect(add).toBeVisible();
+      await expect(owner).toHaveCount(0);
+      await expect(criticality).toHaveCount(0);
     });
   });
 
