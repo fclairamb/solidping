@@ -335,6 +335,9 @@ type Service interface {
 	// sql.ErrNoRows when no row matches. It does NOT check expiry: the caller
 	// does, on the row it now owns.
 	ConsumeAuthHandoffCode(ctx context.Context, codeHash string) (*models.AuthHandoffCode, error)
+	// GetAuthHandoffCode returns the row without consuming it, or sql.ErrNoRows.
+	// Like ConsumeAuthHandoffCode, it does not check expiry.
+	GetAuthHandoffCode(ctx context.Context, codeHash string) (*models.AuthHandoffCode, error)
 	// DeleteExpiredAuthHandoffCodes removes codes that expired before `before`.
 	DeleteExpiredAuthHandoffCodes(ctx context.Context, before time.Time) (int64, error)
 

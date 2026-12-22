@@ -1393,6 +1393,91 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationError"
 
+  /api/v1/auth/app-sign-in:
+    get:
+      tags: [Authentication]
+      summary: Describe a mobile app sign-in waiting for confirmation
+      description: |
+        A federated login started by a mobile app ends on the dashboard page
+        `/d/auth/app/confirm?requestId=...`, which asks the user before the app
+        receives anything. This endpoint tells the page which account is being
+        signed in.
+
+        The credential is the `app_sign_in` cookie the provider callback set
+        in that browser: HttpOnly, valid 5 minutes, sent to these endpoints
+        only. A missing cookie, a cookie of another sign-in, and an expired or
+        already answered sign-in all get the same 401 body.
+      operationId: getAppSignIn
+      parameters:
+        - name: requestId
+          in: query
+          required: true
+          description: The sign-in the confirmation page was opened for
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The account being signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppSignInResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/auth/app-sign-in/confirm:
+    post:
+      tags: [Authentication]
+      summary: Continue a mobile app sign-in
+      description: |
+        The user's Continue. Consumes the pending sign-in and returns the app's
+        redirect with a handoff code: single use, 60 seconds, redeemed with the
+        PKCE verifier through `/api/v1/auth/handoff/exchange`.
+      operationId: confirmAppSignIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppSignInDecisionRequest"
+      responses:
+        "200":
+          description: The app address to open
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppSignInDecisionResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/auth/app-sign-in/cancel:
+    post:
+      tags: [Authentication]
+      summary: Refuse a mobile app sign-in
+      description: |
+        The user's Cancel. Consumes the pending sign-in, revokes the session it
+        held and returns the app's redirect with `error=access_denied`.
+      operationId: cancelAppSignIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppSignInDecisionRequest"
+      responses:
+        "200":
+          description: The app address to open
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppSignInDecisionResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
   /api/v1/auth/me:
     get:
       tags: [Authentication]
@@ -16574,6 +16659,32 @@ components:
         tempToken:
           type: string
           description: Short-lived 2FA token, only with `requires2Fa`. It is not a bearer token.
+
+    AppSignInResponse:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          description: Email of the account; empty when it has none
+        name:
+          type: string
+
+    AppSignInDecisionRequest:
+      type: object
+      required: [requestId]
+      properties:
+        requestId:
+          type: string
+          description: The `requestId` of the confirmation page's address
+
+    AppSignInDecisionResponse:
+      type: object
+      required: [redirectUrl]
+      properties:
+        redirectUrl:
+          type: string
+          description: The app's address, with `code` or `error=access_denied`
 
     HandoffExchangeRequest:
       type: object

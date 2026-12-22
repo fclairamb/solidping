@@ -247,6 +247,21 @@ credential).
   body.
 - `422`: the body is not JSON.
 
+### GET /api/v1/auth/app-sign-in?requestId=...
+### POST /api/v1/auth/app-sign-in/confirm
+### POST /api/v1/auth/app-sign-in/cancel
+Confirmation of a sign-in started by a mobile app
+([features/sso.md](../features/sso.md#sign-in-started-by-a-mobile-app)): that callback redirects to
+`/d/auth/app/confirm?requestId=<id>` instead of issuing a code. Auth: public, the credential is the
+`app_sign_in` cookie the callback set in that browser.
+
+- `GET` returns the account being signed in: `{"email": "...", "name": "..."}`.
+- The `POST`s take `{"requestId": "..."}` and return `{"redirectUrl": "..."}`, the app's address
+  with `code` (confirm) or `error=access_denied` (cancel, which also revokes the session). Either
+  one consumes the pending sign-in.
+- `401 UNAUTHORIZED`: no cookie, the cookie of another sign-in, or one that expired (5 minutes) or
+  was already answered. Always the same body.
+
 ### GET /api/v1/auth/slack/login
 ### GET /api/v1/auth/slack/callback
 
