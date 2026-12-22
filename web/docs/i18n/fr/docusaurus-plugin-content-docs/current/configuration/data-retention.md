@@ -19,15 +19,21 @@ résultats vieillissent, ils sont agrégés à travers trois niveaux de résumé
 | Niveau | Une ligne couvre | Ce qu'elle contient |
 |------|----------------|------------------|
 | `raw` | une seule exécution de contrôle | statut, temps de réponse, sortie de diagnostic complète |
-| `hour` | une heure | comptages succès/total, temps de réponse min/moy/max/p95 |
+| `hour` | une heure | comptages succès/total, temps de réponse min/moy/max/p95, sortie de diagnostic commune |
 | `day` | un jour | mêmes champs de résumé, par jour |
 | `month` | un mois | mêmes champs de résumé, par mois — **conservé pour toujours** |
 
 Chaque agrégation **supprime les lignes qu'elle a résumées** : dès qu'une heure de résultats
-bruts devient un résumé horaire, les exécutions individuelles (y compris leur sortie de
-diagnostic) disparaissent. Les chiffres de disponibilité ne sont pas affectés — les résumés
+bruts devient un résumé horaire, les exécutions individuelles (y compris les parties de
+leur sortie de diagnostic qui ont varié) disparaissent. Les chiffres de disponibilité ne sont pas affectés — les résumés
 portent des comptages exacts succès/total — mais le détail par exécution n'existe que dans le
 niveau brut.
+
+*Depuis la v0.74*, un résumé garde la sortie de diagnostic qui n'a pas changé : chaque champ
+de sortie dont la valeur est la même dans tous les résultats couverts. Le résumé d'un seul
+résultat garde toute sa sortie. Cela comprend l'adresse et le user agent de l'appelant d'un
+heartbeat s'ils n'ont jamais changé. Les résumés écrits par une version plus ancienne n'ont
+pas de sortie, et un résumé ultérieur qui en inclut un n'en a pas non plus.
 
 Les résumés mensuels ne sont jamais supprimés, donc la disponibilité à long terme (une
 fenêtre de 365 jours ou année à ce jour) dispose toujours de données, quels que soient les

@@ -26,7 +26,8 @@ const (
 // failureReasonFor derives the one-line reason a raw result failed: the
 // output error, else its message, else "HTTP <status_code>", else a
 // status-derived fallback (Timed out / Error / Down). The second return is
-// false for rollup rows (no output), non-failure statuses, and results with
+// false for rollup rows (their output is only what their probes had in common,
+// not the cause of one failure), non-failure statuses, and results with
 // nothing to say — the field is then omitted from the response.
 func failureReasonFor(result *models.Result) (string, bool) {
 	if result.PeriodType != models.PeriodTypeRaw || result.Status == nil {
