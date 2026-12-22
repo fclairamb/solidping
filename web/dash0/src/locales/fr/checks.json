@@ -2312,7 +2312,9 @@
       "logs": "Journaux",
       "logsPlaceholder": "Où sont les journaux",
       "criticality": "Criticité",
-      "criticalityNone": "Non définie"
+      "criticalityNone": "Non définie",
+      "add": "Ajouter une propriété",
+      "remove": "Retirer {{name}}"
     },
     "criticality": {
       "low": "Faible",
