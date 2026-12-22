@@ -6,7 +6,8 @@
     "zh": "markup only, no words",
     "pt-BR": "markup only, no words",
     "pt-PT": "markup only, no words",
-    "ru": "markup only, no words"
+    "ru": "markup only, no words",
+    "ja": "markup only, no words"
   },
   "alerts.link": {
     "fr": "markup only, no words",
@@ -15,7 +16,8 @@
     "zh": "markup only, no words",
     "pt-BR": "markup only, no words",
     "pt-PT": "markup only, no words",
-    "ru": "markup only, no words"
+    "ru": "markup only, no words",
+    "ja": "markup only, no words"
   },
   "alerts.regionOffline.pill": {
     "de": "German uses the English word offline, as dash0 does (Region offline)"
@@ -32,7 +34,8 @@
     "zh": "product name",
     "pt-BR": "product name",
     "pt-PT": "product name",
-    "ru": "product name"
+    "ru": "product name",
+    "ja": "product name"
   },
   "alerts.agentOutdated.k8sHeading": {
     "fr": "product name",
@@ -41,6 +44,7 @@
     "zh": "product name",
     "pt-BR": "product name",
     "pt-PT": "product name",
-    "ru": "product name"
+    "ru": "product name",
+    "ja": "product name"
   }
 }

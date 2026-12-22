@@ -1,0 +1,217 @@
+{
+  "duration": {
+    "hours_one": "{count} 時間",
+    "hours_other": "{count} 時間",
+    "days_one": "{count} 日",
+    "days_other": "{count} 日"
+  },
+  "registration": {
+    "subject": "SolidPing アカウントの確認",
+    "preheader": "ワンクリックでメールアドレスを確認し、SolidPing のセットアップを完了します。",
+    "title": "アカウントの確認",
+    "intro": "もう少しです。下のボタンをクリックして SolidPing アカウントを確認し、セットアップを完了してください。",
+    "introText": "もう少しです。SolidPing アカウントを確認してセットアップを完了してください：",
+    "cta": "アカウントを確認",
+    "expiry": "この確認リンクの有効期限は {expiresIn} です。SolidPing に登録していない場合は、このメールは無視してかまいません。"
+  },
+  "welcome": {
+    "title": "SolidPing へようこそ",
+    "preheader": "アカウントの準備ができました。1 分で最初のチェックを追加できます。",
+    "lead": "アカウントの準備ができました。5 分で完了する次の 3 つのステップで、SolidPing が役に立つようになります：",
+    "addCheck": {
+      "label": "1. チェックを追加",
+      "detail": "Web サイト、API、DNS レコード、cron ジョブなど"
+    },
+    "getAlerted": {
+      "label": "2. アラートを受け取る",
+      "detail": "メールは今すぐ使えます。障害時に確実に起こしてもらいたい場合は、Slack、SMS、電話を追加できます。"
+    },
+    "shareStatus": {
+      "label": "3. ステータスを共有",
+      "detail": "ステータスページがあれば、ユーザーが尋ねる前に状況を伝えられます。"
+    },
+    "cta": "ダッシュボードを開く",
+    "help": "質問がある場合は、このメールに返信してください。担当者が読みます。",
+    "introText": "SolidPing をご利用いただきありがとうございます。サービスの正常な稼働をサポートし、問題が発生した瞬間にお知らせします。",
+    "helpText": "はじめに助けが必要ですか？このメールに返信するだけです。"
+  },
+  "passwordReset": {
+    "subject": "SolidPing のパスワードをリセット",
+    "preheader": "新しいパスワードを設定してください。リンクの有効期限は {expiresIn} です。",
+    "title": "パスワードのリセット",
+    "intro": "SolidPing のパスワードをリセットするリクエストを受け付けました。下のボタンから新しいパスワードを設定してください。",
+    "introText": "SolidPing のパスワードをリセットするリクエストを受け付けました。ここからリセットできます：",
+    "cta": "パスワードをリセット",
+    "expiry": "このリセットリンクの有効期限は {expiresIn} です。パスワードのリセットを要求していない場合は、このメールは無視してかまいません。パスワードは変更されません。"
+  },
+  "passwordResetSSO": {
+    "preheader": "あなたは {providers} でサインインしています。以下でパスワードを設定してください。",
+    "intro": "SolidPing のパスワードをリセットするリクエストを受け付けました。通常は <strong>{providers}</strong> で SolidPing にサインインしています。そのままサインインを続けることもできますし、下のリンクからパスワードを設定することもできます。",
+    "introText": "SolidPing のパスワードをリセットするリクエストを受け付けました。通常は {providers} で SolidPing にサインインしています。そのままサインインを続けることもできますし、ここでパスワードを設定することもできます：",
+    "cta": "パスワードを設定",
+    "expiry": "このリセットリンクの有効期限は {expiresIn} です。このリクエストに心当たりがない場合は、このメールは無視してかまいません。何も変更されず、引き続き {providers} でサインインできます。"
+  },
+  "securityNotice": {
+    "preheader": "{date} に変更されました。心当たりがない場合は、すぐに対応してください。",
+    "warning": "これがご本人による操作でない場合は、すぐに管理者に連絡してください。アカウントが侵害された可能性があります。"
+  },
+  "passwordChanged": {
+    "subject": "SolidPing のパスワードが変更されました",
+    "title": "パスワードが変更されました",
+    "body": "{date} に SolidPing のパスワードが変更されたことの確認です。"
+  },
+  "emailChanged": {
+    "subject": "SolidPing のメールアドレスが変更されました",
+    "title": "メールアドレスが変更されました",
+    "body": "{date} に、SolidPing アカウントのメールアドレスが {oldEmail} から {newEmail} に変更されました。",
+    "newAddress": "現在は {newEmail} でサインインしています。このアドレス宛には今後アカウントメールは届きません。"
+  },
+  "deviceTokenCreated": {
+    "subject": "デバイスが SolidPing アカウントにサインインしました",
+    "preheader": "{client} が {org} の API トークンを取得しました。",
+    "title": "新しいデバイストークンが作成されました",
+    "body": "{date} にデバイスのサインインを承認しました。「{client}」という名前のアプリケーションが組織 {org} の API トークンを受け取り、有効期間は 90 日です。",
+    "requester": "このリクエストは IP アドレス {ip} から送信されました。",
+    "revoke": "ご自身で開始したサインインでない場合は、アカウントのトークンページから今すぐトークンを取り消してください：",
+    "cta": "トークンを確認"
+  },
+  "passkeyAdded": {
+    "subject": "SolidPing アカウントにパスキーが追加されました",
+    "preheader": "「{name}」があなたのアカウントにサインインできるようになりました。",
+    "title": "新しいパスキーが追加されました",
+    "body": "{date} に「{name}」という名前のパスキーが SolidPing アカウントに追加されました。アカウントのすべての組織にサインインできます。",
+    "revoke": "ご自身で追加したのでない場合は、アカウントのセキュリティページから今すぐ削除し、パスワードを変更してください：",
+    "cta": "パスキーを確認"
+  },
+  "totpEnabled": {
+    "subject": "SolidPing アカウントで二要素認証が有効になりました",
+    "preheader": "サインイン時に認証アプリの認証コードが求められるようになりました。",
+    "title": "二要素認証が有効になりました",
+    "body": "{date} に SolidPing アカウントで二要素認証が有効になりました。サインイン時には、設定に使用した認証アプリの認証コードが求められます。",
+    "revoke": "ご自身で有効にしたのでない場合は、すぐに管理者に連絡し、パスワードを変更してください：",
+    "cta": "アカウントのセキュリティを確認"
+  },
+  "totpDisabled": {
+    "subject": "SolidPing アカウントで二要素認証が無効になりました",
+    "preheader": "サインイン時に認証アプリの認証コードは求められなくなりました。",
+    "title": "二要素認証が無効になりました",
+    "body": "{date} に SolidPing アカウントで二要素認証が無効になりました。サインイン時に認証アプリの認証コードは求められなくなります。",
+    "revoke": "ご自身で無効にしたのでない場合は、すぐに管理者に連絡し、パスワードを変更して再度有効にしてください：",
+    "cta": "アカウントのセキュリティを確認"
+  },
+  "discordLinked": {
+    "subject": "Discord アカウントが SolidPing アカウントに連携されました",
+    "preheader": "これ以降、Discord でアカウントにサインインできます。",
+    "title": "Discord アカウントが連携されました",
+    "body": "{date} に Discord アカウントが SolidPing アカウントに連携されました。今後は Discord でのサインインでアカウントに入れます。",
+    "revoke": "ご自身で連携したのでない場合は、すぐに管理者に連絡して削除してください。セキュリティページからパスワードを変更できます：",
+    "cta": "パスワードを変更"
+  },
+  "telegramLinked": {
+    "subject": "Telegram アカウントが SolidPing アカウントに連携されました",
+    "preheader": "これ以降、Telegram でアカウントにサインインできます。",
+    "title": "Telegram アカウントが連携されました",
+    "body": "{date} に Telegram アカウントが SolidPing アカウントに連携されました。今後は Telegram でのサインインでアカウントに入れます。",
+    "revoke": "心当たりがない場合は、通知設定から削除し、パスワードを変更してください：",
+    "cta": "通知設定を開く"
+  },
+  "contactAdded": {
+    "subject": "SolidPing アカウントに通知手段が追加されました",
+    "preheader": "{org} のインシデントページの通知もここに届くようになります。",
+    "title": "通知手段が追加されました",
+    "body": "{date} に、{org} の通知手段として {value} が追加されました。この組織のインシデントページの通知もここに届きます。",
+    "revoke": "心当たりがない場合は、通知設定から削除し、パスワードを変更してください：",
+    "cta": "通知設定を開く"
+  },
+  "contactVerifyCode": {
+    "subject": "SolidPing の確認コード：{code}",
+    "preheader": "このアドレスを確認すると、{org} のインシデントアラートを受け取れます。",
+    "title": "このメールアドレスの確認",
+    "body": "SolidPing アカウント {account} が、このアドレスで {org} のインシデントアラートを受け取るようリクエストしました。確認するには、SolidPing でこのコードを入力してください：",
+    "expiry": "コードの有効期限は 10 分です。",
+    "ignore": "このメールに心当たりがない場合は無視してください。このアドレスにアラートは送信されません。"
+  },
+  "invitation": {
+    "subject": "SolidPing の {org} に招待されました",
+    "preheader": {
+      "admin": "{org} に管理者として参加してください。招待の有効期限は {expiresIn} です。",
+      "user": "{org} にユーザーとして参加してください。招待の有効期限は {expiresIn} です。",
+      "viewer": "{org} に閲覧者として参加してください。招待の有効期限は {expiresIn} です。"
+    },
+    "title": "{org} に招待されました",
+    "body": {
+      "byInviter": {
+        "admin": "{inviter} さんが、SolidPing の <strong>{org}</strong> に<strong>管理者</strong>として参加するようあなたを招待しました。",
+        "user": "{inviter} さんが、SolidPing の <strong>{org}</strong> に<strong>ユーザー</strong>として参加するようあなたを招待しました。",
+        "viewer": "{inviter} さんが、SolidPing の <strong>{org}</strong> に<strong>閲覧者</strong>として参加するようあなたを招待しました。"
+      },
+      "anonymous": {
+        "admin": "SolidPing の <strong>{org}</strong> に<strong>管理者</strong>として参加するよう招待されました。",
+        "user": "SolidPing の <strong>{org}</strong> に<strong>ユーザー</strong>として参加するよう招待されました。",
+        "viewer": "SolidPing の <strong>{org}</strong> に<strong>閲覧者</strong>として参加するよう招待されました。"
+      }
+    },
+    "bodyText": {
+      "byInviter": {
+        "admin": "{inviter} さんが、SolidPing の {org} に管理者として参加するようあなたを招待しました。",
+        "user": "{inviter} さんが、SolidPing の {org} にユーザーとして参加するようあなたを招待しました。",
+        "viewer": "{inviter} さんが、SolidPing の {org} に閲覧者として参加するようあなたを招待しました。"
+      },
+      "anonymous": {
+        "admin": "SolidPing の {org} に管理者として参加するよう招待されました。",
+        "user": "SolidPing の {org} にユーザーとして参加するよう招待されました。",
+        "viewer": "SolidPing の {org} に閲覧者として参加するよう招待されました。"
+      }
+    },
+    "cta": "招待を承認",
+    "acceptText": "招待を承認する：",
+    "expiry": "この招待の有効期限は {expiresIn} です。心当たりがない場合は、このメールは無視してかまいません。"
+  },
+  "membershipRequest": {
+    "subject": "{org} で {requester} からの新しい参加リクエスト",
+    "preheader": "{requester} さんが管理者の承認を待っています。",
+    "title": "新しい参加リクエスト",
+    "body": "<strong>{requester}</strong> さん（{email}）が、SolidPing の <strong>{org}</strong> への参加をリクエストしました。",
+    "bodyText": "{requester} さん（{email}）が、SolidPing の {org} への参加をリクエストしました。",
+    "quotedMessage": "「{message}」",
+    "cta": "保留中のリクエストを確認",
+    "why": "これは、あなたが {org} の管理者であるためです。"
+  },
+  "membershipDecision": {
+    "approved": {
+      "subject": "{org} への参加リクエストが承認されました",
+      "preheader": "{org} への参加リクエストが承認されました。",
+      "title": "参加リクエストが承認されました",
+      "body": {
+        "admin": "SolidPing の <strong>{org}</strong> への参加リクエストが承認されました。あなたは現在、役割 <strong>管理者</strong> のメンバーです。",
+        "user": "SolidPing の <strong>{org}</strong> への参加リクエストが承認されました。あなたは現在、役割 <strong>ユーザー</strong> のメンバーです。",
+        "viewer": "SolidPing の <strong>{org}</strong> への参加リクエストが承認されました。あなたは現在、役割 <strong>閲覧者</strong> のメンバーです。"
+      },
+      "bodyText": {
+        "admin": "SolidPing の {org} への参加リクエストが承認されました。現在の役割は管理者です。",
+        "user": "SolidPing の {org} への参加リクエストが承認されました。現在の役割はユーザーです。",
+        "viewer": "SolidPing の {org} への参加リクエストが承認されました。現在の役割は閲覧者です。"
+      },
+      "cta": "{org} を開く"
+    },
+    "rejected": {
+      "subject": "{org} への参加リクエストは拒否されました",
+      "preheader": "{org} への参加リクエストは拒否されました。",
+      "title": "参加リクエストは拒否されました",
+      "body": "SolidPing の <strong>{org}</strong> への参加リクエストは拒否されました。",
+      "bodyText": "SolidPing の {org} への参加リクエストは拒否されました。",
+      "reasonIntro": "管理者からの理由：",
+      "retry": "クールダウン期間の経過後に、新しいリクエストを送信できます。"
+    }
+  },
+  "personalOrg": {
+    "name": "{firstName} さんの組織"
+  },
+  "twoFactorRequired": {
+    "subject": "{org} で二要素認証が必須になりました",
+    "preheader": "引き続き利用するには、認証アプリまたはパスキーを設定してください。",
+    "title": "二要素認証が必須になりました",
+    "body": "{org} はすべてのメンバーに二要素認証を要求するようになりました。認証アプリまたはパスキーを設定するまで、SolidPing でこの組織を利用できません。",
+    "cta": "二要素認証を設定"
+  }
+}

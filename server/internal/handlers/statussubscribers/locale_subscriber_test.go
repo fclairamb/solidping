@@ -65,19 +65,22 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			"en": "New incident", "fr": "Nouvel incident", "de": "Neue Störung",
 			"es": "Nueva incidencia", "zh": "新故障",
 			i18n.LangPortugueseBR: "Novo incidente", i18n.LangPortuguesePT: "Novo incidente",
-			i18n.LangRussian: "Новый инцидент",
+			i18n.LangRussian:  "Новый инцидент",
+			i18n.LangJapanese: "新しいインシデント",
 		},
 		"update": {
 			"en": "Status update", "fr": "Mise à jour", "de": "Status-Update",
 			"es": "Actualización de estado", "zh": "状态更新",
 			i18n.LangPortugueseBR: "Atualização de status", i18n.LangPortuguesePT: "Atualização de estado",
-			i18n.LangRussian: "Обновление статуса",
+			i18n.LangRussian:  "Обновление статуса",
+			i18n.LangJapanese: "ステータス更新",
 		},
 		"resolved": {
 			"en": "Resolved", "fr": "Résolu", "de": "Behoben",
 			"es": "Resuelto", "zh": "已解决",
 			i18n.LangPortugueseBR: "Resolvido", i18n.LangPortuguesePT: "Resolvido",
-			i18n.LangRussian: "Устранено",
+			i18n.LangRussian:  "Устранено",
+			i18n.LangJapanese: "解決済み",
 		},
 	}
 	common := map[string]subscriberCopy{
@@ -128,6 +131,11 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			unsubscribeLine: "Отказаться от рассылки: " +
 				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
 			moreInfo: "Подробнее: https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangJapanese: {
+			subject: "Acme Status: API outage", reason: "これは、Acme Status を購読しているためです。",
+			unsubscribeLine: "配信停止：https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo:        "詳細情報：https://status.example.com/s/acme/acme-status",
 		},
 	}
 	incidentUID := "incident-1"
@@ -261,6 +269,11 @@ func TestSubscriberConfirmMailFollowsThePageLanguage(t *testing.T) {
 			"Подтвердите подписку",
 			"Подтвердить подписку",
 		},
+		i18n.LangJapanese: {
+			"Acme Status の購読を確認してください",
+			"購読の確認",
+			"購読を確認",
+		},
 	}
 
 	for _, lang := range i18n.Supported() {
@@ -349,6 +362,13 @@ func TestSubscriberLandingPagesFollowThePageLanguage(t *testing.T) {
 			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Вы отписаны</h1>" +
 				"<p>Вы больше не будете получать обновления Acme Status.</p>",
 			"Вернуться на страницу статуса",
+		},
+		i18n.LangJapanese: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">購読が確認されました</h1>" +
+				"<p>これで Acme Status の更新を購読しています。</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">解除しました</h1>" +
+				"<p>Acme Status の更新はもう受け取りません。</p>",
+			"ステータスページに戻る",
 		},
 	}
 

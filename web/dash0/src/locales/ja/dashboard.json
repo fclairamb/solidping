@@ -1,0 +1,206 @@
+{
+  "subtitle": "今壊れているもの、変わったもの、そして開くべき場所",
+  "updatedAgo": "{{time}} 前に更新",
+  "justUpdated": "たった今更新",
+  "refresh": "更新",
+  "welcome": {
+    "title": "SolidPing へようこそ",
+    "subtitle": "最初のチェックを作成して監視を始めましょう。",
+    "firstCheckSubtitle": "チェックの種類を選び、監視する対象を教えてください。",
+    "cta": "最初のチェックを作成",
+    "create": "チェックを作成",
+    "creating": "作成中…",
+    "advancedHint": "さらに細かく設定したい場合は？",
+    "advancedLink": "完全なチェックエディターを開く",
+    "unexpectedError": "予期しないエラーが発生しました。",
+    "or": "または",
+    "mcp": {
+      "title": "AI にすべて設定させましょう",
+      "description": "Claude、Cursor、VS Code を SolidPing の MCP サーバーに接続して、すべてのチェックの作成と設定を頼みましょう。",
+      "cta": "MCP を設定"
+    },
+    "quick": {
+      "http": "HTTP",
+      "icmp": "Ping",
+      "ssl": "SSL"
+    },
+    "quickLabel": {
+      "http": "監視する URL",
+      "icmp": "Ping を送るホスト",
+      "ssl": "SSL チェックの対象ドメイン"
+    },
+    "validation": {
+      "empty": {
+        "http": "監視する URL またはホスト名を入力してください。",
+        "icmp": "Ping を送るホストを入力してください。",
+        "ssl": "SSL 証明書を確認するドメインを入力してください。"
+      },
+      "invalid": {
+        "http": "URL の形式が正しくないようです。example.com または https://example.com を試してください。",
+        "icmp": "ホスト名または IP アドレスのみを入力してください。http:// やポート、パスは入力しないでください。",
+        "ssl": "ドメイン名のみを入力してください。http:// やポート、パスは入力しないでください。"
+      }
+    }
+  },
+  "onboarding": {
+    "title": "はじめに",
+    "progress": "{{total}} 件中 {{done}} 件が完了",
+    "minimize": "サイドバーに最小化",
+    "doneLabel": "完了",
+    "todoLabel": "未完了",
+    "nextUp": "次",
+    "hideForever": "今後表示しない",
+    "sidebarLabel": "{{title}}：{{progress}}",
+    "minimizedToast": "「はじめに」はサイドバーに移動しました。",
+    "minimizedToastMenu": "「はじめに」はメニューに移動しました。",
+    "minimizedToastAction": "今後表示しない",
+    "hiddenToast": "「はじめに」は非表示になりました。アカウント › プロフィールから戻せます。",
+    "hiddenToastAction": "プロフィールを開く",
+    "saveFailed": "「はじめに」ガイドを保存できませんでした。",
+    "allSet": {
+      "title": "準備完了",
+      "body": "すべて整ったので、このチェックリストが勝手に戻ってくることはありません。"
+    },
+    "steps": {
+      "check": {
+        "title": "自分の何かを監視する",
+        "description": "アドレスを入力すると、SolidPing が監視を始めます。",
+        "descriptionSamples_other": "このページの {{count}} 件のチェックはサンプルです。ご自身のアドレスを入力すると、SolidPing が監視を始めます。",
+        "inputLabel": "監視するアドレス",
+        "placeholder": "https://example.com",
+        "submit": "監視を開始",
+        "submitting": "開始中…",
+        "otherTypes": "その他のチェック種類",
+        "cta": "チェックを見る"
+      },
+      "alerts": {
+        "title": "壊れたときにアラートを受け取る",
+        "description": "通知チャネルを追加して、障害に自分で気づくのではなく通知が届くようにしましょう。",
+        "cta": "アラートを設定"
+      },
+      "report": {
+        "title": "週次の稼働レポートを受け取る",
+        "description": "可用性のまとめを、スケジュールに沿ってメールで届けます。",
+        "cta": "レポートを予約"
+      },
+      "statusPage": {
+        "title": "ステータスページを公開",
+        "description": "聞かれる前に、ユーザーへ状況を伝えましょう。",
+        "cta": "ステータスページを作成",
+        "ctaDone": "ステータスページを見る"
+      },
+      "team": {
+        "title": "チームメイトを招待",
+        "description": "監視もオンコールも、誰かと共有できます。",
+        "cta": "誰かを招待"
+      }
+    },
+    "testAlert": {
+      "cta": "テストアラートを送る",
+      "sent": "テストアラートを送信しました",
+      "sentDetail": "まもなく受信箱に届くはずです。",
+      "failed": "テストアラートに失敗しました",
+      "failedFallback": "アラートを配信できませんでした。メール設定を確認してください。"
+    }
+  },
+  "banner": {
+    "allGreen": "すべてのシステムが正常",
+    "allGreenSub_other": "{{count}} 件のチェックを監視中、24 時間の稼働率 {{availability}}%",
+    "allGreenSub_7d_other": "{{count}} 件のチェックを監視中、7 日間の稼働率 {{availability}}%",
+    "allGreenSub_30d_other": "{{count}} 件のチェックを監視中、30 日間の稼働率 {{availability}}%",
+    "allGreenSubNoData_other": "{{count}} 件のチェックを監視中、稼働データはまだありません",
+    "issues": "問題を検出",
+    "issuesSubDown_other": "{{count}} 件のチェックがダウン",
+    "issuesSubIncidents_other": "進行中のインシデント {{count}} 件",
+    "warning": "一部のチェックで性能低下",
+    "warningSub": "{{count}} 件のチェックでタイムアウトを検出",
+    "slaOperational": "24 時間 SLA 正常",
+    "slaOperational_7d": "7 日 SLA 正常",
+    "slaOperational_30d": "30 日 SLA 正常",
+    "activeOutage": "障害発生中",
+    "degradedPerformance": "性能低下"
+  },
+  "kpi": {
+    "monitored": "監視中のチェック",
+    "monitoredDisabled": "{{count}} 件が無効",
+    "down": "現在ダウン",
+    "downSubNone": "すべて稼働中",
+    "incidents": "進行中のインシデント",
+    "incidentsSubNone": "進行中なし",
+    "availabilityBadge": {
+      "noData": "データなし",
+      "operational": "正常",
+      "degraded": "99.9% 未満",
+      "down": "99% 未満"
+    },
+    "availabilityNoDataSub": "データはまだありません",
+    "availability": "24 時間の稼働率",
+    "availability_7d": "7 日間の稼働率",
+    "availability_30d": "30 日間の稼働率",
+    "availabilitySub": "過去 24 時間、すべてのチェック",
+    "availabilitySub_7d": "過去 7 日間、すべてのチェック",
+    "availabilitySub_30d": "過去 30 日間、すべてのチェック",
+    "totalEndpoints": "合計 {{count}} エンドポイント",
+    "badgeNeedsAction": "対応が必要"
+  },
+  "glance": {
+    "title": "チェック",
+    "since": "{{time}} 以降",
+    "description": "失敗しているチェックを先に、その後は名前順で表示",
+    "manage": "チェックを管理",
+    "loadingMore": "さらにチェックを読み込み中…",
+    "allShown_other": "すべての {{count}} 件のチェックを表示しています"
+  },
+  "activeIncidents": {
+    "title": "進行中のインシデント",
+    "footer": "すべてのインシデントを見る →",
+    "empty": "進行中のインシデントはありません",
+    "untitled": "タイトルなしのインシデント"
+  },
+  "errors": {
+    "section": "読み込みに失敗しました。",
+    "retry": "再試行"
+  },
+  "githubStar": {
+    "title": "SolidPing を気に入っていますか？",
+    "body": "SolidPing をご利用いただきありがとうございます。役に立っているなら、GitHub のスターが他の人の見つける助けになります。",
+    "star": "GitHub でスターをつける",
+    "later": "後で",
+    "close": "閉じる"
+  },
+  "acquisition": {
+    "title": "SolidPing をどこで知りましたか？",
+    "body": "答えは任意です。どこから見つけてもらえているか知る助けになります。",
+    "placeholder": "回答を選ぶ",
+    "otherPlaceholder": "どこで？（任意）",
+    "detailsPlaceholder": "他に伝えたいことはありますか？（任意）",
+    "send": "送信",
+    "close": "閉じる",
+    "privacy": "回答と入力内容、メールアドレスは SolidPing チームに送信されます。このインスタンスのアドレスは送信されません。",
+    "sources": {
+      "search": "検索エンジン",
+      "github": "GitHub",
+      "article": "記事や動画",
+      "listing": "一覧サイトやアプリストア",
+      "friend": "友人や同僚",
+      "ai": "AI アシスタント",
+      "other": "その他"
+    }
+  },
+  "window": {
+    "label": "稼働率の期間",
+    "24h": "24 時間",
+    "7d": "7 日間",
+    "30d": "30 日間"
+  },
+  "samples": {
+    "count_other": "{{count}} 件のサンプルチェック",
+    "paused_other": "{{count}} 件はここでは実行できません"
+  },
+  "filters": {
+    "badge": "絞り込み中",
+    "noMatchTitle": "これらのフィルターに一致するチェックはありません",
+    "noMatchDescription": "フィルターをリセットすると、組織のすべてのチェックが表示されます。",
+    "allChecks": "すべてのチェック"
+  }
+}

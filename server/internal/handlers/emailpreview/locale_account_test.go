@@ -95,6 +95,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Подтвердите аккаунт SolidPing",
 				"Срок действия этой ссылки подтверждения истекает через 3 д.",
 			},
+			i18n.LangJapanese: {
+				"SolidPing アカウントの確認",
+				"この確認リンクの有効期限は 3 日 です。",
+			},
 		},
 		"welcome.html": {
 			i18n.LangEnglish: {"Welcome to SolidPing", "Open your dashboard: " + fixtureDashboardURL},
@@ -115,6 +119,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Добро пожаловать в SolidPing",
 				"Мы поможем вам следить за работоспособностью ваших сервисов",
+			},
+			i18n.LangJapanese: {
+				"SolidPing へようこそ",
+				"ダッシュボードを開く：" + fixtureDashboardURL,
 			},
 		},
 		"password-reset.html": {
@@ -137,6 +145,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Сброс пароля SolidPing",
 				"Срок действия этой ссылки сброса истекает через 1 ч.",
+			},
+			i18n.LangJapanese: {
+				"SolidPing のパスワードをリセット",
+				"このリセットリンクの有効期限は 1 時間 です。",
 			},
 		},
 		"password-reset-sso.html": {
@@ -169,6 +181,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Сброс пароля SolidPing",
 				"Обычно вы входите в SolidPing через GitHub или Google.",
 			},
+			i18n.LangJapanese: {
+				"SolidPing のパスワードをリセット",
+				"何も変更されず、引き続き GitHub または Google でサインインできます。",
+			},
 		},
 		"password-changed.html": {
 			i18n.LangEnglish: {
@@ -190,6 +206,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Ваш пароль SolidPing изменён",
 				"пароль вашего аккаунта SolidPing был изменён 5 июл., 10:00 UTC.",
+			},
+			i18n.LangJapanese: {
+				"SolidPing のパスワードが変更されました",
+				"7月5日 10:00 UTC に SolidPing のパスワードが変更されたことの確認です。",
 			},
 		},
 		"totp-disabled.html": {
@@ -222,6 +242,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Для вашего аккаунта SolidPing отключена двухфакторная аутентификация",
 				"отключена двухфакторная аутентификация 5 июл., 10:00 UTC.",
 			},
+			i18n.LangJapanese: {
+				"SolidPing アカウントで二要素認証が無効になりました",
+				"サインイン時に認証アプリの認証コードは求められなくなります。",
+			},
 		},
 		"two-factor-required.html": {
 			i18n.LangEnglish: {
@@ -253,6 +277,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Acme теперь требует двухфакторную аутентификацию",
 				"Acme теперь требует двухфакторную аутентификацию для всех своих участников.",
 			},
+			i18n.LangJapanese: {
+				"Acme で二要素認証が必須になりました",
+				"Acme はすべてのメンバーに二要素認証を要求するようになりました。",
+			},
 		},
 		"totp-enabled.html": {
 			i18n.LangEnglish: {
@@ -283,6 +311,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Для вашего аккаунта SolidPing включена двухфакторная аутентификация",
 				"включена двухфакторная аутентификация 5 июл., 10:00 UTC.",
+			},
+			i18n.LangJapanese: {
+				"SolidPing アカウントで二要素認証が有効になりました",
+				"サインイン時には、設定に使用した認証アプリの認証コードが求められます。",
 			},
 		},
 		"discord-linked.html": {
@@ -318,6 +350,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"К вашему аккаунту SolidPing привязан аккаунт Discord",
 				"привязан аккаунт Discord 5 июл., 10:00 UTC.",
 			},
+			i18n.LangJapanese: {
+				"Discord アカウントが SolidPing アカウントに連携されました",
+				"今後は Discord でのサインインでアカウントに入れます。",
+			},
 		},
 		"telegram-linked.html": {
 			i18n.LangEnglish: {
@@ -351,6 +387,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"К вашему аккаунту SolidPing привязан аккаунт Telegram",
 				"привязан аккаунт Telegram 5 июл., 10:00 UTC.",
+			},
+			i18n.LangJapanese: {
+				"Telegram アカウントが SolidPing アカウントに連携されました",
+				"今後は Telegram でのサインインでアカウントに入れます。",
 			},
 		},
 		"contact-added.html": {
@@ -386,6 +426,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"В ваш аккаунт SolidPing добавлен способ уведомления",
 				"был добавлен oncall@acme.com.",
 			},
+			i18n.LangJapanese: {
+				"SolidPing アカウントに通知手段が追加されました",
+				"この組織のインシデントページの通知もここに届きます。",
+			},
 		},
 		"contact-verify-code.html": {
 			i18n.LangEnglish: {
@@ -416,6 +460,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Ваш код подтверждения SolidPing: 482913",
 				"Код действует 10 минут.",
+			},
+			i18n.LangJapanese: {
+				"SolidPing の確認コード：482913",
+				"コードの有効期限は 10 分です。",
 			},
 		},
 		"passkey-added.html": {
@@ -451,6 +499,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"В ваш аккаунт SolidPing добавлен ключ доступа (passkey)",
 				"был добавлен в ваш аккаунт SolidPing 5 июл., 10:00 UTC.",
 			},
+			i18n.LangJapanese: {
+				"SolidPing アカウントにパスキーが追加されました",
+				"アカウントのすべての組織にサインインできます。",
+			},
 		},
 		"device-token-created.html": {
 			i18n.LangEnglish: {
@@ -482,6 +534,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"В ваш аккаунт SolidPing выполнен вход с устройства",
 				"получило API-токен для организации Acme Corp сроком на 90 дней.",
 			},
+			i18n.LangJapanese: {
+				"デバイスが SolidPing アカウントにサインインしました",
+				"このリクエストは IP アドレス 203.0.113.7 から送信されました。",
+			},
 		},
 		"email-changed.html": {
 			i18n.LangEnglish: {
@@ -509,6 +565,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Адрес электронной почты вашего аккаунта SolidPing изменён",
 				"был изменён с alice@acme.com на alice@acme.org 5 июл., 10:00 UTC.",
+			},
+			i18n.LangJapanese: {
+				"SolidPing のメールアドレスが変更されました",
+				"現在は alice@acme.org でサインインしています。",
 			},
 		},
 		"invitation.html": {
@@ -541,6 +601,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Вас приглашают присоединиться к Acme Corp на SolidPing",
 				"приглашает вас присоединиться к Acme Corp на SolidPing в роли администратора.",
 			},
+			i18n.LangJapanese: {
+				"SolidPing の Acme Corp に招待されました",
+				"SolidPing の Acme Corp に管理者として参加するよう",
+			},
 		},
 		"membership-request-new.html": {
 			i18n.LangEnglish: {
@@ -572,6 +636,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Новая заявка на вступление от Bob Builder в Acme Corp",
 				"просит присоединиться к Acme Corp на SolidPing.",
 			},
+			i18n.LangJapanese: {
+				"Acme Corp で Bob Builder からの新しい参加リクエスト",
+				"「I'd like to help monitor our new services.」",
+			},
 		},
 		"membership-request-decision.html": {
 			i18n.LangEnglish: {"Your request to join Acme Corp was approved", "You're now a member with role viewer."},
@@ -602,6 +670,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Ваша заявка на вступление в Acme Corp одобрена",
 				"Теперь вы участник с ролью наблюдателя.",
+			},
+			i18n.LangJapanese: {
+				"Acme Corp への参加リクエストが承認されました",
+				"現在の役割は閲覧者です。",
 			},
 		},
 	}
@@ -662,6 +734,7 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 			i18n.LangPortugueseBR: {"como administrador", "com o papel administrador."},
 			i18n.LangPortuguesePT: {"como administrador", "com o papel de administrador."},
 			i18n.LangRussian:      {"в роли администратора", "с ролью администратора."},
+			i18n.LangJapanese:     {"に管理者として参加するよう", "現在の役割は管理者です。"},
 		},
 		"user": {
 			i18n.LangEnglish:      {"as user", "with role user."},
@@ -672,6 +745,7 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 			i18n.LangPortugueseBR: {"como usuário", "com o papel usuário."},
 			i18n.LangPortuguesePT: {"como utilizador", "com o papel de utilizador."},
 			i18n.LangRussian:      {"в роли пользователя", "с ролью пользователя."},
+			i18n.LangJapanese:     {"にユーザーとして参加するよう", "現在の役割はユーザーです。"},
 		},
 		"viewer": {
 			i18n.LangEnglish:      {"as viewer", "with role viewer."},
@@ -682,6 +756,7 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 			i18n.LangPortugueseBR: {"como leitor", "com o papel leitor."},
 			i18n.LangPortuguesePT: {"como leitor", "com o papel de leitor."},
 			i18n.LangRussian:      {"в роли наблюдателя", "с ролью наблюдателя."},
+			i18n.LangJapanese:     {"に閲覧者として参加するよう", "現在の役割は閲覧者です。"},
 		},
 	}
 
@@ -694,6 +769,7 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 		i18n.LangPortugueseBR: "Sua solicitação para entrar em " + fixtureOrgName + " foi rejeitada",
 		i18n.LangPortuguesePT: "O seu pedido para entrar em " + fixtureOrgName + " foi rejeitado",
 		i18n.LangRussian:      "Ваша заявка на вступление в " + fixtureOrgName + " отклонена",
+		i18n.LangJapanese:     fixtureOrgName + " への参加リクエストは拒否されました",
 	}
 
 	for role, words := range roles {

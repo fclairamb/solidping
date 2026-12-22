@@ -1,0 +1,128 @@
+{
+  "supportMessage": {
+    "subjectNewMessage": "{channel} で {from} からの新しいメッセージ",
+    "subjectNewThread": "{channel} で {from} からの新しいサポートスレッド",
+    "channel": "チャネル: {channel}",
+    "from": "送信者: {from}",
+    "folded_one": "…前回の通知以降、このスレッドにはさらに {count} 件のメッセージがあります。",
+    "folded_other": "…前回の通知以降のこのスレッドのメッセージ: {count}",
+    "replyWarning": "この通知に直接返信しても送信者には届きません。返信するにはスレッドを開いてください。"
+  },
+  "userRegistered": {
+    "subject": "新規登録: {email}（{method}）",
+    "intro": "この SolidPing インスタンスに新しいユーザーが登録しました。",
+    "email": "メール: {email}",
+    "name": "名前: {name}",
+    "method": "方法: {method}",
+    "methods": {
+      "password": "パスワード",
+      "invite": "招待"
+    },
+    "org": "組織: {orgs}",
+    "orgs": "組織: {orgs}",
+    "noOrg": "組織: なし"
+  },
+  "test": {
+    "subject": "オペレーター通知のテスト",
+    "intro": "これは、この SolidPing インスタンスのオペレーター通知のテストです。",
+    "works": "これを読んでいるということは、届いた経路は正しく動作しています。",
+    "requestedBy": "{email} がリクエストしました。"
+  },
+  "watchdogRegion": {
+    "subjectDark": "リージョン {region} がダウンしています",
+    "subjectStalled": "リージョン {region} が停滞しています",
+    "subjectRecovered": "リージョン {region} が {duration} で復旧しました",
+    "darkHeadline_one": "リージョン「{region}」が {since} からダウンしています（稼働中のワーカーなし）: 割り当て済みジョブ {count} 件、遅延 {overdue} 件",
+    "darkHeadline_other": "リージョン「{region}」が {since} からダウンしています（稼働中のワーカーなし）: 割り当て済みジョブ {count} 件、遅延 {overdue} 件",
+    "organizations_one": "{count} 組織",
+    "organizations_other": "組織: {count}",
+    "darkChecks_one": "{orgs} のうち {count} 件のチェックがこのリージョンからのみ実行され、実行されていません。各組織にメールで通知しました。",
+    "darkChecks_other": "{orgs} のうち、このリージョンからのみ実行され実行されていないチェック: {count} 件。各組織にメールで通知しました。",
+    "moved_one": "自動配置された {count} 件のチェックが別のリージョンに移されました。",
+    "moved_other": "自動配置されたチェックが別のリージョンに移されました（{count} 件）。",
+    "darkRemediation": "対処: 「{region}」のワーカーを復旧させるか、{command} を実行してください。",
+    "liveWorkers_one": "稼働中のワーカー {count} 件",
+    "liveWorkers_other": "稼働中のワーカー: {count}",
+    "stalledHeadline_one": "リージョン「{region}」が停滞しています: {workers} のですが、遅延ジョブが {count} 件あり、最古のものは {since} からです",
+    "stalledHeadline_other": "リージョン「{region}」が停滞しています: {workers} のですが、遅延ジョブ {count} 件、最古は {since} から",
+    "stalledCause": "ワーカーはハートビートを送っているものの、ジョブを取得していません。組織には通知していません。",
+    "stalledInspect": "調査: GET /api/v1/system/regions/health を実行し、次にワーカーのログを確認してください。",
+    "recovered_one": "リージョン「{region}」は {duration} で再び正常になりました（{since} から{phase}状態）。{count} 組織に通知しました。",
+    "recovered_other": "リージョン「{region}」は {duration} で再び正常になりました（{since} から{phase}状態）。通知した組織: {count}",
+    "phase": {
+      "dark": "ダウン",
+      "stalled": "停滞"
+    }
+  },
+  "watchdogDigest": {
+    "allClear_one": "すべて正常: {count} 件の問題が解決",
+    "allClear_other": "すべて正常: 解決された問題: {count}",
+    "anomalies_one": "{count} 件の問題",
+    "anomalies_other": "問題: {count}",
+    "subjectTitle": ": {title}",
+    "critical_one": "（{count} 件が深刻）",
+    "critical_other": "（深刻: {count}）",
+    "recovered_one": "（+{count} 件が解決）",
+    "recovered_other": "（解決: +{count}）",
+    "generatedAt": "{date} に生成",
+    "anomaliesTitle": "問題",
+    "severity": {
+      "info": "情報",
+      "warning": "警告",
+      "critical": "深刻"
+    },
+    "new": "新規",
+    "stillBroken": "{date} から継続中",
+    "fix": "対処: {remediation}",
+    "id": "id: {fingerprint}",
+    "recoveredTitle": "解決済み",
+    "clearAgain": "{title}: 正常に戻りました（初観測 {date}、id: {fingerprint}）",
+    "failuresTitle": "未チェック（この実行では次の検出器が失敗したため、その問題は見逃される可能性があります）",
+    "title": {
+      "dark-region": "リージョンがチェックを実行していません",
+      "fleet-collapse": "前日より実行されたチェックが大幅に少ないです",
+      "stale-incidents": "インシデントが未解決のまま停止しています",
+      "stale-checks": "チェックの実行が止まっています"
+    }
+  },
+  "aiRepair": {
+    "subject": "チェックを修復しました: {check}",
+    "intro": "SolidPing がチェック「{check}」のスクリプトを修復しました（バージョン {version}）。",
+    "reason": {
+      "drifted": "AI 修復: スクリプトが逸脱しました",
+      "error": "AI 修復: スクリプトが逸脱しました: {error}",
+      "step": "AI 修復: スクリプトがステップ {step} で逸脱しました"
+    },
+    "diff": "差分:",
+    "review": "確認または取り消し: {link}"
+  },
+  "smsDestinationProbing": {
+    "subject": "{org} からの SMS 宛先探索の疑い",
+    "intro_one": "ある組織からの {count} 件の SMS 送信が、{minutes} 分以内に国の許可リスト（SP_SMS_ALLOWED_COUNTRIES）に拒否されました: SMS ポンピング（SMS pumping）の探索の可能性があります。",
+    "intro_other": "ある組織からの SMS 送信が {minutes} 分以内に国の許可リスト（SP_SMS_ALLOWED_COUNTRIES）に拒否されました（{count} 件）: SMS ポンピング（SMS pumping）の探索の可能性があります。",
+    "org": "組織: {org}",
+    "prefixes": "プレフィックス: {prefixes}",
+    "blocked": "この組織の電話と WhatsApp の確認コードは、今後 {minutes} 分間拒否されます。"
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "サーバー全体の {sink} 監査ストリームが失敗しています",
+      "reminderSubject": "リマインダー: サーバー全体の {sink} 監査ストリームがまだ失敗しています",
+      "intro": "サーバー全体の {sink} 監査ストリームが、監査イベントをコレクターに配信できていません。バックオフ付きで配信を再試行します。イベントが保持されている間は何も失われません。",
+      "since": "失敗開始: {since}",
+      "lastError": "最後のエラー: {error}",
+      "pending": "待機中: {count} 件のイベント",
+      "retention": "監査イベントは {days} 日後に削除されます: それまでに配信されなかったイベントは失われます。"
+    },
+    "recovered": {
+      "subject": "サーバー全体の {sink} 監査ストリームが配信を再開しました",
+      "intro": "サーバー全体の {sink} 監査ストリームが、監査イベントを再びコレクターに配信しています。待機していたイベントは順番に送信されます。",
+      "outage": "失敗期間: {since} から {recoveredAt} まで。"
+    },
+    "retentionGap": {
+      "subject": "サーバー全体の {sink} 監査ストリームが配信する前に監査イベントが削除されました",
+      "intro": "監査保持期間（{days} 日）により、サーバー全体の {sink} 監査ストリームがまだ配信していなかったイベントが削除されました。ストリームはそれらの後から再開します。",
+      "range": "失われたイベントの作成期間: {from} から {to} まで。"
+    }
+  }
+}

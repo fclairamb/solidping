@@ -12,6 +12,8 @@ describe("supportedLanguage", () => {
     ["es", "es"],
     ["zh", "zh"],
     ["ru", "ru"],
+    ["ja", "ja"],
+    ["ja-JP", "ja"],
     ["ru-BY", "ru"],
     ["zh-Hans", "zh"],
     ["zh-Hant-TW", "zh"],
@@ -65,6 +67,7 @@ describe("LANGUAGES", () => {
       "es",
       "zh",
       "ru",
+      "ja",
       "pt-BR",
       "pt-PT",
     ]);

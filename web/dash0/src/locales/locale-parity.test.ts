@@ -17,11 +17,12 @@ import path from "node:path";
 // locale file, don't narrow this test.
 
 const LOCALES_DIR = path.resolve(__dirname);
-const LANGS = ["en", "fr", "de", "es", "zh", "ru", "pt-BR", "pt-PT"] as const;
+const LANGS = ["en", "fr", "de", "es", "zh", "ru", "ja", "pt-BR", "pt-PT"] as const;
 
 // Plural leaves are compared by BASE key, not literally: ru needs four
-// categories (one/few/many/other) where en ships two (_one/_other), and zh
-// keeps a redundant _one. A base is a key ending in a CLDR plural suffix.
+// categories (one/few/many/other) where en ships two (_one/_other), zh
+// keeps a redundant _one, and ja needs only _other (Intl.PluralRules("ja")
+// has just "other"). A base is a key ending in a CLDR plural suffix.
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"] as const;
 
 function splitPluralSuffix(key: string): [string, string] | null {

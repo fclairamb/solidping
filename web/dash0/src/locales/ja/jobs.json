@@ -1,0 +1,86 @@
+{
+  "title": "ジョブ",
+  "subtitle": "バックグラウンドジョブとチェックスケジュールのライブオブザーバビリティ。",
+  "refresh": "更新",
+  "back": "戻る",
+  "scope": {
+    "thisOrg": "この組織",
+    "allOrgs": "すべての組織（システム）"
+  },
+  "overview": {
+    "title": "アクティビティ概要",
+    "pending": "待機中",
+    "running": "実行中",
+    "failed24h": "失敗（24時間）",
+    "scheduled": "スケジュール済み",
+    "dueNow": "実行時刻",
+    "inFlight": "処理中",
+    "stalled": "停滞中",
+    "crashLooping": "クラッシュループ"
+  },
+  "tabs": {
+    "backgroundJobs": "バックグラウンドジョブ",
+    "checkSchedule": "チェックスケジュール"
+  },
+  "filters": {
+    "status": "状態",
+    "type": "タイプ",
+    "allStatuses": "すべての状態",
+    "allTypes": "すべてのタイプ"
+  },
+  "status": {
+    "pending": "待機中",
+    "running": "実行中",
+    "success": "成功",
+    "retried": "再試行済み",
+    "failed": "失敗"
+  },
+  "state": {
+    "idle": "アイドル",
+    "inFlight": "処理中",
+    "stalled": "停滞中",
+    "crashLooping": "クラッシュループ"
+  },
+  "columns": {
+    "type": "タイプ",
+    "status": "状態",
+    "org": "組織",
+    "scheduled": "スケジュール時刻",
+    "retries": "再試行",
+    "updated": "更新",
+    "check": "チェック",
+    "region": "リージョン",
+    "state": "状態",
+    "period": "期間",
+    "nextRun": "次回実行",
+    "leaseWorker": "リース中のワーカー",
+    "leaseExpiry": "リース期限",
+    "attempts": "試行回数",
+    "created": "作成"
+  },
+  "detail": {
+    "backgroundJobTitle": "バックグラウンドジョブ",
+    "checkJobTitle": "チェックスケジュールジョブ",
+    "meta": "詳細",
+    "config": "設定",
+    "output": "出力",
+    "retryChain": "再試行チェーン",
+    "noConfig": "設定なし",
+    "noOutput": "出力なし",
+    "encryptedKeys": "暗号化されたキー",
+    "noEncryptedKeys": "なし",
+    "secretsHidden": "シークレットの値が露出することはありません。暗号化されたキーの名前のみが表示されます。",
+    "viewCheck": "チェックを表示",
+    "thisJob": "このジョブ"
+  },
+  "labels": {
+    "system": "システム",
+    "none": "なし"
+  },
+  "empty": {
+    "backgroundJobs": "バックグラウンドジョブが見つかりません。",
+    "checkSchedule": "スケジュールされたチェックが見つかりません。"
+  },
+  "notFound": "ジョブが見つかりません。",
+  "loadError": "ジョブを読み込めませんでした。"
+}

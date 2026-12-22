@@ -1,0 +1,83 @@
+{
+  "months": {
+    "short": {
+      "jan": "1月",
+      "feb": "2月",
+      "mar": "3月",
+      "apr": "4月",
+      "may": "5月",
+      "jun": "6月",
+      "jul": "7月",
+      "aug": "8月",
+      "sep": "9月",
+      "oct": "10月",
+      "nov": "11月",
+      "dec": "12月"
+    },
+    "long": {
+      "jan": "1月",
+      "feb": "2月",
+      "mar": "3月",
+      "apr": "4月",
+      "may": "5月",
+      "jun": "6月",
+      "jul": "7月",
+      "aug": "8月",
+      "sep": "9月",
+      "oct": "10月",
+      "nov": "11月",
+      "dec": "12月"
+    }
+  },
+  "date": {
+    "dateTime": "{month}{day}日 {time} {zone}",
+    "dateTimeYear": "{year}年{month}{day}日 {time} {zone}",
+    "day": "{month}{day}日",
+    "dayYear": "{year}年{month}{day}日",
+    "month": "{year}年{month}"
+  },
+  "duration": {
+    "days": "{n}日",
+    "hours": "{n}時間",
+    "minutes": "{n}分",
+    "seconds": "{n}秒"
+  },
+  "header": {
+    "sentBy": "SolidPing による送信",
+    "logoAlt": "ロゴ"
+  },
+  "footer": {
+    "orgSentBy": "{org} · 送信元",
+    "sentBy": "送信元",
+    "dashboard": "ダッシュボード",
+    "stopAlerts": "{check} のアラートを停止",
+    "unsubscribe": "配信停止",
+    "automated": "これは SolidPing からの自動通知です。"
+  },
+  "incidentActions": {
+    "ack": "対応します",
+    "viewIncident": "インシデントを見る",
+    "ackExplain": "「対応します」は、対応中であることをチームに伝え、エスカレーションを停止します。",
+    "ackExpires": "このリンクは {date} まで有効です。"
+  },
+  "labels": {
+    "check": "チェック",
+    "target": "ターゲット",
+    "affects": "影響",
+    "checkURL": "チェック URL",
+    "since": "開始",
+    "incident": "インシデント",
+    "docs": "ドキュメント"
+  },
+  "textField": "{label}：{value}",
+  "fallbackLink": "ボタンが機能しない場合は、このリンクをブラウザーに貼り付けてください:",
+  "supportReply": {
+    "notice": "このメールに返信すると担当者がお読みします。すべての返信を確認しています。"
+  },
+  "list": {
+    "and": "{head} と {last}",
+    "andBeforeVowel": "{head} と {last}",
+    "or": "{head} または {last}",
+    "orBeforeVowel": "{head} または {last}"
+  }
+}
