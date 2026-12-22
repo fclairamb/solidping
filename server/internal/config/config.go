@@ -940,6 +940,15 @@ type WebPushConfig struct {
 	Enabled         bool   `koanf:"enabled"`
 }
 
+// APNSConfig holds the Apple push key of the SolidPing iPhone app. Only the
+// instance that relays the app's notifications (solidping.io) has one.
+type APNSConfig struct {
+	// PrivateKey is the .p8 key, as PEM text or as that text base64-encoded.
+	PrivateKey string `koanf:"private_key"`
+	KeyID      string `koanf:"key_id"`
+	TeamID     string `koanf:"team_id"`
+}
+
 // Config represents the application configuration structure.
 type Config struct {
 	Server     ServerConfig         `koanf:"server"`
@@ -990,6 +999,7 @@ type Config struct {
 	Plugins      PluginsConfig      `koanf:"plugins"`
 	Kubernetes   KubernetesConfig   `koanf:"kubernetes"`
 	WebPush      WebPushConfig      `koanf:"webpush"`
+	APNS         APNSConfig         `koanf:"apns"`
 	PostHog      PostHogConfig      `koanf:"posthog"`
 	Entitlements EntitlementsConfig `koanf:"entitlements"`
 	Audit        AuditConfig        `koanf:"audit"`
@@ -3141,6 +3151,7 @@ func Load() (*Config, error) {
 	applyPasswordHashingEnv(&cfg.Auth.Password)
 	applyFileStorageEnv(&cfg.FileStorage)
 	applyWebPushEnv(&cfg.WebPush)
+	applyAPNSEnv(&cfg.APNS)
 	applyPostHogEnv(&cfg.PostHog)
 	applyUsageEnv(&cfg.Usage)
 	applySentryEnv(&cfg.Sentry)
@@ -4263,6 +4274,22 @@ func applyWebPushEnv(cfg *WebPushConfig) {
 
 	if v := os.Getenv("SP_WEBPUSH_ENABLED"); v == envTrue || v == "1" {
 		cfg.Enabled = true
+	}
+}
+
+// applyAPNSEnv reads SP_APNS_* into cfg: like SP_WEBPUSH_*, these names have
+// snake_case koanf tags that the env loader cannot reach.
+func applyAPNSEnv(cfg *APNSConfig) {
+	if v := os.Getenv("SP_APNS_PRIVATE_KEY"); v != "" {
+		cfg.PrivateKey = v
+	}
+
+	if v := os.Getenv("SP_APNS_KEY_ID"); v != "" {
+		cfg.KeyID = v
+	}
+
+	if v := os.Getenv("SP_APNS_TEAM_ID"); v != "" {
+		cfg.TeamID = v
 	}
 }
 
