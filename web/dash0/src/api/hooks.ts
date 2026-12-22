@@ -316,6 +316,12 @@ export interface Check {
    * are on. Turning it off resolves the check's open degraded incident.
    */
   degradedEnabled?: boolean;
+  /**
+   * Invert the result (issue #1732): a succeeding probe is reported
+   * down and a failing one up — for things that must stay off, like a closed
+   * port. The stored status, incidents and availability all follow the flip.
+   */
+  inverted?: boolean;
   createdAt?: string;
   /**
    * The uid of whoever created this check, absent when nobody did — the
@@ -523,6 +529,8 @@ export interface CreateCheckRequest {
   degradedSlowWindow?: number;
   slowThresholdMs?: number;
   degradedEnabled?: boolean;
+  /** Invert the result: succeeding reports down, failing reports up. */
+  inverted?: boolean;
 }
 
 export interface UpdateCheckRequest {
@@ -575,6 +583,9 @@ export interface UpdateCheckRequest {
   slowThresholdMs?: number;
   /** Setting this to true also retires the dry-run stamp server-side. */
   degradedEnabled?: boolean;
+  /** Invert the result: succeeding reports down, failing reports up. Always
+   * sent — a boolean has no "unset" spelling. */
+  inverted?: boolean;
 }
 
 export interface OrgResult {
