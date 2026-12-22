@@ -95,6 +95,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Подтвердите аккаунт SolidPing",
 				"Срок действия этой ссылки подтверждения истекает через 3 д.",
 			},
+			i18n.LangPolish: {
+				"Potwierdź swoje konto SolidPing",
+				"Ten link potwierdzający wygasa za 3 dni.",
+			},
 		},
 		"welcome.html": {
 			i18n.LangEnglish: {"Welcome to SolidPing", "Open your dashboard: " + fixtureDashboardURL},
@@ -115,6 +119,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Добро пожаловать в SolidPing",
 				"Мы поможем вам следить за работоспособностью ваших сервисов",
+			},
+			i18n.LangPolish: {
+				"Witamy w SolidPing",
+				"Dziękujemy za dołączenie do SolidPing. Pomożemy Ci dbać o kondycję usług i poinformujemy w chwili, gdy coś pójdzie nie tak.",
 			},
 		},
 		"password-reset.html": {
@@ -137,6 +145,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Сброс пароля SolidPing",
 				"Срок действия этой ссылки сброса истекает через 1 ч.",
+			},
+			i18n.LangPolish: {
+				"Zresetuj hasło do SolidPing",
+				"Ten link resetujący wygasa za 1 godz.",
 			},
 		},
 		"password-reset-sso.html": {
@@ -169,6 +181,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Сброс пароля SolidPing",
 				"Обычно вы входите в SolidPing через GitHub или Google.",
 			},
+			i18n.LangPolish: {
+				"Zresetuj hasło do SolidPing",
+				"Zwykle logujesz się do SolidPing przez GitHub lub Google.",
+			},
 		},
 		"password-changed.html": {
 			i18n.LangEnglish: {
@@ -190,6 +206,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Ваш пароль SolidPing изменён",
 				"пароль вашего аккаунта SolidPing был изменён 5 июл., 10:00 UTC.",
+			},
+			i18n.LangPolish: {
+				"Twoje hasło do SolidPing zostało zmienione",
+				"To potwierdzenie zmiany hasła do SolidPing w dniu 5 lip, 10:00 UTC.",
 			},
 		},
 		"totp-disabled.html": {
@@ -222,6 +242,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Для вашего аккаунта SolidPing отключена двухфакторная аутентификация",
 				"отключена двухфакторная аутентификация 5 июл., 10:00 UTC.",
 			},
+			i18n.LangPolish: {
+				"Uwierzytelnianie dwuskładnikowe zostało wyłączone dla Twojego konta SolidPing",
+				"Uwierzytelnianie dwuskładnikowe zostało wyłączone dla Twojego konta SolidPing w dniu 5 lip, 10:00 UTC.",
+			},
 		},
 		"two-factor-required.html": {
 			i18n.LangEnglish: {
@@ -253,6 +277,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Acme теперь требует двухфакторную аутентификацию",
 				"Acme теперь требует двухфакторную аутентификацию для всех своих участников.",
 			},
+			i18n.LangPolish: {
+				"Acme wymaga teraz uwierzytelniania dwuskładnikowego",
+				"Acme wymaga teraz uwierzytelniania dwuskładnikowego dla wszystkich członków.",
+			},
 		},
 		"totp-enabled.html": {
 			i18n.LangEnglish: {
@@ -283,6 +311,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Для вашего аккаунта SolidPing включена двухфакторная аутентификация",
 				"включена двухфакторная аутентификация 5 июл., 10:00 UTC.",
+			},
+			i18n.LangPolish: {
+				"Uwierzytelnianie dwuskładnikowe zostało włączone dla Twojego konta SolidPing",
+				"Uwierzytelnianie dwuskładnikowe zostało włączone dla Twojego konta SolidPing w dniu 5 lip, 10:00 UTC.",
 			},
 		},
 		"discord-linked.html": {
@@ -318,6 +350,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"К вашему аккаунту SolidPing привязан аккаунт Discord",
 				"привязан аккаунт Discord 5 июл., 10:00 UTC.",
 			},
+			i18n.LangPolish: {
+				"Konto Discord zostało powiązane z Twoim kontem SolidPing",
+				"Konto Discord zostało powiązane z Twoim kontem SolidPing w dniu 5 lip, 10:00 UTC.",
+			},
 		},
 		"telegram-linked.html": {
 			i18n.LangEnglish: {
@@ -351,6 +387,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"К вашему аккаунту SolidPing привязан аккаунт Telegram",
 				"привязан аккаунт Telegram 5 июл., 10:00 UTC.",
+			},
+			i18n.LangPolish: {
+				"Konto Telegram zostało powiązane z Twoim kontem SolidPing",
+				"Konto Telegram zostało powiązane z Twoim kontem SolidPing w dniu 5 lip, 10:00 UTC.",
 			},
 		},
 		"contact-added.html": {
@@ -386,6 +426,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"В ваш аккаунт SolidPing добавлен способ уведомления",
 				"был добавлен oncall@acme.com.",
 			},
+			i18n.LangPolish: {
+				"Dodano metodę powiadomień do Twojego konta SolidPing",
+				"W dniu 5 lip, 10:00 UTC dodano oncall@acme.com do Twoich metod powiadomień w Acme Corp.",
+			},
 		},
 		"contact-verify-code.html": {
 			i18n.LangEnglish: {
@@ -416,6 +460,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Ваш код подтверждения SolidPing: 482913",
 				"Код действует 10 минут.",
+			},
+			i18n.LangPolish: {
+				"Twój kod weryfikacyjny SolidPing: 482913",
+				"Kod wygasa za 10 minut.",
 			},
 		},
 		"passkey-added.html": {
@@ -451,6 +499,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"В ваш аккаунт SolidPing добавлен ключ доступа (passkey)",
 				"был добавлен в ваш аккаунт SolidPing 5 июл., 10:00 UTC.",
 			},
+			i18n.LangPolish: {
+				"Dodano klucz dostępu (passkey) do Twojego konta SolidPing",
+				"Klucz dostępu o nazwie „iCloud Keychain” został dodany do Twojego konta SolidPing w dniu 5 lip, 10:00 UTC.",
+			},
 		},
 		"device-token-created.html": {
 			i18n.LangEnglish: {
@@ -482,6 +534,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"В ваш аккаунт SolidPing выполнен вход с устройства",
 				"получило API-токен для организации Acme Corp сроком на 90 дней.",
 			},
+			i18n.LangPolish: {
+				"Urządzenie zalogowało się do Twojego konta SolidPing",
+				"Aplikacja o nazwie „sp CLI on laptop” otrzymała token API dla organizacji Acme Corp, ważny przez 90 dni.",
+			},
 		},
 		"email-changed.html": {
 			i18n.LangEnglish: {
@@ -509,6 +565,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Адрес электронной почты вашего аккаунта SolidPing изменён",
 				"был изменён с alice@acme.com на alice@acme.org 5 июл., 10:00 UTC.",
+			},
+			i18n.LangPolish: {
+				"Twój adres e-mail w SolidPing został zmieniony",
+				"Adres e-mail Twojego konta SolidPing został zmieniony z alice@acme.com na alice@acme.org w dniu 5 lip, 10:00 UTC.",
 			},
 		},
 		"invitation.html": {
@@ -541,6 +601,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Вас приглашают присоединиться к Acme Corp на SolidPing",
 				"приглашает вас присоединиться к Acme Corp на SolidPing в роли администратора.",
 			},
+			i18n.LangPolish: {
+				"Zaproszenie do dołączenia do Acme Corp w SolidPing",
+				"Alice Admin zaprosił Cię do dołączenia do Acme Corp w SolidPing jako administrator.",
+			},
 		},
 		"membership-request-new.html": {
 			i18n.LangEnglish: {
@@ -572,6 +636,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"Новая заявка на вступление от Bob Builder в Acme Corp",
 				"просит присоединиться к Acme Corp на SolidPing.",
 			},
+			i18n.LangPolish: {
+				"Nowa prośba o członkostwo od Bob Builder w Acme Corp",
+				"Bob Builder (bob@example.com) poprosił o dołączenie do Acme Corp w SolidPing.",
+			},
 		},
 		"membership-request-decision.html": {
 			i18n.LangEnglish: {"Your request to join Acme Corp was approved", "You're now a member with role viewer."},
@@ -602,6 +670,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangRussian: {
 				"Ваша заявка на вступление в Acme Corp одобрена",
 				"Теперь вы участник с ролью наблюдателя.",
+			},
+			i18n.LangPolish: {
+				"Twoja prośba o dołączenie do Acme Corp została zatwierdzona",
+				"Jesteś teraz członkiem z rolą obserwator.",
 			},
 		},
 	}
@@ -662,6 +734,7 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 			i18n.LangPortugueseBR: {"como administrador", "com o papel administrador."},
 			i18n.LangPortuguesePT: {"como administrador", "com o papel de administrador."},
 			i18n.LangRussian:      {"в роли администратора", "с ролью администратора."},
+			i18n.LangPolish:       {"jako administrator", "z rolą administrator."},
 		},
 		"user": {
 			i18n.LangEnglish:      {"as user", "with role user."},
@@ -672,6 +745,7 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 			i18n.LangPortugueseBR: {"como usuário", "com o papel usuário."},
 			i18n.LangPortuguesePT: {"como utilizador", "com o papel de utilizador."},
 			i18n.LangRussian:      {"в роли пользователя", "с ролью пользователя."},
+			i18n.LangPolish:       {"jako użytkownik", "z rolą użytkownik."},
 		},
 		"viewer": {
 			i18n.LangEnglish:      {"as viewer", "with role viewer."},
@@ -682,6 +756,7 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 			i18n.LangPortugueseBR: {"como leitor", "com o papel leitor."},
 			i18n.LangPortuguesePT: {"como leitor", "com o papel de leitor."},
 			i18n.LangRussian:      {"в роли наблюдателя", "с ролью наблюдателя."},
+			i18n.LangPolish:       {"jako obserwator", "z rolą obserwator."},
 		},
 	}
 
@@ -694,6 +769,7 @@ func TestAccountMail_EveryRoleAndDecision(t *testing.T) {
 		i18n.LangPortugueseBR: "Sua solicitação para entrar em " + fixtureOrgName + " foi rejeitada",
 		i18n.LangPortuguesePT: "O seu pedido para entrar em " + fixtureOrgName + " foi rejeitado",
 		i18n.LangRussian:      "Ваша заявка на вступление в " + fixtureOrgName + " отклонена",
+		i18n.LangPolish:       "Twoja prośba o dołączenie do " + fixtureOrgName + " została odrzucona",
 	}
 
 	for role, words := range roles {

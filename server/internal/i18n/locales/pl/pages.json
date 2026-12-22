@@ -1,0 +1,66 @@
+{
+  "unsubscribe": {
+    "choice": {
+      "title": "Wypisz się z alertów SolidPing",
+      "intro": "Wypisujesz <strong>{email}</strong> z wiadomości e-mail z alertami o incydentach.",
+      "checkOnly": "Wypisz się tylko z {check}",
+      "wholeOrg": "Wypisz się ze wszystkich wiadomości e-mail z alertami dla tej organizacji",
+      "undoHint": "Możesz to cofnąć w dowolnym momencie na stronie potwierdzenia wyświetlonej po wypisaniu się, o ile ten link nie wygasł."
+    },
+    "success": {
+      "title": "Wypisano",
+      "org": "<strong>{email}</strong> nie będzie już otrzymywać wszystkich wiadomości e-mail z alertami dla tej organizacji.",
+      "check": "<strong>{email}</strong> nie będzie już otrzymywać alertów dla {check}.",
+      "thisCheck": "<strong>{email}</strong> nie będzie już otrzymywać alertów dla tej kontroli.",
+      "othersUnaffected": "Inni odbiorcy tych alertów nie są dotknięci.",
+      "changedMind": "Zmieniłeś zdanie?",
+      "undo": "Cofnij i zapisz ponownie"
+    },
+    "resubscribed": {
+      "title": "Ponownie zasubskrybowano",
+      "body": "Będziesz ponownie otrzymywać wiadomości e-mail z alertami dla tego zakresu."
+    },
+    "missing": {
+      "title": "Brak tokenu",
+      "undoTitle": "Brak parametrów",
+      "heading": "Brak parametrów linku",
+      "body": "W tym adresie URL brakuje wymaganych parametrów. Użyj pełnego linku z pierwotnej wiadomości."
+    },
+    "invalid": {
+      "title": "Nieprawidłowy lub wygasły link",
+      "heading": "Ten link jest nieprawidłowy lub wygasł",
+      "body": "Nie udało się zweryfikować linku wypisu lub wygasł on. Jeśli masz nowszą wiadomość e-mail z alertem, spróbuj użyć linku z tamtej wiadomości."
+    },
+    "orgNotFound": {
+      "title": "Nie znaleziono organizacji",
+      "body": "Organizacja, do której prowadzi ten link, już nie istnieje."
+    }
+  },
+  "ack": {
+    "success": {
+      "title": "Potwierdzono incydent",
+      "thanks": "Dziękujemy, incydent został potwierdzony.",
+      "redirecting": "Przekierowanie do incydentu za {countdown}…",
+      "goNow": "Przejdź teraz do incydentu"
+    },
+    "expired": {
+      "title": "Link wygasł",
+      "heading": "Ten link wygasł",
+      "body_one": "Link magiczny do potwierdzania jest ważny przez {count} dzień. Otwórz panel, aby ręcznie potwierdzić ten incydent.",
+      "body_other": "Okres ważności linków magicznych do potwierdzania (w dniach): {count}. Otwórz panel, aby ręcznie potwierdzić ten incydent."
+    },
+    "invalid": {
+      "title": "Nieprawidłowy link",
+      "heading": "Ten link jest nieprawidłowy",
+      "body": "Nie udało się zweryfikować linku potwierdzenia. Jeśli masz ważne powiadomienie e-mail, spróbuj użyć linku z tamtej wiadomości lub otwórz panel, aby potwierdzić ręcznie."
+    },
+    "missingToken": {
+      "title": "Brak tokenu",
+      "body": "W tym adresie URL brakuje parametru zapytania <code>token</code>. Użyj pełnego linku z pierwotnej wiadomości."
+    },
+    "error": {
+      "title": "Coś poszło nie tak",
+      "body": "Nie udało się potwierdzić incydentu. Spróbuj ponownie lub otwórz panel, aby potwierdzić ręcznie."
+    }
+  }
+}

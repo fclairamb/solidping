@@ -10,7 +10,7 @@
 // narrative text, and they interpolate exactly one value: the resource's
 // PUBLIC display name, which the page already renders.
 //
-//nolint:gosmopolitan // a per-language table: the zh row is intentionally Chinese, the ru row Russian
+//nolint:gosmopolitan // a per-language table: the zh row is intentionally Chinese, the ru and pl rows Russian and Polish
 package incidentpublications
 
 import (
@@ -234,6 +234,22 @@ var publicTemplates = map[string]templateSet{
 		keyRemovedTitle:        "%s больше не отслеживается",
 		keyRemovedGenericTitle: "Затронутый сервис больше не отслеживается",
 		keyRemovedBody:         "Отслеживаемый ресурс был удалён. Инцидент устранён.",
+	},
+	"pl": {
+		keyOpenedTitle:         "%s: wystąpiły problemy",
+		keyOpenedBody:          "Badamy problem dotyczący %s.",
+		keyGroupOpenedTitle:    "Niektóre usługi mają problemy",
+		keyResolvedTitle:       "%s znów działa",
+		keyResolvedBody:        "%s znów działa normalnie. Incydent został rozwiązany.",
+		keyMonitoringTitle:     "%s znów działa",
+		keyMonitoringBody:      "Dotknięty komponent został przywrócony. Monitorujemy sytuację.",
+		keyRelapseTitle:        "%s: problemy powróciły",
+		keyRelapseBody:         "%s znowu ma problemy. Badamy sprawę.",
+		keyAlsoAffectingTitle:  "Ten incydent dotyczy również %s",
+		keyAlsoAffectingBody:   "Ten incydent dotyczy teraz również %s.",
+		keyRemovedTitle:        "%s: monitorowanie zakończone",
+		keyRemovedGenericTitle: "Dotknięta usługa nie jest już monitorowana",
+		keyRemovedBody:         "Monitorowany zasób został usunięty. Incydent został rozwiązany.",
 	},
 }
 

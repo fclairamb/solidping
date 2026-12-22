@@ -1,0 +1,236 @@
+{
+  "subtitle": "Co teraz nie działa, co się zmieniło i dokąd przejść",
+  "updatedAgo": "Zaktualizowano {{time}} temu",
+  "justUpdated": "Właśnie zaktualizowano",
+  "refresh": "Odśwież",
+  "welcome": {
+    "title": "Witaj w SolidPing",
+    "subtitle": "Utwórz pierwszą kontrolę, aby rozpocząć monitorowanie.",
+    "firstCheckSubtitle": "Wybierz typ kontroli i powiedz nam, co monitorować.",
+    "cta": "Utwórz pierwszą kontrolę",
+    "create": "Utwórz kontrolę",
+    "creating": "Tworzenie…",
+    "advancedHint": "Potrzebujesz większej kontroli?",
+    "advancedLink": "Otwórz pełny edytor kontroli",
+    "unexpectedError": "Wystąpił nieoczekiwany błąd.",
+    "or": "lub",
+    "mcp": {
+      "title": "Pozwól AI skonfigurować wszystko",
+      "description": "Połącz Claude, Cursor lub VS Code z serwerem MCP SolidPing i poproś o utworzenie i skonfigurowanie wszystkich Twoich kontroli.",
+      "cta": "Skonfiguruj MCP"
+    },
+    "quick": {
+      "http": "HTTP",
+      "icmp": "Ping",
+      "ssl": "SSL"
+    },
+    "quickLabel": {
+      "http": "URL do monitorowania",
+      "icmp": "Host do pingowania",
+      "ssl": "Domena do kontroli SSL"
+    },
+    "validation": {
+      "empty": {
+        "http": "Wpisz URL lub nazwę hosta, który chcesz monitorować.",
+        "icmp": "Wpisz host, który chcesz pingować.",
+        "ssl": "Wpisz domenę, której certyfikat SSL chcesz sprawdzić."
+      },
+      "invalid": {
+        "http": "To nie wygląda na URL. Spróbuj example.com lub https://example.com.",
+        "icmp": "Wpisz tylko nazwę hosta lub adres IP: bez http://, bez portu i bez ścieżki.",
+        "ssl": "Wpisz tylko nazwę domeny: bez http://, bez portu i bez ścieżki."
+      }
+    }
+  },
+  "onboarding": {
+    "title": "Pierwsze kroki",
+    "progress": "Ukończono {{done}} z {{total}}",
+    "minimize": "Zminimalizuj na pasek boczny",
+    "doneLabel": "Gotowe",
+    "todoLabel": "Jeszcze nie ukończono",
+    "nextUp": "Dalej",
+    "hideForever": "Nie pokazuj tego ponownie",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "Pierwsze kroki są teraz na pasku bocznym.",
+    "minimizedToastMenu": "Pierwsze kroki są teraz w menu.",
+    "minimizedToastAction": "Nie pokazuj tego ponownie",
+    "hiddenToast": "Pierwsze kroki są ukryte. Przywróć je w Konto › Profil.",
+    "hiddenToastAction": "Otwórz mój profil",
+    "saveFailed": "Nie udało się zapisać przewodnika pierwszych kroków.",
+    "allSet": {
+      "title": "Wszystko gotowe",
+      "body": "Wszystko zostało skonfigurowane, więc ta lista kontrolna nie wróci samodzielnie."
+    },
+    "steps": {
+      "check": {
+        "title": "Monitoruj coś własnego",
+        "description": "Wpisz adres, a SolidPing zacznie go sprawdzać.",
+        "descriptionSamples_one": "{{count}} kontrola na tej stronie to przykład. Wpisz swój adres, a SolidPing zacznie go sprawdzać.",
+        "descriptionSamples_few": "{{count}} kontrole na tej stronie są przykładami. Wpisz swój adres, a SolidPing zacznie go sprawdzać.",
+        "descriptionSamples_many": "{{count}} kontroli na tej stronie to przykłady. Wpisz swój adres, a SolidPing zacznie go sprawdzać.",
+        "descriptionSamples_other": "{{count}} kontroli na tej stronie to przykłady. Wpisz swój adres, a SolidPing zacznie go sprawdzać.",
+        "inputLabel": "Adres do monitorowania",
+        "placeholder": "https://example.com",
+        "submit": "Rozpocznij monitorowanie",
+        "submitting": "Rozpoczynanie…",
+        "otherTypes": "Inne typy kontroli",
+        "cta": "Zobacz kontrole"
+      },
+      "alerts": {
+        "title": "Otrzymuj alerty, gdy coś się zepsuje",
+        "description": "Dodaj kanał powiadomień, aby awaria dotarła do Ciebie, zamiast czekać, aż zostanie zauważona.",
+        "cta": "Skonfiguruj powiadamianie alarmowe"
+      },
+      "report": {
+        "title": "Otrzymuj cotygodniowy raport dostępności",
+        "description": "Podsumowanie Twojej dostępności wysyłane e-mailem według harmonogramu.",
+        "cta": "Zaplanuj raport"
+      },
+      "statusPage": {
+        "title": "Opublikuj stronę statusu",
+        "description": "Powiedz użytkownikom, co się dzieje, zanim sami zapytają.",
+        "cta": "Utwórz stronę statusu",
+        "ctaDone": "Zobacz strony statusu"
+      },
+      "team": {
+        "title": "Zaproś współpracownika",
+        "description": "Podziel się monitorowaniem oraz dyżurem z kimś innym.",
+        "cta": "Zaproś kogoś"
+      }
+    },
+    "testAlert": {
+      "cta": "Wyślij mi testowy alert",
+      "sent": "Wysłano testowy alert",
+      "sentDetail": "Powinien trafić do Twojej skrzynki za chwilę.",
+      "failed": "Nie udało się wysłać testowego alertu",
+      "failedFallback": "Nie udało się dostarczyć alertu. Sprawdź ustawienia e-mail."
+    }
+  },
+  "banner": {
+    "allGreen": "Wszystkie systemy działają",
+    "allGreenSub_one": "{{count}} kontrola monitorowana, {{availability}}% dostępności w ciągu 24 godz.",
+    "allGreenSub_few": "{{count}} kontrole monitorowane, {{availability}}% dostępności w ciągu 24 godz.",
+    "allGreenSub_many": "{{count}} kontroli monitorowanych, {{availability}}% dostępności w ciągu 24 godz.",
+    "allGreenSub_other": "{{count}} kontroli monitorowanej, {{availability}}% dostępności w ciągu 24 godz.",
+    "allGreenSub_7d_one": "{{count}} kontrola monitorowana, {{availability}}% dostępności w ciągu 7 dni",
+    "allGreenSub_7d_few": "{{count}} kontrole monitorowane, {{availability}}% dostępności w ciągu 7 dni",
+    "allGreenSub_7d_many": "{{count}} kontroli monitorowanych, {{availability}}% dostępności w ciągu 7 dni",
+    "allGreenSub_7d_other": "{{count}} kontroli monitorowanej, {{availability}}% dostępności w ciągu 7 dni",
+    "allGreenSub_30d_one": "{{count}} kontrola monitorowana, {{availability}}% dostępności w ciągu 30 dni",
+    "allGreenSub_30d_few": "{{count}} kontrole monitorowane, {{availability}}% dostępności w ciągu 30 dni",
+    "allGreenSub_30d_many": "{{count}} kontroli monitorowanych, {{availability}}% dostępności w ciągu 30 dni",
+    "allGreenSub_30d_other": "{{count}} kontroli monitorowanej, {{availability}}% dostępności w ciągu 30 dni",
+    "allGreenSubNoData_one": "{{count}} kontrola monitorowana, brak jeszcze danych o dostępności",
+    "allGreenSubNoData_few": "{{count}} kontrole monitorowane, brak jeszcze danych o dostępności",
+    "allGreenSubNoData_many": "{{count}} kontroli monitorowanych, brak jeszcze danych o dostępności",
+    "allGreenSubNoData_other": "{{count}} kontroli monitorowanej, brak jeszcze danych o dostępności",
+    "issues": "Wykryto problemy",
+    "issuesSubDown_one": "{{count}} kontrola niedostępna",
+    "issuesSubDown_few": "{{count}} kontrole niedostępne",
+    "issuesSubDown_many": "{{count}} kontroli niedostępnych",
+    "issuesSubDown_other": "{{count}} kontroli niedostępnej",
+    "issuesSubIncidents_one": "{{count}} aktywny incydent",
+    "issuesSubIncidents_few": "{{count}} aktywne incydenty",
+    "issuesSubIncidents_many": "{{count}} aktywnych incydentów",
+    "issuesSubIncidents_other": "{{count}} aktywnego incydentu",
+    "warning": "Niektóre kontrole działają z ograniczoną wydajnością",
+    "warningSub": "Wykryto przekroczenia limitu czasu w {{count}} kontrolach",
+    "slaOperational": "Działa w ramach SLA 24 godz.",
+    "slaOperational_7d": "Działa w ramach SLA 7 dni",
+    "slaOperational_30d": "Działa w ramach SLA 30 dni",
+    "activeOutage": "Trwająca awaria",
+    "degradedPerformance": "Ograniczona wydajność"
+  },
+  "kpi": {
+    "monitored": "Monitorowane kontrole",
+    "monitoredDisabled": "{{count}} wyłączonych",
+    "down": "Obecnie niedostępne",
+    "downSubNone": "Wszystkie dostępne",
+    "incidents": "Aktywne incydenty",
+    "incidentsSubNone": "Brak aktywnych",
+    "availabilityBadge": {
+      "noData": "Brak danych",
+      "operational": "Działa",
+      "degraded": "Poniżej 99,9%",
+      "down": "Poniżej 99%"
+    },
+    "availabilityNoDataSub": "Brak jeszcze danych",
+    "availability": "Dostępność 24 godz.",
+    "availability_7d": "Dostępność 7 dni",
+    "availability_30d": "Dostępność 30 dni",
+    "availabilitySub": "Ostatnie 24 godz., wszystkie kontrole",
+    "availabilitySub_7d": "Ostatnie 7 dni, wszystkie kontrole",
+    "availabilitySub_30d": "Ostatnie 30 dni, wszystkie kontrole",
+    "totalEndpoints": "Łącznie {{count}} punktów końcowych",
+    "badgeNeedsAction": "Wymaga działania"
+  },
+  "glance": {
+    "title": "Kontrole",
+    "since": "od {{time}}",
+    "description": "Najpierw niedziałające kontrole, potem pozostałe według nazwy",
+    "manage": "Zarządzaj kontrolami",
+    "loadingMore": "Wczytywanie kolejnych kontroli…",
+    "allShown_one": "{{count}} kontrola wyświetlona",
+    "allShown_few": "Wszystkie {{count}} kontrole wyświetlone",
+    "allShown_many": "Wszystkich {{count}} kontroli wyświetlonych",
+    "allShown_other": "Wszystkich {{count}} kontroli wyświetlonych"
+  },
+  "activeIncidents": {
+    "title": "Aktywne incydenty",
+    "footer": "Zobacz wszystkie incydenty →",
+    "empty": "Brak aktywnych incydentów",
+    "untitled": "Incydent bez tytułu"
+  },
+  "errors": {
+    "section": "Nie udało się wczytać.",
+    "retry": "Ponów"
+  },
+  "githubStar": {
+    "title": "Podoba Ci się SolidPing?",
+    "body": "Dzięki za korzystanie z SolidPing. Jeśli jest dla Ciebie przydatny, gwiazdka na GitHub pomoże innym go znaleźć.",
+    "star": "Dodaj gwiazdkę na GitHub",
+    "later": "Nie teraz",
+    "close": "Zamknij"
+  },
+  "acquisition": {
+    "title": "Skąd dowiedziałeś się o SolidPing?",
+    "body": "Jedna opcjonalna odpowiedź pomoże nam zrozumieć, gdzie ludzie nas znajdują.",
+    "placeholder": "Wybierz odpowiedź",
+    "otherPlaceholder": "Gdzie? (opcjonalnie)",
+    "detailsPlaceholder": "Chcesz nam jeszcze coś powiedzieć? (opcjonalnie)",
+    "send": "Wyślij",
+    "close": "Zamknij",
+    "privacy": "Twoja odpowiedź, to, co napiszesz, oraz Twój adres e-mail są wysyłane do zespołu SolidPing. Adres tej instancji nie jest.",
+    "sources": {
+      "search": "Wyszukiwarka",
+      "github": "GitHub",
+      "article": "Artykuł lub wideo",
+      "listing": "Katalog lub sklep z aplikacjami",
+      "friend": "Znajomy lub współpracownik",
+      "ai": "Asystent AI",
+      "other": "Inne"
+    }
+  },
+  "window": {
+    "label": "Okno dostępności",
+    "24h": "24 godz.",
+    "7d": "7 dni",
+    "30d": "30 dni"
+  },
+  "samples": {
+    "count_one": "{{count}} przykładowa kontrola",
+    "count_few": "{{count}} przykładowe kontrole",
+    "count_many": "{{count}} przykładowych kontroli",
+    "count_other": "{{count}} przykładowej kontroli",
+    "paused_one": "{{count}} nie mogła zostać uruchomiona tutaj",
+    "paused_few": "{{count}} nie mogły zostać uruchomione tutaj",
+    "paused_many": "{{count}} nie mogło zostać uruchomionych tutaj",
+    "paused_other": "{{count}} nie mogło zostać uruchomionych tutaj"
+  },
+  "filters": {
+    "badge": "Przefiltrowano",
+    "noMatchTitle": "Żadna kontrola nie pasuje do tych filtrów",
+    "noMatchDescription": "Zresetuj filtry, aby zobaczyć wszystkie kontrole organizacji.",
+    "allChecks": "wszystkie kontrole"
+  }
+}

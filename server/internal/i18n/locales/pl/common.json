@@ -1,0 +1,83 @@
+{
+  "months": {
+    "short": {
+      "jan": "sty",
+      "feb": "lut",
+      "mar": "mar",
+      "apr": "kwi",
+      "may": "maj",
+      "jun": "cze",
+      "jul": "lip",
+      "aug": "sie",
+      "sep": "wrz",
+      "oct": "paź",
+      "nov": "lis",
+      "dec": "gru"
+    },
+    "long": {
+      "jan": "styczeń",
+      "feb": "luty",
+      "mar": "marzec",
+      "apr": "kwiecień",
+      "may": "maj",
+      "jun": "czerwiec",
+      "jul": "lipiec",
+      "aug": "sierpień",
+      "sep": "wrzesień",
+      "oct": "październik",
+      "nov": "listopad",
+      "dec": "grudzień"
+    }
+  },
+  "date": {
+    "dateTime": "{day} {month}, {time} {zone}",
+    "dateTimeYear": "{day} {month} {year}, {time} {zone}",
+    "day": "{day} {month}",
+    "dayYear": "{day} {month} {year}",
+    "month": "{month} {year}"
+  },
+  "duration": {
+    "days": "{n} d",
+    "hours": "{n} godz.",
+    "minutes": "{n} min",
+    "seconds": "{n} s"
+  },
+  "header": {
+    "sentBy": "wysłane przez SolidPing",
+    "logoAlt": "Logo"
+  },
+  "footer": {
+    "orgSentBy": "{org} · wysłane przez",
+    "sentBy": "Wysłane przez",
+    "dashboard": "Panel",
+    "stopAlerts": "Zatrzymaj alerty dla: {check}",
+    "unsubscribe": "Anuluj subskrypcję",
+    "automated": "To automatyczne powiadomienie z SolidPing."
+  },
+  "incidentActions": {
+    "ack": "Zajmuję się tym",
+    "viewIncident": "Wyświetl incydent",
+    "ackExplain": "„Zajmuję się tym” informuje Twój zespół, że zajmujesz się sprawą, i zatrzymuje eskalację.",
+    "ackExpires": "Link działa do {date}."
+  },
+  "labels": {
+    "check": "Kontrola",
+    "target": "Cel",
+    "affects": "Dotyczy",
+    "checkURL": "URL kontroli",
+    "since": "Od",
+    "incident": "Incydent",
+    "docs": "Dokumentacja"
+  },
+  "textField": "{label}: {value}",
+  "fallbackLink": "Przycisk nie działa? Wklej ten link w przeglądarce:",
+  "supportReply": {
+    "notice": "Możesz odpowiedzieć bezpośrednio na tego e-maila, aby skontaktować się z człowiekiem - czytamy każdą odpowiedź."
+  },
+  "list": {
+    "and": "{head} i {last}",
+    "andBeforeVowel": "{head} i {last}",
+    "or": "{head} lub {last}",
+    "orBeforeVowel": "{head} lub {last}"
+  }
+}

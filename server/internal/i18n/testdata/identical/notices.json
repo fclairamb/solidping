@@ -1,5 +1,23 @@
 {
-  "notices.watchdogDigest.id": {"es": "the id abbreviation, same in every language", "pt-BR": "the id abbreviation, same in every language", "pt-PT": "the id abbreviation, same in every language", "ru": "the id abbreviation, same in every language"},
-  "notices.watchdogDigest.severity.info": {"fr": "the same abbreviation", "de": "the same abbreviation", "es": "the same abbreviation", "pt-BR": "severity label, kept as INFO in both variants", "pt-PT": "severity label, kept as INFO in both variants"},
-  "notices.aiRepair.diff": {"pt-BR": "technical term for a code diff", "pt-PT": "technical term for a code diff"}
+  "notices.watchdogDigest.id": {
+    "es": "the id abbreviation, same in every language",
+    "pt-BR": "the id abbreviation, same in every language",
+    "pt-PT": "the id abbreviation, same in every language",
+    "ru": "the id abbreviation, same in every language",
+    "pl": "id abbreviation is the same"
+  },
+  "notices.watchdogDigest.severity.info": {
+    "fr": "the same abbreviation",
+    "de": "the same abbreviation",
+    "es": "the same abbreviation",
+    "pt-BR": "severity label, kept as INFO in both variants",
+    "pt-PT": "severity label, kept as INFO in both variants"
+  },
+  "notices.aiRepair.diff": {
+    "pt-BR": "technical term for a code diff",
+    "pt-PT": "technical term for a code diff"
+  },
+  "notices.watchdogDigest.anomalies_one": {
+    "pl": "same word in Polish"
+  }
 }

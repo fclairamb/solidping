@@ -1,0 +1,80 @@
+{
+  "list": {
+    "title": "Polityki eskalacji",
+    "subtitle": "Możliwe do ponownego użycia organizowanie kroków powiadamiania z opóźnieniami i anulowaniem po potwierdzeniu, wstrzymaniu lub rozwiązaniu.",
+    "create": "Nowa polityka",
+    "empty": "Utwórz jedną, aby rozpocząć powiadamianie o incydentach.",
+    "repeats": "Powtarza się {{count}}× co {{duration}}",
+    "editToSeeSteps": "Otwórz, aby zobaczyć kroki.",
+    "searchPlaceholder": "Szukaj po nazwie…",
+    "noMatches": "Żadna polityka nie pasuje do wyszukiwania.",
+    "silentBadge": "0 kroków - cicho",
+    "deleteUsage": "Używana przez kontrole: {{checks}}, grupy: {{groups}} - przejdą na odziedziczoną eskalację.",
+    "col": {
+      "name": "Nazwa",
+      "description": "Opis",
+      "repeats": "Powtórzenia",
+      "steps": "Kroki",
+      "usedBy": "Używana przez"
+    },
+    "usedChecks_one": "{{count}} kontrola",
+    "usedChecks_few": "{{count}} kontrole",
+    "usedChecks_many": "{{count}} kontroli",
+    "usedChecks_other": "{{count}} kontroli",
+    "usedGroups_one": "{{count}} grupa",
+    "usedGroups_few": "{{count}} grupy",
+    "usedGroups_many": "{{count}} grup",
+    "usedGroups_other": "{{count}} grupy",
+    "unused": "Nie używana",
+    "emptyTitle": "Brak polityk eskalacji",
+    "stepsLabel_one": "krok",
+    "stepsLabel_few": "kroki",
+    "stepsLabel_many": "kroków",
+    "stepsLabel_other": "kroku",
+    "silentBadgeTooltip": "Polityka z zerem kroków - nikogo nie powiadamia"
+  },
+  "new": {
+    "title": "Nowa polityka eskalacji"
+  },
+  "editor": {
+    "basics": "Podstawy",
+    "name": "Nazwa",
+    "description": "Opis",
+    "steps": "Kroki",
+    "step": "Krok",
+    "delaySeconds": "Opóźnienie (s)",
+    "addStep": "Dodaj krok",
+    "repeat": "Powtarzaj",
+    "repeatMax": "Maks. powtórzeń (0 = bez powtarzania)",
+    "repeatAfterSeconds": "Powtarzaj po (s)",
+    "create": "Utwórz politykę",
+    "deleteConfirm": "Usunąć tę politykę eskalacji? Otwarte incydenty, które się do niej odwołują, zostaną najpierw sprawdzone.",
+    "targetUidPlaceholder": "UID celu",
+    "loadingTargets": "Wczytywanie…",
+    "pickSchedule": "Wybierz harmonogram",
+    "pickUser": "Wybierz użytkownika",
+    "pickConnection": "Wybierz kanał",
+    "noSchedules": "Brak harmonogramów dyżurów -",
+    "noMembers": "Brak członków w tej organizacji.",
+    "noConnections": "Brak kanałów -",
+    "createSchedule": "utwórz jeden",
+    "createConnection": "utwórz jeden",
+    "targetMissing": "Wcześniej wybrany element {{kind}} już nie istnieje. Wybierz inny lub usuń ten cel.",
+    "targetMissingShort": "brak",
+    "namePlaceholder": "Powiadamianie produkcyjne"
+  },
+  "targets": {
+    "user": "Użytkownik",
+    "schedule": "Harmonogram dyżurów",
+    "connection": "Połączenie powiadomień",
+    "all_admins": "Wszyscy administratorzy"
+  },
+  "timeline": {
+    "title": "Oś czasu eskalacji",
+    "fired": "Uruchomiono",
+    "pending": "Oczekuje",
+    "failed": "Eskalacja nie powiodła się",
+    "stepSuffix": "· krok {{step}}",
+    "cycleSuffix": "· cykl {{cycle}}"
+  }
+}

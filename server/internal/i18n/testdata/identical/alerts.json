@@ -6,7 +6,8 @@
     "zh": "markup only, no words",
     "pt-BR": "markup only, no words",
     "pt-PT": "markup only, no words",
-    "ru": "markup only, no words"
+    "ru": "markup only, no words",
+    "pl": "markup only, no words"
   },
   "alerts.link": {
     "fr": "markup only, no words",
@@ -15,7 +16,8 @@
     "zh": "markup only, no words",
     "pt-BR": "markup only, no words",
     "pt-PT": "markup only, no words",
-    "ru": "markup only, no words"
+    "ru": "markup only, no words",
+    "pl": "markup only, no words"
   },
   "alerts.regionOffline.pill": {
     "de": "German uses the English word offline, as dash0 does (Region offline)"
@@ -23,7 +25,8 @@
   "alerts.regionRecovered.offline": {
     "de": "German uses the English word offline, as dash0 does",
     "pt-BR": "Portuguese uses the English word offline",
-    "pt-PT": "Portuguese uses the English word offline"
+    "pt-PT": "Portuguese uses the English word offline",
+    "pl": "Polish keeps the technical term offline"
   },
   "alerts.agentOutdated.dockerHeading": {
     "fr": "product name",
@@ -32,7 +35,8 @@
     "zh": "product name",
     "pt-BR": "product name",
     "pt-PT": "product name",
-    "ru": "product name"
+    "ru": "product name",
+    "pl": "product name"
   },
   "alerts.agentOutdated.k8sHeading": {
     "fr": "product name",
@@ -41,6 +45,13 @@
     "zh": "product name",
     "pt-BR": "product name",
     "pt-PT": "product name",
-    "ru": "product name"
+    "ru": "product name",
+    "pl": "product name"
+  },
+  "alerts.testSend.alertSubject": {
+    "pl": "Alert is spelled the same in Polish"
+  },
+  "alerts.testSend.alertSubjectNoCheck": {
+    "pl": "Alert is spelled the same in Polish"
   }
 }
