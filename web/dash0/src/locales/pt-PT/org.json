@@ -682,6 +682,11 @@
     "redirecting": "A redirecionar para a página de planos...",
     "unavailable": "Só os administradores da organização podem alterar o plano, ou esta implantação não tem faturação. Peça a um administrador da sua organização."
   },
+  "seedEmail": {
+    "title": "Nenhum e-mail chega à sua conta",
+    "description": "Este servidor não envia nada para {{email}}, o endereço de administrador predefinido: nem alertas, nem pedidos de adesão, nem reposições de palavra-passe até o alterar.",
+    "link": "Alterar o seu endereço de e-mail"
+  },
   "credentialsEncryption": {
     "title": "As credenciais armazenadas não estão encriptadas",
     "description": "Nenhuma chave mestra está definida neste servidor, por isso as credenciais de monitores e os tokens de integração ficam armazenados em texto simples na base de dados. Defina SP_ENCRYPTION_MASTER_KEY (ou SP_ENCRYPTION_GENERATE_KEY com SP_ENCRYPTION_MASTER_KEY_FILE) e reinicie: os segredos existentes são encriptados automaticamente.",
