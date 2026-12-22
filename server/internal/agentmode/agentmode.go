@@ -36,12 +36,14 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/agentupdate"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkkubernetes"
 	"github.com/fclairamb/solidping/server/internal/checkworker"
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
 	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/healthcheck"
+	integrationk8s "github.com/fclairamb/solidping/server/internal/integrations/kubernetes"
 	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/rewraptask"
 	"github.com/fclairamb/solidping/server/internal/runtimeenv"
@@ -129,12 +131,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 		upgrader = updater
 	}
 
-	// Wire the SSH-tunnel resolver to this agent's in-memory unsealed snapshots.
-	// The cloud dispatch path wires a DB-backed resolver in app/server.go; an
-	// agent has no DB, so it resolves from the sealed tunnel blocks it unseals on
-	// claim (spec 2026-07-18-07). Without this, tunneled jobs fail every
-	// execution with "resolver is not configured".
-	tunnel.SetResolver(wsBackend.ResolveTunnel)
+	wireResolvers(cfg, wsBackend)
 
 	logger.InfoContext(ctx, "Starting deported agent",
 		"server", cfg.Agent.ServerURL,
@@ -159,6 +156,22 @@ func Run(ctx context.Context, cfg *config.Config) error {
 	worker.EnableTasks(wsBackend.TaskClient(), agentTaskSlots)
 
 	return runUntilUpgrade(ctx, logger, worker, wsBackend, upgrader)
+}
+
+// wireResolvers installs the resolvers the checkers of an agent need. The server
+// wires database-backed ones in app/server.go; an agent has no database.
+func wireResolvers(cfg *config.Config, wsBackend *backend.WSBackend) {
+	// Wire the SSH-tunnel resolver to this agent's in-memory unsealed snapshots.
+	// The cloud dispatch path wires a DB-backed resolver in app/server.go; an
+	// agent has no DB, so it resolves from the sealed tunnel blocks it unseals on
+	// claim (spec 2026-07-18-07). Without this, tunneled jobs fail every
+	// execution with "resolver is not configured".
+	tunnel.SetResolver(wsBackend.ResolveTunnel)
+
+	// An in-cluster kubernetes check reads the cluster this agent's pod runs in,
+	// with its own service account, if this agent's operator opted in.
+	integrationk8s.SetAllowInCluster(cfg.Kubernetes.AllowInCluster)
+	checkkubernetes.SetClientsetResolver(integrationk8s.ResolveOnAgent)
 }
 
 // setUpRewrap warns about a cleartext server and registers the peer re-wrap

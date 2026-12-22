@@ -120,6 +120,12 @@ func TestSuggestKubernetesFinding(t *testing.T) {
 		r.Equal(models.DiscoveryRelationDepends, got[i].Relation)
 	}
 
+	// An in-cluster source: its checks read the same agent's cluster.
+	source.Config = models.JSONMap{"inCluster": true, "namespace": "prod", "kind": "Deployment", "name": "api"}
+	got = SuggestKubernetesFinding(source, "", workloadFinding())
+	r.Len(got, 4)
+	r.JSONEq(`{"inCluster":true,"namespace":"prod","kind":"Deployment","name":"web"}`, string(got[0].Config))
+
 	// Refused: the source's own workload, no cluster, a malformed workload.
 	source.Config["name"] = "web"
 	r.Empty(SuggestKubernetesFinding(source, "", workloadFinding()))

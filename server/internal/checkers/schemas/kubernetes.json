@@ -1,9 +1,28 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://solidping.io/schemas/checks/kubernetes.json",
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "required": [
+            "clusterUid"
+          ]
+        },
+        {
+          "required": [
+            "inCluster"
+          ]
+        }
+      ]
+    }
+  ],
   "properties": {
     "clusterUid": {
       "type": "string"
+    },
+    "inCluster": {
+      "type": "boolean"
     },
     "namespace": {
       "type": "string"
@@ -54,7 +73,6 @@
   },
   "type": "object",
   "required": [
-    "clusterUid",
     "kind",
     "name",
     "namespace"

@@ -176,9 +176,10 @@ func cleanDeviceName(name string) string {
 // the source itself watches is not suggested again.
 func SuggestKubernetesFinding(source *models.Check, _ string, finding checkerdef.Finding) []SuggestedCheck {
 	clusterUID, _ := source.Config["clusterUid"].(string)
+	inCluster, _ := source.Config[cfgKeyInCluster].(bool)
 	input := kubernetesInput(finding)
 
-	if clusterUID == "" || input == nil {
+	if (clusterUID == "" && !inCluster) || input == nil {
 		return nil
 	}
 
@@ -188,6 +189,7 @@ func SuggestKubernetesFinding(source *models.Check, _ string, finding checkerdef
 	}
 
 	input.ClusterUID = clusterUID
+	input.InCluster = inCluster
 
 	suggested := SuggestKubernetesChecks(input)
 	for i := range suggested {
