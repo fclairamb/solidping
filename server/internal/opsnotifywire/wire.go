@@ -138,9 +138,11 @@ func enqueueEmail(registry *services.Registry) opsnotify.EnqueueEmailFunc {
 			return errNoJobService
 		}
 
-		if !email.ValidAddress(address) {
-			slog.WarnContext(ctx, "Operator notice email skipped: invalid recipient address",
-				"recipient", email.RedactAddress(address))
+		if !email.CanReceive(ctx, slog.Default(), address, "mail", "operator notice") {
+			// Reported as a failed medium: a nil here counts as a delivery.
+			if email.IsBlockedSeedAddress(address) {
+				return email.ErrSeedAddress
+			}
 
 			return nil
 		}

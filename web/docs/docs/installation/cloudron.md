@@ -36,7 +36,9 @@ path.
 
 Sign in as `admin@solidping.io`. The password is random and printed once in the app's logs
 (**Logs** in the app's menu), on the line that starts with `First login`. SolidPing then asks you
-for a new password.
+for a new password, and for your own email address. Fill it in: SolidPing sends no email to
+`admin@solidping.io`, so that account gets no alerts and no membership requests until its address is
+changed. See [Email of the first admin](/configuration/authentication#email-of-the-first-admin).
 
 Lost it before signing in? Add `export SP_ADMIN_PASSWORD=...` to `/app/data/env.sh` (File
 manager, or `cloudron exec`), then restart the app. See

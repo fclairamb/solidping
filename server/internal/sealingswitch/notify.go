@@ -345,7 +345,8 @@ func (s *Service) sendEmail(
 
 	for _, member := range members {
 		if !member.Role.AtLeast(models.MemberRoleAdmin) || member.User == nil ||
-			!email.ValidAddress(member.User.Email) {
+			!email.CanReceive(ctx, s.logger, member.User.Email,
+				"template", email.TemplateAgentsSealingKeys, "org", orgUID) {
 			continue
 		}
 
