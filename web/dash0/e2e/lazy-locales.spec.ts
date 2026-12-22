@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 // passkey button (see login-passkey-i18n.spec.ts), a cheap translated string to
 // assert on.
 
-const LOCALE_CHUNK = /\/assets\/(fr|de|es|zh|ru|pl|ja|ko)-[\w-]+\.js/;
+const LOCALE_CHUNK = /\/assets\/(fr|de|es|zh|ru|pl|ja|ko|it)-[\w-]+\.js/;
 
 function recordLocaleChunks(page: import("@playwright/test").Page): string[] {
   const chunks: string[] = [];
@@ -45,6 +45,7 @@ test.describe("Lazy locales", () => {
     expect(chunks).not.toContain("pl");
     expect(chunks).not.toContain("ja");
     expect(chunks).not.toContain("ko");
+    expect(chunks).not.toContain("it");
     expect(chunks).not.toContain("pt-BR");
     expect(chunks).not.toContain("pt-PT");
   });
@@ -69,6 +70,7 @@ test.describe("Lazy locales", () => {
     expect(chunks).not.toContain("pl");
     expect(chunks).not.toContain("ja");
     expect(chunks).not.toContain("ko");
+    expect(chunks).not.toContain("it");
     expect(chunks).not.toContain("pt-BR");
     expect(chunks).not.toContain("pt-PT");
   });

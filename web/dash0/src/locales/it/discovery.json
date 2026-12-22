@@ -1,0 +1,234 @@
+{
+  "title": "Discovery di rete",
+  "subtitle": "I controlli che elencano il contenuto del loro target suggeriscono controlli per esso",
+  "newListingCheck": "Nuovo controllo di elencazione",
+  "noChecks": "Ancora nessun controllo individuato",
+  "noChecksDescription": "Avvia una scansione per individuare i controlli suggeriti, oppure attendi il completamento della scansione in corso.",
+  "group": "Gruppo",
+  "selectAllInGroup": "Seleziona tutto il gruppo",
+  "promoteSelected": "Promuovi i selezionati ({{count}})",
+  "ip": "Indirizzo IP",
+  "hostname": "Hostname",
+  "icmpReachable": "ICMP",
+  "status": "Stato",
+  "promoted": "Promosso",
+  "pending": "In attesa",
+  "dismiss": "Scarta",
+  "dismissGroup": "Scarta il gruppo",
+  "dismissed": "Scartato",
+  "dismissFailed": "Scarto non riuscito",
+  "confirmation": "Confermo di possedere le reti indicate o di avere il permesso di scansionarle.",
+  "advanced": "Opzioni avanzate",
+  "replicaCount": "{{ready}}/{{desired}} pronti",
+  "cancel": "Annulla",
+  "name": "Nome del controllo",
+  "slug": "Slug",
+  "period": "Periodo del controllo",
+  "promoted_success": "Controlli creati",
+  "promoted_failed": "Promozione dei controlli non riuscita",
+  "back": "Indietro",
+  "refresh": "Aggiorna",
+  "source": "Origine",
+  "sourceLabel": {
+    "lan": "LAN",
+    "freebox": "Freebox",
+    "container": "Container",
+    "kubernetes": "Kubernetes",
+    "pterodactyl": "Pterodactyl"
+  },
+  "method": {
+    "lan": "Intervallo IP (LAN)",
+    "freebox": "Freebox",
+    "container": "Container",
+    "kubernetes": "Kubernetes"
+  },
+  "runsFrom": "Esegue da {{region}}",
+  "dismissConfirmTitle": "Scartare questo suggerimento?",
+  "dismissGroupConfirmTitle": "Scartare i suggerimenti di questo gruppo?",
+  "restore": "Ripristina",
+  "restored": "Suggerimento ripristinato",
+  "restoreFailed": "Ripristino del suggerimento non riuscito",
+  "state": {
+    "gone": "Sparito"
+  },
+  "tabs": {
+    "suggested": "Suggeriti",
+    "new": "Nuovi",
+    "promoted": "Promossi",
+    "gone": "Spariti",
+    "dismissed": "Scartati"
+  },
+  "relation": {
+    "label": "Relazione con l'origine",
+    "depends": "Dipende dall'origine",
+    "autonomous": "Autonomo",
+    "through": "Passa attraverso l'origine"
+  },
+  "form": {
+    "toggle": "Suggerisci controlli per ciò che questo controllo trova",
+    "adminsOnly": "Solo amministratori",
+    "hintDocker": "Il controllo elenca anche i container di questo endpoint Docker e suggerisce controlli per essi in Discovery. Nulla viene creato da solo: un amministratore promuove un suggerimento, e un controllo promosso dipende da questo.",
+    "hintGeneric": "Il controllo elenca anche il contenuto del suo target e suggerisce controlli per esso in Discovery. Nulla viene creato da solo: un amministratore promuove un suggerimento, e un controllo promosso dipende da questo.",
+    "readOnly": "Solo un amministratore può cambiare questa impostazione. Il salvataggio del controllo la lascia invariata.",
+    "period": "Elenca ogni",
+    "periods": {
+      "5m": "5 minuti",
+      "15m": "15 minuti",
+      "1h": "1 ora",
+      "6h": "6 ore",
+      "24h": "24 ore"
+    },
+    "goneAfter": "Sparito dopo",
+    "goneAfterSuffix_one": "elencazione senza di esso",
+    "goneAfterSuffix_other": "elencazioni senza di esso",
+    "goneHint_one": "Un elemento assente da {{count}} elencazione, {{duration}} qui, viene contrassegnato come sparito. Aumenta il valore per ciò che appare e scompare.",
+    "goneHint_other": "Un elemento assente da {{count}} elencazioni di fila, {{duration}} qui, viene contrassegnato come sparito. Aumenta il valore per ciò che appare e scompare.",
+    "whereServer": "Il controllo elenca dalle regioni in cui è in esecuzione.",
+    "whereRegions": "Il controllo elenca da {{regions}}, con gli agenti di quella posizione.",
+    "noCapableAgent": "Nessun agente di {{regions}} segnala il supporto alla discovery dei controlli: il controllo non elencherà lì finché un agente non viene aggiornato o autorizzato (SP_AGENT_CHECK_DISCOVERY_ENABLED).",
+    "when": "Quando",
+    "schedulePeriodic": "A intervalli regolari",
+    "scheduleManual": "Solo su mia richiesta",
+    "manualHint": "Il controllo elenca solo quando un amministratore clicca \"Elenca ora\". Nulla di ciò che ha trovato viene mai contrassegnato come sparito.",
+    "hintDockerAuto": "Il controllo elenca anche i container di questo endpoint Docker e crea controlli per essi, che dipendono da questo. Un controllo viene messo in pausa quando il suo container viene rimosso, e riprende quando torna.",
+    "autoCreate": "Crea i controlli automaticamente",
+    "autoCreateOptions": {
+      "off": "Mai, solo suggerisci",
+      "labeled": "Per i container etichettati",
+      "all": "Per tutti i container"
+    },
+    "labeledNote": "Un controllo viene creato per ogni container con l'etichetta solidping.auto=true, oppure con un'etichetta solidping.check.<key>.",
+    "allNote": "Un controllo viene creato per ogni container di questo host, tranne quelli con l'etichetta solidping.enable=false.",
+    "address": "Indirizzo dell'host Docker",
+    "addressHint": "Nome host o IP dove rispondono le porte pubblicate dei container.",
+    "addressMissing": "Senza di esso, nessun controllo viene creato per le porte pubblicate."
+  },
+  "sources": {
+    "title": "Dai controlli",
+    "empty": "Ancora nessun controllo elenca il contenuto del suo target. La discovery si attiva nel form di un controllo.",
+    "emptyDocs": "Come funziona",
+    "notListing": "Non elenca: {{reason}}",
+    "errors": {
+      "no_capable_worker": "nessun agente può elencare",
+      "list_failed": "l'ultima elencazione non è riuscita",
+      "payload_rejected": "l'agente ha inviato un'elencazione malformata",
+      "inventory_full": "l'organizzazione contiene troppi suggerimenti",
+      "not_supported": "questo tipo non può elencare",
+      "quota_exceeded": "la quota giornaliera di indirizzi è esaurita",
+      "discovery_disabled": "l'agente non consente le scansioni della LAN (SP_AGENT_DISCOVERY_ENABLED)",
+      "discovery_not_allowed": "l'intervallo è fuori dagli intervalli consentiti all'agente (SP_AGENT_DISCOVERY_CIDRS)",
+      "egress_refused": "la policy di egress rifiuta l'intervallo",
+      "FREEBOX_NOT_GRANTED": "la connessione alla Freebox non è stata concessa"
+    },
+    "incomplete": "Incompleto",
+    "neverListed": "Non ancora elencato",
+    "itemCount_one": "{{count}} elemento",
+    "itemCount_other": "{{count}} elementi",
+    "server": "Server",
+    "columns": {
+      "check": "Controllo",
+      "runsFrom": "Esegue da",
+      "lastListing": "Ultima elencazione"
+    },
+    "warnings": {
+      "check_quota_reached": "Quota di controlli raggiunta: alcuni controlli non sono stati creati",
+      "agent_outdated": "Aggiorna l'agente: non vede i container fermi, quindi nessun controllo è stato messo in pausa"
+    }
+  },
+  "suggestions": {
+    "title": "Suggerimenti di {{name}}",
+    "off": "La discovery è disattiva per questo controllo. Attivala nel form del controllo.",
+    "openCheck": "Apri il controllo",
+    "empty": {
+      "new": "Nessun nuovo suggerimento",
+      "promoted": "Niente promosso",
+      "gone": "Niente sparito",
+      "dismissed": "Niente scartato"
+    },
+    "emptyDescription": "Usa Elenca ora per elencare di nuovo senza aspettare il periodo.",
+    "goneNote": "Un controllo sparito continua a girare, tranne uno creato dalla discovery: viene messo in pausa finché l'elemento non torna. Il contrassegno sparisce se l'elemento viene elencato di nuovo.",
+    "automatic": "Automatico",
+    "creationError": "Controllo non creato: {{message}}",
+    "labelErrorsTitle": "Etichette ignorate",
+    "labelErrors": {
+      "unknown_label": "etichetta sconosciuta",
+      "invalid_key": "il nome dopo solidping.check. non è valido",
+      "invalid_url": "non è un URL valido",
+      "unsupported_scheme": "sono supportati solo http://, https:// e tcp://",
+      "invalid_boolean": "deve essere true o false",
+      "invalid_name": "non è un nome valido",
+      "invalid_period": "non è un periodo valido",
+      "truncated": "troppe etichette o troppo lunghe, alcune sono state ignorate"
+    }
+  },
+  "discoverNow": {
+    "button": "Elenca ora",
+    "listing": "Elencazione…",
+    "started": "Elencazione avviata",
+    "listingActive": "Un'elencazione è già in corso",
+    "notStarted": "Nessuna elencazione avviata: {{reason}}",
+    "reasons": {
+      "no_capable_worker": "nessun agente può elencare",
+      "not_due": "non ancora a scadenza",
+      "discovery_off": "la discovery è disattiva per questo controllo",
+      "listing_active": "un'elencazione è già in corso"
+    },
+    "off": "La discovery è disattiva per questo controllo",
+    "failed": "Avvio dell'elencazione non riuscito"
+  },
+  "sourceCard": {
+    "title": "Scoperta",
+    "suggestions": "Vedi i suggerimenti",
+    "counts": {
+      "listed": "Elencati",
+      "new": "Nuovi",
+      "promoted": "Promossi",
+      "gone": "Spariti"
+    },
+    "lastListing": "Ultima elencazione da {{region}}:",
+    "dependents": "Controlli che dipendono da questo",
+    "noDependents": "Ancora nessun suggerimento promosso.",
+    "goneSince": "Sparito dal"
+  },
+  "promotedCard": {
+    "title": "Scoperta",
+    "foundBy": "Trovato da",
+    "lastSeen": "Visto l'ultima volta",
+    "inStep": "Tenuto allineato",
+    "keptInStep": "La discovery aggiorna questo controllo quando la sua origine cambia",
+    "notUpdated": "Non aggiornato dalla discovery: {{fields}} modificati a mano",
+    "fields": {
+      "name": "nome",
+      "config": {
+        "containerName": "nome del container",
+        "port": "porta",
+        "url": "URL di destinazione",
+        "host": "host"
+      }
+    },
+    "managed": "Non aggiornato dalla discovery: il controllo è gestito come codice.",
+    "reconcileError": "La discovery non è riuscita ad aggiornare il controllo: {{message}}"
+  },
+  "gone": {
+    "title": "Sparito dall'origine",
+    "descriptionPrefix": "L'origine",
+    "description_one": "non elenca più questo elemento: era assente da {{count}} elencazione",
+    "description_other": "non elenca più questo elemento: era assente da {{count}} elencazioni di fila",
+    "keepsRunning": "Il controllo continua a girare. Questo avviso sparisce se l'elemento torna.",
+    "pause": "Metti in pausa",
+    "delete": "Elimina il controllo",
+    "badge": "Sparito dall'origine",
+    "filter": "Sparito dall'origine",
+    "listNotice": "Mostra i controlli che la loro origine di discovery non elenca più.",
+    "showAll": "Mostra tutti i controlli",
+    "paused": "Il controllo è in pausa. Questo avviso sparisce se l'elemento torna."
+  },
+  "pastScans": {
+    "title": "Dalle scansioni passate",
+    "description": "Trovate dalle scansioni delle versioni precedenti. Le scansioni non esistono più: le sostituisce un controllo di elencazione. Questi suggerimenti possono ancora essere promossi o scartati."
+  },
+  "schedule": {
+    "every": "Elenca ogni {{period}}",
+    "onDemand": "Elenca su richiesta"
+  }
+}

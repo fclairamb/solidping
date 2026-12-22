@@ -142,7 +142,7 @@
         "usersByLanguage": {
           "description": "Live users by the language they picked: a supported language, \"unset\" when they never picked one, \"other\" otherwise.",
           "type": "object",
-          "propertyNames": { "enum": ["en", "fr", "de", "es", "zh", "ru", "pl", "ja", "ko", "pt-BR", "pt-PT", "unset", "other"] },
+          "propertyNames": { "enum": ["en", "fr", "de", "es", "zh", "ru", "pl", "ja", "ko", "it", "pt-BR", "pt-PT", "unset", "other"] },
           "additionalProperties": { "$ref": "#/$defs/count" }
         },
         "activeUsers7d": { "description": "Live users active in the last 7 days.", "$ref": "#/$defs/count" },

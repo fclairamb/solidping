@@ -5,8 +5,8 @@
 # Maintainer guide: wiki/conventions/crowdin.md. Translator guide: CONTRIBUTING.md.
 #
 # Crowdin language ids are mapped to the codes the code uses (fr, de, es, zh,
-# ru, pl, ja, ko, pt-BR, pt-PT): `%two_letters_code%` already gives fr, de, es (es-ES), zh
-# (zh-CN), ru, pl, ja and ko; the two Portuguese catalogs keep their region.
+# ru, pl, ja, ko, it, pt-BR, pt-PT): `%two_letters_code%` already gives fr, de, es (es-ES), zh
+# (zh-CN), ru, pl, ja, ko and it; the two Portuguese catalogs keep their region.
 
 project_id_env: CROWDIN_PROJECT_ID
 api_token_env: CROWDIN_PERSONAL_TOKEN
@@ -25,6 +25,7 @@ export_languages:
   - pl
   - ja
   - ko
+  - it
   - pt-BR
   - pt-PT
 

@@ -1,0 +1,84 @@
+{
+  "title": "Aggiornamenti e avvisi",
+  "subtitle": "Post narrativi pubblicati nelle tue pagine di stato: avvisi di manutenzione, annunci generali e aggiornamenti collegati a un incidente pubblicato.",
+  "newStatusUpdate": "Nuovo aggiornamento",
+  "editStatusUpdate": "Modifica aggiornamento",
+  "noStatusUpdates": "Ancora nessun aggiornamento",
+  "noStatusUpdatesHint": "Pubblica il tuo primo aggiornamento per tenere informati gli utenti durante gli incidenti.",
+  "noMatch": "Nessun aggiornamento corrisponde ai filtri",
+  "searchPlaceholder": "Cerca per titolo…",
+  "viewPublic": "Visualizza aggiornamento pubblico",
+  "partOfPublication": "Parte di un incidente pubblicato",
+  "table": {
+    "title": "Titolo",
+    "kind": "Tipo",
+    "date": "Data"
+  },
+  "filters": {
+    "allPages": "Tutte le pagine",
+    "allSections": "Tutte le sezioni",
+    "allChecks": "Tutti i controlli",
+    "allKinds": "Tutti i tipi"
+  },
+  "kinds": {
+    "investigating": "Indagine in corso",
+    "identified": "Identificato",
+    "monitoring": "Monitoraggio",
+    "resolved": "Risolto",
+    "maintenance": "Manutenzione",
+    "info": "Aggiornamento"
+  },
+  "deleteDialog": {
+    "title": "Eliminare l'aggiornamento di stato?",
+    "description": "L'aggiornamento verrà rimosso dalla pagina di stato. Questa azione non può essere annullata."
+  },
+  "toast": {
+    "created": "Aggiornamento di stato creato",
+    "updated": "Aggiornamento di stato salvato",
+    "deleted": "Aggiornamento di stato eliminato",
+    "deleteFailed": "Impossibile eliminare l'aggiornamento di stato"
+  },
+  "form": {
+    "details": "Dettagli",
+    "createDescription": "Pubblica un nuovo aggiornamento nella tua pagina di stato.",
+    "editDescription": "Modifica questo aggiornamento di stato.",
+    "statusPage": "Pagina di stato",
+    "selectStatusPage": "Seleziona una pagina di stato",
+    "section": "Sezione (opzionale)",
+    "noSection": "Nessuna sezione",
+    "check": "Controllo (opzionale)",
+    "kind": "Tipo",
+    "title": "Titolo",
+    "noCheck": "Nessun controllo",
+    "titlePlaceholder": "Indagine in corso su tassi di errore elevati",
+    "body": "Corpo",
+    "bodyPlaceholder": "Stiamo indagando su un problema relativo a...",
+    "linkUrl": "URL del link (opzionale)",
+    "linkUrlPlaceholder": "https://status.example.com/incident/123",
+    "publishedAt": "Pubblicato il",
+    "cancel": "Annulla",
+    "saving": "Salvataggio…",
+    "create": "Crea",
+    "saveChanges": "Salva modifiche"
+  },
+  "translations": {
+    "heading": "Altre lingue",
+    "description": "Scrivi titolo e corpo completi in un'altra lingua. Lo vedono i visitatori che leggono la pagina in quella lingua; tutti gli altri vedono il testo qui sopra. Lascia vuoto un gruppo per non tradurlo.",
+    "titleLabel": "Titolo",
+    "bodyLabel": "Corpo (markdown)",
+    "languages": {
+      "en": "Inglese",
+      "fr": "Francese",
+      "de": "Tedesco",
+      "es": "Spagnolo",
+      "zh": "Cinese (semplificato)",
+      "ru": "Russo",
+      "pl": "Polacco",
+      "ja": "Giapponese",
+      "ko": "Coreano",
+      "it": "Italiano",
+      "pt-BR": "Portoghese (Brasile)",
+      "pt-PT": "Portoghese (Portogallo)"
+    }
+  }
+}
