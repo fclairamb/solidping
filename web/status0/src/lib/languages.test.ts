@@ -18,6 +18,8 @@ describe("supportedLanguage", () => {
     ["ja-JP", "ja"],
     ["ko", "ko"],
     ["ko-KR", "ko"],
+    ["it", "it"],
+    ["it-IT", "it"],
     ["ru-BY", "ru"],
     ["zh-Hans", "zh"],
     ["zh-Hant-TW", "zh"],
@@ -41,7 +43,7 @@ describe("supportedLanguage", () => {
     expect(supportedLanguage(tag)).toBe(want);
   });
 
-  it.each([[""], ["  "], ["it"], ["tlh"], ["-fr"], ["123"], ["a-b-c"]])(
+  it.each([[""], ["  "], ["sv"], ["tlh"], ["-fr"], ["123"], ["a-b-c"]])(
     "%s is not a shipped language",
     (tag) => {
       expect(supportedLanguage(tag)).toBeNull();
@@ -51,7 +53,7 @@ describe("supportedLanguage", () => {
 
 describe("resolveLang", () => {
   it("falls back to English", () => {
-    expect(resolveLang("it-IT")).toBe("en");
+    expect(resolveLang("sv-SE")).toBe("en");
     expect(resolveLang(undefined)).toBe("en");
   });
 
@@ -74,6 +76,7 @@ describe("LANGUAGES", () => {
       "pl",
       "ja",
       "ko",
+      "it",
       "pt-BR",
       "pt-PT",
     ]);

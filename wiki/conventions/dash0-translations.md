@@ -1,9 +1,9 @@
-# dash0 translations (en, fr, de, es, zh, ru, pl, ja, ko, pt-BR, pt-PT)
+# dash0 translations (en, fr, de, es, zh, ru, pl, ja, ko, it, pt-BR, pt-PT)
 
 Read when adding or changing any user-visible dash0 string.
-Every user-visible string goes through `t()` and exists in all eleven
+Every user-visible string goes through `t()` and exists in all twelve
 `src/locales/<lang>/<namespace>.json` language directories (`en`, `fr`, `de`,
-`es`, `zh`, `ru`, `pl`, `ja`, `ko`, and the two Portuguese catalogs `pt-BR` and `pt-PT`; a bare `pt`
+`es`, `zh`, `ru`, `pl`, `ja`, `ko`, `it`, and the two Portuguese catalogs `pt-BR` and `pt-PT`; a bare `pt`
 resolves to pt-PT — see `conventions/portuguese-translations.md`).
 Translators can also work on Crowdin, synced to these files by a daily PR
 (`conventions/crowdin.md`). Three unit
@@ -12,7 +12,7 @@ tests and one lint rule guard this (spec 2026-09-26-01 for the last two):
 - `locale-parity.test.ts`: every locale has `en`'s keys. Plural leaves are compared by base key: a language must provide every category its `Intl.PluralRules` produces for realistic counts, so `ru` and `pl` carry `_one`/`_few`/`_many`/`_other`, while `ja` and `ko` (like `zh`) need only `_other`. A leaf in a category the language never uses fails too: `zh`, `ja` and `ko` have `_other` only, never `_one` (Crowdin drops it on export, so it would reappear as a removal in every download PR).
 - `translated-defaults.test.ts`: every `t("key", "default")` resolves to a real
   `en` key.
-- `untranslated-values.test.ts`: a fr/de/es/zh/ru/pl/ja/ko/pt-BR/pt-PT value identical to
+- `untranslated-values.test.ts`: a fr/de/es/zh/ru/pl/ja/ko/it/pt-BR/pt-PT value identical to
   the `en` value fails, unless `src/locales/identical-allowlist.ts` names that
   key for that locale, including extra plural-category leaves. It also requires each
   translation to keep `en`'s `{{placeholders}}` and Trans `<tags>`, fails on stale
@@ -68,3 +68,5 @@ terminology table.
 ko "패스키" (passkey), "체크" (check), "체크 그룹" (check group), "온콜"
 (on-call); 합니다체 sentences, noun-form buttons; see
 `conventions/korean-translations.md` for the exact terminology table.
+it "chiave d'accesso" (passkey), "controllo" (check), "reperibilità" (on-call), informal "tu";
+see `conventions/italian-translations.md` for the exact terminology table.

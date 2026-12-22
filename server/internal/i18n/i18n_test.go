@@ -35,6 +35,10 @@ func TestNormalize(t *testing.T) {
 		"ru-RU":       "ru",
 		"ru_BY":       "ru",
 		"RU":          "ru",
+		"it":          "it",
+		"it-IT":       "it",
+		"it_IT":       "it",
+		"IT":          "it",
 		"zh-Hans":     "zh",
 		"zh-Hant-TW":  "zh",
 		"zh-CN":       "zh",
@@ -61,7 +65,7 @@ func TestNormalize(t *testing.T) {
 		"pt-BR-x-lax": "pt-BR",
 		"":            "",
 		"  ":          "",
-		"it":          "",
+		"sv":          "",
 		"tlh":         "",
 		"-fr":         "",
 		"french":      "",
@@ -83,7 +87,7 @@ func TestNew_FallsBackIndependently(t *testing.T) {
 		wantLang, wantTZ       string
 	}{
 		{"both set", "fr-FR", "Europe/Paris", LangFrench, "Europe/Paris"},
-		{"unsupported language keeps the zone", "it", "Europe/Rome", LangEnglish, "Europe/Rome"},
+		{"unsupported language keeps the zone", "sv", "Europe/Stockholm", LangEnglish, "Europe/Stockholm"},
 		{"unknown zone keeps the language", "de", "Mars/Olympus", LangGerman, "UTC"},
 		{"Local is refused", "es", "Local", LangSpanish, "UTC"},
 		{"nothing", "", "", LangEnglish, "UTC"},
@@ -300,6 +304,7 @@ func TestDate(t *testing.T) {
 		{LangChinese, "Europe/Paris", when, "7月5日 12:00 CEST"},
 		{LangJapanese, "Europe/Paris", when, "7月5日 12:00 CEST"},
 		{LangKorean, "Europe/Paris", when, "7월 5일 12:00 CEST"},
+		{LangItalian, "Europe/Paris", when, "5 lug, 12:00 CEST"},
 		{LangEnglish, "Europe/Paris", lastYear, "Jul 5, 2025, 12:00 CEST"},
 		{LangFrench, "Europe/Paris", lastYear, "5 juil. 2025, 12:00 CEST"},
 		{LangGerman, "Europe/Paris", lastYear, "5. Juli 2025, 12:00 CEST"},
@@ -308,6 +313,7 @@ func TestDate(t *testing.T) {
 		{LangChinese, "Europe/Paris", lastYear, "2025年7月5日 12:00 CEST"},
 		{LangJapanese, "Europe/Paris", lastYear, "2025年7月5日 12:00 CEST"},
 		{LangKorean, "Europe/Paris", lastYear, "2025년 7월 5일 12:00 CEST"},
+		{LangItalian, "Europe/Paris", lastYear, "5 lug 2025, 12:00 CEST"},
 		// French writes the first of the month as an ordinal, the others not.
 		{LangFrench, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1er nov., 10:00 CET"},
 		{LangEnglish, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "Nov 1, 10:00 CET"},
@@ -315,8 +321,10 @@ func TestDate(t *testing.T) {
 		{LangSpanish, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1 nov, 10:00 CET"},
 		{LangChinese, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "11月1日 10:00 CET"},
 		{LangJapanese, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "11月1日 10:00 CET"},
+		{LangItalian, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1 nov, 10:00 CET"},
 		// Winter time, and a zone the tz database names by offset only.
 		{LangFrench, "Europe/Paris", time.Date(2026, 1, 15, 9, 30, 0, 0, time.UTC), "15 janv., 10:30 CET"},
+		{LangItalian, "Europe/Paris", time.Date(2026, 1, 15, 9, 30, 0, 0, time.UTC), "15 gen, 10:30 CET"},
 		{LangEnglish, "Europe/Istanbul", when, "Jul 5, 13:00 UTC+03"},
 		{LangSpanish, "America/Sao_Paulo", when, "5 jul, 07:00 UTC-03"},
 		// The reader's zone moves the date across midnight.
@@ -353,6 +361,7 @@ func TestDay(t *testing.T) {
 		LangChinese:  {"7月12日", "2027年7月12日"},
 		LangJapanese: {"7月12日", "2027年7月12日"},
 		LangKorean:   {"7월 12일", "2027년 7월 12일"},
+		LangItalian:  {"12 lug", "12 lug 2027"},
 	}
 
 	for lang, want := range cases {
@@ -396,6 +405,7 @@ func TestMonth(t *testing.T) {
 		LangPolish:   "lipiec 2026",
 		LangJapanese: "2026年7月",
 		LangKorean:   "2026년 7월",
+		LangItalian:  "luglio 2026",
 	}
 
 	for lang, want := range cases {
@@ -457,6 +467,7 @@ func TestDuration(t *testing.T) {
 		LangPolish:   {"1 godz. 5 min", "1 d 2 godz."},
 		LangJapanese: {"1時間5分", "1日2時間"},
 		LangKorean:   {"1시간 5분", "1일 2시간"},
+		LangItalian:  {"1 h 5 min", "1 g 2 h"},
 	}
 
 	for lang, want := range localized {
@@ -501,6 +512,7 @@ func TestNumberAndPct(t *testing.T) {
 		LangPolish:   {"1\u00a0234,5", "99,95%", "99,950"},
 		LangJapanese: {"1,234.5", "99.95%", "99.950"},
 		LangKorean:   {"1,234.5", "99.95%", "99.950"},
+		LangItalian:  {"1.234,5", "99,95%", "99,950"},
 	}
 
 	for lang, want := range cases {

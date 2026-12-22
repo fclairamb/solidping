@@ -1,0 +1,86 @@
+{
+  "title": "Job",
+  "subtitle": "Osservabilità in tempo reale dei job in background e della pianificazione dei controlli.",
+  "refresh": "Aggiorna",
+  "back": "Indietro",
+  "scope": {
+    "thisOrg": "Questa organizzazione",
+    "allOrgs": "Tutte le organizzazioni (sistema)"
+  },
+  "overview": {
+    "title": "Panoramica dell'attività",
+    "pending": "In attesa",
+    "running": "In esecuzione",
+    "failed24h": "Falliti (24h)",
+    "scheduled": "Pianificati",
+    "dueNow": "Scaduti ora",
+    "inFlight": "In volo",
+    "stalled": "Bloccati",
+    "crashLooping": "In crash loop"
+  },
+  "tabs": {
+    "backgroundJobs": "Job in background",
+    "checkSchedule": "Pianificazione dei controlli"
+  },
+  "filters": {
+    "status": "Stato",
+    "type": "Tipo",
+    "allStatuses": "Tutti gli stati",
+    "allTypes": "Tutti i tipi"
+  },
+  "status": {
+    "pending": "In attesa",
+    "running": "In esecuzione",
+    "success": "Riuscito",
+    "retried": "Riprovato",
+    "failed": "Fallito"
+  },
+  "state": {
+    "idle": "Inattivo",
+    "inFlight": "In volo",
+    "stalled": "Bloccato",
+    "crashLooping": "In crash loop"
+  },
+  "columns": {
+    "type": "Tipo",
+    "status": "Stato",
+    "org": "Organizzazione",
+    "scheduled": "Pianificato",
+    "retries": "Nuovi tentativi",
+    "updated": "Aggiornato",
+    "check": "Controllo",
+    "region": "Regione",
+    "state": "Stato",
+    "period": "Periodo",
+    "nextRun": "Prossima esecuzione",
+    "leaseWorker": "Worker del lease",
+    "leaseExpiry": "Scadenza del lease",
+    "attempts": "Tentativi",
+    "created": "Creato"
+  },
+  "detail": {
+    "backgroundJobTitle": "Job in background",
+    "checkJobTitle": "Job della pianificazione dei controlli",
+    "meta": "Dettagli",
+    "config": "Configurazione",
+    "output": "Output",
+    "retryChain": "Catena di tentativi",
+    "noConfig": "Nessuna configurazione",
+    "noOutput": "Nessun output",
+    "encryptedKeys": "Chiavi cifrate",
+    "noEncryptedKeys": "Nessuna",
+    "secretsHidden": "I valori dei segreti non vengono mai esposti: vengono mostrati solo i nomi delle chiavi cifrate.",
+    "viewCheck": "Visualizza controllo",
+    "thisJob": "questo job"
+  },
+  "labels": {
+    "system": "sistema",
+    "none": "—"
+  },
+  "empty": {
+    "backgroundJobs": "Nessun job in background trovato.",
+    "checkSchedule": "Nessun controllo pianificato trovato."
+  },
+  "notFound": "Job non trovato.",
+  "loadError": "Impossibile caricare i job."
+}

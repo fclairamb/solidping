@@ -26,6 +26,9 @@ describe("supportedLanguage", () => {
     ["ko", "ko"],
     ["ko-KR", "ko"],
     ["KO", "ko"],
+    ["it", "it"],
+    ["it-IT", "it"],
+    ["IT", "it"],
     ["ru-BY", "ru"],
     ["RU", "ru"],
     ["fr-FR", "fr"],
@@ -53,7 +56,7 @@ describe("supportedLanguage", () => {
     expect(supportedLanguage(tag)).toBe(want);
   });
 
-  it.each([[""], ["  "], ["it"], ["tlh"], ["-fr"], ["french"], ["123"]])(
+  it.each([[""], ["  "], ["sv"], ["tlh"], ["-fr"], ["french"], ["123"]])(
     "%s is not a shipped language",
     (tag) => {
       expect(supportedLanguage(tag)).toBeNull();
@@ -68,7 +71,7 @@ describe("supportedLanguage", () => {
 
 describe("resolveLang", () => {
   it("falls back to English", () => {
-    expect(resolveLang("it-IT")).toBe("en");
+    expect(resolveLang("sv-SE")).toBe("en");
     expect(resolveLang(null)).toBe("en");
   });
 
@@ -91,6 +94,7 @@ describe("LANGUAGES", () => {
       "pl",
       "ja",
       "ko",
+      "it",
       "pt-BR",
       "pt-PT",
     ]);
@@ -101,6 +105,7 @@ describe("LANGUAGES", () => {
     expect(LANGUAGES.find((l) => l.code === "pl")?.label).toBe("Polski");
     expect(LANGUAGES.find((l) => l.code === "ja")?.label).toBe("日本語");
     expect(LANGUAGES.find((l) => l.code === "ko")?.label).toBe("한국어");
+    expect(LANGUAGES.find((l) => l.code === "it")?.label).toBe("Italiano");
     expect(LANGUAGES.find((l) => l.code === "pt-BR")?.label).toBe("Português (Brasil)");
     expect(LANGUAGES.find((l) => l.code === "pt-PT")?.label).toBe("Português (Portugal)");
   });

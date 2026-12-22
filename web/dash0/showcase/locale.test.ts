@@ -22,7 +22,7 @@ describe("parseShowcaseLocale", () => {
   });
 
   it("refuses an unknown language rather than filming English", () => {
-    expect(() => parseShowcaseLocale("it")).toThrow(/SHOWCASE_LOCALE/);
+    expect(() => parseShowcaseLocale("sv")).toThrow(/SHOWCASE_LOCALE/);
     expect(() => parseShowcaseLocale("fr-FR")).toThrow(/SHOWCASE_LOCALE/);
   });
 });

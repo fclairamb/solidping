@@ -1,0 +1,74 @@
+{
+  "list": {
+    "title": "Criteri di escalation",
+    "subtitle": "Orchestrazione riutilizzabile dei passaggi di avviso, con ritardi e annullamento in caso di presa in carico/rinvio/risoluzione.",
+    "create": "Nuovo criterio",
+    "empty": "Creane uno per iniziare a inviare avvisi sugli incidenti.",
+    "repeats": "Si ripete {{count}}× ogni {{duration}}",
+    "editToSeeSteps": "Aprilo per vedere i passaggi.",
+    "searchPlaceholder": "Cerca per nome…",
+    "noMatches": "Nessun criterio corrisponde alla ricerca.",
+    "silentBadge": "0 passaggi: silenzioso",
+    "deleteUsage": "Usato da {{checks}} controlli e {{groups}} gruppi: torneranno all'escalation ereditata.",
+    "col": {
+      "name": "Nome",
+      "description": "Descrizione",
+      "repeats": "Ripetizioni",
+      "steps": "Passaggi",
+      "usedBy": "Usato da"
+    },
+    "usedChecks_one": "{{count}} controllo",
+    "usedChecks_other": "{{count}} controlli",
+    "usedGroups_one": "{{count}} gruppo",
+    "usedGroups_other": "{{count}} gruppi",
+    "unused": "Non usato",
+    "emptyTitle": "Ancora nessun criterio di escalation",
+    "stepsLabel_one": "passaggio",
+    "stepsLabel_other": "passaggi",
+    "silentBadgeTooltip": "Criterio a zero passaggi: non avvisa nessuno"
+  },
+  "new": {
+    "title": "Nuovo criterio di escalation"
+  },
+  "editor": {
+    "basics": "Informazioni di base",
+    "name": "Nome",
+    "description": "Descrizione",
+    "steps": "Passaggi",
+    "step": "Passaggio",
+    "delaySeconds": "Ritardo (s)",
+    "addStep": "Aggiungi passaggio",
+    "repeat": "Ripeti",
+    "repeatMax": "Ripetizioni massime (0 = nessuna ripetizione)",
+    "repeatAfterSeconds": "Ripeti dopo (s)",
+    "create": "Crea criterio",
+    "deleteConfirm": "Eliminare questo criterio di escalation? Gli incidenti aperti che lo referenziano verranno verificati prima.",
+    "targetUidPlaceholder": "UID della destinazione",
+    "loadingTargets": "Caricamento…",
+    "pickSchedule": "Scegli una pianificazione",
+    "pickUser": "Scegli un utente",
+    "pickConnection": "Scegli un canale",
+    "noSchedules": "Ancora nessuna pianificazione della reperibilità:",
+    "noMembers": "Nessun membro in questa organizzazione.",
+    "noConnections": "Ancora nessun canale:",
+    "createSchedule": "creane uno",
+    "createConnection": "creane uno",
+    "targetMissing": "La destinazione {{kind}} selezionata in precedenza non esiste più. Scegline un'altra o rimuovi questa destinazione.",
+    "targetMissingShort": "inesistente",
+    "namePlaceholder": "Avvisi di produzione"
+  },
+  "targets": {
+    "user": "Utente",
+    "schedule": "Pianificazione della reperibilità",
+    "connection": "Connessione di notifica",
+    "all_admins": "Tutti gli amministratori"
+  },
+  "timeline": {
+    "title": "Sequenza temporale dell'escalation",
+    "fired": "Inviato",
+    "pending": "In attesa",
+    "failed": "Escalation fallita",
+    "stepSuffix": "· passaggio {{step}}",
+    "cycleSuffix": "· ciclo {{cycle}}"
+  }
+}

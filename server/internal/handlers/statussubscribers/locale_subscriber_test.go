@@ -69,6 +69,7 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			i18n.LangPolish:   "Nowy incydent",
 			i18n.LangJapanese: "新しいインシデント",
 			i18n.LangKorean:   "새 인시던트",
+			i18n.LangItalian:  "Nuovo incidente",
 		},
 		"update": {
 			"en": "Status update", "fr": "Mise à jour", "de": "Status-Update",
@@ -78,6 +79,7 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			i18n.LangPolish:   "Aktualizacja statusu",
 			i18n.LangJapanese: "ステータス更新",
 			i18n.LangKorean:   "상태 업데이트",
+			i18n.LangItalian:  "Aggiornamento di stato",
 		},
 		"resolved": {
 			"en": "Resolved", "fr": "Résolu", "de": "Behoben",
@@ -87,6 +89,7 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			i18n.LangPolish:   "Rozwiązany",
 			i18n.LangJapanese: "解決済み",
 			i18n.LangKorean:   "해결됨",
+			i18n.LangItalian:  "Risolto",
 		},
 	}
 	common := map[string]subscriberCopy{
@@ -156,6 +159,13 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
 			moreInfo: "자세한 정보: https://status.example.com/s/acme/acme-status",
 		},
+		i18n.LangItalian: {
+			subject: "Acme Status: API outage",
+			reason:  "Ricevi questa email perché ti sei iscritto a Acme Status.",
+			unsubscribeLine: "Annulla l'iscrizione: " +
+				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo: "Maggiori informazioni: https://status.example.com/s/acme/acme-status",
+		},
 	}
 	incidentUID := "incident-1"
 	kinds := []struct {
@@ -200,7 +210,7 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 func TestSubscriberMailWithAnUnsupportedOrUnsetPageLanguageIsEnglish(t *testing.T) {
 	t.Parallel()
 
-	italian, regional, empty := "it", "fr-CA", ""
+	swedish, regional, empty := "sv", "fr-CA", ""
 
 	cases := []struct {
 		name     string
@@ -209,7 +219,7 @@ func TestSubscriberMailWithAnUnsupportedOrUnsetPageLanguageIsEnglish(t *testing.
 	}{
 		{"null", nil, "en"},
 		{"empty", &empty, "en"},
-		{"unsupported", &italian, "en"},
+		{"unsupported", &swedish, "en"},
 		{"a regional tag is its language", &regional, "fr"},
 	}
 
@@ -302,6 +312,11 @@ func TestSubscriberConfirmMailFollowsThePageLanguage(t *testing.T) {
 			"Acme Status 구독 확인",
 			"구독 확인",
 			"구독 확인",
+		},
+		i18n.LangItalian: {
+			"Conferma la tua iscrizione a Acme Status",
+			"Conferma la tua iscrizione",
+			"Conferma l&#39;iscrizione",
 		},
 	}
 
@@ -413,6 +428,13 @@ func TestSubscriberLandingPagesFollowThePageLanguage(t *testing.T) {
 				"<p>더 이상 Acme Status 업데이트를 받지 않습니다.</p>",
 			"상태 페이지로 돌아가기",
 		},
+		i18n.LangItalian: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Iscrizione confermata</h1>" +
+				"<p>Ora sei iscritto agli aggiornamenti di Acme Status.</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Iscrizione annullata</h1>" +
+				"<p>Non riceverai più gli aggiornamenti di Acme Status.</p>",
+			"Torna alla pagina di stato",
+		},
 	}
 
 	for _, lang := range i18n.Supported() {
@@ -468,7 +490,7 @@ const (
 func TestSubscriberLandingPageWithAnUnsupportedOrUnsetPageLanguageIsEnglish(t *testing.T) {
 	t.Parallel()
 
-	italian, regional, empty := "it", "fr-FR", ""
+	swedish, regional, empty := "sv", "fr-FR", ""
 
 	cases := []struct {
 		name                    string
@@ -477,7 +499,7 @@ func TestSubscriberLandingPageWithAnUnsupportedOrUnsetPageLanguageIsEnglish(t *t
 	}{
 		{"null", nil, "en", "Subscription confirmed", "Unsubscribed"},
 		{"empty", &empty, "en", "Subscription confirmed", "Unsubscribed"},
-		{"unsupported", &italian, "en", "Subscription confirmed", "Unsubscribed"},
+		{"unsupported", &swedish, "en", "Subscription confirmed", "Unsubscribed"},
 		{"a regional tag is its language", &regional, "fr", "Abonnement confirmé", "Désabonnement confirmé"},
 	}
 
@@ -551,10 +573,10 @@ func TestSubscriberLandingPageOfAnUnknownLinkFollowsTheBrowser(t *testing.T) {
 		name, acceptLanguage, lang, title string
 	}{
 		{"no header", "", "en", "Link expired"},
-		{"unsupported", "it-IT, it;q=0.9", "en", "Link expired"},
+		{"unsupported", "sv-SE, sv;q=0.9", "en", "Link expired"},
 		{"malformed", "fr;q=x", "en", "Link expired"},
 		{"regional", "fr-CH, fr;q=0.9, en;q=0.8", "fr", "Lien expiré"},
-		{"first supported by weight", "it, en;q=0.3, de;q=0.5", "de", "Link abgelaufen"},
+		{"first supported by weight", "it, en;q=0.3, de;q=0.5", "it", "Link scaduto"},
 		{"a zero weight is a refusal", "fr;q=0, es;q=0.2", "es", "Enlace caducado"},
 	}
 

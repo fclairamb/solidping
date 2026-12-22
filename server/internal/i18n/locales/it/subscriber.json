@@ -1,0 +1,64 @@
+{
+  "confirm": {
+    "subject": "Conferma la tua iscrizione a {page}",
+    "preheader": "Conferma il tuo indirizzo per iniziare a ricevere gli aggiornamenti di {page}.",
+    "heading": "Conferma la tua iscrizione",
+    "intro": "Hai chiesto di ricevere gli aggiornamenti di stato di <strong>{page}</strong>. Conferma il tuo indirizzo email per iniziare a ricevere le notifiche.",
+    "button": "Conferma l'iscrizione",
+    "ignore": "Se non hai richiesto tu questa email, puoi ignorarla senza problemi.",
+    "textIntro": "Hai chiesto di ricevere gli aggiornamenti di stato. Conferma il tuo indirizzo email:"
+  },
+  "update": {
+    "subject": "{page}: {title}",
+    "kind": {
+      "incidentOpened": "Nuovo incidente",
+      "update": "Aggiornamento di stato",
+      "resolved": "Risolto",
+      "maintenance": "Manutenzione pianificata"
+    },
+    "viewStatusPage": "Vedi la pagina di stato",
+    "moreInfo": "Maggiori informazioni",
+    "reason": "Ricevi questa email perché ti sei iscritto a {page}.",
+    "components": "Componenti interessati",
+    "componentChange": "{name}: da {from} a {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "Operativo",
+      "degraded_performance": "Prestazioni degradate",
+      "partial_outage": "Interruzione parziale",
+      "major_outage": "Interruzione totale"
+    }
+  },
+  "landing": {
+    "confirmed": {
+      "title": "Iscrizione confermata",
+      "body": "Ora sei iscritto agli aggiornamenti di {page}."
+    },
+    "unsubscribed": {
+      "title": "Iscrizione annullata",
+      "body": "Non riceverai più gli aggiornamenti di {page}."
+    },
+    "expired": {
+      "title": "Link scaduto",
+      "body": "Questo link non è più valido: potrebbe essere già stato usato."
+    },
+    "failed": {
+      "title": "Qualcosa è andato storto",
+      "body": "Riprova più tardi."
+    },
+    "back": "Torna alla pagina di stato",
+    "linkExpired": {
+      "title": "Questo link è scaduto",
+      "body": "I link di annullamento dell'iscrizione scadono dopo un anno. Possiamo inviarne uno nuovo all'indirizzo con cui ti sei iscritto.",
+      "button": "Inviami un nuovo link"
+    },
+    "linkSent": {
+      "title": "Controlla la tua casella di posta",
+      "body": "Se l'iscrizione è ancora attiva, un nuovo link di annullamento dell'iscrizione sta arrivando al suo indirizzo."
+    }
+  },
+  "freshLink": {
+    "title": "Il tuo nuovo link di annullamento dell'iscrizione",
+    "body": "Hai chiesto un nuovo link di annullamento dell'iscrizione. Usa il link presente in fondo a questa email."
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "months": {
+    "short": {
+      "jan": "gen",
+      "feb": "feb",
+      "mar": "mar",
+      "apr": "apr",
+      "may": "mag",
+      "jun": "giu",
+      "jul": "lug",
+      "aug": "ago",
+      "sep": "set",
+      "oct": "ott",
+      "nov": "nov",
+      "dec": "dic"
+    },
+    "long": {
+      "jan": "gennaio",
+      "feb": "febbraio",
+      "mar": "marzo",
+      "apr": "aprile",
+      "may": "maggio",
+      "jun": "giugno",
+      "jul": "luglio",
+      "aug": "agosto",
+      "sep": "settembre",
+      "oct": "ottobre",
+      "nov": "novembre",
+      "dec": "dicembre"
+    }
+  },
+  "date": {
+    "dateTime": "{day} {month}, {time} {zone}",
+    "dateTimeYear": "{day} {month} {year}, {time} {zone}",
+    "day": "{day} {month}",
+    "dayYear": "{day} {month} {year}",
+    "month": "{month} {year}"
+  },
+  "duration": {
+    "days": "{n} g",
+    "hours": "{n} h",
+    "minutes": "{n} min",
+    "seconds": "{n} s"
+  },
+  "header": {
+    "sentBy": "inviato da SolidPing",
+    "logoAlt": "Logo"
+  },
+  "footer": {
+    "orgSentBy": "{org} · inviato da",
+    "sentBy": "Inviato da",
+    "dashboard": "Cruscotto",
+    "stopAlerts": "Interrompi gli avvisi per {check}",
+    "unsubscribe": "Annulla l'iscrizione",
+    "automated": "Questa è una notifica automatica di SolidPing."
+  },
+  "incidentActions": {
+    "ack": "Me ne occupo",
+    "viewIncident": "Vedi l'incidente",
+    "ackExplain": "\"Me ne occupo\" comunica al tuo team che stai gestendo la situazione e interrompe l'escalation.",
+    "ackExpires": "Il link resta valido fino a {date}."
+  },
+  "labels": {
+    "check": "Controllo",
+    "target": "Destinazione",
+    "affects": "Interessa",
+    "checkURL": "URL del controllo",
+    "since": "Dal",
+    "incident": "Incidente",
+    "docs": "Documentazione"
+  },
+  "textField": "{label}: {value}",
+  "fallbackLink": "Il pulsante non funziona? Incolla questo link nel browser:",
+  "supportReply": {
+    "notice": "Puoi rispondere direttamente a questa email per parlare con una persona: leggiamo ogni risposta."
+  },
+  "list": {
+    "and": "{head} e {last}",
+    "andBeforeVowel": "{head} e {last}",
+    "or": "{head} o {last}",
+    "orBeforeVowel": "{head} o {last}"
+  }
+}

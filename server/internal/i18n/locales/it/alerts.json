@@ -1,0 +1,208 @@
+{
+  "emphasis": "<strong>{text}</strong>",
+  "link": "<a href=\"{url}\">{text}</a>",
+  "openChecks": "Apri i tuoi controlli",
+  "escalation": {
+    "subject": "{check} è ancora non disponibile, escalation a te",
+    "pill": "In escalation",
+    "heading": "{check} è ancora non disponibile",
+    "lead": "Nessuno l'ha preso in carico in tempo, quindi è stato messo in escalation a te.",
+    "failedChecks": "Controlli falliti",
+    "unknownCheck": "Controllo sconosciuto"
+  },
+  "pagingNudge": {
+    "subject": "Configura le notifiche di avviso per {org}",
+    "preheader": "Aggiungi un contatto così SolidPing può raggiungere appena qualcosa si rompe.",
+    "heading": "Scegli come SolidPing può raggiungerti",
+    "asked": "Un amministratore di {org} ti ha chiesto di configurare il modo in cui SolidPing deve raggiungerti quando qualcosa si rompe.",
+    "cta": "Aggiungi e verifica un contatto",
+    "ctaText": "Aggiungi e verifica qui un contatto telefonico o di messaggistica:",
+    "emailOnly": "Finché non verifichi un contatto, gli avvisi possono arrivarti solo via email.",
+    "greeting": "Ciao,"
+  },
+  "testEmail": {
+    "smtp": {
+      "title": "Email di prova di SolidPing",
+      "body": "Questa è un'email di prova da SolidPing. Se l'hai ricevuta, la tua configurazione email funziona correttamente."
+    },
+    "route": {
+      "title": "Notifica di prova da SolidPing",
+      "body": "Questa è una notifica di prova da SolidPing. La consegna via email funziona correttamente."
+    }
+  },
+  "testSend": {
+    "welcomeSubject": "[SolidPing] Benvenuto!",
+    "alertSubject": "[SolidPing] Avviso: {check}",
+    "alertSubjectNoCheck": "[SolidPing] Avviso"
+  },
+  "regionOffline": {
+    "subject_one": "La regione {region} è offline: {count} dei tuoi controlli non è in esecuzione",
+    "subject_other": "La regione {region} è offline: {count} dei tuoi controlli non è in esecuzione",
+    "preheader": "Dal {since}, i controlli eseguiti solo da {region} non vengono più controllati.",
+    "pill": "Regione offline",
+    "heading": "La regione {region} è offline",
+    "since": "La regione SolidPing {region} è offline dal {since}.",
+    "blind_one": "{count} dei tuoi controlli in {org} viene eseguito solo da questa regione, quindi in questo momento non viene controllato:",
+    "blind_other": "Controlli in {org} eseguiti solo da questa regione e quindi non controllati in questo momento: {count}:",
+    "more_one": "…e {count} altro.",
+    "more_other": "…e altri {count}.",
+    "reduced_one": "{count} altro controllo continua a essere eseguito dalle sue altre regioni.",
+    "reduced_other": "Altri controlli che continuano a essere eseguiti dalle loro altre regioni: {count}.",
+    "nothingToDo": "Non c'è nulla da fare da parte tua. Il team di SolidPing è stato avvisato e riceverai una seconda email quando la regione tornerà. Fino ad allora questi controlli non mostreranno dati anziché uno stato.",
+    "nothingToDoOneCheck": "Non c'è nulla da fare da parte tua. Il team di SolidPing è stato avvisato e riceverai una seconda email quando la regione tornerà. Fino ad allora questo controllo non mostrerà dati anziché uno stato."
+  },
+  "regionRecovered": {
+    "subject": "La regione {region} è tornata, i tuoi controlli sono ripresi",
+    "preheader": "La regione è stata offline per {duration}. I tuoi controlli sono di nuovo in esecuzione.",
+    "pill": "Regione di nuovo online",
+    "heading": "La regione {region} è tornata",
+    "moved": "I controlli di {org} che venivano eseguiti solo da {region} non dipendono più da essa e vengono di nuovo controllati.",
+    "back": "La regione SolidPing {region} è di nuovo online, e i controlli di {org} che venivano eseguiti solo da essa sono ripresi.",
+    "offline": "Offline",
+    "offlineFor": "Offline per",
+    "offlineSince": "Offline dal",
+    "backAt": "Tornata alle"
+  },
+  "usageCap": {
+    "pill": "Tetto mensile utilizzato",
+    "otherChannels": "Gli altri canali (email, Slack, push...) continuano a funzionare.",
+    "onlyOnce": "Questa è l'unica email al riguardo per questo mese.",
+    "seePlans": "Vedi i piani",
+    "openUsage": "Apri l'utilizzo",
+    "usage": "Utilizzo",
+    "sms": {
+      "subject": "{org} ha esaurito i suoi avvisi SMS per questo mese",
+      "preheader_one": "Gli avvisi SMS sono sospesi fino al mese prossimo: il piano include {count} al mese.",
+      "preheader_other": "Gli avvisi SMS sono sospesi fino al mese prossimo: il piano include {count} al mese.",
+      "heading": "Gli avvisi SMS sono sospesi fino al mese prossimo",
+      "used_one": "{org} ha utilizzato {count} avviso SMS incluso di questo mese.",
+      "used_other": "{org} ha utilizzato gli avvisi SMS inclusi di questo mese: {count}.",
+      "dropped": "Per questo motivo SolidPing ha appena scartato un avviso SMS, e scarterà i successivi fino al {date}.",
+      "droppedNextMonth": "Per questo motivo SolidPing ha appena scartato un avviso SMS, e scarterà i successivi fino al 1° del mese prossimo (UTC).",
+      "keep": "Per continuare a ricevere gli avvisi SMS, passa a un piano con un tetto più alto, oppure collega il tuo account Twilio nelle integrazioni: i messaggi inviati attraverso di esso vengono fatturati da Twilio e non concorrono al piano."
+    },
+    "voice": {
+      "subject": "{org} ha esaurito i suoi avvisi vocali per questo mese",
+      "preheader_one": "Gli avvisi vocali sono sospesi fino al mese prossimo: il piano include {count} al mese.",
+      "preheader_other": "Gli avvisi vocali sono sospesi fino al mese prossimo: il piano include {count} al mese.",
+      "heading": "Gli avvisi vocali sono sospesi fino al mese prossimo",
+      "used_one": "{org} ha utilizzato {count} avviso vocale incluso di questo mese.",
+      "used_other": "{org} ha utilizzato gli avvisi vocali inclusi di questo mese: {count}.",
+      "dropped": "Per questo motivo SolidPing ha appena scartato un avviso vocale, e scarterà i successivi fino al {date}.",
+      "droppedNextMonth": "Per questo motivo SolidPing ha appena scartato un avviso vocale, e scarterà i successivi fino al 1° del mese prossimo (UTC).",
+      "keep": "Per continuare a ricevere gli avvisi vocali, passa a un piano con un tetto più alto, oppure collega il tuo account Twilio nelle integrazioni: le chiamate effettuate attraverso di esso vengono fatturate da Twilio e non concorrono al piano."
+    },
+    "whatsapp": {
+      "subject": "{org} ha esaurito i suoi avvisi WhatsApp per questo mese",
+      "preheader_one": "Gli avvisi WhatsApp sono sospesi fino al mese prossimo: il piano include {count} al mese.",
+      "preheader_other": "Gli avvisi WhatsApp sono sospesi fino al mese prossimo: il piano include {count} al mese.",
+      "heading": "Gli avvisi WhatsApp sono sospesi fino al mese prossimo",
+      "used_one": "{org} ha utilizzato {count} avviso WhatsApp incluso di questo mese.",
+      "used_other": "{org} ha utilizzato gli avvisi WhatsApp inclusi di questo mese: {count}.",
+      "dropped": "Per questo motivo SolidPing ha appena scartato un avviso WhatsApp, e scarterà i successivi fino al {date}.",
+      "droppedNextMonth": "Per questo motivo SolidPing ha appena scartato un avviso WhatsApp, e scarterà i successivi fino al 1° del mese prossimo (UTC).",
+      "keep": "Per continuare a ricevere gli avvisi WhatsApp, passa a un piano con un tetto più alto."
+    }
+  },
+  "customDomain": {
+    "subject": "La tua pagina di stato ha smesso di essere servita su {domain}",
+    "preheader": "La riverifica DNS ha continuato a fallire, quindi {domain} non serve più la tua pagina di stato.",
+    "pill": "Dominio personalizzato disattivato",
+    "heading": "{domain} non serve più la tua pagina di stato",
+    "stopped": "Il dominio personalizzato {domain} sulla pagina di stato {page} ({org}) ha fallito la riverifica DNS per diversi giorni di fila, quindi SolidPing ha smesso di servire la pagina su di esso. I visitatori ricevono ora una pagina di errore anziché la tua pagina di stato.",
+    "lastCheck": "L'ultima verifica ha riportato:",
+    "fix": "Per risolvere: conferma che il record CNAME del dominio punti ancora alla destinazione mostrata nelle impostazioni della pagina di stato, poi fai clic su {verify}. Se il DNS torna a risolvere correttamente da solo, SolidPing ripristinerà anche il dominio da solo dopo diverse verifiche consecutive riuscite.",
+    "verify": "Verifica",
+    "openSettings": "Apri le impostazioni della pagina di stato"
+  },
+  "agentOutdated": {
+    "subject": "Il tuo agente SolidPing {agent} esegue {version}, il server esegue {server}",
+    "preheader": "Questo agente di posizione privata non si aggiornerà da solo. Ecco come risolvere.",
+    "pill": "Agente non aggiornato",
+    "heading": "L'agente {agent} non è aggiornato",
+    "body": "L'agente di posizione privata {agent} esegue la versione {version}, mentre il tuo server SolidPing esegue {server}.",
+    "pillUnsupported": "Agente non aggiornato (non più supportato)",
+    "headingUnsupported": "L'agente {agent} non è più supportato",
+    "unsupported": "Questa versione dell'agente non è più supportata: il server supporta solo agenti dalla {min} in poi, quindi può smettere di funzionare in qualsiasi momento. Aggiornalo ora.",
+    "legacy": "Questo agente è precedente agli aggiornamenti automatici: il server non può chiedergli di riavviarsi, quindi va aggiornato a mano.",
+    "stuck": "Questo agente non è aggiornato da più di 72 ore e non si sta aggiornando da solo.",
+    "dockerHeading": "Docker",
+    "dockerBody": "Scarica la nuova immagine e riavvia l'agente, poi porta la sua immagine a {image} così da seguire il server d'ora in poi (con un pull timer, vedi la documentazione di Posizioni private):",
+    "k8sHeading": "Kubernetes",
+    "k8sBody": "Imposta imagePullPolicy: Always e l'immagine a {image}, poi riavvia i pod.",
+    "open": "Apri Posizioni private"
+  },
+  "agentsBelowMinimum": {
+    "subject": "{min} è la versione minima dell'agente: alcuni dei tuoi agenti SolidPing sono inferiori a essa",
+    "preheader": "Aggiorna questi agenti di posizione privata.",
+    "pill": "Agenti non aggiornati",
+    "heading": "Alcuni dei tuoi agenti sono sotto la versione minima",
+    "body": "Gli agenti di posizione privata più vecchi di {min} non possono più essere mantenuti aggiornati automaticamente. Questi sono sotto la versione minima da più di 24 ore:",
+    "item": "{agent} ({region}) esegue {version}",
+    "upgrade": "Aggiornali scaricando l'ultima immagine e riavviandoli, oppure installando l'ultimo binario.",
+    "open": "Apri Posizioni private"
+  },
+  "agentsSealingKeys": {
+    "preheader": "Porta i tuoi agenti di posizione privata alle chiavi di sigillatura post-quantum.",
+    "pill": "Chiavi di sigillatura",
+    "item": "{agent} ({region})",
+    "regionKeys": "Chiavi di regione condivise nel vecchio formato: {regions}. Sostituiscile con una chiave ibrida da Posizioni private.",
+    "howto": "Un agente dalla {min} converte la sua chiave da solo. Un agente le cui chiavi vengono da SP_AGENT_KEYS richiede `solidping agent keys rotate`, poi la distribuzione delle nuove chiavi.",
+    "open": "Apri Posizioni private",
+    "window_open": {
+      "subject": "I tuoi agenti SolidPing passano alle chiavi di sigillatura post-quantum entro il {date}",
+      "heading": "Alcuni agenti usano ancora una chiave di sigillatura classica",
+      "body": "Una posizione privata ha iniziato a spostare le sue credenziali sigillate su chiavi post-quantum. Questi agenti non hanno ancora una chiave post-quantum; il {date} la posizione passa insieme agli agenti che ne hanno una:"
+    },
+    "window_closing": {
+      "subject": "7 giorni rimasti: gli agenti SolidPing passano alle chiavi post-quantum il {date}",
+      "heading": "Il passaggio alle chiavi post-quantum avviene tra 7 giorni",
+      "body": "Il {date}, la posizione privata sigillerà le nuove credenziali solo su chiavi post-quantum. Questi agenti non ne hanno ancora nessuna e smetteranno di ricevere controlli sigillati:"
+    },
+    "out_of_sync": {
+      "subject": "Alcuni agenti SolidPing non ricevono più controlli sigillati",
+      "heading": "Alcuni agenti non sono sincronizzati",
+      "body": "La posizione privata è passata alle chiavi di sigillatura post-quantum. Questi agenti non avevano alcuna chiave post-quantum e non ricevono nuovi controlli sigillati finché non ne registrano una:"
+    },
+    "classic_notice": {
+      "subject": "La tua organizzazione SolidPing usa ancora chiavi di sigillatura classiche",
+      "heading": "Le chiavi di sigillatura classiche richiedono il tuo intervento",
+      "body": "Alcune chiavi usate dalle tue credenziali sigillate non sono post-quantum e non possono essere sostituite automaticamente:"
+    }
+  },
+  "auditStreamFailing": {
+    "subject": "Gli eventi di audit non arrivano a {name}",
+    "preheader": "Gli eventi di audit non vengono consegnati dal {since}. Per ora non si è perso nulla.",
+    "pill": "Flusso di audit in difficoltà",
+    "heading": "Gli eventi di audit non arrivano a {name}",
+    "stillFailing": "Continua a non funzionare dopo {duration}.",
+    "lead": "SolidPing non riesce a consegnare gli eventi di audit di {org} all'integrazione {type} {name} dal {since}.",
+    "receiver": "Receiver",
+    "since": "In difficoltà dal",
+    "waiting": "Eventi in attesa",
+    "waitingCount_one": "{count} evento",
+    "waitingCount_other": "Eventi: {count}",
+    "waitingMore": "più di {count} eventi",
+    "status": "Ultima risposta",
+    "lastError": "L'ultimo tentativo ha riportato:",
+    "retention_one": "Nulla si perde finché l'interruzione è più breve della retention degli audit ({count} giorno): il flusso riprende da dove si era fermato.",
+    "retention_other": "Nulla si perde finché l'interruzione è più breve della retention degli audit ({count} giorni): il flusso riprende da dove si era fermato.",
+    "retentionForever": "Gli eventi di audit vengono conservati per sempre, quindi nulla si perde: il flusso riprende da dove si era fermato.",
+    "retrying": "SolidPing continua a ritentare, e riceverai un'altra email quando gli eventi arriveranno di nuovo al receiver.",
+    "open": "Apri l'integrazione"
+  },
+  "auditStreamRecovered": {
+    "subject": "Gli eventi di audit arrivano di nuovo a {name}",
+    "preheader": "L'interruzione è durata {duration}.",
+    "pill": "Flusso di audit ripristinato",
+    "heading": "Gli eventi di audit arrivano di nuovo a {name}",
+    "lead": "SolidPing consegna di nuovo gli eventi di audit di {org} all'integrazione {type} {name}.",
+    "outage": "Interruzione",
+    "backAt": "Tornato alle",
+    "late_one": "{count} evento che ha aspettato durante l'interruzione viene consegnato in ritardo.",
+    "late_other": "Eventi che hanno aspettato durante l'interruzione e vengono consegnati in ritardo: {count}.",
+    "lateMore": "Più di {count} eventi che hanno aspettato durante l'interruzione vengono consegnati in ritardo.",
+    "lost": "Alcuni eventi erano più vecchi della retention degli audit e sono stati eliminati prima di poter essere consegnati. Il receiver riceve per essi un evento integration.audit_stream.skipped.",
+    "notLost": "Nessun evento è andato perso."
+  }
+}
