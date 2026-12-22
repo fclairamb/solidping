@@ -720,7 +720,7 @@ jobs:
           flavor: build
 
       - name: Go tests that read files outside server/
-        run: scripts/docs-tests.sh go-outside
+        run: scripts/docs-tests.sh go
 
       - uses: oven-sh/setup-bun@v2
 

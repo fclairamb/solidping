@@ -14,7 +14,7 @@ something that was not true. Read this before concluding "flake", "green" or
 - **A PR runs only the jobs its files can break, on purpose.** `scripts/ci-changes.sh`
   maps the changed paths to groups of jobs (the first job, `Detect what changed`,
   prints the result): a dashboard change skips the Go suite except the Go tests that
-  read the dashboards' files (`scripts/docs-tests.sh go-outside`), a Go change skips
+  read the dashboards' files (`scripts/docs-tests.sh go`), a Go change skips
   the docs build, and the service, cross-compile, upgrade, packaging, AUR and Helm
   jobs run only when their own files change. A path no rule names runs everything.
   A push to `main` always runs everything, so a Windows build broken by an ordinary
