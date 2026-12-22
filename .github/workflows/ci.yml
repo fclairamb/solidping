@@ -1568,7 +1568,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     needs: [e2e-tests]
-    if: ${{ always() && needs.e2e-tests.result != 'skipped' }}
+    # Not always(): a run cancelled by a newer push has no report to merge.
+    if: ${{ !cancelled() && needs.e2e-tests.result != 'skipped' }}
     defaults:
       run:
         working-directory: web/dash0
