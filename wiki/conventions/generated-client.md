@@ -34,7 +34,7 @@ failure on the release cutter instead of the PR author who caused it.
 
 To catch this immediately, CI's `backend-lint` job (`.github/workflows/ci.yml`)
 regenerates the client from the **current** `openapi.yaml` on every PR — into the
-checked-out working tree, never committed — and then builds and tests against it, same
+checked-out working tree, never committed — and then builds and lints against it, same
 as it would against a real regeneration. If the regeneration doesn't compile, that job
 fails on the PR that broke it.
 

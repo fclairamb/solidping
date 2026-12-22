@@ -12,10 +12,11 @@ report-only.
   does, ~35 min locally with `-coverpkg=./...`).
 - `-coverpkg=./...` credits a package for lines exercised by *other*
   packages' tests (handlers hit through the app, for example). Duplicate
-  blocks across test binaries are merged by `go tool cover`.
+  blocks across test binaries are merged by `scripts/coverage.sh filter`.
 - `scripts/coverage.sh` filters the profile, prints the total, and gates on
   `COVERAGE_MIN`. `scripts/coverage_test.sh` is its self-test (CI runs it in
-  `backend-lint`).
+  `backend-lint`). `filter` also merges several profiles: in CI the layer runs in
+  3 shards (`backend-postgres`), and `backend-coverage` merges them and gates.
 - Excluded from the profile: `pkg/client` (oapi-codegen output),
   `third_party/` (vendored grdp fork), `*_generated.go`, `mock_*.go`,
   `*_mock.go`. `internal/checkers/schemas` holds JSON, no Go output, so
@@ -24,7 +25,7 @@ report-only.
 ## Where the source of truth is
 
 `-short` skips every Postgres suite, so the `backend-postgres` job is the
-source: it produces the profile, uploads it as the `backend-coverage`
+source: `backend-coverage` merges its shards, produces the profile, uploads it as the `backend-coverage`
 artifact, writes the total to the step summary and fails below `COVERAGE_MIN`
 (`ci.yml`, step "Backend coverage gate").
 
@@ -64,13 +65,11 @@ dash0 and status0 coverage is report-only and never mixed in.
   Colour: green at or above `COVERAGE_MIN`, yellow within 5 points below,
   red otherwise. A missing or empty profile exits non-zero with no output.
   Tested in `scripts/coverage_test.sh`.
-- The `Publish coverage badge` step of `backend-postgres` runs on `push` to
+- The `Publish coverage badge` step of `backend-coverage` runs on `push` to
   `main` only, after the gate passes, and commits `coverage.json` to the
   orphan `badges` branch (created on first run) using `GITHUB_TOKEN`
   (job-level `contents: write`).
 - The `badges` branch is machine-written: never edit it or merge it.
-- `backend-postgres` is skipped on pushes that change only `wiki/` (the
-  `changes` job), so the badge refreshes only when the job runs.
 - If a branch ruleset blocks `GITHUB_TOKEN` from creating or pushing to
   `badges`, exempt that branch from it.
 
