@@ -9,6 +9,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/utils/ctxerr"
 )
 
 // TwoFactorRequiredMessage is the human half of every TWO_FACTOR_REQUIRED
@@ -36,7 +37,8 @@ type PasskeyLister interface {
 // the org settings and the login responses).
 //
 // TOTP is read from the row already loaded, so the common case costs no query.
-// A failed passkey read counts as "no second factor": the gate fails closed.
+// A failed passkey read counts as "no second factor": the gate fails closed,
+// also when the read failed because the client went away (only the log differs).
 func HasSecondFactor(ctx context.Context, store PasskeyLister, user *models.User) bool {
 	if user == nil {
 		return false
@@ -48,8 +50,10 @@ func HasSecondFactor(ctx context.Context, store PasskeyLister, user *models.User
 
 	passkeys, err := store.ListUserPasskeysByUser(ctx, user.UID)
 	if err != nil {
-		slog.WarnContext(ctx, "Failed to list passkeys for the two-factor check",
-			"userUID", user.UID, "error", err)
+		if !ctxerr.CallerCanceled(ctx, err) {
+			slog.WarnContext(ctx, "Failed to list passkeys for the two-factor check",
+				"userUID", user.UID, "error", err)
+		}
 
 		return false
 	}
@@ -98,7 +102,8 @@ func (s *Service) ServerRequiresTwoFactor() bool {
 // factor: the server switch, or the org's auth.require_two_factor parameter.
 //
 // A failed parameter read answers true: refusing a request on a database
-// hiccup is better than letting a member without 2FA in.
+// hiccup is better than letting a member without 2FA in. The same goes for a
+// request the client canceled, which is only not logged.
 func (s *Service) OrgRequiresTwoFactor(ctx context.Context, orgUID string) bool {
 	if s.ServerRequiresTwoFactor() {
 		return true
@@ -121,8 +126,10 @@ func (s *Service) OrgRequiresTwoFactor(ctx context.Context, orgUID string) bool 
 
 	required, err := s.orgParameterRequiresTwoFactor(ctx, orgUID)
 	if err != nil {
-		slog.WarnContext(ctx, "Failed to read the org two-factor requirement",
-			"orgUID", orgUID, "error", err)
+		if !ctxerr.CallerCanceled(ctx, err) {
+			slog.WarnContext(ctx, "Failed to read the org two-factor requirement",
+				"orgUID", orgUID, "error", err)
+		}
 
 		return true
 	}

@@ -118,6 +118,10 @@ func mcpAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	err := serveMCPStdio(ctx, cmd.String(flagOrg), cmd.String(flagMCPUser), toolsets, os.Stdin, protocolOut)
+	if logged := (*loggedError)(nil); errors.As(err, &logged) {
+		return logged
+	}
+
 	if err != nil {
 		// Logged here, on stderr, and turned into an exit code with no
 		// message: the error then never reaches main's logger.

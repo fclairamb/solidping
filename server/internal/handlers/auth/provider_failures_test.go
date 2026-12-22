@@ -636,7 +636,7 @@ func oauthStateStores(t *testing.T) []oauthStateStore {
 		},
 		{
 			"discord", discordOAuthStatePrefix, discord.db,
-			func() (string, error) { return discord.GenerateOAuthState(ctx, "/d") },
+			func() (string, error) { return discord.GenerateOAuthState(ctx, "/d", "") },
 			func(nonce string) (*OAuthState, error) { return discord.ValidateOAuthState(ctx, nonce) },
 		},
 	}
@@ -908,14 +908,14 @@ func TestSlackSignInState(t *testing.T) {
 
 	var err error
 
-	fault.during(t, failingSQL(`"state_entries"`), func() { _, err = svc.GenerateOAuthState(ctx, "/d") })
+	fault.during(t, failingSQL(`"state_entries"`), func() { _, err = svc.GenerateOAuthState(ctx, "/d", "") })
 	r.ErrorIs(err, context.Canceled)
 	r.ErrorContains(err, "failed to generate oauth state")
 
 	_, err = svc.ValidateOAuthState(ctx, "no-such-state")
 	r.ErrorIs(err, ErrInvalidOAuthState)
 
-	nonce, err := svc.GenerateOAuthState(ctx, "/d")
+	nonce, err := svc.GenerateOAuthState(ctx, "/d", "")
 	r.NoError(err)
 
 	state, err := svc.ValidateOAuthState(ctx, nonce)

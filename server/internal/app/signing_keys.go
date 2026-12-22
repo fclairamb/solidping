@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -100,8 +101,10 @@ func (s *Server) initSigningKeyRing(ctx context.Context, cfg *config.Config) (st
 	}
 
 	// The stored secret is imported: it must not stay, or a plaintext copy of a
-	// retired key would outlive the ring's own sealing.
-	if err := s.dbService.DeleteSystemParameter(ctx, string(systemconfig.KeyJWTSecret)); err != nil {
+	// retired key would outlive the ring's own sealing. Most starts have none:
+	// ErrNoRows is the normal case, not a failure.
+	err := s.dbService.DeleteSystemParameter(ctx, string(systemconfig.KeyJWTSecret))
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		slog.WarnContext(ctx, "cannot remove the imported auth.jwt_secret parameter", "error", err)
 	}
 

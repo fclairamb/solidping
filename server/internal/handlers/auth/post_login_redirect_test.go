@@ -254,6 +254,11 @@ func TestProviderCallbackErrorsRefuseForeignRedirectURI(t *testing.T) {
 					want = result.defaultTo
 				}
 
+				// "/" drops the query string: an error goes to the login page instead.
+				if want == "/" {
+					want = dashboardLoginPath
+				}
+
 				r.Equal(want, location.Path)
 			})
 		}
@@ -365,7 +370,7 @@ func TestRedirectOAuthErrorRefusesForeignBase(t *testing.T) {
 
 		location, err := url.Parse(rec.Header().Get("Location"))
 		require.NoError(t, err)
-		require.Equal(t, "/", location.Path, base)
+		require.Equal(t, "/d/login", location.Path, base)
 		require.Empty(t, location.Host, base)
 		require.Equal(t, OAuthCodeFailed, location.Query().Get("error"))
 	}

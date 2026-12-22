@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/signingkeys"
+	"github.com/fclairamb/solidping/server/internal/utils/ctxerr"
 )
 
 const (
@@ -429,7 +430,10 @@ func (r *Ring) refreshIfStale(ctx context.Context) error {
 			return err
 		}
 
-		slog.WarnContext(ctx, "cannot refresh the signing key ring, using the cached keys", "error", err)
+		// A client that went away is not a fault: the next request refreshes.
+		if !ctxerr.CallerCanceled(ctx, err) {
+			slog.WarnContext(ctx, "cannot refresh the signing key ring, using the cached keys", "error", err)
+		}
 	}
 
 	return nil

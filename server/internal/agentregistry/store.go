@@ -157,14 +157,14 @@ func (r *Registry) storeManifest(ctx context.Context, ref, digest string, manife
 
 	payload := append([]byte(manifest.contentType+"\n"), manifest.body...)
 	if err := r.store.Write(ctx, manifestKey(digest), bytes.NewReader(payload)); err != nil {
-		r.logger.WarnContext(ctx, "could not store the manifest", "digest", digest, "error", err)
+		r.warnFailure(ctx, "could not store the manifest", err, "digest", digest)
 
 		return
 	}
 
 	if ref != digest {
 		if err := r.store.Write(ctx, tagKey(ref), bytes.NewReader(storedTagBody(digest))); err != nil {
-			r.logger.WarnContext(ctx, "could not store the tag", "ref", ref, "error", err)
+			r.warnFailure(ctx, "could not store the tag", err, "ref", ref)
 		}
 	}
 }
@@ -178,7 +178,7 @@ func (r *Registry) storedManifest(ctx context.Context, digest string) (cachedMan
 	payload, err := r.readStored(ctx, manifestKey(digest))
 	if err != nil {
 		if !isNotStored(err) {
-			r.logger.WarnContext(ctx, "could not read the stored manifest", "digest", digest, "error", err)
+			r.warnFailure(ctx, "could not read the stored manifest", err, "digest", digest)
 		}
 
 		return cachedManifest{}, false
@@ -295,7 +295,7 @@ func (r *Registry) writeIndex(ctx context.Context, body []byte, err error) bool 
 	}
 
 	if err != nil {
-		r.logger.WarnContext(ctx, "could not store the agent image index", "error", err)
+		r.warnFailure(ctx, "could not store the agent image index", err)
 
 		return false
 	}
@@ -525,8 +525,7 @@ func (r *Registry) cacheVersion(ctx context.Context, version, indexDigest string
 
 	for digest, size := range blobs {
 		if err := r.ensureBlob(ctx, digest, size); err != nil {
-			r.logger.WarnContext(ctx, "could not cache an agent image layer", "version", version,
-				"digest", digest, "error", err)
+			r.warnFailure(ctx, "could not cache an agent image layer", err, "version", version, "digest", digest)
 		}
 	}
 }
@@ -791,7 +790,8 @@ func (r *Registry) cacheVersionInBackground(ctx context.Context, version, indexD
 
 // serveCachedBlob serves a blob from the store when a stored version
 // references it, downloading it first if needed. It returns false when the
-// caller should fall back to redirecting to the upstream.
+// caller should fall back to redirecting to the upstream, unless the client
+// went away (the request context is canceled).
 func (r *Registry) serveCachedBlob(writer http.ResponseWriter, req *http.Request, digest string) bool {
 	if r.store == nil {
 		return false
@@ -805,13 +805,13 @@ func (r *Registry) serveCachedBlob(writer http.ResponseWriter, req *http.Request
 	}
 
 	if err := r.ensureBlob(ctx, digest, size); err != nil {
-		r.logger.WarnContext(ctx, "could not cache an agent image layer, redirecting", "digest", digest, "error", err)
+		r.warnFailure(ctx, "could not cache an agent image layer, redirecting", err, "digest", digest)
 
 		return false
 	}
 
 	if err := r.serveStoredBlob(writer, req, digest, size); err != nil {
-		r.logger.WarnContext(ctx, "could not serve a cached agent image layer", "digest", digest, "error", err)
+		r.warnFailure(ctx, "could not serve a cached agent image layer", err, "digest", digest)
 
 		return false
 	}
@@ -836,6 +836,12 @@ func (r *Registry) blobCached(ctx context.Context, digest string) bool {
 func (r *Registry) ensureBlob(ctx context.Context, digest string, size int64) error {
 	if r.blobCached(ctx, digest) {
 		return nil
+	}
+
+	// On a canceled context the check above fails even for a blob that is
+	// stored: do not start a download nobody waits for.
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 
 	_, err, _ := r.downloads.Do(digest, func() (any, error) {
@@ -929,6 +935,10 @@ func (r *Registry) serveStoredBlob(writer http.ResponseWriter, req *http.Request
 	ctx := req.Context()
 
 	if !r.blobCached(ctx, digest) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
 		return errBlobNotCached
 	}
 

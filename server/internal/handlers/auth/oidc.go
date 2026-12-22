@@ -68,21 +68,15 @@ func (h *OIDCOAuthHandler) Login(writer http.ResponseWriter, req *http.Request) 
 func (h *OIDCOAuthHandler) Callback(writer http.ResponseWriter, req *http.Request) error {
 	code := req.URL.Query().Get("code")
 	stateParam := req.URL.Query().Get("state")
-	errorParam := req.URL.Query().Get("error")
 
-	// Handle errors from the IdP
-	if errorParam != "" {
-		return h.redirectWithError(writer, req, "/", errorParam, "OAuth was denied")
-	}
-
-	if code == "" || stateParam == "" {
-		return h.redirectWithError(writer, req, "/", "INVALID_REQUEST", "Missing code or state parameter")
+	if isUnusableCallback(req) {
+		return redirectUnusableCallback(writer, req, "oidc", h.svc.ValidateOAuthState)
 	}
 
 	// Validate state and get redirect URI + org slug
 	oauthState, err := h.svc.ValidateOAuthState(req.Context(), stateParam)
 	if err != nil {
-		return h.redirectWithError(writer, req, "/", "INVALID_STATE", "Invalid or expired state")
+		return h.redirectWithError(writer, req, dashboardLoginPath, OAuthCodeInvalidState, OAuthDescInvalidState)
 	}
 
 	// Re-check the redirect the state carries: a state minted before this

@@ -36,7 +36,7 @@ func (h *DiscordOAuthHandler) Login(writer http.ResponseWriter, req *http.Reques
 	redirectURI := sanitizePostLoginRedirect(req.Context(), req.URL.Query().Get("redirect_uri"), "")
 
 	// Generate and store state
-	state, err := h.svc.GenerateOAuthState(req.Context(), redirectURI)
+	state, err := h.svc.GenerateOAuthState(req.Context(), redirectURI, existingLoginOrg(req, h.svc.db))
 	if err != nil {
 		return h.WriteInternalError(writer, req, err)
 	}
@@ -54,18 +54,6 @@ func (h *DiscordOAuthHandler) Login(writer http.ResponseWriter, req *http.Reques
 func (h *DiscordOAuthHandler) Callback(writer http.ResponseWriter, req *http.Request) error {
 	code := req.URL.Query().Get("code")
 	stateParam := req.URL.Query().Get("state")
-	errorParam := req.URL.Query().Get("error")
-
-	// Handle errors from Discord
-	if errorParam != "" {
-		return h.redirectWithError(writer, req, "/", errorParam, "OAuth was denied")
-	}
-
-	if code == "" || stateParam == "" {
-		return h.redirectWithError(
-			writer, req, "/", "INVALID_REQUEST", "Missing code or state parameter",
-		)
-	}
 
 	// A `link:`-prefixed state is a LINK round trip, not a login. It gets its
 	// own handler that mints no session and creates no organization — see
@@ -74,11 +62,15 @@ func (h *DiscordOAuthHandler) Callback(writer http.ResponseWriter, req *http.Req
 		return h.handleLinkCallback(writer, req, code, stateParam)
 	}
 
+	if isUnusableCallback(req) {
+		return redirectUnusableCallback(writer, req, "discord", h.svc.ValidateOAuthState)
+	}
+
 	// Validate state and get redirect URI
 	oauthState, err := h.svc.ValidateOAuthState(req.Context(), stateParam)
 	if err != nil {
 		return h.redirectWithError(
-			writer, req, "/", OAuthCodeInvalidState, OAuthDescInvalidState,
+			writer, req, dashboardLoginPath, OAuthCodeInvalidState, OAuthDescInvalidState,
 		)
 	}
 

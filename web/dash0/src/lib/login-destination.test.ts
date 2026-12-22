@@ -8,6 +8,7 @@ import {
   isInviteReturnTo,
   isOAuthAuthorizeReturnTo,
   isSafeReturnTo,
+  oauthErrorCodeFromReturnTo,
   oauthErrorFromReturnTo,
   orgCreationReturnTo,
   resolveDestination,
@@ -458,6 +459,14 @@ describe("oauthErrorFromReturnTo", () => {
 
   it("falls back to the error code", () => {
     expect(oauthErrorFromReturnTo(`${BASE}/orgs/acme?error=OAUTH_FAILED`)).toBe("OAUTH_FAILED");
+  });
+
+  it("gives the code apart, so the page can translate it", () => {
+    expect(
+      oauthErrorCodeFromReturnTo(`${BASE}/orgs/acme?error=access_denied&error_description=Canceled`),
+    ).toBe("access_denied");
+    expect(oauthErrorCodeFromReturnTo(`${BASE}/orgs/acme`)).toBeUndefined();
+    expect(oauthErrorCodeFromReturnTo(undefined)).toBeUndefined();
   });
 
   it("is undefined without an error", () => {

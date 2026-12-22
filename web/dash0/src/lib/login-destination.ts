@@ -264,15 +264,23 @@ export function stripOAuthErrorParams(path: string): string {
  * or the visitor never sees why the sign-in failed.
  */
 export function oauthErrorFromReturnTo(returnTo: string | undefined): string | undefined {
+  const params = returnToParams(returnTo);
+
+  return params?.get("error_description") || params?.get("error") || undefined;
+}
+
+/** The code of the error {@link oauthErrorFromReturnTo} describes, or undefined. */
+export function oauthErrorCodeFromReturnTo(returnTo: string | undefined): string | undefined {
+  return returnToParams(returnTo)?.get("error") || undefined;
+}
+
+function returnToParams(returnTo: string | undefined): URLSearchParams | undefined {
   if (!returnTo) return undefined;
 
   const withoutHash = returnTo.split("#", 1)[0];
   const queryAt = withoutHash.indexOf("?");
-  if (queryAt === -1) return undefined;
 
-  const params = new URLSearchParams(withoutHash.slice(queryAt + 1));
-
-  return params.get("error_description") || params.get("error") || undefined;
+  return queryAt === -1 ? undefined : new URLSearchParams(withoutHash.slice(queryAt + 1));
 }
 
 /**

@@ -32,7 +32,14 @@ import (
 	"time"
 
 	"golang.org/x/sync/singleflight"
+
+	"github.com/fclairamb/solidping/server/internal/utils/ctxerr"
 )
+
+// statusClientClosedRequest is nginx's status for a client that closed the
+// connection before the answer. Nobody receives it: it only keeps the access
+// log and the metrics from counting the request as a 200 or a server error.
+const statusClientClosedRequest = 499
 
 // PathPrefix is the registry API root. Registries live at the host root:
 // clients derive `/v2/` from the image reference and accept no path prefix.
@@ -316,6 +323,12 @@ func (r *Registry) serveManifest(writer http.ResponseWriter, req *http.Request, 
 			return
 		}
 
+		if clientGone(req.Context()) {
+			writer.WriteHeader(statusClientClosedRequest)
+
+			return
+		}
+
 		r.logger.WarnContext(req.Context(), "upstream manifest fetch failed", "ref", ref, "error", err)
 		writeError(writer, http.StatusBadGateway, "UNAVAILABLE", "upstream registry unavailable")
 
@@ -362,10 +375,23 @@ func (r *Registry) serveBlob(writer http.ResponseWriter, req *http.Request, dige
 		return
 	}
 
+	// The fallback below is for a client still waiting for the layer.
+	if clientGone(req.Context()) {
+		writer.WriteHeader(statusClientClosedRequest)
+
+		return
+	}
+
 	location, err := r.blobLocation(req.Context(), digest)
 	if err != nil {
 		if errors.Is(err, errNotFound) {
 			writeError(writer, http.StatusNotFound, "BLOB_UNKNOWN", "blob unknown to registry")
+
+			return
+		}
+
+		if clientGone(req.Context()) {
+			writer.WriteHeader(statusClientClosedRequest)
 
 			return
 		}
@@ -378,6 +404,22 @@ func (r *Registry) serveBlob(writer http.ResponseWriter, req *http.Request, dige
 
 	writer.Header().Set("Location", location)
 	writer.WriteHeader(http.StatusTemporaryRedirect)
+}
+
+// clientGone reports whether the request was canceled: the client closed the
+// connection, so there is nobody left to answer.
+func clientGone(ctx context.Context) bool {
+	return errors.Is(ctx.Err(), context.Canceled)
+}
+
+// warnFailure logs a failure at WARN, except one that is only the echo of a
+// canceled context: a client that went away is not a server fault.
+func (r *Registry) warnFailure(ctx context.Context, msg string, err error, args ...any) {
+	if ctxerr.CallerCanceled(ctx, err) {
+		return
+	}
+
+	r.logger.WarnContext(ctx, msg, append(args, "error", err)...)
 }
 
 // currentVersion is the server's version, or "" on an untagged build.
@@ -411,6 +453,11 @@ func (r *Registry) manifest(ctx context.Context, ref string) (string, cachedMani
 
 	digest, fetched, err := r.fetchManifest(ctx, ref)
 	if err != nil {
+		// Our caller went away: that says nothing about the upstream.
+		if clientGone(ctx) {
+			return "", cachedManifest{}, err
+		}
+
 		// A release tag is immutable: once resolved, its last digest stays
 		// right. When the upstream fails (but did not say "not found"), serve
 		// it rather than a 502, so a kubelet re-pulling the agent image on a
