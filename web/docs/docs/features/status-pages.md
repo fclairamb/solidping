@@ -57,6 +57,15 @@ A status page is organized into **sections** and **resources**:
 - **Sections** group related services (for example, "API", "Database", "Frontend"). Sections are ordered and can be reordered.
 - **Resources** are the components inside a section. A resource targets **one check, one check group, or an aggregate of checks** (see [Aggregated components](#aggregated-components)) — exactly one of them. Each resource can have a public display name and an explanation that override the internal name, so you control exactly what visitors see.
 
+### Disabled checks
+
+A disabled check stays on the page, grayed out. Its label keeps the last known
+status (for example "Outage"), and hovering it shows "Disabled, last status:
+Outage". It does not count in the status of the page or of its section, and a
+section with only disabled checks reads "No active checks". An impact that an
+open incident declares on the component is still shown as usual. In the public
+payload, the component's `check` carries `disabled: true`.
+
 ### Collapsible sections
 
 On a long page, switch on **Collapsed by default** in a section's dialog. On the

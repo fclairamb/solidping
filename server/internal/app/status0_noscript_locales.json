@@ -24,7 +24,8 @@
     "daysAgo": "{{count}} days ago",
     "hoursAgo": "{{count}}h ago",
     "today": "Today",
-    "noData": "No data"
+    "noData": "No data",
+    "disabledLastStatus": "Disabled, last status: {{status}}"
   },
   "fr": {
     "operational": "Opérationnel",
@@ -51,7 +52,8 @@
     "daysAgo": "il y a {{count}} jours",
     "hoursAgo": "il y a {{count}} h",
     "today": "Aujourd'hui",
-    "noData": "Aucune donnée"
+    "noData": "Aucune donnée",
+    "disabledLastStatus": "Désactivé, dernier statut : {{status}}"
   },
   "de": {
     "operational": "Betriebsbereit",
@@ -78,7 +80,8 @@
     "daysAgo": "vor {{count}} Tagen",
     "hoursAgo": "vor {{count}} Std.",
     "today": "Heute",
-    "noData": "Keine Daten"
+    "noData": "Keine Daten",
+    "disabledLastStatus": "Deaktiviert, letzter Status: {{status}}"
   },
   "es": {
     "operational": "Operativo",
@@ -105,7 +108,8 @@
     "daysAgo": "hace {{count}} días",
     "hoursAgo": "hace {{count}} h",
     "today": "Hoy",
-    "noData": "Sin datos"
+    "noData": "Sin datos",
+    "disabledLastStatus": "Desactivado, último estado: {{status}}"
   },
   "zh": {
     "operational": "正常",
@@ -132,7 +136,8 @@
     "daysAgo": "{{count}} 天前",
     "hoursAgo": "{{count}} 小时前",
     "today": "今天",
-    "noData": "无数据"
+    "noData": "无数据",
+    "disabledLastStatus": "已禁用，上次状态：{{status}}"
   },
   "ru": {
     "operational": "Работает",
@@ -159,7 +164,8 @@
     "daysAgo": "{{count}} дн. назад",
     "hoursAgo": "{{count}} ч назад",
     "today": "Сегодня",
-    "noData": "Нет данных"
+    "noData": "Нет данных",
+    "disabledLastStatus": "Отключено, последний статус: {{status}}"
   },
   "pt-BR": {
     "operational": "Operacional",
@@ -186,7 +192,8 @@
     "daysAgo": "{{count}} dias atrás",
     "hoursAgo": "{{count}}h atrás",
     "today": "Hoje",
-    "noData": "Sem dados"
+    "noData": "Sem dados",
+    "disabledLastStatus": "Desativado, último status: {{status}}"
   },
   "pt-PT": {
     "operational": "Operacional",
@@ -213,6 +220,7 @@
     "daysAgo": "há {{count}} dias",
     "hoursAgo": "há {{count}}h",
     "today": "Hoje",
-    "noData": "Sem dados"
+    "noData": "Sem dados",
+    "disabledLastStatus": "Desativado, último estado: {{status}}"
   }
 }
