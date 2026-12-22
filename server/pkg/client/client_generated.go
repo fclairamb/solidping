@@ -6851,6 +6851,25 @@ type AgentTokenList struct {
 	McpUrl    string       `json:"mcpUrl"`
 }
 
+// AppSignInDecisionRequest defines model for AppSignInDecisionRequest.
+type AppSignInDecisionRequest struct {
+	// RequestId The `requestId` of the confirmation page's address
+	RequestId string `json:"requestId"`
+}
+
+// AppSignInDecisionResponse defines model for AppSignInDecisionResponse.
+type AppSignInDecisionResponse struct {
+	// RedirectUrl The app's address, with `code` or `error=access_denied`
+	RedirectUrl string `json:"redirectUrl"`
+}
+
+// AppSignInResponse defines model for AppSignInResponse.
+type AppSignInResponse struct {
+	// Email Email of the account; empty when it has none
+	Email string  `json:"email"`
+	Name  *string `json:"name,omitempty"`
+}
+
 // AppendPublicationUpdateRequest Updates are APPEND-ONLY: there is deliberately no edit and no delete endpoint for them.
 type AppendPublicationUpdateRequest struct {
 	// BodyMarkdown Required unless the update changes components.
@@ -14542,6 +14561,12 @@ type GetCostDistributionParams struct {
 // DownloadAgentReleaseParamsAsset defines parameters for DownloadAgentRelease.
 type DownloadAgentReleaseParamsAsset string
 
+// GetAppSignInParams defines parameters for GetAppSignIn.
+type GetAppSignInParams struct {
+	// RequestId The sign-in the confirmation page was opened for
+	RequestId string `form:"requestId" json:"requestId"`
+}
+
 // GetDeviceConsentParams defines parameters for GetDeviceConsent.
 type GetDeviceConsentParams struct {
 	// UserCode The short user code, in any spelling (case and dash insensitive)
@@ -15787,6 +15812,12 @@ type Setup2FAJSONRequestBody = Setup2FARequest
 // AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONRequestBody = AcceptInviteRequest
 
+// CancelAppSignInJSONRequestBody defines body for CancelAppSignIn for application/json ContentType.
+type CancelAppSignInJSONRequestBody = AppSignInDecisionRequest
+
+// ConfirmAppSignInJSONRequestBody defines body for ConfirmAppSignIn for application/json ContentType.
+type ConfirmAppSignInJSONRequestBody = AppSignInDecisionRequest
+
 // ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
 type ChangePasswordJSONRequestBody = ChangePasswordRequest
 
@@ -16961,6 +16992,63 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/auth/accept-invite (the `AcceptInvite` operationId).
 	AcceptInvite(ctx context.Context, body AcceptInviteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAppSignIn Describe a mobile app sign-in waiting for confirmation
+	//
+	// A federated login started by a mobile app ends on the dashboard page
+	// `/d/auth/app/confirm?requestId=...`, which asks the user before the app
+	// receives anything. This endpoint tells the page which account is being
+	// signed in.
+	//
+	// The credential is the `app_sign_in` cookie the provider callback set
+	// in that browser: HttpOnly, valid 5 minutes, sent to these endpoints
+	// only. A missing cookie, a cookie of another sign-in, and an expired or
+	// already answered sign-in all get the same 401 body.
+	//
+	// Corresponds with GET /api/v1/auth/app-sign-in (the `GetAppSignIn` operationId).
+	GetAppSignIn(ctx context.Context, params *GetAppSignInParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelAppSignInWithBody Refuse a mobile app sign-in
+	//
+	// The user's Cancel. Consumes the pending sign-in, revokes the session it
+	// held and returns the app's redirect with `error=access_denied`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/auth/app-sign-in/cancel (the `CancelAppSignIn` operationId).
+	CancelAppSignInWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelAppSignIn Refuse a mobile app sign-in
+	//
+	// The user's Cancel. Consumes the pending sign-in, revokes the session it
+	// held and returns the app's redirect with `error=access_denied`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/auth/app-sign-in/cancel (the `CancelAppSignIn` operationId).
+	CancelAppSignIn(ctx context.Context, body CancelAppSignInJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfirmAppSignInWithBody Continue a mobile app sign-in
+	//
+	// The user's Continue. Consumes the pending sign-in and returns the app's
+	// redirect with a handoff code: single use, 60 seconds, redeemed with the
+	// PKCE verifier through `/api/v1/auth/handoff/exchange`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/auth/app-sign-in/confirm (the `ConfirmAppSignIn` operationId).
+	ConfirmAppSignInWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfirmAppSignIn Continue a mobile app sign-in
+	//
+	// The user's Continue. Consumes the pending sign-in and returns the app's
+	// redirect with a handoff code: single use, 60 seconds, redeemed with the
+	// PKCE verifier through `/api/v1/auth/handoff/exchange`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/auth/app-sign-in/confirm (the `ConfirmAppSignIn` operationId).
+	ConfirmAppSignIn(ctx context.Context, body ConfirmAppSignInJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ChangePasswordWithBody Change (or set) the authenticated user's password
 	//
@@ -21586,6 +21674,113 @@ func (c *Client) AcceptInviteWithBody(ctx context.Context, contentType string, b
 // Corresponds with POST /api/v1/auth/accept-invite (the `AcceptInvite` operationId).
 func (c *Client) AcceptInvite(ctx context.Context, body AcceptInviteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAcceptInviteRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAppSignIn Describe a mobile app sign-in waiting for confirmation
+//
+// A federated login started by a mobile app ends on the dashboard page
+// `/d/auth/app/confirm?requestId=...`, which asks the user before the app
+// receives anything. This endpoint tells the page which account is being
+// signed in.
+//
+// The credential is the `app_sign_in` cookie the provider callback set
+// in that browser: HttpOnly, valid 5 minutes, sent to these endpoints
+// only. A missing cookie, a cookie of another sign-in, and an expired or
+// already answered sign-in all get the same 401 body.
+//
+// Corresponds with GET /api/v1/auth/app-sign-in (the `GetAppSignIn` operationId).
+func (c *Client) GetAppSignIn(ctx context.Context, params *GetAppSignInParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAppSignInRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelAppSignInWithBody Refuse a mobile app sign-in
+//
+// The user's Cancel. Consumes the pending sign-in, revokes the session it
+// held and returns the app's redirect with `error=access_denied`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/auth/app-sign-in/cancel (the `CancelAppSignIn` operationId).
+func (c *Client) CancelAppSignInWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelAppSignInRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelAppSignIn Refuse a mobile app sign-in
+//
+// The user's Cancel. Consumes the pending sign-in, revokes the session it
+// held and returns the app's redirect with `error=access_denied`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/auth/app-sign-in/cancel (the `CancelAppSignIn` operationId).
+func (c *Client) CancelAppSignIn(ctx context.Context, body CancelAppSignInJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelAppSignInRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfirmAppSignInWithBody Continue a mobile app sign-in
+//
+// The user's Continue. Consumes the pending sign-in and returns the app's
+// redirect with a handoff code: single use, 60 seconds, redeemed with the
+// PKCE verifier through `/api/v1/auth/handoff/exchange`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/auth/app-sign-in/confirm (the `ConfirmAppSignIn` operationId).
+func (c *Client) ConfirmAppSignInWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfirmAppSignInRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfirmAppSignIn Continue a mobile app sign-in
+//
+// The user's Continue. Consumes the pending sign-in and returns the app's
+// redirect with a handoff code: single use, 60 seconds, redeemed with the
+// PKCE verifier through `/api/v1/auth/handoff/exchange`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/auth/app-sign-in/confirm (the `ConfirmAppSignIn` operationId).
+func (c *Client) ConfirmAppSignIn(ctx context.Context, body ConfirmAppSignInJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfirmAppSignInRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -31724,6 +31919,136 @@ func NewAcceptInviteRequestWithBody(server string, contentType string, body io.R
 	}
 
 	operationPath := "/api/v1/auth/accept-invite"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAppSignInRequest constructs an http.Request for the GetAppSignIn method
+func NewGetAppSignInRequest(server string, params *GetAppSignInParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/auth/app-sign-in"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "requestId", params.RequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCancelAppSignInRequest calls the generic CancelAppSignIn builder with application/json body
+func NewCancelAppSignInRequest(server string, body CancelAppSignInJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCancelAppSignInRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCancelAppSignInRequestWithBody constructs an http.Request for the CancelAppSignIn method, with any body, and a specified content type
+func NewCancelAppSignInRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/auth/app-sign-in/cancel"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewConfirmAppSignInRequest calls the generic ConfirmAppSignIn builder with application/json body
+func NewConfirmAppSignInRequest(server string, body ConfirmAppSignInJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewConfirmAppSignInRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewConfirmAppSignInRequestWithBody constructs an http.Request for the ConfirmAppSignIn method, with any body, and a specified content type
+func NewConfirmAppSignInRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/auth/app-sign-in/confirm"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -52498,6 +52823,65 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/auth/accept-invite (the `AcceptInvite` operationId).
 	AcceptInviteWithResponse(ctx context.Context, body AcceptInviteJSONRequestBody, reqEditors ...RequestEditorFn) (*AcceptInviteResult, error)
 
+	// GetAppSignInWithResponse Describe a mobile app sign-in waiting for confirmation
+	//
+	// A federated login started by a mobile app ends on the dashboard page
+	// `/d/auth/app/confirm?requestId=...`, which asks the user before the app
+	// receives anything. This endpoint tells the page which account is being
+	// signed in.
+	//
+	// The credential is the `app_sign_in` cookie the provider callback set
+	// in that browser: HttpOnly, valid 5 minutes, sent to these endpoints
+	// only. A missing cookie, a cookie of another sign-in, and an expired or
+	// already answered sign-in all get the same 401 body.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/auth/app-sign-in (the `GetAppSignIn` operationId).
+	GetAppSignInWithResponse(ctx context.Context, params *GetAppSignInParams, reqEditors ...RequestEditorFn) (*GetAppSignInResult, error)
+
+	// CancelAppSignInWithBodyWithResponse Refuse a mobile app sign-in
+	//
+	// The user's Cancel. Consumes the pending sign-in, revokes the session it
+	// held and returns the app's redirect with `error=access_denied`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/auth/app-sign-in/cancel (the `CancelAppSignIn` operationId).
+	CancelAppSignInWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CancelAppSignInResult, error)
+
+	// CancelAppSignInWithResponse Refuse a mobile app sign-in
+	//
+	// The user's Cancel. Consumes the pending sign-in, revokes the session it
+	// held and returns the app's redirect with `error=access_denied`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/auth/app-sign-in/cancel (the `CancelAppSignIn` operationId).
+	CancelAppSignInWithResponse(ctx context.Context, body CancelAppSignInJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelAppSignInResult, error)
+
+	// ConfirmAppSignInWithBodyWithResponse Continue a mobile app sign-in
+	//
+	// The user's Continue. Consumes the pending sign-in and returns the app's
+	// redirect with a handoff code: single use, 60 seconds, redeemed with the
+	// PKCE verifier through `/api/v1/auth/handoff/exchange`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/auth/app-sign-in/confirm (the `ConfirmAppSignIn` operationId).
+	ConfirmAppSignInWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmAppSignInResult, error)
+
+	// ConfirmAppSignInWithResponse Continue a mobile app sign-in
+	//
+	// The user's Continue. Consumes the pending sign-in and returns the app's
+	// redirect with a handoff code: single use, 60 seconds, redeemed with the
+	// PKCE verifier through `/api/v1/auth/handoff/exchange`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/auth/app-sign-in/confirm (the `ConfirmAppSignIn` operationId).
+	ConfirmAppSignInWithResponse(ctx context.Context, body ConfirmAppSignInJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmAppSignInResult, error)
+
 	// ChangePasswordWithBodyWithResponse Change (or set) the authenticated user's password
 	//
 	// Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
@@ -58037,6 +58421,164 @@ func (r AcceptInviteResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r AcceptInviteResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetAppSignInResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AppSignInResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAppSignInResult) GetJSON200() *AppSignInResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetAppSignInResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAppSignInResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAppSignInResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAppSignInResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAppSignInResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CancelAppSignInResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AppSignInDecisionResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CancelAppSignInResult) GetJSON200() *AppSignInDecisionResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CancelAppSignInResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CancelAppSignInResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CancelAppSignInResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CancelAppSignInResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CancelAppSignInResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CancelAppSignInResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConfirmAppSignInResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AppSignInDecisionResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ConfirmAppSignInResult) GetJSON200() *AppSignInDecisionResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ConfirmAppSignInResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ConfirmAppSignInResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r ConfirmAppSignInResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConfirmAppSignInResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConfirmAppSignInResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConfirmAppSignInResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -82072,6 +82614,95 @@ func (c *ClientWithResponses) AcceptInviteWithResponse(ctx context.Context, body
 	return ParseAcceptInviteResult(rsp)
 }
 
+// GetAppSignInWithResponse Describe a mobile app sign-in waiting for confirmation
+//
+// A federated login started by a mobile app ends on the dashboard page
+// `/d/auth/app/confirm?requestId=...`, which asks the user before the app
+// receives anything. This endpoint tells the page which account is being
+// signed in.
+//
+// The credential is the `app_sign_in` cookie the provider callback set
+// in that browser: HttpOnly, valid 5 minutes, sent to these endpoints
+// only. A missing cookie, a cookie of another sign-in, and an expired or
+// already answered sign-in all get the same 401 body.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/auth/app-sign-in (the `GetAppSignIn` operationId).
+func (c *ClientWithResponses) GetAppSignInWithResponse(ctx context.Context, params *GetAppSignInParams, reqEditors ...RequestEditorFn) (*GetAppSignInResult, error) {
+	rsp, err := c.GetAppSignIn(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAppSignInResult(rsp)
+}
+
+// CancelAppSignInWithBodyWithResponse Refuse a mobile app sign-in
+//
+// The user's Cancel. Consumes the pending sign-in, revokes the session it
+// held and returns the app's redirect with `error=access_denied`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/auth/app-sign-in/cancel (the `CancelAppSignIn` operationId).
+func (c *ClientWithResponses) CancelAppSignInWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CancelAppSignInResult, error) {
+	rsp, err := c.CancelAppSignInWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelAppSignInResult(rsp)
+}
+
+// CancelAppSignInWithResponse Refuse a mobile app sign-in
+//
+// The user's Cancel. Consumes the pending sign-in, revokes the session it
+// held and returns the app's redirect with `error=access_denied`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/auth/app-sign-in/cancel (the `CancelAppSignIn` operationId).
+func (c *ClientWithResponses) CancelAppSignInWithResponse(ctx context.Context, body CancelAppSignInJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelAppSignInResult, error) {
+	rsp, err := c.CancelAppSignIn(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelAppSignInResult(rsp)
+}
+
+// ConfirmAppSignInWithBodyWithResponse Continue a mobile app sign-in
+//
+// The user's Continue. Consumes the pending sign-in and returns the app's
+// redirect with a handoff code: single use, 60 seconds, redeemed with the
+// PKCE verifier through `/api/v1/auth/handoff/exchange`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/auth/app-sign-in/confirm (the `ConfirmAppSignIn` operationId).
+func (c *ClientWithResponses) ConfirmAppSignInWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmAppSignInResult, error) {
+	rsp, err := c.ConfirmAppSignInWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfirmAppSignInResult(rsp)
+}
+
+// ConfirmAppSignInWithResponse Continue a mobile app sign-in
+//
+// The user's Continue. Consumes the pending sign-in and returns the app's
+// redirect with a handoff code: single use, 60 seconds, redeemed with the
+// PKCE verifier through `/api/v1/auth/handoff/exchange`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/auth/app-sign-in/confirm (the `ConfirmAppSignIn` operationId).
+func (c *ClientWithResponses) ConfirmAppSignInWithResponse(ctx context.Context, body ConfirmAppSignInJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmAppSignInResult, error) {
+	rsp, err := c.ConfirmAppSignIn(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfirmAppSignInResult(rsp)
+}
+
 // ChangePasswordWithBodyWithResponse Change (or set) the authenticated user's password
 //
 // Rotates the caller's password without an emailed reset token. `currentPassword` is required when the account already has a password; for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is ignored and this call sets the initial password, provided the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced rotation (`mustChangePassword: true` on `/api/v1/auth/me`), `currentPassword` may be omitted when the session comes from a sign-in within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`: send it); a `currentPassword` that is sent is still checked, and impersonation sessions must always send it. All of the caller's *other* sessions are revoked; the calling session and any personal access tokens keep working. A confirmation email is sent. While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional `email` is written in the same update as the new password (the confirmation email then goes to the new address); any other caller sending `email` gets 400.
@@ -90654,6 +91285,119 @@ func ParseAcceptInviteResult(rsp *http.Response) (*AcceptInviteResult, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAppSignInResult parses an HTTP response from a GetAppSignInWithResponse call
+func ParseGetAppSignInResult(rsp *http.Response) (*GetAppSignInResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAppSignInResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AppSignInResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCancelAppSignInResult parses an HTTP response from a CancelAppSignInWithResponse call
+func ParseCancelAppSignInResult(rsp *http.Response) (*CancelAppSignInResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CancelAppSignInResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AppSignInDecisionResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseConfirmAppSignInResult parses an HTTP response from a ConfirmAppSignInWithResponse call
+func ParseConfirmAppSignInResult(rsp *http.Response) (*ConfirmAppSignInResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConfirmAppSignInResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AppSignInDecisionResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 

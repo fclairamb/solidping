@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import { createSign, generateKeyPairSync, type KeyObject } from "node:crypto";
+import { createHash, createSign, generateKeyPairSync, randomBytes, type KeyObject } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { API_BASE, DASH_BASE, escapeRegExp, fetchAuthCapabilities, freshLogin, uniqueStamp } from "./fixtures";
 import { generateTotp } from "./totp-utils";
@@ -323,6 +323,93 @@ test.describe("Federated login handoff", () => {
         expect(u).not.toContain(stored.token as string);
         expect(u).not.toMatch(/tempToken|temp_token/i);
       }
+    });
+
+    // Spec 2026-12-22-01. Any app can start this login with a challenge of its
+    // own, so the page asks before an app receives anything.
+    test.describe("started by a mobile app", () => {
+      const verifier = randomBytes(32).toString("base64url");
+
+      /** Runs the provider login an app starts, up to the confirmation page. */
+      async function startAppSignIn(page: Page): Promise<string[]> {
+        const answers: string[] = [];
+        page.on("request", (request) => {
+          if (request.method() === "POST" && request.url().includes("/auth/app-sign-in/")) {
+            answers.push(request.url());
+          }
+        });
+
+        const challenge = createHash("sha256").update(verifier).digest("base64url");
+        const redirectUri = `${DASH_BASE}/auth/app?client=android&challenge=${challenge}`;
+        await page.goto(
+          `${API_BASE}/api/v1/auth/oidc/login?org=test&redirect_uri=${encodeURIComponent(redirectUri)}`,
+        );
+        await page.waitForURL(/\/d\/auth\/app\/confirm\?requestId=[0-9a-f]{64}$/, { timeout: 20000 });
+        await expect(page.getByTestId("app-sign-in-question")).toContainText(TEST_MEMBER.email, {
+          timeout: 15000,
+        });
+
+        return answers;
+      }
+
+      /** Taps a button and returns the app address the server answered with. */
+      async function answer(page: Page, decision: "confirm" | "cancel"): Promise<URL> {
+        const response = page.waitForResponse((r) => r.url().endsWith(`/auth/app-sign-in/${decision}`));
+        await page
+          .getByTestId(decision === "confirm" ? "app-sign-in-continue" : "app-sign-in-cancel")
+          .click();
+        const { redirectUrl } = (await (await response).json()) as { redirectUrl: string };
+        return new URL(redirectUrl);
+      }
+
+      test("the page asks, and only Continue delivers a code", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const urls = recordNavigations(page);
+        const violations: string[] = [];
+        page.on("console", (msg) => {
+          if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
+        });
+        const answers = await startAppSignIn(page);
+
+        // Both buttons fit on a phone, and nothing is sent on its own.
+        await expect(page.getByTestId("app-sign-in-continue")).toBeInViewport();
+        await expect(page.getByTestId("app-sign-in-cancel")).toBeInViewport();
+        await page.waitForLoadState("networkidle");
+        expect(answers).toEqual([]);
+        expect(urls.filter((u) => u.startsWith("io.solidping.app:") || /auth\/complete/.test(u))).toEqual([]);
+        expect(await page.evaluate(() => localStorage.getItem("solidping_session_token"))).toBeNull();
+        // The secret is HttpOnly and never in a URL.
+        const cookie = (await page.context().cookies(`${API_BASE}/api/v1/auth/app-sign-in`)).find(
+          (c) => c.name === "app_sign_in",
+        );
+        expect(cookie?.httpOnly).toBe(true);
+        for (const u of urls) expect(u).not.toContain(cookie?.value as string);
+
+        const target = await answer(page, "confirm");
+        expect(answers).toHaveLength(1);
+        expect(target.protocol).toBe("io.solidping.app:");
+        await expect(page.getByTestId("app-sign-in-open-app")).toBeVisible();
+        expect(violations).toEqual([]);
+
+        const session = await page.request.post(`${API_BASE}/api/v1/auth/handoff/exchange`, {
+          data: { code: target.searchParams.get("code"), codeVerifier: verifier },
+        });
+        expect(session.status()).toBe(200);
+        expect(((await session.json()) as { refreshToken?: string }).refreshToken).toBeTruthy();
+      });
+
+      test("Cancel delivers no code, and the request cannot be answered again", async ({ page }) => {
+        await startAppSignIn(page);
+
+        const target = await answer(page, "cancel");
+        expect(target.searchParams.get("error")).toBe("access_denied");
+        expect(target.searchParams.has("code")).toBe(false);
+        await expect(page.getByTestId("app-sign-in-open-app")).toBeVisible();
+
+        await page.reload();
+        await expect(page.getByTestId("app-sign-in-failed")).toBeVisible({ timeout: 10000 });
+        await expect(page.getByTestId("app-sign-in-continue")).toHaveCount(0);
+      });
     });
 
     // Spec 2026-09-25-15. The login is started from ANOTHER org's login page

@@ -50,6 +50,7 @@ import { Route as OrgsOrgChecksRouteImport } from './routes/orgs/$org/checks'
 import { Route as OrgsOrgBadgesRouteImport } from './routes/orgs/$org/badges'
 import { Route as OrgsOrgAccountRouteImport } from './routes/orgs/$org/account'
 import { Route as AuthSlackCompleteRouteImport } from './routes/auth.slack.complete'
+import { Route as AuthAppConfirmRouteImport } from './routes/auth.app.confirm'
 import { Route as OrgsOrgTestIndexRouteImport } from './routes/orgs/$org/test.index'
 import { Route as OrgsOrgStatusUpdatesIndexRouteImport } from './routes/orgs/$org/status-updates.index'
 import { Route as OrgsOrgStatusPagesIndexRouteImport } from './routes/orgs/$org/status-pages.index'
@@ -387,6 +388,11 @@ const OrgsOrgAccountRoute = OrgsOrgAccountRouteImport.update({
 const AuthSlackCompleteRoute = AuthSlackCompleteRouteImport.update({
   id: '/auth/slack/complete',
   path: '/auth/slack/complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthAppConfirmRoute = AuthAppConfirmRouteImport.update({
+  id: '/auth/app/confirm',
+  path: '/auth/app/confirm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrgsOrgTestIndexRoute = OrgsOrgTestIndexRouteImport.update({
@@ -1133,6 +1139,7 @@ export interface FileRoutesByFullPath {
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/support/$threadUid': typeof SupportThreadUidRoute
   '/support/': typeof SupportIndexRoute
+  '/auth/app/confirm': typeof AuthAppConfirmRoute
   '/auth/slack/complete': typeof AuthSlackCompleteRoute
   '/orgs/$org/account': typeof OrgsOrgAccountRouteWithChildren
   '/orgs/$org/badges': typeof OrgsOrgBadgesRoute
@@ -1305,6 +1312,7 @@ export interface FileRoutesByTo {
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/support/$threadUid': typeof SupportThreadUidRoute
   '/support': typeof SupportIndexRoute
+  '/auth/app/confirm': typeof AuthAppConfirmRoute
   '/auth/slack/complete': typeof AuthSlackCompleteRoute
   '/orgs/$org/badges': typeof OrgsOrgBadgesRoute
   '/orgs/$org/dependency-tree': typeof OrgsOrgDependencyTreeRoute
@@ -1455,6 +1463,7 @@ export interface FileRoutesById {
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/support/$threadUid': typeof SupportThreadUidRoute
   '/support/': typeof SupportIndexRoute
+  '/auth/app/confirm': typeof AuthAppConfirmRoute
   '/auth/slack/complete': typeof AuthSlackCompleteRoute
   '/orgs/$org/account': typeof OrgsOrgAccountRouteWithChildren
   '/orgs/$org/badges': typeof OrgsOrgBadgesRoute
@@ -1630,6 +1639,7 @@ export interface FileRouteTypes {
     | '/reset-password/$token'
     | '/support/$threadUid'
     | '/support/'
+    | '/auth/app/confirm'
     | '/auth/slack/complete'
     | '/orgs/$org/account'
     | '/orgs/$org/badges'
@@ -1802,6 +1812,7 @@ export interface FileRouteTypes {
     | '/reset-password/$token'
     | '/support/$threadUid'
     | '/support'
+    | '/auth/app/confirm'
     | '/auth/slack/complete'
     | '/orgs/$org/badges'
     | '/orgs/$org/dependency-tree'
@@ -1951,6 +1962,7 @@ export interface FileRouteTypes {
     | '/reset-password/$token'
     | '/support/$threadUid'
     | '/support/'
+    | '/auth/app/confirm'
     | '/auth/slack/complete'
     | '/orgs/$org/account'
     | '/orgs/$org/badges'
@@ -2125,6 +2137,7 @@ export interface RootRouteChildren {
   ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
   SupportThreadUidRoute: typeof SupportThreadUidRoute
   SupportIndexRoute: typeof SupportIndexRoute
+  AuthAppConfirmRoute: typeof AuthAppConfirmRoute
   AuthSlackCompleteRoute: typeof AuthSlackCompleteRoute
 }
 
@@ -2415,6 +2428,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/slack/complete'
       fullPath: '/auth/slack/complete'
       preLoaderRoute: typeof AuthSlackCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/app/confirm': {
+      id: '/auth/app/confirm'
+      path: '/auth/app/confirm'
+      fullPath: '/auth/app/confirm'
+      preLoaderRoute: typeof AuthAppConfirmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/orgs/$org/test/': {
@@ -3974,6 +3994,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordTokenRoute: ResetPasswordTokenRoute,
   SupportThreadUidRoute: SupportThreadUidRoute,
   SupportIndexRoute: SupportIndexRoute,
+  AuthAppConfirmRoute: AuthAppConfirmRoute,
   AuthSlackCompleteRoute: AuthSlackCompleteRoute,
 }
 export const routeTree = rootRouteImport
