@@ -263,7 +263,7 @@ Adding a passkey sends you an email, with a link to your account security page: 
 
 ## Connecting the Browser Extension
 
-*Since v0.71 for Chrome; Firefox from the release after v0.71.* The SolidPing browser extension signs in with **Connect**: it opens a SolidPing window, you pick the organization and click **Approve**, and the window closes. It uses the device sign-in of `sp auth login` with a redirect: the server sends a one-time code to an address only the extension can receive (`https://<extension-id>.chromiumapp.org/` in Chrome, `https://<hash>.extensions.allizom.org/` in Firefox), and the extension exchanges it with a PKCE verifier for an API token of the organization you picked, valid 90 days. You get the same email as for any device sign-in.
+*Since v0.71 for Chrome; Firefox from the release after v0.71.* The SolidPing browser extension signs in with **Connect**: it opens a SolidPing window, you pick the organization and click **Approve**, and the window closes. It uses the device sign-in of `sp auth login` with a redirect: the server sends a one-time code to an address only the extension can receive (`https://<extension-id>.chromiumapp.org/` in Chrome, `https://<hash>.extensions.allizom.org/` in Firefox), and the extension exchanges it with a PKCE verifier for an API token of the organization you picked, valid 90 days or for the duration you choose on that page (since v0.74). You get the same email as for any device sign-in.
 
 That is why this page asks for no code to compare and no "I started this sign-in myself" tick: a link someone sends you gives them nothing, since the code goes to your browser and is useless without their verifier, and such a request cannot be completed by polling.
 
@@ -272,6 +272,10 @@ Any browser extension can connect this way: a development build, a fork, or the 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SP_AUTH_APP_REDIRECT_URIS` | (none) | Extra callbacks shown as the official app, comma separated, as `solidping-chrome=https://<extension-id>.chromiumapp.org/` |
+
+## Connecting Home Assistant
+
+*Since v0.74.* The [Home Assistant integration](../features/home-assistant.md) connects the same way, except for the address that receives the one-time code: `https://my.home-assistant.io/redirect/oauth`, the callback Home Assistant uses for every service. That page sends the browser on to the Home Assistant you set there, which only accepts an answer to a request it made itself.
 
 ## Adding a Sign-In Factor Asks Who You Are
 
