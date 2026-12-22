@@ -1,7 +1,10 @@
 package signingring_test
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"log/slog"
 	"sync"
 	"testing"
 	"time"
@@ -587,4 +590,64 @@ func TestWriteErrors(t *testing.T) {
 	_, deleted, err := ring.Maintain(ctx, 0)
 	r.Error(err)
 	r.Positive(deleted)
+}
+
+var errStoreDown = errors.New("database unavailable")
+
+// failingListStore fails the key listing with err when it is set.
+type failingListStore struct {
+	db.Service
+
+	err error
+}
+
+func (s *failingListStore) ListSigningKeys(ctx context.Context) ([]*models.SigningKey, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
+
+	return s.Service.ListSigningKeys(ctx)
+}
+
+// TestRefreshOnCanceledRequestIsNotLogged: a refresh cut short by a client that
+// went away keeps the cached keys without a warning. A database failure warns.
+//
+//nolint:paralleltest // Swaps the process-global slog default logger.
+func TestRefreshOnCanceledRequestIsNotLogged(t *testing.T) {
+	const warning = "cannot refresh the signing key ring"
+
+	r := require.New(t)
+
+	var logs bytes.Buffer
+
+	previous := slog.Default()
+
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	store := &failingListStore{Service: newSQLite(t)}
+	clock := &fakeClock{now: time.Now().UTC().Truncate(time.Second)}
+	ring := signingring.New(store, models.SigningKeyTypeLink, retention)
+	ring.SetClock(clock.Now)
+	r.NoError(ring.Bootstrap(t.Context(), ""))
+
+	want, err := ring.Active(t.Context())
+	r.NoError(err)
+
+	clock.Advance(2 * time.Minute)
+
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	store.err = context.Canceled
+	got, err := ring.Active(canceled)
+	r.NoError(err)
+	r.Equal(want, got)
+	r.NotContains(logs.String(), warning)
+
+	store.err = errStoreDown
+	got, err = ring.Active(t.Context())
+	r.NoError(err)
+	r.Equal(want, got)
+	r.Contains(logs.String(), warning)
 }

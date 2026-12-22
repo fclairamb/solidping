@@ -16,6 +16,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
+	"github.com/fclairamb/solidping/server/internal/utils/ctxerr"
 )
 
 // defaultSlowQueryThrottleInterval bounds how often the same normalized
@@ -115,7 +116,8 @@ func (h *QueryHook) AfterQuery(ctx context.Context, event *bun.QueryEvent) {
 	}
 
 	switch {
-	case failed && canceledByCaller(ctx, event.Err):
+	case failed && ctxerr.CallerCanceled(ctx, event.Err):
+		// A client that went away or a shutdown, not a database fault.
 		attrs = append(attrs, slog.String("error", event.Err.Error()))
 		slog.LogAttrs(ctx, slog.LevelDebug, "SQL query canceled", attrs...)
 	case failed:
@@ -126,20 +128,6 @@ func (h *QueryHook) AfterQuery(ctx context.Context, event *bun.QueryEvent) {
 	default:
 		slog.LogAttrs(ctx, slog.LevelDebug, "SQL query", attrs...)
 	}
-}
-
-// canceledByCaller reports whether a query failed only because its context
-// was canceled (a client that went away, or a shutdown). database/sql rolls a
-// transaction back as soon as its context is canceled, so the COMMIT that
-// follows fails with sql.ErrTxDone rather than context.Canceled. Neither is a
-// database fault, so it logs at DEBUG instead of WARN. A deadline is not
-// filtered: a timeout stays a WARN.
-func canceledByCaller(ctx context.Context, err error) bool {
-	if !errors.Is(ctx.Err(), context.Canceled) {
-		return false
-	}
-
-	return errors.Is(err, context.Canceled) || errors.Is(err, sql.ErrTxDone)
 }
 
 // logSlowQuery emits the "slow SQL query" WARN, throttled to at most once
