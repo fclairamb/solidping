@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.75.0](https://github.com/solidping/solidping/compare/v0.74.0...v0.75.0) (2026-12-22)
+
+
+### Features
+
+* **checks:** Pterodactyl panel and server checks, with discovery ([#1723](https://github.com/solidping/solidping/issues/1723)) ([89b6261](https://github.com/solidping/solidping/commit/89b626149cd7c92ece3651d73a12eefff8a8b506))
+
 ## [0.74.0](https://github.com/solidping/solidping/compare/v0.73.0...v0.74.0) (2026-12-22)
 
 
