@@ -693,8 +693,10 @@ func (s *Server) autoCreate(
 			return nil
 		}
 
-		s.logger.WarnContext(ctx, "Failed to create a check from a listing", "check_uid", check.UID,
-			"row", row.UID, "error", createErr)
+		// The error is kept on the row, not logged: it can quote the config of
+		// the check (CodeQL go/clear-text-logging).
+		s.logger.WarnContext(ctx, "Failed to create a check from a listing, the row holds the error",
+			"check_uid", check.UID, "row", row.UID)
 
 		if storeErr := discovery.StoreCreationError(ctx, idb, row, createErr); storeErr != nil {
 			return storeErr
