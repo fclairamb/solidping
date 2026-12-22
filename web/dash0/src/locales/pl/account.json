@@ -378,6 +378,20 @@
     "differentNetwork": "To żądanie pochodzi z innej sieci niż ta, której używasz teraz.",
     "confirmStarted": "Sam rozpocząłem to logowanie"
   },
+  "username": {
+    "title": "Nazwa użytkownika",
+    "subtitle": "Nazwa, którą możesz się logować zamiast adresem e-mail. Pozostaw puste pole, aby ją usunąć.",
+    "label": "Nazwa użytkownika",
+    "hint": "Od 3 do 32 znaków: litery bez znaków diakrytycznych, cyfry, kropki, łączniki i podkreślenia. Zaczyna się i kończy literą lub cyfrą.",
+    "saved": "Zapisano nazwę użytkownika. Możesz się już nią logować.",
+    "removed": "Usunięto nazwę użytkownika. Loguj się adresem e-mail.",
+    "errors": {
+      "taken": "Ta nazwa użytkownika jest już zajęta.",
+      "reserved": "Ta nazwa użytkownika jest zastrzeżona. Wybierz inną.",
+      "invalid": "Wpisz od 3 do 32 liter bez znaków diakrytycznych, cyfr, kropek, łączników lub podkreśleń, z literą lub cyfrą na początku i na końcu.",
+      "rateLimited": "Zbyt wiele prób. Spróbuj ponownie za godzinę."
+    }
+  },
   "email": {
     "title": "E-mail",
     "subtitle": "Adres, którym się logujesz i na który otrzymujesz e-maile dotyczące konta.",

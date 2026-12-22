@@ -285,7 +285,17 @@ function UserRow({ org, row }: { org: string; row: AdminUserRow }) {
 
   return (
     <TableRow data-testid={`users-row-${row.uid}`}>
-      <TableCell className="font-medium">{row.email}</TableCell>
+      <TableCell className="font-medium">
+        {row.email}
+        {row.username && (
+          <div
+            className="text-sm font-normal text-muted-foreground"
+            data-testid={`users-username-${row.uid}`}
+          >
+            {row.username}
+          </div>
+        )}
+      </TableCell>
       <TableCell className="text-sm text-muted-foreground">
         {row.name || "—"}
       </TableCell>

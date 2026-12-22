@@ -5612,6 +5612,19 @@ export function useUpdateProfile() {
   });
 }
 
+// Sign-in username change (issue #1751). "" removes it. The server answers 409
+// when the name is taken, 400 when it is malformed or reserved, and 429 after
+// too many attempts.
+export function useChangeUsername() {
+  return useMutation({
+    mutationFn: (data: { username: string }) =>
+      apiFetch<{ user: { uid: string; username?: string } }>("/api/v1/auth/me", {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+  });
+}
+
 // Sign-in email change (spec 2026-09-30-08). The server asks for the current
 // password, answers 409 when the address is taken and 403
 // INVALID_CURRENT_PASSWORD when the password is wrong.
@@ -9662,6 +9675,8 @@ export interface AdminOrgMembership {
 export interface AdminUserRow {
   uid: string;
   email: string;
+  /** Optional sign-in name; absent when unset. */
+  username?: string;
   name: string;
   avatarUrl: string;
   superAdmin: boolean;

@@ -473,7 +473,7 @@
   "users": {
     "title": "Annuaire des utilisateurs",
     "description": "Recherchez tous les comptes utilisateurs de cette instance et consultez les organisations auxquelles chacun appartient.",
-    "search": "Rechercher par email ou nom…",
+    "search": "Rechercher par email, nom d'utilisateur ou nom…",
     "empty": "Aucun utilisateur ne correspond à cette recherche.",
     "loadError": "Impossible de charger les utilisateurs.",
     "noOrgs": "Aucune organisation",

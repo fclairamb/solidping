@@ -110,6 +110,7 @@
     "auth.token_misuse": "トークンの不正使用の試行",
     "auth.impersonation_started": "代理ログインを開始",
     "auth.email_changed": "メールアドレスを変更",
+    "auth.username_changed": "ユーザー名を変更",
     "auth.super_admin_changed": "スーパー管理者を変更",
     "agent.connected": "エージェントが接続",
     "agent.disconnected": "エージェントが切断",
