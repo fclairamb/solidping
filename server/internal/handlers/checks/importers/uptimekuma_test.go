@@ -123,6 +123,14 @@ func TestUptimeKumaConverterMapsEveryType(t *testing.T) {
 
 	browser := checkBySlug(t, doc, "checkout-flow")
 	r.Equal("browser", browser.Type)
+
+	// upsideDown maps to the inverted flag (issue #1732): the json-query
+	// monitor expects "healthy" and flips, so a hit reports as down. No
+	// "upside-down has no equivalent" warning anymore.
+	flipped := checkBySlug(t, doc, "api-json-query")
+	r.True(flipped.Inverted, "upsideDown: true must map to inverted: true")
+	r.False(warningMentions(result.Warnings, "upside-down"),
+		"upside-down mode is supported; it must not warn")
 }
 
 func TestUptimeKumaConverterWarnsAndSkips(t *testing.T) {
@@ -136,7 +144,6 @@ func TestUptimeKumaConverterWarnsAndSkips(t *testing.T) {
 	r.True(warningMentions(result.Warnings, `type "radius"`), "unsupported types must warn")
 	r.True(warningMentions(result.Warnings, "connection string is empty"))
 	r.True(warningMentions(result.Warnings, "700-799"), "unmappable status ranges must warn")
-	r.True(warningMentions(result.Warnings, "upside-down"))
 	r.True(warningMentions(result.Warnings, "authentication credentials were deliberately not imported"))
 	r.True(warningMentions(result.Warnings, "MQTT password"))
 	r.True(warningMentions(result.Warnings, "database password"))

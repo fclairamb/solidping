@@ -231,6 +231,10 @@ func createCheckDef() ToolDefinition {
 					"[\"paris\",\"gravelines\"]. Omit for any cloud region. Implies placement auto.",
 			),
 			schemaKeyEnabled: boolProp("Whether the check should run. Default true."),
+			"inverted": boolProp(
+				"Flip the check's meaning (issue #1732): up reports as down, down/timeout report as up, " +
+					"warning reports as down, error stays error. Default false.",
+			),
 			schemaKeyPeriod: stringProp(
 				"Check interval as HH:MM:SS, e.g. \"00:00:30\" for 30 seconds, " +
 					"\"00:01:00\" for 1 minute (default).",
@@ -273,6 +277,7 @@ func (h *Handler) toolCreateCheck(ctx context.Context, orgSlug string, args map[
 		Config:      config,
 		Regions:     getStringSliceArg(args, schemaKeyRegions),
 		Enabled:     getBoolArg(args, schemaKeyEnabled),
+		Inverted:    getBoolArg(args, "inverted"),
 		Description: getStringArg(args, schemaKeyDescription),
 		Labels:      getStringMapArg(args, "labels"),
 	}
@@ -348,6 +353,10 @@ func updateCheckDef() ToolDefinition {
 				"Automatic placement only: candidate cloud region slugs; an empty array means any. " +
 					"Implies placement auto.",
 			),
+			"inverted": boolProp(
+				"Flip the check's meaning (issue #1732): up reports as down, down/timeout report as up, " +
+					"warning reports as down, error stays error. Omit to leave unchanged.",
+			),
 			schemaKeyEnabled: boolProp(
 				"Toggle whether the check runs. Set to false to pause the check, true to resume it.",
 			),
@@ -410,6 +419,7 @@ func (h *Handler) toolUpdateCheck(ctx context.Context, orgSlug string, args map[
 		req.RegionPool = &v
 	}
 	req.Enabled = getBoolArg(args, schemaKeyEnabled)
+	req.Inverted = getBoolArg(args, "inverted")
 	req.ResolveOpenIncidents = getBoolArg(args, "resolveOpenIncidents")
 	if v := getStringArg(args, schemaKeyPeriod); v != "" {
 		req.Period = &v
@@ -491,6 +501,7 @@ func checkResponseOutputProps() map[string]any {
 		schemaKeyType:        stringProp("Check type, e.g. \"http\"."),
 		"config":             objectProp("Check-specific configuration for the type."),
 		schemaKeyEnabled:     boolProp("Whether the check runs."),
+		"inverted":           boolProp("True when the check's meaning is flipped (issue #1732): up reports as down, down/timeout as up."),
 		schemaKeyPeriod:      stringProp("Check interval as HH:MM:SS."),
 		propStatus:           stringProp("Synthesized status: up, down, validating, created or degraded."),
 		schemaKeyRegions:     arrayOfStringsProp("Regions the check runs from."),

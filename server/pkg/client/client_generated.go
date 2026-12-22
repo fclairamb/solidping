@@ -7310,6 +7310,9 @@ type Check struct {
 	// Internal Whether this check is internal (hidden from default listings). READ-ONLY: `internal` marks server-created plumbing (worker self-stat checks) and is what exempts a check from `maxChecks`, from the checks-per-minute demand figure and from the per-org execution rate limit. A create, update, upsert or import that carries it is refused with a `VALIDATION_ERROR` naming the field.
 	Internal *bool `json:"internal,omitempty"`
 
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. The flip applies at save time, so results and incidents carry the flipped status while the raw verdict stays available in the result output. Defaults to false. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
+
 	// Labels Key-value pairs for organizing and filtering checks
 	//
 	// Example: {"app":"api","env":"prod"}
@@ -7719,6 +7722,9 @@ type CheckListItem struct {
 
 	// Internal Whether this check is internal (hidden from default listings). READ-ONLY: `internal` marks server-created plumbing (worker self-stat checks) and is what exempts a check from `maxChecks`, from the checks-per-minute demand figure and from the per-org execution rate limit. A create, update, upsert or import that carries it is refused with a `VALIDATION_ERROR` naming the field.
 	Internal *bool `json:"internal,omitempty"`
+
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. The flip applies at save time, so results and incidents carry the flipped status while the raw verdict stays available in the result output. Defaults to false. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
 
 	// Labels Key-value pairs for organizing and filtering checks
 	//
@@ -8290,6 +8296,9 @@ type CreateCheckFromTemplateRequest struct {
 	// Hash The hash returned by the resolve; required with `document`.
 	Hash *string `json:"hash,omitempty"`
 
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. Defaults to false. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
+
 	// Labels Key-value pairs for organizing checks
 	//
 	// Example: {"app":"api","env":"prod"}
@@ -8410,6 +8419,9 @@ type CreateCheckRequest struct {
 
 	// FlappingWindowSeconds Flapping (adaptive recovery) window in seconds. Outages within this rolling window accumulate the recovery backoff. 0 = off.
 	FlappingWindowSeconds *int `json:"flappingWindowSeconds,omitempty"`
+
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. Defaults to false. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
 
 	// Labels Key-value pairs for organizing checks
 	//
@@ -13730,6 +13742,9 @@ type UpdateCheckRequest struct {
 	// FlappingWindowSeconds Flapping (adaptive recovery) window in seconds. 0 = off. Omit to leave unchanged.
 	FlappingWindowSeconds *int `json:"flappingWindowSeconds,omitempty"`
 
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. The flip applies from the next saved result; existing history keeps its meaning. Omit to leave unchanged.
+	Inverted *bool `json:"inverted,omitempty"`
+
 	// Labels Key-value pairs (null = no change, empty object = clear all)
 	Labels *map[string]string `json:"labels,omitempty"`
 
@@ -14124,6 +14139,9 @@ type UpsertCheckRequest struct {
 	//
 	// Example: majority
 	FailQuorum *FailQuorum `json:"failQuorum,omitempty"`
+
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. Defaults to false on create; on update the flip applies from the next saved result. Omit to leave unchanged. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
 
 	// Labels Key-value pairs for organizing checks
 	//

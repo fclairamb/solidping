@@ -14,7 +14,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Docs keyword check",
@@ -27,7 +28,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Broken widget",
@@ -39,7 +41,8 @@
         },
         "enabled": true,
         "period": "2m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Core gateway",
@@ -50,7 +53,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "SMTP relay",
@@ -62,7 +66,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Custom app port",
@@ -74,7 +79,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Nightly backup ping",
@@ -83,7 +89,8 @@
         "config": {},
         "enabled": true,
         "period": "24h",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Paused legacy site",
@@ -94,7 +101,8 @@
         },
         "enabled": false,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Admin portal",
@@ -106,7 +114,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Legacy digest auth",
@@ -117,7 +126,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Monitored with extras",
@@ -128,7 +138,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       }
     ]
   },

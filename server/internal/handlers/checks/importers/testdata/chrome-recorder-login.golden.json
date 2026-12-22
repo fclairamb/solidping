@@ -15,7 +15,8 @@
           }
         },
         "enabled": true,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       }
     ]
   },
