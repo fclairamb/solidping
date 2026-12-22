@@ -355,8 +355,8 @@
       "translatedHash": "sha256:61e2f31ab6c7636d274fdd18d67792937d61d2781a06fafb09b2770c3865541b"
     },
     "installation/macos.md": {
-      "sourceHash": "sha256:2f15fc562658c8fcf017a876266d0c70fea2bf535d04c20b2d84ff1280352bfb",
-      "translatedHash": "sha256:29c5c30fb06d34d401e1600b04d5f050a4d8805861dfd879899c33af948fa9de"
+      "sourceHash": "sha256:1eca94f62198ff56c558471d287d9a4c047eb17ec6ab403c6504ce30ddfa4f12",
+      "translatedHash": "sha256:3dd6b4ab5eb02ec2a27e81ab7ac8bd82241b800ba185ea696a5d94c3f12e36c2"
     },
     "installation/railway.md": {
       "sourceHash": "sha256:7805a1cc2883a8788d59b5c5ccbc6df24c07ca385423179bcfe807b54db79b90",
@@ -367,8 +367,8 @@
       "translatedHash": "sha256:a3bb3227280d7bcdc45baf919b8e86217932ff3dc3bdf2deb24fdc309a22f65b"
     },
     "installation/windows.md": {
-      "sourceHash": "sha256:eda33ea5c79527a9964bd8a90fe199975038c47e795dcf423b1875d4ba87921e",
-      "translatedHash": "sha256:86e6ff3ab85d8d3e5576de288da988236a00348aa596f8084c438ca8409fe90d"
+      "sourceHash": "sha256:5c34a768228003630f699b2870a427061179f3144ac08c3cae98028817ea8e22",
+      "translatedHash": "sha256:47eacfb8c5c5e71bdc52912666cb3ed362594daa1e0b57635555e321292784e6"
     },
     "installation/yunohost.md": {
       "sourceHash": "sha256:a89f35712446ff3534588fa5d8cf9429a7f163b3eb6acdd7e736953014dc45b6",

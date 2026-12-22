@@ -25,7 +25,7 @@ Pour l'installer pour tous les utilisateurs, ce qui convient à un service Windo
 ## Scoop {#scoop}
 
 ```powershell
-scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket
+scoop bucket add solidping https://github.com/solidping/scoop-bucket
 scoop install solidping
 ```
 

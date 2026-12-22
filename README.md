@@ -16,7 +16,7 @@ incidents and on-call escalation, in a single Go binary.
 [![Coverage](https://codecov.io/gh/solidping/solidping/graph/badge.svg)](https://codecov.io/gh/solidping/solidping)
 [![Release](https://img.shields.io/github/v/release/solidping/solidping?label=release&logo=github)](https://github.com/solidping/solidping/releases/latest)
 [![Go](https://img.shields.io/github/go-mod/go-version/solidping/solidping?filename=server%2Fgo.mod&logo=go)](https://github.com/solidping/solidping/blob/main/server/go.mod)
-[![Go Reference](https://pkg.go.dev/badge/github.com/solidping/solidping/server.svg)](https://pkg.go.dev/github.com/fclairamb/solidping/server)
+[![Go Reference](https://pkg.go.dev/badge/github.com/solidping/solidping/server.svg)](https://pkg.go.dev/github.com/solidping/solidping/server)
 [![License](https://img.shields.io/github/license/solidping/solidping?color=blue)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17405/badge)](https://www.bestpractices.dev/projects/17405)
 
@@ -160,16 +160,16 @@ sudo systemctl enable --now solidping
 **Homebrew (macOS, Linux)**
 
 ```sh
-brew install fclairamb/tap/solidping
+brew install solidping/tap/solidping
 ```
 
 **Nix**
 
 ```sh
-nix run github:fclairamb/nur-packages#solidping -- serve
+nix run github:solidping/nur-packages#solidping -- serve
 ```
 
-([NUR](https://github.com/fclairamb/nur-packages))
+([NUR](https://github.com/solidping/nur-packages))
 
 **Windows, winget**
 
@@ -180,7 +180,7 @@ winget install fclairamb.SolidPing
 **Windows, Scoop**
 
 ```powershell
-scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket
+scoop bucket add solidping https://github.com/solidping/scoop-bucket
 scoop install solidping
 ```
 
@@ -318,7 +318,7 @@ The project spans these repositories, all under the same maintainer:
 - [solidping-plugin](https://github.com/fclairamb/solidping-plugin) — plugin for Codex and Claude Code (MCP)
 - [solidping-raycast](https://github.com/fclairamb/solidping-raycast) — [Raycast extension](https://www.raycast.com/solidping/solidping): search checks, handle incidents, menu bar status
 - [solidping-packages](https://github.com/solidping/packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) — signed apt / dnf / zypper / apk and pacman repositories
-- [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) — Homebrew, Scoop, Nix and Chocolatey packaging
+- [homebrew-tap](https://github.com/solidping/homebrew-tap), [scoop-bucket](https://github.com/solidping/scoop-bucket), [nur-packages](https://github.com/solidping/nur-packages), [chocolatey-packages](https://github.com/solidping/chocolatey-packages) — Homebrew, Scoop, Nix and Chocolatey packaging
 
 ## 🤝 Contributing
 

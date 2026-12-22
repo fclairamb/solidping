@@ -25,7 +25,7 @@ To install it for all users, which suits a Windows Service, add
 ## Scoop
 
 ```powershell
-scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket
+scoop bucket add solidping https://github.com/solidping/scoop-bucket
 scoop install solidping
 ```
 
