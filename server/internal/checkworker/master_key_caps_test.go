@@ -1,9 +1,12 @@
 package checkworker
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"log/slog"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -59,4 +62,38 @@ func TestRegisterReportsDKIDCapability(t *testing.T) {
 	r.NoError(newCheckWorker(cfg, fake).registerWorker(context.Background()))
 	r.NotNil(fake.registered)
 	r.Contains(fake.registered.Capabilities, credentials.DKIDCapability)
+}
+
+// A deported agent holds no master key by design: it reports none, and does not
+// warn about the missing key file. A direct-DB worker keeps the warning.
+func TestMasterKeyCapabilitiesInAgentMode(t *testing.T) {
+	t.Parallel()
+
+	const warning = "Could not load the master keys to report them"
+
+	for _, tt := range []struct {
+		role     string
+		wantWarn bool
+	}{
+		{config.NodeRoleAgent, false},
+		{config.NodeRoleChecks, true},
+	} {
+		t.Run(tt.role, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+
+			cfg := &config.Config{}
+			cfg.Node.Role = tt.role
+			cfg.Encryption.MasterKeyFile = filepath.Join(t.TempDir(), "missing.key")
+
+			var logs bytes.Buffer
+
+			worker := newCheckWorker(cfg, &captureHeartbeatBackend{})
+			worker.logger = slog.New(slog.NewTextHandler(&logs, nil))
+
+			r.Empty(worker.masterKeyCapabilities(t.Context()))
+			r.Equal(tt.wantWarn, bytes.Contains(logs.Bytes(), []byte(warning)), logs.String())
+		})
+	}
 }

@@ -95,6 +95,8 @@ func TestProviderCallbackRefusesUnusableRequests(t *testing.T) { //nolint:tparal
 		wantCode string
 	}{
 		{"denied at the provider", "error=access_denied", "access_denied"},
+		{"denied, unknown state", "error=access_denied&state=no-such-state", "access_denied"},
+		{"other provider error", "error=server_error", oauthCodeProviderError},
 		{"no code", "state=abc", "INVALID_REQUEST"},
 		{"no state", "code=abc", "INVALID_REQUEST"},
 		{"unknown state", "code=abc&state=no-such-state", OAuthCodeInvalidState},
@@ -106,7 +108,7 @@ func TestProviderCallbackRefusesUnusableRequests(t *testing.T) { //nolint:tparal
 				rec := serveRoute(t, routes.callback, "/api/v1/auth/"+routes.name+"/callback?"+tt.query)
 
 				path, code, description := errorRedirect(t, rec)
-				require.Equal(t, "/", path)
+				require.Equal(t, "/d/login", path)
 				require.Equal(t, tt.wantCode, code)
 				require.NotEmpty(t, description)
 				require.NotContains(t, rec.Header().Get("Location"), "code=abc", "nothing of the request is echoed")

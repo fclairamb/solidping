@@ -127,19 +127,19 @@ func (h *TelegramLoginHandler) Callback(writer http.ResponseWriter, req *http.Re
 	}
 
 	if !h.cfg.Telegram.LoginActive() {
-		return h.redirectWithError(writer, req, "/", OAuthCodeFailed, "Sign in with Telegram is not enabled")
+		return h.redirectWithError(writer, req, dashboardLoginPath, OAuthCodeFailed, "Sign in with Telegram is not enabled")
 	}
 
 	oauthState, err := h.svc.ValidateOAuthState(req.Context(), query.Get(keyState))
 	if err != nil {
-		return h.redirectWithError(writer, req, "/", OAuthCodeInvalidState, OAuthDescInvalidState)
+		return h.redirectWithError(writer, req, dashboardLoginPath, OAuthCodeInvalidState, OAuthDescInvalidState)
 	}
 
 	returnTo := sanitizePostLoginRedirect(req.Context(), oauthState.RedirectURI, oauthState.OrgSlug)
 
 	fields, denied, err := telegramResultFields(query)
 	if denied {
-		return h.redirectWithError(writer, req, returnTo, "access_denied", "Telegram sign-in was canceled")
+		return redirectToSignIn(writer, req, returnTo, oauthState.OrgSlug, oauthCodeAccessDenied, oauthDescAccessDenied)
 	}
 
 	if err != nil {

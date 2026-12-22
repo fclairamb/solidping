@@ -36,7 +36,7 @@ func (h *SlackOAuthHandler) Login(writer http.ResponseWriter, req *http.Request)
 	redirectURI := sanitizePostLoginRedirect(req.Context(), req.URL.Query().Get("redirect_uri"), "")
 
 	// Generate and store state
-	state, err := h.svc.GenerateOAuthState(req.Context(), redirectURI)
+	state, err := h.svc.GenerateOAuthState(req.Context(), redirectURI, existingLoginOrg(req, h.svc.db))
 	if err != nil {
 		return h.WriteInternalError(writer, req, err)
 	}
@@ -54,21 +54,15 @@ func (h *SlackOAuthHandler) Login(writer http.ResponseWriter, req *http.Request)
 func (h *SlackOAuthHandler) Callback(writer http.ResponseWriter, req *http.Request) error {
 	code := req.URL.Query().Get("code")
 	stateParam := req.URL.Query().Get("state")
-	errorParam := req.URL.Query().Get("error")
 
-	// Handle errors from Slack
-	if errorParam != "" {
-		return h.redirectWithError(writer, req, "/", errorParam, "OAuth was denied")
-	}
-
-	if code == "" || stateParam == "" {
-		return h.redirectWithError(writer, req, "/", "INVALID_REQUEST", "Missing code or state parameter")
+	if isUnusableCallback(req) {
+		return redirectUnusableCallback(writer, req, "slack", h.svc.ValidateOAuthState)
 	}
 
 	// Validate state and get redirect URI
 	oauthState, err := h.svc.ValidateOAuthState(req.Context(), stateParam)
 	if err != nil {
-		return h.redirectWithError(writer, req, "/", OAuthCodeInvalidState, OAuthDescInvalidState)
+		return h.redirectWithError(writer, req, dashboardLoginPath, OAuthCodeInvalidState, OAuthDescInvalidState)
 	}
 
 	// Re-check the redirect the state carries: a state minted before this

@@ -1101,12 +1101,20 @@ func finishProviderCallback(
 //
 // baseURI is normally already sanitized by the caller (against the login's
 // org); this is the last line of defense, so anything that is not a
-// same-origin relative path goes to "/" instead of being echoed.
+// same-origin relative path goes to the login page instead of being echoed.
+// So does "/": it redirects to the dashboard without its query string, and the
+// error would be lost there.
 func redirectOAuthError(writer http.ResponseWriter, req *http.Request, baseURI, code, description string) {
-	if !isSafePostLoginRedirect(baseURI) {
-		baseURI = "/"
+	if baseURI == "/" || !isSafePostLoginRedirect(baseURI) {
+		baseURI = dashboardLoginPath
 	}
 
+	redirectWithOAuthError(writer, req, baseURI, code, description)
+}
+
+// redirectWithOAuthError is redirectOAuthError without its guard, for a
+// destination built here rather than read from a request.
+func redirectWithOAuthError(writer http.ResponseWriter, req *http.Request, baseURI, code, description string) {
 	// A sign-in started by a mobile app reports its failure to the app.
 	if app, ok := parseAppSignIn(baseURI); ok {
 		baseURI = app.redirectURI
@@ -1114,7 +1122,7 @@ func redirectOAuthError(writer http.ResponseWriter, req *http.Request, baseURI, 
 
 	parsedURL, err := url.Parse(baseURI)
 	if err != nil {
-		parsedURL, _ = url.Parse("/")
+		parsedURL = &url.URL{Path: dashboardLoginPath}
 	}
 
 	query := parsedURL.Query()

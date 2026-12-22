@@ -117,7 +117,7 @@ func NewDiscordOAuthService(
 
 // GenerateOAuthState creates a new OAuth state and stores it in the database.
 func (s *DiscordOAuthService) GenerateOAuthState(
-	ctx context.Context, redirectURI string,
+	ctx context.Context, redirectURI, orgSlug string,
 ) (string, error) {
 	nonceBytes := make([]byte, 32)
 	if _, err := rand.Read(nonceBytes); err != nil {
@@ -129,6 +129,7 @@ func (s *DiscordOAuthService) GenerateOAuthState(
 	state := OAuthState{
 		Nonce:       nonce,
 		RedirectURI: redirectURI,
+		OrgSlug:     orgSlug,
 		CreatedAt:   time.Now().Unix(),
 	}
 
