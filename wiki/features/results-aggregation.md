@@ -45,9 +45,12 @@ Consequences every consumer relies on:
   fixture both ways. Rows are binned against Go's `time.Truncate` origin
   (0001-01-01, `models.ProlepticEpochOffsetSeconds`), not the Unix epoch, so the
   grid is identical for bucket widths that do not divide 24 h.
-- **Rollups carry no `output` blob** (raw failure text is gone once a bucket
-  rolls up — only status, counts and duration stats survive) and no
-  per-execution `worker_uid` unless the bucket had exactly one worker.
+- **A rollup's `output` holds only what every probe reported**: the top-level
+  keys with the same value in all of them, so a one-probe bucket keeps its whole
+  output (`commonOutput`, `job_aggregation_output.go`). A source without output
+  (every rollup written before v0.75) makes the result NULL, never a value only
+  some probes had. No per-execution `worker_uid` unless the bucket had exactly
+  one worker.
 - **`seam` is a FIFTH `period_type` value that is never persisted.**
   `models.PeriodTypeSeam` exists only in memory: no migration knows it, and a
   `bun` `BeforeAppendModel` hook on `models.Result` refuses any INSERT/UPDATE
@@ -200,8 +203,8 @@ merge into a value→count map); un-suffixed names fall back by type
 (string→`_val`, int→`_cnt`, float→`_avg`).
 
 **What does not survive**: there is no error sampling. Once a bucket rolls up,
-per-failure detail (output text, individual timings) is gone; only the raw
-tier has it.
+per-failure detail (output fields that varied, individual timings) is gone; only
+the raw tier has it.
 
 ## Retention configuration
 
@@ -374,7 +377,8 @@ forensic record and worth reading in full:
 Design-rationale specs: `2025-12-19-aggregation` (pure-Go architecture,
 per-org job, one-bucket-per-run, delete-by-UID), `2026-07-14-02` (retention
 config & UI, defaults tightening), `2026-07-24-02` (dropping `output` /
-`availability_pct` / `last_for_status` from rollups), `2026-07-08-04`
+`availability_pct` / `last_for_status` from rollups; the common part of `output`
+is kept again since v0.75), `2026-07-08-04`
 (marker preservation for permalinks).
 
 ## Known gaps

@@ -1433,11 +1433,9 @@ func buildAggregatedResult(
 		// availability_pct is intentionally not stored: it is derived at read time
 		// from successful_checks / total_checks (handlers/results, availability,
 		// badges).
-		// Output is intentionally left nil: rollup rows no longer copy the last
-		// raw output blob (it lives 7× longer on an hour row than on the raw
-		// rows). Recent-detail views read raw rows for output. Day/month rows
-		// already carried no output; hour rows now match.
-		Output:    nil,
+		// Only what every probe of the bucket reported, never the output of one
+		// arbitrary probe (the last one was copied before spec 2026-07-24-02).
+		Output:    commonOutput(results),
 		Metrics:   aggregatedMetrics,
 		CreatedAt: time.Now(),
 	}
