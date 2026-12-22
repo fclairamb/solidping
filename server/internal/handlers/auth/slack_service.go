@@ -39,6 +39,7 @@ const (
 	defaultTimeout       = 30 * time.Second
 
 	payloadKeyRedirectURI = "redirectUri"
+	payloadKeyLoginOrg    = "loginOrg"
 )
 
 // Slack API types (inlined to avoid import cycle).
@@ -183,11 +184,16 @@ func (s *SlackOAuthService) ExchangeSlackInstallCode(
 
 // GenerateOAuthState mints an OAuth state for the Sign-in-with-Slack flow.
 // The redirectURI is stashed in the entry payload so the callback can route
-// the user back where they came from.
-func (s *SlackOAuthService) GenerateOAuthState(ctx context.Context, redirectURI string) (string, error) {
+// the user back where they came from. orgSlug (may be empty) is the org whose
+// login page started the flow: a canceled sign-in goes back to it.
+func (s *SlackOAuthService) GenerateOAuthState(ctx context.Context, redirectURI, orgSlug string) (string, error) {
 	payload := map[string]any{}
 	if redirectURI != "" {
 		payload[payloadKeyRedirectURI] = redirectURI
+	}
+
+	if orgSlug != "" {
+		payload[payloadKeyLoginOrg] = orgSlug
 	}
 
 	nonce, err := oauthstate.Generate(ctx, s.db, slackSignInStateKind, payload, oauthStateTTL)
@@ -213,6 +219,10 @@ func (s *SlackOAuthService) ValidateOAuthState(ctx context.Context, stateParam s
 	if entry.Payload != nil {
 		if rawURI, ok := entry.Payload[payloadKeyRedirectURI].(string); ok {
 			state.RedirectURI = rawURI
+		}
+
+		if rawOrg, ok := entry.Payload[payloadKeyLoginOrg].(string); ok {
+			state.OrgSlug = rawOrg
 		}
 	}
 

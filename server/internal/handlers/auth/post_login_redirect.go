@@ -112,7 +112,7 @@ func sanitizePostLoginRedirect(ctx context.Context, raw, orgSlug string) string 
 // error in the query string. These endpoints are navigated to by the browser,
 // so a JSON body would be a dead end: the dashboard always renders something.
 func redirectLoginError(writer http.ResponseWriter, req *http.Request, code, description string) error {
-	redirectOAuthError(writer, req, config.DashboardBasePath+"/login", code, description)
+	redirectOAuthError(writer, req, dashboardLoginPath, code, description)
 
 	return nil
 }

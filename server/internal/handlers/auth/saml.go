@@ -77,7 +77,7 @@ func (h *SAMLHandler) ACS(writer http.ResponseWriter, req *http.Request) error {
 
 	relayState := req.PostForm.Get("RelayState")
 	if relayState == "" {
-		return h.redirectWithError(writer, req, "/", OAuthCodeInvalidState, OAuthDescInvalidState)
+		return h.redirectWithError(writer, req, dashboardLoginPath, OAuthCodeInvalidState, OAuthDescInvalidState)
 	}
 
 	// Validate and consume (one-time use) the RelayState we minted at
@@ -85,7 +85,7 @@ func (h *SAMLHandler) ACS(writer http.ResponseWriter, req *http.Request) error {
 	// to sp.ParseResponse for InResponseTo (replay/CSRF) checking.
 	state, err := h.svc.ValidateRelayState(req.Context(), relayState)
 	if err != nil {
-		return h.redirectWithError(writer, req, "/", OAuthCodeInvalidState, OAuthDescInvalidState)
+		return h.redirectWithError(writer, req, dashboardLoginPath, OAuthCodeInvalidState, OAuthDescInvalidState)
 	}
 
 	// Re-check the redirect the state carries: a state minted before this

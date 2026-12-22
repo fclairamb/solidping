@@ -66,8 +66,14 @@ func (h *DiscordOAuthHandler) handleLinkCallback(
 
 	payload, err := discordlink.Consume(req.Context(), h.svc.db, token)
 	if err != nil || payload == nil {
-		return h.redirectWithError(writer, req, "/",
+		return h.redirectWithError(writer, req, dashboardLoginPath,
 			discordLinkErrorCode, ErrDiscordLinkStateInvalid.Error())
+	}
+
+	// Canceled on Discord's page: back to the page that started the link.
+	if code == "" {
+		return h.redirectWithError(writer, req, payload.RedirectURI,
+			discordLinkErrorCode, "Discord did not confirm your account")
 	}
 
 	userInfo, err := h.svc.exchangeAndIdentify(req.Context(), code)

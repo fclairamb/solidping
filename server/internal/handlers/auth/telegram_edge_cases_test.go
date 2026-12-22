@@ -218,7 +218,7 @@ func TestTelegramRoutesRefusals(t *testing.T) {
 		path, code, _ := errorRedirect(t,
 			serveRoute(t, f.handler.Callback, telegramLoginCallbackPath+"?state="+newState(t, f)+"&tgAuthResult=false"))
 		require.Equal(t, "access_denied", code)
-		require.Equal(t, "/d/orgs/"+f.org.Slug, path, "back to the page the login started from")
+		require.Equal(t, "/d/orgs/"+f.org.Slug+"/login", path, "back to the login page the sign-in started from")
 	})
 
 	t.Run("callback with a repeated field", func(t *testing.T) {
