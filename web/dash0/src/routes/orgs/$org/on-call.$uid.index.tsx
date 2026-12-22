@@ -141,10 +141,23 @@ function OnCallDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{schedule.name}</h1>
-          <p className="text-muted-foreground text-sm">
+      {/*
+        Same wrapping as PageHeader: on a phone the title takes the whole row
+        and the actions drop below it, instead of squeezing it to nothing.
+        From sm up they share the row when both fit.
+      */}
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-1 basis-full sm:basis-40">
+          <h1
+            className="text-xl font-semibold tracking-tight sm:text-2xl"
+            data-testid="oncall-detail-title"
+          >
+            {schedule.name}
+          </h1>
+          <p
+            className="text-muted-foreground text-sm"
+            data-testid="oncall-detail-description"
+          >
             {schedule.timezone} ·{" "}
             {schedule.rotationType === "daily"
               ? t("oncall:detail.handoffDaily", { time: schedule.handoffTime })
@@ -158,7 +171,10 @@ function OnCallDetailPage() {
                 })}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div
+          className="flex max-w-full shrink-0 flex-wrap items-center gap-2 sm:ml-auto"
+          data-testid="oncall-detail-actions"
+        >
           <Button
             asChild
             variant="ghost"
