@@ -114,7 +114,7 @@ login. There is no hidden back door.
 Google refuses to sign anyone in inside an embedded web view, so the Android and iOS apps open
 the provider login in the system browser with
 `redirect_uri=/d/auth/app?client=<android|ios>&challenge=<S256>`. The callback sends the handoff
-code to the redirect registered for that client (`appSignInRedirects` in
+code to the redirect registered for that client (`io.solidping.app://auth`, `appSignInRedirects` in
 `server/internal/handlers/auth/app_sign_in.go`), sets no cookie in the browser, and the app loads
 `/d/auth/complete?code=…#verifier=…` in its web view. `POST /auth/handoff/exchange` then requires
 the matching `codeVerifier`; a wrong one burns the code. A new app is one line in that table.

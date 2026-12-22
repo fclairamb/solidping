@@ -27,14 +27,13 @@ const appSignInPath = config.DashboardBasePath + "/auth/app"
 
 // appSignInRedirects maps a client to where its app receives the code.
 //
-// Android uses a verified App Link: only the app signed with the key listed in
-// solidping.io's assetlinks.json receives it, whichever server signs in. The
-// path is a dashboard page, for a phone where the link opens in the browser.
-// iOS hands its custom scheme to the sign-in window that the app opened.
+// Both use the app's custom scheme (RFC 8252, section 7.1), which works whatever
+// server signs in and whatever key signed the app. Another app that claims the
+// scheme gets a code it cannot redeem: it has no verifier.
 //
 //nolint:gochecknoglobals // Effectively a constant table.
 var appSignInRedirects = map[string]string{
-	"android": "https://solidping.io" + appSignInPath,
+	"android": "io.solidping.app://auth",
 	"ios":     "io.solidping.app://auth",
 }
 
