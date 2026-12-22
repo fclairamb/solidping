@@ -86,7 +86,19 @@
     "when": "何时",
     "schedulePeriodic": "按计划",
     "scheduleManual": "仅在我请求时",
-    "manualHint": "仅当管理员点击“立即发现”时，检查才会清点。它发现的任何内容都不会被标记为消失。"
+    "manualHint": "仅当管理员点击“立即发现”时，检查才会清点。它发现的任何内容都不会被标记为消失。",
+    "hintDockerAuto": "此监控项还会列出该 Docker 端点的容器，并为它们创建依赖此监控项的监控项。容器被删除时，其监控项会暂停；容器恢复时，监控项会继续运行。",
+    "autoCreate": "自动创建监控项",
+    "autoCreateOptions": {
+      "off": "从不，仅建议",
+      "labeled": "为带标签的容器创建",
+      "all": "为所有容器创建"
+    },
+    "labeledNote": "为每个带有标签 solidping.enable=true 或 solidping.checks.<name> 的容器创建监控项。",
+    "allNote": "为此主机的每个容器创建监控项，带有标签 solidping.enable=false 的除外。",
+    "address": "Docker 主机地址",
+    "addressHint": "容器已发布端口所响应的主机名或 IP。",
+    "addressMissing": "如果不填写，则不会为已发布的端口创建监控项。"
   },
   "sources": {
     "title": "来自监控项",
@@ -113,6 +125,10 @@
       "check": "监控项",
       "runsFrom": "运行位置",
       "lastListing": "上次清点"
+    },
+    "warnings": {
+      "check_quota_reached": "已达到监控项配额：部分监控项未创建",
+      "agent_outdated": "请升级代理：它看不到已停止的容器，因此不会暂停任何监控项"
     }
   },
   "suggestions": {
@@ -126,7 +142,20 @@
       "dismissed": "没有已忽略的建议"
     },
     "emptyDescription": "使用“立即发现”可以立即重新清点，无需等待间隔。",
-    "goneNote": "已消失的监控项会继续运行。如果该内容再次出现在清点中，标记会自动清除。"
+    "goneNote": "已消失的监控项会继续运行，由发现功能创建的除外：它会暂停，直到该内容恢复。如果该内容再次出现在清点中，标记会自动清除。",
+    "automatic": "自动",
+    "creationError": "未创建监控项：{{message}}",
+    "labelErrorsTitle": "已忽略的标签",
+    "labelErrors": {
+      "unknown_label": "未知标签",
+      "invalid_key": "solidping.checks. 之后的名称无效",
+      "invalid_url": "URL 无效",
+      "unsupported_scheme": "仅支持 http://、https:// 和 tcp://",
+      "invalid_boolean": "必须为 true 或 false",
+      "invalid_name": "名称无效",
+      "invalid_period": "周期无效",
+      "truncated": "标签过多或过长，部分已被忽略"
+    }
   },
   "discoverNow": {
     "button": "立即发现",
@@ -169,7 +198,8 @@
       "config": {
         "containerName": "容器名称",
         "port": "端口",
-        "url": "目标 URL"
+        "url": "目标 URL",
+        "host": "主机"
       }
     },
     "managed": "发现功能不更新：此监控项以代码方式管理。",
@@ -185,7 +215,8 @@
     "badge": "已从来源消失",
     "filter": "已从来源消失",
     "listNotice": "正在显示发现来源不再列出的监控项。",
-    "showAll": "显示所有监控项"
+    "showAll": "显示所有监控项",
+    "paused": "此监控项已暂停。如果该内容重新出现，此提示会消失。"
   },
   "pastScans": {
     "title": "来自以往扫描",

@@ -131,4 +131,56 @@ describe("DiscoverySection", () => {
     fireEvent.click(screen.getByTestId("check-discovery-schedule-manual"));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  // Spec 2026-12-22-01: checks created automatically.
+  const on: DiscoveryFormSettings = { enabled: true, schedule: "periodic", period: "15m", goneAfter: 2 };
+
+  it("offers the automatic creation only for a type that has it", () => {
+    renderSection(on, { supportsAutoCreate: true });
+    expect(screen.getByTestId("check-discovery-auto-create").textContent).toBe("Never, only suggest");
+    expect(screen.queryByTestId("check-discovery-address")).toBeNull();
+    expect(screen.getByTestId("check-discovery-hint").textContent).toContain("Nothing is created by itself");
+    cleanup();
+    renderSection({ ...on, autoCreate: "all" }, { checkType: "kubernetes" });
+    expect(screen.queryByTestId("check-discovery-auto-create")).toBeNull();
+    expect(screen.queryByTestId("check-discovery-address")).toBeNull();
+  });
+
+  it("says what the mode for all containers creates, and asks for the address of a socket", () => {
+    const onChange = renderSection(
+      { ...on, autoCreate: "all" },
+      { supportsAutoCreate: true, host: "unix:///var/run/docker.sock" },
+    );
+    expect(screen.getByTestId("check-discovery-auto-create-note").textContent).toBe(
+      "A check is created for each container of this host, except those with the label solidping.enable=false.",
+    );
+    expect(screen.getByTestId("check-discovery-hint").textContent).toContain("creates checks for them");
+    expect(screen.getByTestId("check-discovery-address-missing").textContent).toBe(
+      "Without it, no check is created for the published ports.",
+    );
+    fireEvent.change(screen.getByTestId("check-discovery-address"), { target: { value: "10.0.0.5" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...on, autoCreate: "all", address: "10.0.0.5" });
+  });
+
+  it("does not ask for an address that a tcp endpoint gives", () => {
+    renderSection({ ...on, autoCreate: "labeled" }, { supportsAutoCreate: true, host: "tcp://10.0.0.5:2375" });
+    expect(screen.getByTestId("check-discovery-address")).toBeTruthy();
+    expect(screen.getByTestId("check-discovery-auto-create-note").textContent).toContain("solidping.enable=true");
+    expect(screen.queryByTestId("check-discovery-address-missing")).toBeNull();
+  });
+
+  it("hides the automatic creation when manual, and shows what the server refuses", () => {
+    renderSection(
+      { ...on, schedule: "manual", autoCreate: "all" },
+      { supportsAutoCreate: true, error: "autoCreate needs one region" },
+    );
+    expect(screen.queryByTestId("check-discovery-auto-create")).toBeNull();
+    expect(screen.getByTestId("check-discovery-error").textContent).toBe("autoCreate needs one region");
+  });
+
+  it("does not change the automatic creation below admin", () => {
+    renderSection({ ...on, autoCreate: "all" }, { supportsAutoCreate: true, canEdit: false });
+    expect((screen.getByTestId("check-discovery-auto-create") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId("check-discovery-address") as HTMLInputElement).disabled).toBe(true);
+  });
 });

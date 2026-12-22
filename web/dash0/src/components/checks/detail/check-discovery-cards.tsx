@@ -315,7 +315,7 @@ export function GoneFromSourceAlert({
             (<TimeAgo date={discovery.missingSince ?? discovery.goneAt} />)
           </span>
         </p>
-        <p>{t("gone.keepsRunning")}</p>
+        <p data-testid="check-gone-effect">{check.enabled ? t("gone.keepsRunning") : t("gone.paused")}</p>
         {canEdit && (
           <div className="flex flex-wrap gap-2 pt-1">
             {check.enabled && (

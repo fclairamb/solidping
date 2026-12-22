@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 import type { DiscoveredCheck, RegionDefinition } from "@/api/hooks";
 import {
   clampGoneAfter,
+  createsChecks,
   discoveryConfigValue,
   discoveryRegionStatus,
   discoverySettingsFrom,
   goDurationMinutes,
   goneAfterMinutes,
   isDiscoveryHistoryVersion,
+  isDockerSocket,
+  labelErrors,
   listingHealth,
   rowState,
   sumCounts,
@@ -94,6 +97,69 @@ describe("discoveryConfigValue", () => {
   });
 });
 
+// Spec 2026-12-22-01: checks created automatically.
+describe("automatic creation", () => {
+  const on = { enabled: true, schedule: "periodic", period: "15m", goneAfter: 2 } as const;
+
+  it("reads the mode and the address back, anything else as off", () => {
+    const stored = { discovery: { period: "15m", goneAfter: 2, autoCreate: "all", address: "docker.acme.com" } };
+    expect(discoverySettingsFrom(stored)).toEqual({ ...on, autoCreate: "all", address: "docker.acme.com" });
+    expect(discoveryConfigValue(discoverySettingsFrom(stored), true)).toEqual(stored.discovery);
+    expect(discoverySettingsFrom({ discovery: { autoCreate: "some", address: 3 } })).toEqual(on);
+  });
+
+  it("writes no mode when off, and keeps the address", () => {
+    expect(discoveryConfigValue({ ...on, autoCreate: "off", address: " 10.0.0.5 " }, true)).toEqual({
+      period: "15m",
+      goneAfter: 2,
+      address: "10.0.0.5",
+    });
+    expect(discoveryConfigValue({ ...on, autoCreate: "labeled", address: "  " }, true)).toEqual({
+      period: "15m",
+      goneAfter: 2,
+      autoCreate: "labeled",
+    });
+  });
+
+  it("writes no mode when manual: the server refuses it", () => {
+    const manual = { ...on, schedule: "manual", autoCreate: "all" } as const;
+    expect(discoveryConfigValue(manual, true)).toEqual({ schedule: "manual" });
+    expect(createsChecks(manual)).toBe(false);
+  });
+
+  it("writes neither key for a type without automatic creation", () => {
+    expect(discoveryConfigValue({ ...on, autoCreate: "all", address: "a" }, false)).toEqual({
+      period: "15m",
+      goneAfter: 2,
+    });
+  });
+
+  it.each([
+    ["", true],
+    [undefined, true],
+    ["unix:///var/run/docker.sock", true],
+    ["/var/run/docker.sock", true],
+    ["tcp://10.0.0.5:2375", false],
+    ["TCP://10.0.0.5:2375", false],
+    ["${env:DOCKER}", false],
+  ])("tells whether %j is a socket", (host, socket) => {
+    expect(isDockerSocket(host)).toBe(socket);
+  });
+});
+
+describe("labelErrors", () => {
+  const withErrors = (errors: unknown) => ({ metadata: { labelErrors: errors } }) as unknown as DiscoveredCheck;
+
+  it("lists the errors of a container once, whatever its number of rows", () => {
+    const one = [{ label: "solidping.period", code: "invalid_period" }];
+    expect(labelErrors([withErrors(one), withErrors(one)])).toEqual(one);
+  });
+
+  it("ignores rows without errors and malformed ones", () => {
+    expect(labelErrors([withErrors(undefined), withErrors([null, { label: 1 }])])).toEqual([]);
+  });
+});
+
 describe("clampGoneAfter", () => {
   it.each([
     [0, 1],
@@ -167,6 +233,8 @@ describe("sumCounts", () => {
 describe("listingHealth", () => {
   it("reads the state of a listing", () => {
     expect(listingHealth({ region: "", counts: {}, error: "list_failed", lastSucceededAt: "t" })).toBe("notListing");
+    expect(listingHealth({ region: "", counts: {}, error: "check_quota_reached", lastSucceededAt: "t" })).toBe("limited");
+    expect(listingHealth({ region: "", counts: {}, error: "agent_outdated", lastSucceededAt: "t" })).toBe("limited");
     expect(listingHealth({ region: "", counts: {} })).toBe("pending");
     expect(listingHealth({ region: "", counts: {}, lastSucceededAt: "t", complete: false })).toBe("incomplete");
     expect(listingHealth({ region: "", counts: {}, lastSucceededAt: "t", complete: true })).toBe("ok");

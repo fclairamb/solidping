@@ -88,7 +88,19 @@
     "when": "Quando",
     "schedulePeriodic": "Segundo uma frequência",
     "scheduleManual": "Só quando eu pedir",
-    "manualHint": "A verificação só inventaria quando um admin clica em «Descobrir agora». Nada do que encontrou é alguma vez marcado como desaparecido."
+    "manualHint": "A verificação só inventaria quando um admin clica em «Descobrir agora». Nada do que encontrou é alguma vez marcado como desaparecido.",
+    "hintDockerAuto": "O monitor lista também os contentores deste endpoint do Docker e cria monitores para eles, que dependem deste. Um monitor é colocado em pausa quando o seu contentor é removido e retomado quando ele volta.",
+    "autoCreate": "Criar monitores automaticamente",
+    "autoCreateOptions": {
+      "off": "Nunca, apenas sugerir",
+      "labeled": "Para os contentores com etiqueta",
+      "all": "Para todos os contentores"
+    },
+    "labeledNote": "É criado um monitor para cada contentor com a etiqueta solidping.enable=true, ou com uma etiqueta solidping.checks.<name>.",
+    "allNote": "É criado um monitor para cada contentor deste anfitrião, exceto os que têm a etiqueta solidping.enable=false.",
+    "address": "Endereço do anfitrião Docker",
+    "addressHint": "Nome do anfitrião ou IP onde respondem as portas publicadas dos contentores.",
+    "addressMissing": "Sem ele, não é criado nenhum monitor para as portas publicadas."
   },
   "sources": {
     "title": "A partir de monitores",
@@ -116,6 +128,10 @@
       "check": "Monitor",
       "runsFrom": "Executado a partir de",
       "lastListing": "Último inventário"
+    },
+    "warnings": {
+      "check_quota_reached": "Quota de monitores atingida: alguns não foram criados",
+      "agent_outdated": "Atualize o agente: não vê os contentores parados, por isso nenhum monitor é colocado em pausa"
     }
   },
   "suggestions": {
@@ -129,7 +145,20 @@
       "dismissed": "Nada descartado"
     },
     "emptyDescription": "Usar «Descobrir agora» para refazer o inventário sem esperar pelo período.",
-    "goneNote": "Um monitor desaparecido continua a ser executado. A marca é retirada se o elemento voltar ao inventário."
+    "goneNote": "Um monitor desaparecido continua a ser executado, exceto se foi criado pela descoberta: fica em pausa até o elemento voltar. A marca é retirada se o elemento voltar ao inventário.",
+    "automatic": "Automático",
+    "creationError": "Monitor não criado: {{message}}",
+    "labelErrorsTitle": "Etiquetas ignoradas",
+    "labelErrors": {
+      "unknown_label": "etiqueta desconhecida",
+      "invalid_key": "o nome depois de solidping.checks. não é válido",
+      "invalid_url": "não é um URL válido",
+      "unsupported_scheme": "só são aceites http://, https:// e tcp://",
+      "invalid_boolean": "tem de ser true ou false",
+      "invalid_name": "não é um nome válido",
+      "invalid_period": "não é um período válido",
+      "truncated": "demasiadas etiquetas ou demasiado longas, algumas foram ignoradas"
+    }
   },
   "discoverNow": {
     "button": "Descobrir agora",
@@ -172,7 +201,8 @@
       "config": {
         "containerName": "nome do contentor",
         "port": "porta",
-        "url": "URL de destino"
+        "url": "URL de destino",
+        "host": "anfitrião"
       }
     },
     "managed": "Não atualizado pela descoberta: o monitor é gerido como código.",
@@ -189,7 +219,8 @@
     "badge": "Desaparecido da origem",
     "filter": "Desaparecidos da origem",
     "listNotice": "A mostrar os monitores que a sua origem de descoberta já não lista.",
-    "showAll": "Mostrar todos os monitores"
+    "showAll": "Mostrar todos os monitores",
+    "paused": "O monitor está em pausa. Este aviso desaparece se o elemento voltar."
   },
   "pastScans": {
     "title": "De análises anteriores",

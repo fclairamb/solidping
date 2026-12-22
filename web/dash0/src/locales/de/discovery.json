@@ -88,7 +88,19 @@
     "when": "Wann",
     "schedulePeriodic": "Nach Zeitplan",
     "scheduleManual": "Nur auf Anfrage",
-    "manualHint": "Die Prüfung inventarisiert nur, wenn ein Admin auf „Jetzt erkennen“ klickt. Nichts Gefundenes wird je als verschwunden markiert."
+    "manualHint": "Die Prüfung inventarisiert nur, wenn ein Admin auf „Jetzt erkennen“ klickt. Nichts Gefundenes wird je als verschwunden markiert.",
+    "hintDockerAuto": "Der Check listet auch die Container dieses Docker-Endpunkts auf und legt Checks für sie an, die von diesem abhängen. Ein Check wird pausiert, wenn sein Container entfernt wird, und fortgesetzt, wenn er zurück ist.",
+    "autoCreate": "Checks automatisch anlegen",
+    "autoCreateOptions": {
+      "off": "Nie, nur vorschlagen",
+      "labeled": "Für Container mit Label",
+      "all": "Für alle Container"
+    },
+    "labeledNote": "Für jeden Container mit dem Label solidping.enable=true oder mit einem Label solidping.checks.<name> wird ein Check angelegt.",
+    "allNote": "Für jeden Container dieses Hosts wird ein Check angelegt, außer für die mit dem Label solidping.enable=false.",
+    "address": "Adresse des Docker-Hosts",
+    "addressHint": "Hostname oder IP, unter der die veröffentlichten Ports der Container antworten.",
+    "addressMissing": "Ohne sie wird für die veröffentlichten Ports kein Check angelegt."
   },
   "sources": {
     "title": "Aus Checks",
@@ -116,6 +128,10 @@
       "check": "Check",
       "runsFrom": "Läuft von",
       "lastListing": "Letztes Inventar"
+    },
+    "warnings": {
+      "check_quota_reached": "Check-Kontingent erreicht: Einige Checks wurden nicht angelegt",
+      "agent_outdated": "Agent aktualisieren: Er sieht gestoppte Container nicht, daher wird kein Check pausiert"
     }
   },
   "suggestions": {
@@ -129,7 +145,20 @@
       "dismissed": "Nichts verworfen"
     },
     "emptyDescription": "Mit „Jetzt erkennen“ wird das Inventar sofort erstellt, ohne auf das Intervall zu warten.",
-    "goneNote": "Ein verschwundener Check läuft weiter. Die Markierung verschwindet, wenn das Element wieder im Inventar auftaucht."
+    "goneNote": "Ein verschwundener Check läuft weiter, außer wenn die Erkennung ihn angelegt hat: Dann ist er pausiert, bis das Element zurück ist. Die Markierung verschwindet, wenn das Element wieder im Inventar auftaucht.",
+    "automatic": "Automatisch",
+    "creationError": "Check nicht angelegt: {{message}}",
+    "labelErrorsTitle": "Ignorierte Labels",
+    "labelErrors": {
+      "unknown_label": "unbekanntes Label",
+      "invalid_key": "der Name nach solidping.checks. ist ungültig",
+      "invalid_url": "keine gültige URL",
+      "unsupported_scheme": "nur http://, https:// und tcp:// werden unterstützt",
+      "invalid_boolean": "muss true oder false sein",
+      "invalid_name": "kein gültiger Name",
+      "invalid_period": "kein gültiges Intervall",
+      "truncated": "zu viele oder zu lange Labels, einige wurden ignoriert"
+    }
   },
   "discoverNow": {
     "button": "Jetzt erkennen",
@@ -172,7 +201,8 @@
       "config": {
         "containerName": "Containername",
         "port": "Port",
-        "url": "Ziel-URL"
+        "url": "Ziel-URL",
+        "host": "Host"
       }
     },
     "managed": "Nicht von der Erkennung aktualisiert: Der Check wird als Code verwaltet.",
@@ -189,7 +219,8 @@
     "badge": "Aus der Quelle verschwunden",
     "filter": "Aus der Quelle verschwunden",
     "listNotice": "Es werden die Checks angezeigt, die ihre Erkennungsquelle nicht mehr listet.",
-    "showAll": "Alle Checks anzeigen"
+    "showAll": "Alle Checks anzeigen",
+    "paused": "Der Check ist pausiert. Dieser Hinweis verschwindet, wenn das Element zurückkommt."
   },
   "pastScans": {
     "title": "Aus früheren Scans",
