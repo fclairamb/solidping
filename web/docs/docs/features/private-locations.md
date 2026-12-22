@@ -489,6 +489,12 @@ spec:
                 secretKeyRef: { name: solidping-agent-keys, key: keys }
 ```
 
+#### Monitor the cluster itself
+
+An agent running in a cluster can watch its Deployments and list them for discovery, with the
+service account of its own pod and no stored credentials: see
+[From an agent in the cluster](./check-types.md#kubernetes-in-cluster).
+
 #### High availability
 
 Enroll several agents into the same location — each with its **own** identity

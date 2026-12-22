@@ -85,3 +85,34 @@ func TestValidateHostLocalDeploymentConfig_Systemd(t *testing.T) {
 		r.Equal(ErrSystemdNotAvailableInSaaS.Error(), configErr.Message)
 	}
 }
+
+// An in-cluster kubernetes check uses the service account of the pod that runs
+// it: on SaaS, only a private location may run it. One on a cluster connection
+// keeps running anywhere.
+func TestValidateHostLocalDeploymentConfig_InCluster(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	saas := &Service{deploymentMode: config.DeploymentModeSaaS}
+	selfHosted := &Service{deploymentMode: config.DeploymentModeSelfHosted}
+	kubernetes := string(checkerdef.CheckTypeKubernetes)
+	workload := map[string]any{"namespace": "prod", "kind": "Deployment", "name": "web"}
+
+	workload["clusterUid"] = "c-1"
+	connected := parsedConfigForType(kubernetes, workload)
+	r.NoError(saas.validateHostLocalDeploymentConfig(kubernetes, connected, []string{"eu-west"}))
+
+	delete(workload, "clusterUid")
+	workload["inCluster"] = true
+	inCluster := parsedConfigForType(kubernetes, workload)
+
+	r.NoError(saas.validateHostLocalDeploymentConfig(kubernetes, inCluster, []string{"@dev"}))
+	r.NoError(selfHosted.validateHostLocalDeploymentConfig(kubernetes, inCluster, []string{"eu-west"}))
+
+	for _, regions := range [][]string{nil, {"eu-west"}, {"@dev", "eu-west"}} {
+		configErr := checkerdef.IsConfigError(saas.validateHostLocalDeploymentConfig(kubernetes, inCluster, regions))
+		r.NotNil(configErr)
+		r.Equal("inCluster", configErr.Parameter)
+		r.Equal(ErrInClusterNotAvailableInSaaS.Error(), configErr.Message)
+	}
+}
