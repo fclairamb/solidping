@@ -2025,6 +2025,35 @@
       "updated_other": "Intervall bei {{count}} Checks geändert",
       "failed": "Das Intervall konnte nicht geändert werden"
     },
+    "disable": {
+      "title_one": "{{count}} Check deaktivieren",
+      "title_other": "{{count}} Checks deaktivieren",
+      "description": "Ein deaktivierter Check läuft nicht mehr und öffnet keine Vorfälle, bis Sie ihn wieder aktivieren.",
+      "willUpdate_one": "{{count}} Check wird deaktiviert.",
+      "willUpdate_other": "{{count}} Checks werden deaktiviert.",
+      "already_one": "{{count}} ist bereits deaktiviert.",
+      "already_other": "{{count}} sind bereits deaktiviert.",
+      "openIncidents_one": "Bei diesen Checks ist {{count}} Vorfall offen.",
+      "openIncidents_other": "Bei diesen Checks sind {{count}} Vorfälle offen.",
+      "updated_one": "{{count}} Check deaktiviert",
+      "updated_other": "{{count}} Checks deaktiviert"
+    },
+    "enable": {
+      "title_one": "{{count}} Check aktivieren",
+      "title_other": "{{count}} Checks aktivieren",
+      "description": "Ein aktivierter Check läuft wieder im gewohnten Intervall.",
+      "willUpdate_one": "{{count}} Check wird aktiviert.",
+      "willUpdate_other": "{{count}} Checks werden aktiviert.",
+      "already_one": "{{count}} ist bereits aktiviert.",
+      "already_other": "{{count}} sind bereits aktiviert.",
+      "updated_one": "{{count}} Check aktiviert",
+      "updated_other": "{{count}} Checks aktiviert"
+    },
+    "toggle": {
+      "partial_one": "{{count}} Check blieb unverändert",
+      "partial_other": "{{count}} Checks blieben unverändert",
+      "failed": "Die Checks konnten nicht geändert werden"
+    },
     "bulk": {
       "moveToGroup": "In Gruppe verschieben",
       "setPeriod": "Intervall ändern",

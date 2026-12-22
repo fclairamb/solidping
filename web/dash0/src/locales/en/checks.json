@@ -2025,6 +2025,35 @@
       "updated_other": "Period set on {{count}} checks",
       "failed": "Could not set the period"
     },
+    "disable": {
+      "title_one": "Disable {{count}} check",
+      "title_other": "Disable {{count}} checks",
+      "description": "A disabled check no longer runs and opens no incident until you enable it again.",
+      "willUpdate_one": "{{count}} check will be disabled.",
+      "willUpdate_other": "{{count}} checks will be disabled.",
+      "already_one": "{{count}} is already disabled.",
+      "already_other": "{{count}} are already disabled.",
+      "openIncidents_one": "{{count}} incident is open on these checks.",
+      "openIncidents_other": "{{count}} incidents are open on these checks.",
+      "updated_one": "{{count}} check disabled",
+      "updated_other": "{{count}} checks disabled"
+    },
+    "enable": {
+      "title_one": "Enable {{count}} check",
+      "title_other": "Enable {{count}} checks",
+      "description": "An enabled check runs again at its usual period.",
+      "willUpdate_one": "{{count}} check will be enabled.",
+      "willUpdate_other": "{{count}} checks will be enabled.",
+      "already_one": "{{count}} is already enabled.",
+      "already_other": "{{count}} are already enabled.",
+      "updated_one": "{{count}} check enabled",
+      "updated_other": "{{count}} checks enabled"
+    },
+    "toggle": {
+      "partial_one": "{{count}} check was left untouched",
+      "partial_other": "{{count}} checks were left untouched",
+      "failed": "Could not update the checks"
+    },
     "bulk": {
       "moveToGroup": "Move to group",
       "setPeriod": "Set period",

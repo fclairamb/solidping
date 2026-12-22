@@ -1971,6 +1971,25 @@
       "updated_other": "{{count}}개 체크에 주기가 설정되었습니다",
       "failed": "주기를 설정할 수 없습니다"
     },
+    "disable": {
+      "title_other": "{{count}}개 체크 비활성화",
+      "description": "비활성화된 체크는 다시 활성화할 때까지 실행되지 않으며 인시던트도 열지 않습니다.",
+      "willUpdate_other": "{{count}}개 체크가 비활성화됩니다.",
+      "already_other": "{{count}}개는 이미 비활성화되어 있습니다.",
+      "openIncidents_other": "이 체크들에 열려 있는 인시던트가 {{count}}건 있습니다.",
+      "updated_other": "{{count}}개 체크가 비활성화되었습니다"
+    },
+    "enable": {
+      "title_other": "{{count}}개 체크 활성화",
+      "description": "활성화된 체크는 평소 주기로 다시 실행됩니다.",
+      "willUpdate_other": "{{count}}개 체크가 활성화됩니다.",
+      "already_other": "{{count}}개는 이미 활성화되어 있습니다.",
+      "updated_other": "{{count}}개 체크가 활성화되었습니다"
+    },
+    "toggle": {
+      "partial_other": "{{count}}개 체크는 변경되지 않았습니다",
+      "failed": "체크를 업데이트할 수 없습니다"
+    },
     "bulk": {
       "moveToGroup": "그룹으로 이동",
       "setPeriod": "주기 설정",

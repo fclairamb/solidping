@@ -1971,6 +1971,25 @@
       "updated_other": "{{count}} 件のチェックに期間を設定しました",
       "failed": "期間を設定できませんでした"
     },
+    "disable": {
+      "title_other": "{{count}} 件のチェックを無効化",
+      "description": "無効にしたチェックは、再度有効にするまで実行されず、インシデントも開始しません。",
+      "willUpdate_other": "{{count}} 件のチェックが無効になります。",
+      "already_other": "{{count}} 件はすでに無効です。",
+      "openIncidents_other": "これらのチェックで {{count}} 件のインシデントが未解決です。",
+      "updated_other": "{{count}} 件のチェックを無効にしました"
+    },
+    "enable": {
+      "title_other": "{{count}} 件のチェックを有効化",
+      "description": "有効にしたチェックは、通常の間隔で再び実行されます。",
+      "willUpdate_other": "{{count}} 件のチェックが有効になります。",
+      "already_other": "{{count}} 件はすでに有効です。",
+      "updated_other": "{{count}} 件のチェックを有効にしました"
+    },
+    "toggle": {
+      "partial_other": "{{count}} 件のチェックは変更されませんでした",
+      "failed": "チェックを更新できませんでした"
+    },
     "bulk": {
       "moveToGroup": "グループへ移動",
       "setPeriod": "期間を設定",

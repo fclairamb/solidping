@@ -113,6 +113,11 @@ le contrôle, arrêtent leurs étapes d'escalade en attente, et envoient chacun 
 notification de résolution, formulée « check disabled » plutôt que « recovered ».
 `resolveOpenIncidents` sans `enabled: false` est une `VALIDATION_ERROR`.
 
+*Depuis la v0.77*, sélectionnez plusieurs contrôles dans la liste et utilisez **Désactiver** ou
+**Activer** dans la barre de sélection pour les modifier tous en une fois. Avant la confirmation,
+la fenêtre liste les contrôles qui resteront inchangés et pourquoi, et propose de
+résoudre les incidents ouverts des contrôles qu'elle désactive.
+
 L'acquittement n'est pas réservé au tableau de bord : les alertes Slack et Telegram portent
 toutes deux un bouton **Acknowledge**, et Telegram accepte en plus `/ack #42`. Chaque chemin
 passe par le même appel de service, si bien qu'ils sont tous idempotents et annulent tous

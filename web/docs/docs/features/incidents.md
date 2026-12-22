@@ -112,6 +112,11 @@ the check, stop their pending escalation steps, and send one resolved
 notification each, worded "check disabled" rather than "recovered".
 `resolveOpenIncidents` without `enabled: false` is a `VALIDATION_ERROR`.
 
+*Since v0.77*, select several checks in the checks list and use **Disable** or
+**Enable** in the selection bar to change them all at once. Before you confirm,
+the dialog lists the checks it will leave untouched and why, and offers to
+resolve the open incidents of the checks it disables.
+
 Acknowledging is not dashboard-only: Slack and Telegram alerts both carry an
 **Acknowledge** button, and Telegram additionally accepts `/ack #42`. Every path
 goes through the same service call, so all of them are idempotent and all of

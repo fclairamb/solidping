@@ -2025,6 +2025,35 @@
       "updated_other": "Intervalo definido em {{count}} monitores",
       "failed": "Não foi possível definir o intervalo"
     },
+    "disable": {
+      "title_one": "Desativar {{count}} monitor",
+      "title_other": "Desativar {{count}} monitores",
+      "description": "Um monitor desativado não é mais executado e não abre incidentes até você ativá-lo novamente.",
+      "willUpdate_one": "{{count}} monitor será desativado.",
+      "willUpdate_other": "{{count}} monitores serão desativados.",
+      "already_one": "{{count}} já está desativado.",
+      "already_other": "{{count}} já estão desativados.",
+      "openIncidents_one": "Há {{count}} incidente aberto nesses monitores.",
+      "openIncidents_other": "Há {{count}} incidentes abertos nesses monitores.",
+      "updated_one": "{{count}} monitor desativado",
+      "updated_other": "{{count}} monitores desativados"
+    },
+    "enable": {
+      "title_one": "Ativar {{count}} monitor",
+      "title_other": "Ativar {{count}} monitores",
+      "description": "Um monitor ativado volta a ser executado no intervalo habitual.",
+      "willUpdate_one": "{{count}} monitor será ativado.",
+      "willUpdate_other": "{{count}} monitores serão ativados.",
+      "already_one": "{{count}} já está ativado.",
+      "already_other": "{{count}} já estão ativados.",
+      "updated_one": "{{count}} monitor ativado",
+      "updated_other": "{{count}} monitores ativados"
+    },
+    "toggle": {
+      "partial_one": "{{count}} monitor permaneceu como estava",
+      "partial_other": "{{count}} monitores permaneceram como estavam",
+      "failed": "Não foi possível atualizar os monitores"
+    },
     "bulk": {
       "moveToGroup": "Mover para grupo",
       "setPeriod": "Definir intervalo",
