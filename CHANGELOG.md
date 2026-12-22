@@ -5,13 +5,13 @@
 
 ### Features
 
-* **checks:** any check can invert its result, so that a met condition means down: a port that must stay closed, a host that must not be reachable, a decommissioned service that must stay off. Contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1742](https://github.com/solidping/solidping/issues/1742)) ([5e11c81](https://github.com/solidping/solidping/commit/5e11c813ca1edf0f5020d600d6258653f016c4ba))
+* **checks:** any check can invert its result, so that a met condition means down: a port that must stay closed, a host that must not be reachable, a decommissioned service that must stay off. Requested on Discord, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1742](https://github.com/solidping/solidping/issues/1742)) ([5e11c81](https://github.com/solidping/solidping/commit/5e11c813ca1edf0f5020d600d6258653f016c4ba))
 * **i18n:** Polish is available in the dashboard, the status pages and the emails, contributed and requested by [@matheusfenolio](https://github.com/matheusfenolio) ([#1733](https://github.com/solidping/solidping/issues/1733)) ([389a238](https://github.com/solidping/solidping/commit/389a2388769e9df21afd428a6089612d62c6fc65))
 
 
 ### Bug Fixes
 
-* **status:** a disabled check is shown in gray on the status page, with its last known status, instead of as a live outage ([#1736](https://github.com/solidping/solidping/issues/1736)) ([878300e](https://github.com/solidping/solidping/commit/878300e49f69f4a01591965602d2a37d44c1c876))
+* **status:** a disabled check is shown in gray on the status page, with its last known status, instead of as a live outage. Requested on Discord ([#1736](https://github.com/solidping/solidping/issues/1736)) ([878300e](https://github.com/solidping/solidping/commit/878300e49f69f4a01591965602d2a37d44c1c876))
 * **email:** a self-hosted instance no longer sends email to the seeded `admin@solidping.io` address, and the dashboard tells the admin to change it ([#1730](https://github.com/solidping/solidping/issues/1730)) ([5c2f2f6](https://github.com/solidping/solidping/commit/5c2f2f692f6c78b95afb8bea795c8e8989c6b436))
 * **auth:** cancelling a single sign-on returns to the login page it started from, with the reason and the destination kept ([#1740](https://github.com/solidping/solidping/issues/1740)) ([7f7f5ed](https://github.com/solidping/solidping/commit/7f7f5edad1113c5f1d930af6c2af6d85d61f5223))
 * **auth:** the legacy `SP_AUTH_JWT_SECRET` is imported only once, so it no longer becomes valid again after its key expired or was revoked. If that key was already deleted and the variable is still set, remove the variable before upgrading to avoid one last import ([#1737](https://github.com/solidping/solidping/issues/1737)) ([145d3e4](https://github.com/solidping/solidping/commit/145d3e473317bb5faa4a483ee7e2f66e80da333f))
