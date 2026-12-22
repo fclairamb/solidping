@@ -15,6 +15,7 @@ import {
   useRespondToDeviceConsent,
 } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
+import { TOKEN_EXPIRY_OPTIONS } from "@/lib/token-expiry";
 import { PageHeader } from "@/components/shared/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -135,6 +136,7 @@ function DeviceConsentPage() {
     !redirectMode && submitted !== "" && submitted !== typedCode;
 
   const [selectedOrg, setSelectedOrg] = useState(org);
+  const [expiryDays, setExpiryDays] = useState("90");
   const [decision, setDecision] = useState<
     "approved" | "denied" | "redirecting" | null
   >(null);
@@ -157,7 +159,12 @@ function DeviceConsentPage() {
 
   function decide(approve: boolean) {
     respond.mutate(
-      { userCode: submitted, org: selectedOrg, approve },
+      {
+        userCode: submitted,
+        org: selectedOrg,
+        approve,
+        expiresInDays: expiryDays === "none" ? 0 : Number(expiryDays),
+      },
       {
         onSuccess: (result) => {
           if (result.redirectTo) {
@@ -317,6 +324,25 @@ function DeviceConsentPage() {
               <p className="text-xs text-muted-foreground">
                 {t("device.organizationHint")}
               </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="device-expiry">{t("tokens.expiration")}</Label>
+              <Select value={expiryDays} onValueChange={setExpiryDays}>
+                <SelectTrigger
+                  id="device-expiry"
+                  data-testid="device-expiry-select"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TOKEN_EXPIRY_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {t(option.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <p className="text-xs text-muted-foreground">

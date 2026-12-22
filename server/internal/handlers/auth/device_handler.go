@@ -27,12 +27,13 @@ import (
 //
 // redirectUri and codeChallenge (S256) put the request in redirect mode (spec
 // 2026-12-18-01): clientId must then be a first-party app client and
-// redirectUri one of its URIs.
+// redirectUri one of its URIs. state comes back unchanged on that URI.
 type DeviceAuthorizationRequestBody struct {
 	ClientName    string `json:"clientName"`
 	ClientID      string `json:"clientId"`
 	RedirectURI   string `json:"redirectUri"`
 	CodeChallenge string `json:"codeChallenge"`
+	State         string `json:"state"`
 }
 
 // StartDeviceAuthorization opens a device-authorization request. Public: it
@@ -52,6 +53,7 @@ func (h *Handler) StartDeviceAuthorization(writer http.ResponseWriter, req *http
 			ClientID:      body.ClientID,
 			RedirectURI:   body.RedirectURI,
 			CodeChallenge: body.CodeChallenge,
+			State:         body.State,
 		}
 	}
 
@@ -62,7 +64,7 @@ func (h *Handler) StartDeviceAuthorization(writer http.ResponseWriter, req *http
 	if err != nil {
 		if errors.Is(err, ErrDeviceInvalidRedirect) {
 			return h.writeOAuthError(writer, "invalid_request",
-				"redirectUri, codeChallenge or clientId is not accepted for this client")
+				"redirectUri, codeChallenge, state or clientId is not accepted for this client")
 		}
 
 		if errors.Is(err, ErrDeviceClientNameTooLong) {
@@ -210,10 +212,13 @@ func (h *Handler) trustedClientIP(req *http.Request) string {
 // DeviceConsentRequest is the body of POST /auth/device/consent. Org is the
 // slug the approving user picked on the consent page — the minted PAT is bound
 // to it, NOT implicitly to the session's org. Empty means "the session's org".
+// ExpiresInDays is the lifetime they picked: 0 means no expiration, absent the
+// default (DevicePATExpiry).
 type DeviceConsentRequest struct {
-	UserCode string `json:"userCode"`
-	Org      string `json:"org"`
-	Approve  bool   `json:"approve"`
+	UserCode      string `json:"userCode"`
+	Org           string `json:"org"`
+	Approve       bool   `json:"approve"`
+	ExpiresInDays *int   `json:"expiresInDays,omitempty"`
 }
 
 // RespondToDeviceConsent approves or denies a pending device-authorization
@@ -239,8 +244,7 @@ func (h *Handler) RespondToDeviceConsent(writer http.ResponseWriter, req *http.R
 		})
 	}
 
-	redirectTo, err := h.svc.RespondToDeviceConsentWithRedirect(
-		req.Context(), claims, body.UserCode, body.Org, body.Approve)
+	redirectTo, err := h.svc.DecideDeviceConsent(req.Context(), claims, &body)
 	if err != nil {
 		return h.writeDeviceConsentError(writer, req, err)
 	}
@@ -260,6 +264,10 @@ func (h *Handler) writeDeviceConsentError(writer http.ResponseWriter, request *h
 	case errors.Is(err, ErrPATForbidden):
 		return h.WriteErrorErr(writer, request, http.StatusForbidden, base.ErrorCodePATForbidden,
 			PATForbiddenMessage, err)
+	case errors.Is(err, ErrDeviceInvalidExpiry):
+		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
+			{Name: "expiresInDays", Message: "Must be between 0 (no expiration) and 3650"},
+		})
 	case errors.Is(err, ErrDeviceAuthNotFound):
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound,
 			"Device authorization request not found or expired")
