@@ -1,0 +1,245 @@
+{
+  "unknownCheck": "Nieznana kontrola",
+  "someone": "Ktoś",
+  "checkLink": "<a href=\"{url}\">{check}</a>",
+  "channel": {
+    "slack": "Slack",
+    "discord": "Discord",
+    "telegram": "Telegram",
+    "mattermost": "Mattermost",
+    "email": "e-mail",
+    "phone": "telefon"
+  },
+  "via": {
+    "slack": "przez Slack",
+    "discord": "przez Discord",
+    "telegram": "przez Telegram",
+    "mattermost": "przez Mattermost",
+    "email": "przez e-mail",
+    "phone": "przez telefon"
+  },
+  "pill": {
+    "down": "Niedostępny",
+    "recovered": "Przywrócono",
+    "checkDeleted": "Kontrola usunięta",
+    "checkDisabled": "Kontrola wyłączona",
+    "escalated": "Eskalowano",
+    "reopened": "Otwarto ponownie",
+    "comment": "Komentarz",
+    "acknowledged": "Potwierdzony",
+    "unacknowledged": "Niepotwierdzony",
+    "stillDown": "Nadal niedostępny",
+    "budgetBurning": "Wypalanie budżetu",
+    "burnCleared": "Wypalanie ustało",
+    "degraded": "Ograniczona wydajność",
+    "degradedClosed": "Zamknięto ograniczoną wydajność",
+    "degradedCleared": "Ograniczona wydajność ustąpiła"
+  },
+  "labels": {
+    "type": "Typ",
+    "startedAt": "Rozpoczęto",
+    "resolvedAt": "Rozwiązano",
+    "duration": "Czas trwania",
+    "incidentId": "ID incydentu",
+    "failureCount": "Liczba niepowodzeń",
+    "relapseCount": "Liczba nawrotów",
+    "failedChecks": "Nieudane kontrole",
+    "cause": "Przyczyna",
+    "downFrom": "Niedostępny od",
+    "backAt": "Ponownie dostępny",
+    "closedAt": "Ponownie dostępny",
+    "via": "Przez",
+    "ackAt": "O",
+    "acknowledgedBy": "Potwierdzone przez",
+    "acknowledgedAt": "Potwierdzono",
+    "withdrawnBy": "Wycofane przez",
+    "from": "Od",
+    "until": "Do",
+    "objective": "Cel",
+    "policy": "Polityka",
+    "lastWindow": "Ostatnie {window}",
+    "budgetGoneBy": "Wyczerpanie budżetu do",
+    "burnRate": "Tempo wypalania",
+    "burnRateLast": "Tempo wypalania, ostatnie {window}",
+    "budgetLeft": "Pozostały budżet",
+    "threshold": "Próg",
+    "budgetRemaining": "Pozostały budżet",
+    "projectedExhaustion": "Prognozowane wyczerpanie",
+    "detectedOn": "Wykryto",
+    "peakBurnRate": "Szczytowe tempo wypalania",
+    "burnRateNow": "Tempo wypalania teraz",
+    "failures": "Niepowodzenia",
+    "slowProbes": "Wolne sondy",
+    "window": "Okno",
+    "currentStatus": "Bieżący status",
+    "monitor": "Monitor",
+    "chartWindow": "Wykres dla tego okna"
+  },
+  "regions": {
+    "failingFrom": "Problemy od",
+    "failedFrom": "Niepowodzenia od",
+    "count_one": "({count} z {total} regionów)",
+    "count_other": "({count} z {total} regionów)"
+  },
+  "created": {
+    "title": "{check} nie działa",
+    "titleCause": "{check} nie działa: {cause}",
+    "preheader": "Niedostępna od {since}.",
+    "preheaderRegions": "Niedostępna od {since}, widoczna z {regions}."
+  },
+  "resolved": {
+    "title": "{check} znów działa",
+    "titleAfter": "{check} znów działa po {duration}",
+    "downFor": "Niedostępna przez {duration}.",
+    "passing": "Kontrole znów przechodzą pomyślnie. Nie trzeba nic robić.",
+    "leadDuration": "Była niedostępna przez <strong>{duration}</strong>. Nie trzeba nic robić.",
+    "deletedSubject": "Usunięto {check}, incydent zamknięty",
+    "deletedTitle": "Usunięto {check}",
+    "deletedPreheader": "Usunięto {check}, dlatego jego incydent został zamknięty.",
+    "deletedBody": "Kontrola została usunięta, dlatego ten incydent został zamknięty. Nie oznacza to, że wróciła do działania.",
+    "disabledSubject": "Wyłączono {check}, incydent zamknięty",
+    "disabledTitle": "Wyłączono {check}",
+    "disabledPreheader": "Wyłączono {check}, dlatego jego incydent został zamknięty.",
+    "disabledBody": "Kontrola została wyłączona, dlatego ten incydent został zamknięty. Nie oznacza to, że wróciła do działania.",
+    "textTitle": "{check} wróciła do działania",
+    "textBody": "Incydent dotyczący {check} został rozwiązany."
+  },
+  "escalated": {
+    "subject": "{check} nadal nie działa, eskalowano",
+    "preheader_one": "Nadal nie działa po {count} nieudanej kontroli, więc eskalowano.",
+    "preheader_other": "Nadal nie działa, liczba nieudanych kontroli: {count}, więc eskalowano.",
+    "title": "{check} nadal nie działa",
+    "lead": "Nikt nie potwierdził go na czas, więc został eskalowany.",
+    "textTitle": "Incydent {check} eskalowany",
+    "textBody": "Incydent dotyczący {check} został eskalowany."
+  },
+  "reopened": {
+    "title": "{check} znów nie działa",
+    "preheader": "{check} ponownie przestała działać po krótkim przywróceniu.",
+    "lead": "Krótko działała, po czym znów zawiodła.",
+    "leadRelapses_one": "Krótko działała, po czym znów zawiodła (jak dotąd {count} nawrót).",
+    "leadRelapses_other": "Krótko działała, po czym znów zawiodła (liczba nawrotów: {count}).",
+    "textTitle": "Incydent {check} otwarto ponownie (nawrót #{relapse})",
+    "textBody": "Incydent dotyczący {check} został ponownie otwarty po krótkim przywróceniu."
+  },
+  "comment": {
+    "subject": "{author} o {check}",
+    "preheader": "{author} zostawił notatkę przy incydencie {check}.",
+    "title": "{author} skomentował {check}",
+    "posted": "Opublikowano {via}.",
+    "textTitle": "Nowy komentarz do {check}",
+    "textBody": "{author} skomentował incydent dotyczący {check}:",
+    "textBodyVia": "{author} skomentował {via} incydent dotyczący {check}:"
+  },
+  "acknowledged": {
+    "title": "{actor} zajmuje się {check}",
+    "preheader": "{actor} przejął sprawę. Eskalacja zatrzymana, incydent nadal otwarty.",
+    "lead": "Eskalacja zatrzymana. Incydent pozostaje otwarty, dopóki kontrole znów nie zaczną przechodzić.",
+    "textTitle": "Potwierdzono {check}",
+    "textBody": "{actor} potwierdził incydent dotyczący {check}. Eskalacja została zatrzymana: nikt inny nie musi się nim zajmować.",
+    "textBodyVia": "{actor} potwierdził {via} incydent dotyczący {check}. Eskalacja została zatrzymana: nikt inny nie musi się nim zajmować.",
+    "textStillOpen": "Incydent jest nadal otwarty: potwierdzenie oznacza, że ktoś się nim zajmuje, a nie że został naprawiony."
+  },
+  "unacknowledged": {
+    "title": "Nikt już nie zajmuje się {check}",
+    "preheader": "{actor} wycofał potwierdzenie. Incydent znów nie ma opiekuna, a eskalacja zostaje wznowiona.",
+    "lead": "<strong>{actor}</strong> wycofał potwierdzenie. Eskalacja wznawia się od miejsca, w którym się zatrzymała. Już wysłane powiadomienia nie są powtarzane.",
+    "leadVia": "<strong>{actor}</strong> wycofał potwierdzenie {via}. Eskalacja wznawia się od miejsca, w którym się zatrzymała. Już wysłane powiadomienia nie są powtarzane.",
+    "textTitle": "{check} znów bez opiekuna",
+    "textBody": "{actor} wycofał potwierdzenie incydentu dotyczącego {check}. Nikt się nim nie zajmuje.",
+    "textBodyVia": "{actor} wycofał {via} potwierdzenie incydentu dotyczącego {check}. Nikt się nim nie zajmuje.",
+    "textResume": "Eskalacja wznawia się od kroku, który przerwało potwierdzenie, więc już wysłane powiadomienia nie są powtarzane."
+  },
+  "reminder": {
+    "subject": "{check} nadal nie działa, nikt się nim nie zajmuje",
+    "title": "{check} nadal nie działa",
+    "lead": "{reminder}. Nikt jeszcze tego nie przejął.",
+    "textBody": "{reminder}. Nikt jeszcze nie przejął tego incydentu.",
+    "ackStopsReminders": "„Zajmuję się tym” również zatrzymuje te przypomnienia.",
+    "sentence": "Nadal nie działa po {duration}, bez potwierdzenia",
+    "sentenceSeq": "Nadal nie działa po {duration}, bez potwierdzenia (przypomnienie {seq})",
+    "duration": {
+      "minutes": "{n} min",
+      "hours": "{n} godz.",
+      "days": "{n} dni",
+      "hoursMinutes": "{hours} godz. {minutes} min",
+      "daysHours": "{days} dni {hours} godz."
+    }
+  },
+  "burn": {
+    "policy": {
+      "fast": "Szybkie wypalanie",
+      "slow": "Powolne wypalanie"
+    },
+    "severity": {
+      "critical": "krytyczny",
+      "warning": "ostrzegawczy"
+    },
+    "exhausted": "wyczerpany",
+    "notWithinWindow": "poza tym oknem",
+    "duration": {
+      "minutes": "{n} min",
+      "hours": "{n} godz.",
+      "days": "{n} dni",
+      "hoursMinutes": "{hours} godz. {minutes} min",
+      "daysHours": "{days} dni {hours} godz."
+    }
+  },
+  "burnCreated": {
+    "subject": "{policy}: {slo} przy {rate}",
+    "preheader": "Polityka {policy} uruchomiła się przy {rate}. Pozostały budżet: {budget}.",
+    "preheaderExhausted": "Polityka {policy} uruchomiła się przy {rate}. Budżet błędów został wyczerpany.",
+    "title": "{slo} wypala swój budżet błędów",
+    "lead": "Wydaje budżet w tempie <strong>{rate}</strong> względem zrównoważonego tempa. Niekoniecznie jest teraz niedostępny, ale nie może tego utrzymać.",
+    "policyValue": "{policy}, {severity}, powyżej {threshold}",
+    "textTitle": "{slo} wypala budżet błędów",
+    "textBody": "Polityka {policy} uruchomiła się: cel wydawał swój budżet błędów w tempie {rate} przez ostatnie {long} i nadal to robi przez ostatnie {short}.",
+    "policyText": "{policy} - {severity}",
+    "burnRateText": "{rate} przez {long}, {shortRate} przez {short}"
+  },
+  "burnResolved": {
+    "subject": "{slo} znów poniżej {threshold}",
+    "preheader": "Tempo wypalania znów poniżej {threshold}. Pozostały budżet: {budget}.",
+    "preheaderExhausted": "Tempo wypalania znów poniżej {threshold}. Budżet błędów został wyczerpany.",
+    "title": "{slo} przestał wypalać",
+    "lead": "Tempo wypalania utrzymywało się poniżej {threshold} przez {short}. Już wydany budżet nie wraca.",
+    "rateOver": "{rate} przez {long}",
+    "textBody": "Oba okna polityki {policy} utrzymywały się poniżej {threshold} przez pełne {short}, więc alert został rozwiązany.",
+    "notReturned": "Wydany budżet nie jest zwracany - wróciło tylko tempo wypalania."
+  },
+  "degraded": {
+    "failures_one": "{count} niepowodzenie w ostatnich {slots} sondach (dostępność {availability}%)",
+    "failures_other": "Niepowodzenia w ostatnich {slots} sondach: {count} (dostępność {availability}%)",
+    "failuresNoAvailability_one": "{count} niepowodzenie w ostatnich {slots} sondach",
+    "failuresNoAvailability_other": "Niepowodzenia w ostatnich {slots} sondach: {count}",
+    "slow_one": "{count} z ostatnich {slots} sond było wolniejsze niż {ms} ms",
+    "slow_other": "Wolne sondy w ostatnich {slots} sondach: {count}, wolniejsze niż {ms} ms",
+    "both": "{failures} oraz {slow}",
+    "pattern": "wykryto wzorzec sporadycznych problemów",
+    "currentlyUp": "Obecnie dostępna.",
+    "currentlyNotUp": "Obecnie niedostępna.",
+    "recentProbes": "ostatnie sondy",
+    "failureLine": "{reason} (reguła: {threshold} z {window} sond)",
+    "slowLine": "{reason} (reguła: {threshold} z {window} sond powyżej {ms} ms)"
+  },
+  "degradedCreated": {
+    "subject": "{check} ma ograniczoną wydajność: {reason}",
+    "title": "{check} ma ograniczoną wydajność",
+    "lead": "Ciągle zawodzi lub zwalnia, ale nie pozostaje niedostępna na tyle długo, by uznać to za awarię.",
+    "openChart": "Otwórz wykres",
+    "notOutage": "To nie jest awaria: po każdym niepowodzeniu następował sukces, zanim upłynął okres potwierdzenia."
+  },
+  "degradedResolved": {
+    "title": "{check} znów działa stabilnie",
+    "turnedOffSubject": "{check}: wyłączono wykrywanie ograniczonej wydajności",
+    "turnedOffPreheader": "Wyłączono wykrywanie ograniczonej wydajności dla {check}, dlatego jego epizod ograniczonej wydajności został zamknięty.",
+    "preheader": "{check} działa czysto wystarczająco długo, by zamknąć epizod ograniczonej wydajności.",
+    "turnedOffTitle": "Wyłączono wykrywanie ograniczonej wydajności dla {check}",
+    "turnedOffLead": "Otwarty epizod ograniczonej wydajności został zamknięty. Nie oznacza to, że kontrola wróciła do działania.",
+    "leadDuration": "Była niestabilna przez <strong>{duration}</strong>. Nie trzeba nic robić.",
+    "lead": "Nie trzeba nic robić.",
+    "turnedOffText": "Wyłączono wykrywanie ograniczonej wydajności w tej kontroli, dlatego otwarty epizod ograniczonej wydajności został zamknięty. Nie oznacza to, że kontrola wróciła do działania.",
+    "textBody": "Warunek ograniczonej wydajności nie występuje wystarczająco długo, by zamknąć epizod.",
+    "historyKept": "Zarejestrowane niepowodzenia i wolne odpowiedzi pozostają w historii kontroli - ustał tylko wzorzec."
+  }
+}

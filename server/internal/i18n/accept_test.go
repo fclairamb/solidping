@@ -22,6 +22,8 @@ func TestFromAcceptLanguage(t *testing.T) {
 	r.Equal("pt-BR", i18n.FromAcceptLanguage("es;q=0.4, pt_BR;q=0.9"), "by weight, and _ is a separator")
 	r.Equal("ru", i18n.FromAcceptLanguage("ru-RU,ru;q=0.9,en;q=0.8"))
 	r.Equal("ru", i18n.FromAcceptLanguage("ru"))
+	r.Equal("pl", i18n.FromAcceptLanguage("pl-PL,pl;q=0.9,en;q=0.8"))
+	r.Equal("pl", i18n.FromAcceptLanguage("pl"))
 	r.Empty(i18n.FromAcceptLanguage("ja"))
 	r.Empty(i18n.FromAcceptLanguage(""))
 	r.Empty(i18n.FromAcceptLanguage(";;;=="))

@@ -4499,7 +4499,7 @@ export interface StatusPage {
   historyPeriod: StatusPagePeriod;
   /** How often the public page refreshes, in seconds; 0 = off. */
   refreshIntervalSeconds: number;
-  /** The page's own language (en, fr, de, es, zh); absent means English. */
+  /** The page's own language (a supported locale code); absent means English. */
   language?: string;
   /**
    * Incident auto-publication settings (spec 2026-08-19-08).

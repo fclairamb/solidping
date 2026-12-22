@@ -66,18 +66,21 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			"es": "Nueva incidencia", "zh": "新故障",
 			i18n.LangPortugueseBR: "Novo incidente", i18n.LangPortuguesePT: "Novo incidente",
 			i18n.LangRussian: "Новый инцидент",
+			i18n.LangPolish:  "Nowy incydent",
 		},
 		"update": {
 			"en": "Status update", "fr": "Mise à jour", "de": "Status-Update",
 			"es": "Actualización de estado", "zh": "状态更新",
 			i18n.LangPortugueseBR: "Atualização de status", i18n.LangPortuguesePT: "Atualização de estado",
 			i18n.LangRussian: "Обновление статуса",
+			i18n.LangPolish:  "Aktualizacja statusu",
 		},
 		"resolved": {
 			"en": "Resolved", "fr": "Résolu", "de": "Behoben",
 			"es": "Resuelto", "zh": "已解决",
 			i18n.LangPortugueseBR: "Resolvido", i18n.LangPortuguesePT: "Resolvido",
 			i18n.LangRussian: "Устранено",
+			i18n.LangPolish:  "Rozwiązany",
 		},
 	}
 	common := map[string]subscriberCopy{
@@ -128,6 +131,13 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			unsubscribeLine: "Отказаться от рассылки: " +
 				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
 			moreInfo: "Подробнее: https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangPolish: {
+			subject: "Acme Status: API outage",
+			reason:  "Otrzymujesz tę wiadomość, ponieważ subskrybujesz Acme Status.",
+			unsubscribeLine: "Anuluj subskrypcję: " +
+				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo: "Więcej informacji: https://status.example.com/s/acme/acme-status",
 		},
 	}
 	incidentUID := "incident-1"
@@ -261,6 +271,11 @@ func TestSubscriberConfirmMailFollowsThePageLanguage(t *testing.T) {
 			"Подтвердите подписку",
 			"Подтвердить подписку",
 		},
+		i18n.LangPolish: {
+			"Potwierdź subskrypcję Acme Status",
+			"Potwierdź swoją subskrypcję",
+			"Potwierdź subskrypcję",
+		},
 	}
 
 	for _, lang := range i18n.Supported() {
@@ -349,6 +364,13 @@ func TestSubscriberLandingPagesFollowThePageLanguage(t *testing.T) {
 			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Вы отписаны</h1>" +
 				"<p>Вы больше не будете получать обновления Acme Status.</p>",
 			"Вернуться на страницу статуса",
+		},
+		i18n.LangPolish: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Subskrypcja potwierdzona</h1>" +
+				"<p>Subskrybujesz teraz aktualizacje dla Acme Status.</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Wypisano</h1>" +
+				"<p>Nie będziesz już otrzymywać aktualizacji dla Acme Status.</p>",
+			"Powrót do strony statusu",
 		},
 	}
 
