@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
@@ -288,4 +289,46 @@ func runClientMCPHelper(mode string) {
 	}
 
 	os.Exit(run(context.Background(), root, []string{"solidping", "client", "--url", "http://127.0.0.1:1", "mcp"}))
+}
+
+// invalidConfigHelperEnv switches the test binary into acting as the solidping
+// binary for TestInvalidConfigurationIsLoggedOnce: it holds the arguments.
+const invalidConfigHelperEnv = "SP_TEST_INVALID_CONFIG_HELPER"
+
+// TestInvalidConfigurationIsLoggedOnce runs commands in a child process on a
+// configuration that does not validate, and checks the reason is printed on one
+// line only: a second, plain text copy breaks JSON log parsing in a container.
+func TestInvalidConfigurationIsLoggedOnce(t *testing.T) {
+	t.Parallel()
+
+	if args := os.Getenv(invalidConfigHelperEnv); args != "" {
+		setupLogger(config.LogLevelFromEnv(os.Getenv), config.LogFormatJSON)
+		os.Exit(run(context.Background(), buildRootCommand(), append([]string{"solidping"}, strings.Fields(args)...)))
+	}
+
+	for _, args := range []string{"serve", "migrate", "migrate repair", "encrypt-credentials", "mcp --stdio"} {
+		t.Run(args, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			defer cancel()
+
+			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestInvalidConfigurationIsLoggedOnce$")
+			cmd.Dir = t.TempDir()
+			cmd.Env = append(os.Environ(), invalidConfigHelperEnv+"="+args,
+				"SP_LOG_FORMAT=json", "SP_NODE_ROLE=acme", "SP_DB_TYPE=sqlite", "SP_DB_DIR="+cmd.Dir)
+
+			output, err := cmd.CombinedOutput()
+
+			var exitErr *exec.ExitError
+			r.ErrorAs(err, &exitErr, "an invalid configuration must exit non-zero: %s", output)
+			r.Equal(1, exitErr.ExitCode())
+			r.Equal(1, strings.Count(string(output), "got 'acme'"), "the reason must be printed once: %s", output)
+
+			for line := range strings.Lines(string(output)) {
+				r.True(json.Valid([]byte(line)), "every line must be JSON: %s", line)
+			}
+		})
+	}
 }

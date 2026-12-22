@@ -235,6 +235,26 @@ func serveTo(ctx context.Context, logOut io.Writer) error {
 	return err
 }
 
+// loggedError ends a command whose failure is already logged: the CLI library
+// prints the message of a returned cli.ExitCoder as plain text on stderr, which
+// would repeat the log line and break JSON log parsing in a container. The
+// message is therefore empty; the cause stays reachable with errors.Is/As.
+type loggedError struct{ cause error }
+
+func (e *loggedError) Error() string { return "" }
+
+func (e *loggedError) ExitCode() int { return 1 }
+
+func (e *loggedError) Unwrap() error { return e.cause }
+
+// invalidConfiguration logs a configuration error, once and in the configured
+// log format, and returns the error that ends the command with exit code 1.
+func invalidConfiguration(ctx context.Context, err error) error {
+	slog.ErrorContext(ctx, "Invalid configuration", "error", err)
+
+	return &loggedError{cause: err}
+}
+
 // loadServeConfig is the front half of `serve`, shared with `mcp --stdio`: it
 // loads and validates the configuration, points slog at logOut, applies the
 // runtime guardrails and the User-Agent, and starts OpenTelemetry. The
@@ -257,16 +277,14 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, *ot
 	envcheck.WarnUnrecognizedEnv(ctx)
 
 	if validationErr := cfg.Validate(); validationErr != nil {
-		slog.ErrorContext(ctx, "Invalid configuration", "error", validationErr)
-		return nil, nil, cli.Exit(validationErr.Error(), 1)
+		return nil, nil, invalidConfiguration(ctx, validationErr)
 	}
 
 	// The server-wide audit streams (spec 2026-12-16-07): an unknown
 	// category, a bad syslog setting or an unreadable certificate file stops
 	// the boot with the variable named.
 	if auditErr := auditsystem.Validate(ctx, cfg, time.Now()); auditErr != nil {
-		slog.ErrorContext(ctx, "Invalid configuration", "error", auditErr)
-		return nil, nil, cli.Exit(auditErr.Error(), 1)
+		return nil, nil, invalidConfiguration(ctx, auditErr)
 	}
 
 	// Check plugins (spec 2026-10-17-05) register their types before anything
@@ -555,8 +573,7 @@ func migrate(ctx context.Context, _ *cli.Command) error {
 	setupLogger(cfg.LogLevel, cfg.LogFormat)
 
 	if validationErr := cfg.Validate(); validationErr != nil {
-		slog.ErrorContext(ctx, "Invalid configuration", "error", validationErr)
-		return cli.Exit(validationErr.Error(), 1)
+		return invalidConfiguration(ctx, validationErr)
 	}
 
 	return runMigrations(ctx, cfg)
@@ -577,8 +594,7 @@ func migrateRepair(ctx context.Context, _ *cli.Command) error {
 	setupLogger(cfg.LogLevel, cfg.LogFormat)
 
 	if validationErr := cfg.Validate(); validationErr != nil {
-		slog.ErrorContext(ctx, "Invalid configuration", "error", validationErr)
-		return cli.Exit(validationErr.Error(), 1)
+		return invalidConfiguration(ctx, validationErr)
 	}
 
 	dbSvc, err := openDB(ctx, cfg)
@@ -635,8 +651,7 @@ func encryptCredentials(ctx context.Context, cmd *cli.Command) error {
 	setupLogger(cfg.LogLevel, cfg.LogFormat)
 
 	if validationErr := cfg.Validate(); validationErr != nil {
-		slog.ErrorContext(ctx, "Invalid configuration", "error", validationErr)
-		return cli.Exit(validationErr.Error(), 1)
+		return invalidConfiguration(ctx, validationErr)
 	}
 
 	dbSvc, err := openDB(ctx, cfg)

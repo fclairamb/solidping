@@ -378,3 +378,44 @@ func TestLoginCarriesTwoFactorEnrollmentRequired(t *testing.T) {
 	r.NoError(err)
 	r.False(resp.User.TwoFactorEnrollmentRequired)
 }
+
+// TestTwoFactorChecksOnCanceledRequest: when the client goes away in the middle
+// of the two-factor checks, they still fail closed, without a warning. A real
+// failure also fails closed, and warns.
+//
+//nolint:paralleltest // Swaps the process-global slog default logger.
+func TestTwoFactorChecksOnCanceledRequest(t *testing.T) {
+	const (
+		passkeyWarning = "Failed to list passkeys for the two-factor check"
+		orgWarning     = "Failed to read the org two-factor requirement"
+	)
+
+	r := require.New(t)
+	w := newTwoFactorWorld(t, false)
+
+	user := w.member(t, "canceled@acme.com", models.MemberRoleUser, false)
+	r.NoError(w.dbSvc.CreateUserPasskey(w.ctx,
+		models.NewUserPasskey(user.UID, "key", []byte("cred-canceled"), []byte("pub"))))
+
+	// Both answers are the opposite on a live request.
+	r.True(w.svc.HasSecondFactor(w.ctx, user))
+	r.False(w.svc.OrgRequiresTwoFactor(w.ctx, w.org.UID))
+
+	logs := captureDefaultLogs(t)
+
+	canceled, cancel := context.WithCancel(WithTwoFactorMemo(w.ctx))
+	cancel()
+
+	r.False(w.svc.HasSecondFactor(canceled, user), "no second factor")
+	r.True(w.svc.OrgRequiresTwoFactor(canceled, w.org.UID), "the org requires one")
+	r.Equal(twoFactorGateEnroll, w.svc.twoFactorGate(canceled, user, w.org.UID, true), "the session is refused")
+	r.NotContains(logs.String(), passkeyWarning)
+	r.NotContains(logs.String(), orgWarning)
+
+	r.NoError(w.dbSvc.Close())
+
+	r.False(w.svc.HasSecondFactor(w.ctx, user))
+	r.True(w.svc.OrgRequiresTwoFactor(w.ctx, w.org.UID))
+	r.Contains(logs.String(), passkeyWarning)
+	r.Contains(logs.String(), orgWarning)
+}
