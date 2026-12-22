@@ -1,0 +1,242 @@
+{
+  "title": "Wykrywanie sieci",
+  "subtitle": "Kontrole, które wymieniają to, co zawiera ich cel, sugerują dla niego kontrole",
+  "newListingCheck": "Nowa kontrola listująca",
+  "noChecks": "Nie wykryto jeszcze żadnych kontroli",
+  "noChecksDescription": "Rozpocznij skanowanie, aby wykryć sugerowane kontrole, lub poczekaj na zakończenie bieżącego skanowania.",
+  "group": "Grupa",
+  "selectAllInGroup": "Zaznacz wszystkie w grupie",
+  "promoteSelected": "Promuj zaznaczone ({{count}})",
+  "ip": "Adres IP",
+  "hostname": "Nazwa hosta",
+  "icmpReachable": "ICMP",
+  "status": "Status",
+  "promoted": "Promowane",
+  "pending": "Oczekujące",
+  "dismiss": "Odrzuć",
+  "dismissGroup": "Odrzuć grupę",
+  "dismissed": "Odrzucone",
+  "dismissFailed": "Nie udało się odrzucić",
+  "confirmation": "Potwierdzam, że jestem właścicielem wymienionych sieci lub mam uprawnienie do ich skanowania.",
+  "advanced": "Opcje zaawansowane",
+  "replicaCount": "{{ready}}/{{desired}} gotowych",
+  "cancel": "Anuluj",
+  "name": "Nazwa kontroli",
+  "slug": "Slug",
+  "period": "Okres kontroli",
+  "promoted_success": "Utworzono kontrole",
+  "promoted_failed": "Nie udało się promować kontroli",
+  "back": "Wstecz",
+  "refresh": "Odśwież",
+  "source": "Źródło",
+  "sourceLabel": {
+    "lan": "LAN",
+    "freebox": "Freebox",
+    "container": "Kontener",
+    "kubernetes": "Kubernetes",
+    "pterodactyl": "Pterodactyl"
+  },
+  "method": {
+    "lan": "Zakres IP (LAN)",
+    "freebox": "Freebox",
+    "container": "Kontenery",
+    "kubernetes": "Kubernetes"
+  },
+  "runsFrom": "Uruchamiane z {{region}}",
+  "dismissConfirmTitle": "Odrzucić tę sugestię?",
+  "dismissGroupConfirmTitle": "Odrzucić sugestie tej grupy?",
+  "restore": "Przywróć",
+  "restored": "Przywrócono sugestię",
+  "restoreFailed": "Nie udało się przywrócić sugestii",
+  "state": {
+    "gone": "Nieobecne"
+  },
+  "tabs": {
+    "suggested": "Sugerowane",
+    "new": "Nowe",
+    "promoted": "Promowane",
+    "gone": "Nieobecne",
+    "dismissed": "Odrzucone"
+  },
+  "relation": {
+    "label": "Relacja do źródła",
+    "depends": "Zależy od źródła",
+    "autonomous": "Autonomiczna",
+    "through": "Działa przez źródło"
+  },
+  "form": {
+    "toggle": "Sugeruj kontrole na podstawie tego, co znajdzie ta kontrola",
+    "adminsOnly": "Tylko administratorzy",
+    "hintDocker": "Kontrola wymienia również kontenery tego punktu końcowego Docker i sugeruje dla nich kontrole w sekcji Wykrywanie. Nic nie jest tworzone samo z siebie: administrator promuje sugestię, a promowana kontrola zależy od tej.",
+    "hintGeneric": "Kontrola wymienia również to, co zawiera jej cel, i sugeruje dla tego kontrole w sekcji Wykrywanie. Nic nie jest tworzone samo z siebie: administrator promuje sugestię, a promowana kontrola zależy od tej.",
+    "readOnly": "Tylko administrator może zmienić to ustawienie. Zapisanie kontroli pozostawia je bez zmian.",
+    "period": "Wymieniaj co",
+    "periods": {
+      "5m": "5 minut",
+      "15m": "15 minut",
+      "1h": "1 godzina",
+      "6h": "6 godzin",
+      "24h": "24 godziny"
+    },
+    "goneAfter": "Nieobecne po",
+    "goneAfterSuffix_one": "listowaniu bez tego",
+    "goneAfterSuffix_few": "listowaniach bez tego",
+    "goneAfterSuffix_many": "listowaniach bez tego",
+    "goneAfterSuffix_other": "listowania bez tego",
+    "goneHint_one": "Rzecz nieobecna w {{count}} listowaniu, tutaj {{duration}}, zostaje oznaczona jako nieobecna. Zwiększ tę wartość dla rzeczy, które pojawiają się i znikają.",
+    "goneHint_few": "Rzecz nieobecna w {{count}} listowaniach, tutaj {{duration}}, zostaje oznaczona jako nieobecna. Zwiększ tę wartość dla rzeczy, które pojawiają się i znikają.",
+    "goneHint_many": "Rzecz nieobecna w {{count}} listowaniach, tutaj {{duration}}, zostaje oznaczona jako nieobecna. Zwiększ tę wartość dla rzeczy, które pojawiają się i znikają.",
+    "goneHint_other": "Rzecz nieobecna w {{count}} listowania, tutaj {{duration}}, zostaje oznaczona jako nieobecna. Zwiększ tę wartość dla rzeczy, które pojawiają się i znikają.",
+    "whereServer": "Kontrola wymienia z regionów, w których działa.",
+    "whereRegions": "Kontrola wymienia z {{regions}}, za pomocą agentów tej lokalizacji.",
+    "noCapableAgent": "Żaden agent z {{regions}} nie zgłasza wykrywania przez kontrole: kontrola nie będzie tam wymieniać, dopóki agent nie zostanie zaktualizowany lub dopuszczony (SP_AGENT_CHECK_DISCOVERY_ENABLED).",
+    "when": "Kiedy",
+    "schedulePeriodic": "Według harmonogramu",
+    "scheduleManual": "Tylko na moje żądanie",
+    "manualHint": "Kontrola wymienia tylko wtedy, gdy administrator kliknie „Wykryj teraz”. Nic, co znajdzie, nigdy nie zostanie oznaczone jako nieobecne.",
+    "hintDockerAuto": "Kontrola wymienia również kontenery tego punktu końcowego Docker i tworzy dla nich kontrole, które zależą od tej. Kontrola jest wstrzymywana, gdy jej kontener zostanie usunięty, i wznawiana, gdy wróci.",
+    "autoCreate": "Twórz kontrole automatycznie",
+    "autoCreateOptions": {
+      "off": "Nigdy, tylko sugeruj",
+      "labeled": "Dla kontenerów z etykietami",
+      "all": "Dla wszystkich kontenerów"
+    },
+    "labeledNote": "Kontrola jest tworzona dla każdego kontenera z etykietą solidping.auto=true lub z etykietą solidping.check.<key>.",
+    "allNote": "Kontrola jest tworzona dla każdego kontenera tego hosta, z wyjątkiem tych z etykietą solidping.enable=false.",
+    "address": "Adres hosta Docker",
+    "addressHint": "Nazwa hosta lub IP, pod którym odpowiadają opublikowane porty kontenerów.",
+    "addressMissing": "Bez tego żadna kontrola nie zostanie utworzona dla opublikowanych portów."
+  },
+  "sources": {
+    "title": "Z kontroli",
+    "empty": "Żadna kontrola nie wymienia jeszcze tego, co zawiera jej cel. Wykrywanie włącza się w formularzu kontroli.",
+    "emptyDocs": "Jak to działa",
+    "notListing": "Nie wymienia: {{reason}}",
+    "errors": {
+      "no_capable_worker": "żaden agent nie może wymieniać",
+      "list_failed": "ostatnie wymienianie nie powiodło się",
+      "payload_rejected": "agent przesłał nieprawidłowe listowanie",
+      "inventory_full": "organizacja ma zbyt wiele sugestii",
+      "not_supported": "ten typ nie może wymieniać",
+      "quota_exceeded": "dzienny limit adresów został wykorzystany",
+      "discovery_disabled": "agent nie zezwala na skanowanie LAN (SP_AGENT_DISCOVERY_ENABLED)",
+      "discovery_not_allowed": "zakres wykracza poza dozwolone zakresy agenta (SP_AGENT_DISCOVERY_CIDRS)",
+      "egress_refused": "polityka ruchu wychodzącego odrzuca ten zakres",
+      "FREEBOX_NOT_GRANTED": "połączenie Freebox nie zostało przyznane"
+    },
+    "incomplete": "Niekompletne",
+    "neverListed": "Jeszcze nie wymieniano",
+    "itemCount_one": "{{count}} element",
+    "itemCount_few": "{{count}} elementy",
+    "itemCount_many": "{{count}} elementów",
+    "itemCount_other": "{{count}} elementu",
+    "server": "Serwer",
+    "columns": {
+      "check": "Kontrola",
+      "runsFrom": "Uruchamiane z",
+      "lastListing": "Ostatnie wymienianie"
+    },
+    "warnings": {
+      "check_quota_reached": "Osiągnięto limit kontroli: niektóre kontrole nie zostały utworzone",
+      "agent_outdated": "Zaktualizuj agenta: nie widzi zatrzymanych kontenerów, więc żadna kontrola nie jest wstrzymywana"
+    }
+  },
+  "suggestions": {
+    "title": "Sugestie dla {{name}}",
+    "off": "Wykrywanie jest wyłączone dla tej kontroli. Włącz je w formularzu kontroli.",
+    "openCheck": "Otwórz kontrolę",
+    "empty": {
+      "new": "Brak nowych sugestii",
+      "promoted": "Nic nie promowano",
+      "gone": "Brak nieobecnych",
+      "dismissed": "Brak odrzuconych"
+    },
+    "emptyDescription": "Użyj Wykryj teraz, aby wymienić ponownie bez czekania na okres.",
+    "goneNote": "Nieobecna kontrola nadal działa, z wyjątkiem tej utworzonej przez wykrywanie: jest wstrzymana, dopóki rzecz nie wróci. Flaga znika, jeśli rzecz zostanie ponownie wymieniona.",
+    "automatic": "Automatycznie",
+    "creationError": "Kontrola nie została utworzona: {{message}}",
+    "labelErrorsTitle": "Etykiety zignorowane",
+    "labelErrors": {
+      "unknown_label": "nieznana etykieta",
+      "invalid_key": "nazwa po solidping.check. jest nieprawidłowa",
+      "invalid_url": "nieprawidłowy URL",
+      "unsupported_scheme": "obsługiwane są tylko http://, https:// i tcp://",
+      "invalid_boolean": "musi być true lub false",
+      "invalid_name": "nieprawidłowa nazwa",
+      "invalid_period": "nieprawidłowy okres",
+      "truncated": "zbyt wiele etykiet lub są zbyt długie, część została zignorowana"
+    }
+  },
+  "discoverNow": {
+    "button": "Wykryj teraz",
+    "listing": "Wymienianie…",
+    "started": "Rozpoczęto wymienianie",
+    "listingActive": "Wymienianie już trwa",
+    "notStarted": "Nie rozpoczęto wymieniania: {{reason}}",
+    "reasons": {
+      "no_capable_worker": "żaden agent nie może wymieniać",
+      "not_due": "jeszcze nie nadszedł czas",
+      "discovery_off": "wykrywanie jest wyłączone dla tej kontroli",
+      "listing_active": "wymienianie już trwa"
+    },
+    "off": "Wykrywanie jest wyłączone dla tej kontroli",
+    "failed": "Nie udało się rozpocząć wymieniania"
+  },
+  "sourceCard": {
+    "title": "Wykrywanie",
+    "suggestions": "Zobacz sugestie",
+    "counts": {
+      "listed": "Wymienione",
+      "new": "Nowe",
+      "promoted": "Promowane",
+      "gone": "Nieobecne"
+    },
+    "lastListing": "Ostatnie wymienianie z {{region}}:",
+    "dependents": "Kontrole zależne od tej",
+    "noDependents": "Nie promowano jeszcze żadnej sugestii.",
+    "goneSince": "Nieobecne od"
+  },
+  "promotedCard": {
+    "title": "Wykrywanie",
+    "foundBy": "Znaleziona przez",
+    "lastSeen": "Ostatnio widziana",
+    "inStep": "Na bieżąco",
+    "keptInStep": "Wykrywanie aktualizuje tę kontrolę, gdy zmienia się jej źródło",
+    "notUpdated": "Nie zaktualizowano przez wykrywanie: ręcznie zmieniono {{fields}}",
+    "fields": {
+      "name": "nazwa",
+      "config": {
+        "containerName": "nazwa kontenera",
+        "port": "port",
+        "url": "docelowy URL",
+        "host": "host"
+      }
+    },
+    "managed": "Nie zaktualizowano przez wykrywanie: kontrola jest zarządzana jako kod.",
+    "reconcileError": "Wykrywanie nie mogło zaktualizować kontroli: {{message}}"
+  },
+  "gone": {
+    "title": "Brak w źródle",
+    "descriptionPrefix": "Źródło",
+    "description_one": "nie wymienia już tej rzeczy: brakowało jej w {{count}} listowaniu",
+    "description_few": "nie wymienia już tej rzeczy: brakowało jej w {{count}} listowaniach",
+    "description_many": "nie wymienia już tej rzeczy: brakowało jej w {{count}} listowaniach",
+    "description_other": "nie wymienia już tej rzeczy: brakowało jej w {{count}} listowania",
+    "keepsRunning": "Kontrola nadal działa. To powiadomienie zniknie, jeśli rzecz wróci.",
+    "pause": "Wstrzymaj",
+    "delete": "Usuń kontrolę",
+    "badge": "Brak w źródle",
+    "filter": "Brak w źródle",
+    "listNotice": "Wyświetlane są kontrole, których źródło wykrywania już nie wymienia.",
+    "showAll": "Pokaż wszystkie kontrole",
+    "paused": "Kontrola jest wstrzymana. To powiadomienie zniknie, jeśli rzecz wróci."
+  },
+  "pastScans": {
+    "title": "Z poprzednich skanowań",
+    "description": "Znalezione przez skanowania wcześniejszych wersji. Skanowania zniknęły: zastępuje je kontrola listująca. Te sugestie nadal można promować lub odrzucać."
+  },
+  "schedule": {
+    "every": "Wymieniane co {{period}}",
+    "onDemand": "Wymieniane na żądanie"
+  }
+}

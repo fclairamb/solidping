@@ -1,0 +1,89 @@
+{
+  "title": "Drzewo zależności",
+  "purpose": "Jak kontrole zależą od siebie - zobacz, co działa i gdzie zaczął się problem.",
+  "actions": {
+    "fit": "Dopasuj",
+    "copyMermaid": "Kopiuj jako Mermaid",
+    "copyMermaidTitle": "Skopiuj graf zależności jako kod diagramu Mermaid, aby wkleić go do dokumentacji lub przekazać agentowi AI",
+    "copyMermaidDone": "Skopiowano graf Mermaid",
+    "copyMermaidFailed": "Nie udało się skopiować grafu Mermaid",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz",
+    "clearFocus": "Wyczyść fokus",
+    "expandAll": "Rozwiń wszystko",
+    "collapse": "Zwiń",
+    "expandConfirmTitle": "Wyświetlić {{count}} węzłów?",
+    "expandConfirmBody": "Duże grafy stają się wolne. Filtry lub ustawienie fokusa na węźle to szybsze sposoby ograniczenia grafu.",
+    "confirm": "Rozwiń mimo to",
+    "cancel": "Anuluj",
+    "expandDisabledTitle": "Zbyt wiele węzłów do wyświetlenia - użyj zamiast tego filtrów, wyszukiwania lub fokusa.",
+    "nothingHiddenTitle": "Wszystko jest już wyświetlone.",
+    "showHidden": "Pokaż {{count}} ukrytych zależnych kontroli"
+  },
+  "filters": {
+    "search": "Szukaj",
+    "searchPlaceholder": "Szukaj według nazwy lub sluga…",
+    "status": "Status",
+    "allStatuses": "Wszystkie statusy",
+    "type": "Typ",
+    "allTypes": "Wszystkie typy",
+    "group": "Grupa",
+    "allGroups": "Wszystkie grupy",
+    "kind": "Typ krawędzi",
+    "kindAll": "Wszystkie krawędzie",
+    "kindHard": "Twarda",
+    "kindSoft": "Miękka",
+    "showDisconnected": "Pokaż odłączone kontrole",
+    "clear": "Wyczyść filtry",
+    "activeCount": "{{count}} aktywnych"
+  },
+  "hiddenCount": "+{{count}} ukrytych",
+  "status": {
+    "up": "Dostępny",
+    "down": "Niedostępny",
+    "warning": "Ostrzeżenie",
+    "degraded": "Ograniczona wydajność",
+    "stale": "Nieaktualny",
+    "validating": "Weryfikowanie",
+    "created": "Utworzono",
+    "unknown": "Nieznany"
+  },
+  "incident": {
+    "rootCause": "Otwarty incydent - źródło kaskady",
+    "rolledUp": "Incydent agregowany pod innym węzłem"
+  },
+  "empty": {
+    "noDependenciesTitle": "Brak zależności",
+    "noDependenciesBody": "Zależność łączy jedną kontrolę z inną: gdy kontrola nadrzędna zawiedzie, powiadamianie kontroli podrzędnej jest agregowane pod nią, zamiast wysyłania osobno. Otwórz kontrolę, wybierz Edytuj i dodaj kontrole nadrzędne w sekcji Zależności, aby zbudować graf.",
+    "noDependenciesAction": "Otwórz listę kontroli",
+    "noMatchesTitle": "Nic nie pasuje do tych filtrów",
+    "noMatchesBody": "Spróbuj poszerzyć filtry statusu, typu lub wyszukiwania.",
+    "noMatchesAction": "Wyczyść filtry"
+  },
+  "cycle": {
+    "banner": "W danych znaleziono cykl zależności, więc jedna krawędź została zignorowana, aby narysować graf. Zależności są normalnie sprawdzane pod kątem cykli - zgłoś ten problem."
+  },
+  "focusedOn": "Fokus na {{name}} - wyświetlanie najbliższych zależności.",
+  "node": {
+    "label": "{{name}} - {{status}}",
+    "groupPrefix": "Grupa: {{group}}"
+  },
+  "a11y": {
+    "tableLabel": "Drzewo zależności jako lista",
+    "statusColumn": "Status",
+    "nameColumn": "Nazwa",
+    "typeColumn": "Typ",
+    "groupColumn": "Grupa",
+    "canvasLabel": "Graf zależności. Użyj klawiszy strzałek, aby poruszać się między węzłami, Enter, aby otworzyć, F, aby ustawić fokus, Escape, aby wyczyścić."
+  },
+  "panel": {
+    "disabled": "Wyłączone",
+    "checkType": "Typ kontroli",
+    "group": "Grupa kontroli",
+    "lastStatusChange": "Ostatnia zmiana statusu",
+    "openCheck": "Otwórz kontrolę",
+    "editDependencies": "Edytuj zależności",
+    "openIncidents": "Otwarte incydenty",
+    "focus": "Ustaw fokus na tym węźle"
+  }
+}

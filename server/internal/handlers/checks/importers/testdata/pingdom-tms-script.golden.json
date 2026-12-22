@@ -22,7 +22,8 @@
         "enabled": true,
         "period": "10m",
         "confirmationPeriodSeconds": 1200,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       }
     ]
   },

@@ -24,7 +24,36 @@
     "daysAgo": "{{count}} days ago",
     "hoursAgo": "{{count}}h ago",
     "today": "Today",
-    "noData": "No data"
+    "noData": "No data",
+    "disabledLastStatus": "Disabled, last status: {{status}}"
+  },
+  "ja": {
+    "operational": "正常",
+    "degraded": "性能低下",
+    "partial": "一部障害",
+    "down": "障害",
+    "maintenance": "メンテナンス",
+    "unknown": "不明",
+    "allOperational": "すべてのシステムが正常",
+    "someDegraded": "一部のシステムで性能低下",
+    "partialOutage": "システムの一部に障害",
+    "systemOutage": "システム障害",
+    "underMaintenance": "メンテナンス中",
+    "statusUnknown": "状態不明",
+    "activeIncidents": "進行中のインシデント",
+    "maintenanceOngoing": "実施中のメンテナンス",
+    "maintenanceUpcoming": "予定されたメンテナンス",
+    "ends": "終了",
+    "noJsNote": "JavaScript が無効です。これは毎分更新されるスナップショットです。",
+    "feed": "RSS で購読",
+    "poweredBy": "SolidPing 提供",
+    "updatedAt": "最終更新",
+    "uptime": "の稼働率",
+    "daysAgo": "{{count}} 日前",
+    "hoursAgo": "{{count}} 時間前",
+    "today": "今日",
+    "noData": "データなし",
+    "disabledLastStatus": "無効、最後のステータス: {{status}}"
   },
   "fr": {
     "operational": "Opérationnel",
@@ -51,7 +80,8 @@
     "daysAgo": "il y a {{count}} jours",
     "hoursAgo": "il y a {{count}} h",
     "today": "Aujourd'hui",
-    "noData": "Aucune donnée"
+    "noData": "Aucune donnée",
+    "disabledLastStatus": "Désactivé, dernier statut : {{status}}"
   },
   "de": {
     "operational": "Betriebsbereit",
@@ -78,7 +108,8 @@
     "daysAgo": "vor {{count}} Tagen",
     "hoursAgo": "vor {{count}} Std.",
     "today": "Heute",
-    "noData": "Keine Daten"
+    "noData": "Keine Daten",
+    "disabledLastStatus": "Deaktiviert, letzter Status: {{status}}"
   },
   "es": {
     "operational": "Operativo",
@@ -105,7 +136,8 @@
     "daysAgo": "hace {{count}} días",
     "hoursAgo": "hace {{count}} h",
     "today": "Hoy",
-    "noData": "Sin datos"
+    "noData": "Sin datos",
+    "disabledLastStatus": "Desactivado, último estado: {{status}}"
   },
   "zh": {
     "operational": "正常",
@@ -132,7 +164,8 @@
     "daysAgo": "{{count}} 天前",
     "hoursAgo": "{{count}} 小时前",
     "today": "今天",
-    "noData": "无数据"
+    "noData": "无数据",
+    "disabledLastStatus": "已禁用，上次状态：{{status}}"
   },
   "ru": {
     "operational": "Работает",
@@ -159,7 +192,36 @@
     "daysAgo": "{{count}} дн. назад",
     "hoursAgo": "{{count}} ч назад",
     "today": "Сегодня",
-    "noData": "Нет данных"
+    "noData": "Нет данных",
+    "disabledLastStatus": "Отключено, последний статус: {{status}}"
+  },
+  "pl": {
+    "operational": "Działa",
+    "degraded": "Ograniczona wydajność",
+    "partial": "Częściowa awaria",
+    "down": "Awaria",
+    "maintenance": "Konserwacja",
+    "unknown": "Nieznany",
+    "allOperational": "Wszystkie systemy działają",
+    "someDegraded": "Część systemów działa z ograniczoną wydajnością",
+    "partialOutage": "Częściowa awaria systemu",
+    "systemOutage": "Awaria systemu",
+    "underMaintenance": "W trakcie konserwacji",
+    "statusUnknown": "Status nieznany",
+    "activeIncidents": "Aktywne incydenty",
+    "maintenanceOngoing": "Trwająca konserwacja",
+    "maintenanceUpcoming": "Nadchodząca konserwacja",
+    "ends": "Kończy się",
+    "noJsNote": "JavaScript jest wyłączony: to migawka odświeżana co minutę.",
+    "feed": "Subskrybuj przez RSS",
+    "poweredBy": "Obsługiwane przez SolidPing",
+    "updatedAt": "Zaktualizowano",
+    "uptime": "dostępność",
+    "daysAgo": "{{count}} dni temu",
+    "hoursAgo": "{{count}} godz. temu",
+    "today": "Dzisiaj",
+    "noData": "Brak danych",
+    "disabledLastStatus": "Ostatni status przed wyłączeniem: {{status}}"
   },
   "pt-BR": {
     "operational": "Operacional",
@@ -186,7 +248,8 @@
     "daysAgo": "{{count}} dias atrás",
     "hoursAgo": "{{count}}h atrás",
     "today": "Hoje",
-    "noData": "Sem dados"
+    "noData": "Sem dados",
+    "disabledLastStatus": "Desativado, último status: {{status}}"
   },
   "pt-PT": {
     "operational": "Operacional",
@@ -213,7 +276,8 @@
     "daysAgo": "há {{count}} dias",
     "hoursAgo": "há {{count}}h",
     "today": "Hoje",
-    "noData": "Sem dados"
+    "noData": "Sem dados",
+    "disabledLastStatus": "Desativado, último estado: {{status}}"
   },
   "ko": {
     "operational": "정상",
@@ -240,6 +304,7 @@
     "daysAgo": "{{count}}일 전",
     "hoursAgo": "{{count}}시간 전",
     "today": "오늘",
-    "noData": "데이터 없음"
+    "noData": "데이터 없음",
+    "disabledLastStatus": "비활성, 마지막 상태: {{status}}"
   }
 }

@@ -62,6 +62,14 @@ describe("status0 i18n", () => {
     expect(await translate("ru")).toBe("Работает");
   });
 
+  it("renders Polish for pl", async () => {
+    expect(await translate("pl")).toBe("Działa");
+  });
+
+  it("renders Japanese for ja", async () => {
+    expect(await translate("ja")).toBe("正常");
+  });
+
   it("renders Korean for ko", async () => {
     expect(await translate("ko")).toBe("정상");
   });

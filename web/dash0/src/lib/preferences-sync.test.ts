@@ -172,6 +172,10 @@ describe("supportedLanguage", () => {
     expect(supportedLanguage("zh-Hant-TW")).toBe("zh");
     expect(supportedLanguage("ru")).toBe("ru");
     expect(supportedLanguage("ru-KZ")).toBe("ru");
+    expect(supportedLanguage("pl")).toBe("pl");
+    expect(supportedLanguage("pl-PL")).toBe("pl");
+    expect(supportedLanguage("ja")).toBe("ja");
+    expect(supportedLanguage("ja-JP")).toBe("ja");
     expect(supportedLanguage("ko")).toBe("ko");
     expect(supportedLanguage("ko-KR")).toBe("ko");
     expect(supportedLanguage("en-GB")).toBe("en");

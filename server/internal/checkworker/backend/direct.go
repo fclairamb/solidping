@@ -21,6 +21,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 )
 
 // DirectBackend implements WorkerBackend by calling the database and services
@@ -252,6 +253,38 @@ func nextScheduledAt(job *models.CheckJob) time.Time {
 	return now.Add(interval)
 }
 
+// tagResultMaintenance tags a result row as maintenance BEFORE the insert
+// (spec 2026-08-20-01). Rollup buckets cannot be sliced after the fact, so a
+// planned-work tag that arrives after aggregation is worthless. Best-effort: a
+// maintenance lookup failure must never cost us the result itself, so the row
+// is simply recorded as production traffic and the error logged.
+func (b *DirectBackend) tagResultMaintenance(ctx context.Context, result *models.Result) {
+	inMaintenance, mwErr := b.incidentSvc.IsCheckInActiveMaintenance(ctx, result.CheckUID)
+	if mwErr != nil {
+		slog.WarnContext(ctx, "Failed to resolve maintenance window for result tagging",
+			"error", mwErr, "check_uid", result.CheckUID)
+
+		return
+	}
+
+	result.Maintenance = inMaintenance
+}
+
+// applyJobCheckInversion flips the result when the job's check carries the
+// inverted flag (issue #1732), once, before anything downstream sees it.
+// job.Check is attached at claim time; when it is missing (check deleted
+// mid-flight) the raw verdict is saved — fail direction `down`.
+func applyJobCheckInversion(ctx context.Context, job *models.CheckJob, result *models.Result) {
+	if job.Check == nil {
+		slog.DebugContext(ctx, "Check missing from claimed job; result not inverted",
+			"check_uid", job.CheckUID)
+
+		return
+	}
+
+	resultinvert.ApplyInverted(job.Check, result)
+}
+
 // SubmitResult saves the result row (with status tracking), processes
 // incidents, and releases the lease — with scheduling state when provided,
 // plain otherwise. Incident processing only runs after a successful save (a
@@ -303,17 +336,9 @@ func (b *DirectBackend) SubmitResult(
 		Diagnostics: req.Diagnostics,
 	}
 
-	// Tag the row as maintenance BEFORE the insert (spec 2026-08-20-01).
-	// Rollup buckets cannot be sliced after the fact, so a planned-work tag
-	// that arrives after aggregation is worthless. Best-effort: a maintenance
-	// lookup failure must never cost us the result itself, so the row is
-	// simply recorded as production traffic and the error logged.
-	if inMaintenance, mwErr := b.incidentSvc.IsCheckInActiveMaintenance(ctx, job.CheckUID); mwErr != nil {
-		slog.WarnContext(ctx, "Failed to resolve maintenance window for result tagging",
-			"error", mwErr, "check_uid", job.CheckUID)
-	} else {
-		result.Maintenance = inMaintenance
-	}
+	applyJobCheckInversion(ctx, job, result)
+
+	b.tagResultMaintenance(ctx, result)
 
 	saveStart := time.Now()
 	saveErr := b.dbService.SaveResultWithStatusTracking(ctx, result)

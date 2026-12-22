@@ -53,7 +53,9 @@
     "abandoned": "Abandoned",
     "unknown": "Unknown",
     "timeout": "Timeout",
-    "error": "Error"
+    "error": "Error",
+    "inverted": "Inverted",
+    "invertedTitle": "Succeeding reports down"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} up",
@@ -423,6 +425,11 @@
       "summarySlowArmed": "{{slow}} of {{slowWindow}} probes over {{threshold}} ms",
       "summarySlowOff": "slow rule off"
     },
+    "inverted": "Invert result",
+    "invertedHelp": "A check that succeeds is reported down, and one that fails is reported up. Use it for things that must stay off: a closed port, an unreachable host.",
+    "invertedSummary": "Result inversion",
+    "invertedOn": "On",
+    "invertedOff": "Off",
     "privateLocationIntervalHint": "How often SolidPing checks that the location's agents are connected. An agent counts as offline after 5 minutes without contact.",
     "placement": {
       "autoSummary_one": "Automatic ({{count}} region)",

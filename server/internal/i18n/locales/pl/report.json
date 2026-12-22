@@ -1,0 +1,103 @@
+{
+  "subject": "{org}, {period}: dostępność {pct}",
+  "heading": "Raport dostępności {org}, {period}",
+  "preheader": {
+    "withData": "Dostępność {pct} · {incidents} · {period}.",
+    "noData": "Brak danych o dostępności · {incidents} · {period}."
+  },
+  "incidents_one": "{count} incydent",
+  "incidents_other": "Liczba incydentów: {count}",
+  "title": "Raport dostępności",
+  "noData": "Brak danych",
+  "metricLabel": "Dostępność · {period}",
+  "versus": "wobec {period} ({previous})",
+  "period": {
+    "range": "{start} – {end}",
+    "versusWeek": "{start} – {end}"
+  },
+  "scope": {
+    "all": "Wszystkie kontrole ({count})",
+    "named_one": "{name} ({count} kontrola)",
+    "named_other": "{name} (liczba kontroli: {count})"
+  },
+  "downAll": {
+    "check": "{check} była niedostępna przez cały okres.",
+    "every": "Każda monitorowana kontrola była niedostępna przez cały okres."
+  },
+  "labels": {
+    "checksMonitored": "Monitorowane kontrole",
+    "incidents": "Incydenty",
+    "totalDowntime": "Łączny czas niedostępności"
+  },
+  "incidentStats": {
+    "longest": "najdłuższy {duration}",
+    "average": "średni {duration}"
+  },
+  "delta": {
+    "points": "{value} pkt",
+    "percent": "{value}%",
+    "noChange": "bez zmian"
+  },
+  "latency": {
+    "title": "Czas odpowiedzi",
+    "average": "Średnia",
+    "range": "Najszybsza / najwolniejsza",
+    "slowProbes": "Wolne sondy"
+  },
+  "units": {
+    "ms": "{value} ms",
+    "s": "{value} s"
+  },
+  "slow": {
+    "samples_one": "{count} próbka",
+    "samples_other": "Liczba próbek: {count}",
+    "peaks_one": "{count} szczyt",
+    "peaks_other": "Liczba szczytów: {count}",
+    "both": "{samples} i {peaks} powyżej {threshold}",
+    "some": "{counted} powyżej {threshold}",
+    "none": "brak powyżej {threshold}",
+    "peakNote": "Szczyt to zagregowany okres, którego najwolniejsza próbka przekroczyła {threshold}; starsze dane są przechowywane jako agregacje, które nie pozwalają podać dokładnej liczby próbek.",
+    "includesFailures": "Czasy odpowiedzi obejmują nieudane próbki."
+  },
+  "checks": {
+    "title": "Według kontroli · od najgorszej",
+    "truncated": "Wyświetlono {shown} kontroli o najniższej dostępności z {total}.",
+    "downAllPeriod": "niedostępna przez cały okres"
+  },
+  "strip": {
+    "label": "Dostępność dzienna, {start} – {end} (UTC)",
+    "legend": "{label}: zielony ≥ {good}, bursztynowy ≥ {warn}, pomarańczowy ≥ {poor}, czerwony poniżej. Szary oznacza, że nic nie zarejestrowano tego dnia, więc kontrola utworzona w połowie okresu wyświetla się na szaro, a nie na czerwono.",
+    "maintenance": "Niebieski oznacza zaplanowaną konserwację: sondy zarejestrowane w oknie serwisowym są pomijane w procentach.",
+    "budgetNote_one": "Dzienne paski są pokazywane tylko dla {count} kontroli, tej o najniższej dostępności; pozostałe pominięto, aby ten e-mail zmieścił się w rozmiarze, przy którym klienci poczty obcinają wiadomości.",
+    "budgetNote_other": "Dzienne paski są pokazywane dla {count} kontroli o najniższej dostępności; pozostałe pominięto, aby ten e-mail zmieścił się w rozmiarze, przy którym klienci poczty obcinają wiadomości."
+  },
+  "slo": {
+    "title": "Cele",
+    "vsTarget": "{value} / cel {target}",
+    "budgetRemaining": "Pozostały budżet: {budget}",
+    "state": {
+      "healthy": "Zdrowy",
+      "atRisk": "Zagrożony",
+      "breached": "Naruszony"
+    }
+  },
+  "cta": "Otwórz pulpit",
+  "text": {
+    "overall": "Ogólna dostępność",
+    "versus": "wobec {period}: {previous}",
+    "latencyHeading": "Czas odpowiedzi:",
+    "perCheck": "Według kontroli, od najgorszej:",
+    "perCheckTruncated": "Według kontroli, od najgorszej (wyświetlono {shown} kontroli o najniższej dostępności z {total}):",
+    "objectivesHeading": "Cele:",
+    "budgetRemaining": "pozostały budżet {budget}"
+  },
+  "insights": {
+    "title": "Najwięcej incydentów",
+    "resolve": "Mediana czasu rozwiązania: {duration}",
+    "acknowledge": "Mediana czasu potwierdzenia: {duration}",
+    "acknowledged": "Potwierdzono {count} z {total}",
+    "rowDetail": "{incidents}, {relapses}",
+    "relapses_one": "{count} nawrót",
+    "relapses_other": "Liczba nawrotów: {count}"
+  }
+}

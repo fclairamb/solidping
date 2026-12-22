@@ -1,0 +1,43 @@
+{
+  "title": "依存関係",
+  "dependsOn": "依存先",
+  "dependsOnHelp": "これらが障害になると、このチェックも障害になります",
+  "dependedOnBy": "依存元",
+  "dependedOnByHelp": "このチェックが障害になると、これらも障害になります",
+  "addDependency": "依存関係を追加",
+  "saveDependency": "保存",
+  "cancel": "キャンセル",
+  "kind": "種類",
+  "kindHard": "ハード",
+  "kindSoft": "ソフト",
+  "kindHardTooltip": "この親が障害になると、このチェックのページングが抑制されます",
+  "kindSoftTooltip": "情報表示のみ。ページングは通常どおり発火します",
+  "description": "説明",
+  "descriptionPlaceholder": "任意。どのような関係かを記載します",
+  "noDependencies": "依存関係が設定されていません。「編集」で親を追加すると、連鎖インシデントの集約が始まります。",
+  "noParents": "親チェックはまだありません。下から選択してください。",
+  "noDependents": "このチェックに依存しているチェックはまだありません。",
+  "unknownCheck": "不明なチェック",
+  "editDependencies": "依存関係を編集",
+  "viewInTree": "このチェックを依存関係ツリーで表示",
+  "remove": "依存関係を削除",
+  "removeConfirmTitle": "{{parent}} への依存関係を削除しますか？",
+  "removeConfirmBody": "このエッジの連鎖インシデントの集約が停止されます。",
+  "removeConfirmAction": "削除",
+  "errors": {
+    "cycle": "循環が発生します: {{path}}",
+    "duplicate": "すでに親として登録されています。",
+    "notFound": "チェックが見つかりません。",
+    "self": "チェックは自分自身に依存できません。",
+    "generic": "依存関係を追加できませんでした。"
+  },
+  "pickCheck": "チェックを選択…",
+  "searchChecks": "チェックを検索…",
+  "noMatches": "一致するものはありません。",
+  "warnings": {
+    "confirmationMargin": {
+      "title": "{{parent}} が検知できるより早く確認されてしまいます",
+      "body": "このチェックの確認期間（{{current}}秒）は、ハードな親 {{parent}} が同じ障害を検知するまでに必要な可能性がある {{recommended}}秒より短くなっています。動作に問題はありません。親がまだ検証中の間はこのチェックのインシデントが保留され、レポートは 1 件だけ送出されます。ただしその分、ここでのページは {{current}}秒より遅れて届くことがあります。"
+    }
+  }
+}

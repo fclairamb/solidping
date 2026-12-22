@@ -7,6 +7,8 @@
     "pt-BR": "markup only, no words",
     "pt-PT": "markup only, no words",
     "ru": "markup only, no words",
+    "pl": "markup only, no words",
+    "ja": "markup only, no words",
     "ko": "markup only, no words"
   },
   "incident.channel.slack": {
@@ -17,7 +19,9 @@
     "zh": "brand name",
     "pt-BR": "brand name",
     "pt-PT": "brand name",
-    "ru": "brand name"
+    "ru": "brand name",
+    "pl": "brand name",
+    "ja": "brand name"
   },
   "incident.channel.discord": {
     "fr": "brand name",
@@ -27,6 +31,8 @@
     "pt-BR": "brand name",
     "pt-PT": "brand name",
     "ru": "brand name",
+    "pl": "brand name",
+    "ja": "brand name",
     "ko": "channel brand name"
   },
   "incident.channel.telegram": {
@@ -37,6 +43,8 @@
     "pt-BR": "brand name",
     "pt-PT": "brand name",
     "ru": "brand name",
+    "pl": "brand name",
+    "ja": "brand name",
     "ko": "channel brand name"
   },
   "incident.channel.mattermost": {
@@ -47,6 +55,8 @@
     "pt-BR": "brand name",
     "pt-PT": "brand name",
     "ru": "brand name",
+    "pl": "brand name",
+    "ja": "brand name",
     "ko": "channel brand name"
   },
   "incident.via.slack": {
@@ -100,7 +110,8 @@
   },
   "incident.labels.monitor": {
     "pt-BR": "monitor is the Portuguese term for a check, as in dash0",
-    "pt-PT": "monitor is the Portuguese term for a check, as in dash0"
+    "pt-PT": "monitor is the Portuguese term for a check, as in dash0",
+    "pl": "Monitor is spelled the same in Polish"
   },
   "incident.labels.via": {
     "pt-BR": "same word",
@@ -124,6 +135,7 @@
   },
   "incident.reminder.duration.minutes": {
     "pt-BR": "duration format, unit only",
-    "pt-PT": "duration format, unit only"
+    "pt-PT": "duration format, unit only",
+    "pl": "unit symbol only"
   }
 }

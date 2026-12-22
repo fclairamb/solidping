@@ -1,0 +1,86 @@
+{
+  "title": "Zadania",
+  "subtitle": "Podgląd w czasie rzeczywistym zadań w tle i harmonogramu kontroli.",
+  "refresh": "Odśwież",
+  "back": "Wstecz",
+  "scope": {
+    "thisOrg": "Ta organizacja",
+    "allOrgs": "Wszystkie organizacje (system)"
+  },
+  "overview": {
+    "title": "Przegląd aktywności",
+    "pending": "Oczekujące",
+    "running": "W trakcie",
+    "failed24h": "Nieudane (24 godz.)",
+    "scheduled": "Zaplanowane",
+    "dueNow": "Termin teraz",
+    "inFlight": "W toku",
+    "stalled": "Zablokowane",
+    "crashLooping": "Pętla awarii"
+  },
+  "tabs": {
+    "backgroundJobs": "Zadania w tle",
+    "checkSchedule": "Harmonogram kontroli"
+  },
+  "filters": {
+    "status": "Status",
+    "type": "Typ",
+    "allStatuses": "Wszystkie statusy",
+    "allTypes": "Wszystkie typy"
+  },
+  "status": {
+    "pending": "Oczekujące",
+    "running": "W trakcie",
+    "success": "Sukces",
+    "retried": "Ponowione",
+    "failed": "Nieudane"
+  },
+  "state": {
+    "idle": "Bezczynne",
+    "inFlight": "W toku",
+    "stalled": "Zablokowane",
+    "crashLooping": "Pętla awarii"
+  },
+  "columns": {
+    "type": "Typ",
+    "status": "Status",
+    "org": "Organizacja",
+    "scheduled": "Zaplanowano",
+    "retries": "Ponowienia",
+    "updated": "Zaktualizowano",
+    "check": "Kontrola",
+    "region": "Region",
+    "state": "Stan",
+    "period": "Okres",
+    "nextRun": "Następne uruchomienie",
+    "leaseWorker": "Worker dzierżawy",
+    "leaseExpiry": "Wygasnięcie dzierżawy",
+    "attempts": "Próby",
+    "created": "Utworzono"
+  },
+  "detail": {
+    "backgroundJobTitle": "Zadanie w tle",
+    "checkJobTitle": "Zadanie harmonogramu kontroli",
+    "meta": "Szczegóły",
+    "config": "Konfiguracja",
+    "output": "Dane wyjściowe",
+    "retryChain": "Łańcuch ponowień",
+    "noConfig": "Brak konfiguracji",
+    "noOutput": "Brak danych wyjściowych",
+    "encryptedKeys": "Zaszyfrowane klucze",
+    "noEncryptedKeys": "Brak",
+    "secretsHidden": "Wartości sekretów nigdy nie są ujawniane - wyświetlane są tylko nazwy zaszyfrowanych kluczy.",
+    "viewCheck": "Zobacz kontrolę",
+    "thisJob": "to zadanie"
+  },
+  "labels": {
+    "system": "system",
+    "none": "-"
+  },
+  "empty": {
+    "backgroundJobs": "Nie znaleziono zadań w tle.",
+    "checkSchedule": "Nie znaleziono zaplanowanych kontroli."
+  },
+  "notFound": "Nie znaleziono zadania.",
+  "loadError": "Nie udało się wczytać zadań."
+}

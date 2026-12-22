@@ -53,7 +53,9 @@
     "abandoned": "Abandonné",
     "unknown": "Inconnu",
     "timeout": "Délai dépassé",
-    "error": "Erreur"
+    "error": "Erreur",
+    "inverted": "Inversé",
+    "invertedTitle": "Un succès est signalé en panne"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} opérationnels",
@@ -423,6 +425,11 @@
       "summarySlowArmed": "{{slow}} sondes sur {{slowWindow}} au-delà de {{threshold}} ms",
       "summarySlowOff": "règle de lenteur désactivée"
     },
+    "inverted": "Inverser le résultat",
+    "invertedHelp": "Une vérification qui réussit est signalée en panne, et une qui échoue est signalée en ligne. À utiliser pour ce qui doit rester éteint : un port fermé, un hôte injoignable.",
+    "invertedSummary": "Inversion du résultat",
+    "invertedOn": "Activé",
+    "invertedOff": "Désactivé",
     "privateLocationIntervalHint": "Fréquence à laquelle SolidPing vérifie que les agents de l'emplacement sont connectés. Un agent est considéré hors ligne après 5 minutes sans contact.",
     "placement": {
       "autoSummary_one": "Automatique ({{count}} région)",

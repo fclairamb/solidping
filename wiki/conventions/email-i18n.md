@@ -5,7 +5,7 @@ Read before adding or changing any text an email shows. Spec:
 traps: [email-templates.md](email-templates.md).
 
 Every email is rendered for one reader, in their language (`en`, `fr`, `de`, `es`,
-`zh`, `ru`, `ko`, `pt-BR`, `pt-PT`) and their timezone. Portuguese ships as two regional
+`zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`) and their timezone. Portuguese ships as two regional
 catalogs; a bare `pt` (or `pt-AO`) resolves to `pt-PT`. Phase A built the machinery and localized `base.html` and the
 shared partials. Phase B localizes each template group in parallel; phase C reviews.
 
@@ -24,7 +24,7 @@ shared partials. Phase B localizes each template group in parallel; phase C revi
 `i18n` API (all methods on `Locale`):
 
 ```go
-i18n.Supported() []string                  // en, fr, de, es, zh, ru, ko, pt-BR, pt-PT
+i18n.Supported() []string                  // en, fr, de, es, zh, ru, pl, ja, ko, pt-BR, pt-PT
 i18n.Normalize(tag string) string          // "fr-FR" -> "fr", "pt-AO" -> "pt-PT", unsupported -> ""
 i18n.ParseTimezone(name string) (*time.Location, error) // rejects "", "Local", unknown
 i18n.New(locale, timezone string) Locale   // each falls back on its own
@@ -191,7 +191,7 @@ For each template in your group:
    burn labels, report labels) take a Locale (next section).
 4. Update the preview fixture of the template in your `fixtures_<group>.go` so it
    is produced by the same production helper, called with the fixture's locale.
-5. Translate fr, de, es, zh, ru, ko, pt-BR and pt-PT in the same change (see Tone). Run the tests below.
+5. Translate fr, de, es, zh, ru, pl, ja, ko, pt-BR and pt-PT in the same change (see Tone). Run the tests below.
 
 ## Go producers
 

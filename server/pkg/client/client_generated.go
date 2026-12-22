@@ -5295,7 +5295,9 @@ const (
 	UserPreferencesLocaleEn   UserPreferencesLocale = "en"
 	UserPreferencesLocaleEs   UserPreferencesLocale = "es"
 	UserPreferencesLocaleFr   UserPreferencesLocale = "fr"
+	UserPreferencesLocaleJa   UserPreferencesLocale = "ja"
 	UserPreferencesLocaleKo   UserPreferencesLocale = "ko"
+	UserPreferencesLocalePl   UserPreferencesLocale = "pl"
 	UserPreferencesLocalePtBR UserPreferencesLocale = "pt-BR"
 	UserPreferencesLocalePtPT UserPreferencesLocale = "pt-PT"
 	UserPreferencesLocaleRu   UserPreferencesLocale = "ru"
@@ -5313,7 +5315,11 @@ func (e UserPreferencesLocale) Valid() bool {
 		return true
 	case UserPreferencesLocaleFr:
 		return true
+	case UserPreferencesLocaleJa:
+		return true
 	case UserPreferencesLocaleKo:
+		return true
+	case UserPreferencesLocalePl:
 		return true
 	case UserPreferencesLocalePtBR:
 		return true
@@ -7313,6 +7319,9 @@ type Check struct {
 	// Internal Whether this check is internal (hidden from default listings). READ-ONLY: `internal` marks server-created plumbing (worker self-stat checks) and is what exempts a check from `maxChecks`, from the checks-per-minute demand figure and from the per-org execution rate limit. A create, update, upsert or import that carries it is refused with a `VALIDATION_ERROR` naming the field.
 	Internal *bool `json:"internal,omitempty"`
 
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. The flip applies at save time, so results and incidents carry the flipped status while the raw verdict stays available in the result output. Defaults to false. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
+
 	// Labels Key-value pairs for organizing and filtering checks
 	//
 	// Example: {"app":"api","env":"prod"}
@@ -7722,6 +7731,9 @@ type CheckListItem struct {
 
 	// Internal Whether this check is internal (hidden from default listings). READ-ONLY: `internal` marks server-created plumbing (worker self-stat checks) and is what exempts a check from `maxChecks`, from the checks-per-minute demand figure and from the per-org execution rate limit. A create, update, upsert or import that carries it is refused with a `VALIDATION_ERROR` naming the field.
 	Internal *bool `json:"internal,omitempty"`
+
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. The flip applies at save time, so results and incidents carry the flipped status while the raw verdict stays available in the result output. Defaults to false. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
 
 	// Labels Key-value pairs for organizing and filtering checks
 	//
@@ -8293,6 +8305,9 @@ type CreateCheckFromTemplateRequest struct {
 	// Hash The hash returned by the resolve; required with `document`.
 	Hash *string `json:"hash,omitempty"`
 
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. Defaults to false. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
+
 	// Labels Key-value pairs for organizing checks
 	//
 	// Example: {"app":"api","env":"prod"}
@@ -8414,6 +8429,9 @@ type CreateCheckRequest struct {
 	// FlappingWindowSeconds Flapping (adaptive recovery) window in seconds. Outages within this rolling window accumulate the recovery backoff. 0 = off.
 	FlappingWindowSeconds *int `json:"flappingWindowSeconds,omitempty"`
 
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. Defaults to false. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
+
 	// Labels Key-value pairs for organizing checks
 	//
 	// Example: {"app":"api","env":"prod"}
@@ -8503,7 +8521,7 @@ type CreateIncidentPublicationRequest struct {
 	// Title Customer-facing title. Never paste probe output into it.
 	Title string `json:"title"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -8792,7 +8810,7 @@ type CreateStatusUpdateRequest struct {
 	StatusPageUid openapi_types.UUID  `json:"statusPageUid"`
 	Title         string              `json:"title"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -10095,7 +10113,7 @@ type IncidentPublication struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -11816,7 +11834,7 @@ type PublicIncident struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -11849,7 +11867,7 @@ type PublicIncidentUpdate struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -11975,7 +11993,7 @@ type PublicationUpdate struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -13166,7 +13184,7 @@ type StatusUpdate struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -13196,7 +13214,7 @@ type StatusUpdatePublic struct {
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
 
-	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+	// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 	//
 	//
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
@@ -13663,7 +13681,7 @@ type TranslationEntry struct {
 	Title string  `json:"title"`
 }
 
-// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
+// Translations Hand-written text in other languages, keyed by UI language code (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `ko`, `pt-BR`, `pt-PT`). The literal `title` / `bodyMarkdown` stay the status page's own language, so the page's language is rejected as a key. An entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and on a status update so is an empty `body` while `bodyMarkdown` is not. A reader in language L sees `translations[L]`, else the recipe (`titleI18n` / `bodyI18n`), else the literal text.
 //
 // Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
 type Translations map[string]TranslationEntry
@@ -13732,6 +13750,9 @@ type UpdateCheckRequest struct {
 
 	// FlappingWindowSeconds Flapping (adaptive recovery) window in seconds. 0 = off. Omit to leave unchanged.
 	FlappingWindowSeconds *int `json:"flappingWindowSeconds,omitempty"`
+
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. The flip applies from the next saved result; existing history keeps its meaning. Omit to leave unchanged.
+	Inverted *bool `json:"inverted,omitempty"`
 
 	// Labels Key-value pairs (null = no change, empty object = clear all)
 	Labels *map[string]string `json:"labels,omitempty"`
@@ -13918,7 +13939,7 @@ type UpdatePreferencesRequest struct {
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	GlanceRows *int `json:"glanceRows,omitempty"`
 
-	// Locale en, fr, de, es, zh, ru, ko, pt-BR or pt-PT. A full BCP 47 tag (fr-FR) is stored as its language; Portuguese has two variants and a bare pt (or pt-AO) resolves to pt-PT.
+	// Locale en, fr, de, es, zh, ru, pl, ja, ko, pt-BR or pt-PT. A full BCP 47 tag (fr-FR) is stored as its language; Portuguese has two variants and a bare pt (or pt-AO) resolves to pt-PT.
 	//
 	// Example: fr
 	Locale *string `json:"locale,omitempty"`
@@ -14127,6 +14148,9 @@ type UpsertCheckRequest struct {
 	//
 	// Example: majority
 	FailQuorum *FailQuorum `json:"failQuorum,omitempty"`
+
+	// Inverted Flips the meaning of the check's condition (issue #1732): up reports as down, down and timeout report as up, warning reports as down, error stays error. Defaults to false on create; on update the flip applies from the next saved result. Omit to leave unchanged. Note that a timeout counts as healthy (reports up) on an inverted check.
+	Inverted *bool `json:"inverted,omitempty"`
 
 	// Labels Key-value pairs for organizing checks
 	//
@@ -15082,7 +15106,7 @@ type ListDiscoveredChecksParams struct {
 	// Promoted Filter by promotion state
 	Promoted *bool `form:"promoted,omitempty" json:"promoted,omitempty"`
 
-	// SourceCheckUid The rows a check with discovery on found. Admin only.
+	// SourceCheckUid The rows a check with discovery on found, by check UID or slug. Admin only.
 	SourceCheckUid *string `form:"sourceCheckUid,omitempty" json:"sourceCheckUid,omitempty"`
 
 	// FromScans When true, only the rows of past scans (found by no check). Discovery scans were removed in v0.73.0; their rows stay promotable and dismissable.
@@ -15094,7 +15118,7 @@ type ListDiscoveredChecksParams struct {
 
 // ListDiscoverySourcesParams defines parameters for ListDiscoverySources.
 type ListDiscoverySourcesParams struct {
-	// CheckUid Only this check
+	// CheckUid Only this check, by UID or slug
 	CheckUid *string `form:"checkUid,omitempty" json:"checkUid,omitempty"`
 }
 
@@ -17294,7 +17318,7 @@ type ClientInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, ko, pt-BR,
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pl, ja, ko, pt-BR,
 	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
@@ -17325,7 +17349,7 @@ type ClientInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, ko, pt-BR,
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pl, ja, ko, pt-BR,
 	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
@@ -22247,7 +22271,7 @@ func (c *Client) GetCurrentUser(ctx context.Context, reqEditors ...RequestEditor
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, ko, pt-BR,
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pl, ja, ko, pt-BR,
 // pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
@@ -22288,7 +22312,7 @@ func (c *Client) UpdateMeWithBody(ctx context.Context, contentType string, body 
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, ko, pt-BR,
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pl, ja, ko, pt-BR,
 // pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
@@ -53136,7 +53160,7 @@ type ClientWithResponsesInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, ko, pt-BR,
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pl, ja, ko, pt-BR,
 	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
@@ -53167,7 +53191,7 @@ type ClientWithResponsesInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, ko, pt-BR,
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pl, ja, ko, pt-BR,
 	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
@@ -66352,10 +66376,17 @@ func (r GetOrgDependencyGraphResult) ContentType() string {
 type DismissDiscoveredGroupResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
 	// JSON403 the response for an HTTP 403 `application/json` response
 	JSON403 *Forbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DismissDiscoveredGroupResult) GetJSON400() *ValidationError {
+	return r.JSON400
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
@@ -66404,6 +66435,12 @@ type ListDiscoveredChecksResult struct {
 	JSON200 *struct {
 		Data *[]DiscoveredCheck `json:"data,omitempty"`
 	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -66411,6 +66448,21 @@ func (r ListDiscoveredChecksResult) GetJSON200() *struct {
 	Data *[]DiscoveredCheck `json:"data,omitempty"`
 } {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListDiscoveredChecksResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListDiscoveredChecksResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListDiscoveredChecksResult) GetJSON404() *NotFound {
+	return r.JSON404
 }
 
 // GetBody returns the raw response body bytes
@@ -66640,6 +66692,8 @@ type ListDiscoverySourcesResult struct {
 	}
 	// JSON403 the response for an HTTP 403 `application/json` response
 	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -66652,6 +66706,11 @@ func (r ListDiscoverySourcesResult) GetJSON200() *struct {
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
 func (r ListDiscoverySourcesResult) GetJSON403() *Forbidden {
 	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListDiscoverySourcesResult) GetJSON404() *NotFound {
+	return r.JSON404
 }
 
 // GetBody returns the raw response body bytes
@@ -83085,7 +83144,7 @@ func (c *ClientWithResponses) GetCurrentUserWithResponse(ctx context.Context, re
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, ko, pt-BR,
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pl, ja, ko, pt-BR,
 // pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
@@ -83122,7 +83181,7 @@ func (c *ClientWithResponses) UpdateMeWithBodyWithResponse(ctx context.Context, 
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, ko, pt-BR,
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pl, ja, ko, pt-BR,
 // pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
@@ -97185,6 +97244,13 @@ func ParseDismissDiscoveredGroupResult(rsp *http.Response) (*DismissDiscoveredGr
 	case rsp.StatusCode == 204:
 		break // No content-type
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Forbidden
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -97226,6 +97292,27 @@ func ParseListDiscoveredChecksResult(rsp *http.Response) (*ListDiscoveredChecksR
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -97403,6 +97490,13 @@ func ParseListDiscoverySourcesResult(rsp *http.Response) (*ListDiscoverySourcesR
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 

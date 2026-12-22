@@ -10,6 +10,8 @@
 //                  no dominating failure).
 // Both render amber; they differ only in their label.
 
+import type { StatusPageResource } from "@/api/hooks";
+
 export type BadgeVariant =
   | "success"
   | "warning"
@@ -367,6 +369,19 @@ export function impactStatus(impact: string | undefined | null): string {
     default:
       return "operational";
   }
+}
+
+/**
+ * True when a resource's status is the frozen one of a disabled check (issue
+ * #1729). An impact an open incident declares is a person's word, not a probe's:
+ * it stays live, as in the server's rollup.
+ */
+export function isDisabled(
+  resource: Pick<StatusPageResource, "check" | "impact">,
+): boolean {
+  const declared = resource.impact && resource.impact !== "operational";
+
+  return !declared && (resource.check?.disabled ?? false);
 }
 
 /** The four impact levels, mildest first, for legends. */

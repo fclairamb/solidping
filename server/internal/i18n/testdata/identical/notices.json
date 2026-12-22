@@ -4,6 +4,8 @@
     "pt-BR": "the id abbreviation, same in every language",
     "pt-PT": "the id abbreviation, same in every language",
     "ru": "the id abbreviation, same in every language",
+    "pl": "id abbreviation is the same",
+    "ja": "the id abbreviation, same in every language",
     "ko": "the id abbreviation, same in every language"
   },
   "notices.watchdogDigest.severity.info": {
@@ -24,5 +26,8 @@
   },
   "notices.watchdogDigest.severity.critical": {
     "ko": "severity label, kept as CRITICAL in every language"
+  },
+  "notices.watchdogDigest.anomalies_one": {
+    "pl": "same word in Polish"
   }
 }

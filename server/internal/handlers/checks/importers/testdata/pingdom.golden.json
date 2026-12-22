@@ -26,7 +26,8 @@
         "enabled": true,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme API Post",
@@ -40,7 +41,8 @@
         "enabled": true,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme Custom",
@@ -52,7 +54,8 @@
         "enabled": true,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme TCP",
@@ -67,7 +70,8 @@
         "enabled": false,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme Ping",
@@ -79,7 +83,8 @@
         "enabled": true,
         "period": "1m",
         "confirmationPeriodSeconds": 120,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme DNS",
@@ -96,7 +101,8 @@
         "enabled": true,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme UDP",
@@ -111,7 +117,8 @@
         "enabled": true,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme SMTP",
@@ -125,7 +132,8 @@
         "enabled": true,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme POP3",
@@ -139,7 +147,8 @@
         "enabled": true,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Acme IMAP",
@@ -152,7 +161,8 @@
         "enabled": true,
         "period": "5m",
         "confirmationPeriodSeconds": 600,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       }
     ]
   },

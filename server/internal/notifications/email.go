@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -843,8 +844,9 @@ func buildIncidentViewModel(
 		// Branding: the org's name and logo, when the job runner could resolve
 		// them. base.html reads OrgLogoURL/BrandName through a nil-tolerant
 		// helper, so empty strings simply mean "wear the SolidPing logo".
-		"OrgName":        payload.OrgName,
-		"BrandName":      payload.OrgName,
+		// An org without a name goes by its slug, as in ApplyOrgBranding.
+		"OrgName":        cmp.Or(payload.OrgName, payload.OrgSlug),
+		"BrandName":      cmp.Or(payload.OrgName, payload.OrgSlug),
 		"OrgLogoURL":     payload.OrgLogoURL,
 		"CheckName":      checkName,
 		"CheckType":      payload.Check.Type,

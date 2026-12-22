@@ -65,22 +65,28 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			"en": "New incident", "fr": "Nouvel incident", "de": "Neue Störung",
 			"es": "Nueva incidencia", "zh": "新故障",
 			i18n.LangPortugueseBR: "Novo incidente", i18n.LangPortuguesePT: "Novo incidente",
-			i18n.LangRussian: "Новый инцидент",
-			i18n.LangKorean:  "새 인시던트",
+			i18n.LangRussian:  "Новый инцидент",
+			i18n.LangPolish:   "Nowy incydent",
+			i18n.LangJapanese: "新しいインシデント",
+			i18n.LangKorean:   "새 인시던트",
 		},
 		"update": {
 			"en": "Status update", "fr": "Mise à jour", "de": "Status-Update",
 			"es": "Actualización de estado", "zh": "状态更新",
 			i18n.LangPortugueseBR: "Atualização de status", i18n.LangPortuguesePT: "Atualização de estado",
-			i18n.LangRussian: "Обновление статуса",
-			i18n.LangKorean:  "상태 업데이트",
+			i18n.LangRussian:  "Обновление статуса",
+			i18n.LangPolish:   "Aktualizacja statusu",
+			i18n.LangJapanese: "ステータス更新",
+			i18n.LangKorean:   "상태 업데이트",
 		},
 		"resolved": {
 			"en": "Resolved", "fr": "Résolu", "de": "Behoben",
 			"es": "Resuelto", "zh": "已解决",
 			i18n.LangPortugueseBR: "Resolvido", i18n.LangPortuguesePT: "Resolvido",
-			i18n.LangRussian: "Устранено",
-			i18n.LangKorean:  "해결됨",
+			i18n.LangRussian:  "Устранено",
+			i18n.LangPolish:   "Rozwiązany",
+			i18n.LangJapanese: "解決済み",
+			i18n.LangKorean:   "해결됨",
 		},
 	}
 	common := map[string]subscriberCopy{
@@ -131,6 +137,18 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			unsubscribeLine: "Отказаться от рассылки: " +
 				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
 			moreInfo: "Подробнее: https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangPolish: {
+			subject: "Acme Status: API outage",
+			reason:  "Otrzymujesz tę wiadomość, ponieważ subskrybujesz Acme Status.",
+			unsubscribeLine: "Anuluj subskrypcję: " +
+				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo: "Więcej informacji: https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangJapanese: {
+			subject: "Acme Status: API outage", reason: "これは、Acme Status を購読しているためです。",
+			unsubscribeLine: "配信停止：https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo:        "詳細情報：https://status.example.com/s/acme/acme-status",
 		},
 		i18n.LangKorean: {
 			subject: "Acme Status: API outage", reason: "Acme Status을(를) 구독했기 때문에 이 메일을 받았습니다.",
@@ -270,6 +288,16 @@ func TestSubscriberConfirmMailFollowsThePageLanguage(t *testing.T) {
 			"Подтвердите подписку",
 			"Подтвердить подписку",
 		},
+		i18n.LangPolish: {
+			"Potwierdź subskrypcję Acme Status",
+			"Potwierdź swoją subskrypcję",
+			"Potwierdź subskrypcję",
+		},
+		i18n.LangJapanese: {
+			"Acme Status の購読を確認してください",
+			"購読の確認",
+			"購読を確認",
+		},
 		i18n.LangKorean: {
 			"Acme Status 구독 확인",
 			"구독 확인",
@@ -363,6 +391,20 @@ func TestSubscriberLandingPagesFollowThePageLanguage(t *testing.T) {
 			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Вы отписаны</h1>" +
 				"<p>Вы больше не будете получать обновления Acme Status.</p>",
 			"Вернуться на страницу статуса",
+		},
+		i18n.LangPolish: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Subskrypcja potwierdzona</h1>" +
+				"<p>Subskrybujesz teraz aktualizacje dla Acme Status.</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Wypisano</h1>" +
+				"<p>Nie będziesz już otrzymywać aktualizacji dla Acme Status.</p>",
+			"Powrót do strony statusu",
+		},
+		i18n.LangJapanese: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">購読が確認されました</h1>" +
+				"<p>これで Acme Status の更新を購読しています。</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">解除しました</h1>" +
+				"<p>Acme Status の更新はもう受け取りません。</p>",
+			"ステータスページに戻る",
 		},
 		i18n.LangKorean: {
 			"<h1 style=\"font-size:22px;color:#1a1a2e;\">구독 확인됨</h1>" +

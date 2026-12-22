@@ -1018,10 +1018,12 @@ type ResourceCheckInfo struct {
 	// absent for a group resource (same no-extra-query rule as
 	// StatusChangedAt). Nil on a stale check that never produced a result.
 	LastResultAt *time.Time `json:"lastResultAt,omitempty"`
-	// disabled is true for a CHECK resource whose check is turned off. Never on
-	// the wire: it only keeps the check out of the page-level rollup and its
-	// counts, since a disabled check keeps whatever status it last had.
-	disabled bool
+	// Disabled is true for a CHECK resource whose check is turned off: Status is
+	// then the last one it had, not a live one. It keeps the check out of the
+	// rollups and their counts, and lets the page gray the component out instead
+	// of showing a live outage (issue #1729). Absent otherwise, and always
+	// absent for a group resource, whose disabled members are ignored.
+	Disabled bool `json:"disabled,omitempty"`
 }
 
 // ResourceAvailabilityData contains availability and performance data for public display.
@@ -5190,7 +5192,7 @@ func (s *Service) resourceRollupInput(
 		// about the service, so it stays out of the rollup (as disabled members
 		// already do in a group's rollup). A declared impact is a person's
 		// word, not a probe's: it counts.
-		if info.disabled && declared == nil {
+		if info.Disabled && declared == nil {
 			return models.PageResourceStatus{}, false
 		}
 
@@ -5338,7 +5340,7 @@ func (s *Service) getCheckInfo(
 		Status:          publicCheckStatus(check.Status),
 		InMaintenance:   inMaintenance,
 		StatusChangedAt: check.StatusChangedAt,
-		disabled:        !check.Enabled,
+		Disabled:        !check.Enabled,
 	}
 
 	if check.Status == models.CheckStatusStale {

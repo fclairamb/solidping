@@ -1,0 +1,61 @@
+{
+  "title": "サポート受信箱",
+  "subtitle": "ボットチャネルから受け取った人間からのメッセージ。インスタンス全体対象、スーパー管理者専用です。",
+  "empty": "サポートメッセージはまだありません。",
+  "emptyFiltered": "これらのフィルターに一致するスレッドはありません。",
+  "search": "送信者または件名を検索",
+  "allChannels": "すべてのチャネル",
+  "allStatuses": "すべての状態",
+  "backToInbox": "受信箱に戻る",
+  "sections": {
+    "active": "対応中",
+    "activeHelp": "返信できる、未解決および対応待ちのスレッドです。",
+    "expired": "返信不可",
+    "expiredHelp": "未回答のまま、返信もできません。自由記入の受付期間が過ぎたか、送信者への返信経路がありません。",
+    "closed": "完了",
+    "closedHelp": "対応済み。保持期間の経過後に削除されます。"
+  },
+  "status": {
+    "open": "未解決",
+    "pending": "対応待ち",
+    "closed": "完了",
+    "label": "状態"
+  },
+  "thread": {
+    "unread_other": "未読 {{count}} 件",
+    "lastMessage": "最後のメッセージ",
+    "attribution": "帰属先",
+    "attributionHelp": "誰が書き込んだかの手がかりです。この組織がこのスレッドにアクセスできるようになるわけではありません。",
+    "noAttribution": "帰属先のない送信者",
+    "truncated": "このメッセージは保存時に切り詰められました。",
+    "inbound": "相手",
+    "outbound": "こちら",
+    "deliveryFailed": "配信に失敗しました",
+    "noMessages": "このスレッドにはメッセージがありません。"
+  },
+  "window": {
+    "open": "返信ウィンドウが開いています",
+    "expired": "返信ウィンドウは閉じました",
+    "expiresAt": "{{time}} まで自由に返信できます",
+    "costsMoney": "返信 1 件ごとに費用がかかります",
+    "cannotReply": "このスレッドには返信できません"
+  },
+  "reply": {
+    "placeholder": "返信を書く…",
+    "send": "返信を送信",
+    "sending": "送信中…",
+    "sent": "返信を送信しました",
+    "failed": "返信を送信できませんでした",
+    "disabledNoRoute": "ここからこのスレッドに返信することはできません。",
+    "costWarning": "このチャネルはメッセージセグメントごとに課金されます。返信はアラートと同じ支出ガードを通ります。",
+    "resend": "再送信",
+    "resending": "再送信中…",
+    "resent": "返信を再送信しました",
+    "resendFailed": "返信を再送信できませんでした"
+  },
+  "actions": {
+    "markPending": "対応待ちにする",
+    "reopen": "再オープン",
+    "close": "スレッドを完了"
+  }
+}

@@ -48,6 +48,7 @@ const (
 	schemaKeyData            = "data"
 	schemaKeyConfig          = "config"
 	schemaKeyEnabled         = "enabled"
+	schemaKeyInverted        = "inverted"
 	schemaKeyPagination      = "pagination"
 	schemaKeyWindow          = "window"
 	schemaKeyEffectiveFilter = "effectiveFilter"
