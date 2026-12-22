@@ -367,6 +367,21 @@ func TestFirstLoginEmailOmittedKeepsTodaysBehaviour(t *testing.T) {
 		"the published address is not the operator's (issue #1726)")
 }
 
+// TestPasswordChangeConfirmationReachesAnOrdinaryAddress is the positive
+// control of the test above: the same call, on an account with another address,
+// queues the confirmation.
+func TestPasswordChangeConfirmationReachesAnOrdinaryAddress(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	f, ctx := newFirstLoginFixture(t, "ops@acme.com", true)
+
+	rec := postChangePassword(t, ctx, f.handler, f.claimsA,
+		`{"currentPassword":"`+emailChangePassword+`","newPassword":"`+firstLoginNewPassword+`"}`)
+	r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+	r.Equal([]string{"ops@acme.com"}, emailJobRecipients(t, ctx, f.db, "password-changed.html"))
+}
+
 // TestFirstLoginEmailGuardedRoutes: the change-password route stays denied to
 // impersonation tokens and to the shared demo principal, so the email field
 // cannot be reached through either.

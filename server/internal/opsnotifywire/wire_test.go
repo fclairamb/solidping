@@ -190,32 +190,53 @@ func TestBuildStillDeliversOverAConfiguredMedium(t *testing.T) {
 }
 
 // TestSeedAddressIsAFailedMedium: an operator notice for the default admin
-// address queues nothing and is never counted as delivered.
+// address queues nothing and is never counted as delivered. The ordinary
+// address is the positive control.
 func TestSeedAddressIsAFailedMedium(t *testing.T) {
 	t.Parallel()
 
-	r := require.New(t)
-	ctx := t.Context()
+	for _, tc := range []struct {
+		name          string
+		address       string
+		wantDelivered int
+		wantFailed    int
+	}{
+		{"seed address", defaults.Email, 0, 1},
+		{"ordinary address", "bob@acme.com", 1, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	env := newWireEnv(t, &services.Registry{}, &config.Config{})
-	seed := defaults.Email
-	r.NoError(env.db.UpdateUser(ctx, env.user.UID, &models.UserUpdate{Email: &seed}))
-	r.NoError(env.db.EnsureDefaultEmailRoute(ctx, env.user.UID, env.orgUID, seed))
+			r := require.New(t)
+			ctx := t.Context()
 
-	registry := &services.Registry{
-		Jobs: jobsvc.NewService(env.db.DB(), env.db, notifier.NewLocalEventNotifier(), nil),
+			env := newWireEnv(t, &services.Registry{}, &config.Config{})
+			r.NoError(env.db.UpdateUser(ctx, env.user.UID, &models.UserUpdate{Email: &tc.address}))
+			r.NoError(env.db.EnsureDefaultEmailRoute(ctx, env.user.UID, env.orgUID, tc.address))
+
+			registry := &services.Registry{
+				Jobs: jobsvc.NewService(env.db.DB(), env.db, notifier.NewLocalEventNotifier(), nil),
+			}
+
+			report := opsnotify.DeliverToUser(ctx, opsnotifywire.Build(env.db, registry, &config.Config{}), env.log,
+				env.user.UID, &opsnotify.Notice{Event: opsnotify.EventSupportMessage, Subject: "s", Body: "b"})
+
+			r.Equal(tc.wantDelivered, report.Delivered)
+			r.Equal(tc.wantFailed, report.Failed)
+
+			jobs, err := env.db.ListJobs(ctx, nil, 0)
+			r.NoError(err)
+			r.Len(jobs, tc.wantDelivered)
+
+			if tc.wantFailed > 0 {
+				r.Contains(env.logs.String(), "change it to receive emails")
+
+				return
+			}
+
+			r.Equal([]any{tc.address}, jobs[0].Config["to"])
+		})
 	}
-
-	report := opsnotify.DeliverToUser(ctx, opsnotifywire.Build(env.db, registry, &config.Config{}), env.log,
-		env.user.UID, &opsnotify.Notice{Event: opsnotify.EventSupportMessage, Subject: "s", Body: "b"})
-
-	r.Zero(report.Delivered)
-	r.Equal(1, report.Failed)
-	r.Contains(env.logs.String(), "change it to receive emails")
-
-	jobs, err := env.db.ListJobs(ctx, nil, 0)
-	r.NoError(err)
-	r.Empty(jobs)
 }
 
 // TestWatchdogDigestKeepsItsOwnLogPrefix: this transport was extracted from the

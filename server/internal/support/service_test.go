@@ -29,12 +29,15 @@ var (
 type fakeMailer struct {
 	mu       sync.Mutex
 	sent     []*email.Message
+	attempts int // every Send, the failed ones included
 	failWith error
 }
 
 func (m *fakeMailer) Send(_ context.Context, msg *email.Message) (*email.SendResult, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	m.attempts++
 
 	if m.failWith != nil {
 		return nil, m.failWith
@@ -50,6 +53,13 @@ func (m *fakeMailer) count() int {
 	defer m.mu.Unlock()
 
 	return len(m.sent)
+}
+
+func (m *fakeMailer) attemptCount() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return m.attempts
 }
 
 func (m *fakeMailer) last() *email.Message {
@@ -750,6 +760,7 @@ func TestMirror_SeedAddressIsNotRetried(t *testing.T) {
 
 	reloaded, err := h.svc.GetThread(t.Context(), thread.UID)
 	r.NoError(err)
+	r.Equal(1, h.mailer.attemptCount(), "the mirror is tried once")
 	r.Zero(reloaded.PendingMirrors, "nothing is left to send again")
 	r.Nil(reloaded.LastMirrorAt)
 }

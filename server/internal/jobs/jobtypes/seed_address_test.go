@@ -60,6 +60,12 @@ func TestEnqueueUptimeReportEmail_SkipsTheSeedAddress(t *testing.T) {
 	require.NoError(t, EnqueueUptimeReportEmail(
 		t.Context(), registry, "org", defaults.Email, recipientHint(), &uptimereport.Data{}, ""))
 	require.Empty(t, jobs.created)
+
+	// Positive control: the same call for any other address queues its email.
+	require.NoError(t, EnqueueUptimeReportEmail(
+		t.Context(), registry, "org", "alice@acme.com", recipientHint(), &uptimereport.Data{}, ""))
+	require.Len(t, jobs.created, 1)
+	require.Equal(t, []string{"alice@acme.com"}, jobs.recipients(t))
 }
 
 func TestEnqueueCapNotice_SkipsTheSeedAddress(t *testing.T) {
