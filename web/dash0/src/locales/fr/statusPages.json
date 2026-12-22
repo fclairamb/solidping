@@ -358,7 +358,28 @@
       "savedToast": "Thème enregistré",
       "resetToast": "Thème réinitialisé",
       "saveFailed": "Échec de l'enregistrement du thème",
-      "rejected": "Le thème a été refusé : les couleurs doivent être au format #rrggbb et l'arrondi compris entre 0 et 24."
+      "rejected": "Le thème a été refusé : les couleurs doivent être au format #rrggbb et l'arrondi compris entre 0 et 24.",
+      "transfer": {
+        "copy": "Copier le thème",
+        "export": "Exporter",
+        "import": "Importer",
+        "copiedToast": "Thème copié en JSON",
+        "copyFailed": "Échec de la copie du thème",
+        "importTitle": "Importer un thème",
+        "importDescription": "Collez un thème copié depuis une autre page de statut, ou choisissez un fichier exporté. Il remplace les couleurs dans l'éditeur ; rien n'est publié avant l'enregistrement.",
+        "jsonLabel": "JSON du thème",
+        "chooseFile": "Choisir un fichier",
+        "apply": "Appliquer",
+        "importedToast": "Thème importé. Enregistrez-le pour le publier.",
+        "errors": {
+          "json": "Ce n'est pas un thème au format JSON.",
+          "empty": "Ce thème ne définit ni couleur ni arrondi.",
+          "object": "doit être un groupe de couleurs",
+          "unknown": "champ inconnu",
+          "color": "doit être une couleur comme #0077b6",
+          "radius": "doit être un nombre entier entre 0 et 24"
+        }
+      }
     }
   },
   "badge": {

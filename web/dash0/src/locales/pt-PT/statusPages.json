@@ -358,7 +358,28 @@
       "savedToast": "Tema guardado",
       "resetToast": "Tema reposto",
       "saveFailed": "Não foi possível guardar o tema",
-      "rejected": "O tema foi rejeitado: as cores têm de estar no formato #rrggbb e o raio entre 0 e 24."
+      "rejected": "O tema foi rejeitado: as cores têm de estar no formato #rrggbb e o raio entre 0 e 24.",
+      "transfer": {
+        "copy": "Copiar tema",
+        "export": "Exportar",
+        "import": "Importar",
+        "copiedToast": "Tema copiado como JSON",
+        "copyFailed": "Não foi possível copiar o tema",
+        "importTitle": "Importar um tema",
+        "importDescription": "Cole um tema copiado de outra página de estado ou escolha um ficheiro exportado. Substitui as cores no editor; nada é publicado até guardar.",
+        "jsonLabel": "JSON do tema",
+        "chooseFile": "Escolher um ficheiro",
+        "apply": "Aplicar",
+        "importedToast": "Tema importado. Guarde-o para o publicar.",
+        "errors": {
+          "json": "Isto não é um tema em formato JSON.",
+          "empty": "Este tema não define nenhuma cor nem raio.",
+          "object": "tem de ser um grupo de cores",
+          "unknown": "campo desconhecido",
+          "color": "tem de ser uma cor como #0077b6",
+          "radius": "tem de ser um número inteiro entre 0 e 24"
+        }
+      }
     }
   },
   "badge": {

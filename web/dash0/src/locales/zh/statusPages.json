@@ -352,7 +352,28 @@
       "savedToast": "主题已保存",
       "resetToast": "主题已重置",
       "saveFailed": "保存主题失败",
-      "rejected": "主题被拒绝：颜色必须为 #rrggbb，圆角半径需在 0 到 24 之间。"
+      "rejected": "主题被拒绝：颜色必须为 #rrggbb，圆角半径需在 0 到 24 之间。",
+      "transfer": {
+        "copy": "复制主题",
+        "export": "导出",
+        "import": "导入",
+        "copiedToast": "主题已复制为 JSON",
+        "copyFailed": "复制主题失败",
+        "importTitle": "导入主题",
+        "importDescription": "粘贴从其他状态页复制的主题，或选择导出的文件。它会替换编辑器中的颜色；保存之前不会发布任何内容。",
+        "jsonLabel": "主题 JSON",
+        "chooseFile": "选择文件",
+        "apply": "应用",
+        "importedToast": "主题已导入。保存后即可发布。",
+        "errors": {
+          "json": "这不是 JSON 格式的主题。",
+          "empty": "此主题未设置任何颜色或圆角半径。",
+          "object": "必须是一组颜色",
+          "unknown": "未知字段",
+          "color": "必须是类似 #0077b6 的颜色",
+          "radius": "必须是 0 到 24 之间的整数"
+        }
+      }
     }
   },
   "badge": {
