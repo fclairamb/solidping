@@ -9781,7 +9781,7 @@ paths:
             type: boolean
         - name: sourceCheckUid
           in: query
-          description: The rows a check with discovery on found. Admin only.
+          description: The rows a check with discovery on found, by check UID or slug. Admin only.
           schema:
             type: string
         - name: fromScans
@@ -9806,6 +9806,12 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/DiscoveredCheck"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
       tags: [Discovery]
       summary: Dismiss a whole group of discovered checks
@@ -9834,6 +9840,8 @@ paths:
       responses:
         "204":
           description: Group dismissed
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
@@ -9940,7 +9948,7 @@ paths:
         - $ref: "#/components/parameters/OrgPath"
         - name: checkUid
           in: query
-          description: Only this check
+          description: Only this check, by UID or slug
           schema:
             type: string
       responses:
@@ -9957,6 +9965,8 @@ paths:
                       $ref: "#/components/schemas/DiscoverySource"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /api/v1/orgs/{org}/checks/{checkUid}/discovery/run:
     post:

@@ -15079,7 +15079,7 @@ type ListDiscoveredChecksParams struct {
 	// Promoted Filter by promotion state
 	Promoted *bool `form:"promoted,omitempty" json:"promoted,omitempty"`
 
-	// SourceCheckUid The rows a check with discovery on found. Admin only.
+	// SourceCheckUid The rows a check with discovery on found, by check UID or slug. Admin only.
 	SourceCheckUid *string `form:"sourceCheckUid,omitempty" json:"sourceCheckUid,omitempty"`
 
 	// FromScans When true, only the rows of past scans (found by no check). Discovery scans were removed in v0.73.0; their rows stay promotable and dismissable.
@@ -15091,7 +15091,7 @@ type ListDiscoveredChecksParams struct {
 
 // ListDiscoverySourcesParams defines parameters for ListDiscoverySources.
 type ListDiscoverySourcesParams struct {
-	// CheckUid Only this check
+	// CheckUid Only this check, by UID or slug
 	CheckUid *string `form:"checkUid,omitempty" json:"checkUid,omitempty"`
 }
 
@@ -66349,10 +66349,17 @@ func (r GetOrgDependencyGraphResult) ContentType() string {
 type DismissDiscoveredGroupResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
 	// JSON403 the response for an HTTP 403 `application/json` response
 	JSON403 *Forbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DismissDiscoveredGroupResult) GetJSON400() *ValidationError {
+	return r.JSON400
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
@@ -66401,6 +66408,12 @@ type ListDiscoveredChecksResult struct {
 	JSON200 *struct {
 		Data *[]DiscoveredCheck `json:"data,omitempty"`
 	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -66408,6 +66421,21 @@ func (r ListDiscoveredChecksResult) GetJSON200() *struct {
 	Data *[]DiscoveredCheck `json:"data,omitempty"`
 } {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListDiscoveredChecksResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListDiscoveredChecksResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListDiscoveredChecksResult) GetJSON404() *NotFound {
+	return r.JSON404
 }
 
 // GetBody returns the raw response body bytes
@@ -66637,6 +66665,8 @@ type ListDiscoverySourcesResult struct {
 	}
 	// JSON403 the response for an HTTP 403 `application/json` response
 	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -66649,6 +66679,11 @@ func (r ListDiscoverySourcesResult) GetJSON200() *struct {
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
 func (r ListDiscoverySourcesResult) GetJSON403() *Forbidden {
 	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListDiscoverySourcesResult) GetJSON404() *NotFound {
+	return r.JSON404
 }
 
 // GetBody returns the raw response body bytes
@@ -97182,6 +97217,13 @@ func ParseDismissDiscoveredGroupResult(rsp *http.Response) (*DismissDiscoveredGr
 	case rsp.StatusCode == 204:
 		break // No content-type
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Forbidden
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -97223,6 +97265,27 @@ func ParseListDiscoveredChecksResult(rsp *http.Response) (*ListDiscoveredChecksR
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -97400,6 +97463,13 @@ func ParseListDiscoverySourcesResult(rsp *http.Response) (*ListDiscoverySourcesR
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
@@ -42,13 +43,16 @@ var (
 	ErrListingsUnavailable = errors.New("listings are not served")
 	// ErrInvalidState is an unknown state filter.
 	ErrInvalidState = errors.New("invalid state filter")
+	// ErrInvalidJobUID is a jobUid filter that is not a uid.
+	ErrInvalidJobUID = errors.New("jobUid must be a uid")
 )
 
 // ListChecksOptions configures which discovered checks to return.
 type ListChecksOptions struct {
 	JobUID string
-	// SourceCheckUID selects the rows a check found (spec 2026-12-19-02).
-	SourceCheckUID string
+	// SourceCheck selects the rows a check found, by uid or slug (spec
+	// 2026-12-19-02).
+	SourceCheck string
 	// FromScans keeps the rows of past scans, found by no check (spec
 	// 2026-12-19-05).
 	FromScans bool
@@ -113,6 +117,74 @@ func (s *Service) SetListings(listings *listingtask.Server) {
 	s.listings = listings
 }
 
+// canonicalUID returns the canonical form of a uid, and false when value is not
+// one. Postgres refuses to compare a uuid column with anything else, and
+// uuid.Parse accepts spellings Postgres does not (urn:uuid:…).
+func canonicalUID(value string) (string, bool) {
+	parsed, err := uuid.Parse(value)
+	if err != nil {
+		return "", false
+	}
+
+	return parsed.String(), true
+}
+
+// jobUIDFilter returns the canonical form of a jobUid filter.
+func jobUIDFilter(jobUID string) (string, error) {
+	uid, ok := canonicalUID(jobUID)
+	if !ok {
+		return "", ErrInvalidJobUID
+	}
+
+	return uid, nil
+}
+
+// resolveSourceUID returns the uid of a check of the org named by its uid or
+// slug, ErrSourceNotFound when there is none.
+func (s *Service) resolveSourceUID(ctx context.Context, orgUID, identifier string) (string, error) {
+	if uid, ok := canonicalUID(identifier); ok {
+		identifier = uid
+	}
+
+	check, err := s.dbSvc.GetCheckByUidOrSlug(ctx, orgUID, identifier)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrSourceNotFound
+	} else if err != nil {
+		return "", fmt.Errorf("get source check: %w", err)
+	}
+
+	return check.UID, nil
+}
+
+// whereOrigin keeps the rows of the scan or the check opts names.
+func (s *Service) whereOrigin(
+	ctx context.Context, query *bun.SelectQuery, orgUID string, opts *ListChecksOptions,
+) (*bun.SelectQuery, error) {
+	if opts.JobUID != "" {
+		jobUID, err := jobUIDFilter(opts.JobUID)
+		if err != nil {
+			return nil, err
+		}
+
+		query = query.Where("job_uid = ?", jobUID)
+	}
+
+	if opts.SourceCheck != "" {
+		sourceUID, err := s.resolveSourceUID(ctx, orgUID, opts.SourceCheck)
+		if err != nil {
+			return nil, err
+		}
+
+		query = query.Where("source_check_uid = ?", sourceUID)
+	}
+
+	if opts.FromScans {
+		query = query.Where("source_check_uid IS NULL")
+	}
+
+	return query, nil
+}
+
 // ListDiscoveredChecks returns discovered checks for an org with optional
 // filters. Rows are ordered by group then slug so the frontend can group them.
 func (s *Service) ListDiscoveredChecks(
@@ -126,16 +198,9 @@ func (s *Service) ListDiscoveredChecks(
 		Where("deleted_at IS NULL").
 		Order("group_label ASC", "slug ASC")
 
-	if opts.JobUID != "" {
-		query = query.Where("job_uid = ?", opts.JobUID)
-	}
-
-	if opts.SourceCheckUID != "" {
-		query = query.Where("source_check_uid = ?", opts.SourceCheckUID)
-	}
-
-	if opts.FromScans {
-		query = query.Where("source_check_uid IS NULL")
+	query, err := s.whereOrigin(ctx, query, orgUID, opts)
+	if err != nil {
+		return nil, err
 	}
 
 	states := opts.States
@@ -224,12 +289,23 @@ func whereStates(states []string) (func(*bun.SelectQuery) *bun.SelectQuery, erro
 // scoped to the org. It errors with ErrCheckNotFound when any UID is missing and
 // ErrAlreadyPromoted when any is already promoted.
 func (s *Service) getChecks(ctx context.Context, orgUID string, uids []string) ([]*models.DiscoveredCheck, error) {
+	rowUIDs := make([]string, 0, len(uids))
+
+	for _, value := range uids {
+		uid, ok := canonicalUID(value)
+		if !ok {
+			return nil, ErrCheckNotFound
+		}
+
+		rowUIDs = append(rowUIDs, uid)
+	}
+
 	var rows []*models.DiscoveredCheck
 
 	err := s.db.NewSelect().
 		Model(&rows).
 		Where("organization_uid = ?", orgUID).
-		Where("uid IN (?)", bun.List(uids)).
+		Where("uid IN (?)", bun.List(rowUIDs)).
 		Where("deleted_at IS NULL").
 		Where("dismissed_at IS NULL").
 		Scan(ctx)
@@ -671,6 +747,11 @@ func (s *Service) markPromoted(ctx context.Context, orgUID, checkUID, createdUID
 // dismissed_at, so the next scan or listing does not suggest it again (spec
 // 2026-12-19-02). Restore brings it back.
 func (s *Service) SoftDeleteCheck(ctx context.Context, orgUID, uid string) error {
+	uid, ok := canonicalUID(uid)
+	if !ok {
+		return ErrCheckNotFound
+	}
+
 	now := time.Now().UTC()
 
 	result, err := s.db.NewUpdate().
@@ -715,7 +796,12 @@ func (s *Service) SoftDeleteGroup(ctx context.Context, orgUID, jobUID, group, re
 		Where("dismissed_at IS NULL")
 
 	if jobUID != "" {
-		query = query.Where("job_uid = ?", jobUID)
+		uid, err := jobUIDFilter(jobUID)
+		if err != nil {
+			return 0, err
+		}
+
+		query = query.Where("job_uid = ?", uid)
 	}
 
 	result, err := query.Exec(ctx)
@@ -752,7 +838,7 @@ func (s *Service) RestoreCheck(ctx context.Context, orgUID, uid string) (*models
 		TableExpr("discovered_checks").
 		Set("dismissed_at = NULL").
 		Set("updated_at = ?", now).
-		Where("uid = ?", uid).
+		Where("uid = ?", row.UID).
 		Where("organization_uid = ?", orgUID).
 		Exec(ctx); err != nil {
 		return nil, fmt.Errorf("restore discovered check: %w", err)
@@ -766,6 +852,11 @@ func (s *Service) RestoreCheck(ctx context.Context, orgUID, uid string) (*models
 
 // GetCheck returns a single discovered check by UID (scoped to org).
 func (s *Service) GetCheck(ctx context.Context, orgUID, uid string) (*models.DiscoveredCheck, error) {
+	uid, ok := canonicalUID(uid)
+	if !ok {
+		return nil, ErrCheckNotFound
+	}
+
 	var row models.DiscoveredCheck
 
 	err := s.db.NewSelect().
@@ -829,16 +920,21 @@ const stateCaseExpr = "CASE WHEN dismissed_at IS NOT NULL THEN 'dismissed' " +
 	"WHEN promoted_to_check_uid IS NOT NULL THEN 'promoted' ELSE 'new' END"
 
 // ListSources returns the checks of the org with discovery on (one check when
-// checkUID is set), with their listing state per region and the counts of
-// their rows by state.
-func (s *Service) ListSources(ctx context.Context, orgUID, checkUID string) ([]Source, error) {
+// checkIdent, a uid or slug, is set), with their listing state per region and
+// the counts of their rows by state.
+func (s *Service) ListSources(ctx context.Context, orgUID, checkIdent string) ([]Source, error) {
 	var states []*models.CheckDiscoveryState
 
 	query := s.db.NewSelect().Model(&states).
 		Where("organization_uid = ?", orgUID).
 		Order("check_uid ASC", "region ASC")
 
-	if checkUID != "" {
+	if checkIdent != "" {
+		checkUID, err := s.resolveSourceUID(ctx, orgUID, checkIdent)
+		if err != nil {
+			return nil, err
+		}
+
 		query = query.Where("check_uid = ?", checkUID)
 	}
 
