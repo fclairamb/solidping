@@ -34,9 +34,15 @@ type listingFixture struct {
 func newListingFixture(t *testing.T) *listingFixture {
 	t.Helper()
 
+	return newListingFixtureOn(t, newDiscoveryFixture(t))
+}
+
+// newListingFixtureOn adds the source check and its rows to f.
+func newListingFixtureOn(t *testing.T, f *discoveryFixture) *listingFixture {
+	t.Helper()
+
 	r := require.New(t)
 	ctx := t.Context()
-	f := newDiscoveryFixture(t)
 
 	source := models.NewCheck(f.org.UID, "docker-host", "docker")
 	source.Config = models.JSONMap{
