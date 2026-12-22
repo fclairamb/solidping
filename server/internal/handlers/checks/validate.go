@@ -522,6 +522,11 @@ func (s *Service) orgFreeValidationErrors(checkType string, effective map[string
 		errs = append(errs, err)
 	}
 
+	// Automatic creation from the listings needs one region (spec 2026-12-22-01).
+	if err := checkerdef.ValidateDiscoveryRegions(effective, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
 	return errs
 }
 
@@ -652,6 +657,10 @@ func (s *Service) validateRegionGates(checkType string, storedConfig map[string]
 	}
 
 	if err := s.validateLocalSocketConfig(typed, checkRegions); err != nil {
+		return err
+	}
+
+	if err := checkerdef.ValidateDiscoveryRegions(storedConfig, checkRegions); err != nil {
 		return err
 	}
 
