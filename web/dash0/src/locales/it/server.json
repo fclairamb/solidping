@@ -473,7 +473,7 @@
   "users": {
     "title": "Elenco degli utenti",
     "description": "Cerca ogni account utente di questa istanza e vedi a quali organizzazioni appartiene ciascuno.",
-    "search": "Cerca per email o nome…",
+    "search": "Cerca per email, nome utente o nome…",
     "empty": "Nessun utente corrisponde a questa ricerca.",
     "loadError": "Caricamento degli utenti non riuscito.",
     "noOrgs": "Nessuna organizzazione",
