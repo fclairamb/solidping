@@ -41,7 +41,7 @@ html,body{background:#f5f9fc!important}
 {{if .Incidents}}<h2>{{.L.ActiveIncidents}}</h2>{{range .Incidents}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.Started}}</p>{{if .Update}}<p class="update">{{.Update}}</p>{{end}}</div>{{end}}{{end}}
 {{if .Ongoing}}<h2>{{.L.MaintenanceOngoing}}</h2>{{range .Ongoing}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.When}}</p></div>{{end}}{{end}}
 {{range .Sections}}<h2>{{.Name}}</h2><div class="card"><ul>{{range .Resources}}<li>
-<div class="row"><span>{{.Name}}</span>{{if .Uptime}}<span class="pct">{{.Uptime}}</span>{{end}}<span class="st {{.Class}}">{{.Status}}</span></div>
+<div class="row"><span>{{.Name}}</span>{{if .Uptime}}<span class="pct">{{.Uptime}}</span>{{end}}<span class="st {{.Class}}"{{if .Title}} title="{{.Title}}"{{end}}>{{.Status}}</span></div>
 {{if .Bars}}<div class="bars">{{range .Bars}}<span class="{{.Class}}" title="{{.Title}}"></span>{{end}}</div>
 <div class="axis"><span>{{.From}}</span><span>{{.To}}</span></div>{{end}}
 </li>{{end}}</ul></div>{{end}}

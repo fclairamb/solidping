@@ -47,19 +47,12 @@ import {
   severityStyle,
   statusStyle,
   impactStatus,
+  isDisabled,
   IMPACT_LEVELS,
 } from "@/lib/status-style";
 import { usePreviewCss, usePreviewTheme } from "@/lib/preview-css";
 import { themeToCss } from "@/lib/theme-css";
 import { displayLocale } from "@/lib/display-locale";
-
-function getStatusColor(status: string) {
-  return statusStyle(status).color;
-}
-
-function getStatusBadgeVariant(status: string) {
-  return statusStyle(status).badgeVariant;
-}
 
 function getStatusLabelKey(status: string) {
   return statusStyle(status).labelKey;
@@ -187,15 +180,49 @@ function ResourceCard({
   const status = impact
     ? impactStatus(impact)
     : (resource.check?.status ?? "unknown");
-  const inMaintenance = resource.check?.inMaintenance ?? false;
+  // A disabled check is not monitored: its status is the last one it had, so
+  // the row is gray and says so, even inside a maintenance window.
+  const disabled = isDisabled(resource);
+  const inMaintenance = !disabled && (resource.check?.inMaintenance ?? false);
+  const swatch = statusStyle(disabled ? "unknown" : status);
+  const statusTooltip = disabled
+    ? t("disabledLastStatus", { status: t(getStatusLabelKey(status)) })
+    : t(getStatusLabelKey(status));
   const avail = resource.availability;
+  const statusBadge = (
+    <Badge
+      variant={swatch.badgeVariant}
+      className={
+        disabled ? "border-border bg-muted text-muted-foreground" : undefined
+      }
+      data-testid="resource-status-badge"
+      data-status={status}
+      data-impact={impact ?? "none"}
+      {...NO_TRANSLATE}
+    >
+      {/* A stale component says when it was last measured: "No
+          data, last checked 13:41" — never "operational" (spec
+          2026-09-25-02). */}
+      {impact
+        ? t(`impact.${impact}`)
+        : status === "stale" && resource.check?.lastResultAt
+          ? t("noDataLastChecked", {
+              time: formatLastChecked(
+                resource.check.lastResultAt,
+                displayLocale(i18n),
+              ),
+            })
+          : t(getStatusLabelKey(status))}
+    </Badge>
+  );
 
   return (
     <div
-      className="py-3 px-4 sm:px-6 transition-colors hover:bg-muted/40"
+      className={`py-3 px-4 sm:px-6 transition-colors ${disabled ? "bg-muted/60 text-muted-foreground" : "hover:bg-muted/40"}`}
       data-testid="resource-row"
       data-resource-affected={isAffected ? "true" : "false"}
       data-resource-impact={impact ?? "none"}
+      data-resource-disabled={disabled ? "true" : "false"}
     >
       {/* Header row */}
       {/* Wraps on narrow screens: the percentage and status badge are
@@ -207,12 +234,10 @@ function ResourceCard({
             <TooltipTrigger>
               <span
                 data-testid="resource-status-dot"
-                className={`inline-block h-2.5 w-2.5 rounded-full ${getStatusColor(status)}`}
+                className={`inline-block h-2.5 w-2.5 rounded-full ${swatch.color}`}
               />
             </TooltipTrigger>
-            <TooltipContent {...NO_TRANSLATE}>
-              {t(getStatusLabelKey(status))}
-            </TooltipContent>
+            <TooltipContent {...NO_TRANSLATE}>{statusTooltip}</TooltipContent>
           </Tooltip>
           <span className="text-sm font-medium break-words sm:truncate">
             {name}
@@ -247,7 +272,7 @@ function ResourceCard({
           )}
           {showAvailability && avail?.overallAvailabilityPct != null && (
             <span
-              className="text-sm font-medium tabular-nums text-status-ok-foreground"
+              className={`text-sm font-medium tabular-nums ${disabled ? "" : "text-status-ok-foreground"}`}
               data-testid="resource-availability-pct"
               {...NO_TRANSLATE}
             >
@@ -273,28 +298,13 @@ function ResourceCard({
             >
               {t("scheduledMaintenance")}
             </Badge>
+          ) : disabled ? (
+            <Tooltip>
+              <TooltipTrigger asChild>{statusBadge}</TooltipTrigger>
+              <TooltipContent {...NO_TRANSLATE}>{statusTooltip}</TooltipContent>
+            </Tooltip>
           ) : (
-            <Badge
-              variant={getStatusBadgeVariant(status)}
-              data-testid="resource-status-badge"
-              data-status={status}
-              data-impact={impact ?? "none"}
-              {...NO_TRANSLATE}
-            >
-              {/* A stale component says when it was last measured: "No
-                  data, last checked 13:41" — never "operational" (spec
-                  2026-09-25-02). */}
-              {impact
-                ? t(`impact.${impact}`)
-                : status === "stale" && resource.check?.lastResultAt
-                  ? t("noDataLastChecked", {
-                      time: formatLastChecked(
-                        resource.check.lastResultAt,
-                        displayLocale(i18n),
-                      ),
-                    })
-                  : t(getStatusLabelKey(status))}
-            </Badge>
+            statusBadge
           )}
         </div>
       </div>
@@ -395,7 +405,6 @@ function SectionCard({
   const { t } = useTranslation();
   const resources = section.resources ?? [];
   const columns = sectionColumns(section);
-  const status = section.status ?? "operational";
   const counts = section.statusCounts;
   const total = counts
     ? counts.operational +
@@ -405,6 +414,12 @@ function SectionCard({
       counts.maintenance +
       counts.unknown
     : 0;
+  // Resources but nothing counted: every check is disabled, so there is no
+  // status to claim. The server still calls the section operational.
+  const noActiveChecks = total === 0 && resources.length > 0;
+  const status = noActiveChecks
+    ? "unknown"
+    : (section.status ?? "operational");
 
   // Open unless the operator asked for it closed AND the section is fully
   // operational: a status page never hides an outage.
@@ -461,10 +476,12 @@ function SectionCard({
                 data-testid="status-section-summary-count"
                 {...NO_TRANSLATE}
               >
-                {t("sectionOperationalCount", {
-                  ok: counts.operational,
-                  total,
-                })}
+                {noActiveChecks
+                  ? t("noActiveChecks")
+                  : t("sectionOperationalCount", {
+                      ok: counts.operational,
+                      total,
+                    })}
               </span>
             </>
           )}
@@ -488,7 +505,9 @@ function SectionCard({
                   ? // Literal class names, so Tailwind sees them. One column on a
                     // phone whatever the setting; the third only from `lg`.
                     `-mt-px grid grid-cols-1 md:grid-cols-2 md:gap-x-4 ${columns === 3 ? "lg:grid-cols-3" : ""}`
-                  : "divide-y"
+                  : // A disabled last row paints its background: keep it inside
+                    // the card's rounded corners.
+                    "divide-y [&>:last-child]:rounded-b-xl"
               }
               data-testid="section-rows"
               data-columns={columns}

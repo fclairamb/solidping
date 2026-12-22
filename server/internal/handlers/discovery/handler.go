@@ -77,16 +77,16 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 
 	queryParams := req.URL.Query()
 	opts := ListChecksOptions{
-		JobUID:         queryParams.Get("jobUid"),
-		SourceCheckUID: queryParams.Get("sourceCheckUid"),
-		FromScans:      queryParams.Get("fromScans") == queryTrue,
-		Group:          queryParams.Get("group"),
-		States:         splitList(queryParams.Get("state")),
+		JobUID:      queryParams.Get("jobUid"),
+		SourceCheck: queryParams.Get("sourceCheckUid"),
+		FromScans:   queryParams.Get("fromScans") == queryTrue,
+		Group:       queryParams.Get("group"),
+		States:      splitList(queryParams.Get("state")),
 	}
 
 	// The rows a check found are admin only, like the rest of discovery from
 	// a check (spec 2026-12-19-02).
-	if opts.SourceCheckUID != "" && !isAdmin(req) {
+	if opts.SourceCheck != "" && !isAdmin(req) {
 		return h.WriteError(writer, http.StatusForbidden, base.ErrorCodeForbidden, "admin access required")
 	}
 
@@ -106,11 +106,13 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	}
 
 	rows, err := h.svc.ListDiscoveredChecks(req.Context(), org.UID, &opts)
-	if errors.Is(err, ErrInvalidState) {
-		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
-	}
 
-	if err != nil {
+	switch {
+	case errors.Is(err, ErrInvalidState), errors.Is(err, ErrInvalidJobUID):
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
+	case errors.Is(err, ErrSourceNotFound):
+		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeCheckNotFound, "check not found")
+	case err != nil:
 		return h.WriteInternalError(writer, req, err)
 	}
 
@@ -190,7 +192,9 @@ func (h *Handler) ListSources(writer http.ResponseWriter, req *http.Request) err
 	}
 
 	sources, err := h.svc.ListSources(req.Context(), org.UID, req.URL.Query().Get("checkUid"))
-	if err != nil {
+	if errors.Is(err, ErrSourceNotFound) {
+		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeCheckNotFound, "check not found")
+	} else if err != nil {
 		return h.WriteInternalError(writer, req, err)
 	}
 
@@ -333,9 +337,13 @@ func (h *Handler) DismissGroup(writer http.ResponseWriter, req *http.Request) er
 	}
 
 	_, err := h.svc.SoftDeleteGroup(req.Context(), org.UID, queryParams.Get("jobUid"), group, queryParams.Get("region"))
-	if errors.Is(err, ErrCheckNotFound) {
+
+	switch {
+	case errors.Is(err, ErrInvalidJobUID):
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
+	case errors.Is(err, ErrCheckNotFound):
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, "no checks found for group")
-	} else if err != nil {
+	case err != nil:
 		return h.WriteInternalError(writer, req, err)
 	}
 
