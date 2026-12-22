@@ -44,7 +44,7 @@ func TestPromotePterodactylInheritsAPIKey(t *testing.T) {
 
 	source, err := f.checks.CreateCheck(ctx, f.org.Slug, checks.CreateCheckRequest{
 		Name: "Panel", Slug: "panel", Type: "pterodactyl",
-		Config: map[string]any{"url": "https://panel.acme.com", "apiKey": "ptlc_secret", "discovery": map[string]any{}},
+		Config: map[string]any{"url": "https://panel.acme.com", "apiKey": "ptlc_secret"},
 	})
 	r.NoError(err)
 
