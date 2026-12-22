@@ -1,0 +1,245 @@
+{
+  "unknownCheck": "Controllo sconosciuto",
+  "someone": "Qualcuno",
+  "checkLink": "<a href=\"{url}\">{check}</a>",
+  "channel": {
+    "slack": "Slack",
+    "discord": "Discord",
+    "telegram": "Telegram",
+    "mattermost": "Mattermost",
+    "email": "email",
+    "phone": "telefono"
+  },
+  "via": {
+    "slack": "via Slack",
+    "discord": "via Discord",
+    "telegram": "via Telegram",
+    "mattermost": "via Mattermost",
+    "email": "via email",
+    "phone": "via telefono"
+  },
+  "pill": {
+    "down": "Non disponibile",
+    "recovered": "Ripristinato",
+    "checkDeleted": "Controllo eliminato",
+    "checkDisabled": "Controllo disattivato",
+    "escalated": "In escalation",
+    "reopened": "Riaperto",
+    "comment": "Commento",
+    "acknowledged": "Preso in carico",
+    "unacknowledged": "Preso in carico annullato",
+    "stillDown": "Ancora non disponibile",
+    "budgetBurning": "Budget in consumo",
+    "burnCleared": "Consumo interrotto",
+    "degraded": "Prestazioni degradate",
+    "degradedClosed": "Degradazione chiusa",
+    "degradedCleared": "Degradazione risolta"
+  },
+  "labels": {
+    "type": "Tipo",
+    "startedAt": "Iniziato alle",
+    "resolvedAt": "Risolto alle",
+    "duration": "Durata",
+    "incidentId": "ID incidente",
+    "failureCount": "Numero di errori",
+    "relapseCount": "Numero di recidive",
+    "failedChecks": "Controlli falliti",
+    "cause": "Causa",
+    "downFrom": "Non disponibile dal",
+    "backAt": "Di nuovo attivo alle",
+    "closedAt": "Di nuovo attivo alle",
+    "via": "Tramite",
+    "ackAt": "Alle",
+    "acknowledgedBy": "Preso in carico da",
+    "acknowledgedAt": "Preso in carico alle",
+    "withdrawnBy": "Annullato da",
+    "from": "Da",
+    "until": "Fino a",
+    "objective": "Obiettivo",
+    "policy": "Criterio",
+    "lastWindow": "Ultimi {window}",
+    "budgetGoneBy": "Budget esaurito entro",
+    "burnRate": "Tasso di consumo",
+    "burnRateLast": "Tasso di consumo, ultimi {window}",
+    "budgetLeft": "Budget residuo",
+    "threshold": "Soglia",
+    "budgetRemaining": "Budget residuo",
+    "projectedExhaustion": "Esaurimento previsto",
+    "detectedOn": "Rilevato il",
+    "peakBurnRate": "Picco del tasso di consumo",
+    "burnRateNow": "Tasso di consumo attuale",
+    "failures": "Errori",
+    "slowProbes": "Sonde lente",
+    "window": "Finestra",
+    "currentStatus": "Stato attuale",
+    "monitor": "Monitor",
+    "chartWindow": "Grafico su questa finestra"
+  },
+  "regions": {
+    "failingFrom": "In errore da",
+    "failedFrom": "Fallito da",
+    "count_one": "({count} regione su {total})",
+    "count_other": "({count} regioni su {total})"
+  },
+  "created": {
+    "title": "{check} non è disponibile",
+    "titleCause": "{check} non è disponibile: {cause}",
+    "preheader": "Non disponibile dalle {since}.",
+    "preheaderRegions": "Non disponibile dalle {since}, visto da {regions}."
+  },
+  "resolved": {
+    "title": "{check} è di nuovo disponibile",
+    "titleAfter": "{check} è di nuovo disponibile dopo {duration}",
+    "downFor": "Non disponibile per {duration}.",
+    "passing": "I controlli stanno di nuovo passando. Nulla da fare.",
+    "leadDuration": "È stato non disponibile per <strong>{duration}</strong>. Nulla da fare.",
+    "deletedSubject": "{check} è stato eliminato, incidente chiuso",
+    "deletedTitle": "{check} è stato eliminato",
+    "deletedPreheader": "{check} è stato eliminato, quindi il suo incidente è stato chiuso.",
+    "deletedBody": "Il controllo è stato eliminato, quindi questo incidente è stato chiuso. Non è detto che si sia ripristinato.",
+    "disabledSubject": "{check} è stato disattivato, incidente chiuso",
+    "disabledTitle": "{check} è stato disattivato",
+    "disabledPreheader": "{check} è stato disattivato, quindi il suo incidente è stato chiuso.",
+    "disabledBody": "Il controllo è stato disattivato, quindi questo incidente è stato chiuso. Non è detto che si sia ripristinato.",
+    "textTitle": "{check} si è ripristinato",
+    "textBody": "L'incidente di {check} è stato risolto."
+  },
+  "escalated": {
+    "subject": "{check} è ancora non disponibile, escalation in corso",
+    "preheader_one": "Ancora non disponibile dopo {count} controllo fallito, quindi è entrato in escalation.",
+    "preheader_other": "Ancora non disponibile dopo {count} controlli falliti, quindi è entrato in escalation.",
+    "title": "{check} è ancora non disponibile",
+    "lead": "Nessuno l'ha preso in carico in tempo, quindi è entrato in escalation.",
+    "textTitle": "Incidente di {check} in escalation",
+    "textBody": "L'incidente di {check} è stato messo in escalation."
+  },
+  "reopened": {
+    "title": "{check} è di nuovo non disponibile",
+    "preheader": "{check} è tornato non disponibile dopo un breve ripristino.",
+    "lead": "Si è ripristinato per un momento, poi è fallito di nuovo.",
+    "leadRelapses_one": "Si è ripristinato per un momento, poi è fallito di nuovo ({count} recidiva finora).",
+    "leadRelapses_other": "Si è ripristinato per un momento, poi è fallito di nuovo (recidive finora: {count}).",
+    "textTitle": "Incidente di {check} riaperto (recidiva n. {relapse})",
+    "textBody": "L'incidente di {check} è stato riaperto dopo un breve ripristino."
+  },
+  "comment": {
+    "subject": "{author} su {check}",
+    "preheader": "{author} ha lasciato una nota sull'incidente di {check}.",
+    "title": "{author} ha commentato {check}",
+    "posted": "Pubblicato {via}.",
+    "textTitle": "Nuovo commento su {check}",
+    "textBody": "{author} ha commentato l'incidente di {check}:",
+    "textBodyVia": "{author} ha commentato {via} l'incidente di {check}:"
+  },
+  "acknowledged": {
+    "title": "{actor} sta gestendo {check}",
+    "preheader": "{actor} l'ha preso in carico. L'escalation si è interrotta, l'incidente è ancora aperto.",
+    "lead": "L'escalation si è interrotta. L'incidente resta aperto finché i controlli non passano di nuovo.",
+    "textTitle": "{check} è stato preso in carico",
+    "textBody": "{actor} ha preso in carico l'incidente di {check}. L'escalation si è interrotta: nessun altro deve intervenire.",
+    "textBodyVia": "{actor} ha preso in carico {via} l'incidente di {check}. L'escalation si è interrotta: nessun altro deve intervenire.",
+    "textStillOpen": "L'incidente è ancora aperto: la presa in carico dice che qualcuno ci sta lavorando, non che sia risolto."
+  },
+  "unacknowledged": {
+    "title": "Nessuno sta più gestendo {check}",
+    "preheader": "{actor} ha annullato la presa in carico. L'incidente è di nuovo senza referente e l'escalation riprende.",
+    "lead": "<strong>{actor}</strong> ha annullato la presa in carico. L'escalation riprende da dove si era interrotta. Le notifiche già inviate non vengono ripetute.",
+    "leadVia": "<strong>{actor}</strong> ha annullato la presa in carico {via}. L'escalation riprende da dove si era interrotta. Le notifiche già inviate non vengono ripetute.",
+    "textTitle": "{check} è di nuovo senza referente",
+    "textBody": "{actor} ha annullato la presa in carico dell'incidente di {check}. Nessuno lo sta gestendo.",
+    "textBodyVia": "{actor} ha annullato la presa in carico {via} dell'incidente di {check}. Nessuno lo sta gestendo.",
+    "textResume": "L'escalation riprende dal passaggio in cui la presa in carico l'aveva interrotta, quindi le notifiche già inviate non vengono ripetute."
+  },
+  "reminder": {
+    "subject": "{check} è ancora non disponibile, nessuno lo sta gestendo",
+    "title": "{check} è ancora non disponibile",
+    "lead": "{reminder}. Nessuno l'ha ancora preso in carico.",
+    "textBody": "{reminder}. Nessuno ha ancora preso in carico questo incidente.",
+    "ackStopsReminders": "\"Me ne occupo\" interrompe anche questi promemoria.",
+    "sentence": "Ancora non disponibile dopo {duration}, non preso in carico",
+    "sentenceSeq": "Ancora non disponibile dopo {duration}, non preso in carico (promemoria {seq})",
+    "duration": {
+      "minutes": "{n} min",
+      "hours": "{n} h",
+      "days": "{n} g",
+      "hoursMinutes": "{hours} h {minutes} min",
+      "daysHours": "{days} g {hours} h"
+    }
+  },
+  "burn": {
+    "policy": {
+      "fast": "Consumo rapido",
+      "slow": "Consumo lento"
+    },
+    "severity": {
+      "critical": "critico",
+      "warning": "avviso"
+    },
+    "exhausted": "esaurito",
+    "notWithinWindow": "non in questa finestra",
+    "duration": {
+      "minutes": "{n} min",
+      "hours": "{n} h",
+      "days": "{n} g",
+      "hoursMinutes": "{hours} h {minutes} min",
+      "daysHours": "{days} g {hours} h"
+    }
+  },
+  "burnCreated": {
+    "subject": "{policy}: {slo} al {rate}",
+    "preheader": "Il criterio {policy} si è attivato al {rate}. Budget residuo: {budget}.",
+    "preheaderExhausted": "Il criterio {policy} si è attivato al {rate}. Il budget di errore è esaurito.",
+    "title": "{slo} sta consumando il suo budget di errore",
+    "lead": "Sta spendendo budget a <strong>{rate}</strong> del tasso sostenibile. Non è necessariamente non disponibile in questo momento, ma non può continuare così.",
+    "policyValue": "{policy}, {severity}, oltre {threshold}",
+    "textTitle": "{slo} sta consumando il budget di errore",
+    "textBody": "Il criterio {policy} si è attivato: l'obiettivo spende il suo budget di errore al {rate} negli ultimi {long}, e lo sta ancora spendendo negli ultimi {short}.",
+    "policyText": "{policy} - {severity}",
+    "burnRateText": "{rate} su {long}, {shortRate} su {short}"
+  },
+  "burnResolved": {
+    "subject": "{slo} è di nuovo sotto {threshold}",
+    "preheader": "Tasso di consumo di nuovo sotto {threshold}. Budget residuo: {budget}.",
+    "preheaderExhausted": "Tasso di consumo di nuovo sotto {threshold}. Il budget di errore è esaurito.",
+    "title": "{slo} ha smesso di consumare",
+    "lead": "Il tasso di consumo è rimasto sotto {threshold} per {short}. Il budget già speso non torna.",
+    "rateOver": "{rate} su {long}",
+    "textBody": "Entrambe le finestre del criterio {policy} sono rimaste sotto {threshold} per un intero {short}, quindi l'avviso si è risolto.",
+    "notReturned": "Il budget che è stato speso non viene restituito: solo il tasso di consumo è tornato a scendere."
+  },
+  "degraded": {
+    "failures_one": "{count} errore nelle ultime {slots} sonde ({availability}% disponibile)",
+    "failures_other": "Errori: {count} nelle ultime {slots} sonde ({availability}% disponibile)",
+    "failuresNoAvailability_one": "{count} errore nelle ultime {slots} sonde",
+    "failuresNoAvailability_other": "Errori: {count} nelle ultime {slots} sonde",
+    "slow_one": "{count} delle ultime {slots} sonde è stata più lenta di {ms}ms",
+    "slow_other": "Sonde più lente di {ms}ms sulle ultime {slots}: {count}",
+    "both": "{failures}, e {slow}",
+    "pattern": "è stato rilevato un pattern di intermittenza",
+    "currentlyUp": "Attualmente disponibile.",
+    "currentlyNotUp": "Attualmente non disponibile.",
+    "recentProbes": "sonde recenti",
+    "failureLine": "{reason} (regola: {threshold} di {window} sonde)",
+    "slowLine": "{reason} (regola: {threshold} di {window} sonde oltre {ms}ms)"
+  },
+  "degradedCreated": {
+    "subject": "{check} ha prestazioni degradate: {reason}",
+    "title": "{check} ha prestazioni degradate",
+    "lead": "Continua a fallire o a rallentare, senza restare non disponibile abbastanza a lungo da contare come un'interruzione.",
+    "openChart": "Apri il grafico",
+    "notOutage": "Non è un'interruzione: ogni errore è stato seguito da un successo prima della fine del periodo di conferma."
+  },
+  "degradedResolved": {
+    "title": "{check} è di nuovo stabile",
+    "turnedOffSubject": "{check}: rilevamento delle degradazioni disattivato",
+    "turnedOffPreheader": "Il rilevamento delle degradazioni è stato disattivato su {check}, quindi la sua degradazione è stata chiusa.",
+    "preheader": "{check} è rimasto pulito abbastanza a lungo da chiudere la degradazione.",
+    "turnedOffTitle": "Rilevamento delle degradazioni disattivato per {check}",
+    "turnedOffLead": "La degradazione aperta è stata chiusa. Non è detto che il controllo si sia ripristinato.",
+    "leadDuration": "È stato instabile per <strong>{duration}</strong>. Nulla da fare.",
+    "lead": "Nulla da fare.",
+    "turnedOffText": "Il rilevamento delle degradazioni è stato disattivato su questo controllo, quindi la degradazione aperta è stata chiusa. Non è detto che il controllo si sia ripristinato.",
+    "textBody": "La condizione di degradazione è rimasta assente abbastanza a lungo da chiudere l'episodio.",
+    "historyKept": "Gli errori e le risposte lente registrati restano nella cronologia del controllo: si è fermato solo il pattern."
+  }
+}

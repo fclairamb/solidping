@@ -21,10 +21,10 @@ func TestAcceptedLanguage(t *testing.T) {
 		{header: "de-CH", want: "de"},
 		{header: "es-MX, en;q=0.5", want: "es"},
 		{header: "en-US,en;q=0.9,fr;q=0.8", want: "en"},
-		{header: "it-IT, de;q=0.5", want: "de"},    // the first supported one
+		{header: "sv-SE, de;q=0.5", want: "de"},    // the first supported one
 		{header: "de;q=0.4, es;q=0.9", want: "es"}, // by weight, not order
 		{header: "fr;q=0, de", want: "de"},         // q=0 means "not this one"
-		{header: "it-IT, pt-BR;q=0.8", want: "pt-BR"},
+		{header: "sv-SE, pt-BR;q=0.8", want: "pt-BR"},
 		{header: "pt", want: "pt-PT"},
 		{header: "pt-AO", want: "pt-PT"},
 		{header: "pt_PT", want: "pt-PT"},
@@ -34,7 +34,9 @@ func TestAcceptedLanguage(t *testing.T) {
 		{header: "pl_PL, en;q=0.5", want: "pl"},
 		{header: "ko-KR,ko;q=0.9", want: "ko"},
 		{header: "ko_KR, en;q=0.5", want: "ko"},
-		{header: "it-IT, sv;q=0.8", want: ""},
+		{header: "it-IT,it;q=0.9", want: "it"},
+		{header: "it_IT, en;q=0.5", want: "it"},
+		{header: "sv-SE, nl;q=0.8", want: ""},
 		{header: "*", want: ""},
 		{header: "not a tag;;", want: ""},
 	}

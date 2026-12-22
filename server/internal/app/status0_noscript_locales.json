@@ -306,5 +306,33 @@
     "today": "오늘",
     "noData": "데이터 없음",
     "disabledLastStatus": "비활성, 마지막 상태: {{status}}"
+  },
+  "it": {
+    "operational": "Operativo",
+    "degraded": "Prestazioni degradate",
+    "partial": "Interruzione parziale",
+    "down": "Interruzione",
+    "maintenance": "Manutenzione",
+    "unknown": "Sconosciuto",
+    "allOperational": "Tutti i sistemi sono operativi",
+    "someDegraded": "Alcuni sistemi hanno prestazioni degradate",
+    "partialOutage": "Interruzione parziale del sistema",
+    "systemOutage": "Interruzione del sistema",
+    "underMaintenance": "In manutenzione",
+    "statusUnknown": "Stato sconosciuto",
+    "activeIncidents": "Incidenti attivi",
+    "maintenanceOngoing": "Manutenzione in corso",
+    "maintenanceUpcoming": "Manutenzione pianificata",
+    "ends": "Fine",
+    "noJsNote": "JavaScript è disattivato: questa è un'istantanea aggiornata ogni minuto.",
+    "feed": "Iscriviti via RSS",
+    "poweredBy": "Con il supporto di SolidPing",
+    "updatedAt": "Aggiornato",
+    "uptime": "disponibilità",
+    "daysAgo": "{{count}} giorni fa",
+    "hoursAgo": "{{count}}h fa",
+    "today": "Oggi",
+    "noData": "Nessun dato",
+    "disabledLastStatus": "Disattivato, ultimo stato: {{status}}"
   }
 }

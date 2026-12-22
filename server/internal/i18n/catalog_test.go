@@ -391,7 +391,7 @@ func TestIdenticalAllowlist_RejectsBrokenFiles(t *testing.T) {
 	}{
 		"a key of another namespace": {`{"incident.logo": {"fr": "same word"}}`, errAllowlistForeignKey},
 		"english":                    {`{"common.logo": {"en": "same word"}}`, errAllowlistLang},
-		"an unknown language":        {`{"common.logo": {"it": "same word"}}`, errAllowlistLang},
+		"an unknown language":        {`{"common.logo": {"sv": "same word"}}`, errAllowlistLang},
 		"no reason":                  {`{"common.logo": {"de": " "}}`, errAllowlistNoReason},
 	} {
 		t.Run(name, func(t *testing.T) {

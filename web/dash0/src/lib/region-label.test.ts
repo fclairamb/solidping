@@ -52,6 +52,9 @@ describe("regionDisplayLabel", () => {
       await i18n.changeLanguage("ko");
       expect(regionName(SEED)).toBe("기본");
       expect(regionDisplayLabel([SEED], "default")).toBe("📍 기본");
+      await i18n.changeLanguage("it");
+      expect(regionName(SEED)).toBe("Predefinita");
+      expect(regionDisplayLabel([SEED], "default")).toBe("📍 Predefinita");
     } finally {
       await i18n.changeLanguage("en");
     }

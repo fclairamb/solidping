@@ -1,0 +1,128 @@
+{
+  "supportMessage": {
+    "subjectNewMessage": "Nuovo messaggio su {channel} da {from}",
+    "subjectNewThread": "Nuova conversazione di assistenza su {channel} da {from}",
+    "channel": "Canale: {channel}",
+    "from": "Da:      {from}",
+    "folded_one": "…e {count} altro messaggio in questa conversazione dall'ultima notifica.",
+    "folded_other": "…e {count} altri messaggi in questa conversazione dall'ultima notifica.",
+    "replyWarning": "Rispondere a questa notifica NON raggiunge il mittente: apri la conversazione per rispondere."
+  },
+  "userRegistered": {
+    "subject": "Nuova iscrizione: {email} ({method})",
+    "intro": "Un nuovo utente si è appena iscritto a questa istanza SolidPing.",
+    "email": "Email:  {email}",
+    "name": "Nome:   {name}",
+    "method": "Metodo: {method}",
+    "methods": {
+      "password": "password",
+      "invite": "invito"
+    },
+    "org": "Org:    {orgs}",
+    "orgs": "Org:    {orgs}",
+    "noOrg": "Org:    nessuna organizzazione"
+  },
+  "test": {
+    "subject": "Test delle notifiche per gli operatori",
+    "intro": "Questo è un test delle notifiche per gli operatori di questa istanza SolidPing.",
+    "works": "Se stai leggendo questo messaggio, il canale su cui è arrivato funziona.",
+    "requestedBy": "Richiesto da {email}."
+  },
+  "watchdogRegion": {
+    "subjectDark": "La regione {region} è inattiva",
+    "subjectStalled": "La regione {region} è bloccata",
+    "subjectRecovered": "La regione {region} si è ripresa dopo {duration}",
+    "darkHeadline_one": "la regione \"{region}\" è INATTIVA (nessun worker attivo) dal {since}: {count} lavoro assegnato, {overdue} in ritardo",
+    "darkHeadline_other": "la regione \"{region}\" è INATTIVA (nessun worker attivo) dal {since}: lavori assegnati: {count}, {overdue} in ritardo",
+    "organizations_one": "{count} organizzazione",
+    "organizations_other": "Organizzazioni: {count}",
+    "darkChecks_one": "{count} controllo in {orgs} viene eseguito solo da questa regione e non è in esecuzione; ogni organizzazione interessata è stata avvisata via email.",
+    "darkChecks_other": "Controlli: {count} in {orgs} vengono eseguiti solo da questa regione e non sono in esecuzione; ogni organizzazione interessata è stata avvisata via email.",
+    "moved_one": "{count} controllo posizionato automaticamente è stato spostato in un'altra regione.",
+    "moved_other": "Controlli posizionati automaticamente e spostati in un'altra regione: {count}.",
+    "darkRemediation": "Rimedio: riporta online un worker per \"{region}\", oppure {command}.",
+    "liveWorkers_one": "{count} worker attivo",
+    "liveWorkers_other": "Worker attivi: {count}",
+    "stalledHeadline_one": "la regione \"{region}\" è bloccata: {workers}, ma lavori in ritardo: {count}, il più vecchio dal {since}",
+    "stalledHeadline_other": "la regione \"{region}\" è bloccata: {workers}, ma lavori in ritardo: {count}, il più vecchio dal {since}",
+    "stalledCause": "I worker rispondono ma non rivendicano i lavori. Le organizzazioni non sono state avvisate.",
+    "stalledInspect": "Verifica: GET /api/v1/system/regions/health, poi i log dei worker.",
+    "recovered_one": "La regione \"{region}\" è di nuovo in salute dopo {duration} ({phase} dal {since}). {count} organizzazione è stata avvisata.",
+    "recovered_other": "La regione \"{region}\" è di nuovo in salute dopo {duration} ({phase} dal {since}). Organizzazioni avvisate: {count}.",
+    "phase": {
+      "dark": "inattiva",
+      "stalled": "bloccata"
+    }
+  },
+  "watchdogDigest": {
+    "allClear_one": "Tutto in ordine: {count} problema risolto",
+    "allClear_other": "Tutto in ordine: problemi risolti: {count}",
+    "anomalies_one": "{count} problema",
+    "anomalies_other": "Problemi: {count}",
+    "subjectTitle": ": {title}",
+    "critical_one": " ({count} critico)",
+    "critical_other": " (critici: {count})",
+    "recovered_one": " (+{count} risolto)",
+    "recovered_other": " (+{count} risolti)",
+    "generatedAt": "Generato il {date}",
+    "anomaliesTitle": "PROBLEMI",
+    "severity": {
+      "info": "INFO",
+      "warning": "AVVISO",
+      "critical": "CRITICO"
+    },
+    "new": "nuovo",
+    "stillBroken": "in corso dal {date}",
+    "fix": "Cosa fare: {remediation}",
+    "id": "id: {fingerprint}",
+    "recoveredTitle": "RISOLTI",
+    "clearAgain": "{title}: di nuovo normale (visto per la prima volta il {date}, id: {fingerprint})",
+    "failuresTitle": "NON CONTROLLATI (questi detector hanno fallito in questa esecuzione: i loro problemi potrebbero non essere rilevati)",
+    "title": {
+      "dark-region": "Regione che non esegue i suoi controlli",
+      "fleet-collapse": "Molti meno controlli eseguiti rispetto a un giorno prima",
+      "stale-incidents": "Incidenti bloccati aperti",
+      "stale-checks": "Controlli che hanno smesso di essere eseguiti"
+    }
+  },
+  "aiRepair": {
+    "subject": "Controllo riparato: {check}",
+    "intro": "SolidPing ha riparato lo script del controllo \"{check}\" (versione {version}).",
+    "reason": {
+      "drifted": "Riparazione AI: lo script è andato fuori specifica",
+      "error": "Riparazione AI: lo script è andato fuori specifica: {error}",
+      "step": "Riparazione AI: lo script è andato fuori specifica al passaggio {step}"
+    },
+    "diff": "Diff:",
+    "review": "Rivedilo o annulla: {link}"
+  },
+  "smsDestinationProbing": {
+    "subject": "Verifica delle destinazioni SMS da parte di {org}",
+    "intro_one": "{count} invio di SMS da una sola organizzazione è stato rifiutato dalla allow-list dei paesi (SP_SMS_ALLOWED_COUNTRIES) entro {minutes} minuti: un probabile tentativo di SMS pumping.",
+    "intro_other": "Invii di SMS da una sola organizzazione rifiutati dalla allow-list dei paesi (SP_SMS_ALLOWED_COUNTRIES) entro {minutes} minuti: {count}. Un probabile tentativo di SMS pumping.",
+    "org": "Org:      {org}",
+    "prefixes": "Prefissi: {prefixes}",
+    "blocked": "I codici di verifica di telefono e WhatsApp vengono rifiutati per i prossimi {minutes} minuti."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "Il flusso di audit {sink} a livello di server non funziona",
+      "reminderSubject": "Promemoria: il flusso di audit {sink} a livello di server continua a non funzionare",
+      "intro": "Il flusso di audit {sink} a livello di server non riesce a consegnare gli eventi di audit al suo collector. La consegna viene ritentata con un backoff: nulla va perso finché gli eventi vengono conservati.",
+      "since": "Non funziona dal: {since}",
+      "lastError": "Ultimo errore: {error}",
+      "pending": "In attesa: {count} eventi",
+      "retention": "Gli eventi di audit vengono eliminati dopo {days} giorni: gli eventi non consegnati entro allora vanno persi."
+    },
+    "recovered": {
+      "subject": "Il flusso di audit {sink} a livello di server consegna di nuovo",
+      "intro": "Il flusso di audit {sink} a livello di server consegna di nuovo gli eventi di audit al suo collector. Gli eventi in attesa vengono inviati in ordine.",
+      "outage": "Non funzionante dal {since} al {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Eventi di audit eliminati prima che il flusso di audit {sink} a livello di server potesse consegnarli",
+      "intro": "La retention degli audit ({days} giorni) ha eliminato eventi che il flusso di audit {sink} a livello di server non aveva ancora consegnato. Il flusso riprende dopo quelli.",
+      "range": "Eventi persi creati tra {from} e {to}."
+    }
+  }
+}
