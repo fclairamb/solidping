@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
+	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 )
 
@@ -68,6 +70,23 @@ func TestIncidentEmailCarriesOrgBranding(t *testing.T) {
 	r.Regexp(`Acme Corp · sent by <a href="https://solidping\.io"[^>]*>SolidPing</a>`, html)
 	// The org logo is the primary mark, so the product logo is not also shown.
 	r.NotContains(html, "/d/logo.png")
+}
+
+// TestIncidentEmailNamesABlankNamedOrgByItsSlug covers an org whose name column
+// is empty: the header still names it next to its logo.
+func TestIncidentEmailNamesABlankNamedOrgByItsSlug(t *testing.T) {
+	t.Parallel()
+
+	viewModel := buildIncidentViewModel(i18n.English, "API health", &Payload{
+		Check:      &models.Check{UID: "check-uid", Type: "http"},
+		Incident:   &models.Incident{UID: "incident-uid", CheckUID: "check-uid"},
+		OrgSlug:    "acme",
+		OrgLogoURL: "/pub/assets/org-logo-uid",
+		AppBaseURL: brandingIncidentBaseURL,
+	}, "", "", time.Now())
+
+	require.Equal(t, "acme", viewModel[email.KeyBrandName])
+	require.Equal(t, "acme", viewModel[email.KeyOrgName])
 }
 
 // TestIncidentEmailFallsBackToTheProductLogo is the negative control: an org
