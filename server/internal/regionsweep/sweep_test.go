@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/regionoutage"
 	"github.com/fclairamb/solidping/server/internal/regions"
@@ -26,6 +27,7 @@ func TestRegionGoesDarkNotifiesOrgAndOperatorOnce(t *testing.T) {
 	worker := env.strand(t)
 	env.check(t, env.acme, "Pinned API", darkRegion)
 	env.admin(t, env.acme, "alice@acme.com")
+	env.admin(t, env.acme, defaults.Email)
 	env.operator(t, true)
 
 	result := env.sweep(t)
@@ -45,6 +47,7 @@ func TestRegionGoesDarkNotifiesOrgAndOperatorOnce(t *testing.T) {
 
 	orgMails := env.emails(t, "alice@acme.com", email.TemplateRegionOffline, "Pinned API")
 	r.Len(orgMails, 1)
+	r.Empty(env.emails(t, defaults.Email), "no job for the default address (issue #1726)")
 	r.Len(env.events(t, env.acme, models.EventTypeRegionOffline), 1)
 	r.Len(env.emails(t, operatorEmail, "lauterbourg is dark"), 1)
 

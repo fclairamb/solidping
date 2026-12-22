@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/opsnotify"
@@ -186,6 +187,35 @@ func TestBuildStillDeliversOverAConfiguredMedium(t *testing.T) {
 	r.Equal(1, report.Delivered, "the email route must actually carry the notice")
 	r.Equal(4, report.Skipped, "the four unconfigured media are still skipped")
 	r.Zero(report.Failed)
+}
+
+// TestSeedAddressIsAFailedMedium: an operator notice for the default admin
+// address queues nothing and is never counted as delivered.
+func TestSeedAddressIsAFailedMedium(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	env := newWireEnv(t, &services.Registry{}, &config.Config{})
+	seed := defaults.Email
+	r.NoError(env.db.UpdateUser(ctx, env.user.UID, &models.UserUpdate{Email: &seed}))
+	r.NoError(env.db.EnsureDefaultEmailRoute(ctx, env.user.UID, env.orgUID, seed))
+
+	registry := &services.Registry{
+		Jobs: jobsvc.NewService(env.db.DB(), env.db, notifier.NewLocalEventNotifier(), nil),
+	}
+
+	report := opsnotify.DeliverToUser(ctx, opsnotifywire.Build(env.db, registry, &config.Config{}), env.log,
+		env.user.UID, &opsnotify.Notice{Event: opsnotify.EventSupportMessage, Subject: "s", Body: "b"})
+
+	r.Zero(report.Delivered)
+	r.Equal(1, report.Failed)
+	r.Contains(env.logs.String(), "change it to receive emails")
+
+	jobs, err := env.db.ListJobs(ctx, nil, 0)
+	r.NoError(err)
+	r.Empty(jobs)
 }
 
 // TestWatchdogDigestKeepsItsOwnLogPrefix: this transport was extracted from the

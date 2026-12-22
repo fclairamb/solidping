@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/handlers/statussubscribers"
 	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
@@ -23,6 +24,8 @@ type fakeSender struct {
 	mu       sync.Mutex
 	messages []*email.Message
 	fail     bool
+	// failFor maps a recipient to the error its sends get.
+	failFor map[string]error
 }
 
 func (f *fakeSender) Send(_ context.Context, msg *email.Message) (*email.SendResult, error) {
@@ -33,6 +36,10 @@ func (f *fakeSender) Send(_ context.Context, msg *email.Message) (*email.SendRes
 
 	if f.fail {
 		return nil, errSendFailed
+	}
+
+	if err := f.failFor[msg.Recipients.To[0]]; err != nil {
+		return nil, err
 	}
 
 	return &email.SendResult{Sent: true}, nil
@@ -164,6 +171,32 @@ func TestNotifierMailFailureDoesNotPanic(t *testing.T) {
 		s.page.UID, nil, string(models.StatusUpdateKindInfo), "x", "y", nil, "Acme Status", 0))
 
 	r.Len(sender.sent(), 1)
+}
+
+// A subscriber on the default address is tried once and does not stop the
+// others.
+func TestNotifierSeedAddressDoesNotStopTheOthers(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	s := newSubSetup(t)
+
+	confirmedSubscriber(t, s, defaults.Email)
+	confirmedSubscriber(t, s, "ops@acme.com")
+
+	sender := &fakeSender{failFor: map[string]error{defaults.Email: email.ErrSeedAddress}}
+	notifier := statussubscribers.NewNotifier(
+		s.dbSvc, sender, testFormatter(t), "https://status.example.com", nil, nil, nil, testTokenSecret)
+
+	notifier.NotifyStatusUpdate(t.Context(), statussubscribers.UpdateEventFor(
+		s.page.UID, nil, string(models.StatusUpdateKindInfo), "x", "y", nil, "Acme Status", 0))
+
+	var tried []string
+	for _, msg := range sender.sent() {
+		tried = append(tried, msg.Recipients.To...)
+	}
+
+	r.ElementsMatch([]string{defaults.Email, "ops@acme.com"}, tried)
 }
 
 func TestNotifierNilSenderNoop(t *testing.T) {

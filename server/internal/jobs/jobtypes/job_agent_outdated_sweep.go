@@ -271,7 +271,8 @@ func digestRows(due []outdatedAgent) []AgentBelowMinimumRow {
 func enqueueDigest(
 	ctx context.Context, jctx *jobdef.JobContext, orgUID string, admin *models.User, data map[string]any,
 ) {
-	if !email.ValidAddress(admin.Email) {
+	if !email.CanReceive(ctx, jctx.Logger, admin.Email,
+		"template", email.TemplateAgentsBelowMinimum, "orgUID", orgUID) {
 		return
 	}
 

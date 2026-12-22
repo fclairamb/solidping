@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/sealing"
@@ -485,6 +486,12 @@ func TestClassicNoticeIsSentOncePerOrg(t *testing.T) {
 	ctx := t.Context()
 
 	e.addAgent("readonly", classicKey(t), "")
+
+	// A second admin, on the default address, gets no job (issue #1726).
+	seed := models.NewUser(defaults.Email)
+	r.NoError(e.db.CreateUser(ctx, seed))
+	r.NoError(e.db.CreateOrganizationMember(ctx,
+		models.NewOrganizationMember(e.org.UID, seed.UID, models.MemberRoleAdmin)))
 
 	r.NoError(e.svc.Sweep(ctx))
 	r.Empty(e.emails())

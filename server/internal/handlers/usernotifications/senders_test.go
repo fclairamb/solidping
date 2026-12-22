@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/webpush"
 )
@@ -19,10 +20,15 @@ import (
 // directly.
 type capturingSender struct {
 	last *email.Message
+	err  error
 }
 
 func (c *capturingSender) Send(_ context.Context, msg *email.Message) (*email.SendResult, error) {
 	c.last = msg
+
+	if c.err != nil {
+		return nil, c.err
+	}
 
 	return &email.SendResult{Sent: true, MessageID: "test-msg-id"}, nil
 }
@@ -75,6 +81,23 @@ func TestEmailSenderAdapter_SendTestEmail_NilFormatterGuard(t *testing.T) {
 
 	err := adapter.SendTestEmail(context.Background(), "someone@example.com")
 	r.ErrorIs(err, ErrEmailFormatterNotConfigured)
+}
+
+// TestTestRoute_SeedAddressShowsTheReason: testing a route on the default
+// address answers with the reason.
+func TestTestRoute_SeedAddressShowsTheReason(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	formatter, err := email.NewFormatter()
+	r.NoError(err)
+
+	adapter := NewEmailSenderAdapter(&capturingSender{err: email.ErrSeedAddress}, formatter)
+
+	err = adapter.SendTestEmail(t.Context(), defaults.Email)
+	r.ErrorIs(err, email.ErrSeedAddress)
+	r.Contains(err.Error(), "change it to receive emails", "the handler shows this text")
 }
 
 // sendersTestVAPIDKeys generates a throwaway VAPID keypair.

@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/support"
 )
@@ -726,6 +727,31 @@ func TestMirror_FailureLeavesTheMessageCaptured(t *testing.T) {
 	r.NoError(err)
 	r.Len(stored, 1)
 	r.Equal("anyone there?", stored[0].Body)
+}
+
+// A support mailbox left on the default address is a failed mirror, tried once
+// per message: it is neither retried nor allowed to lose the message.
+func TestMirror_SeedAddressIsNotRetried(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	h := newHarness(t, defaults.Email)
+	h.mailer.failWith = email.ErrSeedAddress
+
+	thread, _, err := h.svc.Capture(t.Context(), &support.Inbound{
+		Channel: models.SupportChannelSMS, Identity: "+33600000004",
+		ExternalID: "SMZ", Body: "hello",
+	})
+	r.NoError(err)
+
+	stored, err := h.svc.ListMessages(t.Context(), thread.UID, 0)
+	r.NoError(err)
+	r.Len(stored, 1)
+
+	reloaded, err := h.svc.GetThread(t.Context(), thread.UID)
+	r.NoError(err)
+	r.Zero(reloaded.PendingMirrors, "nothing is left to send again")
+	r.Nil(reloaded.LastMirrorAt)
 }
 
 func TestMirror_DisabledWithoutASupportMailbox(t *testing.T) {

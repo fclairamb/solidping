@@ -35,10 +35,8 @@ func EnqueueUptimeReportEmail(
 		return errJobsUnavailable
 	}
 
-	if !email.ValidAddress(address) {
-		slog.WarnContext(ctx, "Uptime report email skipped: invalid recipient address",
-			"organization_uid", orgUID, "recipient", email.RedactAddress(address))
-
+	if !email.CanReceive(ctx, slog.Default(), address,
+		"template", uptimereport.TemplateName, "organization_uid", orgUID) {
 		return nil
 	}
 
