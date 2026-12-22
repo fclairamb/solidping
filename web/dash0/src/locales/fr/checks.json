@@ -2025,6 +2025,35 @@
       "updated_other": "Période modifiée sur {{count}} checks",
       "failed": "Impossible de changer la période"
     },
+    "disable": {
+      "title_one": "Désactiver {{count}} check",
+      "title_other": "Désactiver {{count}} checks",
+      "description": "Un check désactivé ne s'exécute plus et n'ouvre plus d'incident tant que vous ne le réactivez pas.",
+      "willUpdate_one": "{{count}} check sera désactivé.",
+      "willUpdate_other": "{{count}} checks seront désactivés.",
+      "already_one": "{{count}} est déjà désactivé.",
+      "already_other": "{{count}} sont déjà désactivés.",
+      "openIncidents_one": "{{count}} incident est ouvert sur ces checks.",
+      "openIncidents_other": "{{count}} incidents sont ouverts sur ces checks.",
+      "updated_one": "{{count}} check désactivé",
+      "updated_other": "{{count}} checks désactivés"
+    },
+    "enable": {
+      "title_one": "Activer {{count}} check",
+      "title_other": "Activer {{count}} checks",
+      "description": "Un check activé s'exécute de nouveau à sa période habituelle.",
+      "willUpdate_one": "{{count}} check sera activé.",
+      "willUpdate_other": "{{count}} checks seront activés.",
+      "already_one": "{{count}} est déjà activé.",
+      "already_other": "{{count}} sont déjà activés.",
+      "updated_one": "{{count}} check activé",
+      "updated_other": "{{count}} checks activés"
+    },
+    "toggle": {
+      "partial_one": "{{count}} check est resté inchangé",
+      "partial_other": "{{count}} checks sont restés inchangés",
+      "failed": "Impossible de modifier les checks"
+    },
     "bulk": {
       "moveToGroup": "Déplacer vers un groupe",
       "setPeriod": "Changer la période",

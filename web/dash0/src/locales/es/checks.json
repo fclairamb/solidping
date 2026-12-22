@@ -2025,6 +2025,35 @@
       "updated_other": "Periodo cambiado en {{count}} checks",
       "failed": "No se pudo cambiar el periodo"
     },
+    "disable": {
+      "title_one": "Desactivar {{count}} check",
+      "title_other": "Desactivar {{count}} checks",
+      "description": "Un check desactivado deja de ejecutarse y no abre incidentes hasta que lo vuelvas a activar.",
+      "willUpdate_one": "Se desactivará {{count}} check.",
+      "willUpdate_other": "Se desactivarán {{count}} checks.",
+      "already_one": "{{count}} ya está desactivado.",
+      "already_other": "{{count}} ya están desactivados.",
+      "openIncidents_one": "Hay {{count}} incidente abierto en estos checks.",
+      "openIncidents_other": "Hay {{count}} incidentes abiertos en estos checks.",
+      "updated_one": "{{count}} check desactivado",
+      "updated_other": "{{count}} checks desactivados"
+    },
+    "enable": {
+      "title_one": "Activar {{count}} check",
+      "title_other": "Activar {{count}} checks",
+      "description": "Un check activado vuelve a ejecutarse con su periodo habitual.",
+      "willUpdate_one": "Se activará {{count}} check.",
+      "willUpdate_other": "Se activarán {{count}} checks.",
+      "already_one": "{{count}} ya está activado.",
+      "already_other": "{{count}} ya están activados.",
+      "updated_one": "{{count}} check activado",
+      "updated_other": "{{count}} checks activados"
+    },
+    "toggle": {
+      "partial_one": "{{count}} check no se modificó",
+      "partial_other": "{{count}} checks no se modificaron",
+      "failed": "No se pudieron modificar los checks"
+    },
     "bulk": {
       "moveToGroup": "Mover a un grupo",
       "setPeriod": "Cambiar el periodo",

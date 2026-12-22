@@ -2025,6 +2025,35 @@
       "updated_other": "Periodo impostato su {{count}} controlli",
       "failed": "Impossibile impostare il periodo"
     },
+    "disable": {
+      "title_one": "Disattiva {{count}} controllo",
+      "title_other": "Disattiva {{count}} controlli",
+      "description": "Un controllo disattivato non viene più eseguito e non apre incidenti finché non lo riattivi.",
+      "willUpdate_one": "{{count}} controllo verrà disattivato.",
+      "willUpdate_other": "{{count}} controlli verranno disattivati.",
+      "already_one": "{{count}} è già disattivato.",
+      "already_other": "{{count}} sono già disattivati.",
+      "openIncidents_one": "C'è {{count}} incidente aperto su questi controlli.",
+      "openIncidents_other": "Ci sono {{count}} incidenti aperti su questi controlli.",
+      "updated_one": "{{count}} controllo disattivato",
+      "updated_other": "{{count}} controlli disattivati"
+    },
+    "enable": {
+      "title_one": "Attiva {{count}} controllo",
+      "title_other": "Attiva {{count}} controlli",
+      "description": "Un controllo attivato viene eseguito di nuovo con il suo periodo abituale.",
+      "willUpdate_one": "{{count}} controllo verrà attivato.",
+      "willUpdate_other": "{{count}} controlli verranno attivati.",
+      "already_one": "{{count}} è già attivo.",
+      "already_other": "{{count}} sono già attivi.",
+      "updated_one": "{{count}} controllo attivato",
+      "updated_other": "{{count}} controlli attivati"
+    },
+    "toggle": {
+      "partial_one": "{{count}} controllo è rimasto invariato",
+      "partial_other": "{{count}} controlli sono rimasti invariati",
+      "failed": "Impossibile aggiornare i controlli"
+    },
     "bulk": {
       "moveToGroup": "Sposta nel gruppo",
       "setPeriod": "Imposta il periodo",

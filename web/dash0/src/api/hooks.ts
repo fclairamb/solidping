@@ -1789,6 +1789,36 @@ function bulkUpdateChecks(
   });
 }
 
+/** The most identifiers one `checkUid` list filter accepts (server cap). */
+const MAX_CHECK_UID_FILTER = 100;
+
+/** The active incidents of the given checks, every page walked. Declared
+ * incidents are left out: disabling a check never resolves them. */
+export function useOpenIncidentsOfChecks(org: string, checkUids: string[], enabled: boolean) {
+  return useQuery({
+    queryKey: ["incidents", org, "openOfChecks", checkUids],
+    queryFn: async () => {
+      const incidents: IncidentDetail[] = [];
+      for (let i = 0; i < checkUids.length; i += MAX_CHECK_UID_FILTER) {
+        const checkUid = checkUids.slice(i, i + MAX_CHECK_UID_FILTER).join(",");
+        let cursor: string | undefined;
+        do {
+          const params = new URLSearchParams({ state: "active", checkUid, limit: "100" });
+          if (cursor) params.set("cursor", cursor);
+          const page = await apiFetch<{ data?: IncidentDetail[]; pagination?: CursorPagination }>(
+            `/api/v1/orgs/${org}/incidents?${params.toString()}`,
+          );
+          incidents.push(...(page.data ?? []));
+          cursor = page.pagination?.cursor;
+        } while (cursor);
+      }
+      return incidents.filter((incident) => incident.source !== "declared");
+    },
+    enabled: !!org && enabled && checkUids.length > 0,
+    staleTime: 0,
+  });
+}
+
 /** Dry-runs a bulk update: which of the given checks the changes would apply to. */
 export function useBulkUpdateChecksPreview(
   org: string,
@@ -1816,6 +1846,8 @@ export function useBulkUpdateChecks(org: string) {
       queryClient.invalidateQueries({ queryKey: ["check", org] });
       queryClient.invalidateQueries({ queryKey: ["checksMatching", org] });
       queryClient.invalidateQueries({ queryKey: ["bulkUpdateChecksPreview", org] });
+      // Disabling can resolve the checks' open incidents (issue 1750).
+      queryClient.invalidateQueries({ queryKey: ["incidents", org] });
       // A bulk move to group "none" changes the rail's Ungrouped counter
       // (issue 1617).
       queryClient.invalidateQueries({ queryKey: ["check-stats", org] });

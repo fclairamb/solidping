@@ -1971,6 +1971,25 @@
       "updated_other": "已为 {{count}} 个监控项设置周期",
       "failed": "无法设置周期"
     },
+    "disable": {
+      "title_other": "禁用 {{count}} 个监控项",
+      "description": "禁用的监控项不再运行，也不会产生故障，直到你重新启用它。",
+      "willUpdate_other": "{{count}} 个监控项将被禁用。",
+      "already_other": "{{count}} 个已处于禁用状态。",
+      "openIncidents_other": "这些监控项有 {{count}} 个未解决的故障。",
+      "updated_other": "已禁用 {{count}} 个监控项"
+    },
+    "enable": {
+      "title_other": "启用 {{count}} 个监控项",
+      "description": "启用的监控项将按原有周期重新运行。",
+      "willUpdate_other": "{{count}} 个监控项将被启用。",
+      "already_other": "{{count}} 个已处于启用状态。",
+      "updated_other": "已启用 {{count}} 个监控项"
+    },
+    "toggle": {
+      "partial_other": "{{count}} 个监控项保持不变",
+      "failed": "无法更新监控项"
+    },
     "bulk": {
       "moveToGroup": "移动到分组",
       "setPeriod": "设置周期",
