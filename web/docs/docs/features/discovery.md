@@ -235,7 +235,7 @@ credentials or with a `${...}` reference is refused.
   published TCP port. An HTTP check on a published port accepts the `2XX`, `3XX`
   and `4XX` statuses, since a login page or a missing root still proves that the
   service answers. An explicit URL keeps the usual rule of an
-  [HTTP check](./check-types.md#http).
+  [HTTP check](./check-types.md#httphttps).
 
 In `all` mode, a container without a label must be there in two listings in a
 row before its checks are created, so a one-off `docker run --rm` creates

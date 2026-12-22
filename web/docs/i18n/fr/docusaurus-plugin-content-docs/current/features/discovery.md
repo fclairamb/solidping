@@ -244,7 +244,7 @@ avec des identifiants ou une référence `${...}` est refusée.
   port TCP publié. Un contrôle HTTP sur un port publié accepte les statuts
   `2XX`, `3XX` et `4XX`, car une page de connexion ou une racine absente prouve
   quand même que le service répond. Une URL explicite garde la règle habituelle
-  d'un [contrôle HTTP](./check-types.md#http).
+  d'un [contrôle HTTP](./check-types.md#httphttps).
 
 En mode `all`, un conteneur sans label doit être présent dans deux listages
 de suite avant que ses contrôles soient créés : un `docker run --rm` ponctuel ne
