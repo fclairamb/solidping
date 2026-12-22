@@ -29,7 +29,7 @@ their diagnostic output that varied) are gone. Availability numbers are unaffect
 carry exact success/total counts — but per-execution detail only exists in the
 raw tier.
 
-*Since v0.74*, a summary keeps the diagnostic output that did not change: each
+*Since v0.75*, a summary keeps the diagnostic output that did not change: each
 output field with the same value in every result it covers. A summary of a
 single result keeps its whole output. This includes the caller address and user
 agent of a heartbeat when they never changed. Summaries written by an older

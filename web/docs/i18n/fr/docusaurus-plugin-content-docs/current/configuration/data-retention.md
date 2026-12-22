@@ -29,7 +29,7 @@ leur sortie de diagnostic qui ont varié) disparaissent. Les chiffres de disponi
 portent des comptages exacts succès/total — mais le détail par exécution n'existe que dans le
 niveau brut.
 
-*Depuis la v0.74*, un résumé garde la sortie de diagnostic qui n'a pas changé : chaque champ
+*Depuis la v0.75*, un résumé garde la sortie de diagnostic qui n'a pas changé : chaque champ
 de sortie dont la valeur est la même dans tous les résultats couverts. Le résumé d'un seul
 résultat garde toute sa sortie. Cela comprend l'adresse et le user agent de l'appelant d'un
 heartbeat s'ils n'ont jamais changé. Les résumés écrits par une version plus ancienne n'ont
