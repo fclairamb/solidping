@@ -281,7 +281,10 @@ func (s *Server) createTask(
 	ctx context.Context, state *models.CheckDiscoveryState,
 	orgUID, checkUID, jobRegion, taskRegion string, threshold, now time.Time, manual bool,
 ) (bool, string, error) {
-	reason := ""
+	var (
+		reason string
+		task   *models.WorkerTask
+	)
 
 	err := s.deps.DB.DB().RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// A new attempt starts: the error of the last one is cleared.
@@ -308,7 +311,7 @@ func (s *Server) createTask(
 			return nil
 		}
 
-		task := models.NewWorkerTask(orgUID, Kind, taskRegion)
+		task = models.NewWorkerTask(orgUID, Kind, taskRegion)
 		task.CheckUID = &checkUID
 		task.Payload = models.JSONMap{payloadJobRegion: jobRegion, payloadManual: manual}
 
@@ -332,6 +335,9 @@ func (s *Server) createTask(
 	case reason != "":
 		return false, reason, nil
 	default:
+		// Committed: a worker woken now sees the task.
+		s.deps.Tasks.AnnounceCreated(ctx, task)
+
 		return true, "", nil
 	}
 }
