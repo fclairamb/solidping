@@ -9,7 +9,7 @@ const (
 	// KeyOrgName is the organization's display name. Also drives the existing
 	// footer attribution ("<org> — sent by SolidPing").
 	KeyOrgName = "OrgName"
-	// KeyBrandName is the alt text / wordmark shown for the primary logo. It is
+	// KeyBrandName is the name shown next to the primary logo, and its alt text. It is
 	// the org name for operator mail and the status PAGE name for subscriber
 	// mail, which is why it is a key of its own rather than reusing OrgName.
 	KeyBrandName = "BrandName"
