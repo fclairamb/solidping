@@ -147,7 +147,9 @@ test.describe("Inverted check — badge surfaces (mocked API)", () => {
     await page.waitForLoadState("networkidle");
 
     const onRow = page.locator(`[data-testid="check-row"]:has([data-check-name="${checks[0].name}"])`);
-    await expect(onRow.getByTestId("check-inverted-badge")).toBeVisible();
+    // The row renders one badge per responsive layout (mobile + desktop); only
+    // the one matching the viewport is visible.
+    await expect(onRow.locator('[data-testid="check-inverted-badge"]:visible')).toBeVisible();
 
     const offRow = page.locator(`[data-testid="check-row"]:has([data-check-name="${checks[1].name}"])`);
     await expect(offRow.getByTestId("check-inverted-badge")).toHaveCount(0);
