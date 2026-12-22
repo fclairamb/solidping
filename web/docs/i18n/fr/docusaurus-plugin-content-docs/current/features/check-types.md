@@ -2167,7 +2167,7 @@ Le contrôle rapporte les joueurs en ligne, le maximum de joueurs, le MOTD et la
 
 ### Pterodactyl {#pterodactyl}
 
-*Depuis la v0.73.* Un contrôle `pterodactyl` surveille un panneau de serveurs de
+*Depuis la v0.74.* Un contrôle `pterodactyl` surveille un panneau de serveurs de
 jeu [Pterodactyl](https://pterodactyl.io) (ou un panneau Pelican, qui garde la
 même API client) par son API client. Il ne fait que lire : il ne démarre,
 n'arrête ni ne modifie jamais un serveur.

@@ -717,6 +717,7 @@ const (
 	CheckTypePostgresql      CheckType = "postgresql"
 	CheckTypePrivateLocation CheckType = "private-location"
 	CheckTypePrometheus      CheckType = "prometheus"
+	CheckTypePterodactyl     CheckType = "pterodactyl"
 	CheckTypeRabbitmq        CheckType = "rabbitmq"
 	CheckTypeRdp             CheckType = "rdp"
 	CheckTypeRedis           CheckType = "redis"
@@ -806,6 +807,8 @@ func (e CheckType) Valid() bool {
 	case CheckTypePrivateLocation:
 		return true
 	case CheckTypePrometheus:
+		return true
+	case CheckTypePterodactyl:
 		return true
 	case CheckTypeRabbitmq:
 		return true
@@ -1110,6 +1113,7 @@ const (
 	CheckListItemTypePostgresql      CheckListItemType = "postgresql"
 	CheckListItemTypePrivateLocation CheckListItemType = "private-location"
 	CheckListItemTypePrometheus      CheckListItemType = "prometheus"
+	CheckListItemTypePterodactyl     CheckListItemType = "pterodactyl"
 	CheckListItemTypeRabbitmq        CheckListItemType = "rabbitmq"
 	CheckListItemTypeRdp             CheckListItemType = "rdp"
 	CheckListItemTypeRedis           CheckListItemType = "redis"
@@ -1199,6 +1203,8 @@ func (e CheckListItemType) Valid() bool {
 	case CheckListItemTypePrivateLocation:
 		return true
 	case CheckListItemTypePrometheus:
+		return true
+	case CheckListItemTypePterodactyl:
 		return true
 	case CheckListItemTypeRabbitmq:
 		return true
@@ -1452,6 +1458,7 @@ const (
 	CreateCheckFromTemplateRequestTypePostgresql      CreateCheckFromTemplateRequestType = "postgresql"
 	CreateCheckFromTemplateRequestTypePrivateLocation CreateCheckFromTemplateRequestType = "private-location"
 	CreateCheckFromTemplateRequestTypePrometheus      CreateCheckFromTemplateRequestType = "prometheus"
+	CreateCheckFromTemplateRequestTypePterodactyl     CreateCheckFromTemplateRequestType = "pterodactyl"
 	CreateCheckFromTemplateRequestTypeRabbitmq        CreateCheckFromTemplateRequestType = "rabbitmq"
 	CreateCheckFromTemplateRequestTypeRdp             CreateCheckFromTemplateRequestType = "rdp"
 	CreateCheckFromTemplateRequestTypeRedis           CreateCheckFromTemplateRequestType = "redis"
@@ -1541,6 +1548,8 @@ func (e CreateCheckFromTemplateRequestType) Valid() bool {
 	case CreateCheckFromTemplateRequestTypePrivateLocation:
 		return true
 	case CreateCheckFromTemplateRequestTypePrometheus:
+		return true
+	case CreateCheckFromTemplateRequestTypePterodactyl:
 		return true
 	case CreateCheckFromTemplateRequestTypeRabbitmq:
 		return true
@@ -1656,6 +1665,7 @@ const (
 	CreateCheckRequestTypePostgresql      CreateCheckRequestType = "postgresql"
 	CreateCheckRequestTypePrivateLocation CreateCheckRequestType = "private-location"
 	CreateCheckRequestTypePrometheus      CreateCheckRequestType = "prometheus"
+	CreateCheckRequestTypePterodactyl     CreateCheckRequestType = "pterodactyl"
 	CreateCheckRequestTypeRabbitmq        CreateCheckRequestType = "rabbitmq"
 	CreateCheckRequestTypeRdp             CreateCheckRequestType = "rdp"
 	CreateCheckRequestTypeRedis           CreateCheckRequestType = "redis"
@@ -1745,6 +1755,8 @@ func (e CreateCheckRequestType) Valid() bool {
 	case CreateCheckRequestTypePrivateLocation:
 		return true
 	case CreateCheckRequestTypePrometheus:
+		return true
+	case CreateCheckRequestTypePterodactyl:
 		return true
 	case CreateCheckRequestTypeRabbitmq:
 		return true
@@ -5100,6 +5112,7 @@ const (
 	UpsertCheckRequestTypePostgresql      UpsertCheckRequestType = "postgresql"
 	UpsertCheckRequestTypePrivateLocation UpsertCheckRequestType = "private-location"
 	UpsertCheckRequestTypePrometheus      UpsertCheckRequestType = "prometheus"
+	UpsertCheckRequestTypePterodactyl     UpsertCheckRequestType = "pterodactyl"
 	UpsertCheckRequestTypeRabbitmq        UpsertCheckRequestType = "rabbitmq"
 	UpsertCheckRequestTypeRdp             UpsertCheckRequestType = "rdp"
 	UpsertCheckRequestTypeRedis           UpsertCheckRequestType = "redis"
@@ -5189,6 +5202,8 @@ func (e UpsertCheckRequestType) Valid() bool {
 	case UpsertCheckRequestTypePrivateLocation:
 		return true
 	case UpsertCheckRequestTypePrometheus:
+		return true
+	case UpsertCheckRequestTypePterodactyl:
 		return true
 	case UpsertCheckRequestTypeRabbitmq:
 		return true

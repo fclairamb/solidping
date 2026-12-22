@@ -1864,7 +1864,7 @@ The check reports online players, max players, MOTD, and version. It fails if th
 
 ### Pterodactyl {#pterodactyl}
 
-*Since v0.73.* A `pterodactyl` check watches a [Pterodactyl](https://pterodactyl.io)
+*Since v0.74.* A `pterodactyl` check watches a [Pterodactyl](https://pterodactyl.io)
 game server panel (or a Pelican panel, which keeps the same Client API) through
 its Client API. It only reads: it never starts, stops or changes a server.
 
