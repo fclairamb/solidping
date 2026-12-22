@@ -37,6 +37,11 @@ export interface ResourceCheckInfo {
    * 2026-09-25-02). CHECK resources only.
    */
   lastResultAt?: string;
+  /**
+   * True when the check is switched off: `status` is then the last one it had,
+   * not a live one. Absent otherwise. CHECK resources only.
+   */
+  disabled?: boolean;
 }
 
 // AvailabilityPoint is a single bucket: a day in daily mode, an hour in 24h

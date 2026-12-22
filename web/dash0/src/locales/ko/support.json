@@ -1,0 +1,61 @@
+{
+  "title": "지원 수신함",
+  "subtitle": "봇 채널에서 접수된 사람이 보낸 메시지입니다. 인스턴스 전체 대상이며 슈퍼 관리자 전용입니다.",
+  "empty": "아직 지원 메시지가 없습니다.",
+  "emptyFiltered": "이 필터와 일치하는 스레드가 없습니다.",
+  "search": "보낸 사람 또는 제목 검색",
+  "allChannels": "모든 채널",
+  "allStatuses": "모든 상태",
+  "backToInbox": "수신함으로 돌아가기",
+  "sections": {
+    "active": "활성",
+    "activeHelp": "아직 답장할 수 있는 열림/대기 상태의 스레드입니다.",
+    "expired": "답장 불가",
+    "expiredHelp": "아직 답장이 없지만 답장할 수 없습니다. 자유 형식 답장 기간이 지났거나 보낸 사람에게 돌아갈 경로가 없습니다.",
+    "closed": "종료",
+    "closedHelp": "처리가 완료되었습니다. 보존 기간이 지나면 삭제됩니다."
+  },
+  "status": {
+    "open": "열림",
+    "pending": "대기",
+    "closed": "종료",
+    "label": "상태"
+  },
+  "thread": {
+    "unread_other": "읽지 않음 {{count}}개",
+    "lastMessage": "마지막 메시지",
+    "attribution": "귀속 조직",
+    "attributionHelp": "누가 작성했는지에 대한 힌트입니다. 해당 조직에 이 스레드에 대한 접근 권한을 주지는 않습니다.",
+    "noAttribution": "귀속되지 않은 보낸 사람",
+    "truncated": "이 메시지는 저장 시점에 잘렸습니다.",
+    "inbound": "보낸 쪽",
+    "outbound": "우리 쪽",
+    "deliveryFailed": "전송 실패",
+    "noMessages": "이 스레드에는 메시지가 없습니다."
+  },
+  "window": {
+    "open": "답장 기간 열림",
+    "expired": "답장 기간 종료",
+    "expiresAt": "{{time}}까지 자유 형식 답장 가능",
+    "costsMoney": "모든 답장에는 비용이 듭니다",
+    "cannotReply": "이 스레드에는 답장할 수 없습니다"
+  },
+  "reply": {
+    "placeholder": "답장을 작성하세요…",
+    "send": "답장 보내기",
+    "sending": "보내는 중…",
+    "sent": "답장을 보냈습니다",
+    "failed": "답장을 보낼 수 없습니다",
+    "disabledNoRoute": "이 스레드는 여기서 답장할 수 없습니다.",
+    "costWarning": "이 채널은 메시지 세그먼트 단위로 과금됩니다. 답장은 경고 발송과 동일한 지출 한도를 따릅니다.",
+    "resend": "다시 보내기",
+    "resending": "다시 보내는 중…",
+    "resent": "답장을 다시 보냈습니다",
+    "resendFailed": "답장을 다시 보낼 수 없습니다"
+  },
+  "actions": {
+    "markPending": "대기로 표시",
+    "reopen": "다시 열기",
+    "close": "스레드 종료"
+  }
+}

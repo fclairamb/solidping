@@ -1,0 +1,245 @@
+{
+  "unknownCheck": "不明なチェック",
+  "someone": "誰か",
+  "checkLink": "<a href=\"{url}\">{check}</a>",
+  "channel": {
+    "slack": "Slack",
+    "discord": "Discord",
+    "telegram": "Telegram",
+    "mattermost": "Mattermost",
+    "email": "メール",
+    "phone": "電話"
+  },
+  "via": {
+    "slack": "Slack 経由",
+    "discord": "Discord 経由",
+    "telegram": "Telegram 経由",
+    "mattermost": "Mattermost 経由",
+    "email": "メール経由",
+    "phone": "電話経由"
+  },
+  "pill": {
+    "down": "ダウン",
+    "recovered": "復旧済み",
+    "checkDeleted": "チェック削除済み",
+    "checkDisabled": "チェック無効化",
+    "escalated": "エスカレーション済み",
+    "reopened": "再開済み",
+    "comment": "コメント",
+    "acknowledged": "承認済み",
+    "unacknowledged": "承認取り消し",
+    "stillDown": "まだダウン中",
+    "budgetBurning": "バジェット消費中",
+    "burnCleared": "消費が解消",
+    "degraded": "性能低下",
+    "degradedClosed": "性能低下が終了",
+    "degradedCleared": "性能低下が解消"
+  },
+  "labels": {
+    "type": "種類",
+    "startedAt": "開始時刻",
+    "resolvedAt": "解決時刻",
+    "duration": "継続時間",
+    "incidentId": "インシデント ID",
+    "failureCount": "失敗回数",
+    "relapseCount": "再発回数",
+    "failedChecks": "失敗したチェック",
+    "cause": "原因",
+    "downFrom": "ダウン開始",
+    "backAt": "復旧時刻",
+    "closedAt": "復旧時刻",
+    "via": "経由",
+    "ackAt": "時刻",
+    "acknowledgedBy": "承認者",
+    "acknowledgedAt": "承認時刻",
+    "withdrawnBy": "取り消した人",
+    "from": "開始",
+    "until": "終了",
+    "objective": "目標",
+    "policy": "ポリシー",
+    "lastWindow": "直近 {window}",
+    "budgetGoneBy": "バジェット枯渇予定時刻",
+    "burnRate": "消費率",
+    "burnRateLast": "消費率（直近 {window}）",
+    "budgetLeft": "残りバジェット",
+    "threshold": "しきい値",
+    "budgetRemaining": "残りバジェット",
+    "projectedExhaustion": "枯渇見込み時刻",
+    "detectedOn": "検出日時",
+    "peakBurnRate": "最大消費率",
+    "burnRateNow": "現在の消費率",
+    "failures": "失敗",
+    "slowProbes": "遅いプローブ",
+    "window": "ウィンドウ",
+    "currentStatus": "現在のステータス",
+    "monitor": "モニター",
+    "chartWindow": "このウィンドウのグラフ"
+  },
+  "regions": {
+    "failingFrom": "失敗中のリージョン",
+    "failedFrom": "失敗したリージョン",
+    "count_one": "（{total} リージョン中 {count}）",
+    "count_other": "（{total} リージョン中 {count}）"
+  },
+  "created": {
+    "title": "{check} がダウンしています",
+    "titleCause": "{check} がダウンしています: {cause}",
+    "preheader": "{since} からダウンしています。",
+    "preheaderRegions": "{since} からダウンしています。{regions} で観測。"
+  },
+  "resolved": {
+    "title": "{check} が復旧しました",
+    "titleAfter": "{check} が {duration} で復旧しました",
+    "downFor": "{duration} ダウンしていました。",
+    "passing": "チェックは再び成功しています。対応は不要です。",
+    "leadDuration": "<strong>{duration}</strong> ダウンしていました。対応は不要です。",
+    "deletedSubject": "{check} が削除され、インシデントを終了しました",
+    "deletedTitle": "{check} が削除されました",
+    "deletedPreheader": "{check} が削除されたため、インシデントを終了しました。",
+    "deletedBody": "チェックが削除されたため、このインシデントを終了しました。必ずしも復旧していたわけではありません。",
+    "disabledSubject": "{check} が無効化され、インシデントを終了しました",
+    "disabledTitle": "{check} が無効化されました",
+    "disabledPreheader": "{check} が無効化されたため、インシデントを終了しました。",
+    "disabledBody": "チェックが無効化されたため、このインシデントを終了しました。必ずしも復旧していたわけではありません。",
+    "textTitle": "{check} が復旧しました",
+    "textBody": "{check} のインシデントは解決済みです。"
+  },
+  "escalated": {
+    "subject": "{check} はまだダウンしています。エスカレーションされました",
+    "preheader_one": "{count} 回のチェック失敗後もダウンしているため、エスカレーションされました。",
+    "preheader_other": "チェック失敗後もダウンしているため、エスカレーションされました（失敗: {count}）。",
+    "title": "{check} はまだダウンしています",
+    "lead": "誰も時間内に承認しなかったため、エスカレーションされました。",
+    "textTitle": "{check} のインシデントがエスカレーションされました",
+    "textBody": "{check} のインシデントがエスカレーションされました。"
+  },
+  "reopened": {
+    "title": "{check} が再びダウンしています",
+    "preheader": "{check} が一時的な復旧の後、再びダウンしました。",
+    "lead": "一時的に復旧した後、再び失敗しました。",
+    "leadRelapses_one": "一時的に復旧した後、再び失敗しました（これまでの再発: {count} 回）。",
+    "leadRelapses_other": "一時的に復旧した後、再び失敗しました（これまでの再発: {count} 回）。",
+    "textTitle": "{check} のインシデントが再開されました（再発 #{relapse}）",
+    "textBody": "{check} のインシデントが、一時的な復旧の後再び開かれました。"
+  },
+  "comment": {
+    "subject": "{author} が {check} にコメントしました",
+    "preheader": "{author} が {check} のインシデントにメモを残しました。",
+    "title": "{author} が {check} にコメントしました",
+    "posted": "{via} に投稿。",
+    "textTitle": "{check} に新しいコメント",
+    "textBody": "{author} が {check} のインシデントにコメントしました:",
+    "textBodyVia": "{author} が {via} で {check} のインシデントにコメントしました:"
+  },
+  "acknowledged": {
+    "title": "{actor} が {check} を対応中です",
+    "preheader": "{actor} が引き受けました。エスカレーションは停止し、インシデントは未解決のままです。",
+    "lead": "エスカレーションは停止しました。チェックが再び成功するまで、インシデントは未解決のままです。",
+    "textTitle": "{check} が承認されました",
+    "textBody": "{actor} が {check} のインシデントを承認しました。エスカレーションは停止しました: 他の人が引き受ける必要はありません。",
+    "textBodyVia": "{actor} が {via} で {check} のインシデントを承認しました。エスカレーションは停止しました: 他の人が引き受ける必要はありません。",
+    "textStillOpen": "インシデントはまだ未解決です: 承認は対応中であることを示すもので、解決を示すものではありません。"
+  },
+  "unacknowledged": {
+    "title": "{check} を対応している人はいなくなりました",
+    "preheader": "{actor} が承認を取り消しました。インシデントは再び無人の状態になり、エスカレーションが再開します。",
+    "lead": "<strong>{actor}</strong> が承認を取り消しました。エスカレーションは中断したところから再開します。すでに送信されたページは再送されません。",
+    "leadVia": "<strong>{actor}</strong> が {via} で承認を取り消しました。エスカレーションは中断したところから再開します。すでに送信されたページは再送されません。",
+    "textTitle": "{check} は再び無人の状態です",
+    "textBody": "{actor} が {check} のインシデントの承認を取り消しました。対応している人はいません。",
+    "textBodyVia": "{actor} が {via} で {check} のインシデントの承認を取り消しました。対応している人はいません。",
+    "textResume": "エスカレーションは承認が中断したステップから再開するため、すでに送信されたページは再送されません。"
+  },
+  "reminder": {
+    "subject": "{check} はまだダウンしています。対応者がいません",
+    "title": "{check} はまだダウンしています",
+    "lead": "{reminder}。まだ誰も引き受けていません。",
+    "textBody": "{reminder}。まだ誰もこのインシデントを引き受けていません。",
+    "ackStopsReminders": "「対応します」はこれらのリマインダーも停止します。",
+    "sentence": "{duration} 経過後もダウン中、未承認",
+    "sentenceSeq": "{duration} 経過後もダウン中、未承認（リマインダー {seq} 回目）",
+    "duration": {
+      "minutes": "{n} 分",
+      "hours": "{n} 時間",
+      "days": "{n} 日",
+      "hoursMinutes": "{hours} 時間 {minutes} 分",
+      "daysHours": "{days} 日 {hours} 時間"
+    }
+  },
+  "burn": {
+    "policy": {
+      "fast": "高速消費",
+      "slow": "低速消費"
+    },
+    "severity": {
+      "critical": "深刻",
+      "warning": "警告"
+    },
+    "exhausted": "枯渇",
+    "notWithinWindow": "このウィンドウ外",
+    "duration": {
+      "minutes": "{n}分",
+      "hours": "{n}時間",
+      "days": "{n}日",
+      "hoursMinutes": "{hours}時間{minutes}分",
+      "daysHours": "{days}日{hours}時間"
+    }
+  },
+  "burnCreated": {
+    "subject": "{policy}: {slo} の消費率は {rate}",
+    "preheader": "{policy} ポリシーが {rate} で発火しました。残りバジェットは {budget} です。",
+    "preheaderExhausted": "{policy} ポリシーが {rate} で発火しました。エラーバジェットは枯渇しました。",
+    "title": "{slo} がエラーバジェットを消費しています",
+    "lead": "持続可能な速度の <strong>{rate}</strong> でバジェットを消費しています。今すぐダウンしているとは限りませんが、このままでは持ちません。",
+    "policyValue": "{policy}、{severity}、{threshold} を超過",
+    "textTitle": "{slo} がエラーバジェットを消費しています",
+    "textBody": "{policy} ポリシーが発火しました: この目標は直近 {long} で {rate} の速度でエラーバジェットを消費しており、直近 {short} でも消費が続いています。",
+    "policyText": "{policy} - {severity}",
+    "burnRateText": "{long} で {rate}、{short} で {shortRate}"
+  },
+  "burnResolved": {
+    "subject": "{slo} が再び {threshold} を下回りました",
+    "preheader": "消費率が再び {threshold} を下回りました。残りバジェットは {budget} です。",
+    "preheaderExhausted": "消費率が再び {threshold} を下回りました。エラーバジェットは枯渇しました。",
+    "title": "{slo} の消費が止まりました",
+    "lead": "消費率は {short} の間 {threshold} を下回ったままでした。すでに消費したバジェットは戻りません。",
+    "rateOver": "{long} で {rate}",
+    "textBody": "{policy} ポリシーの両方のウィンドウが {short} の間ずっと {threshold} を下回ったため、アラートは解決されました。",
+    "notReturned": "消費されたバジェットは戻りません。消費率が下がっただけです。"
+  },
+  "degraded": {
+    "failures_one": "直近 {slots} 回のプローブで {count} 件が失敗（可用率 {availability}%）",
+    "failures_other": "直近 {slots} 回のプローブでの失敗: {count} 件（可用率 {availability}%）",
+    "failuresNoAvailability_one": "直近 {slots} 回のプローブで {count} 件が失敗",
+    "failuresNoAvailability_other": "直近 {slots} 回のプローブでの失敗: {count} 件",
+    "slow_one": "直近 {slots} 回のプローブのうち {count} 件が {ms}ms より遅かった",
+    "slow_other": "直近 {slots} 回のプローブのうち {ms}ms より遅かったもの: {count} 件",
+    "both": "{failures}、さらに {slow}",
+    "pattern": "断続的なパターンが検出されました",
+    "currentlyUp": "現在は正常です。",
+    "currentlyNotUp": "現在は正常ではありません。",
+    "recentProbes": "直近のプローブ",
+    "failureLine": "{reason}（ルール: {window} 回のプローブ中 {threshold} 回）",
+    "slowLine": "{reason}（ルール: {window} 回のプローブ中 {threshold} 回が {ms}ms を超過）"
+  },
+  "degradedCreated": {
+    "subject": "{check} で性能低下が発生しています: {reason}",
+    "title": "{check} で性能低下が発生しています",
+    "lead": "失敗や遅延が続いていますが、ダウンが障害と呼べるほど長くは続いていません。",
+    "openChart": "グラフを開く",
+    "notOutage": "これは障害ではありません: それぞれの失敗の後、確認期間が終わる前に成功が記録されています。"
+  },
+  "degradedResolved": {
+    "title": "{check} は再び安定しています",
+    "turnedOffSubject": "{check}: 性能低下の検出がオフになりました",
+    "turnedOffPreheader": "{check} の性能低下の検出がオフになったため、この性能低下の期間を終了しました。",
+    "preheader": "{check} が性能低下の期間を終了できるだけの期間、正常な状態が続いています。",
+    "turnedOffTitle": "{check} の性能低下の検出がオフになりました",
+    "turnedOffLead": "開いていた性能低下の期間を終了しました。必ずしも復旧していたわけではありません。",
+    "leadDuration": "不安定な状態が <strong>{duration}</strong> 続きました。対応は不要です。",
+    "lead": "対応は不要です。",
+    "turnedOffText": "このチェックの性能低下の検出がオフになったため、開いていた性能低下の期間を終了しました。必ずしも復旧していたわけではありません。",
+    "textBody": "性能低下の条件が期間を終了できるだけの期間、成立しなくなりました。",
+    "historyKept": "記録された失敗と遅いレスポンスはチェックの履歴に残ります。パターンが止まっただけです。"
+  }
+}

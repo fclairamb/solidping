@@ -1,0 +1,230 @@
+{
+  "title": "ネットワークディスカバリー",
+  "subtitle": "対象の中身を一覧するチェックは、その対象についてのチェックを提案します",
+  "newListingCheck": "新しい一覧チェック",
+  "noChecks": "発見されたチェックはまだありません",
+  "noChecksDescription": "スキャンを開始して提案を発見するか、実行中のスキャンの完了をお待ちください。",
+  "group": "グループ",
+  "selectAllInGroup": "グループ内のすべてを選択",
+  "promoteSelected": "選択したものを昇格（{{count}}）",
+  "ip": "IP アドレス",
+  "hostname": "ホスト名",
+  "icmpReachable": "ICMP",
+  "status": "ステータス",
+  "promoted": "昇格済み",
+  "pending": "保留中",
+  "dismiss": "却下",
+  "dismissGroup": "グループを却下",
+  "dismissed": "却下済み",
+  "dismissFailed": "却下に失敗しました",
+  "confirmation": "記載されたネットワークを所有しているか、スキャンする権限を持っていることを確認します。",
+  "advanced": "詳細オプション",
+  "replicaCount": "{{ready}}/{{desired}} 準備完了",
+  "cancel": "キャンセル",
+  "name": "チェック名",
+  "slug": "Slug",
+  "period": "チェック間隔",
+  "promoted_success": "チェックを作成しました",
+  "promoted_failed": "チェックの昇格に失敗しました",
+  "back": "戻る",
+  "refresh": "更新",
+  "source": "ソース",
+  "sourceLabel": {
+    "lan": "LAN",
+    "freebox": "Freebox",
+    "container": "コンテナー",
+    "kubernetes": "Kubernetes",
+    "pterodactyl": "Pterodactyl"
+  },
+  "method": {
+    "lan": "IP 範囲（LAN）",
+    "freebox": "Freebox",
+    "container": "コンテナー",
+    "kubernetes": "Kubernetes"
+  },
+  "runsFrom": "{{region}} から実行",
+  "dismissConfirmTitle": "この提案を却下しますか？",
+  "dismissGroupConfirmTitle": "このグループの提案を却下しますか？",
+  "restore": "復元",
+  "restored": "提案を復元しました",
+  "restoreFailed": "提案を復元できませんでした",
+  "state": {
+    "gone": "消失"
+  },
+  "tabs": {
+    "suggested": "提案",
+    "new": "新規",
+    "promoted": "昇格済み",
+    "gone": "消失",
+    "dismissed": "却下済み"
+  },
+  "relation": {
+    "label": "ソースとの関係",
+    "depends": "ソースに依存",
+    "autonomous": "自律",
+    "through": "ソース経由で実行"
+  },
+  "form": {
+    "toggle": "このチェックが見つけたものについてチェックを提案する",
+    "adminsOnly": "管理者のみ",
+    "hintDocker": "このチェックは、この Docker エンドポイントのコンテナーも一覧し、そのチェックをディスカバリーに提案します。自動では何も作成されません。管理者が提案を昇格すると、昇格されたチェックはこのチェックに依存します。",
+    "hintGeneric": "このチェックは対象の中身も一覧し、そのチェックをディスカバリーに提案します。自動では何も作成されません。管理者が提案を昇格すると、昇格されたチェックはこのチェックに依存します。",
+    "readOnly": "この設定を変更できるのは管理者だけです。チェックを保存しても設定はそのまま維持されます。",
+    "period": "一覧の間隔",
+    "periods": {
+      "5m": "5 分",
+      "15m": "15 分",
+      "1h": "1 時間",
+      "6h": "6 時間",
+      "24h": "24 時間"
+    },
+    "goneAfter": "消失まで",
+    "goneAfterSuffix_other": "回の一覧で見つからない場合",
+    "goneHint_other": "連続 {{count}} 回の一覧に現れないもの（ここでは {{duration}}）は、消失として印が付きます。出入りがあるものは値を上げてください。",
+    "whereServer": "チェックは実行しているリージョンから一覧します。",
+    "whereRegions": "{{regions}} から、そのロケーションのエージェントを使って一覧します。",
+    "noCapableAgent": "{{regions}} のエージェントはチェックのディスカバリーに対応していません。エージェントをアップグレードまたは許可するまで（SP_AGENT_CHECK_DISCOVERY_ENABLED）、そこでは一覧しません。",
+    "when": "タイミング",
+    "schedulePeriodic": "スケジュールで",
+    "scheduleManual": "依頼したときだけ",
+    "manualHint": "チェックは管理者が「今すぐディスカバー」をクリックしたときだけ一覧します。見つけたものが消失とみなされることはありません。",
+    "hintDockerAuto": "このチェックは、この Docker エンドポイントのコンテナーも一覧し、このチェックに依存するチェックを作成します。コンテナーが削除されるとチェックは一時停止し、戻ると再開します。",
+    "autoCreate": "チェックを自動作成する",
+    "autoCreateOptions": {
+      "off": "しない、提案のみ",
+      "labeled": "ラベル付きのコンテナー",
+      "all": "すべてのコンテナー"
+    },
+    "labeledNote": "solidping.auto=true ラベル、または solidping.check.<key> ラベルを持つコンテナーごとにチェックが作成されます。",
+    "allNote": "solidping.enable=false ラベルを持つものを除き、このホストの各コンテナーにチェックが作成されます。",
+    "address": "Docker ホストのアドレス",
+    "addressHint": "コンテナーの公開ポートが応答するホスト名または IP。",
+    "addressMissing": "設定しない場合、公開ポートに対してチェックは作成されません。"
+  },
+  "sources": {
+    "title": "チェックから",
+    "empty": "対象の中身を一覧するチェックはまだありません。ディスカバリーはチェックのフォームで有効にできます。",
+    "emptyDocs": "仕組み",
+    "notListing": "一覧していない：{{reason}}",
+    "errors": {
+      "no_capable_worker": "一覧できるエージェントがない",
+      "list_failed": "最後の一覧が失敗した",
+      "payload_rejected": "エージェントが不正な形式の一覧を送信した",
+      "inventory_full": "組織の提案数が上限を超えている",
+      "not_supported": "この種類は一覧できない",
+      "quota_exceeded": "1 日のアドレス割り当てを使い切った",
+      "discovery_disabled": "エージェントが LAN スキャンを許可していない（SP_AGENT_DISCOVERY_ENABLED）",
+      "discovery_not_allowed": "範囲がエージェントの許可範囲外（SP_AGENT_DISCOVERY_CIDRS）",
+      "egress_refused": "egress ポリシーが範囲を拒否した",
+      "FREEBOX_NOT_GRANTED": "Freebox の接続が許可されていない"
+    },
+    "incomplete": "不完全",
+    "neverListed": "まだ一覧されていません",
+    "itemCount_other": "{{count}} 件のアイテム",
+    "server": "サーバー",
+    "columns": {
+      "check": "チェック",
+      "runsFrom": "実行元",
+      "lastListing": "最後の一覧"
+    },
+    "warnings": {
+      "check_quota_reached": "チェックの割り当てに達したため、一部のチェックは作成されませんでした",
+      "agent_outdated": "エージェントをアップグレードしてください：停止したコンテナーが見えないため、チェックは一時停止されません"
+    }
+  },
+  "suggestions": {
+    "title": "{{name}} の提案",
+    "off": "このチェックではディスカバリーがオフです。チェックのフォームで有効にしてください。",
+    "openCheck": "チェックを開く",
+    "empty": {
+      "new": "新しい提案はありません",
+      "promoted": "昇格されたものはありません",
+      "gone": "消失したものはありません",
+      "dismissed": "却下されたものはありません"
+    },
+    "emptyDescription": "「今すぐディスカバー」を使うと、期間を待たずにもう一度一覧できます。",
+    "goneNote": "消失したチェックは実行を続けます。ただしディスカバリーが作成したものは一時停止し、対象が戻ると再開します。対象が再度一覧に現れると、印は消えます。",
+    "automatic": "自動",
+    "creationError": "チェックを作成できませんでした：{{message}}",
+    "labelErrorsTitle": "無視されたラベル",
+    "labelErrors": {
+      "unknown_label": "不明なラベル",
+      "invalid_key": "solidping.check. の後の名前が無効",
+      "invalid_url": "有効な URL ではない",
+      "unsupported_scheme": "http://、https://、tcp:// のみ対応",
+      "invalid_boolean": "true または false である必要がある",
+      "invalid_name": "有効な名前ではない",
+      "invalid_period": "有効な期間ではない",
+      "truncated": "ラベルが多すぎるか長すぎるため、一部を無視しました"
+    }
+  },
+  "discoverNow": {
+    "button": "今すぐディスカバー",
+    "listing": "一覧中…",
+    "started": "一覧を開始しました",
+    "listingActive": "一覧はすでに実行中です",
+    "notStarted": "一覧を開始できませんでした：{{reason}}",
+    "reasons": {
+      "no_capable_worker": "一覧できるエージェントがない",
+      "not_due": "まだ予定時刻ではない",
+      "discovery_off": "このチェックではディスカバリーがオフ",
+      "listing_active": "一覧がすでに実行中"
+    },
+    "off": "このチェックではディスカバリーがオフです",
+    "failed": "一覧を開始できませんでした"
+  },
+  "sourceCard": {
+    "title": "ディスカバリー",
+    "suggestions": "提案を見る",
+    "counts": {
+      "listed": "一覧済み",
+      "new": "新規",
+      "promoted": "昇格済み",
+      "gone": "消失"
+    },
+    "lastListing": "{{region}} からの最後の一覧：",
+    "dependents": "このチェックに依存するチェック",
+    "noDependents": "昇格された提案はまだありません。",
+    "goneSince": "消失から"
+  },
+  "promotedCard": {
+    "title": "ディスカバリー",
+    "foundBy": "検出元",
+    "lastSeen": "最終確認",
+    "inStep": "同期維持",
+    "keptInStep": "ソースが変わるとディスカバリーがこのチェックを更新します",
+    "notUpdated": "ディスカバリーでは更新されない：{{fields}} は手動で変更されています",
+    "fields": {
+      "name": "名前",
+      "config": {
+        "containerName": "コンテナー名",
+        "port": "ポート",
+        "url": "対象 URL",
+        "host": "ホスト"
+      }
+    },
+    "managed": "ディスカバリーでは更新されません：このチェックはコードで管理されています。",
+    "reconcileError": "ディスカバリーがチェックを更新できませんでした：{{message}}"
+  },
+  "gone": {
+    "title": "ソースから消失",
+    "descriptionPrefix": "このソースは",
+    "description_other": "この対象を一覧しなくなりました：連続 {{count}} 回の一覧から欠けていました。",
+    "keepsRunning": "チェックは実行を続けます。対象が戻ると、このお知らせは消えます。",
+    "pause": "一時停止",
+    "delete": "チェックを削除",
+    "badge": "ソースから消失",
+    "filter": "ソースから消失",
+    "listNotice": "ディスカバリーのソースが一覧しなくなったチェックを表示しています。",
+    "showAll": "すべてのチェックを表示",
+    "paused": "チェックは一時停止中です。対象が戻ると、このお知らせは消えます。"
+  },
+  "pastScans": {
+    "title": "過去のスキャンから",
+    "description": "以前のバージョンのスキャンで見つかったものです。スキャンは廃止され、一覧チェックに置き換えられました。これらの提案は昇格または却下できます。"
+  },
+  "schedule": {
+    "every": "{{period}} ごとに一覧",
+    "onDemand": "依頼時に一覧"
+  }
+}

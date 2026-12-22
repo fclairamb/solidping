@@ -108,7 +108,7 @@ func TestSignupPreferences(t *testing.T) {
 
 	r.Equal(&models.UserPreferences{Locale: "fr", Timezone: "Europe/Paris"},
 		signupPreferences("fr-FR", "Europe/Paris"))
-	r.Equal(&models.UserPreferences{Timezone: "Asia/Tokyo"}, signupPreferences("ja-JP", "Asia/Tokyo"),
+	r.Equal(&models.UserPreferences{Timezone: "Europe/Stockholm"}, signupPreferences("sv-SE", "Europe/Stockholm"),
 		"an unsupported language is dropped, the zone kept")
 	r.Equal(&models.UserPreferences{Locale: "de"}, signupPreferences("de", "Not/A_Zone"))
 	r.Nil(signupPreferences("", ""))

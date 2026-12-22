@@ -17,11 +17,12 @@ import path from "node:path";
 // locale file, don't narrow this test.
 
 const LOCALES_DIR = path.resolve(__dirname);
-const LANGS = ["en", "fr", "de", "es", "zh", "ru", "it", "pt-BR", "pt-PT"] as const;
+const LANGS = ["en", "fr", "de", "es", "zh", "ru", "pl", "ja", "ko", "it", "pt-BR", "pt-PT"] as const;
 
-// Plural leaves are compared by BASE key, not literally: ru needs four
-// categories (one/few/many/other) where en ships two (_one/_other), and zh
-// keeps a redundant _one. A base is a key ending in a CLDR plural suffix.
+// Plural leaves are compared by BASE key, not literally: ru and pl need four
+// categories (one/few/many/other) where en ships two (_one/_other), while zh,
+// ja and ko carry only _other (Intl.PluralRules has just "other" for them). A
+// base is a key ending in a CLDR plural suffix.
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"] as const;
 
 function splitPluralSuffix(key: string): [string, string] | null {
@@ -100,7 +101,8 @@ describe("locale parity — every namespace carries the same key set in every lo
   });
 
   it("plural parity helper is not a no-op (positive control)", () => {
-    // ru needs one/few/many/other: a catalog missing _few must be caught.
+    // ru and pl need one/few/many/other: a catalog missing _few must be caught.
+    // ja and ko need other only: an extra _one must be caught.
     expect(
       missingPluralLeaves(
         ["x_one", "x_other"],
@@ -179,7 +181,7 @@ describe("locale parity — every namespace carries the same key set in every lo
         ).toEqual([]);
 
         // Each language must provide every plural category its own CLDR rules
-        // produce for realistic counts (ru: one/few/many/other). A two-category
+        // produce for realistic counts (ru/pl: one/few/many/other, ja/ko: other only). A two-category
         // language may express the singular with the plain key (en's `x` +
         // `x_other` shape), which i18next falls back to for count 1.
         const requiredCategories = pluralCategories(lang);

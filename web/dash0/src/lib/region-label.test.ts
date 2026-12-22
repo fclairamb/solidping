@@ -43,6 +43,15 @@ describe("regionDisplayLabel", () => {
       await i18n.changeLanguage("ru");
       expect(regionName(SEED)).toBe("По умолчанию");
       expect(regionDisplayLabel([SEED], "default")).toBe("📍 По умолчанию");
+      await i18n.changeLanguage("pl");
+      expect(regionName(SEED)).toBe("Domyślny");
+      expect(regionDisplayLabel([SEED], "default")).toBe("📍 Domyślny");
+      await i18n.changeLanguage("ja");
+      expect(regionName(SEED)).toBe("デフォルト");
+      expect(regionDisplayLabel([SEED], "default")).toBe("📍 デフォルト");
+      await i18n.changeLanguage("ko");
+      expect(regionName(SEED)).toBe("기본");
+      expect(regionDisplayLabel([SEED], "default")).toBe("📍 기본");
       await i18n.changeLanguage("it");
       expect(regionName(SEED)).toBe("Predefinita");
       expect(regionDisplayLabel([SEED], "default")).toBe("📍 Predefinita");

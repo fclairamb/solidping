@@ -230,7 +230,9 @@ wall-clock time:
 The incident opens (or resolves) on the first result that arrives once the
 period has elapsed. `0` opens the incident on the first failing result, or
 resolves it on the first passing result. A `warning` result neither starts nor
-restarts either period.
+restarts either period. An [inverted check](./check-types.md#inverted-result)
+plays by the same rules: whatever it reports as failing (its condition was met)
+starts the confirmation clock, and whatever it reports as passing restarts it.
 
 | Dashboard (**Incident tracking**) | API | Config as code | Default |
 |---|---|---|---|

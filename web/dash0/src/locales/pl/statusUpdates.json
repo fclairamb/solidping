@@ -1,0 +1,84 @@
+{
+  "title": "Aktualizacje i ogłoszenia",
+  "subtitle": "Posty narracyjne publikowane na Twoich stronach statusu - powiadomienia o konserwacji, ogólne ogłoszenia oraz aktualizacje dołączone pod opublikowanym incydentem.",
+  "newStatusUpdate": "Nowa aktualizacja",
+  "editStatusUpdate": "Edytuj aktualizację",
+  "noStatusUpdates": "Brak aktualizacji",
+  "noStatusUpdatesHint": "Opublikuj pierwszą aktualizację, aby informować użytkowników podczas incydentów.",
+  "noMatch": "Żadna aktualizacja nie pasuje do filtrów",
+  "searchPlaceholder": "Szukaj po tytule…",
+  "viewPublic": "Zobacz publiczną aktualizację",
+  "partOfPublication": "Część opublikowanego incydentu",
+  "table": {
+    "title": "Tytuł",
+    "kind": "Rodzaj",
+    "date": "Data"
+  },
+  "filters": {
+    "allPages": "Wszystkie strony",
+    "allSections": "Wszystkie sekcje",
+    "allChecks": "Wszystkie kontrole",
+    "allKinds": "Wszystkie rodzaje"
+  },
+  "kinds": {
+    "investigating": "Analizowanie",
+    "identified": "Zidentyfikowano",
+    "monitoring": "Monitorowanie",
+    "resolved": "Rozwiązano",
+    "maintenance": "Konserwacja",
+    "info": "Aktualizacja"
+  },
+  "deleteDialog": {
+    "title": "Usunąć aktualizację statusu?",
+    "description": "Spowoduje to usunięcie aktualizacji ze strony statusu. Tej czynności nie można cofnąć."
+  },
+  "toast": {
+    "created": "Aktualizacja statusu utworzona",
+    "updated": "Aktualizacja statusu zapisana",
+    "deleted": "Aktualizacja statusu usunięta",
+    "deleteFailed": "Nie udało się usunąć aktualizacji statusu"
+  },
+  "form": {
+    "details": "Szczegóły",
+    "createDescription": "Opublikuj nową aktualizację na swojej stronie statusu.",
+    "editDescription": "Edytuj tę aktualizację statusu.",
+    "statusPage": "Strona statusu",
+    "selectStatusPage": "Wybierz stronę statusu",
+    "section": "Sekcja (opcjonalnie)",
+    "noSection": "Brak sekcji",
+    "check": "Kontrola (opcjonalnie)",
+    "kind": "Rodzaj",
+    "title": "Tytuł",
+    "noCheck": "Brak kontroli",
+    "titlePlaceholder": "Analizowanie podwyższonego wskaźnika błędów",
+    "body": "Treść",
+    "bodyPlaceholder": "Analizujemy problem z…",
+    "linkUrl": "Adres URL linku (opcjonalnie)",
+    "linkUrlPlaceholder": "https://status.example.com/incident/123",
+    "publishedAt": "Opublikowano",
+    "cancel": "Anuluj",
+    "saving": "Zapisywanie…",
+    "create": "Utwórz",
+    "saveChanges": "Zapisz zmiany"
+  },
+  "translations": {
+    "heading": "Inne języki",
+    "description": "Napisz pełny tytuł i treść w innym języku. Odwiedzający czytający stronę w tym języku zobaczą je; pozostali zobaczą tekst powyżej. Pozostaw grupę pustą, aby nie było tłumaczenia.",
+    "titleLabel": "Tytuł",
+    "bodyLabel": "Treść (markdown)",
+    "languages": {
+      "en": "Angielski",
+      "fr": "Francuski",
+      "de": "Niemiecki",
+      "es": "Hiszpański",
+      "zh": "Chiński (uproszczony)",
+      "ru": "Rosyjski",
+      "pl": "Polski",
+      "ja": "Japoński",
+      "ko": "Koreański",
+      "it": "Włoski",
+      "pt-BR": "Portugalski (Brazylia)",
+      "pt-PT": "Portugalski (Portugalia)"
+    }
+  }
+}

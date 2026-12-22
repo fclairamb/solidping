@@ -39,7 +39,8 @@
         "enabled": true,
         "period": "30s",
         "group": "core",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "back-end-ssl",
@@ -53,7 +54,8 @@
         "enabled": true,
         "period": "6h",
         "group": "core",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "marketing site",
@@ -78,7 +80,8 @@
         "enabled": true,
         "period": "1m",
         "group": "public",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "marketing site-domain",
@@ -91,7 +94,8 @@
         "enabled": true,
         "period": "24h",
         "group": "public",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "legacy soap",
@@ -108,7 +112,8 @@
         },
         "enabled": false,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "database port",
@@ -121,7 +126,8 @@
         "enabled": true,
         "period": "1m",
         "group": "core",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "secure relay",
@@ -134,7 +140,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "gateway ping",
@@ -145,7 +152,8 @@
         },
         "enabled": true,
         "period": "2m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "bastion",
@@ -157,7 +165,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "syslog relay",
@@ -169,7 +178,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "realtime feed",
@@ -180,7 +190,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "dns lookup",
@@ -197,7 +208,8 @@
         "enabled": true,
         "period": "5m",
         "group": "core",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       }
     ]
   },

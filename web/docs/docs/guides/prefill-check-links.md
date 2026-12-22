@@ -86,7 +86,7 @@ specifically about, say, flapping tuning:
 ```
 
 Section names: `organization`, `dependencies`, `incident-tracking`,
-`flapping`, `advanced`.
+`flapping`, `inverted`, `advanced`.
 
 ## Example
 

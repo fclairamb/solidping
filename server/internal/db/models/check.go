@@ -404,6 +404,14 @@ type Check struct {
 	// not set the flag. A plain bool defaulting to false makes every such path
 	// fail SAFE: the check is simply not evaluated, and nobody is paged.
 	DegradedEnabled bool `bun:"degraded_enabled,notnull"`
+	// Inverted flips the meaning of a check whose condition describes the
+	// wrong state (issue #1732): up reports down, down/timeout report up
+	// (warning reports down; error is never flipped — a broken probe must
+	// not look healthy). FALSE on every row that predates the feature and on
+	// any write path that does not mention it (zero value), which is the
+	// fail-safe default: an unknown writer keeps the classic semantics.
+	// Applied server-side at each result save site, never in the checkers.
+	Inverted bool `bun:"inverted,notnull"`
 	// DegradedEvaluatedAt is evaluator rotation STATE, not configuration: the
 	// sweep reads checks oldest-evaluated first so a bounded per-sweep batch
 	// still gives every check a turn on a large install, exactly as
@@ -865,6 +873,9 @@ type CheckUpdate struct {
 	DegradedSlowWindow     *int
 	SlowThresholdMs        *int
 	DegradedEnabled        *bool
+	// Inverted flips the check's result at save time (issue #1732): nil means
+	// "leave the column untouched", per the partial-update contract.
+	Inverted *bool
 	// DegradedEvaluatedAt is written by the evaluator sweep, never by an API
 	// caller.
 	DegradedEvaluatedAt *time.Time

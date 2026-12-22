@@ -53,7 +53,9 @@
     "abandoned": "Abandonado",
     "unknown": "Desconocido",
     "timeout": "Tiempo agotado",
-    "error": "Fallo"
+    "error": "Fallo",
+    "inverted": "Invertido",
+    "invertedTitle": "Un éxito se indica como caída"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} activos",
@@ -423,6 +425,11 @@
       "summarySlowArmed": "{{slow}} de {{slowWindow}} sondas por encima de {{threshold}} ms",
       "summarySlowOff": "regla de lentitud desactivada"
     },
+    "inverted": "Invertir el resultado",
+    "invertedHelp": "Una comprobación con éxito se indica como caída, y una que falla se indica como operativa. Úsala para lo que debe permanecer apagado: un puerto cerrado, un host inaccesible.",
+    "invertedSummary": "Inversión del resultado",
+    "invertedOn": "Activado",
+    "invertedOff": "Desactivado",
     "privateLocationIntervalHint": "Con qué frecuencia SolidPing comprueba que los agentes de la ubicación están conectados. Un agente cuenta como desconectado tras 5 minutos sin contacto.",
     "placement": {
       "autoSummary_one": "Automática ({{count}} región)",

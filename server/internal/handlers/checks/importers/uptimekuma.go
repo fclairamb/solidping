@@ -174,6 +174,10 @@ func (c *UptimeKumaConverter) convertMonitor(
 		Enabled:     monitor.Active == nil || *monitor.Active,
 		Period:      secondsToPeriod(monitor.Interval),
 		Config:      map[string]any{},
+		// Kuma's upside-down mode is exactly SolidPing's inverted flag
+		// (issue #1732): the monitor's success condition describes the
+		// UNHEALTHY case, so the verdict is flipped at save time.
+		Inverted: monitor.UpsideDown,
 	}
 
 	if monitor.Parent != nil {
@@ -262,10 +266,6 @@ func (c *UptimeKumaConverter) warnUnmapped(monitor *kumaMonitor, name string, wa
 	// verification toggle to map it onto.
 	if monitor.IgnoreTLS && !kumaIsHTTPType(monitor.Type) {
 		warn.addf(name, "ignoreTls", "ignoring TLS errors is not supported — the check verifies certificates")
-	}
-
-	if monitor.UpsideDown {
-		warn.addf(name, "upsideDown", "upside-down mode has no SolidPing equivalent; the check reports normally")
 	}
 
 	if monitor.AuthMethod != "" && monitor.AuthMethod != "none" {

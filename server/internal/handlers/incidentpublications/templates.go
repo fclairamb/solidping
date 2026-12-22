@@ -10,7 +10,7 @@
 // narrative text, and they interpolate exactly one value: the resource's
 // PUBLIC display name, which the page already renders.
 //
-//nolint:gosmopolitan // a per-language table: the zh row is intentionally Chinese, the ru row Russian
+//nolint:gosmopolitan // a per-language table: zh is Chinese, ru Russian and pl Polish
 package incidentpublications
 
 import (
@@ -235,6 +235,22 @@ var publicTemplates = map[string]templateSet{
 		keyRemovedGenericTitle: "受影响的服务已不再被监控",
 		keyRemovedBody:         "被监控的服务已被移除。本次故障已解决。",
 	},
+	"ja": {
+		keyOpenedTitle:         "%s で障害が発生しています",
+		keyOpenedBody:          "%s に影響する問題を調査しています。",
+		keyGroupOpenedTitle:    "一部のサービスで障害が発生しています",
+		keyResolvedTitle:       "%s は復旧しました",
+		keyResolvedBody:        "%s は正常に動作しています。インシデントは解決済みです。",
+		keyMonitoringTitle:     "%s は復旧しました",
+		keyMonitoringBody:      "影響を受けていたコンポーネントは復旧しました。状況を監視しています。",
+		keyRelapseTitle:        "%s で再び障害が発生しています",
+		keyRelapseBody:         "%s が再び影響を受けています。調査中です。",
+		keyAlsoAffectingTitle:  "このインシデントは %s にも影響しています",
+		keyAlsoAffectingBody:   "%s もこのインシデントの影響を受けています。",
+		keyRemovedTitle:        "%s は監視対象外になりました",
+		keyRemovedGenericTitle: "影響を受けていたサービスは監視対象外になりました",
+		keyRemovedBody:         "監視対象のリソースが削除されました。インシデントは解決済みです。",
+	},
 	"ru": {
 		keyOpenedTitle:         "%s: возникли проблемы",
 		keyOpenedBody:          "Мы расследуем проблему, затрагивающую %s.",
@@ -250,6 +266,38 @@ var publicTemplates = map[string]templateSet{
 		keyRemovedTitle:        "%s больше не отслеживается",
 		keyRemovedGenericTitle: "Затронутый сервис больше не отслеживается",
 		keyRemovedBody:         "Отслеживаемый ресурс был удалён. Инцидент устранён.",
+	},
+	"pl": {
+		keyOpenedTitle:         "%s: wystąpiły problemy",
+		keyOpenedBody:          "Badamy problem dotyczący %s.",
+		keyGroupOpenedTitle:    "Niektóre usługi mają problemy",
+		keyResolvedTitle:       "%s znów działa",
+		keyResolvedBody:        "%s znów działa normalnie. Incydent został rozwiązany.",
+		keyMonitoringTitle:     "%s znów działa",
+		keyMonitoringBody:      "Dotknięty komponent został przywrócony. Monitorujemy sytuację.",
+		keyRelapseTitle:        "%s: problemy powróciły",
+		keyRelapseBody:         "%s znowu ma problemy. Badamy sprawę.",
+		keyAlsoAffectingTitle:  "Ten incydent dotyczy również %s",
+		keyAlsoAffectingBody:   "Ten incydent dotyczy teraz również %s.",
+		keyRemovedTitle:        "%s: monitorowanie zakończone",
+		keyRemovedGenericTitle: "Dotknięta usługa nie jest już monitorowana",
+		keyRemovedBody:         "Monitorowany zasób został usunięty. Incydent został rozwiązany.",
+	},
+	"ko": {
+		keyOpenedTitle:         "%s: 문제가 발생했습니다",
+		keyOpenedBody:          "%s에 영향을 주는 문제를 조사하고 있습니다.",
+		keyGroupOpenedTitle:    "일부 서비스에 문제가 발생했습니다",
+		keyResolvedTitle:       "%s이(가) 복구되었습니다",
+		keyResolvedBody:        "%s이(가) 정상 운영으로 복구되었습니다. 인시던트가 해결되었습니다.",
+		keyMonitoringTitle:     "%s이(가) 복구되었습니다",
+		keyMonitoringBody:      "영향을 받은 구성 요소가 복구되었습니다. 상황을 모니터링하고 있습니다.",
+		keyRelapseTitle:        "%s: 문제가 재발했습니다",
+		keyRelapseBody:         "%s이(가) 다시 영향을 받고 있습니다. 조사 중입니다.",
+		keyAlsoAffectingTitle:  "이 인시던트는 %s에도 영향을 줍니다",
+		keyAlsoAffectingBody:   "이제 이 인시던트는 %s에도 영향을 줍니다.",
+		keyRemovedTitle:        "%s: 모니터링 종료",
+		keyRemovedGenericTitle: "영향을 받은 서비스가 더 이상 모니터링되지 않습니다",
+		keyRemovedBody:         "모니터링되던 리소스가 제거되었습니다. 인시던트가 해결되었습니다.",
 	},
 }
 

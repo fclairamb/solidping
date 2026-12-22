@@ -1209,6 +1209,12 @@ type CheckResponse struct {
 	SlowThresholdMs        int  `json:"slowThresholdMs"`
 	DegradedEnabled        bool `json:"degradedEnabled"`
 
+	// Inverted flips the meaning of the check's condition (issue #1732): up
+	// reports as down, down/timeout report as up, warning reports as down and
+	// error stays error. Always present, like DegradedEnabled: false is a
+	// meaningful, common state, not an absence to omit.
+	Inverted bool `json:"inverted"`
+
 	// FlapState is the check's LIVE adaptive-recovery state (spec
 	// 2026-08-24-05) — the effective (lazy-reset-aware) counterpart of the
 	// raw flapping_window_seconds/flap_backoff_factor/max_recovery_multiplier
@@ -1865,6 +1871,9 @@ type CreateCheckRequest struct {
 	DegradedSlowWindow     *int  `json:"degradedSlowWindow,omitempty"`
 	SlowThresholdMs        *int  `json:"slowThresholdMs,omitempty"`
 	DegradedEnabled        *bool `json:"degradedEnabled,omitempty"`
+	// Inverted flips the meaning of the check's condition (issue #1732).
+	// nil leaves it untouched (create -> false; update -> unchanged).
+	Inverted *bool `json:"inverted,omitempty"`
 
 	// EscalationPolicyUID points to the escalation policy that fires when
 	// an incident on this check opens.
@@ -2049,6 +2058,13 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 
 	if vErr := applyDegradedCreate(check, &req); vErr != nil {
 		return CheckResponse{}, vErr
+	}
+
+	// Inverted flips the meaning of the check's condition at save time
+	// (issue #1732). nil means "not requested" -> false, the safe default; an
+	// explicit false is indistinguishable from it, which is fine on create.
+	if req.Inverted != nil {
+		check.Inverted = *req.Inverted
 	}
 
 	if req.ConfirmationPeriodSeconds != nil {
@@ -2372,6 +2388,9 @@ type UpdateCheckRequest struct {
 	DegradedSlowWindow     *int  `json:"degradedSlowWindow,omitempty"`
 	SlowThresholdMs        *int  `json:"slowThresholdMs,omitempty"`
 	DegradedEnabled        *bool `json:"degradedEnabled,omitempty"`
+	// Inverted flips the meaning of the check's condition (issue #1732).
+	// nil leaves it untouched (update -> unchanged).
+	Inverted *bool `json:"inverted,omitempty"`
 }
 
 // UpsertCheckRequest represents a request to create or update a check by slug.
@@ -2436,6 +2455,9 @@ type UpsertCheckRequest struct {
 	DegradedSlowWindow     *int  `json:"degradedSlowWindow,omitempty"`
 	SlowThresholdMs        *int  `json:"slowThresholdMs,omitempty"`
 	DegradedEnabled        *bool `json:"degradedEnabled,omitempty"`
+	// Inverted flips the meaning of the check's condition (issue #1732).
+	// nil leaves it untouched (create -> false; update -> unchanged).
+	Inverted *bool `json:"inverted,omitempty"`
 
 	DependsOn *[]ExportedDependency `json:"dependsOn,omitempty"`
 
@@ -2744,6 +2766,12 @@ func (s *Service) prepareCheckUpdate(
 	if vErr := applyDegradedUpdate(&update, req, check); vErr != nil {
 		return nil, vErr
 	}
+
+	// Inverted (issue #1732): nil leaves the toggle unchanged, an explicit
+	// true/false applies from the next saved result (no recompute of history).
+	if req.Inverted != nil {
+		update.Inverted = req.Inverted
+	}
 	if req.ConfirmationPeriodSeconds != nil {
 		if vErr := validateIncidentPeriod(*req.ConfirmationPeriodSeconds); vErr != nil {
 			return nil, fmt.Errorf("confirmationPeriodSeconds: %w", vErr)
@@ -2996,6 +3024,7 @@ func (s *Service) UpsertCheck(
 			DegradedSlowWindow:        req.DegradedSlowWindow,
 			SlowThresholdMs:           req.SlowThresholdMs,
 			DegradedEnabled:           req.DegradedEnabled,
+			Inverted:                  req.Inverted,
 			SealedSecrets:             req.SealedSecrets,
 		}
 		if len(req.Regions) > 0 {
@@ -4226,6 +4255,7 @@ func (s *Service) convertCheckToResponse(check *models.Check) CheckResponse {
 		DegradedSlowWindow:        check.EffectiveDegradedSlowWindow(),
 		SlowThresholdMs:           check.EffectiveSlowThresholdMs(),
 		DegradedEnabled:           check.DegradedEnabled,
+		Inverted:                  check.Inverted,
 		Sample:                    check.IsSample(),
 		SampleState:               check.SampleState,
 	}
@@ -4532,13 +4562,18 @@ type ExportCheck struct {
 	// (check.go), and false is itself a meaningful, common state (every
 	// pre-existing check, and any new check the operator has not yet opted
 	// into paging for) rather than an absence to omit.
-	DegradedFailures       *int                 `json:"degradedFailures,omitempty"`
-	DegradedFailuresWindow *int                 `json:"degradedFailuresWindow,omitempty"`
-	DegradedSlow           *int                 `json:"degradedSlow,omitempty"`
-	DegradedSlowWindow     *int                 `json:"degradedSlowWindow,omitempty"`
-	SlowThresholdMs        *int                 `json:"slowThresholdMs,omitempty"`
-	DegradedEnabled        bool                 `json:"degradedEnabled"`
-	DependsOn              []ExportedDependency `json:"dependsOn,omitempty"`
+	DegradedFailures       *int `json:"degradedFailures,omitempty"`
+	DegradedFailuresWindow *int `json:"degradedFailuresWindow,omitempty"`
+	DegradedSlow           *int `json:"degradedSlow,omitempty"`
+	DegradedSlowWindow     *int `json:"degradedSlowWindow,omitempty"`
+	SlowThresholdMs        *int `json:"slowThresholdMs,omitempty"`
+	DegradedEnabled        bool `json:"degradedEnabled"`
+	// Inverted flips the meaning of the check's condition (issue #1732).
+	// Deliberately a plain, always-present bool like DegradedEnabled above:
+	// false is itself a meaningful state (every pre-existing check), not an
+	// absence to omit, so a re-import never reads a stale default into it.
+	Inverted  bool                 `json:"inverted"`
+	DependsOn []ExportedDependency `json:"dependsOn,omitempty"`
 	// Knowledge is the check's context and notes (spec 2026-12-11-11),
 	// upserted by apply. Nil leaves them alone.
 	Knowledge *ExportKnowledge `json:"knowledge,omitempty"`
@@ -4814,6 +4849,7 @@ func projectChecksToExport(
 			DegradedSlowWindow:     check.DegradedSlowWindow,
 			SlowThresholdMs:        check.SlowThresholdMs,
 			DegradedEnabled:        check.DegradedEnabled,
+			Inverted:               check.Inverted,
 		}
 
 		if check.Name != nil {
@@ -5624,8 +5660,9 @@ func buildImportUpsertRequest(exportedCheck *ExportCheck, checkGroupUID *string)
 		SlowThresholdMs:           exportedCheck.SlowThresholdMs,
 		// DegradedEnabled is a plain bool on the document (never absent),
 		// unlike the five numerics above — always forwarded explicitly, the
-		// same way Enabled is a few lines up.
+		// same way Enabled is a few lines up. Inverted is the same shape.
 		DegradedEnabled: &exportedCheck.DegradedEnabled,
+		Inverted:        &exportedCheck.Inverted,
 		SealedSecrets:   exportedCheck.SealedSecrets,
 	}
 	if exportedCheck.Period != "" {
@@ -5932,6 +5969,7 @@ func (s *Service) cloneBuildCheck(
 	clone.DegradedSlowWindow = source.DegradedSlowWindow
 	clone.SlowThresholdMs = source.SlowThresholdMs
 	clone.DegradedEnabled = source.DegradedEnabled
+	clone.Inverted = source.Inverted
 	clone.FailQuorum = source.FailQuorum
 	clone.FlapBackoffFactor = source.FlapBackoffFactor
 	clone.MaxRecoveryMultiplier = source.MaxRecoveryMultiplier

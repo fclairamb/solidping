@@ -1,0 +1,71 @@
+{
+  "list": {
+    "title": "エスカレーションポリシー",
+    "subtitle": "遅延と、承認/スヌーズ/解決時のキャンセルを備えた、再利用可能なページング手順のオーケストレーション。",
+    "create": "新規ポリシー",
+    "empty": "作成すると、インシデントのページングを開始できます。",
+    "repeats": "{{duration}} ごとに {{count}} 回繰り返し",
+    "editToSeeSteps": "開くとステップを確認できます。",
+    "searchPlaceholder": "名前で検索…",
+    "noMatches": "検索に一致するポリシーはありません。",
+    "silentBadge": "0 ステップ（通知なし）",
+    "deleteUsage": "{{checks}} と {{groups}} で使用されています。これらは継承されたエスカレーションにフォールバックします。",
+    "col": {
+      "name": "名前",
+      "description": "説明",
+      "repeats": "繰り返し",
+      "steps": "ステップ",
+      "usedBy": "使用状況"
+    },
+    "usedChecks_other": "{{count}} 件のチェック",
+    "usedGroups_other": "{{count}} 件のグループ",
+    "unused": "未使用",
+    "emptyTitle": "エスカレーションポリシーはまだありません",
+    "stepsLabel_other": "ステップ",
+    "silentBadgeTooltip": "ステップ数 0 のポリシーです。誰にもページングしません"
+  },
+  "new": {
+    "title": "新しいエスカレーションポリシー"
+  },
+  "editor": {
+    "basics": "基本",
+    "name": "名前",
+    "description": "説明",
+    "steps": "ステップ",
+    "step": "ステップ",
+    "delaySeconds": "遅延（秒）",
+    "addStep": "ステップを追加",
+    "repeat": "繰り返し",
+    "repeatMax": "最大繰り返し回数（0 = 繰り返しなし）",
+    "repeatAfterSeconds": "繰り返しまでの時間（秒）",
+    "create": "ポリシーを作成",
+    "deleteConfirm": "このエスカレーションポリシーを削除しますか？参照している進行中のインシデントは先にチェックされます。",
+    "targetUidPlaceholder": "ターゲット UID",
+    "loadingTargets": "読み込み中…",
+    "pickSchedule": "スケジュールを選択",
+    "pickUser": "ユーザーを選択",
+    "pickConnection": "チャネルを選択",
+    "noSchedules": "オンコールスケジュールがまだありません。",
+    "noMembers": "この組織にはメンバーがいません。",
+    "noConnections": "チャネルがまだありません。",
+    "createSchedule": "作成する",
+    "createConnection": "作成する",
+    "targetMissing": "以前選択されていた{{kind}}は存在しなくなりました。別のものを選択するか、このターゲットを削除してください。",
+    "targetMissingShort": "見つかりません",
+    "namePlaceholder": "本番のページング"
+  },
+  "targets": {
+    "user": "ユーザー",
+    "schedule": "オンコールスケジュール",
+    "connection": "通知チャネル",
+    "all_admins": "すべての管理者"
+  },
+  "timeline": {
+    "title": "エスカレーションタイムライン",
+    "fired": "発火",
+    "pending": "待機中",
+    "failed": "エスカレーション失敗",
+    "stepSuffix": "· ステップ {{step}}",
+    "cycleSuffix": "· サイクル {{cycle}}"
+  }
+}

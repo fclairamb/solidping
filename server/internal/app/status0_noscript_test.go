@@ -375,6 +375,48 @@ func TestNoScriptResourceStatus(t *testing.T) {
 	}
 }
 
+// TestBuildNoScriptView_DisabledCheck pins that a disabled check is gray and
+// says so, keeping its last known status as the label (issue #1729). An impact
+// declared by an open incident still wins.
+func TestBuildNoScriptView_DisabledCheck(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	major := models.ComponentImpactMajor
+	down := func(disabled bool) *statuspages.ResourceCheckInfo {
+		return &statuspages.ResourceCheckInfo{Name: strPtr("API"), Status: "down", Disabled: disabled}
+	}
+	maintained := down(true)
+	maintained.InMaintenance = true
+
+	page := statuspages.StatusPageResponse{
+		Name: "Acme", Slug: "public", Visibility: "public", Enabled: true,
+		Sections: []statuspages.StatusPageSectionResponse{{
+			Name: "Core",
+			Resources: []statuspages.StatusPageResourceResponse{
+				{Check: down(false)},
+				{Check: down(true)},
+				{Check: maintained},
+				{Check: down(true), Impact: &major},
+			},
+		}},
+	}
+
+	const title = "Disabled, last status: Outage"
+
+	view := buildNoScriptView(&page, "acme", time.Now())
+	r.Equal([]noScriptItem{
+		{Name: "API", Status: "Outage", Class: "down"},
+		{Name: "API", Status: "Outage", Class: "unknown", Title: title},
+		{Name: "API", Status: "Outage", Class: "unknown", Title: title},
+		{Name: "API", Status: "Outage", Class: "down"},
+	}, view.Sections[0].Resources)
+
+	out := injectStatus0NoScript(noScriptTestRequest(t), status0MetaGenericDoc, &page, "acme")
+	r.Contains(out, `<span class="st unknown" title="`+title+`">Outage</span>`)
+	r.Contains(out, `<span class="st down">Outage</span>`)
+}
+
 func TestBuildNoScriptView_Details(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)

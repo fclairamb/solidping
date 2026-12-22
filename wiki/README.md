@@ -92,8 +92,11 @@ Project-wide standards and naming rules.
 - [conventions/dash0-translations.md](conventions/dash0-translations.md) — dash0 i18n rules: locale parity tests, the untranslated-JSX lint rule, per-locale terminology.
 - [conventions/crowdin.md](conventions/crowdin.md) — Crowdin sync of the dash0, status0 and email translations: what is synced, upload and download PR, precedence, one-time setup, adding a language
 - [conventions/email-templates.md](conventions/email-templates.md) — Transactional email templates: required blocks (preheader, text), the label/value fact grid, and why the subject and plaintext parts render through text/template
-- [conventions/email-i18n.md](conventions/email-i18n.md) — Localized emails (en, fr, de, es, zh, ru, pt-BR, pt-PT): catalogs and namespace ownership, template funcs (`t`, `tn`, `date`...), resolving a recipient's locale, tone per language, tests
+- [conventions/email-i18n.md](conventions/email-i18n.md) — Localized emails (en, fr, de, es, zh, ru, pl, ja, ko, it, pt-BR, pt-PT): catalogs and namespace ownership, template funcs (`t`, `tn`, `date`...), resolving a recipient's locale, tone per language, tests
 - [conventions/russian-translations.md](conventions/russian-translations.md) — Translating into Russian: the four i18next plural forms, tone and typography, terminology
+- [conventions/polish-translations.md](conventions/polish-translations.md) — Translating into Polish: the four i18next plural forms, tone and typography, terminology
+- [conventions/japanese-translations.md](conventions/japanese-translations.md) — Translating into Japanese: the `_other`-only i18next plurals, です/ます tone and typography, terminology
+- [conventions/korean-translations.md](conventions/korean-translations.md) — Translating into Korean: 합니다체 tone and typography, terminology
 - [conventions/italian-translations.md](conventions/italian-translations.md) — Translating into Italian: the two i18next plural forms, tone and typography, terminology
 - [conventions/portuguese-translations.md](conventions/portuguese-translations.md) — Translating into Portuguese: the pt-BR and pt-PT variants, bare `pt` resolves to pt-PT, false friends between them
 - [conventions/event-colors.md](conventions/event-colors.md) — Event color scheme: per-type color assignments for check and incident events

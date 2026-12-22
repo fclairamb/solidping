@@ -2775,6 +2775,9 @@ func applyDegradedFieldsSQLite(query *bun.UpdateQuery, update *models.CheckUpdat
 	if update.DegradedEnabled != nil {
 		query = query.Set("degraded_enabled = ?", *update.DegradedEnabled)
 	}
+	if update.Inverted != nil {
+		query = query.Set("inverted = ?", *update.Inverted)
+	}
 
 	if update.DegradedEvaluatedAt != nil {
 		query = query.Set("degraded_evaluated_at = ?", *update.DegradedEvaluatedAt)

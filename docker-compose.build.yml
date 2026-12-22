@@ -11,7 +11,8 @@ services:
     ports:
       - "55432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # Postgres 18+ keeps its data under /var/lib/postgresql/<major>/docker.
+      - postgres_data:/var/lib/postgresql
       - ./docker-compose/scripts/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]

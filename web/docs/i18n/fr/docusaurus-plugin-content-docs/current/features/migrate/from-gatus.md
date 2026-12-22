@@ -84,8 +84,8 @@ Retirez `&dryRun=true` pour appliquer. Le point d'accès exige un token
 
 ## Ce qui ne correspond pas {#what-does-not-map}
 
-Ceux-ci sont signalés comme avertissements dans l'aperçu d'import ; le contrôle
-est quand même importé.
+Ceux-ci sont signalés comme avertissements dans l'aperçu d'import ; sauf
+mention contraire, le contrôle est quand même importé.
 
 - **Conditions `[RESPONSE_TIME]` et `[IP]`** — SolidPing enregistre le temps de
   réponse comme métrique plutôt que comme condition de réussite/échec.
@@ -96,6 +96,7 @@ est quand même importé.
   contrôles heartbeat SolidPing.
 - **`client.insecure` / `client.ignore-redirect`** — SolidPing vérifie les
   certificats et suit les redirections.
+- **Endpoints `sctp://`** — pas d'équivalent dans SolidPing ; l'endpoint est ignoré.
 - **Identifiants SSH** — délibérément jamais importés. SolidPing a des champs
   pour eux, mais un import ne doit pas re-persister silencieusement des secrets
   copiés hors d'un fichier de config étranger. Ressaisissez-les sur le contrôle.

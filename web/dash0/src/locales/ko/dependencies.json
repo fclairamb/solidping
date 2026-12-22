@@ -1,0 +1,43 @@
+{
+  "title": "의존성",
+  "dependsOn": "다음에 의존함",
+  "dependsOnHelp": "이들이 실패하면 이 체크도 실패합니다",
+  "dependedOnBy": "이 항목에 의존함",
+  "dependedOnByHelp": "이 체크가 실패하면 이들도 실패합니다",
+  "addDependency": "의존성 추가",
+  "saveDependency": "저장",
+  "cancel": "취소",
+  "kind": "종류",
+  "kindHard": "하드",
+  "kindSoft": "소프트",
+  "kindHardTooltip": "이 상위의 실패가 이 체크의 호출을 일시 중지합니다",
+  "kindSoftTooltip": "참고용 - 호출은 계속 발생합니다",
+  "description": "설명",
+  "descriptionPlaceholder": "선택 사항 - 어떤 관계인가요?",
+  "noDependencies": "구성된 의존성이 없습니다. 편집에서 상위를 추가하면 연쇄 인시던트 통합이 시작됩니다.",
+  "noParents": "아직 상위 체크가 없습니다. 아래에서 선택하세요.",
+  "noDependents": "아직 이 체크에 의존하는 항목이 없습니다.",
+  "unknownCheck": "알 수 없는 체크",
+  "editDependencies": "의존성 편집",
+  "viewInTree": "의존성 트리에서 이 체크 보기",
+  "remove": "의존성 제거",
+  "removeConfirmTitle": "{{parent}}에 대한 의존성을 제거하시겠습니까?",
+  "removeConfirmBody": "이 엣지의 연쇄 인시던트 통합이 중지됩니다.",
+  "removeConfirmAction": "제거",
+  "errors": {
+    "cycle": "순환이 생기게 됩니다: {{path}}",
+    "duplicate": "이미 상위로 지정되어 있습니다.",
+    "notFound": "체크를 찾을 수 없습니다.",
+    "self": "체크는 자기 자신에 의존할 수 없습니다.",
+    "generic": "의존성 추가에 실패했습니다."
+  },
+  "pickCheck": "체크 선택…",
+  "searchChecks": "체크 검색…",
+  "noMatches": "일치하는 항목이 없습니다.",
+  "warnings": {
+    "confirmationMargin": {
+      "title": "{{parent}}의 감지 속도보다 빠르게 확인됨",
+      "body": "이 체크의 확인 시간 {{current}}초는 하드 상위 {{parent}}가 같은 장애를 감지하는 데 필요할 수 있는 {{recommended}}초보다 짧습니다. 문제가 된 것은 아닙니다. 상위가 아직 확인 중인 동안 이 체크의 인시던트는 보류되어 보고서가 한 번만 발송됩니다. 다만 그만큼 이 체크의 호출이 {{current}}초보다 늦게 도착할 수 있습니다."
+    }
+  }
+}

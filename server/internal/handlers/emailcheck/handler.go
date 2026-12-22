@@ -26,6 +26,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/maintenance"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
 	"github.com/fclairamb/solidping/server/internal/realtime"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 )
 
@@ -507,6 +508,9 @@ func (h *Handler) recordResult(
 		Output:          output,
 		CreatedAt:       now,
 	}
+
+	// Invert the result here, once, before the save (issue #1732).
+	resultinvert.ApplyInverted(check, result)
 
 	h.tagMaintenance(ctx, check, result)
 

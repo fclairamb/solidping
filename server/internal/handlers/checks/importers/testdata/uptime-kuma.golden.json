@@ -24,7 +24,8 @@
         "period": "1m",
         "group": "Production",
         "confirmationPeriodSeconds": 60,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Docs keyword",
@@ -42,7 +43,8 @@
         "period": "2m",
         "group": "Production",
         "confirmationPeriodSeconds": 2592000,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "API json query",
@@ -60,7 +62,8 @@
         "enabled": true,
         "period": "1m",
         "confirmationPeriodSeconds": 20,
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": true
       },
       {
         "name": "SMTP port",
@@ -72,7 +75,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Gateway",
@@ -83,7 +87,8 @@
         },
         "enabled": false,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "DNS record",
@@ -96,7 +101,8 @@
         },
         "enabled": true,
         "period": "10m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Nginx container",
@@ -107,7 +113,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Nightly backup",
@@ -116,7 +123,8 @@
         "config": {},
         "enabled": true,
         "period": "24h",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Grpc service",
@@ -131,7 +139,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Broker",
@@ -145,7 +154,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Primary postgres",
@@ -160,7 +170,8 @@
         },
         "enabled": true,
         "period": "2m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Reporting mysql",
@@ -174,7 +185,8 @@
         },
         "enabled": true,
         "period": "2m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Session redis",
@@ -187,7 +199,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Billing mssql",
@@ -202,7 +215,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Events mongo",
@@ -216,7 +230,8 @@
         },
         "enabled": true,
         "period": "2m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Game server",
@@ -228,7 +243,8 @@
         },
         "enabled": true,
         "period": "5m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Checkout flow",
@@ -239,7 +255,8 @@
         },
         "enabled": true,
         "period": "10m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       },
       {
         "name": "Authenticated API",
@@ -251,7 +268,8 @@
         },
         "enabled": true,
         "period": "1m",
-        "degradedEnabled": false
+        "degradedEnabled": false,
+        "inverted": false
       }
     ]
   },
@@ -268,11 +286,6 @@
       "item": "Docs keyword",
       "field": "accepted_statuscodes",
       "message": "accepted status range \"700-799\" has no SolidPing equivalent and was dropped"
-    },
-    {
-      "item": "API json query",
-      "field": "upsideDown",
-      "message": "upside-down mode has no SolidPing equivalent; the check reports normally"
     },
     {
       "item": "Nginx container",

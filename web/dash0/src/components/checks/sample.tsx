@@ -102,6 +102,31 @@ export function DisabledBadge({ lastStatus, className }: { lastStatus?: string |
 }
 
 /**
+ * The outline "Inverted" badge of a check whose result meaning is flipped: a
+ * succeeding probe reports down, a failing one up. Without it, a green
+ * "Up" status would read as the target being on.
+ */
+export function InvertedBadge({ className }: { className?: string }) {
+  const { t } = useTranslation("checks");
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Badge
+          variant="outline"
+          className={cn("shrink-0 whitespace-nowrap text-muted-foreground", className)}
+          data-testid="check-inverted-badge"
+        >
+          {t("status.inverted")}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent data-testid="check-inverted-badge-tooltip">
+        {t("status.invertedTitle")}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
  * A check's status badge: "Could not run here" for a paused sample and
  * "Disabled" for a disabled check, whatever its last status, the usual
  * StatusBadge otherwise. StatusBadge itself keeps taking a wire status.

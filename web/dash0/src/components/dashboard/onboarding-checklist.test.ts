@@ -8,6 +8,9 @@ import accountZh from "@/locales/zh/account.json";
 import accountPtBR from "@/locales/pt-BR/account.json";
 import accountPtPT from "@/locales/pt-PT/account.json";
 import accountRu from "@/locales/ru/account.json";
+import accountPl from "@/locales/pl/account.json";
+import accountJa from "@/locales/ja/account.json";
+import accountKo from "@/locales/ko/account.json";
 import accountIt from "@/locales/it/account.json";
 import dashboardEn from "@/locales/en/dashboard.json";
 import dashboardFr from "@/locales/fr/dashboard.json";
@@ -17,6 +20,9 @@ import dashboardZh from "@/locales/zh/dashboard.json";
 import dashboardPtBR from "@/locales/pt-BR/dashboard.json";
 import dashboardPtPT from "@/locales/pt-PT/dashboard.json";
 import dashboardRu from "@/locales/ru/dashboard.json";
+import dashboardPl from "@/locales/pl/dashboard.json";
+import dashboardJa from "@/locales/ja/dashboard.json";
+import dashboardKo from "@/locales/ko/dashboard.json";
 import dashboardIt from "@/locales/it/dashboard.json";
 import { ONBOARDING_STEP_IDS } from "@/lib/onboarding-checklist";
 
@@ -36,6 +42,9 @@ const DASHBOARD_LOCALES = [
   ["pt-BR", dashboardPtBR],
   ["pt-PT", dashboardPtPT],
   ["ru", dashboardRu],
+  ["pl", dashboardPl],
+  ["ja", dashboardJa],
+  ["ko", dashboardKo],
   ["it", dashboardIt],
 ] as const;
 
@@ -48,6 +57,9 @@ const ACCOUNT_LOCALES = [
   ["pt-BR", accountPtBR],
   ["pt-PT", accountPtPT],
   ["ru", accountRu],
+  ["pl", accountPl],
+  ["ja", accountJa],
+  ["ko", accountKo],
   ["it", accountIt],
 ] as const;
 

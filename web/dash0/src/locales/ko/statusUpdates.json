@@ -1,0 +1,84 @@
+{
+  "title": "업데이트 및 공지",
+  "subtitle": "상태 페이지에 게시되는 서술형 게시물입니다. 유지보수 공지, 일반 안내, 게시된 인시던트 아래에 이어지는 업데이트를 포함합니다.",
+  "newStatusUpdate": "새 업데이트",
+  "editStatusUpdate": "업데이트 편집",
+  "noStatusUpdates": "아직 업데이트가 없습니다",
+  "noStatusUpdatesHint": "첫 업데이트를 게시하여 인시던트 중에도 사용자에게 알려주세요.",
+  "noMatch": "필터와 일치하는 업데이트가 없습니다",
+  "searchPlaceholder": "제목으로 검색…",
+  "viewPublic": "공개 업데이트 보기",
+  "partOfPublication": "게시된 인시던트의 일부",
+  "table": {
+    "title": "제목",
+    "kind": "종류",
+    "date": "날짜"
+  },
+  "filters": {
+    "allPages": "모든 페이지",
+    "allSections": "모든 섹션",
+    "allChecks": "모든 체크",
+    "allKinds": "모든 종류"
+  },
+  "kinds": {
+    "investigating": "조사 중",
+    "identified": "원인 파악",
+    "monitoring": "모니터링 중",
+    "resolved": "해결됨",
+    "maintenance": "유지보수",
+    "info": "업데이트"
+  },
+  "deleteDialog": {
+    "title": "상태 업데이트를 삭제하시겠습니까?",
+    "description": "상태 페이지에서 이 업데이트가 제거됩니다. 이 작업은 되돌릴 수 없습니다."
+  },
+  "toast": {
+    "created": "상태 업데이트가 생성되었습니다",
+    "updated": "상태 업데이트가 저장되었습니다",
+    "deleted": "상태 업데이트가 삭제되었습니다",
+    "deleteFailed": "상태 업데이트 삭제에 실패했습니다"
+  },
+  "form": {
+    "details": "세부 정보",
+    "createDescription": "상태 페이지에 새 업데이트를 게시합니다.",
+    "editDescription": "이 상태 업데이트를 편집합니다.",
+    "statusPage": "상태 페이지",
+    "selectStatusPage": "상태 페이지 선택",
+    "section": "섹션 (선택 사항)",
+    "noSection": "섹션 없음",
+    "check": "체크 (선택 사항)",
+    "kind": "종류",
+    "title": "제목",
+    "noCheck": "체크 없음",
+    "titlePlaceholder": "오류율 증가 조사 중",
+    "body": "본문",
+    "bodyPlaceholder": "다음 문제를 조사하고 있습니다...",
+    "linkUrl": "링크 URL (선택 사항)",
+    "linkUrlPlaceholder": "https://status.example.com/incident/123",
+    "publishedAt": "게시 시각",
+    "cancel": "취소",
+    "saving": "저장 중…",
+    "create": "만들기",
+    "saveChanges": "변경 사항 저장"
+  },
+  "translations": {
+    "heading": "다른 언어",
+    "description": "제목과 본문 전체를 다른 언어로 작성하세요. 해당 언어로 페이지를 보는 방문자에게는 이 내용이 표시되고, 다른 방문자에게는 위의 텍스트가 표시됩니다. 번역하지 않으려면 그룹을 비워 두세요.",
+    "titleLabel": "제목",
+    "bodyLabel": "본문 (markdown)",
+    "languages": {
+      "en": "영어",
+      "fr": "프랑스어",
+      "de": "독일어",
+      "es": "스페인어",
+      "zh": "중국어(간체)",
+      "ru": "러시아어",
+      "pl": "폴란드어",
+      "ja": "일본어",
+      "ko": "한국어",
+      "it": "이탈리아어",
+      "pt-BR": "포르투갈어(브라질)",
+      "pt-PT": "포르투갈어(포르투갈)"
+    }
+  }
+}

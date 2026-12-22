@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Locale } from "date-fns";
-import { de, enUS, es, fr, it as dateFnsIt, ptBR, pt, ru, zhCN } from "date-fns/locale";
+import { de, enUS, es, fr, ja, ko, pl, it as dateFnsIt, ptBR, pt, ru, zhCN } from "date-fns/locale";
 import { resolveLang } from "./languages";
 
 const LOCALES: Record<string, Locale> = {
@@ -10,6 +10,9 @@ const LOCALES: Record<string, Locale> = {
   es,
   zh: zhCN,
   ru,
+  pl,
+  ja,
+  ko,
   it: dateFnsIt,
   "pt-BR": ptBR,
   "pt-PT": pt,

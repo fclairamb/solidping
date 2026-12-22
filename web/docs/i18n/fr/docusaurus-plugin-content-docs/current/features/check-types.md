@@ -2869,6 +2869,7 @@ Tous les types de contrôles prennent en charge ces options communes :
 | `recoveryPeriodSeconds` | Secondes de résultats réussis avant la résolution de l'incident (`0` = au premier succès) | `120` |
 | `reminderIntervalSeconds` | Re-notifier les canaux toutes ces secondes tant qu'un incident est ouvert et non accusé : `0` désactivé, ou `900` à `86400`. Voir [Rappels](./incidents.md#reminders) | `null` (défaut de l'organisation, lui-même désactivé) |
 | `ipVersion` | Famille d'adresses à sonder (`auto`, `ipv4`, `ipv6`) | `auto` |
+| `inverted` | Signaler un contrôle qui réussit comme indisponible et un contrôle qui échoue comme disponible — voir [Résultat inversé](#inverted-result) | `false` |
 
 Escalade, contrôles avec plusieurs régions (`failQuorum`) et backoff de flapping : voir
 [Incidents](./incidents.md#thresholds).
@@ -3006,6 +3007,45 @@ Les types basés sur UDP et ICMP (`icmp`, `udp`, `ntp`, `snmp`, `dns`, `dnsbl`, 
 `a2s`) ne peuvent pas être tunnéliqués — une redirection SSH `direct-tcpip` et un `CONNECT`
 SOCKS5 sont TCP seulement. Le tableau de bord n'affiche l'option que sur les types qui la
 prennent en charge, piloté par `supportsTunnel` sur `/api/v1/orgs/{org}/check-types`.
+
+### Résultat inversé {#inverted-result}
+
+*Depuis v0.75.*
+
+Certains contrôles décrivent l'état qui ne devrait **pas** se produire : un port qui doit
+rester fermé, un hôte qui doit rester injoignable, un processus qui ne doit pas tourner.
+Définissez `inverted` sur un tel contrôle et le sens du résultat s'inverse :
+**condition remplie = indisponible**. Un contrôle qui réussit est signalé comme indisponible,
+un contrôle qui échoue comme disponible, et les notifications et incidents suivent ce verdict
+inversé.
+
+| Statut brut | Statut stocké | Pourquoi |
+|---|---|---|
+| `up` | `down` | La condition (ce qui devrait être anormal) était remplie. |
+| `down` | `up` | Condition non remplie — sain. |
+| `timeout` | `up` | Une cible derrière un pare-feu ou injoignable dépasse généralement le délai, donc un délai dépassé signifie que la condition n'est pas remplie. |
+| `warning` | `down` | Un avertissement compte comme disponible aujourd'hui, donc il s'inverse avec lui. |
+| `error` | `error` | Une sonde cassée ne doit jamais paraître saine. |
+
+Les statuts de cycle de vie (`created`, `running`, `degraded`) restent inchangés.
+
+Un contrôle inversé qui signale indisponible échoue avec la phrase **"Expected the check to
+fail, but it succeeded"** ; le détail original de la sonde reste disponible sur le résultat
+(`original_error` / `original_message`, et `original_status` porte le verdict brut). Le tableau
+de bord marque les contrôles inversés d'un badge **Inverted** sur la liste des contrôles, la
+vue scindée et la page de détail.
+
+Cela fonctionne sur tous les types de contrôles, y compris les passifs. Pour un contrôle
+de type heartbeat ou réception d'e-mail, le signal reçu est la condition : un heartbeat
+inversé alerte quand un battement arrive, et un battement manquant compte comme sain.
+
+L'option est disponible sur le formulaire de création dans une section dédiée **Invert result**
+(accessible par lien profond avec `?section=inverted`), sous la forme `inverted` dans
+l'[API](/api) et dans le [config as code](./config-as-code.md), ainsi qu'à l'import depuis
+Uptime Kuma comme le mode *upside-down* du monitor. L'activer sur un contrôle existant
+s'applique à partir du résultat suivant — l'historique et les incidents ne sont pas réécrits.
+La réponse de [`POST checks/test-run`](/api) montre toujours le verdict brut, non inversé,
+quel que soit le réglage.
 
 ## Intervalles de contrôle {#check-intervals}
 

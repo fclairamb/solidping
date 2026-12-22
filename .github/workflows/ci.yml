@@ -719,6 +719,13 @@ jobs:
         with:
           flavor: build
 
+      # The embedded status0 build is gitignored, and embed_widget_test.go, which
+      # this job runs, checks that it contains the widget.
+      - name: Create the embed placeholder
+        run: |
+          mkdir -p server/internal/app/status0res/embed/v1
+          echo "(()=>{})();" > server/internal/app/status0res/embed/v1/widget.js
+
       - name: Go tests that read files outside server/
         run: scripts/docs-tests.sh go
 

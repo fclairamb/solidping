@@ -246,3 +246,38 @@ func TestSignalReceivedAt(t *testing.T) {
 	delete(row.Output, checkerdef.OutputKeyReceivedAt)
 	r.Equal(row.PeriodStart, signalReceivedAt(row), "a row without the time falls back to its own")
 }
+
+// TestScanBrokerCoverageReadsRawBrokerStatus: an inverted broker check stores
+// its kept connection as down (original_status up); coverage must follow the
+// raw verdict, not the flipped stored status (issue #1732 review).
+func TestScanBrokerCoverageReadsRawBrokerStatus(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	// Inverted broker: raw up stored as down, stamped by resultinvert.
+	invertedUp := brokerRow("eu", checkerdef.StatusDown, 20*time.Second, time.Hour)
+	invertedUp.Output["inverted"] = true
+	invertedUp.Output["original_status"] = "up"
+
+	scan := scanBrokerCoverage(listening(invertedUp), listenNow())
+	r.True(scan.ran)
+	r.True(scan.wasUp)
+	r.True(scan.covering)
+	r.Equal(listenNow().Add(-time.Hour), scan.since)
+
+	// Positive control: a plain down broker row is not covering.
+	plainDown := brokerRow("eu", checkerdef.StatusDown, 20*time.Second, time.Hour)
+	scan = scanBrokerCoverage(listening(plainDown), listenNow())
+	r.True(scan.ran)
+	r.False(scan.wasUp)
+	r.False(scan.covering)
+
+	// Inverted broker whose raw verdict is down (stored up): not covering either.
+	invertedDown := brokerRow("eu", checkerdef.StatusUp, 20*time.Second, time.Hour)
+	invertedDown.Output["inverted"] = true
+	invertedDown.Output["original_status"] = "down"
+	scan = scanBrokerCoverage(listening(invertedDown), listenNow())
+	r.True(scan.ran)
+	r.False(scan.wasUp)
+	r.False(scan.covering)
+}

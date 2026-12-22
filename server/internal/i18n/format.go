@@ -23,6 +23,9 @@ var printers = map[string]*message.Printer{
 	LangSpanish:      message.NewPrinter(language.Spanish),
 	LangChinese:      message.NewPrinter(language.Chinese),
 	LangRussian:      message.NewPrinter(language.Russian),
+	LangPolish:       message.NewPrinter(language.Polish),
+	LangJapanese:     message.NewPrinter(language.Japanese),
+	LangKorean:       message.NewPrinter(language.Korean),
 	LangItalian:      message.NewPrinter(language.Italian),
 	LangPortugueseBR: message.NewPrinter(language.BrazilianPortuguese),
 	LangPortuguesePT: message.NewPrinter(language.EuropeanPortuguese),
@@ -159,7 +162,7 @@ func (l Locale) Duration(value any) string {
 	}
 
 	separator := " "
-	if l.Lang() == LangChinese {
+	if l.Lang() == LangChinese || l.Lang() == LangJapanese {
 		separator = ""
 	}
 
@@ -254,7 +257,7 @@ func (l Locale) list(items any, key string, vowelSound func(string) bool) string
 	}
 
 	separator := ", "
-	if l.Lang() == LangChinese {
+	if l.Lang() == LangChinese || l.Lang() == LangJapanese {
 		separator = "、"
 	}
 

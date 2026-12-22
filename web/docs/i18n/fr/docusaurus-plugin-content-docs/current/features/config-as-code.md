@@ -120,6 +120,12 @@ automatique ; une liste `regions` explicite épingle un contrôle. Voir
 défaut. Un document qui l'omet remet le contrôle sur la valeur par défaut, et le plan montre ce
 changement.
 
+`inverted` inverse le sens du résultat — un contrôle qui réussit est signalé indisponible et un
+contrôle qui échoue disponible (voir [Résultat inversé](./check-types.md#inverted-result)).
+Il n'est exporté sous `inverted: true` que lorsqu'il est défini ; l'omettre remet le contrôle sur
+la valeur par défaut (`false`), et le plan montre le changement. Le round-trip fonctionne :
+l'export le porte et un import ou un apply le restaure.
+
 ## Ce que signifie `secrets: stripped` {#what-secrets-stripped-means}
 
 Chaque export porte `secrets: stripped`, et c'est une promesse sur deux ensembles de clés :
@@ -236,6 +242,15 @@ sp apply -f config.yaml --dry-run          # plan only
 sp apply -f config.yaml                    # prompts, then applies
 sp apply -f config.yaml --prune --yes      # non-interactive, deletes by absence
 ```
+
+## Modèles de contrôles {#check-templates}
+
+Les étiquettes réservées de [modèles de contrôles](/features/check-templates)
+(`solidping-template` et ses sœurs `-linked`, `-source`, `-hash`) sont
+écrites par SolidPing uniquement. `apply` et `import` conservent celles stockées
+d'un contrôle existant quoi que dise le document, les retirent d'un contrôle
+qu'ils créent, et le signalent dans leurs avertissements au lieu de faire échouer
+le document. Elles n'apparaissent jamais comme un changement dans un plan.
 
 ## Au-delà des contrôles : canaux, fenêtres de maintenance et pages de statut {#beyond-checks-channels-maintenance-windows-and-status-pages}
 

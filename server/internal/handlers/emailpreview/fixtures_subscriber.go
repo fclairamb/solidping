@@ -36,6 +36,7 @@ var statusSubscriberUpdateSample = map[string]struct{ title, body string }{
 	i18n.LangItalian: {"Tassi di errore elevati", "Stiamo indagando su tassi di errore elevati nella API."},
 	i18n.LangChinese: {"错误率升高", "我们正在排查 API 错误率升高的问题。"},
 	i18n.LangRussian: {"Повышенная доля ошибок", "Мы расследуем повышенную долю ошибок в API."},
+	i18n.LangPolish:  {"Podwyższony wskaźnik błędów", "Badamy podwyższony wskaźnik błędów w API."},
 	i18n.LangPortugueseBR: {
 		"Taxas de erro elevadas",
 		"Estamos investigando taxas de erro elevadas na API.",
@@ -43,6 +44,14 @@ var statusSubscriberUpdateSample = map[string]struct{ title, body string }{
 	i18n.LangPortuguesePT: {
 		"Taxas de erro elevadas",
 		"Estamos a investigar taxas de erro elevadas na API.",
+	},
+	i18n.LangJapanese: {
+		"エラー率の上昇",
+		"API でエラー率の上昇を調査しています。",
+	},
+	i18n.LangKorean: {
+		"오류율 상승",
+		"API의 오류율 상승을 조사하고 있습니다.",
 	},
 }
 

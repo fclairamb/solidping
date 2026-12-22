@@ -53,7 +53,9 @@
     "abandoned": "Abbandonato",
     "unknown": "Sconosciuto",
     "timeout": "Timeout",
-    "error": "Errore"
+    "error": "Errore",
+    "inverted": "Invertito",
+    "invertedTitle": "Un successo viene segnalato come non disponibile"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} attivi",
@@ -423,6 +425,11 @@
       "summarySlowArmed": "{{slow}} su {{slowWindow}} sonde oltre {{threshold}} ms",
       "summarySlowOff": "regola sulla lentezza off"
     },
+    "inverted": "Inverti il risultato",
+    "invertedHelp": "Un controllo riuscito viene segnalato come non disponibile, uno fallito come attivo. Usalo per ciò che deve restare spento: una porta chiusa, un host irraggiungibile.",
+    "invertedSummary": "Inversione del risultato",
+    "invertedOn": "Attivata",
+    "invertedOff": "Disattivata",
     "privateLocationIntervalHint": "Ogni quanto SolidPing verifica che gli agenti della posizione siano connessi. Un agente conta come offline dopo 5 minuti senza contatto.",
     "placement": {
       "autoSummary_one": "Automatico ({{count}} regione)",
