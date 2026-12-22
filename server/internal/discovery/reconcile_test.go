@@ -354,7 +354,7 @@ func (u *fakeUpdater) NormalizeConfig(_ string, config map[string]any) map[strin
 }
 
 func (u *fakeUpdater) UpdateFromDiscovery(
-	context.Context, *models.Check, *string, map[string]any, string,
+	context.Context, *models.Check, *discovery.CheckUpdate,
 ) error {
 	u.calls++
 

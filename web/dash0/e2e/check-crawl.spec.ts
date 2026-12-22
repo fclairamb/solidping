@@ -84,10 +84,19 @@ test.describe("Website crawl check", () => {
       )
       .toBeGreaterThanOrEqual(1);
 
-    const run = await (
-      await page.request.get(`${API_BASE}/api/v1/orgs/test/checks/${uid}/run`, { headers })
-    ).json();
-    expect(run.running).toBe(false);
+    // The report is stored and the result recorded just before the run's task
+    // is marked done, so the run can still read as running for a moment.
+    await expect
+      .poll(
+        async () =>
+          (
+            await (
+              await page.request.get(`${API_BASE}/api/v1/orgs/test/checks/${uid}/run`, { headers })
+            ).json()
+          ).running,
+        { timeout: 10_000, intervals: [500] },
+      )
+      .toBe(false);
 
     await page.reload();
     await expect(page.getByTestId("crawl-reports")).toBeVisible({ timeout: 15000 });

@@ -57,7 +57,7 @@ func TestSuggestDockerFinding(t *testing.T) {
 		},
 	})
 
-	r.Len(suggested, 4)
+	r.Len(suggested, 3, "no check of a UDP port")
 	r.Equal(discovery.ItemKeyDocker, suggested[0].ItemKey)
 	r.Equal(models.DiscoveryRelationDepends, suggested[0].Relation)
 	r.Equal([]string{"name", "config.containerName"}, suggested[0].Owned)
@@ -70,7 +70,7 @@ func TestSuggestDockerFinding(t *testing.T) {
 		r.Len(s.Owned, 2)
 	}
 
-	r.Equal([]string{"port:8080/tcp", "port:5353/udp", "port:2223/tcp"}, keys)
+	r.Equal([]string{"port:8080/tcp", "port:2223/tcp"}, keys)
 
 	// Untrusted facts: a bad container name suggests nothing.
 	for _, name := range []any{"", "/acme", "acme web", 12} {
@@ -131,7 +131,15 @@ func TestOwnedFields(t *testing.T) {
 	r.Nil(discovery.OwnedFields(nil))
 	r.Nil(discovery.OwnedFields(json.RawMessage(`"x"`)))
 	r.Equal([]string{"name"}, discovery.OwnedFields(json.RawMessage(`{"owned":["name"]}`)))
-	r.NotEmpty(discovery.PageHash(nil))
+
+	source := dockerSource("org")
+	hash := discovery.PageHash(source, nil, true)
+	r.NotEmpty(hash)
+	r.Equal(hash, discovery.PageHash(source, nil, true))
+	r.NotEqual(hash, discovery.PageHash(source, nil, false), "an upgraded agent")
+
+	source.Config["discovery"] = map[string]any{"address": "192.168.1.10"}
+	r.NotEqual(hash, discovery.PageHash(source, nil, true), "another address gives other suggestions")
 }
 
 func TestRecordFindingsRefusals(t *testing.T) {

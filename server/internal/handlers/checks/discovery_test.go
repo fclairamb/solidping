@@ -250,3 +250,59 @@ func TestDiscoveryHandlerAnswers(t *testing.T) {
 	rec = checksCall(t, router, http.MethodDelete, "/orgs/acme/checks/"+source.UID, "")
 	r.Equal(http.StatusConflict, rec.Code, rec.Body.String())
 }
+
+// autoCreate and address are admin settings, and automatic creation needs a
+// check that runs in one region (spec 2026-12-22-01).
+func TestDiscoveryAutoCreateGateAndRegions(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	svc, _, org := setupDiscoveryService(t)
+	admin := checks.WithDiscoveryEditor(t.Context(), true)
+	user := checks.WithDiscoveryEditor(t.Context(), false)
+
+	listing, err := svc.CreateCheck(admin, org.Slug, listingDockerReq("auto", map[string]any{"autoCreate": "labeled"}))
+	r.NoError(err)
+
+	config := func(settings map[string]any) *checks.UpdateCheckRequest {
+		return &checks.UpdateCheckRequest{Config: &map[string]any{
+			"containerName": "acme-web", "host": "tcp://10.0.0.5:2375", "discovery": settings,
+		}}
+	}
+
+	for _, settings := range []map[string]any{
+		{"autoCreate": "all"}, {}, {"autoCreate": "labeled", "address": "192.168.1.10"},
+	} {
+		_, err = svc.UpdateCheck(user, org.Slug, listing.UID, config(settings))
+		r.ErrorIs(err, checks.ErrDiscoveryAdminOnly)
+	}
+
+	name := "renamed by a member"
+	kept := config(map[string]any{"autoCreate": "labeled"})
+	kept.Name = &name
+	_, err = svc.UpdateCheck(user, org.Slug, listing.UID, kept)
+	r.NoError(err)
+
+	refused := func(err error) {
+		var cfgErr *checkerdef.ConfigError
+
+		r.ErrorAs(err, &cfgErr)
+		r.Equal(checkerdef.DiscoveryConfigKey, cfgErr.Parameter)
+		r.Contains(cfgErr.Message, "one region")
+	}
+
+	two := []string{"eu", "us"}
+	req := listingDockerReq("auto-two", map[string]any{"autoCreate": "all"})
+	req.Regions = two
+	_, err = svc.CreateCheck(admin, org.Slug, req)
+	refused(err)
+
+	_, err = svc.UpdateCheck(admin, org.Slug, listing.UID, &checks.UpdateCheckRequest{Regions: &two})
+	refused(err)
+
+	// Positive control: without automatic creation, two regions are fine.
+	req = listingDockerReq("suggest-two", map[string]any{})
+	req.Regions = two
+	_, err = svc.CreateCheck(admin, org.Slug, req)
+	r.NoError(err)
+}

@@ -137,6 +137,21 @@ func declareDiscovery(schema *jsonschema.Schema, checkType checkerdef.CheckType)
 			"goneAfter are refused. Defaults to periodic.",
 	})
 
+	if meta.SupportsAutoCreate {
+		props.Set("autoCreate", &jsonschema.Schema{
+			Type: schemaTypeString,
+			Enum: []any{checkerdef.AutoCreateOff, checkerdef.AutoCreateLabeled, checkerdef.AutoCreateAll},
+			Description: "Create checks from the listings: off only suggests; labeled takes the containers with " +
+				"solidping.auto=true or a solidping.check.* label; all takes every container except those with " +
+				"solidping.enable=false. Needs one region and the periodic schedule. Defaults to off.",
+		})
+		props.Set("address", &jsonschema.Schema{
+			Type: schemaTypeString,
+			Description: "Host name or IP, without scheme or port, on which the published ports are reached from " +
+				"where the check runs. Without it, and without a tcp:// host, no check is created for them.",
+		})
+	}
+
 	schema.Properties.Set(checkerdef.DiscoveryConfigKey, &jsonschema.Schema{
 		Type:                 "object",
 		Description:          "Discovery settings: list what the target holds and suggest checks. Admin only.",

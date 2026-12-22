@@ -252,6 +252,24 @@ docker compose up -d
 
 The same tags are published on Docker Hub (`solidping/solidping`).
 
+## Monitor the containers of this host {#monitor-containers}
+
+*Since v0.75.* Mount the Docker socket, add its group to the container, and a
+`docker` check can create a check for each container, from its labels or for all
+of them:
+
+```yaml
+services:
+  solidping:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "988" # stat -c %g /var/run/docker.sock
+```
+
+See [Create checks automatically](../features/discovery.md#automatic-checks) for
+the labels and a complete example.
+
 ## Browser checks (headless Chrome) {#browser-checks}
 
 The default image is distroless and ships no browser. For

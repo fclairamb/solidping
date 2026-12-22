@@ -175,12 +175,13 @@ func (s *Service) NormalizeConfig(checkType string, config map[string]any) map[s
 }
 
 // UpdateFromDiscovery updates the owned fields of a check promoted from a
-// listing (spec 2026-12-19-03): through UpdateCheck, so validation and the
-// check_jobs follow, as one system version with the discovery reason. A check
-// under config-as-code is refused with discovery.ErrManagedCheck: its manifest
-// owns it. Secret keys are left out of the config, so the stored secrets stay.
+// listing (spec 2026-12-19-03), or pauses and resumes one created automatically
+// (spec 2026-12-22-01): through UpdateCheck, so validation and the check_jobs
+// follow, as one system version with the discovery reason. A check under
+// config-as-code is refused with discovery.ErrManagedCheck: its manifest owns
+// it. Secret keys are left out of the config, so the stored secrets stay.
 func (s *Service) UpdateFromDiscovery(
-	ctx context.Context, check *models.Check, name *string, config map[string]any, reason string,
+	ctx context.Context, check *models.Check, update *discovery.CheckUpdate,
 ) error {
 	labels, err := s.storedLabelMap(ctx, check.UID)
 	if err != nil {
@@ -196,25 +197,31 @@ func (s *Service) UpdateFromDiscovery(
 		return ErrOrganizationNotFound
 	}
 
-	patch := make(map[string]any, len(config))
-	for key, value := range config {
-		patch[key] = value
-	}
+	req := &UpdateCheckRequest{Name: update.Name, Enabled: update.Enabled}
 
-	for _, key := range s.secretFieldsForType(ctx, check.OrganizationUID, check.Type) {
-		delete(patch, key)
-	}
+	if update.Config != nil {
+		patch := make(map[string]any, len(update.Config))
+		for key, value := range update.Config {
+			patch[key] = value
+		}
 
-	// A listing never decides whether the check it updates lists: only an
-	// admin does (spec 2026-12-20-01). Left out, the stored settings stay.
-	delete(patch, checkerdef.DiscoveryConfigKey)
+		for _, key := range s.secretFieldsForType(ctx, check.OrganizationUID, check.Type) {
+			delete(patch, key)
+		}
+
+		// A listing never decides whether the check it updates lists: only an
+		// admin does (spec 2026-12-20-01). Left out, the stored settings stay.
+		delete(patch, checkerdef.DiscoveryConfigKey)
+
+		req.Config = &patch
+	}
 
 	ctx = WithDiscoverySystem(dbctx.WithChange(ctx, &dbctx.ChangeSource{
 		Origin: string(models.CheckVersionOriginSystem),
-		Reason: reason,
+		Reason: update.Reason,
 	}))
 
-	_, err = s.UpdateCheck(ctx, org.Slug, check.UID, &UpdateCheckRequest{Name: name, Config: &patch})
+	_, err = s.UpdateCheck(ctx, org.Slug, check.UID, req)
 
 	return err
 }

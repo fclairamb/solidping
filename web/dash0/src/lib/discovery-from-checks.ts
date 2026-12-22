@@ -44,12 +44,23 @@ export const FALLBACK_GONE_AFTER = 2;
  */
 export type DiscoverySchedule = "periodic" | "manual";
 
+/**
+ * What a listing does with what it finds (spec 2026-12-22-01): only suggest
+ * checks, or create them for the labelled containers or for all of them.
+ */
+export type DiscoveryAutoCreate = "off" | "labeled" | "all";
+export const DISCOVERY_AUTO_CREATE_MODES: DiscoveryAutoCreate[] = ["off", "labeled", "all"];
+
 export interface DiscoveryFormSettings {
   enabled: boolean;
   schedule: DiscoverySchedule;
   /** One of DISCOVERY_PERIODS, or the stored value when it is another one. */
   period: string;
   goneAfter: number;
+  /** Absent: "off". */
+  autoCreate?: DiscoveryAutoCreate;
+  /** Where the published ports of the containers answer. */
+  address?: string;
 }
 
 /** goDurationMinutes reads a Go duration ("15m", "1h", "1h30m", "900s") in minutes. */
@@ -102,19 +113,50 @@ export function discoverySettingsFrom(
     schedule: obj.schedule === "manual" ? "manual" : "periodic",
     period: canonicalPeriod(obj.period),
     goneAfter,
+    ...(obj.autoCreate === "labeled" || obj.autoCreate === "all" ? { autoCreate: obj.autoCreate } : {}),
+    ...(typeof obj.address === "string" && obj.address !== "" ? { address: obj.address } : {}),
   };
+}
+
+/** createsChecks tells whether the listings of a check create checks: never those of a manual one. */
+export function createsChecks(settings: DiscoveryFormSettings): boolean {
+  return (
+    settings.enabled &&
+    settings.schedule === "periodic" &&
+    (settings.autoCreate === "labeled" || settings.autoCreate === "all")
+  );
 }
 
 /**
  * discoveryConfigValue is what the form writes in the key: undefined when off.
- * A manual check carries no period nor "Gone after": the server refuses them.
+ * A manual check carries no period, "Gone after" nor automatic creation: the
+ * server refuses them. The keys of the automatic creation are written only for
+ * a type that has it.
  */
 export function discoveryConfigValue(
   settings: DiscoveryFormSettings,
+  supportsAutoCreate = false,
 ): Record<string, unknown> | undefined {
   if (!settings.enabled) return undefined;
-  if (settings.schedule === "manual") return { schedule: "manual" };
-  return { period: settings.period, goneAfter: settings.goneAfter };
+  const address = settings.address?.trim();
+  const shared = supportsAutoCreate && address ? { address } : {};
+  if (settings.schedule === "manual") return { schedule: "manual", ...shared };
+  return {
+    period: settings.period,
+    goneAfter: settings.goneAfter,
+    ...(supportsAutoCreate && createsChecks(settings) ? { autoCreate: settings.autoCreate } : {}),
+    ...shared,
+  };
+}
+
+/**
+ * isDockerSocket tells a Docker host that is a socket: the address where the
+ * published ports answer is then unknown. An empty host is the default socket.
+ */
+export function isDockerSocket(host: string | undefined): boolean {
+  const value = (host ?? "").trim().toLowerCase();
+  // A config reference can hold either.
+  return !value.startsWith("tcp://") && !value.includes("${");
 }
 
 /** clampGoneAfter keeps "Gone after" within 1..30, an empty input at the minimum. */
@@ -169,6 +211,31 @@ export function rowState(row: DiscoveredCheck): DiscoveredCheckState {
   return "new";
 }
 
+/** One solidping.* label of a container discovery could not use. */
+export interface ContainerLabelError {
+  /** Absent when the error is about the labels as a whole. */
+  label?: string;
+  code: string;
+}
+
+/**
+ * labelErrors reads the label errors of the rows of a container. Each row
+ * carries those of the whole container, so they are listed once.
+ */
+export function labelErrors(checks: DiscoveredCheck[]): ContainerLabelError[] {
+  const byKey = new Map<string, ContainerLabelError>();
+  for (const check of checks) {
+    const raw = check.metadata?.labelErrors;
+    if (!Array.isArray(raw)) continue;
+    for (const item of raw as Partial<ContainerLabelError>[]) {
+      if (typeof item?.code !== "string") continue;
+      const label = typeof item.label === "string" && item.label !== "" ? item.label : undefined;
+      byKey.set(`${label ?? ""} ${item.code}`, { label, code: item.code });
+    }
+  }
+  return Array.from(byKey.values());
+}
+
 /** sumCounts adds the counts of the regions of a source, by state. */
 export function sumCounts(regions: DiscoverySourceRegion[]): Record<DiscoveredCheckState, number> {
   const out: Record<DiscoveredCheckState, number> = { new: 0, promoted: 0, gone: 0, dismissed: 0 };
@@ -179,15 +246,19 @@ export function sumCounts(regions: DiscoverySourceRegion[]): Record<DiscoveredCh
 }
 
 /** The listing state of a source in a region, as one word for its badge. */
-export type ListingHealth = "ok" | "notListing" | "incomplete" | "pending";
+export type ListingHealth = "ok" | "notListing" | "limited" | "incomplete" | "pending";
+
+/** The errors of a listing that went well, but could not do all it is asked (spec 2026-12-22-01). */
+const LISTING_WARNINGS = new Set(["check_quota_reached", "agent_outdated"]);
 
 /**
  * listingHealth reads the state of a region's listing: "notListing" with an
- * error, "incomplete" when the last listing was partial, "pending" before
+ * error, "limited" when it listed but could not create or pause checks,
+ * "incomplete" when the last listing was partial, "pending" before
  * the first one ends, "ok" otherwise.
  */
 export function listingHealth(region: DiscoverySourceRegion): ListingHealth {
-  if (region.error) return "notListing";
+  if (region.error) return LISTING_WARNINGS.has(region.error) ? "limited" : "notListing";
   if (!region.lastSucceededAt) return "pending";
   if (region.complete === false) return "incomplete";
   return "ok";

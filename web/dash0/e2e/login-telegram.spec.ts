@@ -73,7 +73,11 @@ test.describe("Login: Sign in with Telegram", () => {
     await page.goto("orgs/test/login");
     await expect(page.getByTestId("login-oauth-telegram")).toBeVisible();
 
+    // Assert once the providers are in: before that, no provider button shows
+    // at all, and the test would end with the mocked request still in flight.
+    const providers = page.waitForResponse("**/api/v1/auth/providers");
     await page.goto("orgs/test/register");
+    await (await providers).finished();
     await expect(
       page.getByRole("button", { name: "Create account" }),
     ).toBeVisible();

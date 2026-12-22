@@ -246,6 +246,24 @@ docker compose up -d
 
 Les mêmes tags sont publiés sur Docker Hub (`solidping/solidping`).
 
+## Surveiller les conteneurs de cet hôte {#monitor-containers}
+
+*Depuis la v0.75.* Montez le socket Docker, ajoutez son groupe au conteneur, et
+un contrôle `docker` peut créer un contrôle pour chaque conteneur, d'après ses
+labels ou pour tous :
+
+```yaml
+services:
+  solidping:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "988" # stat -c %g /var/run/docker.sock
+```
+
+Voir [Créer les contrôles automatiquement](../features/discovery.md#automatic-checks)
+pour les labels et un exemple complet.
+
 ## Contrôles navigateur (Chrome headless) {#browser-checks}
 
 L'image par défaut est distroless et n'embarque aucun navigateur. Pour les

@@ -38,6 +38,18 @@ export function ListingStateBadge({ region }: { region: DiscoverySourceRegion })
       </Badge>
     );
   }
+  if (health === "limited") {
+    return (
+      <Badge
+        variant="secondary"
+        className="whitespace-normal"
+        data-testid="discovery-listing-warning"
+        data-error={region.error}
+      >
+        {t(`sources.warnings.${region.error}`)}
+      </Badge>
+    );
+  }
   if (health === "incomplete") {
     return (
       <Badge variant="secondary" data-testid="discovery-listing-incomplete">

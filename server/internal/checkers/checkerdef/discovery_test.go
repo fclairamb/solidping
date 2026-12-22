@@ -26,27 +26,33 @@ func TestDiscoverySettingsFrom(t *testing.T) {
 		{
 			name:   "defaults",
 			config: map[string]any{"discovery": map[string]any{}},
-			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: 15 * time.Minute, Schedule: "periodic"},
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: 15 * time.Minute, Schedule: "periodic",
+				AutoCreate: "off",
+			},
 		},
 		{
 			name: "all set",
 			config: map[string]any{"discovery": map[string]any{
 				"enabled": false, "period": "1h", "goneAfter": float64(4),
 			}},
-			want: checkerdef.DiscoverySettings{Present: true, Period: time.Hour, GoneAfter: 4, Schedule: "periodic"},
+			want: checkerdef.DiscoverySettings{
+				Present: true, Period: time.Hour, GoneAfter: 4, Schedule: "periodic",
+				AutoCreate: "off",
+			},
 		},
 		{
 			name:   "int goneAfter",
 			config: map[string]any{"discovery": map[string]any{"goneAfter": 30}},
 			want: checkerdef.DiscoverySettings{
-				Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 30, Schedule: "periodic",
+				Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 30, Schedule: "periodic", AutoCreate: "off",
 			},
 		},
 		{
 			name:   "int64 goneAfter",
 			config: map[string]any{"discovery": map[string]any{"goneAfter": int64(1)}},
 			want: checkerdef.DiscoverySettings{
-				Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 1, Schedule: "periodic",
+				Present: true, Enabled: true, Period: 15 * time.Minute, GoneAfter: 1, Schedule: "periodic", AutoCreate: "off",
 			},
 		},
 		{name: "not an object", config: map[string]any{"discovery": true}, wantErr: "must be an object"},
@@ -65,15 +71,52 @@ func TestDiscoverySettingsFrom(t *testing.T) {
 			config: disc(map[string]any{"schedule": "manual"}),
 			want: checkerdef.DiscoverySettings{
 				Present: true, Enabled: true, Period: 15 * time.Minute, Schedule: checkerdef.DiscoveryScheduleManual,
+				AutoCreate: "off",
 			},
 		},
 		{
 			name:   "periodic written out",
 			config: disc(map[string]any{"schedule": "periodic", "period": "1h"}),
-			want:   checkerdef.DiscoverySettings{Present: true, Enabled: true, Period: time.Hour, Schedule: "periodic"},
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: time.Hour, Schedule: "periodic",
+				AutoCreate: "off",
+			},
 		},
 		{name: "unknown schedule", config: disc(map[string]any{"schedule": "hourly"}), wantErr: "schedule must be"},
 		{name: "schedule not a string", config: disc(map[string]any{"schedule": true}), wantErr: "schedule must be"},
+		{
+			name:   "autoCreate and address",
+			config: disc(map[string]any{"autoCreate": "all", "address": "docker.acme.com"}),
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: 15 * time.Minute, Schedule: "periodic",
+				AutoCreate: "all", Address: "docker.acme.com",
+			},
+		},
+		{
+			name:   "address as an IPv6",
+			config: disc(map[string]any{"autoCreate": "labeled", "address": "fd00::1"}),
+			want: checkerdef.DiscoverySettings{
+				Present: true, Enabled: true, Period: 15 * time.Minute, Schedule: "periodic",
+				AutoCreate: "labeled", Address: "fd00::1",
+			},
+		},
+		{name: "unknown autoCreate", config: disc(map[string]any{"autoCreate": "some"}), wantErr: "autoCreate must be"},
+		{name: "autoCreate not a string", config: disc(map[string]any{"autoCreate": true}), wantErr: "autoCreate must be"},
+		{name: "address not a string", config: disc(map[string]any{"address": 12}), wantErr: "address must be a string"},
+		{
+			name: "address with a scheme", config: disc(map[string]any{"address": "http://acme.com"}),
+			wantErr: "without scheme",
+		},
+		{name: "address with a port", config: disc(map[string]any{"address": "acme.com:80"}), wantErr: "without scheme"},
+		{
+			name: "address too long", config: disc(map[string]any{"address": strings.Repeat("a", 254)}),
+			wantErr: "without scheme",
+		},
+		{
+			name:    "manual with autoCreate",
+			config:  disc(map[string]any{"schedule": "manual", "autoCreate": "all"}),
+			wantErr: "autoCreate \"all\" cannot be set with schedule \"manual\"",
+		},
 		{
 			name:    "manual with period",
 			config:  disc(map[string]any{"schedule": "manual", "period": "1h"}),
@@ -203,4 +246,33 @@ func TestListingError(t *testing.T) {
 	require.ErrorIs(t, err, cause)
 	require.Contains(t, err.Error(), "discovery_not_allowed: not allowed")
 	require.Empty(t, checkerdef.ListingErrorCode(cause))
+}
+
+func TestValidateDiscoveryAutoCreate(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	all := disc(map[string]any{"autoCreate": "all"})
+
+	r.NoError(checkerdef.ValidateDiscoveryConfig("docker", all))
+	r.NoError(checkerdef.ValidateDiscoveryConfig("kubernetes", disc(map[string]any{"autoCreate": "off"})))
+	r.NoError(checkerdef.ValidateDiscoveryRegions(all, []string{"eu"}))
+	r.NoError(checkerdef.ValidateDiscoveryRegions(all, nil))
+	r.NoError(checkerdef.ValidateDiscoveryRegions(disc(map[string]any{}), []string{"eu", "us"}))
+	r.NoError(checkerdef.ValidateDiscoveryRegions(nil, []string{"eu", "us"}))
+
+	for _, err := range []error{
+		checkerdef.ValidateDiscoveryConfig("kubernetes", all),
+		checkerdef.ValidateDiscoveryConfig("sleep", disc(map[string]any{"address": "acme.com"})),
+		checkerdef.ValidateDiscoveryRegions(all, []string{"eu", "us"}),
+	} {
+		var configErr *checkerdef.ConfigError
+
+		r.ErrorAs(err, &configErr)
+		r.Equal(checkerdef.DiscoveryConfigKey, configErr.Parameter)
+	}
+
+	r.True(checkerdef.DiscoverySettings{Enabled: true, AutoCreate: "labeled"}.AutoCreates())
+	r.False(checkerdef.DiscoverySettings{AutoCreate: "all"}.AutoCreates(), "discovery is off")
+	r.False(checkerdef.DiscoverySettings{Enabled: true, AutoCreate: "off"}.AutoCreates())
 }

@@ -212,6 +212,55 @@ test.describe("Discovery from checks", () => {
     await expect(page.getByTestId("check-discovery-period")).toContainText("1 hour");
   });
 
+  // Spec 2026-12-22-01: checks created automatically from containers.
+  test("an admin makes a docker check create checks, on a phone, and the setting is saved", async ({
+    authenticatedPage: page,
+  }) => {
+    const a = await api(page);
+    // Paused: nothing has to answer on this endpoint.
+    const check = await createCheck(a, {
+      name: `Disco auto ${uniqueStamp()}`,
+      type: "docker",
+      enabled: false,
+      config: { host: "unix:///var/run/docker.sock", containerName: "web", discovery: { period: "15m", goneAfter: 2 } },
+    });
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto(`orgs/${ORG}/checks/${check.uid}/edit`);
+    const mode = page.getByTestId("check-discovery-auto-create");
+    await expect(mode).toContainText("Never, only suggest");
+    await expect(page.getByTestId("check-discovery-address")).toHaveCount(0);
+
+    await mode.click();
+    await page.getByTestId("check-discovery-auto-create-all").click();
+    await expect(page.getByTestId("check-discovery-auto-create-note")).toContainText("solidping.enable=false");
+    // The endpoint is a socket: the address of the published ports is unknown.
+    await expect(page.getByTestId("check-discovery-address-missing")).toBeVisible();
+    await page.getByTestId("check-discovery-address").fill("docker.acme.com");
+    await noHorizontalScroll(page);
+
+    await page.getByTestId("check-submit-button").click();
+    await page.waitForURL(new RegExp(`/checks/${check.uid}(\\?.*)?$`));
+    expect((await getCheck(a, check.uid)).config.discovery).toEqual({
+      period: "15m",
+      goneAfter: 2,
+      autoCreate: "all",
+      address: "docker.acme.com",
+    });
+
+    await page.goto(`orgs/${ORG}/checks/${check.uid}/edit`);
+    await expect(mode).toContainText("For all containers");
+    await expect(page.getByTestId("check-discovery-address")).toHaveValue("docker.acme.com");
+
+    // Back to suggestions only.
+    await mode.click();
+    await page.getByTestId("check-discovery-auto-create-off").click();
+    await expect(page.getByTestId("check-discovery-address")).toHaveCount(0);
+    await page.getByTestId("check-submit-button").click();
+    await page.waitForURL(new RegExp(`/checks/${check.uid}(\\?.*)?$`));
+    expect((await getCheck(a, check.uid)).config.discovery.autoCreate).toBeUndefined();
+  });
+
   test("the Discovery section shows only for a type that lists", async ({ authenticatedPage: page }) => {
     const a = await api(page);
     const http = await createCheck(a, {

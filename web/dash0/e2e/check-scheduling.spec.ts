@@ -248,6 +248,10 @@ test.describe("Check scheduling page", () => {
   test("auto-rebalance proposes longer periods and applying them lands under the cap", async ({
     authenticatedPage,
   }) => {
+    // Apply sends one PATCH per rebalanced check, in turn, and the shared org
+    // holds what every earlier spec left: about a hundred checks, well over
+    // ten seconds. The finally block restores them the same way.
+    test.setTimeout(150_000);
     const page = authenticatedPage;
     const token = await getAuthToken(page);
     const stamp = Date.now();
@@ -299,7 +303,7 @@ test.describe("Check scheduling page", () => {
 
       await page.getByTestId("scheduling-apply-button").click();
       await expect(page.getByTestId("scheduling-pending-count")).toHaveCount(0, {
-        timeout: 10000,
+        timeout: 60_000,
       });
 
       // Every check really moved to a longer period, server-side.

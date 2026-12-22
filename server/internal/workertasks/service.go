@@ -224,6 +224,14 @@ func (s *Service) create(ctx context.Context, idb bun.IDB, task *models.WorkerTa
 	return n > 0, nil
 }
 
+// AnnounceCreated signals again a task created by CreateIfNone inside a
+// caller's transaction, once that transaction has committed. The signal raised
+// by the insert leaves before the commit: an idle worker then claims, sees no
+// row, drops the signal, and the task waits for the watcher's next scan.
+func (s *Service) AnnounceCreated(ctx context.Context, task *models.WorkerTask) {
+	s.announce(ctx, task, task.NotBefore)
+}
+
 // Get returns a task as readers see it: a stale active task reads as failed
 // with models.WorkerTaskErrorExpired (lazy expiry, there is no sweeper).
 func (s *Service) Get(ctx context.Context, uid string) (*models.WorkerTask, error) {

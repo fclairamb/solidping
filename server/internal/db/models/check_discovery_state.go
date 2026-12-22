@@ -26,6 +26,12 @@ const (
 	// ListingErrorQuotaExceeded is a LAN listing stopped by the daily address
 	// quota of the organization: it ends partial.
 	ListingErrorQuotaExceeded = "quota_exceeded"
+	// ListingErrorCheckQuotaReached is a listing that stopped creating checks
+	// at the check quota of the organization (spec 2026-12-22-01).
+	ListingErrorCheckQuotaReached = "check_quota_reached"
+	// ListingErrorAgentOutdated is a listing from an agent too old to tell a
+	// stopped container from a removed one: nothing is paused.
+	ListingErrorAgentOutdated = "agent_outdated"
 	// ListingErrorFreeboxNotGranted is a Freebox that is not paired.
 	ListingErrorFreeboxNotGranted = "FREEBOX_NOT_GRANTED"
 )

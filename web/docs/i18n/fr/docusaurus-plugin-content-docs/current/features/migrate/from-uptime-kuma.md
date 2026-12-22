@@ -136,7 +136,9 @@ Signalé comme avertissements sur l'aperçu d'import :
 - **Les moniteurs `gamedig`, `radius`, `tailscale-ping`** — pas d'équivalent SolidPing
   encore ; ils sont ignorés.
 - **L'hôte Docker** — les contrôles Docker importés passent par défaut au socket Docker local
-  du worker. Définissez un hôte personnalisé sur le contrôle si le vôtre diffère.
+  du worker. Définissez un hôte personnalisé sur le contrôle si le vôtre diffère. Les
+  conteneurs ajoutés plus tard peuvent recevoir leurs contrôles tout seuls, voir
+  [Créer les contrôles automatiquement](../discovery.md#automatic-checks).
 - **L'historique de statut** — les résultats de surveillance ne sont pas portables entre
   outils.
 

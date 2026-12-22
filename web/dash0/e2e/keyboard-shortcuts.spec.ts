@@ -148,6 +148,7 @@ test.describe("Keyboard shortcuts", () => {
 
   test("/ focuses the search box without typing it", async ({ authenticatedPage: page }) => {
     await page.goto("orgs/test/checks");
+    await expect(page.getByTestId("status-filter")).toBeVisible();
     await page.locator("body").click({ position: { x: 1, y: 1 } });
     await page.keyboard.press("/");
     const search = page.getByTestId("checks-search-input");
@@ -157,6 +158,7 @@ test.describe("Keyboard shortcuts", () => {
 
   test("n opens the new check page", async ({ authenticatedPage: page }) => {
     await page.goto("orgs/test/checks");
+    await expect(page.getByTestId("status-filter")).toBeVisible();
     await page.locator("body").click({ position: { x: 1, y: 1 } });
     await page.keyboard.press("n");
     await expect(page).toHaveURL(/checks\/new/);
@@ -219,6 +221,8 @@ test.describe("Keyboard shortcuts", () => {
 
   test("? opens the shortcuts dialog and Esc closes it without touching filters", async ({ authenticatedPage: page }) => {
     await page.goto("orgs/test/checks?status=up");
+    // The hotkey exists once the app has mounted.
+    await expect(page.getByTestId("status-filter")).toBeVisible();
     await page.locator("body").click({ position: { x: 1, y: 1 } });
     await page.keyboard.press("?");
     await expect(page.getByTestId("shortcuts-help")).toBeVisible();

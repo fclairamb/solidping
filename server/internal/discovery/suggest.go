@@ -60,6 +60,16 @@ type SuggestedCheck struct {
 	// Relation is what promotion applies towards the source check (through,
 	// depends, autonomous). Empty for a row found by a scan.
 	Relation string `json:"relation,omitempty"`
+	// AutoCreate is the narrowest `discovery.autoCreate` mode that creates
+	// this check without a person: "labeled" when the thing asks for it, "all"
+	// otherwise. Empty: never created automatically, only suggested (spec
+	// 2026-12-22-01).
+	AutoCreate string `json:"autoCreate,omitempty"`
+	// AutoConfig is merged over Config when the check is created
+	// automatically.
+	AutoConfig map[string]any `json:"autoConfig,omitempty"`
+	// Period is the period asked for the check, applied at creation only.
+	Period string `json:"period,omitempty"`
 }
 
 // SuggestChecks returns suggested checks for one LAN host as grouped rows. Every
@@ -241,6 +251,7 @@ type ContainerPort struct {
 type ContainerSuggestInput struct {
 	ContainerID  string // group_key; the stable upsert identity
 	Name         string // group_label; the container name (no leading slash)
+	DisplayName  string // used in the names of the checks; "" for Name
 	Image        string // metadata
 	State        string // metadata (e.g. "running")
 	HealthStatus string // metadata (from the status string, may be empty)
@@ -264,6 +275,7 @@ const (
 	schemeHTTPLower  = "http"
 	schemeHTTPSLower = "https"
 	schemeTCPLower   = "tcp"
+	protocolUDP      = "udp"
 )
 
 // SuggestContainerChecks returns the grouped suggested checks for one discovered
@@ -276,6 +288,11 @@ func SuggestContainerChecks(input *ContainerSuggestInput) []SuggestedCheck {
 	groupLabel := input.Name
 	if groupLabel == "" {
 		groupLabel = input.ContainerID
+	}
+
+	displayName := input.DisplayName
+	if displayName == "" {
+		displayName = groupLabel
 	}
 
 	meta := containerMetadata(input)
@@ -293,7 +310,7 @@ func SuggestContainerChecks(input *ContainerSuggestInput) []SuggestedCheck {
 	suggestions = append(suggestions, SuggestedCheck{
 		GroupKey:   input.ContainerID,
 		GroupLabel: groupLabel,
-		Name:       checkName(groupLabel, schemeDocker),
+		Name:       checkName(displayName, schemeDocker),
 		Slug:       dedupSlug(seen, checkSlug(groupLabel, schemeDocker, 0)),
 		Type:       checkTypeDocker,
 		Config:     mustJSON(dockerCfg),
@@ -307,7 +324,7 @@ func SuggestContainerChecks(input *ContainerSuggestInput) []SuggestedCheck {
 	}
 
 	for i := range input.Ports {
-		sc := suggestForContainerPort(input.ContainerID, groupLabel, host, input.Ports[i], seen)
+		sc := suggestForContainerPort(input.ContainerID, groupLabel, displayName, host, input.Ports[i], seen)
 		if sc != nil {
 			sc.Metadata = meta
 			suggestions = append(suggestions, *sc)
@@ -331,11 +348,12 @@ func containerMetadata(input *ContainerSuggestInput) json.RawMessage {
 // suggestForContainerPort maps one PUBLISHED container port to a suggested check
 // on the host-published port. The scheme is decided by the container-side port:
 // 80/8080 → http, 443/8443 → https, anything else → tcp. Unpublished ports
-// (PublicPort == 0) yield no suggestion — they are not worker-reachable.
+// (PublicPort == 0) yield no suggestion — they are not worker-reachable. Nor
+// does a UDP port: a TCP check of it would always fail (spec 2026-12-22-01).
 func suggestForContainerPort(
-	containerID, groupLabel, host string, port ContainerPort, seen map[string]struct{},
+	containerID, groupLabel, displayName, host string, port ContainerPort, seen map[string]struct{},
 ) *SuggestedCheck {
-	if port.PublicPort == 0 {
+	if port.PublicPort == 0 || port.Type == protocolUDP {
 		return nil
 	}
 
@@ -347,7 +365,7 @@ func suggestForContainerPort(
 		return &SuggestedCheck{
 			GroupKey:   containerID,
 			GroupLabel: groupLabel,
-			Name:       checkName(groupLabel, schemeHTTP),
+			Name:       checkName(displayName, schemeHTTP),
 			Slug:       dedupSlug(seen, checkSlug(groupLabel, schemeHTTP, public)),
 			Type:       checkTypeHTTP,
 			Config:     mustJSON(map[string]any{cfgKeyURL: "http://" + hostPort}),
@@ -356,7 +374,7 @@ func suggestForContainerPort(
 		return &SuggestedCheck{
 			GroupKey:   containerID,
 			GroupLabel: groupLabel,
-			Name:       checkName(groupLabel, schemeHTTPS),
+			Name:       checkName(displayName, schemeHTTPS),
 			Slug:       dedupSlug(seen, checkSlug(groupLabel, schemeHTTPS, public)),
 			Type:       checkTypeHTTP,
 			Config:     mustJSON(map[string]any{cfgKeyURL: "https://" + hostPort}),
@@ -365,7 +383,7 @@ func suggestForContainerPort(
 		return &SuggestedCheck{
 			GroupKey:   containerID,
 			GroupLabel: groupLabel,
-			Name:       fmt.Sprintf("%s/%d", checkName(groupLabel, schemeTCP), public),
+			Name:       fmt.Sprintf("%s/%d", checkName(displayName, schemeTCP), public),
 			Slug:       dedupSlug(seen, checkSlug(groupLabel, schemeTCP, public)),
 			Type:       checkTypeTCP,
 			Config:     mustJSON(map[string]any{cfgKeyHost: host, cfgKeyPort: public}),
@@ -570,6 +588,15 @@ func suggestForKubernetesEndpoint(
 // returns localhost — a published port on a local socket is reachable on the
 // loopback of the worker that shares it.
 func dockerHostAddress(endpoint string) string {
+	if host := tcpEndpointHost(endpoint); host != "" {
+		return host
+	}
+
+	return "127.0.0.1"
+}
+
+// tcpEndpointHost is the host of a tcp:// Docker endpoint, "" for any other.
+func tcpEndpointHost(endpoint string) string {
 	const tcpPrefix = "tcp://"
 	if strings.HasPrefix(endpoint, tcpPrefix) {
 		hostPort := strings.TrimPrefix(endpoint, tcpPrefix)
@@ -577,12 +604,10 @@ func dockerHostAddress(endpoint string) string {
 			return host
 		}
 
-		if hostPort != "" {
-			return hostPort
-		}
+		return hostPort
 	}
 
-	return "127.0.0.1"
+	return ""
 }
 
 // mustJSON marshals v to json.RawMessage, falling back to "{}" on the

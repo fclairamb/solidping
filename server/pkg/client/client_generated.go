@@ -7489,7 +7489,7 @@ type CheckConfigSchemaRef struct {
 
 // CheckDiscovery Where a check promoted from a listing comes from, and how it stands with its source. On the single-check route, and on the list with `with=discovery`. Absent on a check no live discovered row points to.
 type CheckDiscovery struct {
-	// GoneAt Set once the thing missed `discovery.goneAfter` listings in a row: the check is gone from its source. It keeps running. Cleared when the thing is listed again.
+	// GoneAt Set once the thing missed `discovery.goneAfter` listings in a row: the check is gone from its source. A check a listing created (`discovery.autoCreate`) is then paused, and resumed when the thing is listed again; any other one keeps running. Cleared when the thing is listed again.
 	GoneAt *time.Time `json:"goneAt"`
 
 	// HandEdited The owned fields (`name`, `config.<key>`) a person changed on the check: discovery leaves them alone.
@@ -7992,6 +7992,9 @@ type CheckTypeInfo struct {
 
 	// SecretFields Top-level config keys this type stores encrypted. Their values are never returned by a read, so a client must not echo them back when it preserves config keys its own form does not model.
 	SecretFields *[]string `json:"secretFields,omitempty"`
+
+	// SupportsAutoCreate The listings of the type can create checks (`discovery.autoCreate` and `discovery.address`).
+	SupportsAutoCreate *bool `json:"supportsAutoCreate,omitempty"`
 
 	// SupportsDiscovery The type lists what its target holds (a docker check lists its containers) and accepts the `discovery` config key.
 	SupportsDiscovery *bool `json:"supportsDiscovery,omitempty"`
@@ -9065,6 +9068,8 @@ type DiscordLinkResponse struct {
 
 // DiscoveredCheck One suggested check produced by a scan. Grouped for display by groupKey.
 type DiscoveredCheck struct {
+	// Automatic Set on a promoted row whose check a listing created (`discovery.autoCreate`), and absent otherwise.
+	Automatic    *bool           `json:"automatic,omitempty"`
 	Config       *map[string]any `json:"config,omitempty"`
 	DiscoveredAt *time.Time      `json:"discoveredAt,omitempty"`
 	DismissedAt  *time.Time      `json:"dismissedAt,omitempty"`
@@ -9139,7 +9144,7 @@ type DiscoverySource struct {
 		// Counts Rows by state (new, promoted, dismissed, gone)
 		Counts *map[string]int `json:"counts,omitempty"`
 
-		// Error Why the last attempt recorded nothing or only a part (no_capable_worker, list_failed, payload_rejected, inventory_full, quota_exceeded, discovery_disabled, discovery_not_allowed, egress_refused, FREEBOX_NOT_GRANTED)
+		// Error Why the last attempt recorded nothing or only a part (no_capable_worker, list_failed, payload_rejected, inventory_full, check_quota_reached, quota_exceeded, discovery_disabled, discovery_not_allowed, egress_refused, FREEBOX_NOT_GRANTED), or agent_outdated when the listing went well but its agent is too old for discovery to pause the checks of removed containers
 		Error           *string    `json:"error,omitempty"`
 		ItemCount       *int       `json:"itemCount,omitempty"`
 		LastStartedAt   *time.Time `json:"lastStartedAt,omitempty"`
@@ -18661,8 +18666,9 @@ type ClientInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+	// and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+	// check found). A row a check
 	// found gets a hard dependency on that check when its relation is
 	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
@@ -18675,8 +18681,9 @@ type ClientInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+	// and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+	// check found). A row a check
 	// found gets a hard dependency on that check when its relation is
 	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
@@ -25250,8 +25257,9 @@ func (c *Client) ListDiscoveredChecks(ctx context.Context, org OrgPath, params *
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+// and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+// check found). A row a check
 // found gets a hard dependency on that check when its relation is
 // `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
@@ -25274,8 +25282,9 @@ func (c *Client) PromoteDiscoveredChecksWithBody(ctx context.Context, org OrgPat
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+// and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+// check found). A row a check
 // found gets a hard dependency on that check when its relation is
 // `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
@@ -54655,8 +54664,9 @@ type ClientWithResponsesInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+	// and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+	// check found). A row a check
 	// found gets a hard dependency on that check when its relation is
 	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
@@ -54669,8 +54679,9 @@ type ClientWithResponsesInterface interface {
 	//
 	// Admin only. Creates one real check per referenced discovered-check row
 	// (config/name/slug already on the row; `overrides` may adjust name/period).
-	// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-	// (`discovery-source: <checkUid>` for a row a check found). A row a check
+	// Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+	// and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+	// check found). A row a check
 	// found gets a hard dependency on that check when its relation is
 	// `depends` or `through`; `relations` turns a `depends` row autonomous.
 	//
@@ -85585,8 +85596,9 @@ func (c *ClientWithResponses) ListDiscoveredChecksWithResponse(ctx context.Conte
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+// and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+// check found). A row a check
 // found gets a hard dependency on that check when its relation is
 // `depends` or `through`; `relations` turns a `depends` row autonomous.
 //
@@ -85605,8 +85617,9 @@ func (c *ClientWithResponses) PromoteDiscoveredChecksWithBodyWithResponse(ctx co
 //
 // Admin only. Creates one real check per referenced discovered-check row
 // (config/name/slug already on the row; `overrides` may adjust name/period).
-// Created checks are labelled `auto-discovery: true` and `discovery-job: <jobUid>`
-// (`discovery-source: <checkUid>` for a row a check found). A row a check
+// Created checks are labelled `auto-discovery: true`, `discovery-item: <rowUid>`
+// and `discovery-job: <jobUid>` (`discovery-source: <checkUid>` for a row a
+// check found). A row a check
 // found gets a hard dependency on that check when its relation is
 // `depends` or `through`; `relations` turns a `depends` row autonomous.
 //

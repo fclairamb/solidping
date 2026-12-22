@@ -88,7 +88,19 @@
     "when": "Cuándo",
     "schedulePeriodic": "Según una frecuencia",
     "scheduleManual": "Solo cuando lo pida",
-    "manualHint": "La comprobación solo inventaría cuando un admin hace clic en «Descubrir ahora». Nada de lo que encontró se marca nunca como desaparecido."
+    "manualHint": "La comprobación solo inventaría cuando un admin hace clic en «Descubrir ahora». Nada de lo que encontró se marca nunca como desaparecido.",
+    "hintDockerAuto": "La comprobación también lista los contenedores de este endpoint de Docker y crea comprobaciones para ellos, que dependen de esta. Una comprobación se pausa cuando se elimina su contenedor y se reanuda cuando vuelve.",
+    "autoCreate": "Crear comprobaciones automáticamente",
+    "autoCreateOptions": {
+      "off": "Nunca, solo sugerir",
+      "labeled": "Para los contenedores con etiqueta",
+      "all": "Para todos los contenedores"
+    },
+    "labeledNote": "Se crea una comprobación para cada contenedor con la etiqueta solidping.auto=true, o con una etiqueta solidping.check.<key>.",
+    "allNote": "Se crea una comprobación para cada contenedor de este host, salvo los que tienen la etiqueta solidping.enable=false.",
+    "address": "Dirección del host de Docker",
+    "addressHint": "Nombre de host o IP donde responden los puertos publicados de los contenedores.",
+    "addressMissing": "Sin ella, no se crea ninguna comprobación para los puertos publicados."
   },
   "sources": {
     "title": "Desde comprobaciones",
@@ -116,6 +128,10 @@
       "check": "Comprobación",
       "runsFrom": "Se ejecuta desde",
       "lastListing": "Último inventario"
+    },
+    "warnings": {
+      "check_quota_reached": "Cuota de comprobaciones alcanzada: algunas no se crearon",
+      "agent_outdated": "Actualice el agente: no ve los contenedores detenidos, así que no se pausa ninguna comprobación"
     }
   },
   "suggestions": {
@@ -129,7 +145,20 @@
       "dismissed": "Nada descartado"
     },
     "emptyDescription": "Usa «Descubrir ahora» para volver a hacer el inventario sin esperar al periodo.",
-    "goneNote": "Una comprobación desaparecida sigue ejecutándose. La marca se quita si el elemento vuelve a aparecer en el inventario."
+    "goneNote": "Una comprobación desaparecida sigue ejecutándose, salvo si la creó el descubrimiento: entonces queda en pausa hasta que vuelva el elemento. La marca se quita si el elemento vuelve a aparecer en el inventario.",
+    "automatic": "Automática",
+    "creationError": "Comprobación no creada: {{message}}",
+    "labelErrorsTitle": "Etiquetas ignoradas",
+    "labelErrors": {
+      "unknown_label": "etiqueta desconocida",
+      "invalid_key": "el nombre después de solidping.check. no es válido",
+      "invalid_url": "no es una URL válida",
+      "unsupported_scheme": "solo se admiten http://, https:// y tcp://",
+      "invalid_boolean": "debe ser true o false",
+      "invalid_name": "no es un nombre válido",
+      "invalid_period": "no es un periodo válido",
+      "truncated": "demasiadas etiquetas o demasiado largas, algunas se ignoraron"
+    }
   },
   "discoverNow": {
     "button": "Descubrir ahora",
@@ -172,7 +201,8 @@
       "config": {
         "containerName": "nombre del contenedor",
         "port": "puerto",
-        "url": "URL de destino"
+        "url": "URL de destino",
+        "host": "servidor"
       }
     },
     "managed": "No la actualiza el descubrimiento: la comprobación se gestiona como código.",
@@ -189,7 +219,8 @@
     "badge": "Desaparecida de la fuente",
     "filter": "Desaparecidas de la fuente",
     "listNotice": "Se muestran las comprobaciones que su fuente de descubrimiento ya no lista.",
-    "showAll": "Mostrar todas las comprobaciones"
+    "showAll": "Mostrar todas las comprobaciones",
+    "paused": "La comprobación está en pausa. Este aviso desaparece si el elemento vuelve."
   },
   "pastScans": {
     "title": "De escaneos anteriores",

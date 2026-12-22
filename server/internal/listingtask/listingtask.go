@@ -75,10 +75,15 @@ type Input struct {
 type State struct {
 	Cursor  string `json:"cursor"`
 	Partial bool   `json:"partial,omitempty"` // a previous page was partial
+	// IncludesStopped is Findings.IncludesStopped of every page so far.
+	IncludesStopped bool `json:"includesStopped,omitempty"`
 }
 
 // Page is the output of a step and the body of a finish.
 type Page struct {
 	Items   []checkerdef.Finding `json:"items"`
 	Partial bool                 `json:"partial,omitempty"` // this page or a previous one
+	// IncludesStopped tells that every page so far held the stopped things too
+	// (spec 2026-12-22-01). An agent older than that does not send it.
+	IncludesStopped bool `json:"includesStopped,omitempty"`
 }
