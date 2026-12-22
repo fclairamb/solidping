@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.76.0](https://github.com/solidping/solidping/compare/v0.75.0...v0.76.0) (2026-12-22)
+
+
+### Features
+
+* **checks:** any check can invert its result, so that a met condition means down: a port that must stay closed, a host that must not be reachable, a decommissioned service that must stay off. Requested on Discord, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1742](https://github.com/solidping/solidping/issues/1742)) ([5e11c81](https://github.com/solidping/solidping/commit/5e11c813ca1edf0f5020d600d6258653f016c4ba))
+* **i18n:** Polish is available in the dashboard, the status pages and the emails, contributed and requested by [@matheusfenolio](https://github.com/matheusfenolio) ([#1733](https://github.com/solidping/solidping/issues/1733)) ([389a238](https://github.com/solidping/solidping/commit/389a2388769e9df21afd428a6089612d62c6fc65))
+
+
+### Bug Fixes
+
+* **status:** a disabled check is shown in gray on the status page, with its last known status, instead of as a live outage. Requested on Discord ([#1736](https://github.com/solidping/solidping/issues/1736)) ([878300e](https://github.com/solidping/solidping/commit/878300e49f69f4a01591965602d2a37d44c1c876))
+* **email:** a self-hosted instance no longer sends email to the seeded `admin@solidping.io` address, and the dashboard tells the admin to change it ([#1730](https://github.com/solidping/solidping/issues/1730)) ([5c2f2f6](https://github.com/solidping/solidping/commit/5c2f2f692f6c78b95afb8bea795c8e8989c6b436))
+* **auth:** cancelling a single sign-on returns to the login page it started from, with the reason and the destination kept ([#1740](https://github.com/solidping/solidping/issues/1740)) ([7f7f5ed](https://github.com/solidping/solidping/commit/7f7f5edad1113c5f1d930af6c2af6d85d61f5223))
+* **auth:** the legacy `SP_AUTH_JWT_SECRET` is imported only once, so it no longer becomes valid again after its key expired or was revoked. If that key was already deleted and the variable is still set, remove the variable before upgrading to avoid one last import ([#1737](https://github.com/solidping/solidping/issues/1737)) ([145d3e4](https://github.com/solidping/solidping/commit/145d3e473317bb5faa4a483ee7e2f66e80da333f))
+* **discovery:** a check's suggestions open with the check's slug in the URL on PostgreSQL ([#1738](https://github.com/solidping/solidping/issues/1738)) ([b08126f](https://github.com/solidping/solidping/commit/b08126f37686da5d560ccb8c637a615a533365cc))
+* **email:** emails show the organization's name next to its custom logo ([#1744](https://github.com/solidping/solidping/issues/1744)) ([e42a489](https://github.com/solidping/solidping/commit/e42a489a78c390a7625c61b367978d25ed9cad03))
+* **compose:** `docker-compose.build.yml` mounts the PostgreSQL 19 data where the image expects it, so the database starts, contributed by [@ytbjpnu-spec](https://github.com/ytbjpnu-spec) ([#1735](https://github.com/solidping/solidping/issues/1735)) ([67f1c28](https://github.com/solidping/solidping/commit/67f1c28a2e3f09d66af6b73f666a20a2f0dae230))
+* **logs:** normal startups and canceled requests are no longer logged as faults ([#1739](https://github.com/solidping/solidping/issues/1739)) ([e6b4d91](https://github.com/solidping/solidping/commit/e6b4d91bf64199457d8f4ae1695c685453534247))
+
 ## [0.75.0](https://github.com/solidping/solidping/compare/v0.74.0...v0.75.0) (2026-12-22)
 
 
