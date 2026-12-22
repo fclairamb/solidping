@@ -143,8 +143,8 @@
       "translatedHash": "sha256:48e90c9b74234f5a952494af883a4e08431164cdff9e60b11078e20e094b834f"
     },
     "features/discovery.md": {
-      "sourceHash": "sha256:61f8877971021c6226346832910b9bb35978ddea382c67e5c8f0a65335b8c40b",
-      "translatedHash": "sha256:abc0fa9da8a85b026a0dcd3e9c7da2f679841a188f5a27cfd391c0190b8ef928"
+      "sourceHash": "sha256:a436404d3896b076b5a77a26e5145d5fecaf3478e058853b42f4e67398e10fee",
+      "translatedHash": "sha256:cd2df5585655ccb02a15f1f2bc3e9766cf579cf2f2574aa46fd96df3e9dfc1f0"
     },
     "features/embedded-push.md": {
       "sourceHash": "sha256:7d700d2f55347b4c3c95d8f0d00075c56134c3209a510ebdedbed7c5a12aa070",
@@ -219,8 +219,8 @@
       "translatedHash": "sha256:b1d78e7564df81194ea17f3e52a63534e18f3ef118c388fee3caefb62ca65d24"
     },
     "features/migrate/from-uptime-kuma.md": {
-      "sourceHash": "sha256:5af9307df32d82b1d87bb9a4cfbb4b021a85fcb6db8a8a23628e4effb4510158",
-      "translatedHash": "sha256:1afee781474d1f2166b14b3e2225edeb6d5f9070f5c2ffa7cec962fcafef5ddf"
+      "sourceHash": "sha256:c9678d60574b51bd5530c27d0164fd534825d60cc9e0fd470f83446e6676f195",
+      "translatedHash": "sha256:dedd15d0be6fc90a72cc9e7d3e24aa7be5002c172b50f99a0ecfb00a50ed846a"
     },
     "features/migrate/from-uptimerobot.md": {
       "sourceHash": "sha256:ffe8da17549e552b56fb16b00e7c94c648031603e9427d79fd5a3b544683eb42",
@@ -340,7 +340,7 @@
     },
     "installation/docker.md": {
       "sourceHash": "sha256:e6b50ad12e15b30972c944fd06a229fe717baa30304d2fd46cac3aa98f14ff2a",
-      "translatedHash": "sha256:5b4ad44836e0a9f5bbee8233ee1a8966569fe2c5e6333a77c0f38377e9a495fa"
+      "translatedHash": "sha256:c3a86f370dd23c755e08d5b8968a988a2715d933d03863883a34f3450b204b18"
     },
     "installation/fly-io.md": {
       "sourceHash": "sha256:4a1fbc9367c558c0d98b1130d1de94252c8b8177b943a32dd28b779a1e3e016c",

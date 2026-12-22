@@ -28,7 +28,7 @@ check runs from.
 
 | Check type | Lists | Suggests | Gone after (default) | Promoted checks |
 |---|---|---|---|---|
-| `docker` | The running containers of its Docker host | A `docker` check per container, one check per published port | 2 listings | Depend on the source check |
+| `docker` | The containers of its Docker host | A `docker` check per container, one check per published port | 2 listings | Depend on the source check |
 | [`lan-scan`](./check-types.md#lan-scan) | The hosts of a network range and their open ports | A ping per host that answers ICMP, an HTTP or TCP check per open port | 4 listings | Autonomous |
 | `kubernetes` | The Deployments and bare ReplicaSets of its cluster, every namespace the connection can see | Checks on the workloads and their reachable endpoints | 2 listings | Depend on the source check |
 | `freebox_line` | The devices the paired Freebox knows behind it, probed like a LAN host | A ping per reachable device, a check per open port | 4 listings | Autonomous |
@@ -65,6 +65,8 @@ Discovery is turned on with the `discovery` key of the check's config:
 | `schedule` | `periodic` | `periodic` lists once per `period`, after an up result. `manual` lists only on **Discover now**. |
 | `period` | `15m` | How often a periodic check lists, `5m` to `24h`. Refused with `manual`. |
 | `goneAfter` | Per type (table above) | How many complete listings in a row may miss a thing before it is gone, `1` to `30`. Refused with `manual`. |
+| `autoCreate` | `off` | `docker` only: `labeled` or `all` also [creates the checks](#automatic-checks) of the containers. Refused with `manual`. |
+| `address` | None | `docker` only: the host name or IP where the [published ports](#docker-host-address) answer. |
 
 **A manual check is a snapshot.** It lists only when an admin clicks
 **Discover now** (or calls the API). A listing asked that way counts no miss,
@@ -140,14 +142,154 @@ again until an admin restores it
 (`POST /api/v1/orgs/:org/discovery/checks/:uid/restore`). A thing found twice
 is one row: a listing updates the rows it found before.
 
+## Create checks automatically {#automatic-checks}
+
+*Since v0.75.*
+
+A `docker` check that lists can also create the checks of its containers, so
+that a new container is monitored without anyone promoting it. It is off by
+default, and an admin turns it on in the **Discovery** section of the check
+form: **Create checks automatically**.
+
+| Setting | `autoCreate` | Creates checks for |
+|---|---|---|
+| **Never, only suggest** | `off` (default) | Nothing: an admin promotes the suggestions |
+| **For labelled containers** | `labeled` | The containers with `solidping.auto=true` or at least one `solidping.check.<key>` label |
+| **For all containers** | `all` | Every container, except those with `solidping.enable=false` |
+
+### A complete example
+
+SolidPing watches the Docker host it runs on. The socket is mounted, and the
+container joins the group that owns it (`stat -c %g /var/run/docker.sock` gives
+the number, `988` here):
+
+```yaml
+services:
+  solidping:
+    image: ghcr.io/fclairamb/solidping:latest
+    ports:
+      - "4000:4000"
+    volumes:
+      - solidping-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "988"
+
+  web:
+    image: acme/web
+    labels:
+      solidping.name: "Acme website"
+      solidping.check.home: "http://web:8080/healthz"
+      solidping.check.db: "tcp://db:5432"
+
+  db:
+    image: postgres:17
+    labels:
+      solidping.auto: "true"
+
+  scratch:
+    image: acme/scratch
+    labels:
+      solidping.enable: "false"
+
+volumes:
+  solidping-data:
+```
+
+Then create a `docker` check without a container name (it watches the Docker
+daemon itself), turn on **Suggest checks for what this check finds**, and choose
+a mode. The same settings in the config of the check:
+
+```json
+{
+  "host": "unix:///var/run/docker.sock",
+  "discovery": { "period": "5m", "autoCreate": "labeled", "address": "192.168.1.10" }
+}
+```
+
+The names `web` and `db` in the URLs work because SolidPing shares the Compose
+network of these services. From elsewhere, use an address that the server, or
+the agent of the check's location, can reach.
+
+### Labels
+
+| Label | Meaning |
+|---|---|
+| `solidping.enable=false` | Suggest and create nothing for this container, in any mode |
+| `solidping.auto=true` | Create the automatic checks of this container |
+| `solidping.check.<key>=<url>` | One check on this URL: `http://`, `https://` or `tcp://host:port`. Repeat it with another `<key>` for several checks |
+| `solidping.name=<text>` | Name used in place of the container name |
+| `solidping.period=<duration>` | Period of the checks of this container (`30s`, `5m`), at creation only |
+
+A `<key>` holds 1 to 31 lowercase letters, digits and dashes, and does not start
+with a dash. It identifies the check: change the URL and the check is updated,
+change the key and it is another check. A label that cannot be used is ignored,
+and the suggestions of the source check say which one and why. A URL with
+credentials or with a `${...}` reference is refused.
+
+### What is created
+
+- A `docker` check on the container: running, and healthy when its image has a
+  `HEALTHCHECK`.
+- One check per `solidping.check.<key>` label, or, without any, one check per
+  published TCP port. An HTTP check on a published port accepts the `2XX`, `3XX`
+  and `4XX` statuses, since a login page or a missing root still proves that the
+  service answers. An explicit URL keeps the usual rule of an
+  [HTTP check](./check-types.md#http).
+
+In `all` mode, a container without a label must be there in two listings in a
+row before its checks are created, so a one-off `docker run --rm` creates
+nothing.
+
+Each check depends on the source check, joins its check group, and runs from
+its region. The **Automatic** badge marks it in the suggestions, and its history
+says which check created it. Deleting it is enough to keep it from coming back.
+When the check quota of the organization is
+reached, the other containers stay suggestions, the source check says so, and
+the next listing goes on.
+
+![A container with its automatic checks and an ignored label](/img/features/discovery-automatic-checks.webp)
+
+### Why published ports need an address {#docker-host-address}
+
+A Docker socket does not say where the published ports answer, and `127.0.0.1`
+is the SolidPing container itself. Set **Address of the Docker host** (the
+`address` key), a host name or an IP without scheme or port. A `tcp://` endpoint
+gives its own host, so the field is only needed to use another one. Without an
+address, the published ports stay suggestions an admin can promote. A port
+published on the loopback of the host only (`127.0.0.1:8080:80`) stays a
+suggestion too.
+
+### When a container stops, goes away or comes back
+
+| The container is | Its automatic checks |
+|---|---|
+| Stopped or crashed | Keep running, go down and alert |
+| Removed, for `goneAfter` listings in a row | Are paused, never deleted |
+| Recreated with the same name | Are resumed at the next listing |
+
+Pause or resume such a check yourself and the choice is yours: discovery no
+longer changes it. A check promoted by hand is only flagged gone, never paused.
+
+### Limits
+
+- The check must run in one region, and list on a schedule: `manual` never
+  sees that a container was removed.
+- On a [private location](./private-locations.md), the agent must be as recent
+  as this feature. An older one does not list stopped containers: checks are
+  created, but never paused, and the source check says that the agent must be
+  upgraded.
+- A container is seen at the next listing, 5 minutes at the soonest, or on
+  **Discover now**.
+
 ## From a check
 
 *Since v0.73.*
 
 A check can also list what its target holds. A `docker` check with discovery
-on lists the running containers of its Docker host, and each container becomes
+on lists the containers of its Docker host, and each running container becomes
 suggested checks: a `docker` check on the container, on the same host, and one
-check per published port. The listing runs as a worker task of the check, in
+check per published TCP port. The listing runs as a worker task of the check, in
 every region the check runs from, so a check pinned to a private location lists
 from that location's agent, with the credentials the check already uses.
 
@@ -179,7 +321,8 @@ What a listing finds follows the thing over time:
 - **Gone**: a promoted thing missed by `goneAfter` complete listings in a row.
   A suggestion that was never promoted is removed instead. A listing that
   failed, was cut short, or was asked with **Discover now** counts no miss, and
-  a thing seen again starts from zero.
+  a thing seen again starts from zero. Since v0.75 a stopped container is not
+  gone: only a removed one is.
 - **Dismissed**: hidden until restored, across every later listing.
 
 Turning discovery off removes the suggestions of the check, keeps the checks
@@ -250,7 +393,8 @@ and an update the check refused shows its message.
 
 **Gone from source.** When the thing is gone, a banner on the promoted check's
 page names the source and after how many listings it was flagged. The check
-keeps running, and the banner goes away if the thing comes back. **Pause** and
+keeps running (unless discovery [created it](#automatic-checks): it is then
+paused), and the banner goes away if the thing comes back. **Pause** and
 **Delete check** act on it, with their usual confirmations. In the checks
 list, such a check carries a **Gone from source** badge, and the **Gone from
 source** link above the list shows only them. A version discovery wrote shows
@@ -266,7 +410,8 @@ updates the fields it owns on the check:
 
 - the name of the check;
 - the config fields that name the thing: `containerName` for a `docker` check,
-  `port` for a `tcp` check, `url` for an `http` check.
+  `port` for a `tcp` check, `url` for an `http` check, and `host` for a `tcp`
+  check when the address of the Docker host is set or a label names it.
 
 It never touches anything else: not the slug (it is in URLs, badges and
 manifests), the type, the period, the regions, the labels, nor the
@@ -289,7 +434,8 @@ it is tried again when the source changes again.
 
 **Gone from source.** A promoted thing missed by `goneAfter` complete listings
 in a row is flagged gone. The check keeps running and keeps its incidents: you
-decide whether to pause or delete it. The flag clears by itself when the thing
+decide whether to pause or delete it. Only a check discovery
+[created by itself](#automatic-checks) is paused. The flag clears by itself when the thing
 is listed again.
 
 The single-check route, and the list with `with=discovery`, show it in the
@@ -333,7 +479,9 @@ A listing state can carry an error: `no_capable_worker` (no agent of the
 location reports the `check-discovery` capability; tried again one period
 later), `list_failed`, `payload_rejected` (a page was malformed, oversized or
 held a duplicate key; nothing from it is stored) and `inventory_full` (the
-organization holds 20,000 suggestions; promote or dismiss some). A LAN
+organization holds 20,000 suggestions; promote or dismiss some). Two errors of
+the [automatic creation](#automatic-checks) do not stop the listing:
+`check_quota_reached` and `agent_outdated`. A LAN
 listing adds `discovery_disabled` (the agent was not started with
 `SP_AGENT_DISCOVERY_ENABLED`), `discovery_not_allowed` (the range is outside
 `SP_AGENT_DISCOVERY_CIDRS`), `egress_refused` and `quota_exceeded`, and a
