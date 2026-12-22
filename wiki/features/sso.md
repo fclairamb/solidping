@@ -113,8 +113,24 @@ login. There is no hidden back door.
 
 Google refuses to sign anyone in inside an embedded web view, so the Android and iOS apps open
 the provider login in the system browser with
-`redirect_uri=/d/auth/app?client=<android|ios>&challenge=<S256>`. The callback sends the handoff
-code to the redirect registered for that client (`io.solidping.app://auth`, `appSignInRedirects` in
-`server/internal/handlers/auth/app_sign_in.go`), sets no cookie in the browser, and the app loads
-`/d/auth/complete?code=…#verifier=…` in its web view. `POST /auth/handoff/exchange` then requires
-the matching `codeVerifier`; a wrong one burns the code. A new app is one line in that table.
+`redirect_uri=/d/auth/app?client=<android|ios>&challenge=<S256>`.
+
+1. The callback parks the session and sends the browser to
+   `/d/auth/app/confirm?requestId=…`. No code exists yet, and the browser gets no session cookie.
+2. The page names the account and asks. It is opened by the `app_sign_in` cookie (HttpOnly, 5
+   minutes, sent to `/api/v1/auth/app-sign-in` only), whose secret is never in a URL. `requestId`
+   ties the answer to the sign-in the page shows, so a second one started meanwhile cannot
+   collect it.
+3. Continue issues the handoff code and opens the redirect registered for that client
+   (`io.solidping.app://auth`, `appSignInRedirects` in
+   `server/internal/handlers/auth/app_sign_in.go`). Cancel revokes the session and opens the same
+   address with `error=access_denied`. Unanswered, the session expires with the entry.
+4. The app loads `/d/auth/complete?code=…#verifier=…` in its web view. `POST /auth/handoff/exchange`
+   then requires the matching `codeVerifier`; a wrong one burns the code.
+
+PKCE and the confirmation stop two different attacks. PKCE protects a code that another app
+intercepts. It does nothing against another app that starts the login itself, with a challenge of
+its own: a custom scheme has no owner and the start URL is public (RFC 8252, section 8.6). The
+confirmation protects against that one, so never skip or auto-submit it.
+
+A new app is one line in the `appSignInRedirects` table.

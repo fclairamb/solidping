@@ -29,6 +29,8 @@ func TestConfigValidate(t *testing.T) {
 		{"valid deployment", func(*checkkubernetes.KubernetesConfig) {}, false},
 		{"valid replicaset", func(c *checkkubernetes.KubernetesConfig) { c.Kind = checkkubernetes.KindReplicaSet }, false},
 		{"empty clusterUid", func(c *checkkubernetes.KubernetesConfig) { c.ClusterUID = "" }, true},
+		{"in-cluster", func(c *checkkubernetes.KubernetesConfig) { c.ClusterUID = ""; c.InCluster = true }, false},
+		{"in-cluster and clusterUid", func(c *checkkubernetes.KubernetesConfig) { c.InCluster = true }, true},
 		{"empty namespace", func(c *checkkubernetes.KubernetesConfig) { c.Namespace = "" }, true},
 		{"empty name", func(c *checkkubernetes.KubernetesConfig) { c.Name = "" }, true},
 		{"bad kind", func(c *checkkubernetes.KubernetesConfig) { c.Kind = "StatefulSet" }, true},
@@ -89,6 +91,7 @@ func TestConfigFromMapTypeErrors(t *testing.T) {
 	r.Error(cfg.FromMap(map[string]any{"clusterUid": 123}))
 	r.Error(cfg.FromMap(map[string]any{"timeout": "not-a-duration"}))
 	r.Error(cfg.FromMap(map[string]any{"timeout": 5}))
+	r.Error(cfg.FromMap(map[string]any{"inCluster": "yes"}))
 }
 
 func TestConfigSecretFieldsEmpty(t *testing.T) {
@@ -96,4 +99,17 @@ func TestConfigSecretFieldsEmpty(t *testing.T) {
 
 	r := require.New(t)
 	r.Empty(validConfig().SecretFields())
+}
+
+func TestConfigInClusterRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	src := map[string]any{"inCluster": true, "namespace": "default", "kind": "Deployment", "name": "api"}
+
+	cfg := &checkkubernetes.KubernetesConfig{}
+	r.NoError(cfg.FromMap(src))
+	r.Equal(src, cfg.GetConfig(), "no empty clusterUid is stored")
+	r.Equal("inCluster", cfg.HostLocalField())
+	r.Empty(validConfig().HostLocalField(), "a cluster connection is not host-local")
 }

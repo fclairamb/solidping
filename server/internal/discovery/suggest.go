@@ -396,6 +396,7 @@ func suggestForContainerPort(
 // valid check directly.
 const (
 	cfgKeyClusterUID = "clusterUid"
+	cfgKeyInCluster  = "inCluster"
 	cfgKeyNamespace  = "namespace"
 	cfgKeyKind       = "kind"
 	cfgKeyName       = "name"
@@ -429,6 +430,7 @@ type KubernetesCondition struct {
 type KubernetesSuggestInput struct {
 	UID               string // group_key; the workload metadata.uid
 	ClusterUID        string // the cluster connection the promoted check references
+	InCluster         bool   // the promoted check reads its worker's own cluster instead
 	Kind              string // "Deployment" | "ReplicaSet"
 	Namespace         string
 	Name              string
@@ -458,6 +460,17 @@ func SuggestKubernetesChecks(input *KubernetesSuggestInput) []SuggestedCheck {
 
 	suggestions := make([]SuggestedCheck, 0, 1+len(input.Endpoints))
 
+	config := map[string]any{
+		cfgKeyNamespace: input.Namespace,
+		cfgKeyKind:      input.Kind,
+		cfgKeyName:      input.Name,
+	}
+	if input.InCluster {
+		config[cfgKeyInCluster] = true
+	} else {
+		config[cfgKeyClusterUID] = input.ClusterUID
+	}
+
 	// Primary: the replica-health check. Always emitted.
 	suggestions = append(suggestions, SuggestedCheck{
 		GroupKey:   input.UID,
@@ -465,14 +478,9 @@ func SuggestKubernetesChecks(input *KubernetesSuggestInput) []SuggestedCheck {
 		Name:       checkName(groupLabel, schemeKubernetes),
 		Slug:       dedupSlug(seen, checkSlug(groupLabel, schemeKubernetes, 0)),
 		Type:       checkTypeKubernetes,
-		Config: mustJSON(map[string]any{
-			cfgKeyClusterUID: input.ClusterUID,
-			cfgKeyNamespace:  input.Namespace,
-			cfgKeyKind:       input.Kind,
-			cfgKeyName:       input.Name,
-		}),
-		Metadata: meta,
-		ItemKey:  ItemKeyKubernetes,
+		Config:     mustJSON(config),
+		Metadata:   meta,
+		ItemKey:    ItemKeyKubernetes,
 	})
 
 	// Secondary: one check per externally-reachable endpoint.

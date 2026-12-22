@@ -15,7 +15,21 @@ github.com/fclairamb/solidping/server/third_party/grdp/x.go:1.1,2.2 100 0
 github.com/fclairamb/solidping/server/internal/b/mock_thing.go:1.1,2.2 100 0
 P
 
-"$here/coverage.sh" filter "$tmp/raw.out" "$tmp/f.out"
+# A second profile, as another shard writes it: it covers a block the first missed.
+cat > "$tmp/raw2.out" <<'P'
+mode: set
+github.com/fclairamb/solidping/server/internal/version/version.go:1.1,2.2 4 0
+github.com/fclairamb/solidping/server/internal/version/version.go:3.1,4.2 4 1
+github.com/fclairamb/solidping/server/internal/version/version.go:5.1,6.2 1 0
+P
+
+"$here/coverage.sh" filter "$tmp/f.out" "$tmp/raw.out" "$tmp/raw2.out"
+diff - "$tmp/f.out" <<'P' || { echo "FAIL: profiles not merged into one line per block" >&2; exit 1; }
+mode: set
+github.com/fclairamb/solidping/server/internal/version/version.go:1.1,2.2 4 1
+github.com/fclairamb/solidping/server/internal/version/version.go:3.1,4.2 4 1
+github.com/fclairamb/solidping/server/internal/version/version.go:5.1,6.2 1 0
+P
 if grep -qE 'pkg/client|third_party|mock_' "$tmp/f.out"; then
   echo "FAIL: generated paths survived the filter" >&2; exit 1
 fi

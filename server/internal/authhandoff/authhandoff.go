@@ -116,94 +116,119 @@ func (session *Session) validTokens() bool {
 	return hasAccess
 }
 
+// rowReader looks a stored row up by its hash, consuming it or not.
+type rowReader func(ctx context.Context, codeHash string) (*models.AuthHandoffCode, error)
+
 // Issue stores session under a new code and returns the code. The row is bound
 // to the session's user and, when it has one, its organization, so deleting
 // either takes outstanding codes with it.
 func Issue(ctx context.Context, dbService db.Service, session *Session) (string, error) {
-	if session == nil || session.UserUID == "" {
-		return "", errEmptyUser
-	}
-
-	if !session.validTokens() {
-		return "", errBadTokens
-	}
-
 	code, err := newCode()
 	if err != nil {
 		return "", err
 	}
 
-	codeHash := HashCode(code)
-
-	plaintext, err := json.Marshal(session)
-	if err != nil {
-		return "", fmt.Errorf("authhandoff: marshal session: %w", err)
+	if err := store(ctx, dbService, code, session, session, time.Now().Add(TTL)); err != nil {
+		return "", err
 	}
 
-	sealed, err := seal(code, codeHash, plaintext)
+	return code, nil
+}
+
+// store seals payload under key, on a row bound to session's user and
+// organization.
+func store(
+	ctx context.Context, dbService db.Service, key string, session *Session, payload any, expiresAt time.Time,
+) error {
+	if session == nil || session.UserUID == "" {
+		return errEmptyUser
+	}
+
+	if !session.validTokens() {
+		return errBadTokens
+	}
+
+	codeHash := HashCode(key)
+
+	plaintext, err := json.Marshal(payload)
 	if err != nil {
-		return "", err
+		return fmt.Errorf("authhandoff: marshal session: %w", err)
+	}
+
+	sealed, err := seal(key, codeHash, plaintext)
+	if err != nil {
+		return err
 	}
 
 	row := &models.AuthHandoffCode{
 		CodeHash:  codeHash,
 		UserUID:   session.UserUID,
 		Payload:   sealed,
-		ExpiresAt: time.Now().Add(TTL),
+		ExpiresAt: expiresAt,
 		CreatedAt: time.Now(),
 	}
 
 	if session.OrgSlug != "" {
 		org, orgErr := dbService.GetOrganizationBySlug(ctx, session.OrgSlug)
 		if orgErr != nil {
-			return "", fmt.Errorf("authhandoff: resolve organization: %w", orgErr)
+			return fmt.Errorf("authhandoff: resolve organization: %w", orgErr)
 		}
 
 		row.OrganizationUID = &org.UID
 	}
 
 	if err := dbService.CreateAuthHandoffCode(ctx, row); err != nil {
-		return "", fmt.Errorf("authhandoff: store code: %w", err)
+		return fmt.Errorf("authhandoff: store code: %w", err)
 	}
 
-	return code, nil
+	return nil
+}
+
+// load reads the row of key, opens its payload into dest and returns the user
+// the row is bound to. Every unusable row yields ErrInvalidCode.
+func load(ctx context.Context, key string, read rowReader, dest any) (string, error) {
+	row, err := read(ctx, HashCode(key))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", ErrInvalidCode
+		}
+
+		return "", fmt.Errorf("authhandoff: read code: %w", err)
+	}
+
+	// A consuming read already removed the row, whatever happens next: an
+	// expired or unreadable code is consumed like a good one.
+	if !time.Now().Before(row.ExpiresAt) {
+		return "", ErrInvalidCode
+	}
+
+	plaintext, err := open(key, row.CodeHash, row.Payload)
+	if err != nil {
+		return "", ErrInvalidCode
+	}
+
+	if err := json.Unmarshal(plaintext, dest); err != nil {
+		return "", ErrInvalidCode
+	}
+
+	return row.UserUID, nil
 }
 
 // Redeem consumes code and returns the session it carried. Every way a code
 // can be unusable yields ErrInvalidCode; any other error is a storage failure.
 func Redeem(ctx context.Context, dbService db.Service, code string) (*Session, error) {
-	if code == "" || len(code) > maxCodeLen {
-		return nil, ErrInvalidCode
-	}
-
-	codeHash := HashCode(code)
-
-	row, err := dbService.ConsumeAuthHandoffCode(ctx, codeHash)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrInvalidCode
-		}
-
-		return nil, fmt.Errorf("authhandoff: consume code: %w", err)
-	}
-
-	// The row is gone whatever happens next: an expired or unreadable code is
-	// consumed like a good one.
-	if !time.Now().Before(row.ExpiresAt) {
-		return nil, ErrInvalidCode
-	}
-
-	plaintext, err := open(code, row.CodeHash, row.Payload)
-	if err != nil {
+	if code == "" || len(code) > maxCodeLen || isPendingKey(code) {
 		return nil, ErrInvalidCode
 	}
 
 	var session Session
-	if err := json.Unmarshal(plaintext, &session); err != nil {
-		return nil, ErrInvalidCode
+
+	userUID, err := load(ctx, code, dbService.ConsumeAuthHandoffCode, &session)
+	if err != nil {
+		return nil, err
 	}
 
-	if session.UserUID == "" || session.UserUID != row.UserUID || !session.validTokens() {
+	if session.UserUID == "" || session.UserUID != userUID || !session.validTokens() {
 		return nil, ErrInvalidCode
 	}
 

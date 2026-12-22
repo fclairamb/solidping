@@ -91,6 +91,7 @@ import { EventLogTable } from "@/components/dashboard/event-log-table";
 import {
   CheckTypeBadge,
   CheckTypeIcon,
+  CheckTypeTile,
 } from "@/components/shared/check-type-identity";
 import { CheckMultiPicker } from "@/components/shared/check-multi-picker";
 import { CheckGroupPicker } from "@/components/shared/check-group-picker";
@@ -1195,8 +1196,9 @@ import { PageHeader } from "@/components/shared/page-header";
           text-destructive focus:text-destructive
         </code>
         . The layout is a breadcrumb line (back link + current name), then a
-        title row (title, status pill, type badge; actions on the right), then a
-        muted meta line of facts. The two visible buttons show their label from{" "}
+        title row (type icon tile, title, status pill, type badge; actions on
+        the right), then a muted meta line of facts. The two visible buttons
+        show their label from{" "}
         <code className="mx-1 rounded bg-muted px-1 py-0.5 text-xs">md</code>{" "}
         up and are icon-only below. The check detail page is the reference
         implementation. The breadcrumb is the standalone{" "}
@@ -1221,22 +1223,25 @@ import { PageHeader } from "@/components/shared/page-header";
               </BreadcrumbItem>
             </Breadcrumb>
             <div className="flex flex-wrap items-start gap-3">
-              <div className="min-w-0 flex-1 basis-64">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <h1 className="min-w-0 max-w-full truncate text-2xl font-bold tracking-tight sm:text-3xl">
-                    acme.com (http)
-                  </h1>
-                  <StatusBadge status="up" />
-                  <CheckTypeBadge type="http" withIcon />
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    https://acme.com
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                  <span className="hidden md:inline">Every 1m</span>
-                  <span>3 regions</span>
-                  <span>Checked 12s ago</span>
+              <div className="flex min-w-0 flex-1 basis-76 items-start gap-3">
+                <CheckTypeTile type="http" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <h1 className="min-w-0 max-w-full truncate text-2xl font-bold tracking-tight sm:text-3xl">
+                      acme.com (http)
+                    </h1>
+                    <StatusBadge status="up" />
+                    <CheckTypeBadge type="http" />
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      https://acme.com
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="hidden md:inline">Every 1m</span>
+                    <span>3 regions</span>
+                    <span>Checked 12s ago</span>
+                  </div>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -5771,13 +5776,14 @@ function CheckTypeIdentitySection() {
 
       <div className="space-y-2">
         <h3 className="text-sm font-medium">
-          CheckTypeIcon — leading glyph (type picker, check detail)
+          CheckTypeIcon and CheckTypeTile — leading glyph
         </h3>
         <p className="text-xs text-muted-foreground">
           A leading icon tinted to the same tone, for surfaces with room for one
-          — the new-check type picker rows and the check detail header. Never
-          inside the 10px badge itself. Lucide today; the slot accepts any
-          component rendering <code>currentColor</code> on a square viewBox, so
+          — the new-check type picker rows and the configuration card. The
+          check detail header opens with <code>CheckTypeTile</code>, the same
+          icon boxed at the page-header tile size. Never inside the 10px badge
+          itself. Lucide today; the slot accepts any component rendering <code>currentColor</code> on a square viewBox, so
           an internally designed icon set can replace entries in the registry
           later with no call-site changes.
         </p>
@@ -5790,9 +5796,13 @@ function CheckTypeIdentitySection() {
                   <CheckTypeBadge type={type} />
                 </span>
               ))}
+              {CHECK_TYPE_BADGE_SAMPLES.slice(0, 6).map((type) => (
+                <CheckTypeTile key={`tile-${type}`} type={type} />
+              ))}
+              <CheckTypeTile type="custom" />
             </div>
           }
-          importLine={`import { CheckTypeIcon, CheckTypeBadge } from "@/components/shared/check-type-identity";\n\n<span className="inline-flex items-center gap-1.5">\n  <CheckTypeIcon type={check.type} />\n  <CheckTypeBadge type={check.type} />\n</span>`}
+          importLine={`import { CheckTypeIcon, CheckTypeTile, CheckTypeBadge } from "@/components/shared/check-type-identity";\n\n<span className="inline-flex items-center gap-1.5">\n  <CheckTypeIcon type={check.type} />\n  <CheckTypeBadge type={check.type} />\n</span>\n\n// Check detail header\n<CheckTypeTile type={check.type} />`}
         />
       </div>
 

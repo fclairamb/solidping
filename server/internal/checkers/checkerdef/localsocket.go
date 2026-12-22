@@ -61,9 +61,31 @@ func LocalSocketOf(cfg Config) (string, string, bool) {
 	return field, path, path != ""
 }
 
+// HostLocalTarget is implemented by a check config that can read something else
+// local to the worker that executes it, such as the cluster its pod runs in.
+// HostLocalField returns the config key that makes this config host-local, or
+// "" when it is not.
+type HostLocalTarget interface {
+	HostLocalField() string
+}
+
+// HostLocalFieldOf returns the config key that makes cfg host-local (its socket
+// or its HostLocalTarget field), or "".
+func HostLocalFieldOf(cfg Config) string {
+	if field, _, ok := LocalSocketOf(cfg); ok {
+		return field
+	}
+
+	if target, ok := cfg.(HostLocalTarget); ok && target != nil {
+		return target.HostLocalField()
+	}
+
+	return ""
+}
+
 // IsHostLocal reports whether a check of checkType with cfg reads something
-// local to the host that executes it: the Docker daemon, a systemd unit, or
-// a Unix socket. Such a check must never run on a SaaS shared worker. cfg may
+// local to the host that executes it: the Docker daemon, a systemd unit, a
+// Unix socket, or the worker's own Kubernetes cluster. Such a check must never run on a SaaS shared worker. cfg may
 // be nil, in which case only the type-level rule (IsHostLocalType) applies.
 func IsHostLocal(checkType CheckType, cfg Config) bool {
 	if IsHostLocalType(checkType) {
@@ -74,9 +96,7 @@ func IsHostLocal(checkType CheckType, cfg Config) bool {
 		return false
 	}
 
-	_, _, ok := LocalSocketOf(cfg)
-
-	return ok
+	return HostLocalFieldOf(cfg) != ""
 }
 
 // IsHostLocalType reports whether every check of checkType is host-local,

@@ -9,6 +9,7 @@
 package config
 
 import (
+	"errors"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
@@ -25,9 +26,14 @@ const (
 	maxTimeout     = 30 * time.Second
 )
 
+// ErrClusterAmbiguous refuses a config that names a cluster connection and asks
+// for the in-cluster account.
+var ErrClusterAmbiguous = errors.New("cannot be set together with clusterUid")
+
 // Config map keys — kept as constants so FromMap / GetConfig can't drift.
 const (
 	keyClusterUID = "clusterUid"
+	keyInCluster  = "inCluster"
 	keyNamespace  = "namespace"
 	keyKind       = "kind"
 	keyName       = "name"
@@ -35,11 +41,17 @@ const (
 )
 
 // KubernetesConfig holds the configuration for a workload replica-health check.
-// It is "connection-backed": ClusterUID refers to an integrations row of type
-// `kubernetes` that owns the encrypted credentials.
+// The cluster is either "connection-backed" (ClusterUID refers to an
+// integrations row of type `kubernetes` that owns the encrypted credentials) or
+// the one the executing worker runs in (InCluster).
 type KubernetesConfig struct {
 	// ClusterUID references an integrations row with type "kubernetes".
-	ClusterUID string `json:"clusterUid"`
+	ClusterUID string `json:"clusterUid,omitempty"`
+	// InCluster targets the cluster the executing worker runs in, with the
+	// service account of its own pod: a private-location agent deployed in the
+	// cluster needs no stored credentials. The worker's operator opts in with
+	// SP_K8S_ALLOW_IN_CLUSTER. Exactly one of ClusterUID and InCluster is set.
+	InCluster bool `json:"inCluster,omitempty"`
 	// Namespace is the workload's namespace. Required.
 	Namespace string `json:"namespace"`
 	// Kind is the workload kind: "Deployment" or "ReplicaSet". Required.
@@ -61,6 +73,12 @@ func (c *KubernetesConfig) FromMap(configMap map[string]any) error {
 		c.ClusterUID = v
 	} else if configMap[keyClusterUID] != nil {
 		return checkerdef.NewConfigError(keyClusterUID, "must be a string")
+	}
+
+	if v, ok := configMap[keyInCluster].(bool); ok {
+		c.InCluster = v
+	} else if configMap[keyInCluster] != nil {
+		return checkerdef.NewConfigError(keyInCluster, "must be a boolean")
 	}
 
 	if v, ok := configMap[keyNamespace].(string); ok {
@@ -99,10 +117,15 @@ func (c *KubernetesConfig) FromMap(configMap map[string]any) error {
 // omitted to keep the persisted JSONB tidy.
 func (c *KubernetesConfig) GetConfig() map[string]any {
 	cfg := map[string]any{
-		keyClusterUID: c.ClusterUID,
-		keyNamespace:  c.Namespace,
-		keyKind:       c.Kind,
-		keyName:       c.Name,
+		keyNamespace: c.Namespace,
+		keyKind:      c.Kind,
+		keyName:      c.Name,
+	}
+
+	if c.InCluster {
+		cfg[keyInCluster] = true
+	} else {
+		cfg[keyClusterUID] = c.ClusterUID
 	}
 
 	if c.Timeout != 0 {
@@ -115,7 +138,11 @@ func (c *KubernetesConfig) GetConfig() map[string]any {
 // Validate ensures the configuration is well-formed. Performed without any
 // network call — wire validation happens during Execute.
 func (c *KubernetesConfig) Validate() error {
-	if c.ClusterUID == "" {
+	if c.InCluster && c.ClusterUID != "" {
+		return checkerdef.NewConfigError(keyInCluster, ErrClusterAmbiguous.Error())
+	}
+
+	if !c.InCluster && c.ClusterUID == "" {
 		return checkerdef.NewRequiredConfigError(keyClusterUID)
 	}
 
@@ -151,6 +178,23 @@ func (c *KubernetesConfig) Validate() error {
 // intent explicit.
 func (c *KubernetesConfig) SecretFields() []string {
 	return []string{}
+}
+
+// HostLocalField implements checkerdef.HostLocalTarget: an in-cluster check
+// reads the cluster of the worker that executes it, so it never runs on a SaaS
+// shared worker.
+func (c *KubernetesConfig) HostLocalField() string {
+	if c.InCluster {
+		return keyInCluster
+	}
+
+	return ""
+}
+
+// SchemaExclusiveGroups implements checkerdef.SchemaExclusiveGrouper: the
+// cluster is a connection or the worker's own, never both.
+func (c *KubernetesConfig) SchemaExclusiveGroups() [][]string {
+	return [][]string{{keyClusterUID, keyInCluster}}
 }
 
 // ResolveTimeout returns the per-execution timeout, defaulting to 10s.

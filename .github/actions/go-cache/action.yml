@@ -1,0 +1,58 @@
+name: Set up Go with a build cache from main
+description: >
+  Installs Go and restores a module and build cache saved by the last run on
+  main for the same kind of job. The cache built into actions/setup-go has one
+  key per go.sum: whichever job finishes first after a dependency bump fills
+  it, often with a build the other jobs cannot reuse, and it is never refreshed
+  until the next bump, so every pull request recompiled the server from
+  scratch. Pull requests only read (GitHub gives them main's caches), so the
+  repository's 10 GB hold several main runs. Save at the end of the job with
+  actions/cache/save, on main only, using the outputs.
+inputs:
+  flavor:
+    description: Kind of build (lint, build, cover). Jobs that compile with different flags need different flavors.
+    required: true
+outputs:
+  key:
+    description: Key to save under.
+    value: ${{ steps.keys.outputs.key }}
+  paths:
+    description: Paths to save.
+    value: ${{ steps.keys.outputs.paths }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: server/go.mod
+        cache: false
+
+    # A new week starts from an empty cache on main, so that modules and
+    # objects nobody uses any more do not pile up. A pull request may still
+    # read last week's until main has saved a new one.
+    - name: Compute the cache keys
+      id: keys
+      shell: bash
+      env:
+        FLAVOR: ${{ inputs.flavor }}
+      run: |
+        set -euo pipefail
+        base="go-$FLAVOR-$RUNNER_OS-$RUNNER_ARCH-$(go env GOVERSION)-"
+        week="$base$(date -u +%G-%V)-"
+        {
+          echo "key=$week$GITHUB_SHA"
+          echo "restore<<EOF"
+          echo "$week"
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then echo "$base"; fi
+          echo "EOF"
+          echo "paths<<EOF"
+          go env GOMODCACHE GOCACHE
+          if [[ "$FLAVOR" == lint ]]; then echo "$HOME/.cache/golangci-lint"; fi
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.keys.outputs.paths }}
+        key: ${{ steps.keys.outputs.key }}
+        restore-keys: ${{ steps.keys.outputs.restore }}

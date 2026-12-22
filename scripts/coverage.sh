@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Backend coverage helper (spec 2026-09-29-06).
 #
-#   scripts/coverage.sh filter <in.out> <out.out>   drop generated/vendored code
+#   scripts/coverage.sh filter <out.out> <in.out>...  drop generated/vendored code, merge the profiles
 #   scripts/coverage.sh total  <profile.out>         print the total percentage (number only)
 #   scripts/coverage.sh gate   <profile.out>         compare the total against $COVERAGE_MIN
 #   scripts/coverage.sh badge  <profile.out>         print the shields.io endpoint JSON (spec 2026-09-29-10)
 #
 # The profile comes from `go test -coverprofile -coverpkg=./...`, so every
-# package's test binary writes a line for every block of every package. Those
-# duplicate lines are merged (a block counts as covered when ANY binary hit it)
-# by `go tool cover`, which is why totals are always read through it.
+# package's test binary writes a line for every block of every package. `filter`
+# keeps one line per block (covered when ANY binary hit it), which takes the
+# profile from about 150 MB to a few and does not change the total.
 
 set -euo pipefail
 
@@ -20,15 +20,22 @@ set -euo pipefail
 EXCLUDE_RE='/server/(pkg/client|third_party)/|_generated\.go:|/mock_[^/]*\.go:|_mock\.go:'
 
 usage() {
-  echo "usage: $0 filter <in> <out> | total <profile> | gate <profile> | badge <profile>" >&2
+  echo "usage: $0 filter <out> <in>... | total <profile> | gate <profile> | badge <profile>" >&2
   exit 2
 }
 
 cmd="${1:-}"
 case "$cmd" in
   filter)
-    [[ $# -eq 3 ]] || usage
-    grep -vE "$EXCLUDE_RE" "$2" > "$3"
+    [[ $# -ge 3 ]] || usage
+    out="$2"
+    shift 2
+    cat "$@" | grep -vE "$EXCLUDE_RE" | awk '
+      /^mode:/ { if (!mode) { mode = $0; print } next }
+      { block = $1 " " $2 }
+      !(block in hit) { order[++n] = block; hit[block] = 0 }
+      $3 > hit[block] { hit[block] = $3 }
+      END { for (i = 1; i <= n; i++) print order[i], hit[order[i]] }' > "$out"
     ;;
   total)
     [[ $# -eq 2 ]] || usage
