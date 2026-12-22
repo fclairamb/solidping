@@ -168,6 +168,8 @@ type WSBackend struct {
 
 	// pingInterval is the keepalive cadence (overridable in tests).
 	pingInterval time.Duration
+	// requestTimeout bounds one request round-trip (overridable in tests).
+	requestTimeout time.Duration
 	// maxIdle is the idle window this agent sets on every connection
 	// (agents.ParamMaxIdleSeconds; SP_AGENT_MAX_IDLE). 0 sets none.
 	maxIdle time.Duration
@@ -273,6 +275,12 @@ func WithPingInterval(interval time.Duration) Option {
 	return func(b *WSBackend) { b.pingInterval = interval }
 }
 
+// WithRequestTimeout overrides how long a request waits for its answer (used
+// in tests to force a fast timeout).
+func WithRequestTimeout(timeout time.Duration) Option {
+	return func(b *WSBackend) { b.requestTimeout = timeout }
+}
+
 // WithEnvRefAllow sets the agent's `${env:}` allowlist (config.Config.EnvRefAllowed).
 func WithEnvRefAllow(allow secretref.EnvAllowFunc) Option {
 	return func(b *WSBackend) { b.envRefAllow = allow }
@@ -353,6 +361,7 @@ func NewWSBackend(
 		idleChanged:      make(chan struct{}, 1),
 		upgradeRequested: make(chan struct{}),
 		pingInterval:     defaultPingInterval,
+		requestTimeout:   requestTimeout,
 		onIdentityChange: onIdentityChange,
 		tunnels:          map[string]*tunnelSnapshot{},
 		captures:         capturecache.NewDefault(),
@@ -744,8 +753,10 @@ func (b *WSBackend) request(ctx context.Context, frame *agents.ClientFrame) (*ag
 		b.mu.Unlock()
 	}()
 
-	writeCtx, cancel := context.WithTimeout(ctx, requestTimeout)
+	writeCtx, cancel := context.WithTimeout(ctx, b.requestTimeout)
 	defer cancel()
+
+	sentAt := time.Now()
 
 	if err := wsjson.Write(writeCtx, conn, frame); err != nil {
 		b.retire(ctx, conn, "write error", err)
@@ -758,7 +769,9 @@ func (b *WSBackend) request(ctx context.Context, frame *agents.ClientFrame) (*ag
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
-	case <-time.After(requestTimeout):
+	case <-time.After(b.requestTimeout):
+		go b.probeSilentLink(context.WithoutCancel(ctx), conn, sentAt)
+
 		return nil, ErrRequestTimeout
 	case resp := <-respCh:
 		if resp.Type == agents.MsgTypeError {
@@ -778,6 +791,26 @@ func (b *WSBackend) request(ctx context.Context, frame *agents.ClientFrame) (*ag
 		}
 
 		return &resp, nil
+	}
+}
+
+// probeSilentLink runs after a request sent at sentAt got no answer. When
+// nothing at all was heard from the server since, it pings at once and retires
+// conn if the ping fails too. With an idle window the ping loop waits one and
+// a half windows before it probes, so without this every request would time out
+// on a half-open link (a phone that changed network) until the OS gives up on
+// the TCP connection. A server that is merely slow answers the ping, and the
+// connection is kept.
+func (b *WSBackend) probeSilentLink(ctx context.Context, conn *websocket.Conn, sentAt time.Time) {
+	if b.lastInboundAt().After(sentAt) {
+		return
+	}
+
+	pingCtx, cancel := context.WithTimeout(ctx, b.requestTimeout/3)
+	defer cancel()
+
+	if err := conn.Ping(pingCtx); err != nil && !b.lastInboundAt().After(sentAt) {
+		b.retire(ctx, conn, "request and ping unanswered", err)
 	}
 }
 
@@ -1332,7 +1365,8 @@ func (b *WSBackend) dispatchUnsolicited(ctx context.Context, frame *agents.Serve
 // and the agent's own claims are answered inside it, so a healthy link never
 // gets there), with a timeout of half a window capped at requestTimeout. The
 // window can change during the connection (set-parameter): the loop then
-// re-reads it at once.
+// re-reads it at once. A request left unanswered probes the link sooner
+// (probeSilentLink).
 func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
 	interval, timeout, idleAware := b.pingCadence()
 
@@ -1351,6 +1385,17 @@ func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
 
 			continue
 		case <-timer.C:
+		}
+
+		// Checked before the quiet test: lastInbound is shared with the
+		// connection that replaced this one, whose traffic would otherwise
+		// keep this loop waiting forever.
+		b.mu.Lock()
+		current := b.conn == conn
+		b.mu.Unlock()
+
+		if !current {
+			return
 		}
 
 		if idleAware {
@@ -1375,14 +1420,6 @@ func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
 		}
 
 		b.noteOutbound()
-
-		b.mu.Lock()
-		current := b.conn == conn
-		b.mu.Unlock()
-
-		if !current {
-			return
-		}
 	}
 }
 
