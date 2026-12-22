@@ -44,6 +44,10 @@ var statusSubscriberUpdateSample = map[string]struct{ title, body string }{
 		"Taxas de erro elevadas",
 		"Estamos a investigar taxas de erro elevadas na API.",
 	},
+	i18n.LangJapanese: {
+		"エラー率の上昇",
+		"API でエラー率の上昇を調査しています。",
+	},
 }
 
 // statusSubscriberUpdateFixture covers the incident-opened/update/resolved

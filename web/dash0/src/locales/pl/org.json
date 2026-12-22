@@ -704,6 +704,11 @@
     "redirecting": "Przekierowujemy Cię do strony planu…",
     "unavailable": "Tylko administratorzy organizacji mogą zmienić plan lub to wdrożenie nie obsługuje rozliczeń. Poproś administratora swojej organizacji."
   },
+  "seedEmail": {
+    "title": "Żaden e-mail nie dociera na Twoje konto",
+    "description": "Ten serwer niczego nie wysyła na {{email}}, domyślny adres administratora: żadnych alertów, próśb o dołączenie ani e-maili do resetowania hasła, dopóki go nie zmienisz.",
+    "link": "Zmień adres e-mail"
+  },
   "credentialsEncryption": {
     "title": "Zapisane poświadczenia nie są szyfrowane",
     "description": "Na tym serwerze nie ustawiono klucza głównego, więc poświadczenia kontroli i tokeny integracji są przechowywane w bazie danych w postaci jawnej. Ustaw SP_ENCRYPTION_MASTER_KEY (lub SP_ENCRYPTION_GENERATE_KEY wraz z SP_ENCRYPTION_MASTER_KEY_FILE) i uruchom ponownie serwer: istniejące sekrety zostaną zaszyfrowane automatycznie.",

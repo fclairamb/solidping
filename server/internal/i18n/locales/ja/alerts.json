@@ -1,0 +1,208 @@
+{
+  "emphasis": "<strong>{text}</strong>",
+  "link": "<a href=\"{url}\">{text}</a>",
+  "openChecks": "チェックを開く",
+  "escalation": {
+    "subject": "{check} はまだダウンしています。あなたにエスカレーションされました",
+    "pill": "エスカレーション済み",
+    "heading": "{check} はまだダウンしています",
+    "lead": "誰も時間内に承認しなかったため、あなたにエスカレーションされました。",
+    "failedChecks": "失敗したチェック",
+    "unknownCheck": "不明なチェック"
+  },
+  "pagingNudge": {
+    "subject": "{org} のアラート通知を設定してください",
+    "preheader": "連絡手段を追加すると、障害が発生した瞬間に SolidPing から連絡を受け取れます。",
+    "heading": "SolidPing からの連絡手段を選択してください",
+    "asked": "{org} の管理者から、障害発生時に SolidPing があなたに連絡する手段の設定を依頼されています。",
+    "cta": "連絡手段を追加して確認",
+    "ctaText": "ここで電話またはメッセージの連絡手段を追加して確認してください：",
+    "emailOnly": "連絡手段を確認するまで、アラートはメールでのみ届きます。",
+    "greeting": "こんにちは、"
+  },
+  "testEmail": {
+    "smtp": {
+      "title": "SolidPing テストメール",
+      "body": "これは SolidPing からのテストメールです。このメールが届いた場合、メール設定は正しく動作しています。"
+    },
+    "route": {
+      "title": "SolidPing からのテスト通知",
+      "body": "これは SolidPing からのテスト通知です。メールの配信は正しく動作しています。"
+    }
+  },
+  "testSend": {
+    "welcomeSubject": "[SolidPing] ようこそ！",
+    "alertSubject": "[SolidPing] アラート: {check}",
+    "alertSubjectNoCheck": "[SolidPing] アラート"
+  },
+  "regionOffline": {
+    "subject_one": "リージョン {region} がオフラインです: {count} 件のチェックが実行されていません",
+    "subject_other": "リージョン {region} がオフラインです: 実行されていないチェック: {count}",
+    "preheader": "{since} 以降、{region} からのみ実行されるチェックは実行されていません。",
+    "pill": "リージョンがオフライン",
+    "heading": "リージョン {region} がオフラインです",
+    "since": "SolidPing リージョン {region} は {since} からオフラインです。",
+    "blind_one": "{org} のうち {count} 件のチェックがこのリージョンからのみ実行されるため、現在監視されていません:",
+    "blind_other": "{org} のうち、このリージョンからのみ実行され現在監視されていないチェック: {count}",
+    "more_one": "…他に {count} 件あります。",
+    "more_other": "…他に {count} 件あります。",
+    "reduced_one": "他の {count} 件のチェックは別のリージョンから実行を続けています。",
+    "reduced_other": "他の {count} 件のチェックはそれぞれ別のリージョンから実行を続けています。",
+    "nothingToDo": "あなたの側では何もする必要がありません。SolidPing チームに警告は届いており、リージョンが復旧すると 2 通目のメールが届きます。それまでこれらのチェックはステータスではなく「データなし」と表示されます。",
+    "nothingToDoOneCheck": "あなたの側では何もする必要がありません。SolidPing チームに警告は届いており、リージョンが復旧すると 2 通目のメールが届きます。それまでこのチェックはステータスではなく「データなし」と表示されます。"
+  },
+  "regionRecovered": {
+    "subject": "リージョン {region} が復旧し、チェックが再開されました",
+    "preheader": "リージョンは {duration} オフラインでした。チェックは再び実行されています。",
+    "pill": "リージョンが復旧",
+    "heading": "リージョン {region} が復旧しました",
+    "moved": "{org} のうち {region} からのみ実行されていたチェックは、このリージョンに依存しなくなり、再び監視されています。",
+    "back": "SolidPing リージョン {region} がオンラインに復旧し、{region} からのみ実行されていた {org} のチェックが再開されました。",
+    "offline": "オフライン",
+    "offlineFor": "オフライン期間",
+    "offlineSince": "オフライン開始",
+    "backAt": "復旧時刻"
+  },
+  "usageCap": {
+    "pill": "月間利用枠を使い切りました",
+    "otherChannels": "他のチャネル（メール、Slack、プッシュなど）は引き続き動作します。",
+    "onlyOnce": "この件についてのメールは今月これで最後です。",
+    "seePlans": "プランを見る",
+    "openUsage": "使用量を開く",
+    "usage": "使用量",
+    "sms": {
+      "subject": "{org} は今月の SMS アラートの上限を使い切りました",
+      "preheader_one": "SMS アラートは来月まで一時停止中です: プランには月 {count} 件が含まれます。",
+      "preheader_other": "SMS アラートは来月まで一時停止中です: プランに含まれる件数: {count}/月",
+      "heading": "SMS アラートは来月まで一時停止しています",
+      "used_one": "{org} は今月のプランに含まれる {count} 件の SMS アラートを使い切りました。",
+      "used_other": "{org} の今月使った SMS アラート: {count}",
+      "dropped": "そのため、SolidPing は SMS アラートを 1 件破棄しました。{date} まで破棄は続きます。",
+      "droppedNextMonth": "そのため、SolidPing は SMS アラートを 1 件破棄しました。来月 1 日（UTC）まで破棄は続きます。",
+      "keep": "SMS アラートを受け取り続けるには、利用枠の多いプランに移行するか、インテグレーションで自分の Twilio アカウントを接続してください: そこから送信されるメッセージは Twilio に課金され、プランの利用枠には含まれません。"
+    },
+    "voice": {
+      "subject": "{org} は今月の音声通話アラートの上限を使い切りました",
+      "preheader_one": "音声通話アラートは来月まで一時停止中です: プランには月 {count} 件が含まれます。",
+      "preheader_other": "音声通話アラートは来月まで一時停止中です: プランに含まれる件数: {count}/月",
+      "heading": "音声通話アラートは来月まで一時停止しています",
+      "used_one": "{org} は今月のプランに含まれる {count} 件の音声通話アラートを使い切りました。",
+      "used_other": "{org} の今月使った音声通話アラート: {count}",
+      "dropped": "そのため、SolidPing は音声通話アラートを 1 件破棄しました。{date} まで破棄は続きます。",
+      "droppedNextMonth": "そのため、SolidPing は音声通話アラートを 1 件破棄しました。来月 1 日（UTC）まで破棄は続きます。",
+      "keep": "音声通話アラートを受け取り続けるには、利用枠の多いプランに移行するか、インテグレーションで自分の Twilio アカウントを接続してください: そこから発信される通話は Twilio に課金され、プランの利用枠には含まれません。"
+    },
+    "whatsapp": {
+      "subject": "{org} は今月の WhatsApp アラートの上限を使い切りました",
+      "preheader_one": "WhatsApp アラートは来月まで一時停止中です: プランには月 {count} 件が含まれます。",
+      "preheader_other": "WhatsApp アラートは来月まで一時停止中です: プランに含まれる件数: {count}/月",
+      "heading": "WhatsApp アラートは来月まで一時停止しています",
+      "used_one": "{org} は今月のプランに含まれる {count} 件の WhatsApp アラートを使い切りました。",
+      "used_other": "{org} の今月使った WhatsApp アラート: {count}",
+      "dropped": "そのため、SolidPing は WhatsApp アラートを 1 件破棄しました。{date} まで破棄は続きます。",
+      "droppedNextMonth": "そのため、SolidPing は WhatsApp アラートを 1 件破棄しました。来月 1 日（UTC）まで破棄は続きます。",
+      "keep": "WhatsApp アラートを受け取り続けるには、利用枠の多いプランに移行してください。"
+    }
+  },
+  "customDomain": {
+    "subject": "{domain} でステータスページの提供が停止しました",
+    "preheader": "DNS の再検証が失敗し続けたため、{domain} はステータスページを提供しなくなりました。",
+    "pill": "カスタムドメインが無効",
+    "heading": "{domain} はステータスページを提供しなくなりました",
+    "stopped": "ステータスページ {page}（{org}）のカスタムドメイン {domain} が数日連続で DNS の再検証に失敗したため、SolidPing はこのドメインでのページ提供を停止しました。訪問者には現在、ステータスページの代わりにエラーページが表示されます。",
+    "lastCheck": "最後のチェックの結果:",
+    "fix": "修正方法: ドメインの CNAME レコードがステータスページの設定に表示されているターゲットを指し続けていることを確認し、{verify} をクリックしてください。DNS が再び正しく解決されるようになれば、連続して検証が成功した後、SolidPing が自動的にドメインを復元します。",
+    "verify": "検証",
+    "openSettings": "ステータスページの設定を開く"
+  },
+  "agentOutdated": {
+    "subject": "SolidPing エージェント {agent} は {version} を実行中です。サーバーは {server}",
+    "preheader": "このプライベートロケーションのエージェントは自動的にアップグレードされません。修正方法は次のとおりです。",
+    "pill": "エージェントが古くなっています",
+    "heading": "エージェント {agent} が古くなっています",
+    "body": "プライベートロケーションのエージェント {agent} はバージョン {version} を実行していますが、SolidPing サーバーは {server} です。",
+    "pillUnsupported": "エージェントが古くなっています（サポート対象外）",
+    "headingUnsupported": "エージェント {agent} はサポート対象外になりました",
+    "unsupported": "このエージェントのバージョンはサポート対象外です: サーバーがサポートするのは {min} 以降のエージェントのため、いつでも動作しなくなる可能性があります。今すぐアップグレードしてください。",
+    "legacy": "このエージェントは自動アップグレードより古いため、サーバーは再起動を指示できません。手動でアップグレードする必要があります。",
+    "stuck": "このエージェントは 72 時間以上前から古くなっており、自動的にアップグレードされていません。",
+    "dockerHeading": "Docker",
+    "dockerBody": "新しいイメージをプルしてエージェントを再起動し、今後サーバーに追従するようイメージを {image} に切り替えてください（プルタイマーの設定はプライベートロケーションのドキュメントを参照）:",
+    "k8sHeading": "Kubernetes",
+    "k8sBody": "imagePullPolicy: Always を設定し、イメージを {image} にしてから、Pod を再起動してください。",
+    "open": "プライベートロケーションを開く"
+  },
+  "agentsBelowMinimum": {
+    "subject": "最低エージェントバージョンは {min} です: 一部の SolidPing エージェントがこれを下回っています",
+    "preheader": "これらのプライベートロケーションのエージェントをアップグレードしてください。",
+    "pill": "エージェントが古くなっています",
+    "heading": "一部のエージェントが最低バージョンを下回っています",
+    "body": "{min} より古いプライベートロケーションのエージェントは、自動的に最新の状態に保つことができなくなりました。次のエージェントは 24 時間以上これを下回っています:",
+    "item": "{agent}（{region}）は {version} を実行しています",
+    "upgrade": "最新のイメージをプルして再起動するか、最新のバイナリーをインストールしてアップグレードしてください。",
+    "open": "プライベートロケーションを開く"
+  },
+  "agentsSealingKeys": {
+    "preheader": "プライベートロケーションのエージェントを耐量子シーリングキーに移行してください。",
+    "pill": "シーリングキー",
+    "item": "{agent}（{region}）",
+    "regionKeys": "旧形式の共有リージョンキー: {regions}。プライベートロケーションからハイブリッドキーに置き換えてください。",
+    "howto": "{min} 以降のエージェントはキーを自動的に変換します。SP_AGENT_KEYS からキーを受け取るエージェントは `solidping agent keys rotate` を実行し、新しいキーをデプロイする必要があります。",
+    "open": "プライベートロケーションを開く",
+    "window_open": {
+      "subject": "SolidPing エージェントは {date} までに耐量子シーリングキーへ移行します",
+      "heading": "一部のエージェントがまだクラシックなシーリングキーを使用しています",
+      "body": "あるプライベートロケーションが、シーリングされた資格情報を耐量子キーへの移行を始めました。これらのエージェントにはまだ耐量子キーがありません。{date} に、キーを持つエージェントとともにこのロケーションは切り替わります:"
+    },
+    "window_closing": {
+      "subject": "残り 7 日: SolidPing エージェントは {date} に耐量子キーへ切り替わります",
+      "heading": "耐量子キーへの切り替えまで 7 日です",
+      "body": "{date} から、このプライベートロケーションは新しい資格情報を耐量子キーにのみシーリングします。これらのエージェントはまだキーを持たず、シーリングされたチェックを受け取れなくなります:"
+    },
+    "out_of_sync": {
+      "subject": "一部の SolidPing エージェントがシーリングされたチェックを受け取れなくなりました",
+      "heading": "一部のエージェントが同期していません",
+      "body": "このプライベートロケーションは耐量子シーリングキーに切り替わりました。これらのエージェントは耐量子キーを持たず、登録するまで新しいシーリングされたチェックを受け取れません:"
+    },
+    "classic_notice": {
+      "subject": "あなたの SolidPing 組織はまだクラシックなシーリングキーを使用しています",
+      "heading": "クラシックなシーリングキーに対応が必要です",
+      "body": "シーリングされた資格情報が使用するキーの一部は耐量子ではなく、自動的に置き換えられません:"
+    }
+  },
+  "auditStreamFailing": {
+    "subject": "監査イベントが {name} に届いていません",
+    "preheader": "{since} 以降、監査イベントが配信されていません。まだ何も失われていません。",
+    "pill": "監査ストリームが失敗中",
+    "heading": "監査イベントが {name} に届いていません",
+    "stillFailing": "{duration} 経過後も失敗が続いています。",
+    "lead": "{since} 以降、SolidPing は {org} の監査イベントを {type} インテグレーション {name} に配信できていません。",
+    "receiver": "受信側",
+    "since": "失敗開始",
+    "waiting": "待機中のイベント",
+    "waitingCount_one": "{count} 件のイベント",
+    "waitingCount_other": "イベント: {count}",
+    "waitingMore": "{count} 件を超えるイベント",
+    "status": "最後のレスポンス",
+    "lastError": "最後の試行の結果:",
+    "retention_one": "障害が監査保持期間（{count} 日）より短ければ、何も失われません: ストリームは中断したところから再開します。",
+    "retention_other": "障害が監査保持期間より短ければ、何も失われません: ストリームは中断したところから再開します（保持期間: {count} 日）。",
+    "retentionForever": "監査イベントは永久に保持されるため、何も失われません: ストリームは中断したところから再開します。",
+    "retrying": "SolidPing は再試行を続けており、イベントが再び受信側に届いたときに別のメールが届きます。",
+    "open": "インテグレーションを開く"
+  },
+  "auditStreamRecovered": {
+    "subject": "監査イベントが再び {name} に届くようになりました",
+    "preheader": "この障害は {duration} 続きました。待機していた監査イベントも順番に配信されます。",
+    "pill": "監査ストリームが復旧",
+    "heading": "監査イベントが再び {name} に届くようになりました",
+    "lead": "SolidPing は {org} の監査イベントを {type} インテグレーション {name} に再び配信しています。",
+    "outage": "障害",
+    "backAt": "復旧時刻",
+    "late_one": "障害中に待機していた {count} 件のイベントが、遅れて配信されています。",
+    "late_other": "障害中に待機していたイベントが遅れて配信されています（{count} 件）。",
+    "lateMore": "障害中に待機していた {count} 件を超えるイベントが、遅れて配信されています。",
+    "lost": "一部のイベントは監査保持期間を超えて古く、配信される前に削除されました。受信側はそれらについて integration.audit_stream.skipped イベントを受け取ります。",
+    "notLost": "失われたイベントはありません。"
+  }
+}

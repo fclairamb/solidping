@@ -6,6 +6,7 @@ import es from "../locales/es/status.json";
 import zh from "../locales/zh/status.json";
 import ru from "../locales/ru/status.json";
 import pl from "../locales/pl/status.json";
+import ja from "../locales/ja/status.json";
 import ptBR from "../locales/pt-BR/status.json";
 import ptPT from "../locales/pt-PT/status.json";
 import { statusStyle } from "./status-style";
@@ -20,11 +21,11 @@ import { statusStyle } from "./status-style";
  * reads for the rest of the day.
  */
 
-const LOCALES = { fr, de, es, zh, ru, pl, "pt-BR": ptBR, "pt-PT": ptPT } as const;
+const LOCALES = { fr, de, es, zh, ru, pl, ja, "pt-BR": ptBR, "pt-PT": ptPT } as const;
 
 // Plural leaves are compared by BASE key: ru and pl need four categories
-// (one/few/many/other) where en ships two (_one/_other), and zh keeps a
-// redundant _one. A base is a key ending in a CLDR plural suffix.
+// (one/few/many/other) where en ships two (_one/_other), zh keeps a
+// redundant _one, and ja needs only _other. A base is a key ending in a CLDR plural suffix.
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"] as const;
 
 function splitPluralSuffix(key: string): [string, string] | null {

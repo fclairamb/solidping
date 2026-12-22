@@ -4,7 +4,8 @@
     "pt-BR": "the id abbreviation, same in every language",
     "pt-PT": "the id abbreviation, same in every language",
     "ru": "the id abbreviation, same in every language",
-    "pl": "id abbreviation is the same"
+    "pl": "id abbreviation is the same",
+    "ja": "the id abbreviation, same in every language"
   },
   "notices.watchdogDigest.severity.info": {
     "fr": "the same abbreviation",

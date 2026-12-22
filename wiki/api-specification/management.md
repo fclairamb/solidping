@@ -83,7 +83,7 @@ List every previewable email template, wrapped as `{ "data": [...] }`. Each row
 carries `template` (the file name, which is the `:template` path segment
 below), `subject` (rendered through the real formatter), `hasText` (whether the
 template ships a plaintext part), `previewUrl`, and `error` when that template
-failed to render with its fixture. `?locale=<an exact supported code>` — `en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`,
+failed to render with its fixture. `?locale=<an exact supported code>` — `en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`,
 `pt-BR` or `pt-PT` — (default `en`) renders
 the subjects in that language; any other value is a 400. Backs the dashboard's
 email catalog at `/d/orgs/:org/test/emails`. Registered only when
@@ -99,7 +99,7 @@ the HTML format and rewrites the template's own
 dark-mode client applies. Without the param the response is the untouched
 template. Any other value is a 400. See
 [features/email-dark-mode.md](../features/email-dark-mode.md).
-`?locale=<an exact supported code>` (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `pt-BR`, `pt-PT`;
+`?locale=<an exact supported code>` (`en`, `fr`, `de`, `es`, `zh`, `ru`, `pl`, `ja`, `pt-BR`, `pt-PT`;
 default `en`, which is the same bytes as no param)
 renders the mail in that language (spec 2026-10-21-01). It is validated before
 rendering: a full tag (`fr-FR`) or an unsupported language is a 400.

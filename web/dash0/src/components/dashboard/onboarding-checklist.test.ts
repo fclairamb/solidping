@@ -9,6 +9,7 @@ import accountPtBR from "@/locales/pt-BR/account.json";
 import accountPtPT from "@/locales/pt-PT/account.json";
 import accountRu from "@/locales/ru/account.json";
 import accountPl from "@/locales/pl/account.json";
+import accountJa from "@/locales/ja/account.json";
 import dashboardEn from "@/locales/en/dashboard.json";
 import dashboardFr from "@/locales/fr/dashboard.json";
 import dashboardDe from "@/locales/de/dashboard.json";
@@ -18,6 +19,7 @@ import dashboardPtBR from "@/locales/pt-BR/dashboard.json";
 import dashboardPtPT from "@/locales/pt-PT/dashboard.json";
 import dashboardRu from "@/locales/ru/dashboard.json";
 import dashboardPl from "@/locales/pl/dashboard.json";
+import dashboardJa from "@/locales/ja/dashboard.json";
 import { ONBOARDING_STEP_IDS } from "@/lib/onboarding-checklist";
 
 // The getting-started checklist (spec 2026-08-28-17) renders entirely from
@@ -37,6 +39,7 @@ const DASHBOARD_LOCALES = [
   ["pt-PT", dashboardPtPT],
   ["ru", dashboardRu],
   ["pl", dashboardPl],
+  ["ja", dashboardJa],
 ] as const;
 
 const ACCOUNT_LOCALES = [
@@ -49,6 +52,7 @@ const ACCOUNT_LOCALES = [
   ["pt-PT", accountPtPT],
   ["ru", accountRu],
   ["pl", accountPl],
+  ["ja", accountJa],
 ] as const;
 
 /** Reads a dotted path out of a locale bundle, or undefined. */

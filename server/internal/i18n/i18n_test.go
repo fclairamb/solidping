@@ -24,6 +24,10 @@ func TestNormalize(t *testing.T) {
 		"pl-PL":       "pl",
 		"pl_PL":       "pl",
 		"PL":          "pl",
+		"ja":          "ja",
+		"ja-JP":       "ja",
+		"ja_JP":       "ja",
+		"JA":          "ja",
 		"ru-RU":       "ru",
 		"ru_BY":       "ru",
 		"RU":          "ru",
@@ -290,18 +294,21 @@ func TestDate(t *testing.T) {
 		{LangSpanish, "Europe/Paris", when, "5 jul, 12:00 CEST"},
 		{LangPolish, "Europe/Paris", when, "5 lip, 12:00 CEST"},
 		{LangChinese, "Europe/Paris", when, "7月5日 12:00 CEST"},
+		{LangJapanese, "Europe/Paris", when, "7月5日 12:00 CEST"},
 		{LangEnglish, "Europe/Paris", lastYear, "Jul 5, 2025, 12:00 CEST"},
 		{LangFrench, "Europe/Paris", lastYear, "5 juil. 2025, 12:00 CEST"},
 		{LangGerman, "Europe/Paris", lastYear, "5. Juli 2025, 12:00 CEST"},
 		{LangSpanish, "Europe/Paris", lastYear, "5 jul 2025, 12:00 CEST"},
 		{LangPolish, "Europe/Paris", lastYear, "5 lip 2025, 12:00 CEST"},
 		{LangChinese, "Europe/Paris", lastYear, "2025年7月5日 12:00 CEST"},
+		{LangJapanese, "Europe/Paris", lastYear, "2025年7月5日 12:00 CEST"},
 		// French writes the first of the month as an ordinal, the others not.
 		{LangFrench, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1er nov., 10:00 CET"},
 		{LangEnglish, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "Nov 1, 10:00 CET"},
 		{LangGerman, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1. Nov., 10:00 CET"},
 		{LangSpanish, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1 nov, 10:00 CET"},
 		{LangChinese, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "11月1日 10:00 CET"},
+		{LangJapanese, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "11月1日 10:00 CET"},
 		// Winter time, and a zone the tz database names by offset only.
 		{LangFrench, "Europe/Paris", time.Date(2026, 1, 15, 9, 30, 0, 0, time.UTC), "15 janv., 10:30 CET"},
 		{LangEnglish, "Europe/Istanbul", when, "Jul 5, 13:00 UTC+03"},
@@ -332,12 +339,13 @@ func TestDay(t *testing.T) {
 
 	when := time.Date(2026, 7, 12, 10, 0, 0, 0, time.UTC)
 	cases := map[string][2]string{
-		LangEnglish: {"Jul 12", "Jul 12, 2027"},
-		LangFrench:  {"12 juil.", "12 juil. 2027"},
-		LangGerman:  {"12. Juli", "12. Juli 2027"},
-		LangSpanish: {"12 jul", "12 jul 2027"},
-		LangPolish:  {"12 lip", "12 lip 2027"},
-		LangChinese: {"7月12日", "2027年7月12日"},
+		LangEnglish:  {"Jul 12", "Jul 12, 2027"},
+		LangFrench:   {"12 juil.", "12 juil. 2027"},
+		LangGerman:   {"12. Juli", "12. Juli 2027"},
+		LangSpanish:  {"12 jul", "12 jul 2027"},
+		LangPolish:   {"12 lip", "12 lip 2027"},
+		LangChinese:  {"7月12日", "2027年7月12日"},
+		LangJapanese: {"7月12日", "2027年7月12日"},
 	}
 
 	for lang, want := range cases {
@@ -372,13 +380,14 @@ func TestMonth(t *testing.T) {
 
 	when := time.Date(2026, 7, 12, 10, 0, 0, 0, time.UTC)
 	cases := map[string]string{
-		LangEnglish: "July 2026",
-		LangFrench:  "juillet 2026",
-		LangGerman:  "Juli 2026",
-		LangSpanish: "julio de 2026",
-		LangChinese: "2026年7月",
-		LangRussian: "июль 2026",
-		LangPolish:  "lipiec 2026",
+		LangEnglish:  "July 2026",
+		LangFrench:   "juillet 2026",
+		LangGerman:   "Juli 2026",
+		LangSpanish:  "julio de 2026",
+		LangChinese:  "2026年7月",
+		LangRussian:  "июль 2026",
+		LangPolish:   "lipiec 2026",
+		LangJapanese: "2026年7月",
 	}
 
 	for lang, want := range cases {
@@ -431,13 +440,14 @@ func TestDuration(t *testing.T) {
 	}
 
 	localized := map[string][2]string{
-		LangEnglish: {"1h 5m", "1d 2h"},
-		LangFrench:  {"1 h 5 min", "1 j 2 h"},
-		LangGerman:  {"1 Std. 5 Min.", "1 Tg. 2 Std."},
-		LangSpanish: {"1 h 5 min", "1 d 2 h"},
-		LangChinese: {"1小时5分钟", "1天2小时"},
-		LangRussian: {"1 ч 5 мин", "1 д 2 ч"},
-		LangPolish:  {"1 godz. 5 min", "1 d 2 godz."},
+		LangEnglish:  {"1h 5m", "1d 2h"},
+		LangFrench:   {"1 h 5 min", "1 j 2 h"},
+		LangGerman:   {"1 Std. 5 Min.", "1 Tg. 2 Std."},
+		LangSpanish:  {"1 h 5 min", "1 d 2 h"},
+		LangChinese:  {"1小时5分钟", "1天2小时"},
+		LangRussian:  {"1 ч 5 мин", "1 д 2 ч"},
+		LangPolish:   {"1 godz. 5 min", "1 d 2 godz."},
+		LangJapanese: {"1時間5分", "1日2時間"},
 	}
 
 	for lang, want := range localized {
@@ -473,13 +483,14 @@ func TestNumberAndPct(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string][3]string{
-		LangEnglish: {"1,234.5", "99.95%", "99.950"},
-		LangFrench:  {"1 234,5", "99,95 %", "99,950"},
-		LangGerman:  {"1.234,5", "99,95 %", "99,950"},
-		LangSpanish: {"1.234,5", "99,95 %", "99,950"},
-		LangChinese: {"1,234.5", "99.95%", "99.950"},
-		LangRussian: {"1\u00a0234,5", "99,95\u00a0%", "99,950"},
-		LangPolish:  {"1\u00a0234,5", "99,95%", "99,950"},
+		LangEnglish:  {"1,234.5", "99.95%", "99.950"},
+		LangFrench:   {"1 234,5", "99,95 %", "99,950"},
+		LangGerman:   {"1.234,5", "99,95 %", "99,950"},
+		LangSpanish:  {"1.234,5", "99,95 %", "99,950"},
+		LangChinese:  {"1,234.5", "99.95%", "99.950"},
+		LangRussian:  {"1\u00a0234,5", "99,95\u00a0%", "99,950"},
+		LangPolish:   {"1\u00a0234,5", "99,95%", "99,950"},
+		LangJapanese: {"1,234.5", "99.95%", "99.950"},
 	}
 
 	for lang, want := range cases {

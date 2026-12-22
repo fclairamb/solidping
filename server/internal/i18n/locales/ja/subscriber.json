@@ -1,0 +1,64 @@
+{
+  "confirm": {
+    "subject": "{page} の購読を確認してください",
+    "preheader": "メールアドレスを確認すると、{page} の更新を受け取り始められます。",
+    "heading": "購読の確認",
+    "intro": "<strong>{page}</strong> のステータス更新の受け取りをリクエストしました。通知の受け取りを開始するには、メールアドレスを確認してください。",
+    "button": "購読を確認",
+    "ignore": "リクエストしていない場合は、このメールは無視してかまいません。",
+    "textIntro": "ステータス更新の受け取りをリクエストしました。メールアドレスを確認してください:"
+  },
+  "update": {
+    "subject": "{page}: {title}",
+    "kind": {
+      "incidentOpened": "新しいインシデント",
+      "update": "ステータス更新",
+      "resolved": "解決済み",
+      "maintenance": "メンテナンス予定"
+    },
+    "viewStatusPage": "ステータスページを見る",
+    "moreInfo": "詳細情報",
+    "reason": "これは、{page} を購読しているためです。",
+    "components": "影響を受けるコンポーネント",
+    "componentChange": "{name}: {from} → {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "正常",
+      "degraded_performance": "性能低下",
+      "partial_outage": "一部障害",
+      "major_outage": "深刻な障害"
+    }
+  },
+  "landing": {
+    "confirmed": {
+      "title": "購読が確認されました",
+      "body": "これで {page} の更新を購読しています。"
+    },
+    "unsubscribed": {
+      "title": "解除しました",
+      "body": "{page} の更新はもう受け取りません。"
+    },
+    "expired": {
+      "title": "リンクの期限切れ",
+      "body": "このリンクは無効です。すでに使用済みの可能性があります。"
+    },
+    "failed": {
+      "title": "問題が発生しました",
+      "body": "後でもう一度お試しください。"
+    },
+    "back": "ステータスページに戻る",
+    "linkExpired": {
+      "title": "このリンクの有効期限が切れています",
+      "body": "解除リンクは 1 年で失効します。購読に使用したアドレス宛に新しいリンクを送信できます。",
+      "button": "新しいリンクを送る"
+    },
+    "linkSent": {
+      "title": "受信箱を確認してください",
+      "body": "この購読がまだ有効な場合、新しい解除リンクがそのアドレスに送られます。"
+    }
+  },
+  "freshLink": {
+    "title": "新しい解除リンク",
+    "body": "新しい解除リンクをリクエストしました。このメールの下部にある解除リンクを使用してください。"
+  }
+}
