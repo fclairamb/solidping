@@ -8,7 +8,7 @@
     },
     "cli.md": {
       "sourceHash": "sha256:1c9fdb0c314769ab6533f767976dafbe4f4ab7ee08d537c810dd6bfe339e9056",
-      "translatedHash": "sha256:ccb1ccb15c9f4d5a3fdf52d82d5db025de26bab0ed15068eea03d40d26ea9f68"
+      "translatedHash": "sha256:3dc783b63070aeaca089242640088b0172ddf0d73865b7a9d4c4108d0f881f96"
     },
     "configuration/analytics.md": {
       "sourceHash": "sha256:b26e646de963a1cf6b30c172080c4d6eac65b05616964f44d3b6044a24a29f6f",
@@ -59,8 +59,8 @@
       "translatedHash": "sha256:1f1208f192a2f21579449feeb30479f1f782f45b243f9487ef6036fa3906657b"
     },
     "configuration/security.md": {
-      "sourceHash": "sha256:16cd70a7b12c434789f694211e0c10a919fdb1b6f172b27ed590887a3c960101",
-      "translatedHash": "sha256:27cdb48cb972c3ce72b8cefe0c83b1c1c69aff41dc9bd119ff41952362aba35a"
+      "sourceHash": "sha256:6ce98fdb8c8d0a8cd9d0832f97787957dbd3320d6f29c51b1b20836709fafde6",
+      "translatedHash": "sha256:6511ff537d26777108ff38c76df01792c4d40f07c86ecc8a61c5a5440fd78328"
     },
     "configuration/sms.md": {
       "sourceHash": "sha256:f0d3a7dd68cb1df61f9cd41b862a95d111a9e073adb3385f0af82c376fd80a42",
@@ -167,8 +167,8 @@
       "translatedHash": "sha256:cc961557cc992665b4ff580db2f7f59fe523c45dc1e77897c91a1f667b798e9e"
     },
     "features/home-assistant.md": {
-      "sourceHash": "sha256:24b18f164f8102d5130c8af7a5c674a2345b9be683fdd6caef6548a5b832ca86",
-      "translatedHash": "sha256:2232026bce9f4249addae2546419b1bb01206a26975659a6e83dea7caa2d96f4"
+      "sourceHash": "sha256:55aa719c302e415cb8f86140be8a0a8b594a4530e84d6ed11289f0ce3f367fb2",
+      "translatedHash": "sha256:542acee397331c13eeb62e4ac00dc071c1e270ce0390c209b52b62eedb6a1704"
     },
     "features/incidents.md": {
       "sourceHash": "sha256:6862f1288d1620ea720ec7ff74463d8ece7374c2b9415cefe42d10f30d4fd025",
