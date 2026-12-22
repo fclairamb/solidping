@@ -121,6 +121,8 @@ GET /api/v1/orgs/{org}/webpush/vapid-public-key
 GET /api/v1/public/status-subscribers/confirm
 GET /api/v1/public/status-subscribers/unsubscribe
 POST /api/v1/public/status-subscribers/unsubscribe/fresh-link
+# Push endpoint of the iPhone app (RFC 8030): called by SolidPing servers, never by an API client.
+POST /api/v1/push/apns/{environment}/{token}
 GET /api/v1/regions
 GET /api/v1/status-pages/{org}/{slug}/nojs.gif
 GET /api/v1/system/operator-notifications
