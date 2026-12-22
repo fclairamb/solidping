@@ -971,6 +971,10 @@ func (m *mockDBService) ConsumeAuthHandoffCode(_ context.Context, _ string) (*mo
 	panic("not implemented")
 }
 
+func (m *mockDBService) GetAuthHandoffCode(_ context.Context, _ string) (*models.AuthHandoffCode, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) DeleteExpiredAuthHandoffCodes(_ context.Context, _ time.Time) (int64, error) {
 	panic("not implemented")
 }

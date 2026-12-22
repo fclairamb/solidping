@@ -45,7 +45,8 @@ const reasonProgressDeadlineExceeded = "ProgressDeadlineExceeded"
 var ErrUnsupportedKind = errors.New("kubernetes: unsupported workload kind")
 
 // ClientsetResolver resolves a stored cluster connection UID to an
-// authenticated clientset. Implementations own the DB lookup and the
+// authenticated clientset. An empty UID is an in-cluster check: the cluster the
+// process runs in, with its pod's service account. Implementations own the DB lookup and the
 // credentials decryption; the checker stays free of those concerns so this
 // package is importable from unit tests without a database. The resolver is
 // wired by the API server at startup (see internal/app/server.go).

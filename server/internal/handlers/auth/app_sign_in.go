@@ -16,11 +16,19 @@ import (
 //	/d/auth/app?client=android&challenge=<base64url SHA-256 of a verifier>
 //
 // It rides the OAuth state like any other same-origin redirect_uri. The
-// callback then sends the handoff code to the redirect registered for that
-// client instead of the dashboard, and the app trades it, with its verifier,
-// from its own web view. The redirect is never read from the request, and a
-// code is worthless without the verifier: a link an attacker prepared delivers
-// nothing to the attacker.
+// callback then parks the session and asks the user, on a dashboard page,
+// whether to sign in to the app (app_sign_in_confirm.go). Only then does the
+// handoff code go to the redirect registered for that client, and the app
+// trades it, with its verifier, from its own web view.
+//
+// Two different attacks, two protections:
+//
+//   - another app intercepts the code of a sign-in our app started: PKCE. It
+//     has no verifier, so the code is worthless to it.
+//   - another app starts the sign-in itself, with a challenge of its own. PKCE
+//     passes, since it only binds the code to whoever started the login, and
+//     the client name proves nothing (RFC 8252, section 8.6). The confirmation
+//     is what stops this one.
 
 // appSignInPath is the in-app path that asks for the app redirect.
 const appSignInPath = config.DashboardBasePath + "/auth/app"
@@ -28,8 +36,9 @@ const appSignInPath = config.DashboardBasePath + "/auth/app"
 // appSignInRedirects maps a client to where its app receives the code.
 //
 // Both use the app's custom scheme (RFC 8252, section 7.1), which works whatever
-// server signs in and whatever key signed the app. Another app that claims the
-// scheme gets a code it cannot redeem: it has no verifier.
+// server signs in and whatever key signed the app. Nobody owns a custom scheme:
+// another app can claim it and receive the code. The redirect is never read from
+// the request.
 //
 //nolint:gochecknoglobals // Effectively a constant table.
 var appSignInRedirects = map[string]string{

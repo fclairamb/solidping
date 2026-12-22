@@ -36,6 +36,17 @@ func (s *Service) ConsumeAuthHandoffCode(ctx context.Context, codeHash string) (
 	return row, nil
 }
 
+// GetAuthHandoffCode returns the row keyed by codeHash and leaves it in place.
+func (s *Service) GetAuthHandoffCode(ctx context.Context, codeHash string) (*models.AuthHandoffCode, error) {
+	row := new(models.AuthHandoffCode)
+
+	if err := s.db.NewSelect().Model(row).Where("code_hash = ?", codeHash).Scan(ctx); err != nil {
+		return nil, fmt.Errorf("get auth handoff code: %w", err)
+	}
+
+	return row, nil
+}
+
 // DeleteExpiredAuthHandoffCodes removes codes that expired before `before`.
 func (s *Service) DeleteExpiredAuthHandoffCodes(ctx context.Context, before time.Time) (int64, error) {
 	result, err := s.db.NewDelete().Model((*models.AuthHandoffCode)(nil)).

@@ -946,6 +946,12 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// session tokens, and the dashboard redeems it here. Public: the code
 	// (32 random bytes, 60 s, single use) is the credential.
 	rootAuth.POST("/handoff/exchange", authHandler.ExchangeHandoff)
+	// Confirmation of a sign-in started by a mobile app (spec 2026-12-22-01).
+	// Public: the credential is the HttpOnly cookie the provider callback set in
+	// the browser that signed in.
+	rootAuth.GET("/app-sign-in", authHandler.GetAppSignIn)
+	rootAuth.POST("/app-sign-in/confirm", authHandler.ConfirmAppSignIn)
+	rootAuth.POST("/app-sign-in/cancel", authHandler.CancelAppSignIn)
 
 	// OAuth 2.0 Device Authorization Grant, RFC 8628 (spec 2026-08-08-02).
 	// Both endpoints below are public: opening a request grants nothing until
@@ -5467,6 +5473,11 @@ func newKubernetesClientsetResolver(
 	return func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
 		if !cfg.IntegrationTypeAllowed(string(models.ConnectionTypeKubernetes)) {
 			return nil, notifications.CheckTypeAllowed(cfg, models.ConnectionTypeKubernetes)
+		}
+
+		// An in-cluster check: this node's own cluster, if the operator opted in.
+		if clusterUID == "" {
+			return integrationk8s.ResolveInCluster(ctx)
 		}
 
 		// The check's own organization, never the connection's: a cluster of

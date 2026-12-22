@@ -36,6 +36,12 @@ var ErrHostLocalNotAvailableInSaaS = errors.New(
 	"checks on a local Unix socket are not available on this deployment's shared regions: " +
 		"pin the check to one of your private locations to run it on your own agent")
 
+// ErrInClusterNotAvailableInSaaS is its Kubernetes twin: an in-cluster check
+// uses the service account of the pod that runs it.
+var ErrInClusterNotAvailableInSaaS = errors.New(
+	"in-cluster checks are not available on this deployment's shared regions: " +
+		"pin the check to a private location whose agent runs in the cluster")
+
 // ErrPluginTypeDisabled is returned when a check of a plugin type this
 // deployment disables (spec 2026-10-17-05 §19) is created or updated on a
 // cloud region.
@@ -588,9 +594,11 @@ func (s *Service) validateHostLocalDeploymentConfig(
 		return checkerdef.NewConfigError("diskPath", ErrHostLocalNotAvailableInSaaS.Error())
 	}
 
-	field, _, _ := checkerdef.LocalSocketOf(cfg)
+	if typ == checkerdef.CheckTypeKubernetes {
+		return checkerdef.NewConfigError(checkerdef.HostLocalFieldOf(cfg), ErrInClusterNotAvailableInSaaS.Error())
+	}
 
-	return checkerdef.NewConfigError(field, ErrHostLocalNotAvailableInSaaS.Error())
+	return checkerdef.NewConfigError(checkerdef.HostLocalFieldOf(cfg), ErrHostLocalNotAvailableInSaaS.Error())
 }
 
 // validateLocalSocketConfig applies the socket path rules at save time, the

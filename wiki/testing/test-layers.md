@@ -7,9 +7,9 @@ are about to trust it, read the next two sections and stop.
 
 | Layer | Command | Runs on a PR? | What it covers |
 |---|---|---|---|
-| **Short** | `make test` (`go test ./... -short`) | Yes — `backend-lint` job | Everything that needs no database beyond SQLite. ~1 min. |
-| **Postgres** | `make test-postgres` | Yes — `backend-postgres` job | Every `*_postgres_test.go` + every other `testing.Short()`-guarded suite. Embedded PostgreSQL, ~12 min. |
-| **Upgrade** | `make test-upgrade` | Yes, `upgrade` jobs | Boots a released image, then HEAD on the database it left. See below. |
+| **Short** | `make test` (`go test ./... -short`) | No: the Postgres layer runs the same tests. Nightly, under the race detector | Everything that needs no database beyond SQLite. |
+| **Postgres** | `make test-postgres` | Yes — `backend-postgres` job | Every `*_postgres_test.go` + every other `testing.Short()`-guarded suite. Embedded PostgreSQL, 3 shards by package (`scripts/go-test-shard.sh`). |
+| **Upgrade** | `make test-upgrade` | When the change touches the database, the configuration, encryption, `main.go` or `go.mod`; always on the release PR | Boots a released image, then HEAD on the database it left. See below. |
 | **Slow** | `make test-slow` (`-tags slowtests`) | **No** — nightly only | Live WHOIS/RDAP, a live TLS dial, and the Pebble ACME suite (Docker). |
 | **E2E** | `cd web/dash0 && bun run test:e2e` | Yes — `e2e-tests` job | Playwright against a built binary + a Postgres service container. See [e2e-ci.md](e2e-ci.md). |
 
@@ -122,7 +122,7 @@ Postgres job parse the `-v` output and fail if:
 - the log contains `testsupport`'s own skip wording (which can only appear if
   `SP_TEST_REQUIRE_POSTGRES` never reached the test binary — this one does not
   depend on how the test is named), or
-- fewer than **100** top-level `--- PASS` lines name one (116 such tests exist
+- (in `backend-coverage`, over the three shards) fewer than **100** top-level `--- PASS` lines name one (116 such tests exist
   as of spec `2026-09-12-05`).
 
 If you add or remove Postgres suites in bulk, that floor is the number to
@@ -232,14 +232,14 @@ the PR layer.
 The backend target is 90% of hand-written statements (the enforced floor is
 87%; CI measured 83.5% on 2026-10-23 when the same local command reported 84.5%, and the local command reports 88.5% on 2026-10-25 (after the fake-server, fault-injection, CLI, job-sweep, MCP, partial-update and query-fault sweeps), while the badge from main's CI read 86.6% the day before, so measure
 with the CI job's exact command before ratcheting, until the remaining gap closes), measured on the Postgres
-layer and enforced by the `backend-postgres` job through `COVERAGE_MIN`
+layer and enforced by the `backend-coverage` job through `COVERAGE_MIN`
 (ratchet rule: raise it to the last measured value, never lower it). Frontend
 coverage (dash0, status0) is report-only, with no threshold. Details and the
 baseline: [coverage.md](coverage.md).
 
 ## Known gap
 
-The Postgres layer still costs ~13 minutes per PR (at `-p 4`) because embedded PostgreSQL boots
+The Postgres layer still costs ~13 minutes per PR (at `-p 4`, before the split in 3 shards) because embedded PostgreSQL boots
 once per *suite function* rather than once per run — 83 `Embedded: true` call
 sites each start their own instance. Rewiring those helpers to accept an
 external DSN would let one Postgres serve every suite and cut that

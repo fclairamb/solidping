@@ -1938,7 +1938,8 @@ Monitor a Kubernetes workload's replica health — the structural analog of how 
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| Cluster | Reference to a `kubernetes` integration connection | - (required) |
+| Cluster (`clusterUid`) | Reference to a `kubernetes` integration connection | - (required, or `inCluster`) |
+| In-cluster (`inCluster`) | `true` to read the cluster the worker runs in instead: see [From an agent in the cluster](#kubernetes-in-cluster) | `false` |
 | Namespace | Workload namespace | - (required) |
 | Kind | `Deployment` or `ReplicaSet` | - (required) |
 | Name | Workload name | - (required) |
@@ -1989,6 +1990,21 @@ subjects:
     name: solidping
     namespace: solidping
 ```
+
+#### From an agent in the cluster {#kubernetes-in-cluster}
+
+When the SolidPing server cannot reach the cluster's API (a private endpoint), run a [private-location agent](./private-locations.md#kubernetes) in the cluster and pin the check to its location. The check sets `inCluster` instead of `clusterUid`:
+
+```json
+{ "inCluster": true, "namespace": "kube-system", "kind": "Deployment", "name": "coredns" }
+```
+
+The agent uses the service account of its own pod, so no token is created, stored or sent to the server. On the agent's Deployment:
+
+- set `serviceAccountName` to the account bound to the `ClusterRole` above;
+- set `SP_K8S_ALLOW_IN_CLUSTER=true`. Without it the agent refuses in-cluster checks. Any member who can create checks on that location can then read what the service account can: keep it read-only.
+
+Discovery works the same way, and the checks it suggests are in-cluster too. A check that names a cluster connection (`clusterUid`) cannot run on a private location: the connection's credentials stay on the server.
 
 > Kubernetes discovery (enumerating workloads automatically) builds on this same connection and additionally needs `get`/`list` on `services`, `endpoints`, and `ingresses` (and `nodes`); grant those too if you plan to use it.
 

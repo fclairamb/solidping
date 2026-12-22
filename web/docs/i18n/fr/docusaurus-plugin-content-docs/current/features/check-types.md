@@ -2318,6 +2318,28 @@ subjects:
     namespace: solidping
 ```
 
+#### Depuis un agent dans le cluster {#kubernetes-in-cluster}
+
+Quand le serveur SolidPing ne peut pas joindre l'API du cluster (un endpoint privé), faites
+tourner un [agent d'emplacement privé](./private-locations.md#kubernetes) dans le cluster et
+épinglez le check à son emplacement. Le check définit `inCluster` au lieu de `clusterUid` :
+
+```json
+{ "inCluster": true, "namespace": "kube-system", "kind": "Deployment", "name": "coredns" }
+```
+
+L'agent utilise le compte de service de son propre pod : aucun jeton n'est créé, stocké ni
+envoyé au serveur. Sur le Deployment de l'agent :
+
+- définissez `serviceAccountName` sur le compte lié au `ClusterRole` ci-dessus ;
+- définissez `SP_K8S_ALLOW_IN_CLUSTER=true`. Sans cela, l'agent refuse les checks in-cluster.
+  Tout membre qui peut créer des checks sur cet emplacement peut alors lire ce que lit le compte
+  de service : gardez-le en lecture seule.
+
+La découverte fonctionne de la même façon, et les checks qu'elle suggère sont aussi in-cluster.
+Un check qui nomme une connexion de cluster (`clusterUid`) ne peut pas tourner sur un
+emplacement privé : les identifiants de la connexion restent sur le serveur.
+
 > La découverte Kubernetes (énumérer les workloads automatiquement) s'appuie sur cette même
 > connexion et a de plus besoin de `get`/`list` sur `services`, `endpoints` et `ingresses`
 > (et `nodes`) ; accordez-les aussi si vous comptez l'utiliser.

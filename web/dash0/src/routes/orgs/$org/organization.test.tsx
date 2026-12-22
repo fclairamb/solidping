@@ -9,7 +9,8 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
-import "@/i18n";
+import i18n, { localeLoaders } from "@/i18n";
+import { ORG_SECTION_LABELS, resolveOrgBreadcrumb } from "@/lib/org-breadcrumb";
 
 const navigate = vi.hoisted(() => vi.fn());
 
@@ -38,7 +39,10 @@ vi.mock("@/api/hooks", () => ({
 
 vi.mock("@/api/client", () => ({ isOrgDeleted: () => false }));
 
-vi.mock("@/components/shared/tab-nav", () => ({ TabNav: () => null }));
+const tabNav = vi.hoisted(() =>
+  vi.fn<(props: { tabs: { label: string; path: string }[] }) => null>(() => null),
+);
+vi.mock("@/components/shared/tab-nav", () => ({ TabNav: tabNav }));
 vi.mock("@/components/shared/page-header", () => ({ PageHeader: () => null }));
 vi.mock("@/components/shared/create-invitation-dialog", () => ({
   CreateInvitationDialog: () => null,
@@ -81,5 +85,28 @@ describe("organization layout admin guard", () => {
     const { getByTestId } = render(<Layout />);
     expect(getByTestId("org-outlet")).toBeTruthy();
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+// The breadcrumb used to stop at "Organization" on every tab added after its
+// label table was written.
+describe("organization tabs in the breadcrumb", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it.each(["en", ...Object.keys(localeLoaders)])("names every tab like the tab, in %s", async (lng) => {
+    await i18n.changeLanguage(lng);
+    mockUser.current = { isAdmin: true };
+    tabNav.mockClear();
+    render(<Layout />);
+
+    const tabs = tabNav.mock.calls[0][0].tabs;
+    expect(tabs.length).toBeGreaterThan(0);
+    const crumbs = tabs.map(({ path }) => {
+      const section = resolveOrgBreadcrumb([path])?.section;
+      return { path, label: section ? i18n.t(ORG_SECTION_LABELS[section], { ns: "nav" }) : null };
+    });
+    expect(crumbs).toEqual(tabs.map(({ path, label }) => ({ path, label })));
   });
 });

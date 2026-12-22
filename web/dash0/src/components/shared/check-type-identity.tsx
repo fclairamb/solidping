@@ -282,12 +282,9 @@ export function translatedCheckTypeLabel(
 export function CheckTypeBadge({
   type,
   className,
-  withIcon = false,
 }: {
   type?: string;
   className?: string;
-  /** Renders the registry icon inside the badge (check detail header). */
-  withIcon?: boolean;
 }) {
   const { t } = useTranslation("checks");
   const identity = getCheckTypeIdentity(type);
@@ -298,9 +295,6 @@ export function CheckTypeBadge({
       className={cn(CHECK_TYPE_BADGE_BASE, identity.tone, className)}
       title={type}
     >
-      {withIcon && (
-        <CheckTypeIcon type={type} className="mr-1 h-3 w-3" />
-      )}
       {label}
     </Badge>
   );
@@ -309,8 +303,9 @@ export function CheckTypeBadge({
 /**
  * CheckTypeIcon renders a check type's registry icon, tinted to its tone
  * (or the neutral default color for an unmapped type). Meant as a leading
- * glyph next to a label/badge — e.g. the type-picker row, the check detail
- * header — never inside the 10px `CheckTypeBadge` chip itself.
+ * glyph next to a label/badge — e.g. the type-picker row, the configuration
+ * card — never inside the 10px `CheckTypeBadge` chip itself. The check detail
+ * header uses the boxed `CheckTypeTile` instead.
  */
 export function CheckTypeIcon({
   type,
@@ -326,5 +321,35 @@ export function CheckTypeIcon({
       className={cn("h-4 w-4 shrink-0", iconToneClassName(identity.tone), className)}
       aria-hidden="true"
     />
+  );
+}
+
+/**
+ * CheckTypeTile is the check type's icon in a page-header tile: same size and
+ * radius as the `PageHeader` tile, tinted to the type's tone (flat muted for
+ * an unmapped type). It opens the check detail header. Decorative: the
+ * `CheckTypeBadge` beside the title carries the type's name.
+ */
+export function CheckTypeTile({
+  type,
+  className,
+}: {
+  type?: string;
+  className?: string;
+}) {
+  const { tone, icon: Icon } = getCheckTypeIdentity(type);
+  return (
+    <div
+      data-testid="check-type-tile"
+      data-check-type={type}
+      aria-hidden="true"
+      className={cn(
+        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+        tone || "bg-muted text-foreground",
+        className,
+      )}
+    >
+      <Icon className="h-[18px] w-[18px]" />
+    </div>
   );
 }

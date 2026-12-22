@@ -1027,6 +1027,9 @@ func (o *ProviderOutcome) handoffSession(returnTo string) *authhandoff.Session {
 // not a same-origin relative path is replaced by the org's default landing
 // before it is sealed (sanitizePostLoginRedirect), whoever the caller is.
 //
+// A sign-in started by a mobile app gets no code here: it goes to the
+// confirmation page (parkAppSignIn).
+//
 // On error nothing has been written to the response: the caller decides how
 // to report the failure.
 func RedirectWithHandoff(
@@ -1041,24 +1044,19 @@ func RedirectWithHandoff(
 	}
 
 	session := outcome.handoffSession(returnTo)
-	session.Challenge = app.challenge
+
+	// The session would leave the browser for an app, and nothing proves which
+	// one: the user confirms it first. No code exists until then, and the browser
+	// gets neither the dashboard page nor the session cookie.
+	if isApp {
+		session.Challenge = app.challenge
+
+		return parkAppSignIn(writer, req, dbService, baseURL, app.redirectURI, session)
+	}
 
 	code, err := authhandoff.Issue(req.Context(), dbService, session)
 	if err != nil {
 		return fmt.Errorf("issue handoff code: %w", err)
-	}
-
-	// The session belongs to the app, which holds the verifier: the browser gets
-	// neither the dashboard page nor the cookie.
-	if isApp {
-		params := map[string]string{"code": code}
-		if session.MembershipPending != "" {
-			params["membershipPending"] = session.MembershipPending
-		}
-
-		http.Redirect(writer, req, deviceRedirectTarget(app.redirectURI, params), http.StatusFound)
-
-		return nil
 	}
 
 	// A 2FA challenge has no session yet: the /2fa/verify handler sets the

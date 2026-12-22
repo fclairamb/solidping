@@ -101,6 +101,12 @@ func TestKubernetesSchemaParity(t *testing.T) {
 	r.False(goRejects("kubernetes", valid), "the baseline config must be valid in Go")
 	r.False(schemaRejects(t, schema, valid), "the baseline config must satisfy the schema")
 
+	inCluster := cloneConfig(valid)
+	delete(inCluster, "clusterUid")
+	inCluster["inCluster"] = true
+	r.False(goRejects("kubernetes", inCluster), "in-cluster replaces the connection in Go")
+	r.False(schemaRejects(t, schema, inCluster), "in-cluster replaces the connection in the schema")
+
 	cases := []struct {
 		name  string
 		patch func(map[string]any)
@@ -108,6 +114,7 @@ func TestKubernetesSchemaParity(t *testing.T) {
 		{"kind outside the enum", func(c map[string]any) { c["kind"] = "StatefulSet" }},
 		{"kind empty", func(c map[string]any) { c["kind"] = "" }},
 		{"clusterUid missing", func(c map[string]any) { delete(c, "clusterUid") }},
+		{"clusterUid and inCluster", func(c map[string]any) { c["inCluster"] = true }},
 		{"namespace missing", func(c map[string]any) { delete(c, "namespace") }},
 		{"name missing", func(c map[string]any) { delete(c, "name") }},
 		{"timeout not a duration string", func(c map[string]any) { c["timeout"] = 30 }},

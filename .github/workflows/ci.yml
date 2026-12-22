@@ -23,120 +23,93 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Wiki-only pull requests build and test nothing: wiki/ holds internal
-  # engineering notes and is not an input to any build (the published docs site
-  # is web/docs/, which is separate). Running the full pipeline for them costs a
-  # ~28-minute E2E run to prove that prose did not break Go, so detect that case
-  # once here and let every build job skip on it.
-  #
-  # Docs-only pull requests (web/docs/, with or without wiki/) run the docs
-  # build and the few tests that read the docs pages (`docs` and `docs-tests`
-  # jobs), about 3 minutes, and skip the rest: web/docs/ is not an input to the
-  # binary either, since the docs are published as a static site.
+  # A pull request runs only the jobs its files can break: scripts/ci-changes.sh
+  # maps the changed paths to the outputs below, and every job is conditioned on
+  # one of them. A path the script does not know turns everything on. A push to
+  # main always runs everything, so what a pull request skipped is still tested
+  # right after the merge. The release-please PR only runs the upgrade legs.
   #
   # Skipping is safe *specifically because* of how the `ci` gate below is
   # written: it runs with always() and fails only on 'failure' or 'cancelled',
-  # so a skipped job satisfies it — the same property the release-please skip
-  # already relies on. If that gate ever starts treating 'skipped' as a failure,
-  # this must change with it.
+  # so a skipped job satisfies it. If that gate ever starts treating 'skipped'
+  # as a failure, this must change with it.
   changes:
-    name: Detect non-wiki changes
+    name: Detect what changed
     runs-on: ubuntu-26.04
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     outputs:
-      # true: run the full pipeline.
-      code: ${{ steps.filter.outputs.code }}
-      # true: run the docs build (the full pipeline, or a docs-only change).
+      server: ${{ steps.filter.outputs.server }}
+      app: ${{ steps.filter.outputs.app }}
+      web: ${{ steps.filter.outputs.web }}
       docs: ${{ steps.filter.outputs.docs }}
+      outside: ${{ steps.filter.outputs.outside }}
+      platform: ${{ steps.filter.outputs.platform }}
+      upgrade: ${{ steps.filter.outputs.upgrade }}
+      packaging: ${{ steps.filter.outputs.packaging }}
+      aur: ${{ steps.filter.outputs.aur }}
+      helm: ${{ steps.filter.outputs.helm }}
     steps:
-      - name: Decide whether anything outside wiki/ changed
+      - uses: actions/checkout@v7
+
+      - name: Decide which jobs to run
         id: filter
         env:
           GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
 
-          # Only pull requests carry a well-defined "what changed" set. A push
-          # to main (and anything else) always builds — never let this become a
-          # way for untested code to reach main.
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then
-            echo "not a pull request — building everything"
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "docs=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          files=$(gh api --paginate \
-            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
-            --jq '.[].filename')
-
-          # An empty list means the API told us nothing, not that nothing
-          # changed. Fail safe and build.
-          if [[ -z "$files" ]]; then
-            echo "could not determine changed files — building everything"
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "docs=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "changed files:"
-          echo "$files" | sed 's/^/  /'
-
-          # Deliberately a POSIX `case` glob rather than `grep -qv '^wiki/'`.
-          # Inverted-quiet grep is not portable: ugrep, which is `grep` on some
-          # developer machines, returns false there even when non-wiki files are
-          # present, so anyone reproducing this check locally would be told a
-          # 138-file code change was "wiki-only". `case` means exactly one thing
-          # in every POSIX shell.
-          #
-          # A rename out of wiki/ lists the destination path too, so a file
-          # leaving wiki/ correctly counts as a code change.
-          #
-          # web/docs/ is the docs site: its files only feed the docs build and
-          # the tests that read the pages, so they do not start the full
-          # pipeline. An agent instruction file there would, like in wiki/.
-          code=false
-          docs=false
-          while IFS= read -r file; do
-            if [[ -z "$file" ]]; then continue; fi
-            case "$file" in
-              wiki/AGENTS.md|wiki/CLAUDE.md) code=true ;;
-              web/docs/AGENTS.md|web/docs/CLAUDE.md) code=true ;;
-              wiki/*) ;;
-              web/docs/*) docs=true ;;
-              *) code=true ;;
-            esac
-          done <<< "$files"
-
-          if [[ "$code" == "true" ]]; then docs=true; fi
-
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "docs=$docs" >> "$GITHUB_OUTPUT"
-          if [[ "$code" == "true" ]]; then
-            echo "==> changes outside wiki/ and web/docs/ — running the full pipeline"
-          elif [[ "$docs" == "true" ]]; then
-            echo "==> docs-only change — running the docs build and the docs tests only"
+            echo "not a pull request: running everything"
+            scripts/ci-changes.sh --all | tee -a "$GITHUB_OUTPUT"
+          elif [[ "$HEAD_REF" == release-please-* ]]; then
+            echo "release pull request: running the upgrade legs only"
+            echo "upgrade=true" | tee -a "$GITHUB_OUTPUT"
           else
-            echo "==> wiki-only change — skipping build, lint, test and E2E"
+            # A renamed file counts under both its names.
+            files=$(gh api --paginate \
+              "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            # The API lists at most 3000 files: past that, the rest is unknown.
+            if [[ "$(wc -l <<<"$files")" -ge 3000 ]]; then files=""; fi
+            echo "changed files:"
+            sed 's/^/  /' <<<"$files"
+            scripts/ci-changes.sh <<<"$files" | tee -a "$GITHUB_OUTPUT"
           fi
+
+  # Cheap checks that no path filter guards.
+  repo-checks:
+    name: Repository Checks
+    runs-on: ubuntu-26.04
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Agent docs size limits
+        run: |
+          scripts/check-agent-docs_test.sh
+          scripts/check-agent-docs.sh
+
+      - name: Changed-files rules self-test
+        run: scripts/ci-changes_test.sh
 
   backend-lint:
-    name: Backend Lint & Test
+    name: Backend Lint
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.server == 'true' }}
     defaults:
       run:
         working-directory: server
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/go-cache
+        id: go-cache
         with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          flavor: lint
 
-      - name: Create embed placeholders for lint/test
+      - name: Create embed placeholders
         run: |
           mkdir -p internal/app/dash0res && echo "placeholder" > internal/app/dash0res/index.html
           mkdir -p internal/app/status0res && echo "placeholder" > internal/app/status0res/index.html
@@ -191,12 +164,6 @@ jobs:
             exit 1
           fi
 
-      - name: Agent docs size limits
-        working-directory: .
-        run: |
-          scripts/check-agent-docs_test.sh
-          scripts/check-agent-docs.sh
-
       # A migration file is frozen once a release tag carries it: bun never
       # re-runs an edited one (v0.38.4 edited 027 and broke every upgrade from
       # v0.38.1..v0.38.3). The check compares each file with its first tag.
@@ -214,48 +181,53 @@ jobs:
           install-mode: goinstall
           working-directory: server
           # only-new-issues: true
+          # The go-cache step above restores golangci-lint's own cache. The
+          # action's is saved once a week, so it is stale within hours.
+          skip-cache: true
 
-      - name: Run tests
-        run: go test -count=1 ./... -short
-
-      # Self-test of the coverage filter/gate used by the backend-postgres job.
+      # Self-test of the coverage filter/gate used by the backend-coverage job.
       - name: Coverage script self-test
         working-directory: .
         run: scripts/coverage_test.sh
 
-  # The Postgres half of the Go suite. `backend-lint` above runs `-short`, and
-  # `-short` is precisely what every *_postgres_test.go self-skips on — so
-  # before this job existed the only database CI had ever exercised was SQLite.
-  # Spec 2026-09-11-03 shipped a 500 through that gap (a parameter key pattern
-  # SQLite accepted and Postgres refused, certified clean by three review
-  # rounds), which is what spec 2026-09-12-05 and this job are for.
+      - name: Save the Go cache
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.go-cache.outputs.paths }}
+          key: ${{ steps.go-cache.outputs.key }}
+
+  # The Go test suite. It is the Postgres layer: without `-short`, so every
+  # *_postgres_test.go runs too (they self-skip on `-short`). Spec 2026-09-11-03
+  # shipped a 500 when CI only exercised SQLite (a parameter key pattern SQLite
+  # accepted and Postgres refused), which is what spec 2026-09-12-05 and this
+  # job are for.
   #
-  # It is a separate job rather than a step in backend-lint so a ~12-minute
-  # database run never delays the ~2-minute lint/build/short-test feedback.
+  # `go test -short` used to run as well, in backend-lint: the same tests minus
+  # the Postgres ones, for 9 more minutes. It still runs nightly (race job).
+  #
+  # Three shards by package (scripts/go-test-shard.sh). backend-coverage merges
+  # their profiles and holds the coverage gate.
   backend-postgres:
-    name: Backend Postgres Tests
+    name: Backend Tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
-    # contents: write is only for the "Publish coverage badge" step (push to the
-    # `badges` branch), which never runs on pull requests. A job-level block
-    # replaces the top-level one, so re-state what this job needs.
-    permissions:
-      contents: write
-    # ~40 min at -p 1 (run 38082916085). At -p 4 the same layer took ~13 min
-    # on a laptop (2026-10-11); 30 leaves room for a slower runner without
-    # letting a hang eat an hour.
+    if: ${{ needs.changes.outputs.server == 'true' }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: server
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/go-cache
+        id: go-cache
         with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          flavor: cover
 
       # embedded-postgres downloads a ~100 MB Postgres distribution on first use
       # and unpacks it here. Caching it keeps that off the critical path of
@@ -300,23 +272,126 @@ jobs:
           set -o pipefail
           # -timeout: the db/postgres package alone took 558s on a slow runner
           # (280s on a fast one) against go test's 10m default; the job budget is 30m.
+          mapfile -t packages < <(../scripts/go-test-shard.sh ${{ matrix.shard }})
+          [[ "${#packages[@]}" -gt 0 ]] || { echo "::error::no package in this shard"; exit 1; }
           SP_TEST_REQUIRE_POSTGRES=1 go test -count=1 -p 4 -v -timeout 20m \
-            -coverprofile="$RUNNER_TEMP/coverage.raw.out" -coverpkg=./... ./... 2>&1 \
+            -coverprofile="$RUNNER_TEMP/coverage.raw.out" -coverpkg=./... "${packages[@]}" 2>&1 \
             | tee "$RUNNER_TEMP/postgres-tests.log"
 
-      # Coverage (spec 2026-09-29-06). This is the layer that runs every suite,
-      # so it produces the profile. Generated and vendored code (pkg/client,
+      # A green exit code is not evidence: `go test` prints ok for a package
+      # whose every test skipped. This step asserts the layer actually EXECUTED.
+      - name: Assert the Postgres layer really ran
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/postgres-tests.log"
+
+          # A Postgres-named test may not skip here for ANY reason. Every skip
+          # such a test can currently reach is the -short guard, and this job
+          # does not pass -short; SP_TEST_REQUIRE_POSTGRES=1 covers the rest.
+          if grep -E '^[[:space:]]*--- SKIP: .*([Pp]ostgres|Pg[A-Z])' "$log"; then
+            echo "::error::A Postgres test was SKIPPED. This job exists to run them; a skip here is a failure."
+            exit 1
+          fi
+
+          # Belt and braces, and free of false positives: this exact wording is
+          # only ever printed by internal/testsupport's SKIP branch, so seeing
+          # it means SP_TEST_REQUIRE_POSTGRES did not reach the test binary --
+          # regardless of whether the test's name happens to say "Postgres".
+          if grep -E 'embedded postgres (unavailable|init failed):.*set SP_TEST_REQUIRE_POSTGRES=1' "$log"; then
+            echo "::error::A test skipped on an embedded-Postgres failure: SP_TEST_REQUIRE_POSTGRES did not take effect."
+            exit 1
+          fi
+
+          # backend-coverage checks the total over the three shards.
+          grep -cE '^--- PASS: .*([Pp]ostgres|Pg[A-Z])' "$log" > "$RUNNER_TEMP/postgres-passed.txt" || true
+
+      # One line per block instead of one per block and test binary: a few MB
+      # to pass on instead of 150.
+      - name: Reduce the coverage profile
+        run: |
+          mkdir -p "$RUNNER_TEMP/cover"
+          ../scripts/coverage.sh filter "$RUNNER_TEMP/cover/${{ matrix.shard }}.out" "$RUNNER_TEMP/coverage.raw.out"
+          mv "$RUNNER_TEMP/postgres-passed.txt" "$RUNNER_TEMP/cover/${{ matrix.shard }}.passed"
+
+      - name: Upload the coverage profile
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-cover-${{ matrix.shard }}
+          path: ${{ runner.temp }}/cover
+          retention-days: 1
+
+      - name: Upload the test log
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: postgres-tests-log-${{ matrix.shard }}
+          path: ${{ runner.temp }}/postgres-tests.log
+          retention-days: 7
+
+      # The shards share the instrumented packages, which are most of the cache
+      # (about 1 GB of the repository's 10): the largest shard saves for all.
+      - name: Save the Go cache
+        if: ${{ github.ref == 'refs/heads/main' && matrix.shard == 3 }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.go-cache.outputs.paths }}
+          key: ${{ steps.go-cache.outputs.key }}
+
+  backend-coverage:
+    name: Backend Coverage
+    runs-on: ubuntu-26.04
+    needs: [backend-postgres]
+    # contents: write is only for the "Publish coverage badge" step (push to the
+    # `badges` branch), which never runs on pull requests. A job-level block
+    # replaces the top-level one, so re-state what this job needs.
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache: false
+
+      - name: Download the shard profiles
+        uses: actions/download-artifact@v8
+        with:
+          pattern: backend-cover-*
+          path: ${{ runner.temp }}/cover
+          merge-multiple: true
+
+      # Floor on the count, so a change that stops COMPILING the suites in
+      # (say) internal/db/postgres cannot quietly empty the layer out. 116
+      # top-level Postgres-named tests existed as of spec 2026-09-12-05;
+      # raise this when that grows, and only lower it alongside a real
+      # deletion.
+      - name: Assert the Postgres layer really ran
+        run: |
+          set -euo pipefail
+          shards=("$RUNNER_TEMP"/cover/*.passed)
+          passed=$(cat "${shards[@]}" | awk '{ n += $1 } END { print n + 0 }')
+          echo "Postgres-named tests passed: $passed, in ${#shards[@]} shards"
+          if [[ "${#shards[@]}" -ne 3 || "$passed" -lt 100 ]]; then
+            echo "::error::Only $passed Postgres tests passed in ${#shards[@]} shards (floor 100, 3 shards). The layer did not run."
+            exit 1
+          fi
+
+      # Coverage (spec 2026-09-29-06). Generated and vendored code (pkg/client,
       # third_party, mocks) is filtered out, the total goes to the job summary,
       # and the job fails below COVERAGE_MIN. Ratchet rule: raise COVERAGE_MIN
       # to the last measured value whenever coverage improves, never lower it.
       # No third-party service: the artifact plus the summary is enough.
       - name: Backend coverage gate
-        if: ${{ !cancelled() }}
         env:
           COVERAGE_MIN: "87"
         run: |
           set -euo pipefail
-          ../scripts/coverage.sh filter "$RUNNER_TEMP/coverage.raw.out" coverage.out
+          ../scripts/coverage.sh filter coverage.out "$RUNNER_TEMP"/cover/*.out
           ../scripts/coverage.sh gate coverage.out
 
       # Coverage badge (spec 2026-09-29-10). Push to main only, never on pull
@@ -353,9 +428,8 @@ jobs:
             git push --quiet origin badges
           fi
 
-      # Each profile is ~150 MB and nothing downloads it (Codecov gets its own
-      # copy): at 14 days these filled the account's Actions storage (100 GB on
-      # 2026-10-29) and every repo's artifact uploads failed on quota.
+      # Nothing downloads it (Codecov gets its own copy). Raw profiles of 150 MB
+      # kept 14 days filled the account's Actions storage on 2026-10-29.
       - name: Upload coverage profile
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -376,56 +450,43 @@ jobs:
           flags: backend
           fail_ci_if_error: false
 
-      # A green exit code is not evidence: `go test` prints ok for a package
-      # whose every test skipped. This step asserts the layer actually EXECUTED.
-      - name: Assert the Postgres layer really ran
-        if: ${{ !cancelled() }}
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/postgres-tests.log"
-
-          # A Postgres-named test may not skip here for ANY reason. Every skip
-          # such a test can currently reach is the -short guard, and this job
-          # does not pass -short; SP_TEST_REQUIRE_POSTGRES=1 covers the rest.
-          if grep -E '^[[:space:]]*--- SKIP: .*([Pp]ostgres|Pg[A-Z])' "$log"; then
-            echo "::error::A Postgres test was SKIPPED. This job exists to run them; a skip here is a failure."
-            exit 1
-          fi
-
-          # Belt and braces, and free of false positives: this exact wording is
-          # only ever printed by internal/testsupport's SKIP branch, so seeing
-          # it means SP_TEST_REQUIRE_POSTGRES did not reach the test binary --
-          # regardless of whether the test's name happens to say "Postgres".
-          if grep -E 'embedded postgres (unavailable|init failed):.*set SP_TEST_REQUIRE_POSTGRES=1' "$log"; then
-            echo "::error::A test skipped on an embedded-Postgres failure: SP_TEST_REQUIRE_POSTGRES did not take effect."
-            exit 1
-          fi
-
-          # Floor on the count, so a change that stops COMPILING the suites in
-          # (say) internal/db/postgres cannot quietly empty this job out. 116
-          # top-level Postgres-named tests exist as of spec 2026-09-12-05;
-          # raise this when that grows, and only lower it alongside a real
-          # deletion.
-          passed=$(grep -cE '^--- PASS: .*([Pp]ostgres|Pg[A-Z])' "$log" || true)
-          echo "Postgres-named tests passed: $passed"
-          if [[ "$passed" -lt 100 ]]; then
-            echo "::error::Only $passed Postgres tests passed (floor 100). The layer did not run."
-            exit 1
-          fi
-
-      - name: Upload the test log
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: postgres-tests-log
-          path: ${{ runner.temp }}/postgres-tests.log
-          retention-days: 7
-
   dash0:
     name: Dash0 Build
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.app == 'true' }}
+    defaults:
+      run:
+        working-directory: web/dash0
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build
+        run: bun run build
+
+      - name: Upload dash0 dist
+        uses: actions/upload-artifact@v7
+        with:
+          name: dash0-dist
+          path: web/dash0/dist
+          retention-days: 1
+
+  # Beside the build, not in it: the binary and the E2E shards wait for the
+  # bundle, not for these.
+  dash0-tests:
+    name: Dash0 Tests
+    runs-on: ubuntu-26.04
+    needs: [changes]
+    if: ${{ needs.changes.outputs.web == 'true' }}
     defaults:
       run:
         working-directory: web/dash0
@@ -446,7 +507,7 @@ jobs:
       # fixture files compiled nowhere. tsconfig.e2e.json covers them and is
       # deliberately NOT referenced from the solution tsconfig.json, so a type
       # error in a Playwright spec fails CI loudly without ever blocking the
-      # production bundle build below (spec 2026-09-09-03).
+      # production bundle build (spec 2026-09-09-03).
       - name: Type-check e2e
         run: bun run typecheck:e2e
 
@@ -476,22 +537,12 @@ jobs:
           path: web/dash0/coverage
           retention-days: 14
 
-      - name: Build
-        run: bun run build
-
-      - name: Upload dash0 dist
-        uses: actions/upload-artifact@v7
-        with:
-          name: dash0-dist
-          path: web/dash0/dist
-          retention-days: 1
-
   status0:
     name: Status0 Build
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.app == 'true' }}
     defaults:
       run:
         working-directory: web/status0
@@ -551,7 +602,7 @@ jobs:
     name: Docs Build
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.docs == 'true' }}
+    if: ${{ needs.changes.outputs.docs == 'true' }}
     defaults:
       run:
         working-directory: web/docs
@@ -652,20 +703,23 @@ jobs:
   # This job runs just those, so a docs change cannot break them unseen. The
   # test files are found by the path they read, not listed here: a new test
   # that reads web/docs is picked up without touching this workflow.
+  # Runs when the change is outside server/, so the Go suite does not: a few Go
+  # tests compare the docs, the dashboards' locales, the README or a Dockerfile
+  # with the code.
   docs-tests:
-    name: Docs Tests (docs-only change)
+    name: Tests Reading Other Folders
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code != 'true' && needs.changes.outputs.docs == 'true' }}
+    if: ${{ needs.changes.outputs.outside == 'true' }}
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/go-cache
+        id: go-cache
         with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          flavor: build
 
-      - name: Go tests that read the docs pages
+      - name: Go tests that read files outside server/
         run: scripts/docs-tests.sh go
 
       - uses: oven-sh/setup-bun@v2
@@ -675,23 +729,25 @@ jobs:
           node-version: "26"
 
       - name: Dash0 tests that read the docs pages
+        if: ${{ needs.changes.outputs.web != 'true' }}
         run: scripts/docs-tests.sh dash0
 
       - name: Status0 tests that read the docs pages
+        if: ${{ needs.changes.outputs.app != 'true' }}
         run: scripts/docs-tests.sh status0
 
   build:
     name: Build Binary
     runs-on: ubuntu-26.04
     needs: [changes, dash0, status0]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.app == 'true' }}
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/go-cache
+        id: go-cache
         with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          flavor: build
 
       - name: Download dash0 dist
         uses: actions/download-artifact@v8
@@ -730,11 +786,19 @@ jobs:
   # Linux lint/test jobs never compile it. This job runs its tests, then a real
   # install / start / health / stop / uninstall cycle: GitHub's Windows runners
   # are administrators, which `service install` needs.
+
+      - name: Save the Go cache
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.go-cache.outputs.paths }}
+          key: ${{ steps.go-cache.outputs.key }}
+
   windows-service:
     name: Windows service
     runs-on: windows-2025
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.platform == 'true' }}
     defaults:
       run:
         shell: pwsh
@@ -838,7 +902,7 @@ jobs:
     name: macOS service
     runs-on: macos-26
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.platform == 'true' }}
     defaults:
       run:
         working-directory: server
@@ -903,7 +967,7 @@ jobs:
     name: Linux service
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.platform == 'true' }}
     defaults:
       run:
         working-directory: server
@@ -970,7 +1034,7 @@ jobs:
     name: AUR package
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.aur == 'true' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -992,7 +1056,7 @@ jobs:
     name: Release Guards
     runs-on: ubuntu-26.04
     needs: [changes, build]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.packaging == 'true' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-hub-mirror
@@ -1047,7 +1111,7 @@ jobs:
     name: Cross-compile (${{ matrix.os }})
     runs-on: ubuntu-26.04
     needs: [changes, dash0, status0]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.platform == 'true' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -1110,21 +1174,19 @@ jobs:
   # share state: the suite shares the seeded `test` org and several specs
   # mutate it, so two workers against ONE server would interfere.
   #
-  # 3 and not more: at 3 the shards finish with the Postgres test layer
-  # (~18 min), so a fourth runner would shorten nothing until that job is
-  # split too. It was 2 until 2026-12-16, when shard 1 took 21 min and was,
-  # after the cross-compile, what every run waited for.
+  # 5 shards, so that they finish with the slowest backend shard. There were 3
+  # while the backend tests were a single job of 24 min.
   #
   # Playwright splits by test COUNT into contiguous parts (alphabetical file
   # order), and the first files are the slow ones, so the parts are weighted
   # (PWTEST_SHARD_WEIGHTS below). Two extra suites run after the dash0 one:
-  # status0 (~1.8 min) on shard 1, the session-continuity + SSO handoff
-  # side-car (~1.2 min) on shard 2. See wiki/testing/e2e-ci.md.
+  # status0 (~1.8 min) on shard 5, the session-continuity + SSO handoff
+  # side-car (~1.2 min) on shard 1. See wiki/testing/e2e-ci.md.
   #
   # Shards upload a blob report; the e2e-report job merges them into the one
   # HTML + JSON report.
   e2e-tests:
-    name: E2E Tests (${{ matrix.shard }}/3)
+    name: E2E Tests (${{ matrix.shard }}/5)
     runs-on: ubuntu-26.04
     # docker-compose.dev.yml publishes Postgres on 55432 by default, inside the
     # kernel's ephemeral range (32768-60999). An outgoing connection can hold it
@@ -1139,13 +1201,13 @@ jobs:
     # is bounded by the per-attempt timeout on that step, not by this.
     timeout-minutes: 30
     needs: [changes, build]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.app == 'true' }}
     strategy:
       # A failure in one shard must not cancel the others: the point of the run
       # is the full list of failures, not the first one.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: web/dash0
@@ -1329,23 +1391,21 @@ jobs:
             [[ -n "$ok" ]] || { echo "Server on :$port failed to start"; exit 1; }
           done
 
-      - name: Run E2E tests (shard ${{ matrix.shard }}/3)
-        run: bunx playwright test --shard=${{ matrix.shard }}/3
+      - name: Run E2E tests (shard ${{ matrix.shard }}/5)
+        run: bunx playwright test --shard=${{ matrix.shard }}/5
         env:
           CI: "true"
           # One worker per server (playwright.config.ts sets workers to the
           # number of URLs).
           E2E_BASE_URLS: "http://localhost:4000/d/,http://localhost:4010/d/"
           # Playwright splits by test COUNT, not duration, and the files at
-          # the start of the alphabet hold the slow tests (0.9 s a test in
-          # the last third, 1.9 s in the first). 24:29:47 is the count split
-          # that evens the three jobs out, extra suites included (status0 on
-          # shard 1, the side-car on shard 2), given the per-test durations
-          # of runs 49795738364, 49804357425 and 49812627924: about 10.5,
-          # 10 and 9.5 min. This variable is read by Playwright
+          # the start of the alphabet hold the slow tests. These counts even
+          # out the five jobs, extra suites included (the side-car on shard
+          # 1, status0 on shard 5), given the per-test durations of run
+          # 50987424121: about 7 min each. This variable is read by Playwright
           # (lib/cli/testActions.js) but not documented; if a release drops
-          # it, the split silently goes back to equal thirds.
-          PWTEST_SHARD_WEIGHTS: "24:29:47"
+          # it, the split silently goes back to equal parts.
+          PWTEST_SHARD_WEIGHTS: "159:202:290:364:271"
 
       # status0's public status page has its own Playwright suite, and the WHOLE
       # of it runs here — no hand-maintained file list, so a new spec is covered
@@ -1369,7 +1429,7 @@ jobs:
       #
       # Shard 1 only (see the balancing note above the job).
       - name: Run status0 E2E tests
-        if: matrix.shard == 1
+        if: matrix.shard == 5
         working-directory: web/status0
         run: |
           bun install
@@ -1404,7 +1464,7 @@ jobs:
       #
       # Shard 2 only (see the balancing note above the job).
       - name: Start side-car server (short access-token expiry)
-        if: matrix.shard == 2
+        if: matrix.shard == 1
         working-directory: .
         run: |
           ./solidping serve > "$GITHUB_WORKSPACE/solidping-sidecar.log" 2>&1 &
@@ -1431,7 +1491,7 @@ jobs:
           SP_OIDC_CLIENT_SECRET: "e2e-secret"
 
       - name: Wait for side-car server
-        if: matrix.shard == 2
+        if: matrix.shard == 1
         run: |
           for i in $(seq 1 30); do
             curl -sf http://localhost:4001/api/mgmt/health && exit 0
@@ -1440,7 +1500,7 @@ jobs:
           echo "Side-car server failed to start" && exit 1
 
       - name: Run session-continuity and SSO handoff E2E tests (side-car)
-        if: matrix.shard == 2
+        if: matrix.shard == 1
         # --reporter=list only: the configured blob reporter writes to the
         # same blob-report/ path as the shard run above and would replace its
         # report. --output keeps this run from wiping test-results/, which
@@ -1508,7 +1568,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     needs: [e2e-tests]
-    if: ${{ always() && needs.e2e-tests.result != 'skipped' }}
+    # Not always(): a run cancelled by a newer push has no report to merge.
+    if: ${{ !cancelled() && needs.e2e-tests.result != 'skipped' }}
     defaults:
       run:
         working-directory: web/dash0
@@ -1564,7 +1625,7 @@ jobs:
     name: Upgrade Matrix
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.upgrade == 'true' }}
     outputs:
       legs: ${{ steps.matrix.outputs.legs }}
     steps:
@@ -1584,7 +1645,7 @@ jobs:
     name: Upgrade ${{ matrix.engine }} from ${{ matrix.tag }}
     runs-on: ubuntu-26.04
     needs: [changes, upgrade-matrix]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.upgrade == 'true' }}
     # A leg takes about 3 minutes. The rest is IMAGE_WAIT below: room to wait
     # for the image of a tag pushed moments before this run started.
     timeout-minutes: 35
@@ -1598,10 +1659,10 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/docker-hub-mirror
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/go-cache
+        id: go-cache
         with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          flavor: build
 
       # Own Go-only build, not the `build` job's artifact: `build` (and the
       # frontends it needs) skips on release-please PRs, which must still run
@@ -1623,7 +1684,7 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-26.04
-    needs: [changes, backend-lint, backend-postgres, dash0, status0, docs, docs-tests, build, release-guards, cross-compile, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
+    needs: [changes, repo-checks, backend-lint, backend-postgres, backend-coverage, dash0, dash0-tests, status0, docs, docs-tests, build, release-guards, cross-compile, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade, helm-chart-validate]
     if: ${{ always() && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - name: Verify no failures
@@ -1632,7 +1693,7 @@ jobs:
             echo "One or more required jobs failed or were cancelled"
             exit 1
           fi
-          echo "All checks passed (or skipped: release-please branch, wiki-only or docs-only change)"
+          echo "All checks passed (or skipped: nothing this change can break)"
 
   docker:
     name: Build and Push Docker Image
@@ -2326,7 +2387,7 @@ jobs:
     name: Helm Chart Lint & Template
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.helm == 'true' }}
     steps:
       - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5
