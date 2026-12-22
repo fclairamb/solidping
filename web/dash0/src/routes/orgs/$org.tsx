@@ -46,6 +46,7 @@ import { ShortcutsHelp } from "@/components/shortcuts-help";
 import { Separator } from "@/components/ui/separator";
 import { useAuth, isSwitchOrgInFlight } from "@/contexts/AuthContext";
 import {
+  useAgents,
   useBackgroundJob,
   useCheck,
   useCheckGroup,
@@ -54,13 +55,16 @@ import {
   useEscalationPolicy,
   useIncident,
   useMaintenanceWindow,
+  useMembers,
   useOnCallSchedule,
   useOrgNotification,
+  usePrivateRegions,
   useReportSchedule,
   useResult,
   useSlo,
   useStatusPage,
   useStatusUpdate,
+  useTeam,
   useOrgExists,
 } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
@@ -73,6 +77,7 @@ import { demoFlagFromLocation } from "@/lib/demo";
 import { readCachedDemoOrgSlug, useBugReportEnabled } from "@/api/public-config";
 import { pickAccessibleOrg, pickFallbackOrg } from "@/lib/accessible-org";
 import { requestOrgAccess } from "@/lib/request-org-access";
+import { ORG_SECTION_LABELS, resolveOrgBreadcrumb, type OrgDetailRoute } from "@/lib/org-breadcrumb";
 import { needsOrgSwitch as needsOrgSwitchFor } from "@/lib/org-switch";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -198,22 +203,6 @@ const linkClass = "text-sm text-muted-foreground hover:text-foreground transitio
 const activeClass = "text-sm font-medium inline-flex items-center gap-1";
 const iconClass = "h-3.5 w-3.5";
 
-// Route-id -> nav i18n key for every tab (and URL-only route) under
-// /orgs/$org/organization. A flat table instead of a ternary chain so a new
-// tab can't silently regress the breadcrumb again (see spec
-// 2026-08-21-03-organization-breadcrumb-missing-tabs.md).
-const ORG_SECTION_LABELS: Record<string, string> = {
-  "/orgs/$org/organization/members": "members",
-  "/orgs/$org/organization/invitations": "invitations",
-  "/orgs/$org/organization/requests": "requests",
-  "/orgs/$org/organization/usage": "usage",
-  "/orgs/$org/organization/private-locations": "privateLocations",
-  "/orgs/$org/organization/discovery": "discovery",
-  "/orgs/$org/organization/report-schedules": "reportSchedules",
-  "/orgs/$org/organization/ai": "ai",
-  "/orgs/$org/organization/settings": "settings",
-};
-
 function BreadcrumbSeparator() {
   return <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />;
 }
@@ -253,12 +242,9 @@ function Breadcrumbs({ org }: { org: string }) {
   const isSlosNew = routeIds.has("/orgs/$org/slos/new");
   const isSlosDetail = routeIds.has("/orgs/$org/slos/$uid/");
   const isSlosEdit = routeIds.has("/orgs/$org/slos/$uid/edit");
-  // Organization section — the report-schedules detail/edit page is the same
-  // route (no separate /edit), and the layout routes for private-locations
-  // and report-schedules resolve their section label via startsWith below.
-  const isReportScheduleDetail = routeIds.has(
-    "/orgs/$org/organization/report-schedules/$uid",
-  );
+  // Organization section — null outside it.
+  const orgCrumbs = resolveOrgBreadcrumb(routeIds);
+  const orgDetail = orgCrumbs?.detail ?? null;
   const isNotifications = routeIds.has("/orgs/$org/me/notifications");
   const isNotificationDetail = routeIds.has("/orgs/$org/notifications/$notificationUid");
 
@@ -330,12 +316,27 @@ function Breadcrumbs({ org }: { org: string }) {
     org,
     isSlosDetail || isSlosEdit ? (params.uid ?? "") : "",
   );
-  // Organization / report-schedules section — the route param is `uid`,
-  // shared with on-call, escalation-policies and SLOs, so gate on the
-  // section flag like those do; fetch the leaf label only on detail.
+  // Organization section — fetch the record a detail page names, each gated on
+  // its own route (`uid` is shared with on-call, escalation-policies and SLOs).
+  // These are the pages' own queries, so nothing is fetched twice. The agent
+  // page turns its polling off, so this observer must not turn it back on.
   const { data: reportSchedule } = useReportSchedule(
     org,
-    isReportScheduleDetail ? (params.uid ?? "") : "",
+    orgDetail === "report-schedules/$uid" ? (params.uid ?? "") : "",
+  );
+  const { data: team } = useTeam(
+    org,
+    orgDetail === "teams/$team" ? (params.team ?? "") : "",
+  );
+  const { data: members } = useMembers(org, {
+    enabled: orgDetail === "members/$memberUid/paging",
+  });
+  const { data: agents } = useAgents(org, {
+    enabled: orgDetail === "private-locations/agents/$uid",
+    refetchInterval: 0,
+  });
+  const { data: privateRegions } = usePrivateRegions(
+    orgDetail === "private-locations/regions/$slug" ? org : "",
   );
 
   // Notification detail breadcrumb — subscribe to the same query the page uses
@@ -602,39 +603,26 @@ function Breadcrumbs({ org }: { org: string }) {
   }
 
   // Organization section
-  const isOrganization = matches.some((m) => m.routeId.startsWith("/orgs/$org/organization"));
-  if (isOrganization) {
-    let sectionKey: string | null = null;
-    for (const [routeId, key] of Object.entries(ORG_SECTION_LABELS)) {
-      if (matches.some((m) => m.routeId.startsWith(routeId))) {
-        sectionKey = key;
-        break;
-      }
-    }
-    const subLabel = sectionKey ? t(sectionKey) : null;
-
-    // Deep leaves — sections with a `.new` / `.$uid` / `.register` child that
-    // need a third crumb naming the record, the same shape the SLOs branch
-    // uses below.
-    const isPrivateLocationsRegister = routeIds.has(
-      "/orgs/$org/organization/private-locations/register",
-    );
-    const isReportScheduleNew = routeIds.has(
-      "/orgs/$org/organization/report-schedules/new",
-    );
-    const hasDeepLeaf =
-      isPrivateLocationsRegister ||
-      isReportScheduleNew ||
-      isReportScheduleDetail;
-    const reportScheduleTitle = reportSchedule?.name || params.uid?.slice(0, 8);
-    const sectionPath =
-      sectionKey === "privateLocations"
-        ? "/orgs/$org/organization/private-locations"
-        : sectionKey === "reportSchedules"
-          ? "/orgs/$org/organization/report-schedules"
-          : sectionKey === "discovery"
-            ? "/orgs/$org/organization/discovery"
-            : null;
+  if (orgCrumbs) {
+    const { section } = orgCrumbs;
+    const subLabel = section ? t(ORG_SECTION_LABELS[section]) : null;
+    const member = members?.data.find((m) => m.uid === params.memberUid);
+    const detailLabels: Record<OrgDetailRoute, string | undefined> = {
+      "members/$memberUid/paging":
+        member?.name || member?.email || params.memberUid?.slice(0, 8),
+      "teams/new": t("new"),
+      "teams/$team": team?.name || params.team?.slice(0, 8),
+      "private-locations/register": t("register"),
+      "private-locations/reseal": t("privateLocations.reseal.title", { ns: "org" }),
+      "private-locations/agents/$uid":
+        agents?.find((agent) => agent.uid === params.uid)?.name || params.uid?.slice(0, 8),
+      "private-locations/regions/$slug":
+        privateRegions?.find((region) => region.slug === params.slug)?.name || params.slug,
+      "discovery/checks/$checkUid":
+        check?.name || check?.slug || params.checkUid?.slice(0, 8),
+      "report-schedules/new": t("new"),
+      "report-schedules/$uid": reportSchedule?.name || params.uid?.slice(0, 8),
+    };
 
     return (
       <>
@@ -643,32 +631,20 @@ function Breadcrumbs({ org }: { org: string }) {
         ) : (
           <span className={activeClass} aria-current="page"><Building className={iconClass} />{t("organization", { ns: "common" })}</span>
         )}
-        {subLabel && (
+        {section && (
           <>
             <BreadcrumbSeparator />
-            {hasDeepLeaf && sectionPath ? (
-              <Link to={sectionPath} params={{ org }} className={linkClass}>{subLabel}</Link>
+            {orgDetail ? (
+              <Link to={`/orgs/$org/organization/${section}`} params={{ org }} className={linkClass}>{subLabel}</Link>
             ) : (
               <span className={activeClass} aria-current="page">{subLabel}</span>
             )}
           </>
         )}
-        {isPrivateLocationsRegister && (
+        {orgDetail && (
           <>
             <BreadcrumbSeparator />
-            <span className={activeClass} aria-current="page">{t("register")}</span>
-          </>
-        )}
-        {isReportScheduleNew && (
-          <>
-            <BreadcrumbSeparator />
-            <span className={activeClass} aria-current="page">{t("new")}</span>
-          </>
-        )}
-        {isReportScheduleDetail && (
-          <>
-            <BreadcrumbSeparator />
-            <span className={activeClass} aria-current="page">{reportScheduleTitle}</span>
+            <span className={activeClass} aria-current="page">{detailLabels[orgDetail]}</span>
           </>
         )}
       </>
