@@ -245,7 +245,7 @@ sp apply -f config.yaml --prune --yes      # non-interactive, deletes by absence
 
 ## Modèles de contrôles {#check-templates}
 
-Les étiquettes réservées de [modèles de contrôles](./check-templates.md)
+Les étiquettes réservées de [modèles de contrôles](/features/check-templates)
 (`solidping-template` et ses sœurs `-linked`, `-source`, `-hash`) sont
 écrites par SolidPing uniquement. `apply` et `import` conservent celles stockées
 d'un contrôle existant quoi que dise le document, les retirent d'un contrôle

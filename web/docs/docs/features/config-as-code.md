@@ -248,7 +248,7 @@ sp apply -f config.yaml --prune --yes      # non-interactive, deletes by absence
 
 ## Check templates
 
-The reserved [check template](./check-templates.md) labels
+The reserved [check template](/features/check-templates) labels
 (`solidping-template` and its `-linked`, `-source`, `-hash` siblings) are
 written by SolidPing only. `apply` and `import` keep the stored ones of an
 existing check whatever the document says, drop them from a check they create,
