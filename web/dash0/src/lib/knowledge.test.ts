@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { byteLength, joinList, lineDiff, secretWarningLines, splitList } from "./knowledge";
+import { byteLength, filledFields, joinList, lineDiff, secretWarningLines, splitList } from "./knowledge";
 
 describe("knowledge helpers", () => {
   it("warns on lines that look like secrets, never on prose", () => {
@@ -29,5 +29,12 @@ describe("knowledge helpers", () => {
     expect(splitList("")).toEqual([]);
     expect(joinList(["http", "tcp"])).toBe("http, tcp");
     expect(joinList(undefined)).toBe("");
+  });
+
+  it("saves only the filled context properties, trimmed", () => {
+    expect(
+      filledFields({ owner: " team-core ", access: "", logs: "  ", criticality: undefined }),
+    ).toEqual({ owner: "team-core" });
+    expect(filledFields({})).toEqual({});
   });
 });

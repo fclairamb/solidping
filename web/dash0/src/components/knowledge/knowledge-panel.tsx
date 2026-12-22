@@ -19,10 +19,10 @@ import {
   useKnowledgeMutations,
   useKnowledgeVersions,
   type KnowledgeEntry,
-  type KnowledgeFields,
   type KnowledgeScope,
 } from "@/api/knowledge";
 import { AgentNoteActions, AgentNoteBadges, ToValidateCard } from "@/components/knowledge/agent-notes";
+import { ContextProperties } from "@/components/knowledge/context-properties";
 import { RunbooksCard } from "@/components/knowledge/runbooks-card";
 import { CommentBody } from "@/components/shared/comment-body";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -38,13 +38,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -54,17 +47,21 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeAgo } from "@/components/ui/time-ago";
-import { byteLength, lineDiff, secretWarningLines } from "@/lib/knowledge";
+import {
+  byteLength,
+  filledFields,
+  lineDiff,
+  secretWarningLines,
+  type ContextPropertyValues,
+} from "@/lib/knowledge";
 import { cn } from "@/lib/utils";
 
 // The Knowledge tab of a check group, a check and the organization (spec
-// 2026-12-11-11): the context (four fields and Markdown), the notes, and on a
+// 2026-12-11-11): the context (optional properties and Markdown), the notes, and on a
 // check what the agent sees.
 
 const CONTEXT_LIMIT = 16 * 1024;
 const NOTE_LIMIT = 2 * 1024;
-const CRITICALITIES = ["low", "medium", "high", "critical"] as const;
-const NO_CRITICALITY = "none";
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
@@ -151,26 +148,27 @@ function ContextCard({
 }) {
   const { t } = useTranslation("checks");
   const { create, update } = useKnowledgeMutations(org);
-  const [fields, setFields] = useState<KnowledgeFields>(entry?.fields ?? {});
+  const [fields, setFields] = useState<ContextPropertyValues>(entry?.fields ?? {});
   const [body, setBody] = useState(entry?.body ?? "");
   const [preview, setPreview] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const save = async () => {
+    const filled = filledFields(fields);
     try {
       if (entry) {
-        await update.mutateAsync({ uid: entry.uid, body, fields });
+        await update.mutateAsync({ uid: entry.uid, body, fields: filled });
       } else {
-        await create.mutateAsync({ ...scope, kind: "context", body, fields });
+        await create.mutateAsync({ ...scope, kind: "context", body, fields: filled });
       }
+      // A save that changes nothing keeps the version, so this card is not
+      // remounted: drop the properties left empty here.
+      setFields(filled);
       toast.success(t("knowledge.saved"));
     } catch (err) {
       toast.error(errorMessage(err));
     }
   };
-
-  const setField = (name: keyof KnowledgeFields, value: string) =>
-    setFields((prev) => ({ ...prev, [name]: value || undefined }));
 
   return (
     <Card data-testid="knowledge-context-card">
@@ -194,47 +192,7 @@ function ContextCard({
         )}
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {(["owner", "access", "logs"] as const).map((name) => (
-            <div key={name} className="space-y-1">
-              <Label htmlFor={`knowledge-field-${name}`}>
-                {t(`knowledge.fields.${name}`)}
-              </Label>
-              <Input
-                id={`knowledge-field-${name}`}
-                value={fields[name] ?? ""}
-                placeholder={t(`knowledge.fields.${name}Placeholder`)}
-                disabled={!canEdit}
-                onChange={(e) => setField(name, e.target.value)}
-                data-testid={`knowledge-field-${name}`}
-              />
-            </div>
-          ))}
-          <div className="space-y-1">
-            <Label>{t("knowledge.fields.criticality")}</Label>
-            <Select
-              value={fields.criticality ?? NO_CRITICALITY}
-              disabled={!canEdit}
-              onValueChange={(value) =>
-                setField("criticality", value === NO_CRITICALITY ? "" : value)
-              }
-            >
-              <SelectTrigger data-testid="knowledge-field-criticality">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_CRITICALITY}>
-                  {t("knowledge.fields.criticalityNone")}
-                </SelectItem>
-                {CRITICALITIES.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {t(`knowledge.criticality.${value}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        <ContextProperties value={fields} onChange={setFields} disabled={!canEdit} />
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">

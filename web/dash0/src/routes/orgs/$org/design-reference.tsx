@@ -2,6 +2,7 @@
 // hardcoded English — do not add i18n keys for the showcase content.
 // Only the sidebar entry (nav:designReference) is translated.
 
+import type { ContextPropertyValues } from "@/lib/knowledge";
 import { type ThemeChoice, useThemeChoice } from "@/lib/theme";
 import { ShortcutsList } from "@/components/shortcuts-help";
 import { asTranslateFn } from "@/lib/i18n-types";
@@ -290,6 +291,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { CodeTextarea } from "@/components/ui/code-textarea";
+import { ContextProperties } from "@/components/knowledge/context-properties";
 import { KeyValueRows, type KeyValueRow } from "@/components/ui/key-value-rows";
 import { SecretKeyValueRows } from "@/components/ui/secret-key-value-rows";
 import { SecretText } from "@/components/ui/secret-text";
@@ -3420,6 +3422,11 @@ function FormsSection() {
         />
 
         <ExampleRow
+          preview={<OptionalPropertiesExample />}
+          importLine={`import { ContextProperties } from "@/components/knowledge/context-properties";\n\nconst [fields, setFields] = useState<ContextPropertyValues>(entry?.fields ?? {});\n\n<ContextProperties value={fields} onChange={setFields} disabled={!canEdit} />\n\n{/* Optional short fields: only the set ones take room, the menu adds\n    the others. Save filledFields(fields). */}`}
+        />
+
+        <ExampleRow
           preview={
             <div className="w-full max-w-sm space-y-2">
               <Label htmlFor="dr-code-textarea">Code textarea</Label>
@@ -3758,6 +3765,24 @@ function ImageFieldExample() {
       }
       importLine={`const fileInput = useRef<HTMLInputElement>(null);\n// isUploadedLogoPath(value) === !value.startsWith("http") && value !== ""\n\n<div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">\n  {currentUrl ? <img src={currentUrl} alt="" className="h-full w-full object-contain" /> : <Building2 className="h-6 w-6 text-muted-foreground" />}\n</div>\n{showUrlField ? (\n  <Input type="url" value={urlDraft} onChange={...} className="min-w-0 flex-1" />\n) : (\n  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">\n    <Badge variant="secondary">Uploaded file</Badge>\n    <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => setShowUrlField(true)}>Use an external URL instead</Button>\n  </div>\n)}\n<input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" className="hidden" onChange={...} />\n<Button type="button" variant="outline" onClick={() => fileInput.current?.click()}>\n  <Upload className="mr-2 h-4 w-4" />\n  {currentUrl ? "Replace" : "Upload"}\n</Button>\n<Button type="button" variant="ghost" size="icon" className="text-destructive" aria-label="Remove image">\n  <Trash2 className="h-4 w-4" />\n</Button>`}
     />
+  );
+}
+
+// OptionalPropertiesExample showcases the compact row for a fixed set of
+// optional fields: set ones inline, the others behind "Add property".
+function OptionalPropertiesExample() {
+  const [fields, setFields] = useState<ContextPropertyValues>({
+    owner: "team-core",
+    criticality: "high",
+  });
+  return (
+    <div className="w-full space-y-2">
+      <Label>Optional properties</Label>
+      <ContextProperties value={fields} onChange={setFields} />
+      <p className="text-xs text-muted-foreground">
+        For a few optional short fields. Never a grid of empty inputs.
+      </p>
+    </div>
   );
 }
 

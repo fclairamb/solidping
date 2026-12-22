@@ -15,15 +15,17 @@ partent tous deux de là.
 La connaissance existe à trois niveaux : l'**organisation**, chaque **groupe de contrôles** et
 chaque **contrôle**. Chaque niveau porte :
 
-- un **contexte** : quatre champs courts (responsable, accès, logs, criticité) et un corps
-  Markdown de 16 Ko au plus. C'est ce qu'il faut savoir avant de toucher au service ;
+- un **contexte** : un corps Markdown de 16 Ko au plus et quatre propriétés facultatives
+  (responsable, accès, journaux, criticité). C'est ce qu'il faut savoir avant de toucher au
+  service. Seules les propriétés définies s'affichent : choisissez-en une dans **Ajouter une
+  propriété**, ou retirez-la avec sa croix, puis enregistrez ;
 - des **notes** : des entrées courtes et datées (un titre et 2 Ko au plus) pour ce qui a changé
   ou ce qu'on a appris, 200 notes actives au plus par niveau. Archivez une note qui ne vaut plus.
 
-On l'ouvre depuis **Organisation > Connaissance**, le bouton **Connaissance** de la page d'édition
-d'un groupe, ou l'entrée **Connaissance** du menu d'un contrôle. Chaque enregistrement d'un
-contexte garde une version : l'historique montre le diff ligne à ligne avec la précédente et
-peut revenir à l'une des 50 dernières.
+On l'ouvre depuis **Organisation > Connaissances**, ou depuis l'onglet **Connaissances** d'un
+contrôle ou d'un groupe, à côté de l'**Aperçu** du contrôle et des **Détails** du groupe. Chaque
+enregistrement d'un contexte garde une version : l'historique montre le diff ligne à ligne avec
+la précédente et peut revenir à l'une des 50 dernières.
 
 ## Runbooks {#runbooks}
 
