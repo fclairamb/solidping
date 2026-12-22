@@ -50,6 +50,7 @@ import { SetRegionsBulkDialog } from "@/components/checks/set-regions-bulk";
 import { MoveGroupBulkDialog } from "@/components/checks/move-group-bulk";
 import { SetPeriodBulkDialog } from "@/components/checks/set-period-bulk";
 import { DeleteBulkDialog } from "@/components/checks/delete-bulk";
+import { SetEnabledBulkDialog } from "@/components/checks/set-enabled-bulk";
 import {
   CheckStatusBadge,
   CouldNotRunBadge,
@@ -66,6 +67,7 @@ import {
 } from "@/components/checks/detail/check-discovery-cards";
 import { ChecksSelectionContext, GroupSelectCheckbox, useChecksSelection } from "@/components/checks/selection";
 import { renderedCheckRowUids, uidRange } from "@/lib/check-selection-range";
+import { rememberEnabled, splitByEnabled } from "@/lib/check-selection-enabled";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   useInfiniteChecks,
@@ -1771,6 +1773,8 @@ function ChecksIndexPage() {
   const [moveGroupOpen, setMoveGroupOpen] = useState(false);
   const [setPeriodOpen, setSetPeriodOpen] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDisableOpen, setBulkDisableOpen] = useState(false);
+  const [bulkEnableOpen, setBulkEnableOpen] = useState(false);
   // The row last clicked without shift: the start of a shift-click range.
   const selectionAnchorRef = useRef<string | undefined>(undefined);
   const selection = useMemo(
@@ -1812,6 +1816,18 @@ function ChecksIndexPage() {
     [selectedUids],
   );
   const selectedList = useMemo(() => Array.from(selectedUids), [selectedUids]);
+  // Which selected checks "Disable" and "Enable" would change. The selection
+  // survives a filter change, so the state of every check the page has loaded
+  // is remembered, not only of the ones on screen (derived during render: the
+  // list's refetches keep it current).
+  const [seen, setSeen] = useState(() => ({ checks: loadedChecks, enabled: rememberEnabled(new Map(), loadedChecks) }));
+  if (seen.checks !== loadedChecks) {
+    setSeen({ checks: loadedChecks, enabled: rememberEnabled(seen.enabled, loadedChecks) });
+  }
+  const { enabled: selectedEnabled, disabled: selectedDisabled } = useMemo(
+    () => splitByEnabled(selectedList, seen.enabled),
+    [selectedList, seen.enabled],
+  );
   // A bulk action applied: the selection must not outlive it, or the next
   // action would silently cover the checks it already moved or changed.
   const clearSelection = useCallback(() => setSelectedUids(new Set()), []);
@@ -2122,7 +2138,7 @@ function ChecksIndexPage() {
   return (
     <ChecksSelectionContext.Provider value={selection}>
     <ChecksPreviewContext.Provider value={checksPreview}>
-    <div ref={pageRef} className={hasSelection ? "space-y-6 pb-24" : "space-y-6"}>
+    <div ref={pageRef} className={hasSelection ? "space-y-6 pb-36 sm:pb-24" : "space-y-6"}>
       <PageHeader
         icon={ListChecks}
         title={t("title")}
@@ -2252,6 +2268,24 @@ function ChecksIndexPage() {
         checkUids={selectedList}
         open={setPeriodOpen}
         onOpenChange={setSetPeriodOpen}
+        onApplied={clearSelection}
+      />
+      <SetEnabledBulkDialog
+        org={org}
+        enabled={false}
+        checkUids={selectedEnabled}
+        alreadyCount={selectedDisabled.length}
+        open={bulkDisableOpen}
+        onOpenChange={setBulkDisableOpen}
+        onApplied={clearSelection}
+      />
+      <SetEnabledBulkDialog
+        org={org}
+        enabled
+        checkUids={selectedDisabled}
+        alreadyCount={selectedEnabled.length}
+        open={bulkEnableOpen}
+        onOpenChange={setBulkEnableOpen}
         onApplied={clearSelection}
       />
       <DeleteBulkDialog
@@ -2968,6 +3002,27 @@ function ChecksIndexPage() {
             <Trash2 className="mr-2 h-4 w-4" />
             {t("bulkSelection.bulk.delete")}
           </Button>
+          {/* Only what would change something: both on a mixed selection. */}
+          {selectedEnabled.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setBulkDisableOpen(true)}
+              data-testid="checks-bulk-disable-button"
+            >
+              {t("detail.disable")}
+            </Button>
+          )}
+          {selectedDisabled.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setBulkEnableOpen(true)}
+              data-testid="checks-bulk-enable-button"
+            >
+              {t("detail.enable")}
+            </Button>
+          )}
           {/* Automatic placement is one way of setting the regions, so it
               sits under the same button. */}
           <DropdownMenu>
