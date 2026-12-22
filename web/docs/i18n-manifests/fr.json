@@ -163,8 +163,12 @@
       "translatedHash": "sha256:2c78cc259c6b190de9bab96e18493fc03432ba80edba8b7bde49a0e7af1ecc9e"
     },
     "features/home-assistant-mqtt.md": {
-      "sourceHash": "sha256:d63de851a1e0d87a1ec76f94c640fb17c93a89c839a7add78b5d50b2ccb52dc5",
-      "translatedHash": "sha256:1a42662b4c622f4f9a8a86f301878e615e476c5841c11266cccb5b2899c94aa2"
+      "sourceHash": "sha256:3a686c36b843177497bb15c18bb9af17ccf2942b8cfc90c027af6f51b2aa7326",
+      "translatedHash": "sha256:cc961557cc992665b4ff580db2f7f59fe523c45dc1e77897c91a1f667b798e9e"
+    },
+    "features/home-assistant.md": {
+      "sourceHash": "sha256:99111280eecf409b782ac87c102edb282aa17cf6f28af638fd057eabaa8ac55b",
+      "translatedHash": "sha256:335d9f8f39d3dd55c5077edd70b632478c1a10e9227a795761b0ec7c41a16278"
     },
     "features/incidents.md": {
       "sourceHash": "sha256:6862f1288d1620ea720ec7ff74463d8ece7374c2b9415cefe42d10f30d4fd025",
@@ -183,8 +187,8 @@
       "translatedHash": "sha256:abb1605314456ea237426339b053ee2dd0b7fa40605ebb9e35d1d1fa3a15ec1f"
     },
     "features/live-updates.md": {
-      "sourceHash": "sha256:e49c33a4ca84c4668f5ea37e1ad8277c3b905366d16dc21ddf4468172f41c0a0",
-      "translatedHash": "sha256:6d6af46c228d99f1cce3b386b9868d1c2cce2b1471e35632ba72c5ff18089672"
+      "sourceHash": "sha256:55cd737cd8bf85cba5dc4121d6f1c048f5bbb28eb8ed21f38de6b31316bcd161",
+      "translatedHash": "sha256:ad8d51ce84ed7bf18eac10395fc31d62838693de26893cf31e303a7bd20a5951"
     },
     "features/maintenance-windows.md": {
       "sourceHash": "sha256:47da23cb3f5974ae333d45fe42e3bdde30b16ce4a9a1a048a478afe3905af244",

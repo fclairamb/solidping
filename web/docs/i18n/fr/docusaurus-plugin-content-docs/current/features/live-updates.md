@@ -164,7 +164,9 @@ cookie peuvent envoyer `Cookie: access_token=<jwt>` à la place de l'en-tête
 `401` avant l'upgrade ; il n'y a pas de message `auth` in-band.
 
 Le serveur ferme la connexion lorsque votre token d'accès expire — reconnectez-vous avec un token
-frais et réabonnez-vous aux périmètres qui vous importaient. Les hints ne portent aucun historique,
+frais et réabonnez-vous aux périmètres qui vous importaient. Un token d'accès personnel (`pat_...`)
+fonctionne aussi sur tous les transports, pour l'organisation à laquelle il appartient, et garde la
+connexion ouverte tant qu'il est valide : il convient mieux qu'un token de session à un client qui reste connecté. Les hints ne portent aucun historique,
 donc se reconnecter, se réabonner et refetch une fois est toujours correct.
 
 ## Suivre les événements depuis un programme {#follow-events-from-a-program}
