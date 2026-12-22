@@ -23,7 +23,8 @@ Home Assistant 2026.10 has no Marketplace: use [HACS](https://www.hacs.xyz/) the
 
 Add the integration once per organization.
 
-The approval creates an API token in your account, valid 90 days. Home Assistant then asks you to approve again. You can
+The approval creates an API token in your account, valid 90 days or for the duration you choose when approving (since
+v0.74). When it expires, Home Assistant asks you to approve again. You can
 also create a token yourself, in your account's **Tokens** page, and enter it in the form.
 
 ## What you get
