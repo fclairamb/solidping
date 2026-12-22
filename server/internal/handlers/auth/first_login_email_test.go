@@ -337,8 +337,8 @@ func TestFirstLoginEmailRefusals(t *testing.T) {
 }
 
 // TestFirstLoginEmailOmittedKeepsTodaysBehaviour: no email, no change of
-// address; the flag is still cleared and the confirmation goes to the address
-// on file.
+// address; the flag is still cleared, and no confirmation goes to the default
+// address.
 func TestFirstLoginEmailOmittedKeepsTodaysBehaviour(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
@@ -363,7 +363,23 @@ func TestFirstLoginEmailOmittedKeepsTodaysBehaviour(t *testing.T) {
 	})
 	r.NoError(err)
 	r.Empty(events)
-	r.Equal([]string{defaults.Email}, emailJobRecipients(t, ctx, f.db, "password-changed.html"))
+	r.Empty(emailJobRecipients(t, ctx, f.db, "password-changed.html"),
+		"the published address is not the operator's (issue #1726)")
+}
+
+// TestPasswordChangeConfirmationReachesAnOrdinaryAddress is the positive
+// control of the test above: the same call, on an account with another address,
+// queues the confirmation.
+func TestPasswordChangeConfirmationReachesAnOrdinaryAddress(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	f, ctx := newFirstLoginFixture(t, "ops@acme.com", true)
+
+	rec := postChangePassword(t, ctx, f.handler, f.claimsA,
+		`{"currentPassword":"`+emailChangePassword+`","newPassword":"`+firstLoginNewPassword+`"}`)
+	r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+	r.Equal([]string{"ops@acme.com"}, emailJobRecipients(t, ctx, f.db, "password-changed.html"))
 }
 
 // TestFirstLoginEmailGuardedRoutes: the change-password route stays denied to
