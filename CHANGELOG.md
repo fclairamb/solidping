@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.74.0](https://github.com/solidping/solidping/compare/v0.73.0...v0.74.0) (2026-12-22)
+
+
+### Features
+
+* **apps:** app sign-in redirect and incident details in push notifications ([#1707](https://github.com/solidping/solidping/issues/1707)) ([c642790](https://github.com/solidping/solidping/commit/c6427909a7f4dac4ed6ac2d76cbaa5ad54b63f14))
+* **apps:** push relay for the iPhone app ([#1709](https://github.com/solidping/solidping/issues/1709)) ([0b69639](https://github.com/solidping/solidping/commit/0b696395ea8de1fb3cb20cec2d376bb21b173de3))
+* **auth:** connect Home Assistant by redirection, and choose how long an approval lasts ([#1721](https://github.com/solidping/solidping/issues/1721)) ([0104e22](https://github.com/solidping/solidping/commit/0104e22569b46dc5e1058114d3a5cdb1b142bf90))
+* **checks:** Kubernetes checks run from an agent inside the cluster ([#1722](https://github.com/solidping/solidping/issues/1722)) ([00cf7c1](https://github.com/solidping/solidping/commit/00cf7c1f44a3074236e7a4ceb4bbe77965e0e021))
+* **discovery:** create checks automatically from Docker containers ([#1724](https://github.com/solidping/solidping/issues/1724)) ([4c6c7a2](https://github.com/solidping/solidping/commit/4c6c7a2f8daf36613b429432b21a3cf121630ed1))
+* **import:** import checks from Uptime.com ([#1701](https://github.com/solidping/solidping/issues/1701)) ([d0bb0f0](https://github.com/solidping/solidping/commit/d0bb0f0612d1fb90172c09d394d922ad731f1eab))
+* **workers:** list every worker's version, built-in nodes included (API + Server &gt; Workers page) ([#1703](https://github.com/solidping/solidping/issues/1703)) ([5017ece](https://github.com/solidping/solidping/commit/5017ece7aa22311b59401b85b6f7fc9f88b62319))
+
+
+### Bug Fixes
+
+* **agents:** reconnect at once on a dead link, and don't report a dozing agent's checks as a platform bug ([#1711](https://github.com/solidping/solidping/issues/1711)) ([1f9e738](https://github.com/solidping/solidping/commit/1f9e73834bc1843d4a827b265797857e6be9aa88))
+* **auth:** land a signed-in user on the dashboard when /auth/complete has no code ([#1713](https://github.com/solidping/solidping/issues/1713)) ([aac8ce2](https://github.com/solidping/solidping/commit/aac8ce264feb2f77e55b39a4d5b2732e7e68049e))
+* **auth:** return Android sign-ins through the app's custom scheme ([#1710](https://github.com/solidping/solidping/issues/1710)) ([1df711a](https://github.com/solidping/solidping/commit/1df711adce5e3c3261c86899cf56443257110b37))
+* **dash:** keep the title readable in detail page headers on a phone ([#1717](https://github.com/solidping/solidping/issues/1717)) ([8837490](https://github.com/solidping/solidping/commit/88374901cfe3d264d89a1354d4d8e6027d29b3b0))
+* **dash:** let assertion editors combine several assertions with AND/OR ([#1696](https://github.com/solidping/solidping/issues/1696)) ([aeb8f2d](https://github.com/solidping/solidping/commit/aeb8f2d19f6f7c970834deb66c937e2ba712d1b6))
+* **dash:** let the move-to-group picker list scroll in the modal dialog ([#1704](https://github.com/solidping/solidping/issues/1704)) ([702275b](https://github.com/solidping/solidping/commit/702275b8d508396b223909b77d98ba106286e8e0))
+* **dash:** name every organization page in the breadcrumb ([#1714](https://github.com/solidping/solidping/issues/1714)) ([3a81dd9](https://github.com/solidping/solidping/commit/3a81dd99755e60aa4fa061e550d9b3591efb34d6))
+* **dash:** show only the set properties in the Knowledge context ([#1715](https://github.com/solidping/solidping/issues/1715)) ([6b44ca6](https://github.com/solidping/solidping/commit/6b44ca6d29d00a10c8465524539f97243c077f4d))
+* **dash:** show the check type's icon next to the check page title ([#1716](https://github.com/solidping/solidping/issues/1716)) ([7c5f679](https://github.com/solidping/solidping/commit/7c5f67940e22c4a6da895625234f7e9077677e06))
+* **results:** a rollup keeps the output its results have in common ([#1712](https://github.com/solidping/solidping/issues/1712)) ([487699a](https://github.com/solidping/solidping/commit/487699aeec56b417912207fa6d825eaa66a07864))
+* **security:** confirm in the browser before a mobile app receives the session ([#1720](https://github.com/solidping/solidping/issues/1720)) ([c7d4bcf](https://github.com/solidping/solidping/commit/c7d4bcfe3a0313766f7bea8e0568a948ca2c7b1a))
+
 ## [0.73.0](https://github.com/solidping/solidping/compare/v0.72.0...v0.73.0) (2026-12-21)
 
 
