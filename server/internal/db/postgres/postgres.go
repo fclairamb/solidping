@@ -892,13 +892,14 @@ func (s *Service) GetUserByEmail(ctx context.Context, email string) (*models.Use
 	return user, nil
 }
 
-// GetUserByUsername finds a live user by sign-in name, ignoring case.
+// GetUserByUsername finds a live user by sign-in name. Names are stored
+// lowercase, so the typed value is lowered and compared as is.
 func (s *Service) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
 	user := new(models.User)
 
 	err := s.db.NewSelect().
 		Model(user).
-		Where("lower(username) = lower(?)", username).
+		Where("username = ?", strings.ToLower(username)).
 		Where("deleted_at IS NULL").
 		Scan(ctx)
 	if err != nil {
@@ -920,13 +921,14 @@ func (s *Service) ListUsers(ctx context.Context) ([]*models.User, error) {
 	return users, err
 }
 
-// setUsername applies the username half of a UserUpdate.
+// setUsername applies the username half of a UserUpdate. The name is always
+// stored lowercase.
 func setUsername(query *bun.UpdateQuery, update *models.UserUpdate) *bun.UpdateQuery {
 	switch {
 	case update.ClearUsername:
 		return query.Set("username = NULL")
 	case update.Username != nil:
-		return query.Set("username = ?", *update.Username)
+		return query.Set("username = ?", strings.ToLower(*update.Username))
 	default:
 		return query
 	}
@@ -971,7 +973,7 @@ func (s *Service) SearchUsers(
 	if filter.Query != "" {
 		pattern := "%" + escapeLikePrefix(strings.ToLower(filter.Query)) + "%"
 		query = query.Where(
-			"(lower(email) LIKE ? ESCAPE '\\' OR lower(name) LIKE ? ESCAPE '\\' OR lower(username) LIKE ? ESCAPE '\\')",
+			"(lower(email) LIKE ? ESCAPE '\\' OR lower(name) LIKE ? ESCAPE '\\' OR username LIKE ? ESCAPE '\\')",
 			pattern, pattern, pattern)
 	}
 

@@ -9,12 +9,13 @@
 -- ==========================================================================
 -- Optional handle accepted at password sign-in next to the email. The unique
 -- index is also what a sign-in looks the name up through.
-alter table users add column if not exists username text;
+alter table users add column if not exists username text
+    constraint users_username_lowercase check (username = lower(username));
 
 --bun:split
 
-comment on column users.username is 'Optional name accepted at password sign-in instead of the email: 3 to 32 characters, lowercase, unique among live users ignoring case. NULL means the user has none.';
+comment on column users.username is 'Optional name accepted at password sign-in instead of the email: 3 to 32 characters, always lowercase (users_username_lowercase), unique among live users. NULL means the user has none.';
 
 --bun:split
 
-create unique index if not exists users_username_idx on users (lower(username)) where deleted_at is null;
+create unique index if not exists users_username_idx on users (username) where deleted_at is null;

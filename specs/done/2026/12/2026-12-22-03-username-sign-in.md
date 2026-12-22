@@ -66,11 +66,11 @@ The rest:
 ### 1. Schema and model
 
 - Next migration, `065_v0_77_0.tx.{up,down}.sql`, in both `db/postgres/migrations` and `db/sqlite/migrations`. `064_v0_76_0` is tagged, so it is frozen. If `main` has gained an untagged `065` by then, add a section to it; if `065` is tagged, take the next number. See `wiki/conventions/migrations.md`.
-  - `alter table users add column username text` (`if not exists` on PostgreSQL). NULL means "no username". Column comment on PostgreSQL, inline comment on SQLite.
-  - `create unique index if not exists users_username_idx on users (lower(username)) where deleted_at is null`, the same on both engines. Both allow several NULLs in a unique index. Don't add `and username is not null` to the predicate, as the issue proposes: SQLite then scans the table for the lookup below (checked with `explain query plan`).
+  - `alter table users add column username text` (`if not exists` on PostgreSQL), with the constraint `users_username_lowercase check (username = lower(username))`: the name is always stored lowercase. NULL means "no username". Column comment on PostgreSQL, inline comment on SQLite.
+  - `create unique index if not exists users_username_idx on users (username) where deleted_at is null`, the same on both engines. Both allow several NULLs in a unique index. Don't add `and username is not null` to the predicate, as the issue proposes: SQLite then scans the table for the lookup below (checked with `explain query plan`).
   - Down: drop the index, then the column.
 - `models.User.Username *string`. `UserUpdate.Username *string` and `ClearUsername bool` (the clear flag wins, like `ClearEmailVerifiedAt`), applied in both `UpdateUser`.
-- `GetUserByUsername(ctx, username)` on `db.Service`, in both engines: `lower(username) = lower(?)` and `deleted_at IS NULL`. Update the test doubles that implement the interface (`notifications/slack_test.go`).
+- `GetUserByUsername(ctx, username)` on `db.Service`, in both engines: `username = ?` with the lowercased value, and `deleted_at IS NULL`. Update the test doubles that implement the interface (`notifications/slack_test.go`).
 - `db.AnonymizeUser` (`db/useranonymize.go:74`) sets `username = NULL`; update its doc comment. This is about erasure: the partial index already frees the name once `deleted_at` is set.
 
 ### 2. Validation

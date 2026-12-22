@@ -254,7 +254,7 @@ func TestLoginLookupFailures(t *testing.T) {
 
 	for name, fault := range map[string]sqlFault{
 		"by email":    failingSQL("lower(email)"),
-		"by username": failingSQL("lower(username)"),
+		"by username": failingSQL("(username = "),
 	} {
 		var err error
 
@@ -776,7 +776,7 @@ func TestUpdateMeUsernameWhenTheStoreFails(t *testing.T) {
 
 	for name, fault := range map[string]sqlFault{
 		"counting the attempt":  failingSQL("state_entries"),
-		"checking the username": failingSQL("lower(username)"),
+		"checking the username": failingSQL("(username = "),
 		"checking the emails":   failingSQL("lower(email)"),
 		"writing":               failingSQL(`UPDATE "users"`),
 	} {
@@ -819,7 +819,7 @@ func TestUpdateMeUsernameWhenTheStoreFails(t *testing.T) {
 
 		var err error
 
-		w.fault.during(t, failingSQL("lower(username)"), func() { err = w.svc.takenIdentifierError(w.ctx, change) })
+		w.fault.during(t, failingSQL("(username = "), func() { err = w.svc.takenIdentifierError(w.ctx, change) })
 		require.ErrorIs(t, err, context.Canceled)
 	})
 }

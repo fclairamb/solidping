@@ -1236,6 +1236,26 @@ func testUsernames(ctx context.Context, t *testing.T, svc db.Service) {
 		r.NoError(set(second, "unique"))
 	})
 
+	t.Run("AlwaysStoredLowercase", func(t *testing.T) {
+		r := require.New(t)
+		user := newUser(t, "lowercase@acme.com")
+		r.NoError(set(user, "Mixed-Case"))
+
+		stored, err := svc.GetUser(ctx, user.UID)
+		r.NoError(err)
+		r.Equal("mixed-case", stored.UsernameOrEmpty())
+
+		// A write that bypasses the service is refused by the database.
+		setRaw := func(name string) error {
+			_, err := svc.DB().NewUpdate().Model((*models.User)(nil)).
+				Set("username = ?", name).Where("uid = ?", user.UID).Exec(ctx)
+
+			return err
+		}
+		r.NoError(setRaw("raw-name"))
+		r.ErrorContains(setRaw("Raw-Name"), "users_username_lowercase")
+	})
+
 	t.Run("SetClearAndLeaveAlone", func(t *testing.T) {
 		r := require.New(t)
 		user := newUser(t, "update@acme.com")

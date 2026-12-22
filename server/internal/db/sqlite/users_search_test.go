@@ -211,7 +211,7 @@ func TestGetUserByUsernameUsesItsIndex(t *testing.T) {
 	}
 
 	r.NoError(s.DB().NewRaw("EXPLAIN QUERY PLAN SELECT * FROM users "+
-		"WHERE (lower(username) = lower(?)) AND (deleted_at IS NULL)", "alice").Scan(ctx, &plan))
+		"WHERE (username = ?) AND (deleted_at IS NULL)", "alice").Scan(ctx, &plan))
 	r.Len(plan, 1)
 	r.Contains(plan[0].Detail, "users_username_idx")
 }
