@@ -1,8 +1,27 @@
 {
-  "report.incidents_one": {"fr": "same word"},
-  "report.incidents_other": {"fr": "same word"},
-  "report.labels.incidents": {"fr": "same word"},
-  "report.units.ms": {"zh": "unit symbol, kept as is", "pt-BR": "unit symbol, kept as is", "pt-PT": "unit symbol, kept as is"},
-  "report.units.s": {"zh": "unit symbol, kept as is", "pt-BR": "unit symbol, kept as is", "pt-PT": "unit symbol, kept as is"},
-  "report.delta.points": {"pt-BR": "pts is the Portuguese abbreviation for pontos", "pt-PT": "pts is the Portuguese abbreviation for pontos"}
+  "report.incidents_one": {
+    "fr": "same word"
+  },
+  "report.incidents_other": {
+    "fr": "same word"
+  },
+  "report.labels.incidents": {
+    "fr": "same word"
+  },
+  "report.units.ms": {
+    "zh": "unit symbol, kept as is",
+    "pt-BR": "unit symbol, kept as is",
+    "pt-PT": "unit symbol, kept as is",
+    "it": "unit symbol, kept as is"
+  },
+  "report.units.s": {
+    "zh": "unit symbol, kept as is",
+    "pt-BR": "unit symbol, kept as is",
+    "pt-PT": "unit symbol, kept as is",
+    "it": "unit symbol, kept as is"
+  },
+  "report.delta.points": {
+    "pt-BR": "pts is the Portuguese abbreviation for pontos",
+    "pt-PT": "pts is the Portuguese abbreviation for pontos"
+  }
 }

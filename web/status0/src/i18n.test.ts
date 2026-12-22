@@ -62,7 +62,11 @@ describe("status0 i18n", () => {
     expect(await translate("ru")).toBe("Работает");
   });
 
+  it("renders Italian for it", async () => {
+    expect(await translate("it")).toBe("Operativo");
+  });
+
   it("falls back to English for a language it does not ship", async () => {
-    expect(await translate("it-IT")).toBe("Operational");
+    expect(await translate("sv-SE")).toBe("Operational");
   });
 });

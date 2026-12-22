@@ -1,5 +1,37 @@
 {
-  "notices.watchdogDigest.id": {"es": "the id abbreviation, same in every language", "pt-BR": "the id abbreviation, same in every language", "pt-PT": "the id abbreviation, same in every language", "ru": "the id abbreviation, same in every language"},
-  "notices.watchdogDigest.severity.info": {"fr": "the same abbreviation", "de": "the same abbreviation", "es": "the same abbreviation", "pt-BR": "severity label, kept as INFO in both variants", "pt-PT": "severity label, kept as INFO in both variants"},
-  "notices.aiRepair.diff": {"pt-BR": "technical term for a code diff", "pt-PT": "technical term for a code diff"}
+  "notices.watchdogDigest.id": {
+    "es": "the id abbreviation, same in every language",
+    "pt-BR": "the id abbreviation, same in every language",
+    "pt-PT": "the id abbreviation, same in every language",
+    "ru": "the id abbreviation, same in every language",
+    "it": "the id abbreviation, same in every language"
+  },
+  "notices.watchdogDigest.severity.info": {
+    "fr": "the same abbreviation",
+    "de": "the same abbreviation",
+    "es": "the same abbreviation",
+    "pt-BR": "severity label, kept as INFO in both variants",
+    "pt-PT": "severity label, kept as INFO in both variants",
+    "it": "the same abbreviation"
+  },
+  "notices.aiRepair.diff": {
+    "pt-BR": "technical term for a code diff",
+    "pt-PT": "technical term for a code diff",
+    "it": "technical term for a code diff"
+  },
+  "notices.userRegistered.email": {
+    "it": "field label with the technical term email"
+  },
+  "notices.userRegistered.methods.password": {
+    "it": "technical term, as in en"
+  },
+  "notices.userRegistered.org": {
+    "it": "Org abbreviation, same in every language"
+  },
+  "notices.userRegistered.orgs": {
+    "it": "Org abbreviation, same in every language"
+  },
+  "notices.smsDestinationProbing.org": {
+    "it": "Org abbreviation, same in every language"
+  }
 }

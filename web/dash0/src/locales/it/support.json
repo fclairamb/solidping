@@ -1,0 +1,62 @@
+{
+  "title": "Posta di assistenza",
+  "subtitle": "Messaggi umani acquisiti dai canali del bot. A livello di istanza, solo per super amministratori.",
+  "empty": "Ancora nessun messaggio di assistenza.",
+  "emptyFiltered": "Nessuna conversazione corrisponde a questi filtri.",
+  "search": "Cerca mittente o oggetto",
+  "allChannels": "Tutti i canali",
+  "allStatuses": "Tutti gli stati",
+  "backToInbox": "Torna alla posta in arrivo",
+  "sections": {
+    "active": "Attive",
+    "activeHelp": "Conversazioni aperte e in attesa a cui possiamo ancora rispondere.",
+    "expired": "Senza risposta possibile",
+    "expiredHelp": "Ancora senza risposta, e non possiamo rispondere: la finestra a testo libero è scaduta oppure non esiste una via di ritorno verso il mittente.",
+    "closed": "Chiuse",
+    "closedHelp": "Gestite. Eliminate dopo il periodo di conservazione."
+  },
+  "status": {
+    "open": "Aperta",
+    "pending": "In attesa",
+    "closed": "Chiusa",
+    "label": "Stato"
+  },
+  "thread": {
+    "unread_one": "{{count}} non letto",
+    "unread_other": "{{count}} non letti",
+    "lastMessage": "Ultimo messaggio",
+    "attribution": "Attribuito a",
+    "attributionHelp": "Un'indicazione su chi ha scritto. Non dà a quell'organizzazione accesso a questa conversazione.",
+    "noAttribution": "Mittente non attribuito",
+    "truncated": "Questo messaggio è stato troncato al momento del salvataggio.",
+    "inbound": "Loro",
+    "outbound": "Noi",
+    "deliveryFailed": "Consegna non riuscita",
+    "noMessages": "Questa conversazione non ha messaggi."
+  },
+  "window": {
+    "open": "Finestra di risposta aperta",
+    "expired": "Finestra di risposta chiusa",
+    "expiresAt": "Risposte a testo libero consentite fino a {{time}}",
+    "costsMoney": "Ogni risposta costa denaro",
+    "cannotReply": "Impossibile rispondere a questa conversazione"
+  },
+  "reply": {
+    "placeholder": "Scrivi una risposta…",
+    "send": "Invia risposta",
+    "sending": "Invio…",
+    "sent": "Risposta inviata",
+    "failed": "Impossibile inviare la risposta",
+    "disabledNoRoute": "A questa conversazione non si può rispondere da qui.",
+    "costWarning": "Questo canale fattura per segmento di messaggio. Le risposte passano per gli stessi limiti di spesa degli avvisi.",
+    "resend": "Invia di nuovo",
+    "resending": "Nuovo invio…",
+    "resent": "Risposta inviata di nuovo",
+    "resendFailed": "Impossibile inviare di nuovo la risposta"
+  },
+  "actions": {
+    "markPending": "Segna come in attesa",
+    "reopen": "Riapri",
+    "close": "Chiudi conversazione"
+  }
+}

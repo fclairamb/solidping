@@ -94,6 +94,7 @@ Project-wide standards and naming rules.
 - [conventions/email-templates.md](conventions/email-templates.md) — Transactional email templates: required blocks (preheader, text), the label/value fact grid, and why the subject and plaintext parts render through text/template
 - [conventions/email-i18n.md](conventions/email-i18n.md) — Localized emails (en, fr, de, es, zh, ru, pt-BR, pt-PT): catalogs and namespace ownership, template funcs (`t`, `tn`, `date`...), resolving a recipient's locale, tone per language, tests
 - [conventions/russian-translations.md](conventions/russian-translations.md) — Translating into Russian: the four i18next plural forms, tone and typography, terminology
+- [conventions/italian-translations.md](conventions/italian-translations.md) — Translating into Italian: the two i18next plural forms, tone and typography, terminology
 - [conventions/portuguese-translations.md](conventions/portuguese-translations.md) — Translating into Portuguese: the pt-BR and pt-PT variants, bare `pt` resolves to pt-PT, false friends between them
 - [conventions/event-colors.md](conventions/event-colors.md) — Event color scheme: per-type color assignments for check and incident events
 - [conventions/frontend-errors.md](conventions/frontend-errors.md) — Frontend error handling by HTTP status code

@@ -172,7 +172,7 @@ func TestNoScriptLanguage_FallsBackToEnglish(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	for _, lang := range []*string{nil, strPtr(""), strPtr("it"), strPtr("tlh")} {
+	for _, lang := range []*string{nil, strPtr(""), strPtr("sv"), strPtr("tlh")} {
 		r.Equal("en", noScriptLanguage(&statuspages.StatusPageResponse{Language: lang}))
 	}
 

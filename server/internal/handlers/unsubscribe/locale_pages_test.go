@@ -64,7 +64,7 @@ func TestPages_EveryPageInEveryLocale(t *testing.T) {
 			r := require.New(t)
 			f := newTestFixture(t)
 			router := newTestRouter(t, f)
-			header := lang + ";q=0.9, it;q=0.5"
+			header := lang + ";q=0.9, sv;q=0.5"
 			future := time.Now().Add(time.Hour)
 
 			checkToken := f.checkToken("check-"+lang+"@example.com", future)
@@ -212,7 +212,7 @@ func TestPages_UnsupportedAcceptLanguageIsEnglish(t *testing.T) {
 
 	token := f.checkToken("nobody@example.com", time.Now().Add(time.Hour))
 
-	for _, header := range []string{"it-IT, ja;q=0.8", "*", ""} {
+	for _, header := range []string{"sv-SE, ja;q=0.8", "*", ""} {
 		rec := doLocalizedRequest(t, router, "/unsubscribe?token="+token, header)
 		requirePage(t, rec, "en", http.StatusOK, "pages.unsubscribe.choice.title", "pages.unsubscribe.choice.title")
 	}

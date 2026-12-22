@@ -17,7 +17,7 @@ import path from "node:path";
 // locale file, don't narrow this test.
 
 const LOCALES_DIR = path.resolve(__dirname);
-const LANGS = ["en", "fr", "de", "es", "zh", "ru", "pt-BR", "pt-PT"] as const;
+const LANGS = ["en", "fr", "de", "es", "zh", "ru", "it", "pt-BR", "pt-PT"] as const;
 
 // Plural leaves are compared by BASE key, not literally: ru needs four
 // categories (one/few/many/other) where en ships two (_one/_other), and zh

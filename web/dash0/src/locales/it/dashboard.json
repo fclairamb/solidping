@@ -1,0 +1,216 @@
+{
+  "subtitle": "Cosa non funziona adesso, cosa è cambiato e dove saltare",
+  "updatedAgo": "Aggiornato {{time}} fa",
+  "justUpdated": "Appena aggiornato",
+  "refresh": "Aggiorna",
+  "welcome": {
+    "title": "Benvenuto su SolidPing",
+    "subtitle": "Crea il tuo primo controllo per iniziare a monitorare.",
+    "firstCheckSubtitle": "Scegli un tipo di controllo e indicaci cosa monitorare.",
+    "cta": "Crea il tuo primo controllo",
+    "create": "Crea controllo",
+    "creating": "Creazione...",
+    "advancedHint": "Ti serve più controllo?",
+    "advancedLink": "Apri l'editor completo dei controlli",
+    "unexpectedError": "Si è verificato un errore imprevisto.",
+    "or": "oppure",
+    "mcp": {
+      "title": "Lascia che l'AI configuri tutto",
+      "description": "Collega Claude, Cursor o VS Code al server MCP di SolidPing e chiedigli di creare e configurare tutti i tuoi controlli per te.",
+      "cta": "Configura MCP"
+    },
+    "quick": {
+      "http": "HTTP",
+      "icmp": "Ping",
+      "ssl": "SSL"
+    },
+    "quickLabel": {
+      "http": "URL da monitorare",
+      "icmp": "Host da pingare",
+      "ssl": "Dominio per il controllo SSL"
+    },
+    "validation": {
+      "empty": {
+        "http": "Inserisci l'URL o l'hostname che vuoi monitorare.",
+        "icmp": "Inserisci l'host che vuoi pingare.",
+        "ssl": "Inserisci il dominio di cui vuoi controllare il certificato SSL."
+      },
+      "invalid": {
+        "http": "Non sembra un URL. Prova con example.com o https://example.com.",
+        "icmp": "Inserisci solo un hostname o un indirizzo IP: niente http://, niente porta, niente percorso.",
+        "ssl": "Inserisci solo un nome di dominio: niente http://, niente porta, niente percorso."
+      }
+    }
+  },
+  "onboarding": {
+    "title": "Per iniziare",
+    "progress": "{{done}} di {{total}} completati",
+    "minimize": "Minimizza nella barra laterale",
+    "doneLabel": "Fatto",
+    "todoLabel": "Non ancora fatto",
+    "nextUp": "Prossimo",
+    "hideForever": "Non mostrare più",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "La guida per iniziare è ora nella barra laterale.",
+    "minimizedToastMenu": "La guida per iniziare è ora nel menu.",
+    "minimizedToastAction": "Non mostrarla più",
+    "hiddenToast": "La guida per iniziare è nascosta. Puoi ripristinarla da Account › Profilo.",
+    "hiddenToastAction": "Apri il mio profilo",
+    "saveFailed": "Impossibile salvare la guida per iniziare.",
+    "allSet": {
+      "title": "Tutto pronto",
+      "body": "Tutto è già configurato, quindi questa lista non riapparirà da sola."
+    },
+    "steps": {
+      "check": {
+        "title": "Monitora qualcosa di tuo",
+        "description": "Digita un indirizzo e SolidPing inizia a controllarlo.",
+        "descriptionSamples_one": "Il {{count}} controllo di questa pagina è un esempio. Digita un indirizzo tuo e SolidPing inizia a controllarlo.",
+        "descriptionSamples_other": "I {{count}} controlli di questa pagina sono esempi. Digita un indirizzo tuo e SolidPing inizia a controllarli.",
+        "inputLabel": "Indirizzo da monitorare",
+        "placeholder": "https://example.com",
+        "submit": "Inizia il monitoraggio",
+        "submitting": "Avvio…",
+        "otherTypes": "Altri tipi di controllo",
+        "cta": "Vedi i controlli"
+      },
+      "alerts": {
+        "title": "Ricevi un avviso quando qualcosa non va",
+        "description": "Aggiungi un canale di notifica, così un'interruzione ti raggiunge invece di restare inosservata.",
+        "cta": "Configura gli avvisi"
+      },
+      "report": {
+        "title": "Ricevi un report settimanale di disponibilità",
+        "description": "Un riepilogo della tua disponibilità, inviato per email a intervalli regolari.",
+        "cta": "Pianifica un report"
+      },
+      "statusPage": {
+        "title": "Pubblica una pagina di stato",
+        "description": "Informa i tuoi utenti di cosa sta succedendo prima che debbano chiedere.",
+        "cta": "Crea una pagina di stato",
+        "ctaDone": "Vedi le pagine di stato"
+      },
+      "team": {
+        "title": "Invita un collega",
+        "description": "Condividi il monitoraggio, e la reperibilità, con qualcun altro.",
+        "cta": "Invita qualcuno"
+      }
+    },
+    "testAlert": {
+      "cta": "Inviami un avviso di prova",
+      "sent": "Avviso di prova inviato",
+      "sentDetail": "Dovrebbe arrivare nella tua casella tra poco.",
+      "failed": "Avviso di prova non riuscito",
+      "failedFallback": "Impossibile consegnare l'avviso. Controlla le impostazioni della tua email."
+    }
+  },
+  "banner": {
+    "allGreen": "Tutti i sistemi sono operativi",
+    "allGreenSub_one": "{{count}} controllo monitorato, {{availability}}% di disponibilità nelle ultime 24h",
+    "allGreenSub_other": "{{count}} controlli monitorati, {{availability}}% di disponibilità nelle ultime 24h",
+    "allGreenSub_7d_one": "{{count}} controllo monitorato, {{availability}}% di disponibilità negli ultimi 7 giorni",
+    "allGreenSub_7d_other": "{{count}} controlli monitorati, {{availability}}% di disponibilità negli ultimi 7 giorni",
+    "allGreenSub_30d_one": "{{count}} controllo monitorato, {{availability}}% di disponibilità negli ultimi 30 giorni",
+    "allGreenSub_30d_other": "{{count}} controlli monitorati, {{availability}}% di disponibilità negli ultimi 30 giorni",
+    "allGreenSubNoData_one": "{{count}} controllo monitorato, nessun dato di disponibilità",
+    "allGreenSubNoData_other": "{{count}} controlli monitorati, nessun dato di disponibilità",
+    "issues": "Problemi rilevati",
+    "issuesSubDown_one": "{{count}} controllo non raggiungibile",
+    "issuesSubDown_other": "{{count}} controlli non raggiungibili",
+    "issuesSubIncidents_one": "{{count}} incidente attivo",
+    "issuesSubIncidents_other": "{{count}} incidenti attivi",
+    "warning": "Alcuni controlli hanno prestazioni degradate",
+    "warningSub": "Timeout rilevati su {{count}} controlli",
+    "slaOperational": "SLA 24h operativo",
+    "slaOperational_7d": "SLA 7 giorni operativo",
+    "slaOperational_30d": "SLA 30 giorni operativo",
+    "activeOutage": "Interruzione attiva",
+    "degradedPerformance": "Prestazioni degradate"
+  },
+  "kpi": {
+    "monitored": "Controlli monitorati",
+    "monitoredDisabled": "{{count}} disattivati",
+    "down": "Attualmente non raggiungibili",
+    "downSubNone": "Tutti raggiungibili",
+    "incidents": "Incidenti attivi",
+    "incidentsSubNone": "Nessuno attivo",
+    "availabilityBadge": {
+      "noData": "Nessun dato",
+      "operational": "Operativo",
+      "degraded": "Sotto il 99,9%",
+      "down": "Sotto il 99%"
+    },
+    "availabilityNoDataSub": "Ancora nessun dato",
+    "availability": "Disponibilità 24h",
+    "availability_7d": "Disponibilità 7 giorni",
+    "availability_30d": "Disponibilità 30 giorni",
+    "availabilitySub": "Ultime 24 h, tutti i controlli",
+    "availabilitySub_7d": "Ultimi 7 giorni, tutti i controlli",
+    "availabilitySub_30d": "Ultimi 30 giorni, tutti i controlli",
+    "totalEndpoints": "{{count}} endpoint in totale",
+    "badgeNeedsAction": "Richiede intervento"
+  },
+  "glance": {
+    "title": "Controlli",
+    "since": "da {{time}}",
+    "description": "Prima i controlli in errore, poi gli altri per nome",
+    "manage": "Gestisci i controlli",
+    "loadingMore": "Caricamento di altri controlli…",
+    "allShown_one": "{{count}} controllo mostrato",
+    "allShown_other": "Tutti i {{count}} controlli mostrati"
+  },
+  "activeIncidents": {
+    "title": "Incidenti attivi",
+    "footer": "Vedi tutti gli incidenti →",
+    "empty": "Nessun incidente attivo",
+    "untitled": "Incidente senza titolo"
+  },
+  "errors": {
+    "section": "Caricamento non riuscito.",
+    "retry": "Riprova"
+  },
+  "githubStar": {
+    "title": "Ti piace SolidPing?",
+    "body": "Grazie per usare SolidPing. Se ti è utile, una stella su GitHub aiuta altre persone a trovarlo.",
+    "star": "Lascia una stella su GitHub",
+    "later": "Non ora",
+    "close": "Chiudi"
+  },
+  "acquisition": {
+    "title": "Come hai scoperto SolidPing?",
+    "body": "Una risposta facoltativa ci aiuta a capire come le persone ci trovano.",
+    "placeholder": "Scegli una risposta",
+    "otherPlaceholder": "Dove? (facoltativo)",
+    "detailsPlaceholder": "Qualcos'altro da dirci? (facoltativo)",
+    "send": "Invia",
+    "close": "Chiudi",
+    "privacy": "La tua risposta, ciò che scrivi e il tuo indirizzo email vengono inviati al team di SolidPing. L'indirizzo di questa istanza no.",
+    "sources": {
+      "search": "Un motore di ricerca",
+      "github": "GitHub",
+      "article": "Un articolo o un video",
+      "listing": "Un elenco o uno store di applicazioni",
+      "friend": "Un amico o un collega",
+      "ai": "Un assistente AI",
+      "other": "Altro"
+    }
+  },
+  "window": {
+    "label": "Finestra di disponibilità",
+    "24h": "24h",
+    "7d": "7 giorni",
+    "30d": "30 giorni"
+  },
+  "samples": {
+    "count_one": "{{count}} controllo di esempio",
+    "count_other": "{{count}} controlli di esempio",
+    "paused_one": "{{count}} non ha potuto girare qui",
+    "paused_other": "{{count}} non hanno potuto girare qui"
+  },
+  "filters": {
+    "badge": "Filtrato",
+    "noMatchTitle": "Nessun controllo corrisponde a questi filtri",
+    "noMatchDescription": "Azzera i filtri per vedere tutti i controlli dell'organizzazione.",
+    "allChecks": "tutti i controlli"
+  }
+}

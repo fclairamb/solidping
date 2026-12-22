@@ -1,0 +1,103 @@
+{
+  "subject": "{org}, {period}: {pct} di disponibilità",
+  "heading": "Report di disponibilità di {org}, {period}",
+  "preheader": {
+    "withData": "{pct} di disponibilità · {incidents} · {period}.",
+    "noData": "Nessun dato di disponibilità · {incidents} · {period}."
+  },
+  "incidents_one": "{count} incidente",
+  "incidents_other": "Incidenti: {count}",
+  "title": "Report di disponibilità",
+  "noData": "Nessun dato",
+  "metricLabel": "Disponibilità · {period}",
+  "versus": "rispetto a {period} ({previous})",
+  "period": {
+    "range": "{start} – {end}",
+    "versusWeek": "{start} – {end}"
+  },
+  "scope": {
+    "all": "Tutti i controlli ({count})",
+    "named_one": "{name} ({count} controllo)",
+    "named_other": "{name} ({count} controlli)"
+  },
+  "downAll": {
+    "check": "{check} è rimasto non disponibile per l'intero periodo.",
+    "every": "Ogni controllo monitorato è rimasto non disponibile per l'intero periodo."
+  },
+  "labels": {
+    "checksMonitored": "Controlli monitorati",
+    "incidents": "Incidenti",
+    "totalDowntime": "Tempo di fermo totale"
+  },
+  "incidentStats": {
+    "longest": "più lungo {duration}",
+    "average": "in media {duration}"
+  },
+  "delta": {
+    "points": "{value} pt",
+    "percent": "{value}%",
+    "noChange": "nessuna variazione"
+  },
+  "latency": {
+    "title": "Tempo di risposta",
+    "average": "Media",
+    "range": "Più veloce / più lenta",
+    "slowProbes": "Sonde lente"
+  },
+  "units": {
+    "ms": "{value} ms",
+    "s": "{value} s"
+  },
+  "slow": {
+    "samples_one": "{count} campione",
+    "samples_other": "Campioni: {count}",
+    "peaks_one": "{count} picco",
+    "peaks_other": "Picchi: {count}",
+    "both": "{samples} e {peaks} oltre {threshold}",
+    "some": "{counted} oltre {threshold}",
+    "none": "nessuno oltre {threshold}",
+    "peakNote": "Un picco è un periodo aggregato il cui campione più lento ha superato {threshold}; i dati più vecchi sono memorizzati come aggregazioni, che non possono riportare un numero esatto di campioni.",
+    "includesFailures": "I tempi di risposta includono i campioni falliti."
+  },
+  "checks": {
+    "title": "Per controllo · prima i peggiori",
+    "truncated": "Vengono mostrati {shown} dei {total} controlli con meno disponibilità.",
+    "downAllPeriod": "non disponibile per l'intero periodo"
+  },
+  "strip": {
+    "label": "Disponibilità giornaliera, {start} – {end} (UTC)",
+    "legend": "{label}: verde ≥ {good}, ambra ≥ {warn}, arancione ≥ {poor}, rosso sotto. Grigio significa che quel giorno non è stato registrato nulla, quindi un controllo creato a metà periodo appare grigio, non rosso.",
+    "maintenance": "Blu significa manutenzione pianificata: le sonde registrate durante una finestra di manutenzione sono escluse dalle percentuali.",
+    "budgetNote_one": "Le strisce giornaliere vengono mostrate per {count} solo controllo, quello con meno disponibilità; gli altri sono esclusi per mantenere questa email sotto la dimensione a cui i client di posta la troncano.",
+    "budgetNote_other": "Le strisce giornaliere vengono mostrate per i {count} controlli con meno disponibilità; gli altri sono esclusi per mantenere questa email sotto la dimensione a cui i client di posta la troncano."
+  },
+  "slo": {
+    "title": "Obiettivi",
+    "vsTarget": "{value} / obiettivo {target}",
+    "budgetRemaining": "Budget residuo: {budget}",
+    "state": {
+      "healthy": "In salute",
+      "atRisk": "A rischio",
+      "breached": "Violato"
+    }
+  },
+  "cta": "Apri il cruscotto",
+  "text": {
+    "overall": "Disponibilità complessiva",
+    "versus": "rispetto a {period}: {previous}",
+    "latencyHeading": "Tempo di risposta:",
+    "perCheck": "Per controllo, prima i peggiori:",
+    "perCheckTruncated": "Per controllo, prima i peggiori (vengono mostrati {shown} dei {total} controlli con meno disponibilità):",
+    "objectivesHeading": "Obiettivi:",
+    "budgetRemaining": "budget residuo {budget}"
+  },
+  "insights": {
+    "title": "Più incidenti",
+    "resolve": "Tempo mediano di risoluzione: {duration}",
+    "acknowledge": "Tempo mediano di presa in carico: {duration}",
+    "acknowledged": "{count} su {total} presi in carico",
+    "rowDetail": "{incidents}, {relapses}",
+    "relapses_one": "{count} recidiva",
+    "relapses_other": "Recidive: {count}"
+  }
+}

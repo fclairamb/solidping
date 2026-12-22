@@ -1,0 +1,66 @@
+{
+  "unsubscribe": {
+    "choice": {
+      "title": "Annulla l'iscrizione agli avvisi di SolidPing",
+      "intro": "Stai annullando l'iscrizione di <strong>{email}</strong> alle email di avviso per gli incidenti.",
+      "checkOnly": "Annulla l'iscrizione solo per {check}",
+      "wholeOrg": "Annulla l'iscrizione a tutte le email di avviso per questa organizzazione",
+      "undoHint": "Puoi annullare questa operazione in qualsiasi momento dalla pagina di conferma mostrata dopo l'annullamento, finché il link non è scaduto."
+    },
+    "success": {
+      "title": "Iscrizione annullata",
+      "org": "<strong>{email}</strong> non riceverà più tutte le email di avviso per questa organizzazione.",
+      "check": "<strong>{email}</strong> non riceverà più gli avvisi per {check}.",
+      "thisCheck": "<strong>{email}</strong> non riceverà più gli avvisi per questo controllo.",
+      "othersUnaffected": "Gli altri destinatari di questi avvisi non sono interessati.",
+      "changedMind": "Hai cambiato idea?",
+      "undo": "Annulla e ri-iscriviti"
+    },
+    "resubscribed": {
+      "title": "Iscrizione riattivata",
+      "body": "Riceverai di nuovo le email di avviso per questo ambito."
+    },
+    "missing": {
+      "title": "Token mancante",
+      "undoTitle": "Parametri mancanti",
+      "heading": "Parametri del link mancanti",
+      "body": "In questo URL mancano i parametri obbligatori. Usa il link completo dell'email originale."
+    },
+    "invalid": {
+      "title": "Link non valido o scaduto",
+      "heading": "Questo link non è valido oppure è scaduto",
+      "body": "Il link di annullamento dell'iscrizione non è stato verificato oppure è scaduto. Se hai un'email di avviso più recente, prova con il link di quel messaggio."
+    },
+    "orgNotFound": {
+      "title": "Organizzazione non trovata",
+      "body": "L'organizzazione a cui si riferisce questo link non esiste più."
+    }
+  },
+  "ack": {
+    "success": {
+      "title": "Incidente preso in carico",
+      "thanks": "Grazie, l'incidente è stato preso in carico.",
+      "redirecting": "Vai all'incidente tra {countdown}…",
+      "goNow": "Vai subito all'incidente"
+    },
+    "expired": {
+      "title": "Link scaduto",
+      "heading": "Questo link è scaduto",
+      "body_one": "I token magic-link per la presa in carico sono validi per {count} giorno. Apri il cruscotto per prendere in carico questo incidente manualmente.",
+      "body_other": "I token magic-link per la presa in carico sono validi per {count} giorni. Apri il cruscotto per prendere in carico questo incidente manualmente."
+    },
+    "invalid": {
+      "title": "Link non valido",
+      "heading": "Questo link non è valido",
+      "body": "Il link di presa in carico non è stato verificato. Se hai una notifica email valida, prova con il link di quel messaggio, oppure apri il cruscotto per prendere in carico l'incidente manualmente."
+    },
+    "missingToken": {
+      "title": "Token mancante",
+      "body": "In questo URL manca il parametro di query <code>token</code>. Usa il link completo dell'email originale."
+    },
+    "error": {
+      "title": "Qualcosa è andato storto",
+      "body": "Non è stato possibile prendere in carico l'incidente. Riprova, oppure apri il cruscotto per prenderne carico manualmente."
+    }
+  }
+}

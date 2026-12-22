@@ -25,6 +25,12 @@ describe("lazy locales", () => {
     expect(i18n.getResourceBundle("ru", "common")).toBeDefined();
   });
 
+  it("changeLanguage('it') loads the Italian chunk", async () => {
+    await i18n.changeLanguage("it");
+    expect(i18n.language).toBe("it");
+    expect(i18n.getResourceBundle("it", "common")).toBeDefined();
+  });
+
   it("changeLanguage('pt-BR') loads the Brazilian chunk", async () => {
     await i18n.changeLanguage("pt-BR");
     expect(i18n.language).toBe("pt-BR");
@@ -52,7 +58,7 @@ describe("lazy locales", () => {
   });
 
   it("changeLanguage with an unsupported tag keeps the current language", async () => {
-    await i18n.changeLanguage("it");
+    await i18n.changeLanguage("sv");
     expect(i18n.language).toBe("en");
   });
 

@@ -48,7 +48,7 @@ func TestMergePreferences(t *testing.T) {
 			PreferencesRequest{Locale: ptr(" "), Timezone: ptr("")},
 			&models.UserPreferences{}, nil,
 		},
-		{"unsupported locale", stored, PreferencesRequest{Locale: ptr("it")}, nil, ErrUnsupportedLocale},
+		{"unsupported locale", stored, PreferencesRequest{Locale: ptr("sv")}, nil, ErrUnsupportedLocale},
 		{"unknown timezone", stored, PreferencesRequest{Timezone: ptr("Europe/Atlantis")}, nil, ErrInvalidTimezone},
 		{"the server's Local zone", stored, PreferencesRequest{Timezone: ptr("Local")}, nil, ErrInvalidTimezone},
 		{
@@ -112,7 +112,7 @@ func TestSignupPreferences(t *testing.T) {
 		"an unsupported language is dropped, the zone kept")
 	r.Equal(&models.UserPreferences{Locale: "de"}, signupPreferences("de", "Not/A_Zone"))
 	r.Nil(signupPreferences("", ""))
-	r.Nil(signupPreferences("it", "Local"), "an unsupported language and an unknown zone leave no preference")
+	r.Nil(signupPreferences("sv", "Local"), "an unsupported language and an unknown zone leave no preference")
 	r.Equal(&models.UserPreferences{Locale: "pt-PT"}, signupPreferences("pt", "Local"),
 		"bare pt resolves to pt-PT, the unknown zone is dropped")
 
@@ -174,7 +174,7 @@ func TestUpdateMePreferences(t *testing.T) {
 
 	// A bad value is a 400 and writes nothing, not even the name.
 	for _, body := range []string{
-		`{"name":"Not applied","preferences":{"locale":"it"}}`,
+		`{"name":"Not applied","preferences":{"locale":"sv"}}`,
 		`{"name":"Not applied","preferences":{"timezone":"Mars/Olympus"}}`,
 	} {
 		rec = patchMe(t, ctx, f.handler, f.claimsA, body)

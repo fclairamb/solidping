@@ -5,6 +5,7 @@ import de from "../locales/de/status.json";
 import es from "../locales/es/status.json";
 import zh from "../locales/zh/status.json";
 import ru from "../locales/ru/status.json";
+import it from "../locales/it/status.json";
 import ptBR from "../locales/pt-BR/status.json";
 import ptPT from "../locales/pt-PT/status.json";
 import { statusStyle } from "./status-style";
@@ -19,7 +20,7 @@ import { statusStyle } from "./status-style";
  * reads for the rest of the day.
  */
 
-const LOCALES = { fr, de, es, zh, ru, "pt-BR": ptBR, "pt-PT": ptPT } as const;
+const LOCALES = { fr, de, es, zh, ru, it, "pt-BR": ptBR, "pt-PT": ptPT } as const;
 
 // Plural leaves are compared by BASE key: ru needs four categories
 // (one/few/many/other) where en ships two (_one/_other), and zh keeps a

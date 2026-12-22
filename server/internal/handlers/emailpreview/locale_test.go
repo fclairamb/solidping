@@ -178,7 +178,7 @@ func TestPreview_InvalidLocale400s(t *testing.T) {
 	router := newTestRouter(t)
 
 	for _, path := range []string{
-		"/api/mgmt/email-preview/welcome.html?locale=it",
+		"/api/mgmt/email-preview/welcome.html?locale=sv",
 		"/api/mgmt/email-preview/welcome.html?locale=fr-FR",
 		"/api/mgmt/email-preview/welcome.html?locale=FR",
 		"/api/mgmt/email-preview?locale=xx",

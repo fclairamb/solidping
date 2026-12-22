@@ -33,6 +33,7 @@ var statusSubscriberUpdateSample = map[string]struct{ title, body string }{
 	i18n.LangFrench:  {"Taux d'erreur élevé", "Nous analysons un taux d'erreur élevé sur l'API."},
 	i18n.LangGerman:  {"Erhöhte Fehlerraten", "Wir untersuchen erhöhte Fehlerraten bei der API."},
 	i18n.LangSpanish: {"Tasas de error elevadas", "Estamos investigando tasas de error elevadas en la API."},
+	i18n.LangItalian: {"Tassi di errore elevati", "Stiamo indagando su tassi di errore elevati nella API."},
 	i18n.LangChinese: {"错误率升高", "我们正在排查 API 错误率升高的问题。"},
 	i18n.LangRussian: {"Повышенная доля ошибок", "Мы расследуем повышенную долю ошибок в API."},
 	i18n.LangPortugueseBR: {
