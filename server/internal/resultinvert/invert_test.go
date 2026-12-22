@@ -1,7 +1,6 @@
 package resultinvert
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -26,6 +25,8 @@ func statusPtr(s models.ResultStatus) *int {
 
 // TestApplyInverted_MappingTable walks the full §1.1 status mapping.
 func TestApplyInverted_MappingTable(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		raw  models.ResultStatus
@@ -44,6 +45,7 @@ func TestApplyInverted_MappingTable(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			result := resultOf(tc.raw, nil)
 			ApplyInverted(invertedCheck(), result)
 
@@ -60,9 +62,9 @@ func TestApplyInverted_MappingTable(t *testing.T) {
 // byte-identical — no output key is added, not even on a status that would
 // otherwise flip.
 func TestApplyInverted_NoOpCases(t *testing.T) {
+	t.Parallel()
+
 	result := resultOf(models.ResultStatusUp, models.JSONMap{"message": "all good"})
-	before, err := json.Marshal(result)
-	require.NoError(t, err)
 
 	ApplyInverted(nil, result) // nil check
 	ApplyInverted(&models.Check{Inverted: false}, result)
@@ -70,9 +72,7 @@ func TestApplyInverted_NoOpCases(t *testing.T) {
 	nilStatus := &models.Result{Output: models.JSONMap{}}
 	ApplyInverted(invertedCheck(), nilStatus)
 
-	after, err := json.Marshal(result)
-	require.NoError(t, err)
-	require.JSONEq(t, string(before), string(after))
+	require.Equal(t, models.JSONMap{"message": "all good"}, result.Output)
 	require.Equal(t, int(models.ResultStatusUp), *result.Status)
 	require.Nil(t, nilStatus.Status)
 }
@@ -81,6 +81,8 @@ func TestApplyInverted_NoOpCases(t *testing.T) {
 // error/message move to original_error/original_message and BOTH error and
 // message carry the expected-failure wording.
 func TestApplyInverted_UpToDown_RewritesFailure(t *testing.T) {
+	t.Parallel()
+
 	result := resultOf(models.ResultStatusUp, models.JSONMap{
 		"error":   "probe ok",
 		"message": "all good",
@@ -101,6 +103,8 @@ func TestApplyInverted_UpToDown_RewritesFailure(t *testing.T) {
 // TestApplyInverted_UpToDown_NilOutputIsSafe: an up with no output gets an
 // output map created rather than a panic.
 func TestApplyInverted_UpToDown_NilOutputIsSafe(t *testing.T) {
+	t.Parallel()
+
 	result := resultOf(models.ResultStatusUp, nil)
 	ApplyInverted(invertedCheck(), result)
 
@@ -115,6 +119,8 @@ func TestApplyInverted_UpToDown_NilOutputIsSafe(t *testing.T) {
 // the original error/message where they are — they explain why the condition
 // was not met (or what the warning was).
 func TestApplyInverted_KeepOriginalDetail(t *testing.T) {
+	t.Parallel()
+
 	cases := []models.ResultStatus{
 		models.ResultStatusDown,
 		models.ResultStatusTimeout,
@@ -128,7 +134,9 @@ func TestApplyInverted_KeepOriginalDetail(t *testing.T) {
 		ApplyInverted(invertedCheck(), result)
 
 		require.Equal(t, true, result.Output[OutputKeyInverted])
-		require.Equal(t, wireStatusWords[raw], result.Output[OutputKeyOriginalStatus])
+		word, ok := wireStatusWord(raw)
+		require.True(t, ok)
+		require.Equal(t, word, result.Output[OutputKeyOriginalStatus])
 		require.Equal(t, "connection refused", result.Output["error"])
 		require.Equal(t, "timed out", result.Output["message"])
 		require.NotContains(t, result.Output, OutputKeyOriginalError)
@@ -139,6 +147,8 @@ func TestApplyInverted_KeepOriginalDetail(t *testing.T) {
 // TestApplyInverted_ErrorNothingStamped: an error row keeps its status and its
 // output untouched — no provenance marker on a status that is not flipped.
 func TestApplyInverted_ErrorNothingStamped(t *testing.T) {
+	t.Parallel()
+
 	result := resultOf(models.ResultStatusError, models.JSONMap{"error": "boom"})
 	ApplyInverted(invertedCheck(), result)
 
@@ -148,6 +158,8 @@ func TestApplyInverted_ErrorNothingStamped(t *testing.T) {
 
 // TestApplyInverted_LifecycleAndDegradedNothingStamped.
 func TestApplyInverted_LifecycleAndDegradedNothingStamped(t *testing.T) {
+	t.Parallel()
+
 	for _, raw := range []models.ResultStatus{
 		models.ResultStatusCreated, models.ResultStatusRunning,
 		models.ResultStatusDegraded, models.ResultStatusAbandoned,
@@ -161,17 +173,24 @@ func TestApplyInverted_LifecycleAndDegradedNothingStamped(t *testing.T) {
 // TestRawStatus_RoundTrip: a stamped row reads back its raw status through the
 // output markers, whatever its stored (inverted) status.
 func TestRawStatus_RoundTrip(t *testing.T) {
-	for raw, word := range wireStatusWords {
+	t.Parallel()
+
+	for _, raw := range []models.ResultStatus{
+		models.ResultStatusUp, models.ResultStatusDown,
+		models.ResultStatusTimeout, models.ResultStatusWarning,
+	} {
 		result := resultOf(raw, models.JSONMap{"message": "x"})
 		ApplyInverted(invertedCheck(), result)
 
-		require.Equal(t, raw, RawStatus(result), "word %q", word)
+		require.Equal(t, raw, RawStatus(result))
 	}
 }
 
 // TestRawStatus_UnstampedFallsBackToNumeric: a row written by a non-inverted
 // path reads back its stored status.
 func TestRawStatus_UnstampedFallsBackToNumeric(t *testing.T) {
+	t.Parallel()
+
 	require.Equal(t, models.ResultStatusUp, RawStatus(resultOf(models.ResultStatusUp, nil)))
 	require.Equal(t, models.ResultStatusError, RawStatus(resultOf(models.ResultStatusError, models.JSONMap{
 		OutputKeyInverted:       true, // stamped but no original_status word
@@ -188,5 +207,7 @@ func TestRawStatus_UnstampedFallsBackToNumeric(t *testing.T) {
 // TestExpectedFailureWording is the wording every failure-reason reader must
 // show; pinned so it cannot drift silently.
 func TestExpectedFailureWording(t *testing.T) {
+	t.Parallel()
+
 	require.Equal(t, "Expected the check to fail, but it succeeded", ExpectedFailureWording)
 }

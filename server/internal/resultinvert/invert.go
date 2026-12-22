@@ -38,23 +38,46 @@ const (
 // without reader changes.
 const ExpectedFailureWording = "Expected the check to fail, but it succeeded"
 
-// wireStatusWords are the wire words written into output["original_status"]
-// and accepted by RawStatus. Lowercase, matching what API consumers read;
-// deliberately not models.StatusToString, which is display-cased.
-var wireStatusWords = map[models.ResultStatus]string{
-	models.ResultStatusUp:      "up",
-	models.ResultStatusDown:    "down",
-	models.ResultStatusTimeout: "timeout",
-	models.ResultStatusWarning: "warning",
+// wireStatusWord returns the lowercase wire word written into
+// output["original_status"] for an invertible status. Lowercase, matching what
+// API consumers read; deliberately not models.StatusToString, which is
+// display-cased. The second return is false for statuses that are never
+// inverted (error and the lifecycle / rollup statuses).
+func wireStatusWord(status models.ResultStatus) (string, bool) {
+	switch status {
+	case models.ResultStatusUp:
+		return "up", true
+	case models.ResultStatusDown:
+		return "down", true
+	case models.ResultStatusTimeout:
+		return "timeout", true
+	case models.ResultStatusWarning:
+		return "warning", true
+	case models.ResultStatusCreated, models.ResultStatusRunning, models.ResultStatusError,
+		models.ResultStatusDegraded, models.ResultStatusAbandoned:
+		return "", false
+	default:
+		return "", false
+	}
 }
 
-var statusFromWireWord = func() map[string]models.ResultStatus {
-	m := make(map[string]models.ResultStatus, len(wireStatusWords))
-	for status, word := range wireStatusWords {
-		m[word] = status
+// statusFromWireWord maps an output["original_status"] word back to its
+// status. Only the four invertible words are accepted; anything else falls
+// back to the stored numeric status in RawStatus.
+func statusFromWireWord(word string) (models.ResultStatus, bool) {
+	switch word {
+	case "up":
+		return models.ResultStatusUp, true
+	case "down":
+		return models.ResultStatusDown, true
+	case "timeout":
+		return models.ResultStatusTimeout, true
+	case "warning":
+		return models.ResultStatusWarning, true
+	default:
+		return 0, false
 	}
-	return m
-}()
+}
 
 // invertedStatus maps a raw verdict to its inverted one. The second return
 // says whether the status changes at all: error and the lifecycle / rollup
@@ -71,6 +94,9 @@ func invertedStatus(raw models.ResultStatus) (models.ResultStatus, bool) {
 		return models.ResultStatusUp, true // a firewalled/refused target usually times out
 	case models.ResultStatusWarning:
 		return models.ResultStatusDown, true // warning counts as up today, so it flips with it
+	case models.ResultStatusCreated, models.ResultStatusRunning, models.ResultStatusError,
+		models.ResultStatusDegraded, models.ResultStatusAbandoned:
+		return raw, false
 	default:
 		return raw, false
 	}
@@ -106,7 +132,7 @@ func ApplyInverted(check *models.Check, result *models.Result) {
 	}
 
 	result.Output[OutputKeyInverted] = true
-	if word, ok := wireStatusWords[raw]; ok {
+	if word, ok := wireStatusWord(raw); ok {
 		result.Output[OutputKeyOriginalStatus] = word
 	}
 
@@ -138,15 +164,23 @@ func RawStatus(result *models.Result) models.ResultStatus {
 		return 0
 	}
 
-	if inverted, ok := result.Output[OutputKeyInverted]; ok {
-		if flag, ok := inverted.(bool); ok && flag {
-			if word, ok := result.Output[OutputKeyOriginalStatus].(string); ok {
-				if status, ok := statusFromWireWord[word]; ok {
-					return status
-				}
-			}
-		}
+	if status, ok := rawStatusFromOutput(result.Output); ok {
+		return status
 	}
 
 	return models.ResultStatus(*result.Status)
+}
+
+// rawStatusFromOutput reads the raw verdict off a row stamped by ApplyInverted.
+// An unstamped row, a non-bool marker or an unknown word returns ok=false so
+// the caller falls back to the stored status.
+func rawStatusFromOutput(output models.JSONMap) (models.ResultStatus, bool) {
+	flag, _ := output[OutputKeyInverted].(bool)
+	if !flag {
+		return 0, false
+	}
+
+	word, _ := output[OutputKeyOriginalStatus].(string)
+
+	return statusFromWireWord(word)
 }
