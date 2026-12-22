@@ -25,7 +25,6 @@ import { Route as OrgsOrgRouteImport } from './routes/orgs/$org'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ConfirmRegistrationTokenRouteImport } from './routes/confirm-registration.$token'
 import { Route as AuthCompleteRouteImport } from './routes/auth.complete'
-import { Route as AuthAppRouteImport } from './routes/auth.app'
 import { Route as OrgsOrgIndexRouteImport } from './routes/orgs/$org/index'
 import { Route as OrgsOrgUpgradeRouteImport } from './routes/orgs/$org/upgrade'
 import { Route as OrgsOrgTestRouteImport } from './routes/orgs/$org/test'
@@ -261,11 +260,6 @@ const ConfirmRegistrationTokenRoute =
 const AuthCompleteRoute = AuthCompleteRouteImport.update({
   id: '/auth/complete',
   path: '/auth/complete',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthAppRoute = AuthAppRouteImport.update({
-  id: '/auth/app',
-  path: '/auth/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrgsOrgIndexRoute = OrgsOrgIndexRouteImport.update({
@@ -1132,7 +1126,6 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/monitor': typeof MonitorRoute
   '/no-org': typeof NoOrgRoute
-  '/auth/app': typeof AuthAppRoute
   '/auth/complete': typeof AuthCompleteRoute
   '/confirm-registration/$token': typeof ConfirmRegistrationTokenRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -1306,7 +1299,6 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/monitor': typeof MonitorRoute
   '/no-org': typeof NoOrgRoute
-  '/auth/app': typeof AuthAppRoute
   '/auth/complete': typeof AuthCompleteRoute
   '/confirm-registration/$token': typeof ConfirmRegistrationTokenRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -1456,7 +1448,6 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/monitor': typeof MonitorRoute
   '/no-org': typeof NoOrgRoute
-  '/auth/app': typeof AuthAppRoute
   '/auth/complete': typeof AuthCompleteRoute
   '/confirm-registration/$token': typeof ConfirmRegistrationTokenRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -1632,7 +1623,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/monitor'
     | '/no-org'
-    | '/auth/app'
     | '/auth/complete'
     | '/confirm-registration/$token'
     | '/invite/$token'
@@ -1806,7 +1796,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/monitor'
     | '/no-org'
-    | '/auth/app'
     | '/auth/complete'
     | '/confirm-registration/$token'
     | '/invite/$token'
@@ -1955,7 +1944,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/monitor'
     | '/no-org'
-    | '/auth/app'
     | '/auth/complete'
     | '/confirm-registration/$token'
     | '/invite/$token'
@@ -2130,7 +2118,6 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   MonitorRoute: typeof MonitorRoute
   NoOrgRoute: typeof NoOrgRoute
-  AuthAppRoute: typeof AuthAppRoute
   AuthCompleteRoute: typeof AuthCompleteRoute
   ConfirmRegistrationTokenRoute: typeof ConfirmRegistrationTokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
@@ -2253,13 +2240,6 @@ declare module '@tanstack/react-router' {
       path: '/auth/complete'
       fullPath: '/auth/complete'
       preLoaderRoute: typeof AuthCompleteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/app': {
-      id: '/auth/app'
-      path: '/auth/app'
-      fullPath: '/auth/app'
-      preLoaderRoute: typeof AuthAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/orgs/$org/': {
@@ -3987,7 +3967,6 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   MonitorRoute: MonitorRoute,
   NoOrgRoute: NoOrgRoute,
-  AuthAppRoute: AuthAppRoute,
   AuthCompleteRoute: AuthCompleteRoute,
   ConfirmRegistrationTokenRoute: ConfirmRegistrationTokenRoute,
   InviteTokenRoute: InviteTokenRoute,
