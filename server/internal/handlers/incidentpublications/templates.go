@@ -267,6 +267,22 @@ var publicTemplates = map[string]templateSet{
 		keyRemovedGenericTitle: "Dotknięta usługa nie jest już monitorowana",
 		keyRemovedBody:         "Monitorowany zasób został usunięty. Incydent został rozwiązany.",
 	},
+	"ko": {
+		keyOpenedTitle:         "%s: 문제가 발생했습니다",
+		keyOpenedBody:          "%s에 영향을 주는 문제를 조사하고 있습니다.",
+		keyGroupOpenedTitle:    "일부 서비스에 문제가 발생했습니다",
+		keyResolvedTitle:       "%s이(가) 복구되었습니다",
+		keyResolvedBody:        "%s이(가) 정상 운영으로 복구되었습니다. 인시던트가 해결되었습니다.",
+		keyMonitoringTitle:     "%s이(가) 복구되었습니다",
+		keyMonitoringBody:      "영향을 받은 구성 요소가 복구되었습니다. 상황을 모니터링하고 있습니다.",
+		keyRelapseTitle:        "%s: 문제가 재발했습니다",
+		keyRelapseBody:         "%s이(가) 다시 영향을 받고 있습니다. 조사 중입니다.",
+		keyAlsoAffectingTitle:  "이 인시던트는 %s에도 영향을 줍니다",
+		keyAlsoAffectingBody:   "이제 이 인시던트는 %s에도 영향을 줍니다.",
+		keyRemovedTitle:        "%s: 모니터링 종료",
+		keyRemovedGenericTitle: "영향을 받은 서비스가 더 이상 모니터링되지 않습니다",
+		keyRemovedBody:         "모니터링되던 리소스가 제거되었습니다. 인시던트가 해결되었습니다.",
+	},
 }
 
 // defaultLanguage is the fallback for any page whose language is unset or not

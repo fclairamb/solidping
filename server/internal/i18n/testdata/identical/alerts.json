@@ -8,7 +8,8 @@
     "pt-PT": "markup only, no words",
     "ru": "markup only, no words",
     "pl": "markup only, no words",
-    "ja": "markup only, no words"
+    "ja": "markup only, no words",
+    "ko": "markup only, no words"
   },
   "alerts.link": {
     "fr": "markup only, no words",
@@ -19,7 +20,8 @@
     "pt-PT": "markup only, no words",
     "ru": "markup only, no words",
     "pl": "markup only, no words",
-    "ja": "markup only, no words"
+    "ja": "markup only, no words",
+    "ko": "markup only, no words"
   },
   "alerts.regionOffline.pill": {
     "de": "German uses the English word offline, as dash0 does (Region offline)"
@@ -39,7 +41,8 @@
     "pt-PT": "product name",
     "ru": "product name",
     "pl": "product name",
-    "ja": "product name"
+    "ja": "product name",
+    "ko": "product name"
   },
   "alerts.agentOutdated.k8sHeading": {
     "fr": "product name",
@@ -50,7 +53,8 @@
     "pt-PT": "product name",
     "ru": "product name",
     "pl": "product name",
-    "ja": "product name"
+    "ja": "product name",
+    "ko": "product name"
   },
   "alerts.testSend.alertSubject": {
     "pl": "Alert is spelled the same in Polish"

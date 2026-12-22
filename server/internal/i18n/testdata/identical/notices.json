@@ -5,18 +5,27 @@
     "pt-PT": "the id abbreviation, same in every language",
     "ru": "the id abbreviation, same in every language",
     "pl": "id abbreviation is the same",
-    "ja": "the id abbreviation, same in every language"
+    "ja": "the id abbreviation, same in every language",
+    "ko": "the id abbreviation, same in every language"
   },
   "notices.watchdogDigest.severity.info": {
     "fr": "the same abbreviation",
     "de": "the same abbreviation",
     "es": "the same abbreviation",
     "pt-BR": "severity label, kept as INFO in both variants",
-    "pt-PT": "severity label, kept as INFO in both variants"
+    "pt-PT": "severity label, kept as INFO in both variants",
+    "ko": "severity label, kept as INFO in every language"
   },
   "notices.aiRepair.diff": {
     "pt-BR": "technical term for a code diff",
-    "pt-PT": "technical term for a code diff"
+    "pt-PT": "technical term for a code diff",
+    "ko": "technical term for a code diff"
+  },
+  "notices.watchdogDigest.severity.warning": {
+    "ko": "severity label, kept as WARNING in every language"
+  },
+  "notices.watchdogDigest.severity.critical": {
+    "ko": "severity label, kept as CRITICAL in every language"
   },
   "notices.watchdogDigest.anomalies_one": {
     "pl": "same word in Polish"

@@ -1,0 +1,230 @@
+{
+  "title": "네트워크 디스커버리",
+  "subtitle": "대상의 내용을 나열하는 체크가 대상에 대한 체크를 제안합니다",
+  "newListingCheck": "새 나열 체크",
+  "noChecks": "아직 발견된 체크가 없습니다",
+  "noChecksDescription": "스캔을 시작해 제안된 체크를 찾거나 현재 스캔이 끝나기를 기다리세요.",
+  "group": "그룹",
+  "selectAllInGroup": "그룹 전체 선택",
+  "promoteSelected": "선택 항목 승격 ({{count}})",
+  "ip": "IP 주소",
+  "hostname": "호스트명",
+  "icmpReachable": "ICMP",
+  "status": "상태",
+  "promoted": "승격됨",
+  "pending": "대기 중",
+  "dismiss": "제외",
+  "dismissGroup": "그룹 제외",
+  "dismissed": "제외됨",
+  "dismissFailed": "제외에 실패했습니다",
+  "confirmation": "나열된 네트워크를 소유하거나 스캔할 권한이 있음을 확인합니다.",
+  "advanced": "고급 옵션",
+  "replicaCount": "{{ready}}/{{desired}} 준비됨",
+  "cancel": "취소",
+  "name": "체크 이름",
+  "slug": "슬러그",
+  "period": "체크 주기",
+  "promoted_success": "체크가 생성되었습니다",
+  "promoted_failed": "체크 승격에 실패했습니다",
+  "back": "뒤로",
+  "refresh": "새로고침",
+  "source": "소스",
+  "sourceLabel": {
+    "lan": "LAN",
+    "freebox": "Freebox",
+    "container": "컨테이너",
+    "kubernetes": "Kubernetes",
+    "pterodactyl": "Pterodactyl"
+  },
+  "method": {
+    "lan": "IP 범위 (LAN)",
+    "freebox": "Freebox",
+    "container": "컨테이너",
+    "kubernetes": "Kubernetes"
+  },
+  "runsFrom": "{{region}}에서 실행",
+  "dismissConfirmTitle": "이 제안을 제외하시겠습니까?",
+  "dismissGroupConfirmTitle": "이 그룹의 제안을 제외하시겠습니까?",
+  "restore": "복원",
+  "restored": "제안이 복원되었습니다",
+  "restoreFailed": "제안을 복원하지 못했습니다",
+  "state": {
+    "gone": "사라짐"
+  },
+  "tabs": {
+    "suggested": "제안됨",
+    "new": "새 항목",
+    "promoted": "승격됨",
+    "gone": "사라짐",
+    "dismissed": "제외됨"
+  },
+  "relation": {
+    "label": "소스와의 관계",
+    "depends": "소스에 의존",
+    "autonomous": "독립적",
+    "through": "소스를 통해 실행"
+  },
+  "form": {
+    "toggle": "이 체크가 찾은 것에 대한 체크 제안",
+    "adminsOnly": "관리자 전용",
+    "hintDocker": "이 체크는 이 Docker 엔드포인트의 컨테이너도 나열하고 디스커버리에 체크를 제안합니다. 자동으로 생성되지는 않습니다. 관리자가 제안을 승격하면 승격된 체크가 이 체크에 의존합니다.",
+    "hintGeneric": "이 체크는 대상의 내용도 나열하고 디스커버리에 체크를 제안합니다. 자동으로 생성되지는 않습니다. 관리자가 제안을 승격하면 승격된 체크가 이 체크에 의존합니다.",
+    "readOnly": "이 설정은 관리자만 변경할 수 있습니다. 체크를 저장해도 그대로 유지됩니다.",
+    "period": "나열 주기",
+    "periods": {
+      "5m": "5분",
+      "15m": "15분",
+      "1h": "1시간",
+      "6h": "6시간",
+      "24h": "24시간"
+    },
+    "goneAfter": "사라짐 판정 기준",
+    "goneAfterSuffix_other": "회 나열에서 미발견 시",
+    "goneHint_other": "{{duration}} 나열에서 {{count}}회 연속 미발견이면 사라짐으로 표시됩니다. 나타났다 사라지는 대상은 값을 높이세요.",
+    "whereServer": "체크는 실행 중인 리전에서 나열합니다.",
+    "whereRegions": "체크는 {{regions}}에서 해당 위치의 에이전트로 나열합니다.",
+    "noCapableAgent": "{{regions}}의 어떤 에이전트도 체크 디스커버리를 지원하지 않습니다. 에이전트를 업그레이드하거나 허용(SP_AGENT_CHECK_DISCOVERY_ENABLED)하기 전까지는 나열되지 않습니다.",
+    "when": "실행 시점",
+    "schedulePeriodic": "스케줄에 따라",
+    "scheduleManual": "요청할 때만",
+    "manualHint": "체크는 관리자가 \"지금 발견\"을 클릭할 때만 나열합니다. 찾은 것이 사라짐으로 표시되지 않습니다.",
+    "hintDockerAuto": "이 체크는 이 Docker 엔드포인트의 컨테이너도 나열하고 이 체크에 의존하는 체크를 만듭니다. 컨테이너가 제거되면 체크가 일시 중지되고 복구되면 다시 시작됩니다.",
+    "autoCreate": "체크 자동 생성",
+    "autoCreateOptions": {
+      "off": "하지 않음, 제안만",
+      "labeled": "레이블된 컨테이너만",
+      "all": "모든 컨테이너"
+    },
+    "labeledNote": "solidping.auto=true 레이블이 있거나 solidping.check.<key> 레이블이 있는 컨테이너마다 체크가 생성됩니다.",
+    "allNote": "이 호스트의 각 컨테이너에 체크가 생성됩니다. solidping.enable=false 레이블이 있는 컨테이너는 제외됩니다.",
+    "address": "Docker 호스트 주소",
+    "addressHint": "컨테이너의 공개 포트가 응답하는 호스트명 또는 IP.",
+    "addressMissing": "입력하지 않으면 공개 포트에 대한 체크가 생성되지 않습니다."
+  },
+  "sources": {
+    "title": "체크에서 발견",
+    "empty": "아직 대상의 내용을 나열하는 체크가 없습니다. 디스커버리는 체크 폼에서 켤 수 있습니다.",
+    "emptyDocs": "작동 방식",
+    "notListing": "나열하지 않음: {{reason}}",
+    "errors": {
+      "no_capable_worker": "나열할 수 있는 에이전트가 없음",
+      "list_failed": "마지막 나열이 실패함",
+      "payload_rejected": "에이전트가 잘못된 형식의 나열을 보냄",
+      "inventory_full": "조직의 제안 수가 너무 많음",
+      "not_supported": "이 유형은 나열할 수 없음",
+      "quota_exceeded": "일일 주소 할당량이 소진됨",
+      "discovery_disabled": "에이전트가 LAN 스캔을 허용하지 않음 (SP_AGENT_DISCOVERY_ENABLED)",
+      "discovery_not_allowed": "범위가 에이전트의 허용 범위를 벗어남 (SP_AGENT_DISCOVERY_CIDRS)",
+      "egress_refused": "이그레스 정책이 범위를 거부함",
+      "FREEBOX_NOT_GRANTED": "Freebox 연결이 승인되지 않음"
+    },
+    "incomplete": "불완전",
+    "neverListed": "아직 나열되지 않음",
+    "itemCount_other": "항목 {{count}}개",
+    "server": "서버",
+    "columns": {
+      "check": "체크",
+      "runsFrom": "실행 위치",
+      "lastListing": "마지막 나열"
+    },
+    "warnings": {
+      "check_quota_reached": "체크 할당량 도달: 일부 체크가 생성되지 않았습니다",
+      "agent_outdated": "에이전트를 업그레이드하세요: 중지된 컨테이너를 보지 못해 체크가 일시 중지되지 않습니다"
+    }
+  },
+  "suggestions": {
+    "title": "{{name}}의 제안",
+    "off": "이 체크는 디스커버리가 꺼져 있습니다. 체크 폼에서 켜세요.",
+    "openCheck": "체크 열기",
+    "empty": {
+      "new": "새 제안 없음",
+      "promoted": "승격된 항목 없음",
+      "gone": "사라진 항목 없음",
+      "dismissed": "제외된 항목 없음"
+    },
+    "emptyDescription": "\"지금 발견\"을 사용하면 주기를 기다리지 않고 다시 나열합니다.",
+    "goneNote": "사라짐 표시가 있어도 체크는 계속 실행됩니다. 단, 디스커버리가 만든 체크는 대상이 돌아올 때까지 일시 중지됩니다. 대상이 다시 나열되면 표시가 사라집니다.",
+    "automatic": "자동",
+    "creationError": "체크가 생성되지 않음: {{message}}",
+    "labelErrorsTitle": "무시된 레이블",
+    "labelErrors": {
+      "unknown_label": "알 수 없는 레이블",
+      "invalid_key": "solidping.check. 뒤의 이름이 유효하지 않음",
+      "invalid_url": "유효한 URL이 아님",
+      "unsupported_scheme": "http://, https://, tcp://만 지원됨",
+      "invalid_boolean": "true 또는 false여야 함",
+      "invalid_name": "유효한 이름이 아님",
+      "invalid_period": "유효한 주기가 아님",
+      "truncated": "레이블이 너무 많거나 너무 길어 일부가 무시됨"
+    }
+  },
+  "discoverNow": {
+    "button": "지금 발견",
+    "listing": "나열 중…",
+    "started": "나열이 시작되었습니다",
+    "listingActive": "이미 나열이 실행 중입니다",
+    "notStarted": "나열이 시작되지 않음: {{reason}}",
+    "reasons": {
+      "no_capable_worker": "나열할 수 있는 에이전트가 없음",
+      "not_due": "아직 예정 시점이 아님",
+      "discovery_off": "이 체크는 디스커버리가 꺼져 있음",
+      "listing_active": "이미 나열이 실행 중"
+    },
+    "off": "이 체크는 디스커버리가 꺼져 있습니다",
+    "failed": "나열 시작에 실패했습니다"
+  },
+  "sourceCard": {
+    "title": "디스커버리",
+    "suggestions": "제안 보기",
+    "counts": {
+      "listed": "나열됨",
+      "new": "새 항목",
+      "promoted": "승격됨",
+      "gone": "사라짐"
+    },
+    "lastListing": "{{region}}에서 마지막 나열:",
+    "dependents": "이 체크에 의존하는 체크",
+    "noDependents": "아직 승격된 제안이 없습니다.",
+    "goneSince": "사라진 시점"
+  },
+  "promotedCard": {
+    "title": "디스커버리",
+    "foundBy": "발견 경로",
+    "lastSeen": "마지막 확인",
+    "inStep": "동기화 유지",
+    "keptInStep": "디스커버리가 소스 변경 시 이 체크를 업데이트합니다",
+    "notUpdated": "디스커버리가 업데이트하지 않음: {{fields}}을(를) 직접 변경함",
+    "fields": {
+      "name": "이름",
+      "config": {
+        "containerName": "컨테이너 이름",
+        "port": "포트",
+        "url": "대상 URL",
+        "host": "호스트"
+      }
+    },
+    "managed": "디스커버리가 업데이트하지 않음: 체크가 코드로 관리됩니다.",
+    "reconcileError": "디스커버리가 체크를 업데이트하지 못했습니다: {{message}}"
+  },
+  "gone": {
+    "title": "소스에서 사라짐",
+    "descriptionPrefix": "소스가",
+    "description_other": "이 대상을 더 이상 나열하지 않습니다: {{count}}회 연속 나열에서 미발견",
+    "keepsRunning": "체크는 계속 실행됩니다. 대상이 돌아오면 이 안내는 사라집니다.",
+    "pause": "일시 중지",
+    "delete": "체크 삭제",
+    "badge": "소스에서 사라짐",
+    "filter": "소스에서 사라짐",
+    "listNotice": "디스커버리 소스가 더 이상 나열하지 않는 체크를 보여줍니다.",
+    "showAll": "모든 체크 보기",
+    "paused": "체크가 일시 중지되었습니다. 대상이 돌아오면 이 안내는 사라집니다."
+  },
+  "pastScans": {
+    "title": "과거 스캔에서 발견",
+    "description": "이전 버전의 스캔에서 발견되었습니다. 스캔은 사라졌으며 나열 체크로 대체되었습니다. 이 제안들은 여전히 승격하거나 제외할 수 있습니다."
+  },
+  "schedule": {
+    "every": "{{period}}마다 나열",
+    "onDemand": "요청 시 나열"
+  }
+}

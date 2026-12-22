@@ -1,0 +1,71 @@
+{
+  "list": {
+    "title": "에스컬레이션 정책",
+    "subtitle": "지연과 확인/일시 중지/해결 시 취소를 갖춘 호출 단계를 재사용 가능하게 구성합니다.",
+    "create": "새 정책",
+    "empty": "만들어서 인시던트 호출을 시작하세요.",
+    "repeats": "{{duration}}마다 {{count}}회 반복",
+    "editToSeeSteps": "열어서 단계를 확인하세요.",
+    "searchPlaceholder": "이름으로 검색…",
+    "noMatches": "검색과 일치하는 정책이 없습니다.",
+    "silentBadge": "단계 0개 - 무음",
+    "deleteUsage": "{{checks}}개의 체크와 {{groups}}개의 그룹에서 사용 중 - 이들은 상속된 에스컬레이션으로 폴백합니다.",
+    "col": {
+      "name": "이름",
+      "description": "설명",
+      "repeats": "반복",
+      "steps": "단계",
+      "usedBy": "사용처"
+    },
+    "usedChecks_other": "{{count}}개의 체크",
+    "usedGroups_other": "{{count}}개의 그룹",
+    "unused": "미사용",
+    "emptyTitle": "아직 에스컬레이션 정책이 없습니다",
+    "stepsLabel_other": "단계",
+    "silentBadgeTooltip": "단계가 없는 정책 - 아무도 호출하지 않습니다"
+  },
+  "new": {
+    "title": "새 에스컬레이션 정책"
+  },
+  "editor": {
+    "basics": "기본 정보",
+    "name": "이름",
+    "description": "설명",
+    "steps": "단계",
+    "step": "단계",
+    "delaySeconds": "지연 (초)",
+    "addStep": "단계 추가",
+    "repeat": "반복",
+    "repeatMax": "최대 반복 (0 = 반복 없음)",
+    "repeatAfterSeconds": "반복 간격 (초)",
+    "create": "정책 만들기",
+    "deleteConfirm": "이 에스컬레이션 정책을 삭제하시겠습니까? 이를 참조하는 진행 중인 인시던트를 먼저 확인합니다.",
+    "targetUidPlaceholder": "대상 UID",
+    "loadingTargets": "불러오는 중…",
+    "pickSchedule": "일정 선택",
+    "pickUser": "사용자 선택",
+    "pickConnection": "채널 선택",
+    "noSchedules": "아직 온콜 일정이 없습니다 -",
+    "noMembers": "이 조직에 멤버가 없습니다.",
+    "noConnections": "아직 채널이 없습니다 -",
+    "createSchedule": "만들기",
+    "createConnection": "만들기",
+    "targetMissing": "이전에 선택한 {{kind}}이(가) 더 이상 존재하지 않습니다. 다른 대상을 선택하거나 제거하세요.",
+    "targetMissingShort": "없음",
+    "namePlaceholder": "프로덕션 호출"
+  },
+  "targets": {
+    "user": "사용자",
+    "schedule": "온콜 일정",
+    "connection": "알림 연결",
+    "all_admins": "모든 관리자"
+  },
+  "timeline": {
+    "title": "에스컬레이션 타임라인",
+    "fired": "발생",
+    "pending": "대기",
+    "failed": "에스컬레이션 실패",
+    "stepSuffix": "· 단계 {{step}}",
+    "cycleSuffix": "· 사이클 {{cycle}}"
+  }
+}

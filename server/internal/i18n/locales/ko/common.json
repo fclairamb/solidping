@@ -1,0 +1,83 @@
+{
+  "months": {
+    "short": {
+      "jan": "1월",
+      "feb": "2월",
+      "mar": "3월",
+      "apr": "4월",
+      "may": "5월",
+      "jun": "6월",
+      "jul": "7월",
+      "aug": "8월",
+      "sep": "9월",
+      "oct": "10월",
+      "nov": "11월",
+      "dec": "12월"
+    },
+    "long": {
+      "jan": "1월",
+      "feb": "2월",
+      "mar": "3월",
+      "apr": "4월",
+      "may": "5월",
+      "jun": "6월",
+      "jul": "7월",
+      "aug": "8월",
+      "sep": "9월",
+      "oct": "10월",
+      "nov": "11월",
+      "dec": "12월"
+    }
+  },
+  "date": {
+    "dateTime": "{month} {day}일 {time} {zone}",
+    "dateTimeYear": "{year}년 {month} {day}일 {time} {zone}",
+    "day": "{month} {day}일",
+    "dayYear": "{year}년 {month} {day}일",
+    "month": "{year}년 {month}"
+  },
+  "duration": {
+    "days": "{n}일",
+    "hours": "{n}시간",
+    "minutes": "{n}분",
+    "seconds": "{n}초"
+  },
+  "header": {
+    "sentBy": "SolidPing에서 보냄",
+    "logoAlt": "로고"
+  },
+  "footer": {
+    "orgSentBy": "{org} · 보낸 곳",
+    "sentBy": "보낸 곳",
+    "dashboard": "대시보드",
+    "stopAlerts": "{check} 경고 수신 중지",
+    "unsubscribe": "구독 해지",
+    "automated": "이 메일은 SolidPing에서 보낸 자동 알림입니다."
+  },
+  "incidentActions": {
+    "ack": "제가 처리합니다",
+    "viewIncident": "인시던트 보기",
+    "ackExplain": "\"제가 처리합니다\"는 팀에 처리 중임을 알리고 에스컬레이션을 중단합니다.",
+    "ackExpires": "이 링크는 {date}까지 유효합니다."
+  },
+  "labels": {
+    "check": "체크",
+    "target": "대상",
+    "affects": "영향",
+    "checkURL": "체크 URL",
+    "since": "시작",
+    "incident": "인시던트",
+    "docs": "문서"
+  },
+  "textField": "{label}: {value}",
+  "fallbackLink": "버튼이 작동하지 않나요? 이 링크를 브라우저에 붙여넣으세요:",
+  "supportReply": {
+    "notice": "이 메일에 직접 회신하면 담당자에게 전달됩니다. 모든 회신을 확인하고 있습니다."
+  },
+  "list": {
+    "and": "{head} 및 {last}",
+    "andBeforeVowel": "{head} 및 {last}",
+    "or": "{head} 또는 {last}",
+    "orBeforeVowel": "{head} 또는 {last}"
+  }
+}
