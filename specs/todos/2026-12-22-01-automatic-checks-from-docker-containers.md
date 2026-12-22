@@ -191,8 +191,10 @@ Table-driven, on SQLite, with the Postgres layer for the queries. The `sleep` so
 - **Gate.** A user below admin cannot set `autoCreate` or `address`, and can still save another field.
 - **Playwright.** Set the mode, save, reload. The form at a phone width.
 
-## Open questions
+## Resolved open questions
 
-1. **Label format for explicit checks.** Recommended: one label per check, `solidping.check.<key>=<url>`. The discussion sketched one label with a list, `solidping.checks=slug1,http://...,slug2,tcp://...`, but a comma is valid in a URL, and one label per check is how Traefik does it. Worth showing to Dolan before the implementation.
-2. **Pause a check whose container was removed.** Recommended: yes, for the checks created automatically only. Without it, each container removed on purpose leaves an open incident. Alternative: only flag it, as for the checks promoted by hand.
-3. **Status codes of an automatic HTTP check.** Recommended: accept `2XX` to `4XX`, so that a server error is still down. The discussion proposed to try the usual health paths first, then accept any status. Trying paths means extra requests to each container at each listing, so it is left for later: the label gives the exact path.
+(autopilot: recommended answer, for each of the three.)
+
+1. **Label format for explicit checks.** Use one label per check, `solidping.check.<key>=<url>`. Do not support a single label holding a list.
+2. **Pause a check whose container was removed.** Pause it, for the checks created automatically only. A check promoted by hand is flagged, never paused.
+3. **Status codes of an automatic HTTP check.** Accept `2XX`, `3XX` and `4XX`, so that a server error is still down. Do not probe health paths: an explicit label gives the exact path.
