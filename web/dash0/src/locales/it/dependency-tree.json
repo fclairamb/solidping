@@ -1,0 +1,89 @@
+{
+  "title": "Albero delle dipendenze",
+  "purpose": "Come i controlli dipendono gli uni dagli altri: cosa funziona e dove è nato un guasto.",
+  "actions": {
+    "fit": "Adatta",
+    "copyMermaid": "Copia come Mermaid",
+    "copyMermaidTitle": "Copia il grafo delle dipendenze come codice Mermaid flowchart, da incollare nella documentazione o da dare a un agente AI",
+    "copyMermaidDone": "Grafo Mermaid copiato",
+    "copyMermaidFailed": "Impossibile copiare il grafo Mermaid",
+    "zoomIn": "Zoom avanti",
+    "zoomOut": "Zoom indietro",
+    "clearFocus": "Rimuovi il focus",
+    "expandAll": "Espandi tutto",
+    "collapse": "Comprimi",
+    "expandConfirmTitle": "Visualizzare {{count}} nodi?",
+    "expandConfirmBody": "I grafi grandi diventano lenti. I filtri, o il focus su un nodo, sono modi più rapidi di ridurlo.",
+    "confirm": "Espandi comunque",
+    "cancel": "Annulla",
+    "expandDisabledTitle": "Troppi nodi da visualizzare: usa i filtri, la ricerca o il focus.",
+    "nothingHiddenTitle": "È già tutto mostrato.",
+    "showHidden": "Mostra i {{count}} dipendenti nascosti"
+  },
+  "filters": {
+    "search": "Cerca",
+    "searchPlaceholder": "Cerca per nome o slug…",
+    "status": "Stato",
+    "allStatuses": "Tutti gli stati",
+    "type": "Tipo",
+    "allTypes": "Tutti i tipi",
+    "group": "Gruppo",
+    "allGroups": "Tutti i gruppi",
+    "kind": "Tipo di arco",
+    "kindAll": "Tutti gli archi",
+    "kindHard": "Duro",
+    "kindSoft": "Morbido",
+    "showDisconnected": "Mostra i controlli scollegati",
+    "clear": "Cancella i filtri",
+    "activeCount": "{{count}} attivi"
+  },
+  "hiddenCount": "+{{count}} nascosti",
+  "status": {
+    "up": "Attivo",
+    "down": "Non disponibile",
+    "warning": "Avviso",
+    "degraded": "Degrado",
+    "stale": "Non aggiornato",
+    "validating": "In verifica",
+    "created": "Creato",
+    "unknown": "Sconosciuto"
+  },
+  "incident": {
+    "rootCause": "Incidente aperto: radice della cascata",
+    "rolledUp": "Incidente aggregato sotto un altro nodo"
+  },
+  "empty": {
+    "noDependenciesTitle": "Ancora nessuna dipendenza",
+    "noDependenciesBody": "Una dipendenza collega un controllo a un altro: quando il padre fallisce, gli avvisi del figlio vengono aggregati sotto di esso invece di partire separatamente. Apri un controllo, scegli Modifica e aggiungi i padri nella sezione Dipendenze per costruire il tuo grafo.",
+    "noDependenciesAction": "Apri l'elenco dei controlli",
+    "noMatchesTitle": "Nulla corrisponde a questi filtri",
+    "noMatchesBody": "Prova ad allargare i filtri di stato, tipo o ricerca.",
+    "noMatchesAction": "Cancella i filtri"
+  },
+  "cycle": {
+    "banner": "Nei dati è stato trovato un ciclo di dipendenze, quindi un arco è stato ignorato per disegnare il grafo. Le dipendenze vengono di norma verificate per prevenire i cicli: segnala questo caso."
+  },
+  "focusedOn": "Focus su {{name}}: vengono mostrate le dipendenze più vicine.",
+  "node": {
+    "label": "{{name}}: {{status}}",
+    "groupPrefix": "Gruppo: {{group}}"
+  },
+  "a11y": {
+    "tableLabel": "Albero delle dipendenze come elenco",
+    "statusColumn": "Stato",
+    "nameColumn": "Nome",
+    "typeColumn": "Tipo",
+    "groupColumn": "Gruppo",
+    "canvasLabel": "Grafo delle dipendenze. Usa le frecce per spostarti tra i nodi, Invio per aprire, F per il focus, Esc per uscire."
+  },
+  "panel": {
+    "disabled": "Disattivato",
+    "checkType": "Tipo di controllo",
+    "group": "Gruppo di controlli",
+    "lastStatusChange": "Ultimo cambio di stato",
+    "openCheck": "Apri controllo",
+    "editDependencies": "Modifica dipendenze",
+    "openIncidents": "Incidenti aperti",
+    "focus": "Focus su questo nodo"
+  }
+}

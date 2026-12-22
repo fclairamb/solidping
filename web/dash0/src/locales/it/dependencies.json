@@ -1,0 +1,43 @@
+{
+  "title": "Dipendenze",
+  "dependsOn": "Dipende da",
+  "dependsOnHelp": "Questo controllo smette di funzionare quando questi smettono",
+  "dependedOnBy": "Da cui dipendono altri",
+  "dependedOnByHelp": "Questi smettono di funzionare quando questo smette",
+  "addDependency": "Aggiungi dipendenza",
+  "saveDependency": "Salva",
+  "cancel": "Annulla",
+  "kind": "Tipo",
+  "kindHard": "Duro",
+  "kindSoft": "Morbido",
+  "kindHardTooltip": "Un guasto di questo padre sopprime gli avvisi di questo controllo",
+  "kindSoftTooltip": "Solo informativo: gli avvisi partono comunque",
+  "description": "Descrizione",
+  "descriptionPlaceholder": "Opzionale: qual è la relazione?",
+  "noDependencies": "Nessuna dipendenza configurata. Usa Modifica per aggiungere un padre e attivare l'aggregazione degli incidenti a cascata.",
+  "noParents": "Ancora nessun controllo padre: scegline uno qui sotto.",
+  "noDependents": "Ancora nessun controllo dipende da questo.",
+  "unknownCheck": "Controllo sconosciuto",
+  "editDependencies": "Modifica dipendenze",
+  "viewInTree": "Mostra questo controllo nell'albero delle dipendenze",
+  "remove": "Rimuovi dipendenza",
+  "removeConfirmTitle": "Rimuovere la dipendenza da {{parent}}?",
+  "removeConfirmBody": "L'aggregazione degli incidenti a cascata verrà interrotta per questo arco.",
+  "removeConfirmAction": "Rimuovi",
+  "errors": {
+    "cycle": "Si creerebbe un ciclo: {{path}}",
+    "duplicate": "È già un padre.",
+    "notFound": "Controllo non trovato.",
+    "self": "Un controllo non può dipendere da sé stesso.",
+    "generic": "Impossibile aggiungere la dipendenza."
+  },
+  "pickCheck": "Scegli un controllo…",
+  "searchChecks": "Cerca controlli…",
+  "noMatches": "Nessuna corrispondenza.",
+  "warnings": {
+    "confirmationMargin": {
+      "title": "Conferma più velocemente di quanto {{parent}} possa rilevare",
+      "body": "Il periodo di conferma di {{current}}s di questo controllo è più corto degli {{recommended}}s che il suo padre duro {{parent}} può impiegare per notare la stessa interruzione. Nulla è rotto: finché il padre è ancora in verifica, l'incidente di questo controllo viene trattenuto, così parte un solo report, ma questo significa che un avviso qui può arrivare più tardi di {{current}}s."
+    }
+  }
+}

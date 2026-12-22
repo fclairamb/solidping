@@ -126,7 +126,7 @@ func TestAccountMail_RegistrationUsesTheSignupForm(t *testing.T) {
 	}{
 		{"browser language and zone", "fr-FR", zoneParis, i18n.LangFrench, zoneParis},
 		{"nothing sent", "", "", i18n.LangEnglish, "UTC"},
-		{"unsupported values fall back", "it", "Mars/Olympus", i18n.LangEnglish, "UTC"},
+		{"unsupported values fall back", "sv", "Mars/Olympus", i18n.LangEnglish, "UTC"},
 	}
 
 	for _, tc := range cases {
