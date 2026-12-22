@@ -32,11 +32,10 @@ Diagnosed by reading the code at `573f6ee96`; not replayed against a live SMTP s
 - A product decision the reporter did not settle: whether solidping.io is exempt ("may need an exception").
 - More than 4 source files: the sender, about ten enqueue sites, the direct senders, the dashboard and its 8 locales.
 
-## Open questions
+## Resolved open questions
 
-1. **Is the hosted service exempt?** Recommended: **yes, when `deployment.mode` is `saas`**. There the project operates the instance, so mail to its own mailbox is legitimate, and dropping it could lose alerts. Trade-off: a third party who runs in `saas` mode keeps the leak. The alternative, no exemption, is simpler, but any hosted account, alert list or subscriber using that address stops receiving mail.
-
-The rest of this spec assumes the recommended answer.
+1. **Is the hosted service exempt?** **Decision:** yes, exempt it when `deployment.mode` is `saas`, and only then. (autopilot: recommended answer)
+   There the project operates the instance, so mail to its own mailbox is legitimate. Accepted trade-off: a third party who runs in `saas` mode keeps the current behaviour.
 
 ## Proposal
 
