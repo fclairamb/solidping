@@ -123,9 +123,11 @@ func (e *testEnv) insertOrgAgentSeen(t *testing.T, region string, seenAt time.Ti
 
 // A private region served only by an agent that declared a sleep window, and
 // silent for less than that window, explains its stale checks: the agent is
-// asleep as announced, not stuck (issue #1395). The awake rows are the
-// positive controls: the same stale check with an agent that checked in a
-// minute ago is still a platform bug, with or without an idle window.
+// asleep as announced, not stuck (issue #1395). An agent that just came back
+// from such a sleep explains them too: it is awake, but was not while the check
+// went silent. The reported rows are the positive controls: an agent that
+// checked in a minute ago and declared no window, or whose check has been silent
+// for longer than its window allows (5 x 600 s), is still a platform bug.
 func TestStaleChecksDetector_AgentAsleepWithinItsIdleWindow(t *testing.T) {
 	t.Parallel()
 
@@ -134,13 +136,24 @@ func TestStaleChecksDetector_AgentAsleepWithinItsIdleWindow(t *testing.T) {
 	tests := []struct {
 		name           string
 		silentFor      time.Duration
+		checkSilentFor time.Duration
 		maxIdleSeconds *int
 		wantReported   bool
 		wantDark       bool
 	}{
 		{name: "asleep within its 600s window", silentFor: 7 * time.Minute, maxIdleSeconds: &tenMinutes},
-		{name: "awake with a 600s window", silentFor: time.Minute, maxIdleSeconds: &tenMinutes, wantReported: true},
-		{name: "awake without a window", silentFor: time.Minute, wantReported: true},
+		{
+			name: "just back within its 600s window", silentFor: time.Minute, checkSilentFor: 26 * time.Minute,
+			maxIdleSeconds: &tenMinutes,
+		},
+		{
+			name: "awake, check silent past the 600s window", silentFor: time.Minute, checkSilentFor: time.Hour,
+			maxIdleSeconds: &tenMinutes, wantReported: true,
+		},
+		{
+			name: "awake without a window", silentFor: time.Minute, checkSilentFor: 26 * time.Minute,
+			wantReported: true,
+		},
 		{name: "silent past its liveness window", silentFor: time.Hour, maxIdleSeconds: &tenMinutes, wantDark: true},
 		{name: "silent without a window", silentFor: 7 * time.Minute, wantDark: true},
 	}
@@ -156,6 +169,10 @@ func TestStaleChecksDetector_AgentAsleepWithinItsIdleWindow(t *testing.T) {
 
 			checkUID := env.createOrgCheck(t, env.org.Slug, []string{privateX})
 			env.setJobScheduledAt(t, checkUID, time.Now().Add(-5*time.Minute))
+
+			_, err := env.db.TouchCheckLastResult(t.Context(), checkUID, time.Now().Add(-tt.checkSilentFor))
+			r.NoError(err)
+
 			env.markStale(t, checkUID)
 
 			report := env.watchdog.Evaluate(t.Context(), enabledConfig())

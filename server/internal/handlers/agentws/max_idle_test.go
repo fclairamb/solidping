@@ -189,3 +189,39 @@ func TestWSBackendSetsTheIdleWindow(t *testing.T) {
 		})
 	}
 }
+
+// TestSkippedProbeLeavesLastSeenAlone: a wake of the idle-aware pinger that
+// finds the agent heard from within the window sends no ping and says nothing
+// new about when the agent was last seen, so it must not move last_seen_at to
+// now (a dozing agent would look awake). The answered probe that follows, once
+// the agent sends nothing more, does move it (positive control).
+func TestSkippedProbeLeavesLastSeenAlone(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	const window = 2 * time.Second
+
+	e := newEnv(t)
+	e.handler.SetMaxIdleBounds(window, window)
+
+	conn, _, enrolled := e.enroll(e.mintToken(), "phone")
+
+	answer := setParameter(t, conn, "window", agentcrypto.ParamMaxIdleSeconds, `60`)
+	r.Equal(agentcrypto.MsgTypeParameter, answer.Type)
+
+	seen := e.agentLastSeen(enrolled.AgentUID)
+
+	// Refused frames: heard from, but neither a claim nor a result, and the
+	// ping schedule stays as it is. Every wake over two windows is a skip.
+	for until := time.Now().Add(2*window + window/2); time.Now().Before(until); {
+		setParameter(t, conn, "refused", "nope", `1`)
+		time.Sleep(window / 8)
+	}
+
+	r.Equal(seen, e.agentLastSeen(enrolled.AgentUID), "a skipped probe must not refresh last_seen_at")
+
+	_ = conn.CloseRead(t.Context()) // answers the pings
+
+	r.Eventually(func() bool { return e.agentLastSeen(enrolled.AgentUID).After(seen) },
+		10*time.Second, 20*time.Millisecond, "an answered probe refreshes last_seen_at")
+}

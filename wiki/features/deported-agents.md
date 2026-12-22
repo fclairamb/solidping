@@ -240,15 +240,18 @@ values (`"parameters":{"maxIdleSeconds":180}`), so the next connection starts
 with the stored window, and an agent only sends `set-parameter` to a server that
 lists it (an older one closes on unknown frame types). With a window, the server
 pinger only probes after a window of silence from the agent (a wake that finds
-recent traffic is a `skipped` probe that still refreshes `last_seen_at` and
-re-checks revocation); the agent claims at 90% of the window (never more often
+recent traffic is a `skipped` probe that re-checks revocation and leaves
+`last_seen_at` alone); the agent claims at 90% of the window (never more often
 than once a minute), pings only after 1.5 windows without hearing from the
-server, and polls worker tasks once per window. An idle agent then exchanges one
+server (or at once when a request got no answer and nothing else was heard since,
+which catches a phone that changed network), and polls worker tasks once per window. An idle agent then exchanges one
 claim and its answer per window. **Liveness follows the window**: the agent and
 its worker row count as offline after max(5 min, 5 x the window)
 (`regions.LivenessWindow`), on every surface (private location monitor, region
 health, placement, the Private Locations page, which shows the window and that
-delay). Measured on an idle agent: from about 290 sends an hour to about 15 at
+delay). The platform watchdog's stale-checks detector uses the same delay: a
+check served only by agents with a window is reported once it has been silent for
+longer than that. Measured on an idle agent: from about 290 sends an hour to about 15 at
 `4m`.
 
 ### 4. Worker tasks (discovery and crawl)
