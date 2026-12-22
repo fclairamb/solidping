@@ -122,7 +122,8 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 			i18n.LangPolish: {
 				"Witamy w SolidPing",
-				"Dziękujemy za dołączenie do SolidPing. Pomożemy Ci dbać o kondycję usług i poinformujemy w chwili, gdy coś pójdzie nie tak.",
+				"Dziękujemy za dołączenie do SolidPing. Pomożemy Ci dbać o kondycję usług " +
+					"i poinformujemy w chwili, gdy coś pójdzie nie tak.",
 			},
 		},
 		"password-reset.html": {
@@ -567,8 +568,9 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"был изменён с alice@acme.com на alice@acme.org 5 июл., 10:00 UTC.",
 			},
 			i18n.LangPolish: {
-				"Twój adres e-mail w SolidPing został zmieniony",
-				"Adres e-mail Twojego konta SolidPing został zmieniony z alice@acme.com na alice@acme.org w dniu 5 lip, 10:00 UTC.",
+				"Twój adres e-mail w SolidPing został zmieniony", //nolint:misspell // Polish copy
+				"Adres e-mail Twojego konta SolidPing został zmieniony z alice@acme.com " + //nolint:misspell // Polish copy
+					"na alice@acme.org w dniu 5 lip, 10:00 UTC.",
 			},
 		},
 		"invitation.html": {

@@ -10,7 +10,7 @@
 // narrative text, and they interpolate exactly one value: the resource's
 // PUBLIC display name, which the page already renders.
 //
-//nolint:gosmopolitan // a per-language table: the zh row is intentionally Chinese, the ru and pl rows Russian and Polish
+//nolint:gosmopolitan // a per-language table: zh is Chinese, ru Russian and pl Polish
 package incidentpublications
 
 import (
