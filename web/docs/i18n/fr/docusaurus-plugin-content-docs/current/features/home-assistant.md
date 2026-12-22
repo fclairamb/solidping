@@ -25,8 +25,8 @@ dans **Dépôts personnalisés** avec le type **Intégration**.
 
 Ajoutez l'intégration une fois par organisation.
 
-L'approbation crée un jeton d'API dans votre compte, valable 90 jours. Home Assistant vous demande ensuite d'approuver de
-nouveau. Vous pouvez aussi créer un jeton vous-même, dans la page **Jetons** de votre compte, et le saisir dans le
+L'approbation crée un jeton d'API dans votre compte, valable 90 jours ou la durée que vous choisissez en approuvant
+(depuis la v0.74). Quand il expire, Home Assistant vous demande d'approuver de nouveau. Vous pouvez aussi créer un jeton vous-même, dans la page **Jetons** de votre compte, et le saisir dans le
 formulaire.
 
 ## Ce que vous obtenez {#what-you-get}
