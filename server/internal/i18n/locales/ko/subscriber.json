@@ -1,0 +1,64 @@
+{
+  "confirm": {
+    "subject": "{page} 구독 확인",
+    "preheader": "{page} 업데이트 수신을 시작하려면 주소를 확인하세요.",
+    "heading": "구독 확인",
+    "intro": "<strong>{page}</strong>의 상태 업데이트 수신을 요청하셨습니다. 알림 수신을 시작하려면 이메일 주소를 확인해 주세요.",
+    "button": "구독 확인",
+    "ignore": "요청하지 않으셨다면 이 메일은 무셔도 괜찮습니다.",
+    "textIntro": "상태 업데이트 수신을 요청하셨습니다. 이메일 주소를 확인하세요:"
+  },
+  "update": {
+    "subject": "{page}: {title}",
+    "kind": {
+      "incidentOpened": "새 인시던트",
+      "update": "상태 업데이트",
+      "resolved": "해결됨",
+      "maintenance": "예정된 유지보수"
+    },
+    "viewStatusPage": "상태 페이지 보기",
+    "moreInfo": "자세한 정보",
+    "reason": "{page}을(를) 구독했기 때문에 이 메일을 받았습니다.",
+    "components": "영향을 받은 구성 요소",
+    "componentChange": "{name}: {from} → {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "정상",
+      "degraded_performance": "성능 저하",
+      "partial_outage": "부분 장애",
+      "major_outage": "장애"
+    }
+  },
+  "landing": {
+    "confirmed": {
+      "title": "구독 확인됨",
+      "body": "이제 {page} 업데이트를 구독 중입니다."
+    },
+    "unsubscribed": {
+      "title": "구독 해지됨",
+      "body": "더 이상 {page} 업데이트를 받지 않습니다."
+    },
+    "expired": {
+      "title": "링크 만료됨",
+      "body": "이 링크는 더 이상 유효하지 않습니다. 이미 사용되었을 수 있습니다."
+    },
+    "failed": {
+      "title": "문제가 발생했습니다",
+      "body": "잠시 후 다시 시도해 주세요."
+    },
+    "back": "상태 페이지로 돌아가기",
+    "linkExpired": {
+      "title": "이 링크는 만료되었습니다",
+      "body": "구독 해지 링크는 1년 후 만료됩니다. 구독 시 사용한 주소로 새 링크를 보내 드릴 수 있습니다.",
+      "button": "새 링크 보내기"
+    },
+    "linkSent": {
+      "title": "메일함을 확인하세요",
+      "body": "이 구독이 아직 활성 상태라면 새 구독 해지 링크를 곧 받으실 수 있습니다."
+    }
+  },
+  "freshLink": {
+    "title": "새 구독 해지 링크",
+    "body": "새 구독 해지 링크를 요청하셨습니다. 이 메일 하단의 구독 해지 링크를 사용하세요."
+  }
+}

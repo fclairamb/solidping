@@ -7,6 +7,7 @@ import zh from "../locales/zh/status.json";
 import ru from "../locales/ru/status.json";
 import pl from "../locales/pl/status.json";
 import ja from "../locales/ja/status.json";
+import ko from "../locales/ko/status.json";
 import ptBR from "../locales/pt-BR/status.json";
 import ptPT from "../locales/pt-PT/status.json";
 import { statusStyle } from "./status-style";
@@ -21,11 +22,12 @@ import { statusStyle } from "./status-style";
  * reads for the rest of the day.
  */
 
-const LOCALES = { fr, de, es, zh, ru, pl, ja, "pt-BR": ptBR, "pt-PT": ptPT } as const;
+const LOCALES = { fr, de, es, zh, ru, pl, ja, ko, "pt-BR": ptBR, "pt-PT": ptPT } as const;
 
 // Plural leaves are compared by BASE key: ru and pl need four categories
-// (one/few/many/other) where en ships two (_one/_other), zh keeps a
-// redundant _one, and ja needs only _other. A base is a key ending in a CLDR plural suffix.
+// (one/few/many/other) where en ships two (_one/_other), while zh, ja
+// and ko keep only _other (Intl.PluralRules has a single "other" category for
+// them). A base is a key ending in a CLDR plural suffix.
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"] as const;
 
 function splitPluralSuffix(key: string): [string, string] | null {
@@ -75,7 +77,7 @@ const enTv = flatten((en as Record<string, unknown>).tv, "tv");
 
 /** Base-key parity: every en plural base must exist in `theirs`, no base may
  * be invented, and every category the language's own CLDR rules produce for
- * realistic counts must have a leaf (ru/pl: one/few/many/other). */
+ * realistic counts must have a leaf (ru/pl: one/few/many/other, ja/ko: other only). */
 function assertPluralAwareParity(
   enMap: Map<string, string>,
   theirs: Map<string, string>,

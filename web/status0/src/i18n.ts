@@ -10,6 +10,7 @@ import zhStatus from "./locales/zh/status.json";
 import ruStatus from "./locales/ru/status.json";
 import plStatus from "./locales/pl/status.json";
 import jaStatus from "./locales/ja/status.json";
+import koStatus from "./locales/ko/status.json";
 import ptBRStatus from "./locales/pt-BR/status.json";
 import ptPTStatus from "./locales/pt-PT/status.json";
 
@@ -28,6 +29,7 @@ export const i18nOptions: InitOptions = {
     ru: { status: ruStatus },
     pl: { status: plStatus },
     ja: { status: jaStatus },
+    ko: { status: koStatus },
     "pt-BR": { status: ptBRStatus },
     "pt-PT": { status: ptPTStatus },
   },
@@ -42,7 +44,7 @@ export const i18nOptions: InitOptions = {
   // tag up under its base language ("pt-BR" -> "pt"), which has no resource
   // here, so every Portuguese visitor silently got English. The region is
   // resolved by convertDetectedLanguage instead.
-  supportedLngs: ["en", "fr", "de", "es", "zh", "ru", "pl", "ja", "pt-BR", "pt-PT"],
+  supportedLngs: ["en", "fr", "de", "es", "zh", "ru", "pl", "ja", "ko", "pt-BR", "pt-PT"],
   nonExplicitSupportedLngs: false,
   interpolation: { escapeValue: false },
   detection: {
