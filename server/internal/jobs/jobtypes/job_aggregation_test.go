@@ -256,8 +256,7 @@ func TestAggregateResults_RawData(t *testing.T) {
 	// availability_pct is no longer stored; it derives from the counts above
 	// (2/3 = 66.67%) at read time.
 
-	// Rollup rows no longer copy the last raw output blob (storage trim): the
-	// hour row's output is left empty like day/month rows.
+	// The three outputs differ, so the rollup keeps none of them.
 	assert.Empty(t, compacted.Output)
 
 	// Verify worker UID (all same, so should be preserved)

@@ -49,6 +49,12 @@ type RegionHealthRow struct {
 	// region with LiveWorkers > 0 and AwakeWorkers == 0 is not dark, yet
 	// nothing is running its jobs right now (issue #1395).
 	AwakeWorkers int `json:"awakeWorkers"`
+	// AwakeIdleAllowance is how long the region may have run nothing although
+	// a worker is awake now: the shortest liveness window among the awake
+	// workers when every one of them declared an idle window longer than the
+	// base one, 0 otherwise. A phone that just woke up counts as awake but was
+	// asleep, as announced, until then. In-process only (the watchdog).
+	AwakeIdleAllowance time.Duration `json:"-"`
 	// LastWorkerSeenAt dates when the region went dark, which is the first
 	// thing an operator wants during triage. Cloud region: max last_active_at
 	// across every matching worker, INCLUDING soft-deleted ones. Private
@@ -310,9 +316,11 @@ func buildRegionHealthRows(inputs *regionHealthInputs) ([]RegionHealthRow, int) 
 
 		if key.orgUID == "" {
 			cov := workerCoverageForSlug(inputs.workers, key.slug, inputs.now)
+			row.AwakeIdleAllowance = cov.idleAllowance
 			row.LiveWorkers, row.AwakeWorkers, row.LastWorkerSeenAt = cov.live, cov.awake, cov.lastSeen
 		} else {
 			cov := agentCoverageForKey(inputs.agents, key, inputs.now)
+			row.AwakeIdleAllowance = cov.idleAllowance
 			row.LiveWorkers, row.AwakeWorkers, row.LastWorkerSeenAt = cov.live, cov.awake, cov.lastSeen
 			row.Organization = orgSlugOrUID(inputs.orgSlugs, key.orgUID)
 		}
@@ -590,15 +598,29 @@ type coverage struct {
 	live     int
 	awake    int
 	lastSeen *time.Time
+	// idleAllowance is RegionHealthRow.AwakeIdleAllowance.
+	idleAllowance time.Duration
 }
 
-// count adds one live worker or agent last seen at seenAt.
-func (c *coverage) count(seenAt time.Time, now time.Time) {
+// count adds one live worker or agent last seen at seenAt, with the idle
+// window it declared (nil: none).
+func (c *coverage) count(seenAt time.Time, maxIdleSeconds *int, now time.Time) {
 	c.live++
 
-	if !seenAt.Before(regions.LivenessCutoff(now, nil)) {
-		c.awake++
+	if seenAt.Before(regions.LivenessCutoff(now, nil)) {
+		return
 	}
+
+	allowance := regions.LivenessWindow(maxIdleSeconds)
+	if allowance <= regions.WorkerLivenessWindow {
+		allowance = 0
+	}
+
+	if c.awake == 0 || allowance < c.idleAllowance {
+		c.idleAllowance = allowance
+	}
+
+	c.awake++
 }
 
 // workerCoverageForSlug returns, for one cloud slug, the count of live workers
@@ -620,7 +642,7 @@ func workerCoverageForSlug(workers []*models.Worker, slug string, now time.Time)
 		}
 
 		if regions.IsWorkerLive(worker, now) {
-			cov.count(*worker.LastActiveAt, now)
+			cov.count(*worker.LastActiveAt, worker.MaxIdleSeconds(), now)
 		}
 	}
 
@@ -653,7 +675,7 @@ func agentCoverageForKey(agents []orgAgentRow, key regionKey, now time.Time) cov
 		}
 
 		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
-			cov.count(*agent.LastSeenAt, now)
+			cov.count(*agent.LastSeenAt, agent.MaxIdleSeconds(), now)
 		}
 	}
 

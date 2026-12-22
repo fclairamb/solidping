@@ -19,8 +19,8 @@
       "translatedHash": "sha256:87cf36a0faa1daafe5ad4b00185500d534b1e48e6b3385589470f5de5fbba8b2"
     },
     "configuration/data-retention.md": {
-      "sourceHash": "sha256:4c9df75aac3eec0b9c586f3376c65b474bc647471516e59f5bb6d90c99fdae56",
-      "translatedHash": "sha256:08d41d18bb98ef83780111256949e94fb60ebc66e569db702955a0bb51e87591"
+      "sourceHash": "sha256:5322362a045d267d65732700bb3180fe8393df14b4912a33e44e9b0deb309e62",
+      "translatedHash": "sha256:c355d77b6b6faceccf0767b3356ce87e374ad39550ae52380106411de324c518"
     },
     "configuration/database.md": {
       "sourceHash": "sha256:90f556bbe7c3f0cf12e94867a96669212da22bda3faf18e4d420d46c3abba570",
@@ -179,8 +179,8 @@
       "translatedHash": "sha256:d532be20d8c465a64a8cad1d5313f8ed2017e47836c50e229db91938e5ea109c"
     },
     "features/knowledge.md": {
-      "sourceHash": "sha256:e2ff3a5f4e1f281894e5c5c4cc5b6b201b91b8ba4ac6707b232eca85da686575",
-      "translatedHash": "sha256:c53b756a8123511e7136a7d17edeabd646da53e0342f6a12bbea0e6c3a9fbd09"
+      "sourceHash": "sha256:d720a719303ada7837c8b93e7e9e2e034a1c9a35ef4d70d521d5f1c66cfb4e6e",
+      "translatedHash": "sha256:c16ff07f44543537816e79b03ad2fd158944347d26f3ccb45d6d309de486a737"
     },
     "features/labels.md": {
       "sourceHash": "sha256:53a5ca3d6a92c9a804505b7c11e064e49193768f50f228d5c7131ce213ff69cd",

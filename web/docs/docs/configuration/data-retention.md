@@ -19,15 +19,22 @@ they are rolled up through three summary tiers:
 | Tier | One row covers | What it contains |
 |------|----------------|------------------|
 | `raw` | a single check execution | status, response time, full diagnostic output |
-| `hour` | one hour | success/total counts, min/avg/max/p95 response time |
+| `hour` | one hour | success/total counts, min/avg/max/p95 response time, common diagnostic output |
 | `day` | one day | same summary fields, per day |
 | `month` | one month | same summary fields, per month — **kept forever** |
 
 Each rollup **deletes the rows it summarized**: once an hour of raw results
-becomes an hourly summary, the individual executions (including their
-diagnostic output) are gone. Availability numbers are unaffected — summaries
+becomes an hourly summary, the individual executions (including the parts of
+their diagnostic output that varied) are gone. Availability numbers are unaffected — summaries
 carry exact success/total counts — but per-execution detail only exists in the
 raw tier.
+
+*Since v0.75*, a summary keeps the diagnostic output that did not change: each
+output field with the same value in every result it covers. A summary of a
+single result keeps its whole output. This includes the caller address and user
+agent of a heartbeat when they never changed. Summaries written by an older
+version have no output, and neither does a later summary that includes one of
+them.
 
 Monthly summaries are never deleted, so long-term availability (a 365-day or
 year-to-date window) always has data to draw on, no matter how the retention

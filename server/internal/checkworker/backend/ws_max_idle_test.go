@@ -190,3 +190,82 @@ func TestWSBackendIdleWindowFollowsTheConfiguration(t *testing.T) {
 		})
 	}
 }
+
+// TestWSBackendUnansweredRequestProbesTheLink: with an idle window far longer
+// than the test, a request left unanswered on a half-open link makes the agent
+// ping at once and reconnect; the same unanswered request on a link that still
+// answers pings (a slow server) keeps the connection.
+func TestWSBackendUnansweredRequestProbesTheLink(t *testing.T) {
+	t.Parallel()
+
+	const timeout = 1500 * time.Millisecond
+
+	for _, tc := range []struct {
+		name          string
+		halfOpen      bool
+		wantReconnect bool
+	}{
+		{name: "half-open link", halfOpen: true, wantReconnect: true},
+		{name: "slow server"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			fake := newFakeAgentServer(t, "@acme/dc1")
+			fake.parameters = true
+			fake.maxIdleSeconds = 600
+
+			done := make(chan struct{})
+			t.Cleanup(func() { close(done) })
+
+			reconnected := make(chan struct{}, 1)
+
+			fake.handle(func(idx int, conn *websocket.Conn) {
+				if idx > 0 {
+					reconnected <- struct{}{}
+
+					fake.serveReads(conn)
+
+					return
+				}
+
+				if !tc.halfOpen {
+					// Reads (so it answers pings) but never answers a frame.
+					for {
+						if _, _, err := conn.Read(context.Background()); err != nil {
+							return
+						}
+					}
+				}
+
+				<-done // never reads: no answer, no pong, TCP still up
+			})
+
+			wsBackend := newWSBackend(t, fake,
+				backend.WithMaxIdle(10*time.Minute), backend.WithRequestTimeout(timeout))
+
+			_, err := wsBackend.Register(t.Context(), nil)
+			r.NoError(err)
+
+			_, _, err = wsBackend.ClaimJobs(t.Context(), "", nil, 1, 1, 0)
+			r.ErrorIs(err, backend.ErrRequestTimeout)
+
+			if tc.wantReconnect {
+				select {
+				case <-reconnected:
+				case <-time.After(10 * time.Second):
+					t.Fatal("the agent kept the half-open link")
+				}
+
+				return
+			}
+
+			r.Eventually(func() bool { return fake.agentPingCount() > 0 }, 10*time.Second, 10*time.Millisecond,
+				"the silent link is probed")
+			time.Sleep(timeout)
+			r.True(wsBackend.Connected(), "an answered ping keeps the connection")
+			r.Empty(reconnected)
+		})
+	}
+}

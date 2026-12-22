@@ -2452,7 +2452,9 @@
       "logs": "Журналы",
       "logsPlaceholder": "Где находятся журналы",
       "criticality": "Критичность",
-      "criticalityNone": "Не задано"
+      "criticalityNone": "Не задано",
+      "add": "Добавить свойство",
+      "remove": "Убрать: {{name}}"
     },
     "criticality": {
       "low": "Низкая",

@@ -22,7 +22,7 @@ retention) is in
 | status | smallint | Lifecycle order: 1=created, 2=running, 3=up, 4=down, 5=timeout, 6=error, 7=degraded (aggregated rows only), 8=warning, 9=abandoned. `9` is minted only by the abandoned-result reaper for an attempt nothing was ever reported for, and — like the created/running lifecycle markers — is excluded from every availability calculation (`models.ResultStatus.ExcludedFromAvailability`, spec 2026-08-18-10; an `abandoned` boolean column was drafted during the cycle and consolidated away before release, so no shipped schema ever carries it) |
 | duration | real | Execution duration in milliseconds |
 | metrics | jsonb | Numerical metrics (NULL for HTTP raw rows — response time lives in `duration`) |
-| output | jsonb | Diagnostic output (raw rows only; rollups leave it NULL) |
+| output | jsonb | Diagnostic output (raw rows: all of it; rollups: the top-level keys identical in every probe covered, NULL when none) |
 | total_checks | integer | Total count (aggregated) |
 | successful_checks | integer | Success count (aggregated) |
 | duration_min/max/avg/p95 | real | Duration stats (aggregated) |

@@ -181,7 +181,9 @@ type probeResult struct {
 	sentSeq uint64
 	// skipped reports that no ping went out: the connection is idle-aware and
 	// the agent was heard from within the window. The loop treats it as an
-	// answered probe (refreshes last_seen_at, re-checks revocation).
+	// answered probe (re-checks revocation), except that it leaves
+	// last_seen_at alone: the agent may have been silent for almost a whole
+	// window, and the claim or result it sent already recorded when.
 	skipped bool
 }
 
@@ -347,7 +349,9 @@ func (h *Handler) handleProbe(ctx context.Context, conn *websocket.Conn, state *
 	case probeErr == nil:
 		keep.probeAnswered()
 
-		_ = h.dbService.UpdateAgentLastSeen(ctx, state.agent.UID, time.Now())
+		if !probe.skipped {
+			_ = h.dbService.UpdateAgentLastSeen(ctx, state.agent.UID, time.Now())
+		}
 	case errors.Is(probeErr, net.ErrClosed):
 		// The socket is gone; the reader reports it with the real reason.
 		return true

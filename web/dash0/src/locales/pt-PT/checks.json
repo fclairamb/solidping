@@ -2312,7 +2312,9 @@
       "logs": "Registos",
       "logsPlaceholder": "Onde estão os registos",
       "criticality": "Criticidade",
-      "criticalityNone": "Não definida"
+      "criticalityNone": "Não definida",
+      "add": "Adicionar propriedade",
+      "remove": "Remover {{name}}"
     },
     "criticality": {
       "low": "Baixa",
