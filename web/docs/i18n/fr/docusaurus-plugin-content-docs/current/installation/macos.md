@@ -14,7 +14,7 @@ un échec.
 La manière la plus simple :
 
 ```bash
-brew install fclairamb/tap/solidping
+brew install solidping/tap/solidping
 ```
 
 Lancez-le comme service en arrière-plan avec `brew services` :

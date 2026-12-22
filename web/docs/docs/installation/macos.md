@@ -13,7 +13,7 @@ and as a launchd service that starts at boot and restarts after a failure.
 The simplest way:
 
 ```bash
-brew install fclairamb/tap/solidping
+brew install solidping/tap/solidping
 ```
 
 Run it as a background service with `brew services`:
