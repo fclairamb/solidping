@@ -78,6 +78,7 @@ import {
   SampleCheckAlert,
   isPausedSample,
   DisabledBadge,
+  InvertedBadge,
 } from "@/components/checks/sample";
 import {
   CheckTypeBadge,
@@ -351,6 +352,7 @@ export function CheckDetailHeader({
                 <StatusBadge status={headerStatus} className="shrink-0" />
               )}
               <CheckTypeBadge type={check.type} className="shrink-0" />
+              {check.inverted && <InvertedBadge />}
               {check.sample && <SampleBadge />}
               {check.uid && <SloCoverageChip org={org} checkUid={check.uid} />}
               {isPendingFirstRun && !isTemplate && (

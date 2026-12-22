@@ -8,7 +8,7 @@ import { useCheck, useIncidents } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CheckStatusBadge, SampleBadge, checkDotTitle } from "@/components/checks/sample";
+import { CheckStatusBadge, SampleBadge, InvertedBadge, checkDotTitle } from "@/components/checks/sample";
 import { StatusDot } from "@/components/shared/status-dot";
 import { CheckSummaryCards } from "@/components/checks/check-summary-cards";
 import { ResponseTimeChart } from "@/components/checks/response-time-chart";
@@ -180,6 +180,7 @@ function CheckPreview({ org, checkUid, onClose }: { org: string; checkUid: strin
             </h2>
             <CheckStatusBadge check={check} />
             {check.sample && <SampleBadge />}
+            {check.inverted && <InvertedBadge />}
           </div>
           {check.slug && <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{check.slug}</p>}
         </div>

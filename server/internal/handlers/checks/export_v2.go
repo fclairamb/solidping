@@ -116,14 +116,18 @@ type exportCheckV2 struct {
 	// machinery (which collapses a value equal to the document's most common
 	// one to "absent") would risk exactly the silent-revert bug this spec
 	// exists to fix.
-	DegradedFailures       *int                 `json:"degradedFailures,omitempty"`
-	DegradedFailuresWindow *int                 `json:"degradedFailuresWindow,omitempty"`
-	DegradedSlow           *int                 `json:"degradedSlow,omitempty"`
-	DegradedSlowWindow     *int                 `json:"degradedSlowWindow,omitempty"`
-	SlowThresholdMs        *int                 `json:"slowThresholdMs,omitempty"`
-	DegradedEnabled        bool                 `json:"degradedEnabled,omitempty"`
-	DependsOn              []ExportedDependency `json:"dependsOn,omitempty"`
-	Knowledge              *ExportKnowledge     `json:"knowledge,omitempty"`
+	DegradedFailures       *int `json:"degradedFailures,omitempty"`
+	DegradedFailuresWindow *int `json:"degradedFailuresWindow,omitempty"`
+	DegradedSlow           *int `json:"degradedSlow,omitempty"`
+	DegradedSlowWindow     *int `json:"degradedSlowWindow,omitempty"`
+	SlowThresholdMs        *int `json:"slowThresholdMs,omitempty"`
+	DegradedEnabled        bool `json:"degradedEnabled,omitempty"`
+	// Inverted flips the meaning of the check's condition (issue #1732).
+	// omitempty like DegradedEnabled above, so a non-inverted check's v2 wire
+	// entry is unchanged from before the field existed.
+	Inverted  bool                 `json:"inverted,omitempty"`
+	DependsOn []ExportedDependency `json:"dependsOn,omitempty"`
+	Knowledge *ExportKnowledge     `json:"knowledge,omitempty"`
 }
 
 // MarshalExportDocument renders a canonical ExportDocument as pretty-printed
@@ -248,6 +252,7 @@ func buildExportDocumentV2(doc *ExportDocument) (*exportDocumentV2, error) {
 			DegradedSlowWindow:     check.DegradedSlowWindow,
 			SlowThresholdMs:        check.SlowThresholdMs,
 			DegradedEnabled:        check.DegradedEnabled,
+			Inverted:               check.Inverted,
 			DependsOn:              check.DependsOn,
 			Knowledge:              check.Knowledge,
 		}
@@ -379,6 +384,7 @@ func resolveCheckV2(wire *exportCheckV2, defaults *exportDefaultsV2) (ExportChec
 		DegradedSlowWindow:     wire.DegradedSlowWindow,
 		SlowThresholdMs:        wire.SlowThresholdMs,
 		DegradedEnabled:        wire.DegradedEnabled,
+		Inverted:               wire.Inverted,
 		DependsOn:              wire.DependsOn,
 		Knowledge:              wire.Knowledge,
 		Placement:              wire.Placement,

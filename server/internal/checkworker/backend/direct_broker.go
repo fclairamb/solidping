@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 )
 
 // Listening through a broker check (spec 2026-12-13-07), server side of the
@@ -200,6 +201,10 @@ func (b *DirectBackend) recordBrokerSignal(
 		Output:          output,
 		CreatedAt:       now,
 	}
+
+	// Invert the result before anything downstream sees it (issue #1732): the
+	// check was just fetched, so its current `inverted` applies.
+	resultinvert.ApplyInverted(check, result)
 
 	if inMaintenance, mwErr := b.incidentSvc.IsCheckInActiveMaintenance(ctx, check.UID); mwErr == nil {
 		result.Maintenance = inMaintenance

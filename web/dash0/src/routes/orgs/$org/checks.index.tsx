@@ -54,6 +54,7 @@ import {
   CheckStatusBadge,
   CouldNotRunBadge,
   SampleBadge,
+  InvertedBadge,
   checkDotTitle,
   isPausedSample,
 } from "@/components/checks/sample";
@@ -687,6 +688,7 @@ function CheckRow({
             (status column, hidden below md) join it there. */}
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-[18px] md:hidden">
           {check.sample && <SampleBadge className="sm:hidden" />}
+          {check.inverted && <InvertedBadge className="text-xs sm:hidden" />}
           {check.discovery?.goneAt && <GoneFromSourceBadge className="shrink-0 text-xs sm:hidden" />}
           {pausedSample && <CouldNotRunBadge />}
           <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{renderTarget()}</span>
@@ -710,6 +712,7 @@ function CheckRow({
             </Badge>
           )}
           {check.sample && <SampleBadge />}
+          {check.inverted && <InvertedBadge className="text-xs" />}
           {check.discovery?.goneAt && <GoneFromSourceBadge className="shrink-0 text-xs" />}
         </div>
       </TableCell>

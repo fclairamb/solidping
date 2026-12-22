@@ -53,7 +53,9 @@
     "abandoned": "Abandonado",
     "unknown": "Desconhecido",
     "timeout": "Timeout",
-    "error": "Erro"
+    "error": "Erro",
+    "inverted": "Invertido",
+    "invertedTitle": "Sucesso é comunicado como indisponível"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} operacionais",
@@ -423,6 +425,11 @@
       "summarySlowArmed": "{{slow}} de {{slowWindow}} sondas acima de {{threshold}} ms",
       "summarySlowOff": "regra de lentidão desativada"
     },
+    "inverted": "Inverter o resultado",
+    "invertedHelp": "Uma verificação com sucesso é comunicada como indisponível, e uma que falha é comunicada como disponível. Utilize para o que deve permanecer desligado: uma porta fechada, um anfitrião inacessível.",
+    "invertedSummary": "Inversão do resultado",
+    "invertedOn": "Ativo",
+    "invertedOff": "Inativo",
     "privateLocationIntervalHint": "Com que frequência o SolidPing verifica se os agentes do local estão ligados. Um agente conta como offline após 5 minutos sem contacto.",
     "placement": {
       "autoSummary_one": "Automática ({{count}} região)",

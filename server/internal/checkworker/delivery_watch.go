@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 )
 
 const (
@@ -238,6 +239,10 @@ func (w *DeliveryWatch) recordTimeout(
 		},
 		CreatedAt: now,
 	}
+
+	// A probe that never arrives is the healthy case for an inverted email
+	// check: raw `down` flips to `up` (issue #1732).
+	resultinvert.ApplyInverted(target.check, result)
 
 	if inMaintenance, mwErr := w.incidentSvc.IsCheckInActiveMaintenance(ctx, target.check.UID); mwErr == nil {
 		result.Maintenance = inMaintenance
