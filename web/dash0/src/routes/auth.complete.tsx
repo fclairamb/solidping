@@ -44,7 +44,7 @@ function AuthCompletePage() {
   const { t: tc } = useTranslation("common");
   const { code, membershipPending } = Route.useSearch();
   const navigate = useNavigate();
-  const { applyLoginResponse, isAuthenticated, isLoading } = useAuth();
+  const { applyLoginResponse, isAuthenticated, isLoading, org, user } = useAuth();
   const [exchangeFailed, setExchangeFailed] = useState(false);
   // The in-app landing, once the exchanged session is stored. Followed from an
   // effect below, not straight from the exchange: see there.
@@ -61,15 +61,19 @@ function AuthCompletePage() {
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const firedCodeRef = useRef<string | null>(null);
   const landingState = handoffLandingState(landing !== null, { isAuthenticated, isLoading });
-  // No code at all (a bookmarked or hand-typed URL) is a failure up front. So
-  // is a session that was stored and then lost before the landing could be
-  // followed: the page would otherwise spin forever.
   // Whether the page was opened with a code. The effect below strips the code
   // from the address bar right away, and the router may then hand back an
   // empty search: that must not read as "opened without a code" while the
   // exchange, or the 2FA code step that follows it, is still on screen.
   const [openedWithCode] = useState(() => Boolean(code));
-  const failed = !openedWithCode || exchangeFailed || landingState === "stranded";
+  // Opened without a code, the page has nothing to exchange: usually a tab
+  // reloaded or restored after its sign-in, since the code left the address bar.
+  // A live session lands as it did after the login (effect below); only a
+  // signed-out visitor sees the failure card.
+  const signedOutWithoutCode = !openedWithCode && !isLoading && !isAuthenticated;
+  // A session that was stored and then lost before the landing could be followed
+  // is a failure too: the page would otherwise spin forever.
+  const failed = signedOutWithoutCode || exchangeFailed || landingState === "stranded";
 
   const followLanding = useCallback((resolved: HandoffLanding) => {
     if ("href" in resolved) {
@@ -174,6 +178,17 @@ function AuthCompletePage() {
     );
   };
 
+  const goToLanding = useCallback(
+    (target: Exclude<HandoffLanding, { href: string }>) => {
+      if (target.to === "/no-org") {
+        navigate({ to: "/no-org", search: target.search, replace: true });
+      } else {
+        navigate({ to: target.to, params: target.params, replace: true });
+      }
+    },
+    [navigate],
+  );
+
   // An in-app landing waits until the stored session has been rendered. The
   // router reads auth from its context, which only catches up when the app
   // re-renders; navigating in the same tick as applyLoginResponse let the org
@@ -182,12 +197,29 @@ function AuthCompletePage() {
   // the membership-pending toast; spec 2026-09-25-15).
   useEffect(() => {
     if (!landing || landingState !== "go") return;
-    if (landing.to === "/no-org") {
-      navigate({ to: "/no-org", search: landing.search, replace: true });
-    } else {
-      navigate({ to: landing.to, params: landing.params, replace: true });
-    }
-  }, [landing, landingState, navigate]);
+    goToLanding(landing);
+  }, [landing, landingState, goToLanding]);
+
+  // Opened without a code while signed in. An account that must rotate its
+  // password is already on its way to that screen (AuthContext).
+  const mustChangePassword = user?.mustChangePassword ?? false;
+  useEffect(() => {
+    if (openedWithCode || isLoading || !isAuthenticated || mustChangePassword) return;
+    const target = resolveHandoffLanding(
+      { organization: org ? { uid: "", slug: org } : undefined },
+      membershipPending,
+      DASH_BASE,
+    );
+    if (!("href" in target)) goToLanding(target);
+  }, [
+    openedWithCode,
+    isLoading,
+    isAuthenticated,
+    mustChangePassword,
+    org,
+    membershipPending,
+    goToLanding,
+  ]);
 
   // The code step shows until the session it mints has a landing to follow.
   const showChallenge = !failed && challenge !== null && landing === null;
