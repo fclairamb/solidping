@@ -60,6 +60,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/agenttasks"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentws"
 	aichecksapi "github.com/fclairamb/solidping/server/internal/handlers/aichecks"
+	"github.com/fclairamb/solidping/server/internal/handlers/apnsrelay"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/availability"
@@ -802,6 +803,20 @@ func fakeAPIRateLimitConfig(base config.RateLimitConfig) config.RateLimitConfig 
 		RequestsPerMinute: fakeAPIRequestsPerMinute,
 		Burst:             fakeAPIRequestsPerMinute / 5,
 		MaxConcurrent:     5,
+		TrustedProxies:    base.TrustedProxies,
+	}
+}
+
+// apnsRelayRequestsPerMinute leaves room for a self-hosted server that pages a
+// whole team at once.
+const apnsRelayRequestsPerMinute = 120
+
+// apnsRelayRateLimitConfig derives the push relay's per-IP limiter from the
+// server's own.
+func apnsRelayRateLimitConfig(base config.RateLimitConfig) config.RateLimitConfig {
+	return config.RateLimitConfig{
+		RequestsPerMinute: apnsRelayRequestsPerMinute,
+		Burst:             apnsRelayRequestsPerMinute,
 		TrustedProxies:    base.TrustedProxies,
 	}
 }
@@ -2283,6 +2298,14 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	webpushHandler := webpushhandler.NewHandler(s.config)
 	orgWebPush := orgGroup("/orgs/:org/webpush")
 	orgWebPush.GET("/vapid-public-key", webpushHandler.GetVAPIDPublicKey)
+
+	// Push relay of the iPhone app (public). A device token is an unguessable
+	// capability URL, like a browser's push endpoint; the limiter keeps made-up
+	// tokens from reaching Apple in bulk.
+	apnsRelay := apnsrelay.NewHandler(ctx, s.config)
+	apnsLimiter := middleware.NewRateLimiter(apnsRelayRateLimitConfig(s.config.Server.RateLimiting), ctx)
+	api.Use(apnsLimiter.RateLimit).POST("/push/apns/:environment/:token", apnsRelay.Push)
+	mainGroup.GET("/.well-known/apple-app-site-association", apnsRelay.SiteAssociation)
 
 	// Integration routes (authentication required).
 	//
