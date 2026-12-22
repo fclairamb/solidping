@@ -8912,8 +8912,11 @@ type DeviceAuthorizationRequest struct {
 	// CodeChallenge PKCE S256 challenge (base64url, 43 characters) of the redirect mode
 	CodeChallenge *string `json:"codeChallenge,omitempty"`
 
-	// RedirectUri Redirect mode (since v0.71): the redirect URI of a browser extension (https://<extension-id>.chromiumapp.org/, or https://<sha1>.extensions.allizom.org/ in Firefox) or one registered for a first-party app. The approval sends a one-time code there, and the request is no longer delivered by polling. Requires codeChallenge.
+	// RedirectUri Redirect mode (since v0.71): the redirect URI of a browser extension (https://<extension-id>.chromiumapp.org/, or https://<sha1>.extensions.allizom.org/ in Firefox) or a registered one, such as Home Assistant's (since v0.74). The approval sends a one-time code there, and the request is no longer delivered by polling. Requires codeChallenge.
 	RedirectUri *string `json:"redirectUri,omitempty"`
+
+	// State Redirect mode (since v0.74): sent back unchanged as the state parameter of the redirect URI. The user code when absent.
+	State *string `json:"state,omitempty"`
 }
 
 // DeviceAuthorizationResponse defines model for DeviceAuthorizationResponse.
@@ -8968,6 +8971,9 @@ type DeviceConsentInfoStatus string
 // DeviceConsentRequest defines model for DeviceConsentRequest.
 type DeviceConsentRequest struct {
 	Approve *bool `json:"approve,omitempty"`
+
+	// ExpiresInDays Lifetime of the token in days, 0 for no expiration (since v0.74). 90 when omitted.
+	ExpiresInDays *int `json:"expiresInDays,omitempty"`
 
 	// Org Slug of the organization the approved token is scoped to. Defaults to the approving session's organization when omitted.
 	Org      *string `json:"org,omitempty"`
@@ -9764,7 +9770,7 @@ type GetOrgResultResponse struct {
 	// NextUid Next-newer result in the same series. Omitted when this is the newest result in scope.
 	NextUid *openapi_types.UUID `json:"nextUid,omitempty"`
 
-	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (https://docs.solidping.io/features/check-types#heartbeat).
+	// Output Diagnostic output (with=output). Free-form and check-type specific. A rollup row (hour/day/month) carries the top-level keys whose value was the same in every result it covers, so a rollup of a single result carries that result's whole output; absent when nothing was common. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (https://docs.solidping.io/features/check-types#heartbeat).
 	Output      *map[string]any `json:"output,omitempty"`
 	PeriodEnd   *time.Time      `json:"periodEnd,omitempty"`
 	PeriodStart *time.Time      `json:"periodStart,omitempty"`
@@ -9788,6 +9794,9 @@ type GetOrgResultResponseStatus string
 type HandoffExchangeRequest struct {
 	// Code The single-use code from the /d/auth/complete redirect
 	Code string `json:"code"`
+
+	// CodeVerifier The PKCE verifier, required when the sign-in was started by a mobile app (`redirect_uri=/d/auth/app?client=...&challenge=...`).
+	CodeVerifier *string `json:"codeVerifier,omitempty"`
 }
 
 // HandoffExchangeResponse defines model for HandoffExchangeResponse.
@@ -11463,7 +11472,7 @@ type OrgResult struct {
 	// Metrics Performance metrics (with=metrics). HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain. Checks with `reuseConnections` also record connection_reused (1 when the probe rode a connection an earlier probe opened, so connect_time_ms and tls_time_ms are absent, 0 otherwise).
 	Metrics *map[string]any `json:"metrics,omitempty"`
 
-	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (https://docs.solidping.io/features/check-types#heartbeat).
+	// Output Diagnostic output (with=output). Free-form and check-type specific. A rollup row (hour/day/month) carries the top-level keys whose value was the same in every result it covers, so a rollup of a single result carries that result's whole output; absent when nothing was common. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (https://docs.solidping.io/features/check-types#heartbeat).
 	Output      *map[string]any `json:"output,omitempty"`
 	PeriodEnd   *time.Time      `json:"periodEnd,omitempty"`
 	PeriodStart *time.Time      `json:"periodStart,omitempty"`

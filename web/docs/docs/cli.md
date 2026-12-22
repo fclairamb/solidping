@@ -96,8 +96,8 @@ headless servers.
 
 On the consent page you pick which organization the login is for (when you
 belong to more than one); approving mints a named Personal Access Token scoped
-to that organization, valid for 90 days, which you can review and revoke from
-**Account → Tokens**.
+to that organization, which you can review and revoke from **Account → Tokens**.
+It is valid for 90 days, or for the duration you choose on that page (since v0.74).
 
 The consent page shows when the request was opened, from which IP address and
 with which client software. Only approve a code you just got from `sp auth
