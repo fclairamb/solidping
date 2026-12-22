@@ -308,6 +308,9 @@ test.describe("Checks list — disabled checks against the real backend", () => 
     // backend and other specs flip checks. A single read can therefore lag the
     // list, so compare both until the cache has refreshed: a real disagreement
     // (a paused check counted on one side only) never converges and still fails.
+    // Checks left by earlier specs go down in waves for a few minutes (their
+    // confirmation period ends), and each wave outdates the cached KPI: the
+    // window has to span several refreshes of the cache.
     const readCounts = async () => {
       await page.goto("orgs/test");
       const kpi = page.getByTestId("kpi-tile-down");
@@ -322,7 +325,7 @@ test.describe("Checks list — disabled checks against the real backend", () => 
       return { kpiCount, rows: await page.getByTestId("check-row").count() };
     };
 
-    test.setTimeout(120_000);
+    test.setTimeout(270_000);
     await expect
       .poll(
         async () => {
@@ -330,7 +333,7 @@ test.describe("Checks list — disabled checks against the real backend", () => 
           if (Number.isNaN(kpiCount)) return "KPI is not a number";
           return kpiCount === rows ? "equal" : `KPI ${kpiCount} vs ${rows} rows`;
         },
-        { timeout: 90_000, intervals: [2_000, 5_000, 10_000] },
+        { timeout: 240_000, intervals: [2_000, 5_000, 10_000] },
       )
       .toBe("equal");
   });

@@ -477,6 +477,10 @@ type CheckTypeMeta struct {
 	// may carry the `discovery` config key.
 	SupportsDiscovery bool `json:"supportsDiscovery"`
 
+	// SupportsAutoCreate reports whether a listing of the type may create its
+	// checks by itself (`discovery.autoCreate`, spec 2026-12-22-01).
+	SupportsAutoCreate bool `json:"supportsAutoCreate"`
+
 	// DefaultGoneAfter is the default of `discovery.goneAfter` for the type:
 	// how many complete listings in a row a thing may be missing from before
 	// it counts as gone. 0 on a type without discovery.
@@ -574,7 +578,7 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeMinecraft, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Monitor Minecraft servers (Java + Bedrock)"},
 	{Type: CheckTypeRabbitMQ, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Check RabbitMQ server health", SupportsTunnel: true},
 	{Type: CheckTypeSNMP, Labels: []string{labelSafe, labelStandalone, labelCatInfrastructure}, Description: "Monitor devices via SNMP"},
-	{Type: CheckTypeDocker, Labels: []string{labelUnsafe, labelReqDockerSocket, labelCatInfrastructure}, Description: "Monitor Docker container health", SupportsDiscovery: true, DefaultGoneAfter: 2},
+	{Type: CheckTypeDocker, Labels: []string{labelUnsafe, labelReqDockerSocket, labelCatInfrastructure}, Description: "Monitor Docker container health", SupportsDiscovery: true, SupportsAutoCreate: true, DefaultGoneAfter: 2},
 	{Type: CheckTypeHost, Labels: []string{labelUnsafe, labelCatInfrastructure}, Description: "Check the disk, memory and CPU usage of the host"},
 	{Type: CheckTypeSystemd, Labels: []string{labelUnsafe, labelReqSystemd, labelCatInfrastructure}, Description: "Check the state of a systemd unit"},
 	{Type: CheckTypeBrowser, Labels: []string{labelUnsafe, labelReqChrome, labelCatOther}, Description: "Monitor pages with headless Chrome", MinPeriod: time.Minute, DefaultPeriod: 5 * time.Minute},

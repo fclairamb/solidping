@@ -168,6 +168,12 @@ func TestListenerLoggingNeverLeaksCredentials(t *testing.T) {
 
 	signed := heartbeatpush.SignSP2(w.org.Slug, slug, testToken, 0, 5, "")
 
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Log("SINK:\n" + sink.String())
+		}
+	})
+
 	r.Equal("OK\n", string(w.sendUDPExpectReply(t, signed)))
 	r.Nil(w.sendUDP(t, signed))                                       // replay
 	r.Nil(w.sendUDP(t, sp1(w.org.Slug, slug, "a-wrong-token", "")))   // bad token

@@ -32,6 +32,27 @@ type FindingSuggester interface {
 	Suggest(source *models.Check, region string, finding checkerdef.Finding) []SuggestedCheck
 }
 
+// Presence is how a listed thing stands at its source.
+type Presence int
+
+const (
+	// PresenceRunning is a thing its finding describes in full.
+	PresenceRunning Presence = iota
+	// PresenceUnstable is a thing its finding may describe only in part (a
+	// container between two restarts): what it suggests is recorded, and what
+	// was known of it stays seen.
+	PresenceUnstable
+	// PresenceStopped is a thing that exists without running: what was known
+	// of it stays seen, nothing new is suggested.
+	PresenceStopped
+)
+
+// PresenceReader is a suggester that knows things which exist without running
+// (spec 2026-12-22-01).
+type PresenceReader interface {
+	Presence(finding checkerdef.Finding) Presence
+}
+
 // SuggesterFunc adapts a function to FindingSuggester.
 type SuggesterFunc func(source *models.Check, region string, finding checkerdef.Finding) []SuggestedCheck
 
@@ -141,20 +162,11 @@ func (s *Sink) RecordFindings(
 		return outcome, fmt.Errorf("%w: %s", ErrNoSuggester, source.Type)
 	}
 
-	rows := make([]*models.DiscoveredCheck, 0, len(items))
+	rows, present, skipped := suggestRows(suggester, source, region, items)
+	outcome.Skipped = skipped
 
-	for i := range items {
-		finding := items[i]
-		suggested := suggester.Suggest(source, region, finding)
-		if len(suggested) == 0 {
-			outcome.Skipped++
-
-			continue
-		}
-
-		for i := range suggested {
-			rows = append(rows, rowFor(source, region, finding, &suggested[i]))
-		}
+	if err := keepPresent(ctx, idb, source.UID, region, present); err != nil {
+		return outcome, err
 	}
 
 	allowed, stored, err := s.allowNew(ctx, idb, source, region, rows)
@@ -190,6 +202,46 @@ func (s *Sink) RecordFindings(
 	return outcome, nil
 }
 
+// suggestRows runs the suggester on each finding of a page. It returns the rows
+// of the running things, the things that are there without running, by key, and
+// how many findings suggest nothing.
+func suggestRows(
+	suggester FindingSuggester, source *models.Check, region string, items []checkerdef.Finding,
+) ([]*models.DiscoveredCheck, map[string]checkerdef.Finding, int) {
+	rows := make([]*models.DiscoveredCheck, 0, len(items))
+	present := map[string]checkerdef.Finding{}
+	skipped := 0
+
+	for i := range items {
+		finding := items[i]
+		suggested := suggester.Suggest(source, region, finding)
+		if len(suggested) == 0 {
+			skipped++
+
+			continue
+		}
+
+		presence := PresenceRunning
+		if reader, ok := suggester.(PresenceReader); ok {
+			presence = reader.Presence(finding)
+		}
+
+		if presence != PresenceRunning {
+			present[finding.Key] = finding
+		}
+
+		if presence == PresenceStopped {
+			continue
+		}
+
+		for i := range suggested {
+			rows = append(rows, rowFor(source, region, finding, &suggested[i]))
+		}
+	}
+
+	return rows, present, skipped
+}
+
 // rowFor builds the row of one suggested check of a finding.
 func rowFor(
 	source *models.Check, region string, finding checkerdef.Finding, suggested *SuggestedCheck,
@@ -207,7 +259,7 @@ func rowFor(
 	row := models.NewDiscoveredCheck(
 		source.OrganizationUID, "", SourceFor(checkerdef.CheckType(source.Type)),
 		finding.Key, label, suggested.Name, suggested.Slug, suggested.Type,
-		suggested.Config, withOwned(suggested.Metadata, suggested.Owned), region,
+		suggested.Config, rowMetadata(suggested), region,
 	)
 	row.SourceCheckUID = &source.UID
 	row.ItemKey = itemKey
@@ -230,9 +282,42 @@ func rowFor(
 // discovery owns on the check it is promoted to.
 const MetadataKeyOwned = "owned"
 
-// withOwned adds the owned fields of a suggested check to its metadata.
-func withOwned(meta json.RawMessage, owned []string) json.RawMessage {
-	if len(owned) == 0 {
+// Metadata keys of a listed row that say how it becomes a check without a
+// person (spec 2026-12-22-01).
+const (
+	metadataKeyAutoCreate = "autoCreate"
+	metadataKeyAutoConfig = "autoConfig"
+	metadataKeyPeriod     = "period"
+	metadataKeyState      = "state"
+)
+
+// rowMetadata is the metadata of a suggested check with what is its own: the
+// owned fields and what its creation needs.
+func rowMetadata(suggested *SuggestedCheck) json.RawMessage {
+	own := map[string]any{}
+
+	if len(suggested.Owned) > 0 {
+		own[MetadataKeyOwned] = suggested.Owned
+	}
+
+	if suggested.AutoCreate != "" {
+		own[metadataKeyAutoCreate] = suggested.AutoCreate
+	}
+
+	if len(suggested.AutoConfig) > 0 {
+		own[metadataKeyAutoConfig] = suggested.AutoConfig
+	}
+
+	if suggested.Period != "" {
+		own[metadataKeyPeriod] = suggested.Period
+	}
+
+	return withMetadata(suggested.Metadata, own)
+}
+
+// withMetadata sets keys of a metadata object.
+func withMetadata(meta json.RawMessage, values map[string]any) json.RawMessage {
+	if len(values) == 0 {
 		return meta
 	}
 
@@ -241,7 +326,9 @@ func withOwned(meta json.RawMessage, owned []string) json.RawMessage {
 		_ = json.Unmarshal(meta, &obj)
 	}
 
-	obj[MetadataKeyOwned] = owned
+	for key, value := range values {
+		obj[key] = value
+	}
 
 	return mustJSON(obj)
 }
@@ -403,6 +490,82 @@ func TouchListed(ctx context.Context, idb bun.IDB, sourceUID, region string) err
 	return nil
 }
 
+// keepPresent marks as seen every row of the things that exist without being
+// described in full, by group key, and records their state: a stopped
+// container is not a removed one (spec 2026-12-22-01).
+func keepPresent(
+	ctx context.Context, idb bun.IDB, sourceUID, region string, present map[string]checkerdef.Finding,
+) error {
+	if len(present) == 0 {
+		return nil
+	}
+
+	groups := make([]string, 0, len(present))
+	for group := range present {
+		groups = append(groups, group)
+	}
+
+	now := time.Now().UTC()
+
+	if _, err := idb.NewUpdate().TableExpr("discovered_checks").
+		Set("last_seen_at = ?", now).
+		Set("missed_listings = 0").
+		Set("missing_since = NULL").
+		Set("gone_at = NULL").
+		Set("updated_at = ?", now).
+		Where("source_check_uid = ?", sourceUID).
+		Where("region = ?", region).
+		Where("group_key IN (?)", bun.List(groups)).
+		Where("deleted_at IS NULL").
+		Exec(ctx); err != nil {
+		return fmt.Errorf("keep the rows of stopped things: %w", err)
+	}
+
+	var rows []struct {
+		UID      string          `bun:"uid"`
+		GroupKey string          `bun:"group_key"`
+		Metadata json.RawMessage `bun:"metadata"`
+	}
+
+	if err := idb.NewSelect().TableExpr("discovered_checks").
+		Column("uid", "group_key", "metadata").
+		Where("source_check_uid = ?", sourceUID).
+		Where("region = ?", region).
+		Where("group_key IN (?)", bun.List(groups)).
+		Where("deleted_at IS NULL").
+		Scan(ctx, &rows); err != nil {
+		return fmt.Errorf("load the rows of stopped things: %w", err)
+	}
+
+	for i := range rows {
+		state := factString(present[rows[i].GroupKey].Facts, factState)
+		if metadataString(rows[i].Metadata, metadataKeyState) == state {
+			continue
+		}
+
+		meta := withMetadata(rows[i].Metadata, map[string]any{metadataKeyState: state})
+
+		if _, err := idb.NewUpdate().TableExpr("discovered_checks").
+			Set("metadata = ?", string(meta)).
+			Where("uid = ?", rows[i].UID).
+			Exec(ctx); err != nil {
+			return fmt.Errorf("record the state of a stopped thing: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// metadataString reads a string of a row's metadata.
+func metadataString(meta json.RawMessage, key string) string {
+	obj := map[string]any{}
+	if len(meta) == 0 || json.Unmarshal(meta, &obj) != nil {
+		return ""
+	}
+
+	return factString(obj, key)
+}
+
 // HasMissing reports whether a live row of the source and region has missed a
 // listing.
 func HasMissing(ctx context.Context, idb bun.IDB, sourceUID, region string) (bool, error) {
@@ -437,10 +600,20 @@ func CountSeen(ctx context.Context, idb bun.IDB, sourceUID, region string, since
 	return count, nil
 }
 
-// PageHash is the hash of a page of findings, to recognize a listing identical
-// to the last one.
-func PageHash(items []checkerdef.Finding) string {
-	raw, err := json.Marshal(items)
+// hashVersion changes when a suggester gives something else for the same
+// findings, so the next listing is recorded again.
+const hashVersion = 2
+
+// PageHash is the hash of a one-page listing, to recognize one identical to the
+// last one. It covers what the suggestions are built from beside the findings:
+// the host and the address of the source.
+func PageHash(source *models.Check, items []checkerdef.Finding, includesStopped bool) string {
+	settings, _ := checkerdef.DiscoverySettingsFrom(source.Config)
+
+	raw, err := json.Marshal(map[string]any{
+		"version": hashVersion, "host": source.Config["host"], "address": settings.Address,
+		"includesStopped": includesStopped, "items": items,
+	})
 	if err != nil {
 		return ""
 	}

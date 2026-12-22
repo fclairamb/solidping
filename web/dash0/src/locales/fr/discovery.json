@@ -89,7 +89,19 @@
     "when": "Quand",
     "schedulePeriodic": "Selon une fréquence",
     "scheduleManual": "Seulement à ma demande",
-    "manualHint": "Le contrôle n'inventorie que lorsqu'un admin clique sur « Découvrir maintenant ». Rien de ce qu'il a trouvé n'est jamais marqué disparu."
+    "manualHint": "Le contrôle n'inventorie que lorsqu'un admin clique sur « Découvrir maintenant ». Rien de ce qu'il a trouvé n'est jamais marqué disparu.",
+    "hintDockerAuto": "Le contrôle liste aussi les conteneurs de ce point d'accès Docker et crée des contrôles pour eux, qui dépendent de celui-ci. Un contrôle est mis en pause quand son conteneur est supprimé, et reprend quand il revient.",
+    "autoCreate": "Créer les contrôles automatiquement",
+    "autoCreateOptions": {
+      "off": "Jamais, seulement suggérer",
+      "labeled": "Pour les conteneurs avec un label",
+      "all": "Pour tous les conteneurs"
+    },
+    "labeledNote": "Un contrôle est créé pour chaque conteneur qui porte le label solidping.auto=true, ou un label solidping.check.<key>.",
+    "allNote": "Un contrôle est créé pour chaque conteneur de cet hôte, sauf ceux qui portent le label solidping.enable=false.",
+    "address": "Adresse de l'hôte Docker",
+    "addressHint": "Nom d'hôte ou IP où répondent les ports publiés des conteneurs.",
+    "addressMissing": "Sans elle, aucun contrôle n'est créé pour les ports publiés."
   },
   "sources": {
     "title": "Depuis des contrôles",
@@ -117,6 +129,10 @@
       "check": "Contrôle",
       "runsFrom": "Exécuté depuis",
       "lastListing": "Dernier inventaire"
+    },
+    "warnings": {
+      "check_quota_reached": "Quota de contrôles atteint : certains contrôles n'ont pas été créés",
+      "agent_outdated": "Mettez l'agent à jour : il ne voit pas les conteneurs arrêtés, donc aucun contrôle n'est mis en pause"
     }
   },
   "suggestions": {
@@ -130,7 +146,20 @@
       "dismissed": "Rien d'écarté"
     },
     "emptyDescription": "Utilisez « Découvrir maintenant » pour refaire l'inventaire sans attendre la période.",
-    "goneNote": "Un contrôle disparu continue de s'exécuter. Le signalement disparaît si l'élément est de nouveau inventorié."
+    "goneNote": "Un contrôle disparu continue de s'exécuter, sauf s'il a été créé par la découverte : il est alors en pause jusqu'au retour de l'élément. Le signalement disparaît si l'élément est de nouveau inventorié.",
+    "automatic": "Automatique",
+    "creationError": "Contrôle non créé : {{message}}",
+    "labelErrorsTitle": "Labels ignorés",
+    "labelErrors": {
+      "unknown_label": "label inconnu",
+      "invalid_key": "le nom après solidping.check. n'est pas valide",
+      "invalid_url": "URL non valide",
+      "unsupported_scheme": "seuls http://, https:// et tcp:// sont acceptés",
+      "invalid_boolean": "doit valoir true ou false",
+      "invalid_name": "nom non valide",
+      "invalid_period": "période non valide",
+      "truncated": "labels trop nombreux ou trop longs, certains ont été ignorés"
+    }
   },
   "discoverNow": {
     "button": "Découvrir maintenant",
@@ -173,7 +202,8 @@
       "config": {
         "containerName": "nom du conteneur",
         "port": "port",
-        "url": "URL cible"
+        "url": "URL cible",
+        "host": "hôte"
       }
     },
     "managed": "Pas mis à jour par la découverte : le contrôle est géré comme du code.",
@@ -190,7 +220,8 @@
     "badge": "Disparu de la source",
     "filter": "Disparus de la source",
     "listNotice": "Affichage des contrôles que leur source de découverte ne liste plus.",
-    "showAll": "Afficher tous les contrôles"
+    "showAll": "Afficher tous les contrôles",
+    "paused": "Le contrôle est en pause. Cet avis disparaît si l'élément revient."
   },
   "pastScans": {
     "title": "Issus d'anciens scans",

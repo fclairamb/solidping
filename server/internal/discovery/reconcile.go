@@ -41,12 +41,22 @@ var ErrManagedCheck = errors.New("the check is managed by config-as-code")
 type CheckUpdater interface {
 	// NormalizeConfig returns a config as the check service stores it.
 	NormalizeConfig(checkType string, config map[string]any) map[string]any
-	// UpdateFromDiscovery updates the name (when not nil) and the config of
-	// a check with the system change source and the reason given. It
-	// returns ErrManagedCheck for a check under config-as-code, and the
-	// validation error of a refused update.
-	UpdateFromDiscovery(ctx context.Context, check *models.Check, name *string, config map[string]any,
-		reason string) error
+	// UpdateFromDiscovery applies an update to a check with the system
+	// change source. It returns ErrManagedCheck for a check under
+	// config-as-code, and the validation error of a refused update.
+	UpdateFromDiscovery(ctx context.Context, check *models.Check, update *CheckUpdate) error
+}
+
+// CheckUpdate is what discovery changes on a promoted check: nil leaves a
+// field as it is.
+type CheckUpdate struct {
+	Name   *string
+	Config map[string]any
+	// Enabled pauses or resumes a check created automatically (spec
+	// 2026-12-22-01).
+	Enabled *bool
+	// Reason is stored on the version the update records.
+	Reason string
 }
 
 // listedRow is what the sink knows of a stored row before its upsert.
@@ -67,7 +77,9 @@ type listedRow struct {
 type reconcileCandidate struct {
 	rowUID   string
 	checkUID string
-	owned    []string
+	// checkType is the type of the suggested check.
+	checkType string
+	owned     []string
 	// suggested are the owned values the suggester gives now (S).
 	suggested map[string]any
 	// applied is the applied column of the row (A).
@@ -121,6 +133,7 @@ func candidateFor(row *models.DiscoveredCheck, stored *listedRow) *reconcileCand
 	return &reconcileCandidate{
 		rowUID:    stored.UID,
 		checkUID:  *stored.PromotedToCheckUID,
+		checkType: row.Type,
 		owned:     owned,
 		suggested: suggested,
 		applied:   applied,
@@ -178,6 +191,14 @@ func (s *Sink) reconcile(
 func (s *Sink) reconcileOne(
 	ctx context.Context, idb bun.IDB, source *models.Check, check *models.Check, candidate *reconcileCandidate,
 ) error {
+	if candidate.checkType != check.Type && candidate.checkType != checkTypePing {
+		// A label turned from http:// to tcp://: the type of a check never
+		// changes, and the values of another type mean nothing on it.
+		return storeReconcileError(ctx, idb, candidate.rowUID, fmt.Sprintf(
+			"the source now asks for a %s check and this one is a %s check: delete it, or give the new one another key",
+			candidate.checkType, check.Type))
+	}
+
 	current := CheckOwnedValues(check, candidate.owned)
 	applied := normalizedApplied(check, candidate.owned, candidate.applied, s.Updater.NormalizeConfig)
 
@@ -219,7 +240,7 @@ func (s *Sink) reconcileOne(
 
 	reason := fmt.Sprintf("discovery: %s changed %s", sourceName(source), strings.Join(update, ", "))
 
-	err := s.Updater.UpdateFromDiscovery(ctx, check, name, config, reason)
+	err := s.Updater.UpdateFromDiscovery(ctx, check, &CheckUpdate{Name: name, Config: config, Reason: reason})
 	if err != nil {
 		message := err.Error()
 		if errors.Is(err, ErrManagedCheck) {
@@ -474,11 +495,18 @@ func storeApplied(ctx context.Context, idb bun.IDB, rowUID string, applied map[s
 	return nil
 }
 
+// clipError cuts a message to what a row stores.
+func clipError(message string) string {
+	if runes := []rune(message); len(runes) > maxReconcileError {
+		return string(runes[:maxReconcileError])
+	}
+
+	return message
+}
+
 // storeReconcileError keeps why an update was refused, applied unchanged.
 func storeReconcileError(ctx context.Context, idb bun.IDB, rowUID, message string) error {
-	if runes := []rune(message); len(runes) > maxReconcileError {
-		message = string(runes[:maxReconcileError])
-	}
+	message = clipError(message)
 
 	if _, err := idb.NewUpdate().TableExpr("discovered_checks").
 		Set("reconcile_error = ?", message).

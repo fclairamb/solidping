@@ -29,7 +29,7 @@ worker du contrôle, dans chaque région depuis laquelle le contrôle s'exécute
 
 | Type de contrôle | Liste | Suggère | Parti après (défaut) | Contrôles promus |
 |---|---|---|---|---|
-| `docker` | Les conteneurs en cours d'exécution de son hôte Docker | Un contrôle `docker` par conteneur, un contrôle par port publié | 2 listages | Dépendent du contrôle source |
+| `docker` | Les conteneurs de son hôte Docker | Un contrôle `docker` par conteneur, un contrôle par port publié | 2 listages | Dépendent du contrôle source |
 | [`lan-scan`](./check-types.md#lan-scan) | Les hôtes d'une plage réseau et leurs ports ouverts | Un ping par hôte qui répond à l'ICMP, un contrôle HTTP ou TCP par port ouvert | 4 listages | Autonomes |
 | `kubernetes` | Les Deployments et ReplicaSets nus de son cluster, dans chaque namespace que la connexion voit | Des contrôles sur les workloads et leurs endpoints accessibles | 2 listages | Dépendent du contrôle source |
 | `freebox_line` | Les appareils que la Freebox appairée connaît derrière elle, sondés comme un hôte LAN | Un ping par appareil joignable, un contrôle par port ouvert | 4 listages | Autonomes |
@@ -75,6 +75,8 @@ contrôle :
 | `schedule` | `periodic` | `periodic` liste une fois par `period`, après un résultat up. `manual` ne liste que sur **Découvrir maintenant**. |
 | `period` | `15m` | Fréquence des listages d'un contrôle périodique, de `5m` à `24h`. Refusé avec `manual`. |
 | `goneAfter` | Selon le type (tableau ci-dessus) | Nombre de listages complets consécutifs qui peuvent manquer une chose avant qu'elle soit partie, de `1` à `30`. Refusé avec `manual`. |
+| `autoCreate` | `off` | `docker` seulement : `labeled` ou `all` [crée aussi les contrôles](#automatic-checks) des conteneurs. Refusé avec `manual`. |
+| `address` | Aucune | `docker` seulement : le nom d'hôte ou l'IP où répondent les [ports publiés](#docker-host-address). |
 
 **Un contrôle manuel est un instantané.** Il ne liste que quand un
 administrateur clique sur **Découvrir maintenant** (ou appelle l'API). Un
@@ -155,14 +157,156 @@ suggèrent plus la chose tant qu'un administrateur ne l'a pas restaurée
 deux fois est une seule ligne : un listage met à jour les lignes qu'il avait
 trouvées.
 
+## Créer les contrôles automatiquement {#automatic-checks}
+
+*Depuis la v0.75.*
+
+Un contrôle `docker` qui liste peut aussi créer les contrôles de ses
+conteneurs : un nouveau conteneur est surveillé sans que personne ne le
+promeuve. C'est désactivé par défaut. Un admin l'active dans la section
+**Découverte** du formulaire du contrôle : **Créer les contrôles
+automatiquement**.
+
+| Réglage | `autoCreate` | Crée des contrôles pour |
+|---|---|---|
+| **Jamais, seulement suggérer** | `off` (par défaut) | Rien : un admin promeut les suggestions |
+| **Pour les conteneurs avec un label** | `labeled` | Les conteneurs qui portent `solidping.auto=true` ou au moins un label `solidping.check.<key>` |
+| **Pour tous les conteneurs** | `all` | Tous les conteneurs, sauf ceux qui portent `solidping.enable=false` |
+
+### Un exemple complet {#a-complete-example}
+
+SolidPing surveille l'hôte Docker sur lequel il tourne. Le socket est monté, et
+le conteneur rejoint le groupe qui le possède (`stat -c %g /var/run/docker.sock`
+donne le numéro, `988` ici) :
+
+```yaml
+services:
+  solidping:
+    image: ghcr.io/fclairamb/solidping:latest
+    ports:
+      - "4000:4000"
+    volumes:
+      - solidping-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "988"
+
+  web:
+    image: acme/web
+    labels:
+      solidping.name: "Acme website"
+      solidping.check.home: "http://web:8080/healthz"
+      solidping.check.db: "tcp://db:5432"
+
+  db:
+    image: postgres:17
+    labels:
+      solidping.auto: "true"
+
+  scratch:
+    image: acme/scratch
+    labels:
+      solidping.enable: "false"
+
+volumes:
+  solidping-data:
+```
+
+Créez ensuite un contrôle `docker` sans nom de conteneur (il surveille le démon
+Docker lui-même), activez les suggestions dans la section **Découverte**, puis
+choisissez un mode. Les mêmes réglages dans la config du contrôle :
+
+```json
+{
+  "host": "unix:///var/run/docker.sock",
+  "discovery": { "period": "5m", "autoCreate": "labeled", "address": "192.168.1.10" }
+}
+```
+
+Les noms `web` et `db` des URL fonctionnent parce que SolidPing partage le
+réseau Compose de ces services. Depuis un autre réseau, utilisez une adresse que le serveur,
+ou l'agent de la localisation du contrôle, peut joindre.
+
+### Labels {#labels}
+
+| Label | Effet |
+|---|---|
+| `solidping.enable=false` | Ne rien suggérer ni créer pour ce conteneur, quel que soit le mode |
+| `solidping.auto=true` | Créer les contrôles automatiques de ce conteneur |
+| `solidping.check.<key>=<url>` | Un contrôle sur cette URL : `http://`, `https://` ou `tcp://host:port`. À répéter avec une autre `<key>` pour plusieurs contrôles |
+| `solidping.name=<text>` | Nom utilisé à la place de celui du conteneur |
+| `solidping.period=<duration>` | Période des contrôles de ce conteneur (`30s`, `5m`), à la création seulement |
+
+Une `<key>` compte 1 à 31 lettres minuscules, chiffres et tirets, et ne commence
+pas par un tiret. Elle identifie le contrôle : changez l'URL et le contrôle est
+mis à jour, changez la clé et c'est un autre contrôle. Un label inutilisable est
+ignoré, et les suggestions du contrôle source disent lequel et pourquoi. Une URL
+avec des identifiants ou une référence `${...}` est refusée.
+
+### Ce qui est créé {#what-is-created}
+
+- Un contrôle `docker` sur le conteneur : en marche, et sain quand son image a
+  un `HEALTHCHECK`.
+- Un contrôle par label `solidping.check.<key>` ou, sans aucun, un contrôle par
+  port TCP publié. Un contrôle HTTP sur un port publié accepte les statuts
+  `2XX`, `3XX` et `4XX`, car une page de connexion ou une racine absente prouve
+  quand même que le service répond. Une URL explicite garde la règle habituelle
+  d'un [contrôle HTTP](./check-types.md#httphttps).
+
+En mode `all`, un conteneur sans label doit être présent dans deux listages
+de suite avant que ses contrôles soient créés : un `docker run --rm` ponctuel ne
+crée rien.
+
+Chaque contrôle dépend du contrôle source, rejoint son groupe et s'exécute dans
+sa région. Le badge **Automatique** le signale dans les suggestions, et son
+historique dit quel contrôle l'a créé. Le supprimer suffit pour qu'il ne
+revienne pas. Quand le quota de contrôles de
+l'organisation est atteint, les autres conteneurs restent des suggestions, le
+contrôle source le dit, et le listage suivant reprend.
+
+![Un conteneur avec ses contrôles automatiques et un label ignoré](/img/features/discovery-automatic-checks.webp)
+
+### Pourquoi les ports publiés ont besoin d'une adresse {#docker-host-address}
+
+Un socket Docker ne dit pas où répondent les ports publiés, et `127.0.0.1` est
+le conteneur SolidPing lui-même. Renseignez **Adresse de l'hôte Docker** (la clé
+`address`), un nom d'hôte ou une IP sans schéma ni port. Un point d'accès
+`tcp://` donne son propre hôte : le champ ne sert alors qu'à en utiliser un
+autre. Sans adresse, les ports publiés restent des suggestions qu'un admin peut
+promouvoir. Un port publié seulement sur la boucle locale de l'hôte
+(`127.0.0.1:8080:80`) reste aussi une suggestion.
+
+### Quand un conteneur s'arrête, disparaît ou revient {#when-a-container-stops-goes-away-or-comes-back}
+
+| Le conteneur est | Ses contrôles automatiques |
+|---|---|
+| Arrêté ou planté | Continuent, passent en panne et alertent |
+| Supprimé, pendant `goneAfter` listages de suite | Sont mis en pause, jamais supprimés |
+| Recréé avec le même nom | Reprennent au listage suivant |
+
+Mettez en pause ou relancez vous-même un tel contrôle et le choix vous revient :
+la découverte n'y touche plus. Un contrôle promu à la main est seulement signalé
+disparu, jamais mis en pause.
+
+### Limites {#limits}
+
+- Le contrôle doit s'exécuter dans une seule région, et lister selon un
+  calendrier : `manual` ne voit jamais qu'un conteneur a été supprimé.
+- Sur une [localisation privée](./private-locations.md), l'agent doit être aussi récent
+  que cette fonction. Un plus ancien ne liste pas les conteneurs arrêtés : les
+  contrôles sont créés mais jamais mis en pause, et le contrôle source dit que
+  l'agent doit être mis à jour.
+- Un conteneur est vu au listage suivant, 5 minutes au plus tôt, ou avec
+  **Découvrir maintenant**.
+
 ## Depuis un contrôle {#from-a-check}
 
 *Depuis v0.73.*
 
 Un contrôle peut aussi lister ce que contient sa cible. Un contrôle `docker`
-avec la découverte activée liste les conteneurs en cours d'exécution de son
-hôte Docker, et chaque conteneur devient des contrôles suggérés : un contrôle
-`docker` sur le conteneur, sur le même hôte, et un contrôle par port publié.
+avec la découverte activée liste les conteneurs de son hôte Docker, et
+chaque conteneur en marche devient des contrôles suggérés : un contrôle
+`docker` sur le conteneur, sur le même hôte, et un contrôle par port TCP publié.
 Le listage s'exécute comme une tâche de worker du contrôle, dans chaque région
 d'où le contrôle s'exécute : un contrôle épinglé sur une localisation privée
 liste depuis l'agent de cette localisation, avec les identifiants que le
@@ -197,7 +341,8 @@ Ce qu'un listage trouve suit la chose dans le temps :
 - **Parti** : une chose promue manquée par `goneAfter` listages complets
   consécutifs. Une suggestion jamais promue est supprimée à la place. Un
   listage en échec, interrompu ou demandé avec **Découvrir maintenant** ne
-  compte aucun manque, et une chose revue repart de zéro.
+  compte aucun manque, et une chose revue repart de zéro. Depuis la
+  v0.75, un conteneur arrêté n'est pas parti : seul un conteneur supprimé l'est.
 - **Rejeté** : masqué jusqu'à sa restauration, à travers tous les listages
   suivants.
 
@@ -282,7 +427,8 @@ contrôle affiche son message.
 
 **Disparu de la source.** Quand la chose a disparu, un bandeau sur la page du
 contrôle promu nomme la source et le nombre d'inventaires après lequel elle a
-été signalée. Le contrôle continue de s'exécuter, et le bandeau disparaît si la
+été signalée. Le contrôle continue de s'exécuter (sauf si la découverte
+l'[a créé](#automatic-checks) : il est alors en pause), et le bandeau disparaît si la
 chose revient. **Mettre en pause** et **Supprimer le contrôle** agissent
 dessus, avec leurs confirmations habituelles. Dans la liste des contrôles, un
 tel contrôle porte un badge **Disparu de la source**, et le lien **Disparus de
@@ -301,7 +447,8 @@ exemple, la découverte met à jour les champs qu'elle gère sur le contrôle :
 - le nom du contrôle ;
 - les champs de configuration qui nomment la chose : `containerName` pour un
   contrôle `docker`, `port` pour un contrôle `tcp`, `url` pour un contrôle
-  `http`.
+  `http`, et `host` pour un contrôle `tcp` quand l'adresse de l'hôte Docker est
+  renseignée ou qu'un label le nomme.
 
 Elle ne touche à rien d'autre : ni le slug (il figure dans les URL, les badges
 et les manifestes), ni le type, la période, les régions, les labels, ni les
@@ -327,7 +474,8 @@ contrôle tel quel ; elle est retentée quand la source change de nouveau.
 **Disparu de la source.** Une chose promue manquée par `goneAfter` listages
 complets consécutifs est signalée disparue. Le contrôle continue de
 s'exécuter et garde ses incidents : à vous de décider de le mettre en pause ou
-de le supprimer. Le signalement s'efface de lui-même quand la chose est de
+de le supprimer. Seul un contrôle que la découverte
+[a créé elle-même](#automatic-checks) est mis en pause. Le signalement s'efface de lui-même quand la chose est de
 nouveau listée.
 
 La route d'un contrôle, et la liste avec `with=discovery`, l'affichent dans
@@ -374,7 +522,8 @@ de la localisation ne déclare la capacité `check-discovery` ; nouvel essai une
 période plus tard), `list_failed`, `payload_rejected` (une page était mal
 formée, trop grande ou contenait une clé en double ; rien n'en est enregistré)
 et `inventory_full` (l'organisation détient 20 000 suggestions ; promouvez ou
-rejetez-en). Un listage LAN ajoute `discovery_disabled` (l'agent n'a pas été
+rejetez-en). Deux erreurs de la [création automatique](#automatic-checks)
+n'arrêtent pas le listage : `check_quota_reached` et `agent_outdated`. Un listage LAN ajoute `discovery_disabled` (l'agent n'a pas été
 démarré avec `SP_AGENT_DISCOVERY_ENABLED`), `discovery_not_allowed` (la plage
 est hors de `SP_AGENT_DISCOVERY_CIDRS`), `egress_refused` et
 `quota_exceeded`, et un listage Freebox `FREEBOX_NOT_GRANTED`.

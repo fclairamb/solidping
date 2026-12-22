@@ -35,6 +35,9 @@ type CheckTypeResponse struct {
 	// (spec 2026-12-19-02). DefaultGoneAfter is its default goneAfter.
 	SupportsDiscovery bool `json:"supportsDiscovery"`
 	DefaultGoneAfter  int  `json:"defaultGoneAfter,omitempty"`
+	// SupportsAutoCreate mirrors CheckTypeMeta.SupportsAutoCreate: the type
+	// accepts `discovery.autoCreate` and `discovery.address`.
+	SupportsAutoCreate bool `json:"supportsAutoCreate"`
 	// SupportsIPVersion mirrors CheckTypeMeta.SupportsIPVersion: the type honors
 	// the shared `ipVersion` config key (auto/ipv4/ipv6). Same reasoning as
 	// SupportsTunnel — the dashboard gates its selector on the flag, not on a
@@ -220,6 +223,7 @@ func toResponse(statuses []checkerdef.CheckTypeStatus) ListCheckTypesResponse {
 			SupportsTunnel:       statuses[idx].SupportsTunnel,
 			SupportsDiscovery:    statuses[idx].SupportsDiscovery,
 			DefaultGoneAfter:     statuses[idx].DefaultGoneAfter,
+			SupportsAutoCreate:   statuses[idx].SupportsAutoCreate,
 			SupportsIPVersion:    statuses[idx].SupportsIPVersion,
 			SupportsLocalSocket:  statuses[idx].SupportsLocalSocket,
 			LocalSocketOnServer:  statuses[idx].LocalSocketOnServer,

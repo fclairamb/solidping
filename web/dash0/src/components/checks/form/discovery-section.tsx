@@ -4,7 +4,8 @@
 // only when an admin asks: the period and "Gone after" are then hidden. Shown for a type with `supportsDiscovery`
 // (server-declared, like the tunnel selector). Only an admin changes it: a
 // caller below admin sees it read-only, and the form sends the stored value
-// back unchanged so the save passes the server's gate.
+// back unchanged so the save passes the server's gate. A type with
+// `supportsAutoCreate` (docker) can also create the checks (spec 2026-12-22-01).
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Radar } from "lucide-react";
 
@@ -23,12 +24,16 @@ import {
 } from "@/components/ui/select";
 import type { RegionDefinition } from "@/api/hooks";
 import {
+  DISCOVERY_AUTO_CREATE_MODES,
   DISCOVERY_PERIODS,
   MAX_GONE_AFTER,
   MIN_GONE_AFTER,
   clampGoneAfter,
+  createsChecks,
   discoveryRegionStatus,
   goneAfterMinutes,
+  isDockerSocket,
+  type DiscoveryAutoCreate,
   type DiscoveryFormSettings,
   type DiscoverySchedule,
 } from "@/lib/discovery-from-checks";
@@ -45,6 +50,12 @@ export interface DiscoverySectionProps {
   /** True when the server places the check (no pinned regions). */
   autoPlacement: boolean;
   availableRegions?: RegionDefinition[];
+  /** The listings of the type can create checks. */
+  supportsAutoCreate?: boolean;
+  /** The Docker endpoint of the check, which may tell the address of its ports. */
+  host?: string;
+  /** What the server says about the settings. */
+  error?: string;
 }
 
 export function DiscoverySection({
@@ -55,6 +66,9 @@ export function DiscoverySection({
   selectedRegions,
   autoPlacement,
   availableRegions,
+  supportsAutoCreate = false,
+  host,
+  error,
 }: DiscoverySectionProps) {
   const { t } = useTranslation(["discovery"]);
   // The compact duration units ("30m", "6h") of the maintenance windows.
@@ -64,6 +78,8 @@ export function DiscoverySection({
   const regions = discoveryRegionStatus(autoPlacement ? [] : selectedRegions, availableRegions);
   const periodKnown = DISCOVERY_PERIODS.some((p) => p.value === value.period);
   const manual = value.schedule === "manual";
+  const automatic = supportsAutoCreate && createsChecks(value);
+  const hintKey = checkType !== "docker" ? "hintGeneric" : automatic ? "hintDockerAuto" : "hintDocker";
 
   return (
     <div className="space-y-3 rounded-md border p-4" data-testid="check-discovery-section">
@@ -86,7 +102,7 @@ export function DiscoverySection({
         />
       </div>
       <p className="text-xs text-muted-foreground" data-testid="check-discovery-hint">
-        {checkType === "docker" ? t("discovery:form.hintDocker") : t("discovery:form.hintGeneric")}
+        {t(`discovery:form.${hintKey}`)}
       </p>
       {!canEdit && (
         <p className="text-xs text-muted-foreground" data-testid="check-discovery-read-only">
@@ -186,7 +202,78 @@ export function DiscoverySection({
                   })}
                 </p>
               )}
+              {supportsAutoCreate && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="check-discovery-auto-create">{t("discovery:form.autoCreate")}</Label>
+                  <Select
+                    value={value.autoCreate ?? "off"}
+                    disabled={!canEdit}
+                    onValueChange={(mode) =>
+                      onChange({ ...value, autoCreate: mode as DiscoveryAutoCreate })
+                    }
+                  >
+                    <SelectTrigger
+                      id="check-discovery-auto-create"
+                      className="w-full sm:w-80"
+                      data-testid="check-discovery-auto-create"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DISCOVERY_AUTO_CREATE_MODES.map((mode) => (
+                        <SelectItem
+                          key={mode}
+                          value={mode}
+                          data-testid={`check-discovery-auto-create-${mode}`}
+                        >
+                          {t(`discovery:form.autoCreateOptions.${mode}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {automatic && (
+                    <p
+                      className="break-words text-xs text-muted-foreground"
+                      data-testid="check-discovery-auto-create-note"
+                    >
+                      {value.autoCreate === "all"
+                        ? t("discovery:form.allNote")
+                        : t("discovery:form.labeledNote")}
+                    </p>
+                  )}
+                </div>
+              )}
+              {automatic && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="check-discovery-address">{t("discovery:form.address")}</Label>
+                  <Input
+                    id="check-discovery-address"
+                    className="w-full sm:w-80"
+                    placeholder="docker.example.com"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={value.address ?? ""}
+                    disabled={!canEdit}
+                    onChange={(e) => onChange({ ...value, address: e.target.value })}
+                    data-testid="check-discovery-address"
+                  />
+                  <p className="text-xs text-muted-foreground" data-testid="check-discovery-address-hint">
+                    {t("discovery:form.addressHint")}{" "}
+                    {isDockerSocket(host) && (
+                      <span data-testid="check-discovery-address-missing">
+                        {t("discovery:form.addressMissing")}
+                      </span>
+                    )}
+                  </p>
+                </div>
+              )}
             </>
+          )}
+          {error && (
+            <p className="text-xs text-destructive" data-testid="check-discovery-error">
+              {error}
+            </p>
           )}
           <p className="text-xs text-muted-foreground" data-testid="check-discovery-where">
             {regions.privateRegions.length > 0

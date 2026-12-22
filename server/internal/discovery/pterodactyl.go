@@ -25,7 +25,6 @@ const (
 	checkTypeMinecraft   = "minecraft"
 	checkTypeA2S         = "a2s"
 	editionBedrock       = "bedrock"
-	ownedHost            = "config.host"
 )
 
 // Words of an egg name or a Docker image that tell the game. Only games whose

@@ -15,8 +15,10 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/db"
+	"github.com/fclairamb/solidping/server/internal/db/dbctx"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	disc "github.com/fclairamb/solidping/server/internal/discovery"
+	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/checkdependencies"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 	"github.com/fclairamb/solidping/server/internal/listingtask"
@@ -274,21 +276,129 @@ func (s *Service) PromoteChecks(
 	created := make([]checks.CheckResponse, 0, len(rows))
 
 	for _, row := range rows {
-		checkResp, applied, createErr := s.promoteOne(ctx, orgSlug, row, req.Overrides)
-		if createErr != nil {
-			return nil, createErr
+		checkResp, promoteErr := s.promoteRow(ctx, orgSlug, row, relations[row.UID], &promotion{overrides: req.Overrides})
+		if promoteErr != nil {
+			return nil, promoteErr
 		}
 
 		created = append(created, checkResp)
-
-		s.markPromoted(ctx, orgUID, row.UID, checkResp.UID, applied)
-
-		if depErr := s.dependOnSource(ctx, orgSlug, row, relations[row.UID], checkResp.UID); depErr != nil {
-			return nil, depErr
-		}
 	}
 
 	return created, nil
+}
+
+// promotion is how one row becomes a check: by hand with overrides, or
+// automatically (spec 2026-12-22-01).
+type promotion struct {
+	overrides PromoteOverrides
+	automatic bool
+	// groupUID is the check group of the created check, nil for none.
+	groupUID *string
+}
+
+// promoteRow turns one row into a check: it creates the check, or adopts the
+// one a promotion interrupted before the row was marked already created, then
+// adds the dependency on the source, then marks the row. The row is marked last,
+// so whatever interrupts it is finished by the next promotion of the row.
+func (s *Service) promoteRow(
+	ctx context.Context, orgSlug string, row *models.DiscoveredCheck, relation string, how *promotion,
+) (checks.CheckResponse, error) {
+	checkResp, applied, err := s.adoptOne(ctx, orgSlug, row)
+	if err != nil {
+		return checks.CheckResponse{}, err
+	}
+
+	if checkResp.UID == "" {
+		if checkResp, applied, err = s.promoteOne(ctx, orgSlug, row, how); err != nil {
+			return checks.CheckResponse{}, err
+		}
+	}
+
+	if err := s.dependOnSource(ctx, orgSlug, row, relation, checkResp.UID); err != nil {
+		return checks.CheckResponse{}, err
+	}
+
+	if how.automatic {
+		applied = disc.MarkAutomatic(applied)
+	}
+
+	s.markPromoted(ctx, row.OrganizationUID, row.UID, checkResp.UID, applied)
+
+	return checkResp, nil
+}
+
+// PromoteAutomatically implements listingtask.Promoter: the promotion of one
+// row by its source, as a system change. The check goes in the check group of
+// the source.
+func (s *Service) PromoteAutomatically(
+	ctx context.Context, source *models.Check, row *models.DiscoveredCheck,
+) error {
+	org, err := s.dbSvc.GetOrganization(ctx, source.OrganizationUID)
+	if err != nil {
+		return fmt.Errorf("load the organization of the source: %w", err)
+	}
+
+	if err = s.checkRegionsOwned(ctx, org.UID, []*models.DiscoveredCheck{row}); err != nil {
+		return err
+	}
+
+	ctx = dbctx.WithChange(ctx, &dbctx.ChangeSource{
+		Origin: string(models.CheckVersionOriginSystem),
+		Reason: disc.CreationReason(source),
+	})
+
+	relation := ""
+	if row.Relation != nil {
+		relation = *row.Relation
+	}
+
+	_, err = s.promoteRow(ctx, org.Slug, row, relation, &promotion{automatic: true, groupUID: source.CheckGroupUID})
+	if errors.Is(err, entitlements.ErrEntitlementExceeded) {
+		return fmt.Errorf("%w: %w", listingtask.ErrCheckQuotaReached, err)
+	}
+
+	return err
+}
+
+// adoptOne returns the live check an interrupted promotion of the row created,
+// with the owned values it holds as the applied ones. An empty response: none.
+func (s *Service) adoptOne(
+	ctx context.Context, orgSlug string, row *models.DiscoveredCheck,
+) (checks.CheckResponse, map[string]any, error) {
+	var uids []string
+
+	if err := s.db.NewSelect().TableExpr("checks AS c").
+		ColumnExpr("c.uid").
+		Join("JOIN check_labels AS cl ON cl.check_uid = c.uid").
+		Join("JOIN labels AS l ON l.uid = cl.label_uid").
+		Where("c.organization_uid = ?", row.OrganizationUID).
+		Where("c.deleted_at IS NULL").
+		Where("c.type = ?", normalizeCheckType(row.Type)).
+		Where("l.key = ?", disc.ItemLabelKey).
+		Where("l.value = ?", row.UID).
+		OrderExpr("c.created_at ASC").
+		Limit(1).
+		Scan(ctx, &uids); err != nil {
+		return checks.CheckResponse{}, nil, fmt.Errorf("look for the check of a listed row: %w", err)
+	}
+
+	if len(uids) == 0 {
+		return checks.CheckResponse{}, nil, nil
+	}
+
+	check, err := s.dbSvc.GetCheck(ctx, row.OrganizationUID, uids[0])
+	if err != nil {
+		return checks.CheckResponse{}, nil, fmt.Errorf("load the check of a listed row: %w", err)
+	}
+
+	resp, err := s.checksSvc.GetCheck(ctx, orgSlug, uids[0], checks.GetCheckOptions{})
+	if err != nil {
+		return checks.CheckResponse{}, nil, fmt.Errorf("load the check of a listed row: %w", err)
+	}
+
+	// What the check holds is what the interrupted promotion applied: a source
+	// that changed since then updates it like any other.
+	return resp, appliedValues(row, derefString(check.Name), check.Config), nil
 }
 
 // checkRegionsOwned refuses rows found from a private region the org no longer
@@ -364,7 +474,7 @@ func (s *Service) dependOnSource(
 			ParentCheckUID: *row.SourceCheckUID,
 			Kind:           string(models.CheckDependencyKindHard),
 		})
-	if err != nil {
+	if err != nil && !errors.Is(err, checkdependencies.ErrDuplicate) {
 		return fmt.Errorf("add the dependency on the source check: %w", err)
 	}
 
@@ -405,7 +515,7 @@ func appliedValues(row *models.DiscoveredCheck, name string, config map[string]a
 // promoteOne creates a single real check from a discovered-check row, and
 // returns the owned values it applied.
 func (s *Service) promoteOne(
-	ctx context.Context, orgSlug string, row *models.DiscoveredCheck, overrides PromoteOverrides,
+	ctx context.Context, orgSlug string, row *models.DiscoveredCheck, how *promotion,
 ) (checks.CheckResponse, map[string]any, error) {
 	config := map[string]any{}
 	if len(row.Config) > 0 {
@@ -422,36 +532,35 @@ func (s *Service) promoteOne(
 	}
 
 	name := suggestedName
-	if overrides.Name != "" {
-		name = overrides.Name
+	if how.overrides.Name != "" {
+		name = how.overrides.Name
+	}
+
+	// The period the thing asks for applies at creation, unless a person
+	// chose another one.
+	period := how.overrides.Period
+	if asked := disc.RowPeriod(row); asked != "" && (period == nil || *period == "") {
+		period = &asked
+	}
+
+	if how.automatic {
+		for key, value := range disc.AutoConfig(row) {
+			config[key] = value
+		}
 	}
 
 	createReq := checks.CreateCheckRequest{
-		Type:   normalizeCheckType(row.Type),
-		Name:   name,
-		Slug:   row.Slug,
-		Period: overrides.Period,
-		Config: config,
-		Labels: map[string]string{
-			"auto-discovery": queryTrue,
-		},
+		Type:          normalizeCheckType(row.Type),
+		Name:          name,
+		Slug:          row.Slug,
+		Period:        period,
+		Config:        config,
+		Labels:        promotionLabels(row),
+		CheckGroupUID: how.groupUID,
 	}
 
-	if row.JobUID != "" {
-		createReq.Labels["discovery-job"] = row.JobUID
-	}
-
-	if row.SourceCheckUID != nil {
-		createReq.Labels["discovery-source"] = *row.SourceCheckUID
-
-		// A check that talks to the same target as its source with the same
-		// credentials (a server of a Pterodactyl panel) takes them from the
-		// source: the suggestion never carries a secret.
-		if err := s.checksSvc.InheritSourceSecrets(
-			ctx, row.OrganizationUID, *row.SourceCheckUID, createReq.Type, config,
-		); err != nil {
-			return checks.CheckResponse{}, nil, err
-		}
+	if err := s.inheritSecrets(ctx, row, createReq.Type, config); err != nil {
+		return checks.CheckResponse{}, nil, err
 	}
 
 	// A check found from a private region always runs from that region.
@@ -463,12 +572,72 @@ func (s *Service) promoteOne(
 	// admin turns that on (spec 2026-12-20-01).
 	delete(config, checkerdef.DiscoveryConfigKey)
 
-	checkResp, err := s.checksSvc.CreateCheck(checks.WithDiscoverySystem(ctx), orgSlug, createReq)
+	ctx = checks.WithDiscoverySystem(ctx)
+
+	checkResp, err := s.checksSvc.CreateCheck(ctx, orgSlug, createReq)
+	if how.automatic && errors.Is(err, checks.ErrSlugConflict) {
+		// Two hosts can both have a container named web.
+		createReq.Slug = suffixedSlug(row.Slug, row.UID)
+		checkResp, err = s.checksSvc.CreateCheck(ctx, orgSlug, createReq)
+	}
+
 	if err != nil {
 		return checks.CheckResponse{}, nil, fmt.Errorf("create check: %w", err)
 	}
 
 	return checkResp, appliedValues(row, suggestedName, config), nil
+}
+
+// inheritSecrets gives a check that talks to the same target as its source with
+// the same credentials (a server of a Pterodactyl panel) the secrets of the
+// source: the suggestion never carries one.
+func (s *Service) inheritSecrets(
+	ctx context.Context, row *models.DiscoveredCheck, checkType string, config map[string]any,
+) error {
+	if row.SourceCheckUID == nil {
+		return nil
+	}
+
+	return s.checksSvc.InheritSourceSecrets(ctx, row.OrganizationUID, *row.SourceCheckUID, checkType, config)
+}
+
+// promotionLabels are the labels of a check created from a row: where it was
+// found, and the row itself, which finds the check of an interrupted promotion.
+func promotionLabels(row *models.DiscoveredCheck) map[string]string {
+	labels := map[string]string{
+		"auto-discovery":  queryTrue,
+		disc.ItemLabelKey: row.UID,
+	}
+
+	if row.JobUID != "" {
+		labels["discovery-job"] = row.JobUID
+	}
+
+	if row.SourceCheckUID != nil {
+		labels["discovery-source"] = *row.SourceCheckUID
+	}
+
+	return labels
+}
+
+// suffixedSlug makes a slug unique with the start of the uid of its row, within
+// the length a check slug may have.
+func suffixedSlug(slug, rowUID string) string {
+	const (
+		maxSlugLen = 50
+		suffixLen  = 8
+	)
+
+	suffix := rowUID
+	if len(suffix) > suffixLen {
+		suffix = suffix[:suffixLen]
+	}
+
+	if limit := maxSlugLen - len(suffix) - 1; len(slug) > limit {
+		slug = slug[:limit]
+	}
+
+	return strings.TrimRight(slug, "-") + "-" + suffix
 }
 
 // markPromoted points a discovered check's promoted_to_check_uid at the created
@@ -486,6 +655,7 @@ func (s *Service) markPromoted(ctx context.Context, orgUID, checkUID, createdUID
 		TableExpr("discovered_checks").
 		Set("promoted_to_check_uid = ?", createdUID).
 		Set("applied = ?", appliedJSON).
+		Set("reconcile_error = NULL").
 		Set("updated_at = ?", time.Now()).
 		Where("uid = ?", checkUID).
 		Where("organization_uid = ?", orgUID).

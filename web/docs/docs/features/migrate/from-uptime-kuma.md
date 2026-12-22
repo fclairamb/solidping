@@ -132,7 +132,9 @@ Reported as warnings on the import preview:
 - **`gamedig`, `radius`, `tailscale-ping` monitors** — no SolidPing counterpart yet;
   they are skipped.
 - **The Docker host** — imported Docker checks default to the worker's local Docker
-  socket. Set a custom host on the check if yours differs.
+  socket. Set a custom host on the check if yours differs. Containers added
+  later can get their checks by themselves, see
+  [Create checks automatically](../discovery.md#automatic-checks).
 - **Status history** — monitoring results are not portable between tools.
 
 ## After the import

@@ -89,7 +89,19 @@
     "when": "When",
     "schedulePeriodic": "On a schedule",
     "scheduleManual": "Only when I ask",
-    "manualHint": "The check lists only when an admin clicks “Discover now”. Nothing it found is ever flagged gone."
+    "manualHint": "The check lists only when an admin clicks “Discover now”. Nothing it found is ever flagged gone.",
+    "hintDockerAuto": "The check also lists the containers of this Docker endpoint and creates checks for them, which depend on this one. A check is paused when its container is removed, and resumed when it is back.",
+    "autoCreate": "Create checks automatically",
+    "autoCreateOptions": {
+      "off": "Never, only suggest",
+      "labeled": "For labelled containers",
+      "all": "For all containers"
+    },
+    "labeledNote": "A check is created for each container with the label solidping.auto=true, or with a solidping.check.<key> label.",
+    "allNote": "A check is created for each container of this host, except those with the label solidping.enable=false.",
+    "address": "Address of the Docker host",
+    "addressHint": "Host name or IP where the published ports of the containers answer.",
+    "addressMissing": "Without it, no check is created for the published ports."
   },
   "sources": {
     "title": "From checks",
@@ -117,6 +129,10 @@
       "check": "Check",
       "runsFrom": "Runs from",
       "lastListing": "Last listing"
+    },
+    "warnings": {
+      "check_quota_reached": "Check quota reached: some checks were not created",
+      "agent_outdated": "Upgrade the agent: it does not see stopped containers, so no check is paused"
     }
   },
   "suggestions": {
@@ -130,7 +146,20 @@
       "dismissed": "Nothing dismissed"
     },
     "emptyDescription": "Use Discover now to list again without waiting for the period.",
-    "goneNote": "A gone check keeps running. The flag goes away if the thing is listed again."
+    "goneNote": "A gone check keeps running, except one discovery created: it is paused until the thing is back. The flag goes away if the thing is listed again.",
+    "automatic": "Automatic",
+    "creationError": "Check not created: {{message}}",
+    "labelErrorsTitle": "Labels ignored",
+    "labelErrors": {
+      "unknown_label": "unknown label",
+      "invalid_key": "the name after solidping.check. is not valid",
+      "invalid_url": "not a valid URL",
+      "unsupported_scheme": "only http://, https:// and tcp:// are supported",
+      "invalid_boolean": "must be true or false",
+      "invalid_name": "not a valid name",
+      "invalid_period": "not a valid period",
+      "truncated": "too many or too long labels, some were ignored"
+    }
   },
   "discoverNow": {
     "button": "Discover now",
@@ -173,7 +202,8 @@
       "config": {
         "containerName": "container name",
         "port": "port",
-        "url": "target URL"
+        "url": "target URL",
+        "host": "host"
       }
     },
     "managed": "Not updated by discovery: the check is managed as code.",
@@ -190,7 +220,8 @@
     "badge": "Gone from source",
     "filter": "Gone from source",
     "listNotice": "Showing the checks their discovery source no longer lists.",
-    "showAll": "Show all checks"
+    "showAll": "Show all checks",
+    "paused": "The check is paused. This notice goes away if the thing comes back."
   },
   "pastScans": {
     "title": "From past scans",

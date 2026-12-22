@@ -7194,6 +7194,8 @@ export interface CheckTypeInfo {
   supportsDiscovery?: boolean;
   /** Default of `discovery.goneAfter` for the type. */
   defaultGoneAfter?: number;
+  /** The listings of the type can create checks: `discovery.autoCreate` (spec 2026-12-22-01). */
+  supportsAutoCreate?: boolean;
 }
 
 /** A check type's config JSON Schema (GET /api/v1/orgs/:org/check-types/:type/schema). */
@@ -8884,7 +8886,10 @@ export interface DiscoveredCheck {
   missedListings?: number;
   goneAt?: string;
   dismissedAt?: string;
+  /** Why discovery could not update, or create, the check of the row. */
   reconcileError?: string;
+  /** True when a listing created the check of the row (spec 2026-12-22-01). */
+  automatic?: boolean;
 }
 
 export type DiscoveredCheckState = "new" | "promoted" | "gone" | "dismissed";

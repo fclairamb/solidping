@@ -3,8 +3,9 @@
 // host, a container), one row per suggested check, with a checkbox, the name,
 // the type, and on the rows a check found, the relation to its source.
 import { useTranslation } from "react-i18next";
-import { RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, RotateCcw, Trash2 } from "lucide-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,7 +20,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckTypeBadge } from "@/components/shared/check-type-identity";
 import type { DiscoveredCheck, DiscoveryRelation } from "@/api/hooks";
-import { rowState } from "@/lib/discovery-from-checks";
+import { labelErrors, rowState } from "@/lib/discovery-from-checks";
 
 // configHint summarizes a discovered check's config into a short string
 // (url / host:port / host / container) for display.
@@ -262,6 +263,7 @@ export function GroupCard({
   // checks can never be (re-)selected, so counting them would leave the
   // header checkbox stuck unchecked.
   const promotable = group.checks.filter(isSelectable);
+  const ignoredLabels = labelErrors(group.checks);
   const allSelected =
     promotable.length > 0 && promotable.every((c) => selected[c.uid]);
 
@@ -302,6 +304,31 @@ export function GroupCard({
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
+        {ignoredLabels.length > 0 && (
+          <Alert variant="warning" data-testid="discovery-label-errors">
+            <AlertTriangle />
+            <AlertTitle>{t("suggestions.labelErrorsTitle")}</AlertTitle>
+            <AlertDescription>
+              <ul className="space-y-1">
+                {ignoredLabels.map(({ label, code }) => (
+                  <li
+                    key={`${label ?? ""} ${code}`}
+                    className="break-words"
+                    data-testid="discovery-label-error"
+                    data-code={code}
+                  >
+                    {label && (
+                      <>
+                        <code className="break-all">{label}</code>:{" "}
+                      </>
+                    )}
+                    {t(`suggestions.labelErrors.${code}`, { defaultValue: code })}
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
         {group.checks.map((check) => {
           const state = rowState(check);
           return (
@@ -328,6 +355,14 @@ export function GroupCard({
                     {configHint(check)}
                   </span>
                 )}
+                {state === "new" && check.reconcileError && (
+                  <span
+                    className="w-full break-words text-xs text-destructive"
+                    data-testid="discovery-creation-error"
+                  >
+                    {t("suggestions.creationError", { message: check.reconcileError })}
+                  </span>
+                )}
               </label>
               <div className="flex flex-wrap items-center gap-1">
                 <RelationControl
@@ -335,6 +370,11 @@ export function GroupCard({
                   value={relations?.[check.uid]}
                   onChange={onRelationChange ? (r) => onRelationChange(check.uid, r) : undefined}
                 />
+                {check.automatic && (
+                  <Badge variant="outline" data-testid="discovery-check-automatic">
+                    {t("suggestions.automatic")}
+                  </Badge>
+                )}
                 {state === "promoted" && (
                   <Badge variant="secondary" data-testid="discovery-check-promoted">
                     {t("promoted")}

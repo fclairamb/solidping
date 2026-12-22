@@ -25,7 +25,7 @@ const (
 	HealthStarting  = "starting"
 )
 
-// DiscoveredContainer is one running container enumerated from a configured
+// DiscoveredContainer is one container enumerated from a configured
 // Docker-compatible endpoint. It is the engine's output, independent of the job
 // plumbing and of the suggested-check shape, so it can be unit-tested against a
 // fake Docker API.
@@ -37,6 +37,8 @@ type DiscoveredContainer struct {
 	Status       string          // human status, e.g. "Up 2 hours (healthy)"
 	HealthStatus string          // parsed from Status when present, else ""
 	Ports        []ContainerPort // published + exposed ports
+	// Labels are the solidping.* labels of the container, nil when it has none.
+	Labels map[string]string
 }
 
 // ListContainers connects to one Docker-compatible endpoint and returns its
@@ -154,7 +156,28 @@ func mapSummary(summary *container.Summary) DiscoveredContainer {
 		Status:       summary.Status,
 		HealthStatus: parseHealthStatus(summary.Status),
 		Ports:        ports,
+		Labels:       solidpingLabels(summary.Labels),
 	}
+}
+
+// solidpingLabels keeps the labels discovery reads: any other label of a
+// container is none of our business and never leaves its host.
+func solidpingLabels(labels map[string]string) map[string]string {
+	var out map[string]string
+
+	for key, value := range labels {
+		if !strings.HasPrefix(key, ContainerLabelPrefix) {
+			continue
+		}
+
+		if out == nil {
+			out = map[string]string{}
+		}
+
+		out[key] = value
+	}
+
+	return out
 }
 
 // portIP is the host address a port is published on, "" when unset.

@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"reflect"
+	"regexp"
 	"time"
 )
 
@@ -23,6 +25,10 @@ type Findings struct {
 	Items   []Finding `json:"items"`
 	Next    string    `json:"next,omitempty"`    // cursor of the next page; empty on the last one
 	Partial bool      `json:"partial,omitempty"` // the target did not give everything
+	// IncludesStopped tells that the listing holds the things that exist
+	// without running (a stopped container), so a thing it misses was removed
+	// (spec 2026-12-22-01). A worker older than that never sets it.
+	IncludesStopped bool `json:"includesStopped,omitempty"`
 }
 
 // Finding is one thing the target holds, as raw facts.
@@ -114,6 +120,23 @@ const (
 	DiscoveryScheduleManual = "manual"
 )
 
+// Values of `discovery.autoCreate` (spec 2026-12-22-01).
+const (
+	// AutoCreateOff only suggests: a person promotes.
+	AutoCreateOff = "off"
+	// AutoCreateLabeled creates the checks of the things that ask for it.
+	AutoCreateLabeled = "labeled"
+	// AutoCreateAll creates the checks of everything listed, unless it opts out.
+	AutoCreateAll = "all"
+)
+
+// maxDiscoveryAddress is the longest `discovery.address`: a DNS name.
+const maxDiscoveryAddress = 253
+
+// discoveryHostRe is a host name: dot-separated labels, no scheme, no port.
+var discoveryHostRe = regexp.MustCompile(
+	`^[a-zA-Z0-9_]([a-zA-Z0-9_-]*[a-zA-Z0-9_])?(\.[a-zA-Z0-9_]([a-zA-Z0-9_-]*[a-zA-Z0-9_])?)*\.?$`)
+
 // DiscoverySettings are the normalized discovery settings of a check.
 type DiscoverySettings struct {
 	// Present is true when the config carries the key at all.
@@ -128,6 +151,16 @@ type DiscoverySettings struct {
 	GoneAfter int
 	// Schedule is DiscoverySchedulePeriodic or DiscoveryScheduleManual.
 	Schedule string
+	// AutoCreate is AutoCreateOff, AutoCreateLabeled or AutoCreateAll.
+	AutoCreate string
+	// Address is the host name or IP the published ports are reached on from
+	// where the check runs. Empty: not known.
+	Address string
+}
+
+// AutoCreates reports whether the check creates checks from its listings.
+func (d DiscoverySettings) AutoCreates() bool {
+	return d.Enabled && (d.AutoCreate == AutoCreateLabeled || d.AutoCreate == AutoCreateAll)
 }
 
 // Manual reports whether the check lists only on "Discover now".
@@ -154,6 +187,7 @@ func DiscoverySettingsFrom(config map[string]any) (DiscoverySettings, error) {
 
 	settings := DiscoverySettings{
 		Present: true, Enabled: true, Period: DefaultDiscoveryPeriod, Schedule: DiscoverySchedulePeriodic,
+		AutoCreate: AutoCreateOff,
 	}
 
 	for key, value := range obj {
@@ -168,6 +202,10 @@ func DiscoverySettingsFrom(config map[string]any) (DiscoverySettings, error) {
 			settings.GoneAfter, err = discoveryGoneAfter(value)
 		case "schedule":
 			settings.Schedule, err = discoverySchedule(value)
+		case "autoCreate":
+			settings.AutoCreate, err = discoveryAutoCreate(value)
+		case "address":
+			settings.Address, err = discoveryAddress(value)
 		default:
 			err = fmt.Errorf("%w: unknown field %q", ErrInvalidDiscovery, key)
 		}
@@ -177,19 +215,37 @@ func DiscoverySettingsFrom(config map[string]any) (DiscoverySettings, error) {
 		}
 	}
 
-	if settings.Manual() {
-		// A manual listing counts no miss: a period or a goneAfter would
-		// have no effect, and a stored value without effect misleads (A2).
-		for _, key := range []string{"period", "goneAfter"} {
-			if _, set := obj[key]; set {
-				return DiscoverySettings{}, fmt.Errorf(
-					"%w: %s cannot be set with schedule %q: a manual check lists only when asked and never flags "+
-						"anything gone", ErrInvalidDiscovery, key, DiscoveryScheduleManual)
-			}
-		}
+	if err := settings.checkManual(obj); err != nil {
+		return DiscoverySettings{}, err
 	}
 
 	return settings, nil
+}
+
+// checkManual refuses what has no effect on a check that lists only when asked.
+func (d *DiscoverySettings) checkManual(obj map[string]any) error {
+	if !d.Manual() {
+		return nil
+	}
+
+	// A manual listing counts no miss: a period or a goneAfter would
+	// have no effect, and a stored value without effect misleads (A2).
+	for _, key := range []string{"period", "goneAfter"} {
+		if _, set := obj[key]; set {
+			return fmt.Errorf(
+				"%w: %s cannot be set with schedule %q: a manual check lists only when asked and never flags "+
+					"anything gone", ErrInvalidDiscovery, key, DiscoveryScheduleManual)
+		}
+	}
+
+	if d.AutoCreate != AutoCreateOff {
+		return fmt.Errorf(
+			"%w: autoCreate %q cannot be set with schedule %q: a manual listing never sees that a thing was "+
+				"removed, so its checks would never be paused",
+			ErrInvalidDiscovery, d.AutoCreate, DiscoveryScheduleManual)
+	}
+
+	return nil
 }
 
 func discoverySchedule(value any) (string, error) {
@@ -197,6 +253,33 @@ func discoverySchedule(value any) (string, error) {
 	if !ok || (text != DiscoverySchedulePeriodic && text != DiscoveryScheduleManual) {
 		return "", fmt.Errorf("%w: schedule must be %q or %q", ErrInvalidDiscovery,
 			DiscoverySchedulePeriodic, DiscoveryScheduleManual)
+	}
+
+	return text, nil
+}
+
+func discoveryAutoCreate(value any) (string, error) {
+	text, ok := value.(string)
+	if !ok || (text != AutoCreateOff && text != AutoCreateLabeled && text != AutoCreateAll) {
+		return "", fmt.Errorf("%w: autoCreate must be %q, %q or %q", ErrInvalidDiscovery,
+			AutoCreateOff, AutoCreateLabeled, AutoCreateAll)
+	}
+
+	return text, nil
+}
+
+func discoveryAddress(value any) (string, error) {
+	text, ok := value.(string)
+	if !ok {
+		return "", fmt.Errorf("%w: address must be a string", ErrInvalidDiscovery)
+	}
+
+	if text == "" || net.ParseIP(text) != nil {
+		return text, nil
+	}
+
+	if len(text) > maxDiscoveryAddress || !discoveryHostRe.MatchString(text) {
+		return "", fmt.Errorf("%w: address must be a host name or an IP, without scheme or port", ErrInvalidDiscovery)
 	}
 
 	return text, nil
@@ -297,7 +380,27 @@ func ValidateDiscoveryConfig(checkType string, config map[string]any) error {
 		return NewConfigError(DiscoveryConfigKey, "discovery is not available on a check that runs through a tunnel")
 	}
 
+	if (settings.AutoCreate != AutoCreateOff || settings.Address != "") && !meta.SupportsAutoCreate {
+		return NewConfigErrorf(DiscoveryConfigKey,
+			"check type %q cannot create checks from its listings: autoCreate and address are not available", checkType)
+	}
+
 	return nil
+}
+
+// ValidateDiscoveryRegions refuses automatic creation on a check that runs in
+// several regions: each thing would get its checks once per region (spec
+// 2026-12-22-01). The error is on the field `discovery`.
+func ValidateDiscoveryRegions(config map[string]any, regions []string) error {
+	settings, err := DiscoverySettingsFrom(config)
+	if err != nil || settings.AutoCreate == "" || settings.AutoCreate == AutoCreateOff || len(regions) < 2 {
+		// A malformed key is reported by ValidateDiscoveryConfig.
+		return nil //nolint:nilerr // not this rule's error
+	}
+
+	return NewConfigErrorf(DiscoveryConfigKey,
+		"autoCreate needs a check that runs in one region, this one runs in %d: each thing would get its checks "+
+			"once per region", len(regions))
 }
 
 // ListingError is a listing that cannot run where it was sent, with the code

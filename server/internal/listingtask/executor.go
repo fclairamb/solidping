@@ -136,18 +136,29 @@ func (e *Executor) Run(ctx context.Context, claim *workertasks.Claim, rep tasks.
 		return rep.Fail(ctx, codeListFailed)
 	}
 
-	page := Page{Items: maskFindings(findings.Items, secrets, job.CheckUID), Partial: state.Partial || findings.Partial}
+	page := Page{
+		Items:   maskFindings(findings.Items, secrets, job.CheckUID),
+		Partial: state.Partial || findings.Partial,
+		// A page listed by an older agent before this one says nothing.
+		IncludesStopped: findings.IncludesStopped && (state.Cursor == "" || state.IncludesStopped),
+	}
 
 	if findings.Next == "" {
 		return finishPage(ctx, rep, &page)
 	}
 
+	return stepPage(ctx, rep, &page, findings.Next)
+}
+
+// stepPage reports a page that another one follows, with the state the next
+// slice starts from.
+func stepPage(ctx context.Context, rep tasks.Reporter, page *Page, cursor string) error {
 	output, err := json.Marshal(page)
 	if err != nil {
 		return fmt.Errorf("encode listing page: %w", err)
 	}
 
-	next, err := json.Marshal(State{Cursor: findings.Next, Partial: page.Partial})
+	next, err := json.Marshal(State{Cursor: cursor, Partial: page.Partial, IncludesStopped: page.IncludesStopped})
 	if err != nil {
 		return fmt.Errorf("encode listing state: %w", err)
 	}
