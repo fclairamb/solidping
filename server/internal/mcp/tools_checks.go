@@ -283,7 +283,7 @@ func (h *Handler) toolCreateCheck(ctx context.Context, orgSlug string, args map[
 		Config:      config,
 		Regions:     getStringSliceArg(args, schemaKeyRegions),
 		Enabled:     getBoolArg(args, schemaKeyEnabled),
-		Inverted:    getBoolArg(args, "inverted"),
+		Inverted:    getBoolArg(args, schemaKeyInverted),
 		Description: getStringArg(args, schemaKeyDescription),
 		Labels:      getStringMapArg(args, "labels"),
 	}

@@ -211,3 +211,19 @@ func TestExpectedFailureWording(t *testing.T) {
 
 	require.Equal(t, "Expected the check to fail, but it succeeded", ExpectedFailureWording)
 }
+
+// TestApplyInverted_ClonesOutputMap: the flip never mutates the caller's map.
+// Callers pass models.JSONMap(req.Output), and request fields are read after
+// the save (issue #1732 review).
+func TestApplyInverted_ClonesOutputMap(t *testing.T) {
+	t.Parallel()
+
+	original := models.JSONMap{"message": "all good"}
+	result := resultOf(models.ResultStatusUp, original)
+
+	ApplyInverted(invertedCheck(), result)
+
+	require.Equal(t, models.JSONMap{"message": "all good"}, original)
+	require.Equal(t, true, result.Output[OutputKeyInverted])
+	require.Equal(t, ExpectedFailureWording, result.Output["message"])
+}

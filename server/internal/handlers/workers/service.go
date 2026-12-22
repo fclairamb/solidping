@@ -203,6 +203,10 @@ func (s *Service) RecordResult(ctx context.Context, job *models.CheckJob, req *S
 		return fmt.Errorf("failed to generate result UID: %w", err)
 	}
 
+	// Copy the status: ApplyInverted flips *result.Status in place, and the
+	// raw verdict (req.Status) is still what releaseLease's TimedOut flag and
+	// listingtask.AfterResult must read (issue #1732).
+	status := req.Status
 	result := &models.Result{
 		UID:             resultUID.String(),
 		OrganizationUID: job.OrganizationUID,
@@ -211,7 +215,7 @@ func (s *Service) RecordResult(ctx context.Context, job *models.CheckJob, req *S
 		PeriodStart:     time.Now(),
 		WorkerUID:       workerUID,
 		Region:          job.Region,
-		Status:          &req.Status,
+		Status:          &status,
 		Duration:        &req.Duration,
 		Metrics:         models.JSONMap(req.Metrics),
 		Output:          models.JSONMap(req.Output),

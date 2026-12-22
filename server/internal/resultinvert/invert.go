@@ -127,9 +127,14 @@ func ApplyInverted(check *models.Check, result *models.Result) {
 
 	*result.Status = int(inverted)
 
-	if result.Output == nil {
-		result.Output = models.JSONMap{}
+	// Clone the output map before writing: callers pass a map converted from
+	// their request (models.JSONMap(req.Output)), and the flip must never leak
+	// into a request struct other steps still read.
+	output := make(models.JSONMap, len(result.Output)+2)
+	for key, value := range result.Output {
+		output[key] = value
 	}
+	result.Output = output
 
 	result.Output[OutputKeyInverted] = true
 	if word, ok := wireStatusWord(raw); ok {

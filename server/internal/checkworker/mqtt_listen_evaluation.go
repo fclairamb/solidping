@@ -232,7 +232,10 @@ func scanBrokerCoverage(coverage *backend.BrokerCoverage, now time.Time) brokerC
 
 		scan.ran = true
 
-		if *row.Status != int(checkerdef.StatusUp) {
+		// The broker check may itself be inverted (issue #1732): its stored
+		// status is then flipped while the raw verdict says whether the
+		// connection was kept. Coverage is about the raw verdict.
+		if checkerdef.Status(resultinvert.RawStatus(row)) != checkerdef.StatusUp {
 			continue
 		}
 
