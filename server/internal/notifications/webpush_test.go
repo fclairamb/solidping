@@ -334,3 +334,41 @@ func TestWebPushSender_Send_SubJSON(t *testing.T) {
 	err := sender.Send(context.Background(), webPushJobCtx(pub, priv), webPushPayload(ch))
 	r.NoError(err)
 }
+
+// TestBuildWebPushMessagePriority checks which events ring: an outage that opens
+// is critical and urgent, a degradation only urgent, the rest neither.
+func TestBuildWebPushMessagePriority(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name, event, kind string
+		critical, urgent  bool
+	}{
+		{"down", eventTypeIncidentCreated, "", true, true},
+		{"escalated", eventTypeIncidentEscalated, "", true, true},
+		{"reopened", eventTypeIncidentReopened, "", true, true},
+		{"degraded", eventTypeIncidentCreated, models.IncidentKindDegraded, false, true},
+		{"resolved", eventTypeIncidentResolved, "", false, false},
+		{"acknowledged", eventTypeIncidentAcknowledged, "", false, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			payload := webPushPayload(webPushChannel(t))
+			payload.EventType = tt.event
+			payload.Incident.Kind = tt.kind
+
+			msg := buildWebPushMessage(payload)
+			r.Equal(tt.event, msg.Event)
+			r.Equal("inc-1", msg.IncidentUID)
+			r.Equal(tt.critical, msg.Critical)
+			r.Equal(tt.urgent, msg.Urgent)
+		})
+	}
+
+	noIncident := webPushPayload(webPushChannel(t))
+	noIncident.Incident = nil
+	noIncident.EventType = eventTypeIncidentAcknowledged
+	require.Empty(t, buildWebPushMessage(noIncident).IncidentUID)
+}

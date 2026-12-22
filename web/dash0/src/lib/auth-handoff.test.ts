@@ -7,6 +7,7 @@ vi.mock("@/api/client", () => ({
 
 import {
   exchangeHandoffCode,
+  handoffVerifier,
   handoffLandingState,
   membershipPendingNotice,
   resolveHandoffLanding,
@@ -179,5 +180,18 @@ describe("exchangeHandoffCode", () => {
     await exchangeHandoffCode("code-b");
 
     expect(apiFetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends the verifier of a sign-in started by a mobile app", async () => {
+    apiFetchMock.mockResolvedValue({});
+
+    await exchangeHandoffCode("code-app", handoffVerifier("#verifier=abc"));
+
+    expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/auth/handoff/exchange", {
+      method: "POST",
+      body: JSON.stringify({ code: "code-app", codeVerifier: "abc" }),
+      skipAuth: true,
+    });
+    expect(handoffVerifier("")).toBeUndefined();
   });
 });

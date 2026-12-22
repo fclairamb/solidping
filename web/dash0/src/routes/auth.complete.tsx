@@ -13,6 +13,7 @@ import { DASH_BASE } from "@/lib/base-path";
 import {
   exchangeHandoffCode,
   HANDOFF_COMPLETE_PATH,
+  handoffVerifier,
   handoffLandingState,
   type HandoffLanding,
   membershipPendingNotice,
@@ -85,6 +86,8 @@ function AuthCompletePage() {
     if (!code || firedCodeRef.current === code) return;
     firedCodeRef.current = code;
 
+    const verifier = handoffVerifier(window.location.hash);
+
     // The code is single use and about to be spent, but until then it is a
     // credential: take it out of the address bar and this history entry right
     // away. Only the non-secret flag stays.
@@ -99,7 +102,7 @@ function AuthCompletePage() {
 
     void (async () => {
       try {
-        const data = await exchangeHandoffCode(code);
+        const data = await exchangeHandoffCode(code, verifier);
 
         // TOTP user: no session yet. Ask for the code, then land through the
         // same resolver with what the exchange said.

@@ -422,7 +422,7 @@ func TestExchangeHandoffDropsForeignReturnTo(t *testing.T) {
 		})
 		r.NoError(err)
 
-		resp, err := svc.ExchangeHandoffCode(ctx, code)
+		resp, err := svc.ExchangeHandoffCode(ctx, code, "")
 		r.NoError(err)
 		r.Equal(want, resp.ReturnTo, returnTo)
 	}

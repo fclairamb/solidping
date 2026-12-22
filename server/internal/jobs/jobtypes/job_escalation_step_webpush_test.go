@@ -274,6 +274,15 @@ func TestEscalationWebPushMessage(t *testing.T) {
 			wantURL:   "/d/orgs/acme/incidents/inc-2",
 		},
 		{
+			name:      "degraded incident is urgent but not critical",
+			incident:  &models.Incident{UID: "inc-4", Number: 8, Kind: models.IncidentKindDegraded},
+			checkName: "API prod",
+			orgSlug:   "acme",
+			wantTitle: "[ESCALATED] API prod",
+			wantBody:  "Incident #8 for API prod requires your attention.",
+			wantURL:   "/d/orgs/acme/incidents/inc-4",
+		},
+		{
 			name:      "missing org slug yields empty url for the SW fallback",
 			incident:  &models.Incident{UID: "inc-3", Number: 7},
 			checkName: "API prod",
@@ -293,6 +302,10 @@ func TestEscalationWebPushMessage(t *testing.T) {
 			r.Equal(tt.wantTitle, msg.Title)
 			r.Equal(tt.wantBody, msg.Body)
 			r.Equal(tt.wantURL, msg.URL)
+			r.Equal("incident.escalated", msg.Event)
+			r.Equal(tt.incident.UID, msg.IncidentUID)
+			r.True(msg.Urgent, "a page must wake the device")
+			r.Equal(tt.incident.Kind != models.IncidentKindDegraded, msg.Critical)
 			r.NotContains(msg.Title, tt.incident.UID, "title must never expose the incident UID")
 			r.NotContains(msg.Body, tt.incident.UID, "body must never expose the incident UID")
 		})
