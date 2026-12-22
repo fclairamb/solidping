@@ -19,6 +19,30 @@ SolidPing convertit vos contrôles Pingdom (API 3.1) en contrôles SolidPing. Ou
 Passez en revue l'aperçu à sec, puis confirmez. Réimporter met à jour les mêmes
 contrôles en place (ils portent le libellé `solidping-managed=pingdom`).
 
+## Exporter le JSON vous-même {#export-the-json-yourself}
+
+```bash
+curl -s -H "Authorization: Bearer $PINGDOM_TOKEN" \
+  'https://api.pingdom.com/api/3.1/checks?include_tags=true' \
+  > pingdom-checks.json
+```
+
+L'endpoint de liste omet certains réglages. Pour l'import le plus complet, collez
+plutôt un tableau JSON de réponses `GET /api/3.1/checks/{id}`.
+
+Via l'API :
+
+```bash
+curl -s -X POST \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data-binary @pingdom-checks.json \
+  'https://your-instance/api/v1/orgs/myorg/checks/import/convert?source=pingdom&dryRun=true' | jq '.'
+```
+
+Retirez `&dryRun=true` pour appliquer. L'endpoint exige un jeton
+d'**administrateur d'organisation**.
+
 ## Ce qui est converti {#what-is-converted}
 
 | Pingdom | SolidPing |

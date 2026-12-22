@@ -1,0 +1,206 @@
+{
+  "subtitle": "지금 무엇이 고장 났는지, 무엇이 바뀌었는지, 어디로 이동할지",
+  "updatedAgo": "{{time}} 전에 업데이트됨",
+  "justUpdated": "방금 업데이트됨",
+  "refresh": "새로고침",
+  "welcome": {
+    "title": "SolidPing에 오신 것을 환영합니다",
+    "subtitle": "첫 체크를 만들어 모니터링을 시작하세요.",
+    "firstCheckSubtitle": "체크 유형을 고르고 모니터링할 대상을 알려주세요.",
+    "cta": "첫 체크 만들기",
+    "create": "체크 만들기",
+    "creating": "만드는 중...",
+    "advancedHint": "더 세밀한 제어가 필요하신가요?",
+    "advancedLink": "전체 체크 편집기 열기",
+    "unexpectedError": "예상치 못한 오류가 발생했습니다.",
+    "or": "또는",
+    "mcp": {
+      "title": "AI에게 모두 설정하게 하세요",
+      "description": "Claude, Cursor 또는 VS Code를 SolidPing의 MCP 서버에 연결해 모든 체크를 만들고 구성하도록 요청하세요.",
+      "cta": "MCP 설정"
+    },
+    "quick": {
+      "http": "HTTP",
+      "icmp": "Ping",
+      "ssl": "SSL"
+    },
+    "quickLabel": {
+      "http": "모니터링할 URL",
+      "icmp": "Ping을 보낼 호스트",
+      "ssl": "SSL 체크할 도메인"
+    },
+    "validation": {
+      "empty": {
+        "http": "모니터링할 URL 또는 호스트명을 입력하세요.",
+        "icmp": "Ping을 보낼 호스트를 입력하세요.",
+        "ssl": "SSL 인증서를 확인할 도메인을 입력하세요."
+      },
+      "invalid": {
+        "http": "URL처럼 보이지 않습니다. example.com 또는 https://example.com을 시도해 보세요.",
+        "icmp": "호스트명 또는 IP 주소만 입력하세요. http://, 포트, 경로는 사용할 수 없습니다.",
+        "ssl": "도메인 이름만 입력하세요. http://, 포트, 경로는 사용할 수 없습니다."
+      }
+    }
+  },
+  "onboarding": {
+    "title": "시작하기",
+    "progress": "{{total}}개 중 {{done}}개 완료",
+    "minimize": "사이드바로 최소화",
+    "doneLabel": "완료",
+    "todoLabel": "아직 미완료",
+    "nextUp": "다음",
+    "hideForever": "다시 보지 않기",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "시작하기 안내가 사이드바로 이동했습니다.",
+    "minimizedToastMenu": "시작하기 안내가 메뉴로 이동했습니다.",
+    "minimizedToastAction": "다시 보지 않기",
+    "hiddenToast": "시작하기 안내가 숨겨졌습니다. 계정 › 프로필에서 다시 표시할 수 있습니다.",
+    "hiddenToastAction": "내 프로필 열기",
+    "saveFailed": "시작하기 안내를 저장하지 못했습니다.",
+    "allSet": {
+      "title": "모두 준비되었습니다",
+      "body": "모든 설정이 끝났으므로 이 체크리스트는 다시 나타나지 않습니다."
+    },
+    "steps": {
+      "check": {
+        "title": "내 것을 모니터링하세요",
+        "description": "주소를 입력하면 SolidPing이 바로 체크를 시작합니다.",
+        "descriptionSamples_other": "이 페이지의 {{count}}개 체크는 샘플입니다. 내 주소를 입력하면 SolidPing이 바로 체크를 시작합니다.",
+        "inputLabel": "모니터링할 주소",
+        "placeholder": "https://example.com",
+        "submit": "모니터링 시작",
+        "submitting": "시작 중…",
+        "otherTypes": "다른 체크 유형",
+        "cta": "체크 보기"
+      },
+      "alerts": {
+        "title": "문제가 생기면 알림을 받으세요",
+        "description": "알림 채널을 추가해 장애가 발생하면 바로 전달되도록 하세요.",
+        "cta": "경고 설정"
+      },
+      "report": {
+        "title": "주간 가동률 보고서 받기",
+        "description": "가용성 요약을 일정에 따라 이메일로 보내드립니다.",
+        "cta": "보고서 예약"
+      },
+      "statusPage": {
+        "title": "상태 페이지 게시",
+        "description": "사용자가 물어보기 전에 무슨 일이 일어나고 있는지 알려주세요.",
+        "cta": "상태 페이지 만들기",
+        "ctaDone": "상태 페이지 보기"
+      },
+      "team": {
+        "title": "팀원 초대",
+        "description": "모니터링과 온콜을 다른 사람과 함께 하세요.",
+        "cta": "초대하기"
+      }
+    },
+    "testAlert": {
+      "cta": "테스트 경고 보내기",
+      "sent": "테스트 경고가 전송되었습니다",
+      "sentDetail": "잠시 후 받은 편지함에 도착할 것입니다.",
+      "failed": "테스트 경고에 실패했습니다",
+      "failedFallback": "경고를 전달할 수 없습니다. 이메일 설정을 확인하세요."
+    }
+  },
+  "banner": {
+    "allGreen": "모든 시스템 정상",
+    "allGreenSub_other": "{{count}}개 체크 모니터링 중, 24시간 가동률 {{availability}}%",
+    "allGreenSub_7d_other": "{{count}}개 체크 모니터링 중, 7일 가동률 {{availability}}%",
+    "allGreenSub_30d_other": "{{count}}개 체크 모니터링 중, 30일 가동률 {{availability}}%",
+    "allGreenSubNoData_other": "{{count}}개 체크 모니터링 중, 아직 가동률 데이터 없음",
+    "issues": "문제 감지됨",
+    "issuesSubDown_other": "{{count}}개 체크 다운",
+    "issuesSubIncidents_other": "활성 인시던트 {{count}}건",
+    "warning": "일부 체크 성능 저하",
+    "warningSub": "{{count}}개 체크에서 시간 초과 감지됨",
+    "slaOperational": "24시간 SLA 정상",
+    "slaOperational_7d": "7일 SLA 정상",
+    "slaOperational_30d": "30일 SLA 정상",
+    "activeOutage": "진행 중 장애",
+    "degradedPerformance": "성능 저하"
+  },
+  "kpi": {
+    "monitored": "모니터링 중인 체크",
+    "monitoredDisabled": "{{count}}개 비활성화",
+    "down": "현재 다운",
+    "downSubNone": "모두 정상",
+    "incidents": "활성 인시던트",
+    "incidentsSubNone": "활성 인시던트 없음",
+    "availabilityBadge": {
+      "noData": "데이터 없음",
+      "operational": "정상",
+      "degraded": "99.9% 미만",
+      "down": "99% 미만"
+    },
+    "availabilityNoDataSub": "아직 데이터 없음",
+    "availability": "24시간 가용성",
+    "availability_7d": "7일 가용성",
+    "availability_30d": "30일 가용성",
+    "availabilitySub": "최근 24시간, 전체 체크",
+    "availabilitySub_7d": "최근 7일, 전체 체크",
+    "availabilitySub_30d": "최근 30일, 전체 체크",
+    "totalEndpoints": "총 엔드포인트 {{count}}개",
+    "badgeNeedsAction": "조치 필요"
+  },
+  "glance": {
+    "title": "체크",
+    "since": "{{time}} 이후",
+    "description": "실패한 체크를 먼저, 나머지는 이름 순으로",
+    "manage": "체크 관리",
+    "loadingMore": "체크 더 불러오는 중…",
+    "allShown_other": "전체 {{count}}개 체크 표시됨"
+  },
+  "activeIncidents": {
+    "title": "활성 인시던트",
+    "footer": "모든 인시던트 보기 →",
+    "empty": "활성 인시던트 없음",
+    "untitled": "제목 없는 인시던트"
+  },
+  "errors": {
+    "section": "불러오지 못했습니다.",
+    "retry": "다시 시도"
+  },
+  "githubStar": {
+    "title": "SolidPing이 마음에 드시나요?",
+    "body": "SolidPing을 사용해 주셔서 감사합니다. 유용하다면 GitHub 스타가 다른 사람들이 찾는 데 도움이 됩니다.",
+    "star": "GitHub에서 스타 누르기",
+    "later": "나중에",
+    "close": "닫기"
+  },
+  "acquisition": {
+    "title": "SolidPing을 어떻게 알게 되셨나요?",
+    "body": "선택적인 답변 하나만으로 어디서 우리를 찾는지 파악하는 데 도움이 됩니다.",
+    "placeholder": "답변 선택",
+    "otherPlaceholder": "어디서인가요? (선택)",
+    "detailsPlaceholder": "더 알려주고 싶은 내용이 있나요? (선택)",
+    "send": "보내기",
+    "close": "닫기",
+    "privacy": "답변, 작성하신 내용, 이메일 주소가 SolidPing 팀에 전송됩니다. 이 인스턴스의 주소는 전송되지 않습니다.",
+    "sources": {
+      "search": "검색 엔진",
+      "github": "GitHub",
+      "article": "기사 또는 영상",
+      "listing": "목록 사이트 또는 앱 스토어",
+      "friend": "친구 또는 동료",
+      "ai": "AI 어시스턴트",
+      "other": "기타"
+    }
+  },
+  "window": {
+    "label": "가용성 기간",
+    "24h": "24시간",
+    "7d": "7일",
+    "30d": "30일"
+  },
+  "samples": {
+    "count_other": "샘플 체크 {{count}}개",
+    "paused_other": "{{count}}개는 여기서 실행할 수 없습니다"
+  },
+  "filters": {
+    "badge": "필터링됨",
+    "noMatchTitle": "이 필터와 일치하는 체크가 없습니다",
+    "noMatchDescription": "필터를 초기화하면 조직의 모든 체크를 볼 수 있습니다.",
+    "allChecks": "전체 체크"
+  }
+}
