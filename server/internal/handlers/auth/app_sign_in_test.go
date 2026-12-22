@@ -160,7 +160,7 @@ func TestAppSignInCookieIsSecureOverTLS(t *testing.T) {
 	rec := httptest.NewRecorder()
 	setAppSignInCookie(rec, req, "secret", 60)
 
-	require.True(t, rec.Result().Cookies()[0].Secure) //nolint:bodyclose // recorder
+	require.True(t, rec.Result().Cookies()[0].Secure)
 }
 
 // TestAppSignInConfirmed is the whole way: callback, Continue with the cookie,
@@ -189,7 +189,7 @@ func TestAppSignInConfirmed(t *testing.T) {
 			redirect := decidedRedirect(t, confirmed)
 			r.True(strings.HasPrefix(redirect.String(), target+"?"), redirect)
 
-			cleared := confirmed.Result().Cookies() //nolint:bodyclose // recorder
+			cleared := confirmed.Result().Cookies()
 			r.Len(cleared, 1, "the browser must not get the app's session")
 			r.Equal(appSignInCookie, cleared[0].Name)
 			r.Negative(cleared[0].MaxAge)
@@ -328,7 +328,7 @@ func TestAppSignInCancelled(t *testing.T) {
 
 	r.Empty(userRefreshTokens(t, run))
 	_, err = svc.Refresh(t.Context(), pending.Session.RefreshToken)
-	r.ErrorIs(err, ErrInvalidToken, "a cancelled sign-in leaves no usable refresh token")
+	r.ErrorIs(err, ErrInvalidToken, "a canceled sign-in leaves no usable refresh token")
 
 	r.Equal(http.StatusUnauthorized, callAppSignIn(t, handler.ConfirmAppSignIn, cookie, requestID).Code)
 }
