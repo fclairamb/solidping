@@ -111,7 +111,7 @@ func (s *Service) affectedResourceNames(
 	for i := range sections {
 		for j := range sections[i].Resources {
 			resource := &sections[i].Resources[j]
-			if resource.Check == nil || resource.Check.disabled {
+			if resource.Check == nil || resource.Check.Disabled {
 				continue
 			}
 

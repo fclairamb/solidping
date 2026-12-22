@@ -9,7 +9,7 @@
 
 import type { PublicIncident, StatusPage } from "@/api/hooks";
 import { capToPageInterval } from "./refresh-interval";
-import { impactStatus } from "./status-style";
+import { impactStatus, isDisabled } from "./status-style";
 
 /**
  * The ambient state the whole board is tinted by. `stale` is not a page state
@@ -424,6 +424,10 @@ export function failingResources(
   for (const section of page?.sections ?? []) {
     for (const resource of section.resources ?? []) {
       if (resource.check?.inMaintenance) continue;
+
+      // A disabled check keeps its last status: it explains nothing on a live
+      // board, and the server leaves it out of the rollup too (issue #1729).
+      if (isDisabled(resource)) continue;
 
       // A declared impact (spec 2026-12-03-03) wins over the live status.
       const status =

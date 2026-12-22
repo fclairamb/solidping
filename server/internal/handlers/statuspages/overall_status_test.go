@@ -2,6 +2,7 @@ package statuspages
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -182,6 +183,50 @@ func TestViewStatusPage_OverallStatus(t *testing.T) {
 			r.Equal(tc.wantCnt, *view.StatusCounts)
 		})
 	}
+}
+
+// TestViewStatusPage_DisabledCheckFlag pins that the public payload says which
+// components are switched off, next to the last status they had (issue #1729):
+// without it, status0 draws that frozen status as a live outage.
+func TestViewStatusPage_DisabledCheckFlag(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc, org := setupStatusPagesTest(t)
+	page, section := seedPageWithSection(ctx, t, svc, org.Slug, "")
+
+	for _, spec := range []resourceSpec{
+		{slug: "live", status: models.CheckStatusDown},
+		{slug: "off", status: models.CheckStatusDown, disabled: true},
+	} {
+		seedResourceWithStatus(ctx, t, svc, org.UID, org.Slug, page, section, spec)
+	}
+
+	view, err := svc.ViewStatusPage(ctx, org.Slug, page.Slug, AllViewOptions())
+	r.NoError(err)
+
+	var live, off int
+
+	for i := range view.Sections {
+		for j := range view.Sections[i].Resources {
+			raw, err := json.Marshal(view.Sections[i].Resources[j].Check)
+			r.NoError(err)
+
+			var wire map[string]any
+			r.NoError(json.Unmarshal(raw, &wire))
+			r.Equal("down", wire["status"], "the last known status stays in the payload")
+
+			if wire["disabled"] == true {
+				off++
+			} else {
+				r.NotContains(wire, "disabled", "absent on an enabled check")
+				live++
+			}
+		}
+	}
+
+	r.Equal(1, live)
+	r.Equal(1, off)
 }
 
 // TestViewDefaultStatusPage_OverallStatus pins that the default-page view
