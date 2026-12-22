@@ -192,7 +192,8 @@
     "daysAgo": "{{count}} dni temu",
     "hoursAgo": "{{count}} godz. temu",
     "today": "Dzisiaj",
-    "noData": "Brak danych"
+    "noData": "Brak danych",
+    "disabledLastStatus": "Ostatni status przed wyłączeniem: {{status}}"
   },
   "pt-BR": {
     "operational": "Operacional",

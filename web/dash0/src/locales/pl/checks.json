@@ -59,7 +59,9 @@
     "abandoned": "Porzucony",
     "unknown": "Nieznany",
     "timeout": "Przekroczenie limitu czasu",
-    "error": "Błąd"
+    "error": "Błąd",
+    "inverted": "Odwrócona",
+    "invertedTitle": "Powodzenie jest zgłaszane jako awaria"
   },
   "groupSummary": {
     "allUp": "{{count}}/{{count}} dostępnych",
@@ -439,6 +441,11 @@
       "summarySlowArmed": "{{slow}} z {{slowWindow}} sond ponad {{threshold}} ms",
       "summarySlowOff": "reguła wolnych sond wyłączona"
     },
+    "inverted": "Odwróć wynik",
+    "invertedHelp": "Kontrola zakończona powodzeniem jest zgłaszana jako niedostępna, a zakończona niepowodzeniem jako dostępna. Używaj jej do rzeczy, które mają pozostać wyłączone: zamkniętego portu, nieosiągalnego hosta.",
+    "invertedSummary": "Odwrócenie wyniku",
+    "invertedOn": "Włączone",
+    "invertedOff": "Wyłączone",
     "privateLocationIntervalHint": "Jak często SolidPing sprawdza, czy agenci lokalizacji są połączeni. Agent jest uznawany za offline po 5 minutach bez kontaktu.",
     "placement": {
       "autoSummary_one": "Automatycznie ({{count}} region)",
