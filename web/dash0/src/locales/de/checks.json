@@ -493,6 +493,8 @@
     "a2sDescription": "Source-Engine-Gameserver per A2S-Abfrage überwachen",
     "minecraft": "Minecraft",
     "minecraftDescription": "Minecraft-Server (Java + Bedrock) überwachen",
+    "pterodactyl": "Pterodactyl",
+    "pterodactylDescription": "Ein Pterodactyl-Panel und den Zustand seiner Spieleserver überwachen",
     "rabbitmq": "RabbitMQ",
     "rabbitmqDescription": "Zustand des RabbitMQ-Servers prüfen",
     "snmp": "SNMP",
@@ -1168,7 +1170,17 @@
     "maxPlayersOptional": "Max. Spieler (optional)",
     "alertIfFewerPlayers": "Warnen bei weniger Spielern",
     "alertIfMorePlayers": "Warnen bei mehr Spielern",
-    "edition": "Edition"
+    "edition": "Edition",
+    "panelUrl": "Panel-URL",
+    "apiKey": "Client-API-Schlüssel",
+    "apiKeyHelp": "Ein Schlüssel der Client-API (ptlc_…), im Panel unter Konto, dann API-Zugangsdaten erstellt. Anwendungsschlüssel (ptla_…) werden abgelehnt. Die Prüfung liest nur.",
+    "serverOptional": "Server-Kennung (optional)",
+    "serverHelp": "Leer lassen, um das Panel selbst zu überwachen; aktivieren Sie unten die Erkennung, um seine Server aufzulisten. Tragen Sie sie ein (die 8 Zeichen in der Adresse des Servers im Panel), um Zustand und Auslastung dieses Servers zu überwachen.",
+    "usageThresholds": "Auslastungswarnungen (optional)",
+    "usageThresholdsHelp": "Warnt, wenn der Server diesen Anteil seines eigenen Limits überschreitet. Eine Ressource ohne Limit im Panel wird nie verglichen.",
+    "maxCpuPercent": "Max. CPU (%)",
+    "maxMemoryPercent": "Max. Arbeitsspeicher (%)",
+    "maxDiskPercent": "Max. Speicherplatz (%)"
   },
   "http": {
     "request": "Anfrage",
@@ -1656,7 +1668,8 @@
     },
     "lanScanCidrsRequired": "Mindestens ein Netzwerkbereich ist erforderlich",
     "lanScanCidrInvalid": "Jeder Bereich muss ein IPv4-CIDR sein, z. B. 192.168.1.0/24",
-    "lanScanPortsInvalid": "Ports sind Zahlen von 1 bis 65535, höchstens 32"
+    "lanScanPortsInvalid": "Ports sind Zahlen von 1 bis 65535, höchstens 32",
+    "apiKeyRequired": "Der API-Schlüssel ist erforderlich"
   },
   "health": {
     "format": "Health-Format",

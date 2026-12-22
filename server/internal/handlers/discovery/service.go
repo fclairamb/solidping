@@ -443,6 +443,15 @@ func (s *Service) promoteOne(
 
 	if row.SourceCheckUID != nil {
 		createReq.Labels["discovery-source"] = *row.SourceCheckUID
+
+		// A check that talks to the same target as its source with the same
+		// credentials (a server of a Pterodactyl panel) takes them from the
+		// source: the suggestion never carries a secret.
+		if err := s.checksSvc.InheritSourceSecrets(
+			ctx, row.OrganizationUID, *row.SourceCheckUID, createReq.Type, config,
+		); err != nil {
+			return checks.CheckResponse{}, nil, err
+		}
 	}
 
 	// A check found from a private region always runs from that region.

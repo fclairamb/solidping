@@ -33,6 +33,7 @@ worker du contrôle, dans chaque région depuis laquelle le contrôle s'exécute
 | [`lan-scan`](./check-types.md#lan-scan) | Les hôtes d'une plage réseau et leurs ports ouverts | Un ping par hôte qui répond à l'ICMP, un contrôle HTTP ou TCP par port ouvert | 4 listages | Autonomes |
 | `kubernetes` | Les Deployments et ReplicaSets nus de son cluster, dans chaque namespace que la connexion voit | Des contrôles sur les workloads et leurs endpoints accessibles | 2 listages | Dépendent du contrôle source |
 | `freebox_line` | Les appareils que la Freebox appairée connaît derrière elle, sondés comme un hôte LAN | Un ping par appareil joignable, un contrôle par port ouvert | 4 listages | Autonomes |
+| [`pterodactyl`](./check-types.md#pterodactyl) | Les serveurs de jeu que sa clé d'API client voit sur le panneau | Un contrôle `pterodactyl` par serveur, et un contrôle Minecraft ou A2S sur son port de jeu quand l'egg indique le jeu | 2 listages | Le contrôle de serveur dépend du contrôle source, le contrôle de jeu est autonome |
 
 Un listage `lan-scan` ou Freebox ne fait que lister des hôtes : l'état du
 contrôle source ne dit rien d'eux, donc les contrôles promus depuis eux sont
@@ -44,6 +45,12 @@ Le listage `freebox_line` demande la même autorisation d'appairage que le
 contrôle : sans elle, le listage échoue avec `FREEBOX_NOT_GRANTED` et l'état de
 listage du contrôle l'affiche. Le listage `kubernetes` utilise la connexion au
 cluster du contrôle.
+
+Un contrôle de serveur `pterodactyl` promu depuis le listage d'un panneau
+reprend la clé d'API du contrôle du panneau, quand les deux visent la même URL
+de panneau. Une clé chiffrée dans le navigateur pour un emplacement privé ne
+peut pas être copiée : la promotion répond 409 et le contrôle de serveur se
+crée à la main.
 
 Pour en créer un, **Organisation → Découverte → Nouveau contrôle d'inventaire**
 ouvre le formulaire de contrôle sur le type choisi. Tout contrôle existant de
@@ -175,7 +182,7 @@ Activez-la avec la clé `discovery` de la configuration du contrôle (voir
 Seul un administrateur de l'organisation peut ajouter, modifier ou retirer la
 clé `discovery` (403 sinon). Un membre qui modifie un autre champ du contrôle
 la conserve telle quelle. Seuls les types capables de lister l'acceptent :
-`docker`, `lan-scan`, `kubernetes` et `freebox_line`.
+`docker`, `lan-scan`, `kubernetes`, `freebox_line` et `pterodactyl`.
 
 Ce qu'un listage trouve suit la chose dans le temps :
 
@@ -205,7 +212,7 @@ d'elle-même.
 *Depuis v0.73.*
 
 **L'activer.** Dans le formulaire d'un contrôle dont le type sait lister
-(`docker`, `lan-scan`, `kubernetes`, `freebox_line`), l'interrupteur **Suggérer des contrôles pour ce que ce
+(`docker`, `lan-scan`, `kubernetes`, `freebox_line`, `pterodactyl`), l'interrupteur **Suggérer des contrôles pour ce que ce
 contrôle trouve** suit les champs de la cible. Seul un admin peut le modifier ;
 un membre le voit en lecture seule et enregistre le contrôle sans y toucher.
 Interrupteur activé :

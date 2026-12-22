@@ -83,7 +83,7 @@ import {
   mqttModule,
 } from "./messaging";
 import type { GrpcState } from "./messaging";
-import { a2sModule, minecraftModule } from "./game";
+import { a2sModule, minecraftModule, pterodactylModule } from "./game";
 import {
   snmpModule,
   dockerModule,
@@ -147,6 +147,7 @@ const modules: CheckTypeModule[] = [
   entry(mqttListenModule),
   entry(a2sModule),
   entry(minecraftModule),
+  entry(pterodactylModule),
   entry(snmpModule),
   entry(prometheusModule),
   entry(dockerModule),

@@ -8850,7 +8850,7 @@ export function useDeleteStatusUpdate(org: string) {
 
 // ── Discovery ─────────────────────────────────────────────────────────────────
 
-export type DiscoverySource = "lan" | "freebox" | "container" | "kubernetes";
+export type DiscoverySource = "lan" | "freebox" | "container" | "kubernetes" | "pterodactyl";
 
 // DiscoveredCheck is one suggested check produced by a scan. Rows are grouped for
 // display by groupKey; the stored unit is the check.

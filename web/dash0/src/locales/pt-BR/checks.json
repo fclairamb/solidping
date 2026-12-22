@@ -493,6 +493,8 @@
     "a2sDescription": "Monitora servidores de jogos Source engine via A2S",
     "minecraft": "Minecraft",
     "minecraftDescription": "Monitora servidores Minecraft (Java + Bedrock)",
+    "pterodactyl": "Pterodactyl",
+    "pterodactylDescription": "Monitorar um painel Pterodactyl e o estado dos seus servidores de jogo",
     "rabbitmq": "RabbitMQ",
     "rabbitmqDescription": "Verifica a integridade do servidor RabbitMQ",
     "snmp": "SNMP",
@@ -1168,7 +1170,17 @@
     "maxPlayersOptional": "Máximo de jogadores (opcional)",
     "alertIfFewerPlayers": "Alertar se houver menos jogadores",
     "alertIfMorePlayers": "Alertar se houver mais jogadores",
-    "edition": "Edição"
+    "edition": "Edição",
+    "panelUrl": "URL do painel",
+    "apiKey": "Chave da API de cliente",
+    "apiKeyHelp": "Uma chave da API de cliente (ptlc_…), criada no painel em Conta, depois Credenciais de API. Chaves de aplicação (ptla_…) são recusadas. A verificação só faz leitura.",
+    "serverOptional": "Identificador do servidor (opcional)",
+    "serverHelp": "Deixe vazio para monitorar o próprio painel; ative a descoberta abaixo para listar os servidores dele. Preencha (os 8 caracteres do endereço do servidor no painel) para monitorar o estado e o consumo desse servidor.",
+    "usageThresholds": "Avisos de consumo (opcional)",
+    "usageThresholdsHelp": "Avisa quando o servidor passa desta parcela do próprio limite. Um recurso sem limite no painel nunca é comparado.",
+    "maxCpuPercent": "CPU máx. (%)",
+    "maxMemoryPercent": "Memória máx. (%)",
+    "maxDiskPercent": "Disco máx. (%)"
   },
   "http": {
     "request": "Requisição",
@@ -1656,7 +1668,8 @@
     },
     "lanScanCidrsRequired": "É necessária pelo menos uma faixa de rede",
     "lanScanCidrInvalid": "Cada faixa deve ser um CIDR IPv4, como 192.168.1.0/24",
-    "lanScanPortsInvalid": "Portas são números de 1 a 65535, no máximo 32"
+    "lanScanPortsInvalid": "Portas são números de 1 a 65535, no máximo 32",
+    "apiKeyRequired": "A chave de API é obrigatória"
   },
   "health": {
     "format": "Formato de integridade",

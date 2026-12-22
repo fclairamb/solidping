@@ -48,6 +48,7 @@ import (
 	postgresconfig "github.com/fclairamb/solidping/server/internal/checkers/checkpostgres/config"
 	privatelocationconfig "github.com/fclairamb/solidping/server/internal/checkers/checkprivatelocation/config"
 	prometheusconfig "github.com/fclairamb/solidping/server/internal/checkers/checkprometheus/config"
+	pterodactylconfig "github.com/fclairamb/solidping/server/internal/checkers/checkpterodactyl/config"
 	rabbitmqconfig "github.com/fclairamb/solidping/server/internal/checkers/checkrabbitmq/config"
 	rdpconfig "github.com/fclairamb/solidping/server/internal/checkers/checkrdp/config"
 	redisconfig "github.com/fclairamb/solidping/server/internal/checkers/checkredis/config"
@@ -174,6 +175,8 @@ func ParseConfig(checkType checkerdef.CheckType) (checkerdef.Config, bool) {
 		return &vendorstatusconfig.VendorStatusConfig{}, true
 	case checkerdef.CheckTypeSleep:
 		return &sleepconfig.SleepConfig{}, true
+	case checkerdef.CheckTypePterodactyl:
+		return &pterodactylconfig.PterodactylConfig{}, true
 	case checkerdef.CheckTypeLANScan:
 		return &lanscanconfig.LANScanConfig{}, true
 	default:
@@ -306,6 +309,8 @@ func ValidateSpec(checkType checkerdef.CheckType, spec *checkerdef.CheckSpec) er
 		return vendorstatusconfig.ValidateSpec(spec)
 	case checkerdef.CheckTypeSleep:
 		return sleepconfig.ValidateSpec(spec)
+	case checkerdef.CheckTypePterodactyl:
+		return pterodactylconfig.ValidateSpec(spec)
 	case checkerdef.CheckTypeLANScan:
 		return lanscanconfig.ValidateSpec(spec)
 	default:

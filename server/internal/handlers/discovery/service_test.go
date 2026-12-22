@@ -17,9 +17,10 @@ import (
 )
 
 type discoveryFixture struct {
-	svc   *discovery.Service
-	dbSvc db.Service
-	org   *models.Organization
+	svc    *discovery.Service
+	checks *checks.Service
+	dbSvc  db.Service
+	org    *models.Organization
 }
 
 func newDiscoveryFixture(t *testing.T) *discoveryFixture {
@@ -52,7 +53,7 @@ func newDiscoveryFixtureOn(t *testing.T, dbSvc db.Service) *discoveryFixture {
 	checksSvc := checks.NewService(dbSvc, notifier.NewLocalEventNotifier(), creds, nil)
 	svc := discovery.NewService(dbSvc.DB(), dbSvc, checksSvc)
 
-	return &discoveryFixture{svc: svc, dbSvc: dbSvc, org: org}
+	return &discoveryFixture{svc: svc, checks: checksSvc, dbSvc: dbSvc, org: org}
 }
 
 // insertCheck inserts a discovered check with the given source/group under a

@@ -32,6 +32,7 @@ check runs from.
 | [`lan-scan`](./check-types.md#lan-scan) | The hosts of a network range and their open ports | A ping per host that answers ICMP, an HTTP or TCP check per open port | 4 listings | Autonomous |
 | `kubernetes` | The Deployments and bare ReplicaSets of its cluster, every namespace the connection can see | Checks on the workloads and their reachable endpoints | 2 listings | Depend on the source check |
 | `freebox_line` | The devices the paired Freebox knows behind it, probed like a LAN host | A ping per reachable device, a check per open port | 4 listings | Autonomous |
+| [`pterodactyl`](./check-types.md#pterodactyl) | The game servers its Client API key can see on the panel | A `pterodactyl` check per server, and a Minecraft or A2S check on its game port when the egg tells the game | 2 listings | The server check depends on the source check, the game check is autonomous |
 
 A `lan-scan` or Freebox listing only lists hosts: the state of the source
 check says nothing about them, so the checks promoted from them are
@@ -43,6 +44,11 @@ The `freebox_line` listing needs the same pairing grant as the check: without
 it the listing fails with `FREEBOX_NOT_GRANTED` and the listing state of the
 check shows it. The `kubernetes` listing uses the cluster connection of the
 check.
+
+A `pterodactyl` server check promoted from a panel listing takes the API key
+of the panel check, when both point at the same panel URL. A key encrypted in
+the browser for a private location cannot be copied: the promotion answers 409
+and the server check is created by hand.
 
 To create one, **Organization → Discovery → New listing check** opens the
 check form on the chosen type. Any existing check of these types can list
@@ -165,7 +171,7 @@ Turn it on with the `discovery` key of the check's config (see
 Only an organization admin can add, change or remove the `discovery` key
 (403 otherwise). A member who edits another field of the check keeps it as it
 is. Only the types that can list accept it: `docker`, `lan-scan`,
-`kubernetes` and `freebox_line`.
+`kubernetes`, `freebox_line` and `pterodactyl`.
 
 What a listing finds follows the thing over time:
 
@@ -192,7 +198,7 @@ row, so the thing is not suggested again by itself.
 *Since v0.73.*
 
 **Turning it on.** In the form of a check whose type can list (`docker`,
-`lan-scan`, `kubernetes`, `freebox_line`), the **Suggest checks for what this check finds** switch sits after
+`lan-scan`, `kubernetes`, `freebox_line`, `pterodactyl`), the **Suggest checks for what this check finds** switch sits after
 the target fields. Only an admin can change it; a member sees it read-only and
 saves the check without touching it. With the switch on:
 

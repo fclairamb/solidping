@@ -493,6 +493,8 @@
     "a2sDescription": "Monitor Source engine game servers via A2S",
     "minecraft": "Minecraft",
     "minecraftDescription": "Monitor Minecraft servers (Java + Bedrock)",
+    "pterodactyl": "Pterodactyl",
+    "pterodactylDescription": "Monitor a Pterodactyl panel and the state of its game servers",
     "rabbitmq": "RabbitMQ",
     "rabbitmqDescription": "Check RabbitMQ server health",
     "snmp": "SNMP",
@@ -1168,7 +1170,17 @@
     "maxPlayersOptional": "Max Players (optional)",
     "alertIfFewerPlayers": "Alert if fewer players",
     "alertIfMorePlayers": "Alert if more players",
-    "edition": "Edition"
+    "edition": "Edition",
+    "panelUrl": "Panel URL",
+    "apiKey": "Client API key",
+    "apiKeyHelp": "A Client API key (ptlc_…), created in the panel under Account, then API Credentials. Application keys (ptla_…) are refused. The check only reads.",
+    "serverOptional": "Server identifier (optional)",
+    "serverHelp": "Leave it empty to watch the panel itself; turn on discovery below to list its servers. Set it (the 8 characters in the server's address in the panel) to watch that server's state and usage.",
+    "usageThresholds": "Usage warnings (optional)",
+    "usageThresholdsHelp": "Warn when the server goes past this share of its own limit. A resource without a limit in the panel is never compared.",
+    "maxCpuPercent": "Max CPU (%)",
+    "maxMemoryPercent": "Max memory (%)",
+    "maxDiskPercent": "Max disk (%)"
   },
   "http": {
     "request": "Request",
@@ -1656,7 +1668,8 @@
     },
     "lanScanCidrsRequired": "At least one network range is required",
     "lanScanCidrInvalid": "Each range must be an IPv4 CIDR, like 192.168.1.0/24",
-    "lanScanPortsInvalid": "Ports are numbers from 1 to 65535, at most 32"
+    "lanScanPortsInvalid": "Ports are numbers from 1 to 65535, at most 32",
+    "apiKeyRequired": "API key is required"
   },
   "health": {
     "format": "Health format",

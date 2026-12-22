@@ -68,6 +68,7 @@ export const checkTypeDocsAnchors: Partial<Record<string, string>> = {
   host: "host",
   a2s: "a2s-game-server-source--steam",
   minecraft: "minecraft",
+  pterodactyl: "pterodactyl",
   freebox_line: "freebox-line-xdsl--ftth",
   kubernetes: "kubernetes-workload-replica-health",
   heartbeat: "heartbeat",

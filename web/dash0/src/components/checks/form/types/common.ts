@@ -49,6 +49,7 @@ export type BuiltinCheckType =
   | "mqtt-listen"
   | "a2s"
   | "minecraft"
+  | "pterodactyl"
   | "rabbitmq"
   | "snmp"
   | "prometheus"

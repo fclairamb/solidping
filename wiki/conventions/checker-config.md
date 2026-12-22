@@ -740,3 +740,24 @@ Uses the Source Engine A2S_INFO query protocol — covers Counter-Strike, TF2, G
 | `maxPlayers` | int | O | | Maximum player count to consider healthy. Must be >= 0 |
 
 Uses Server List Ping (Java 1.7+ status protocol over TCP) or RakNet Unconnected Ping (Bedrock UDP).
+
+---
+
+### `pterodactyl` -- Pterodactyl panel and game server state
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `url` | string | R | | Panel URL, http(s), no credentials, query or fragment. The target field of the key |
+| `apiKey` | string | R | | Client API key (`ptlc_`), a secret field (`ConfigPrivate` or sealed) |
+| `server` | string | O | | Server identifier, `[A-Za-z0-9-]{1,64}`. Empty: panel mode |
+| `maxCpuPercent` / `maxMemoryPercent` / `maxDiskPercent` | int | O | 0 (off) | Warning thresholds, 0-100, in percent of the server's own limit; a limit of 0 (unlimited) is never compared |
+| `timeout` | duration | O | 10s | Per call (max: 30s) |
+| `discovery` | object | O | | Panel mode: lists the servers (`Discover`, 50 a page, `goneAfter` 2) |
+
+Panel mode calls `GET /api/client/account` then `GET /api/client?per_page=1`. Server mode calls
+`GET /api/client/servers/{id}` then `/resources`: suspended, install failed, `stopping` and `offline`
+are down; installing, transferring, restoring, node maintenance, `starting` and a 409 are warnings.
+429 is `error` (the key is throttled, not the panel). Redirects are not followed (the key would
+follow them). Findings carry the default allocation; the suggester (`internal/discovery/pterodactyl.go`)
+adds a `minecraft` or `a2s` check only for eggs whose query port is the game port. A promoted server
+check gets the panel's key through `checks.Service.InheritSourceSecrets` (same type, equal target fields).
