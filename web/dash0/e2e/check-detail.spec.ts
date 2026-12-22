@@ -1206,6 +1206,41 @@ test.describe("Check Detail Page", () => {
     expect(headerOverflow).toBe(false);
   });
 
+  test("header opens with the check type's icon tile, left of the title, desktop and mobile", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+
+    await page.goto("orgs/test/checks/new?checkType=ssh");
+    await page.getByTestId("check-name-input").fill(`E2E Icon ${Date.now()}`);
+    await page.getByTestId("check-host-input").fill("ssh.example.com");
+    await page.getByTestId("check-submit-button").click();
+    await page.waitForURL(/\/checks\/[0-9a-f]{8}-/, { timeout: 10000 });
+
+    const header = page.getByTestId("check-detail-header");
+    const tile = header.getByTestId("check-type-tile");
+    const title = header.getByTestId("check-detail-title");
+
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 360, height: 740 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect(tile).toBeVisible();
+      await expect(tile).toHaveAttribute("data-check-type", "ssh");
+      // Exactly one glyph for the type: the tile's, not a second in the badge.
+      await expect(header.locator("svg.lucide-square-terminal")).toHaveCount(1);
+
+      const tileBox = (await tile.boundingBox())!;
+      const titleBox = (await title.boundingBox())!;
+      expect(tileBox.x + tileBox.width).toBeLessThanOrEqual(titleBox.x);
+      expect(titleBox.y).toBeLessThan(tileBox.y + tileBox.height);
+      expect(
+        await header.evaluate((el) => el.scrollWidth > el.clientWidth + 1),
+      ).toBe(false);
+    }
+  });
+
   test("disabling a check shows a Disabled pill in the header and toggling restores the status", async ({
     authenticatedPage,
   }) => {
