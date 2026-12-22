@@ -312,12 +312,16 @@ export function GroupCard({
               <ul className="space-y-1">
                 {ignoredLabels.map(({ label, code }) => (
                   <li
-                    key={`${label} ${code}`}
+                    key={`${label ?? ""} ${code}`}
                     className="break-words"
                     data-testid="discovery-label-error"
                     data-code={code}
                   >
-                    <code className="break-all">{label}</code>:{" "}
+                    {label && (
+                      <>
+                        <code className="break-all">{label}</code>:{" "}
+                      </>
+                    )}
                     {t(`suggestions.labelErrors.${code}`, { defaultValue: code })}
                   </li>
                 ))}

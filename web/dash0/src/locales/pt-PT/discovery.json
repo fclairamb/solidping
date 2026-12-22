@@ -96,7 +96,7 @@
       "labeled": "Para os contentores com etiqueta",
       "all": "Para todos os contentores"
     },
-    "labeledNote": "É criado um monitor para cada contentor com a etiqueta solidping.enable=true, ou com uma etiqueta solidping.checks.<name>.",
+    "labeledNote": "É criado um monitor para cada contentor com a etiqueta solidping.auto=true, ou com uma etiqueta solidping.check.<key>.",
     "allNote": "É criado um monitor para cada contentor deste anfitrião, exceto os que têm a etiqueta solidping.enable=false.",
     "address": "Endereço do anfitrião Docker",
     "addressHint": "Nome do anfitrião ou IP onde respondem as portas publicadas dos contentores.",
@@ -151,7 +151,7 @@
     "labelErrorsTitle": "Etiquetas ignoradas",
     "labelErrors": {
       "unknown_label": "etiqueta desconhecida",
-      "invalid_key": "o nome depois de solidping.checks. não é válido",
+      "invalid_key": "o nome depois de solidping.check. não é válido",
       "invalid_url": "não é um URL válido",
       "unsupported_scheme": "só são aceites http://, https:// e tcp://",
       "invalid_boolean": "tem de ser true ou false",

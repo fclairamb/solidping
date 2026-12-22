@@ -96,7 +96,7 @@
       "labeled": "For labelled containers",
       "all": "For all containers"
     },
-    "labeledNote": "A check is created for each container with the label solidping.enable=true, or with a solidping.checks.<name> label.",
+    "labeledNote": "A check is created for each container with the label solidping.auto=true, or with a solidping.check.<key> label.",
     "allNote": "A check is created for each container of this host, except those with the label solidping.enable=false.",
     "address": "Address of the Docker host",
     "addressHint": "Host name or IP where the published ports of the containers answer.",
@@ -151,7 +151,7 @@
     "labelErrorsTitle": "Labels ignored",
     "labelErrors": {
       "unknown_label": "unknown label",
-      "invalid_key": "the name after solidping.checks. is not valid",
+      "invalid_key": "the name after solidping.check. is not valid",
       "invalid_url": "not a valid URL",
       "unsupported_scheme": "only http://, https:// and tcp:// are supported",
       "invalid_boolean": "must be true or false",

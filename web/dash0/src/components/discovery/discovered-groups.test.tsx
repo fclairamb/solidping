@@ -101,14 +101,16 @@ describe("GroupCard", () => {
   it("says which labels were ignored, once for the container", () => {
     const metadata = {
       labelErrors: [
-        { label: "solidping.checks.home", code: "unsupported_scheme" },
+        { label: "solidping.check.home", code: "unsupported_scheme" },
         { label: "solidping.foo", code: "some_new_code" },
+        { code: "truncated" },
       ],
     };
     renderGroup([row({ state: "new", metadata }), row({ uid: "r2", state: "new", metadata })]);
     expect(screen.getAllByTestId("discovery-label-error").map((e) => e.textContent)).toEqual([
-      "solidping.checks.home: only http://, https:// and tcp:// are supported",
+      "solidping.check.home: only http://, https:// and tcp:// are supported",
       "solidping.foo: some_new_code",
+      "too many or too long labels, some were ignored",
     ]);
   });
 

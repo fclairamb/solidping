@@ -94,7 +94,7 @@
       "labeled": "为带标签的容器创建",
       "all": "为所有容器创建"
     },
-    "labeledNote": "为每个带有标签 solidping.enable=true 或 solidping.checks.<name> 的容器创建监控项。",
+    "labeledNote": "为每个带有标签 solidping.auto=true 或 solidping.check.<key> 的容器创建监控项。",
     "allNote": "为此主机的每个容器创建监控项，带有标签 solidping.enable=false 的除外。",
     "address": "Docker 主机地址",
     "addressHint": "容器已发布端口所响应的主机名或 IP。",
@@ -148,7 +148,7 @@
     "labelErrorsTitle": "已忽略的标签",
     "labelErrors": {
       "unknown_label": "未知标签",
-      "invalid_key": "solidping.checks. 之后的名称无效",
+      "invalid_key": "solidping.check. 之后的名称无效",
       "invalid_url": "URL 无效",
       "unsupported_scheme": "仅支持 http://、https:// 和 tcp://",
       "invalid_boolean": "必须为 true 或 false",

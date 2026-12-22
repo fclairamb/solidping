@@ -213,7 +213,8 @@ export function rowState(row: DiscoveredCheck): DiscoveredCheckState {
 
 /** One solidping.* label of a container discovery could not use. */
 export interface ContainerLabelError {
-  label: string;
+  /** Absent when the error is about the labels as a whole. */
+  label?: string;
   code: string;
 }
 
@@ -227,8 +228,9 @@ export function labelErrors(checks: DiscoveredCheck[]): ContainerLabelError[] {
     const raw = check.metadata?.labelErrors;
     if (!Array.isArray(raw)) continue;
     for (const item of raw as Partial<ContainerLabelError>[]) {
-      if (typeof item?.label !== "string" || typeof item.code !== "string") continue;
-      byKey.set(`${item.label} ${item.code}`, { label: item.label, code: item.code });
+      if (typeof item?.code !== "string") continue;
+      const label = typeof item.label === "string" && item.label !== "" ? item.label : undefined;
+      byKey.set(`${label ?? ""} ${item.code}`, { label, code: item.code });
     }
   }
   return Array.from(byKey.values());

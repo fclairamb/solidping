@@ -96,7 +96,7 @@
       "labeled": "Para los contenedores con etiqueta",
       "all": "Para todos los contenedores"
     },
-    "labeledNote": "Se crea una comprobación para cada contenedor con la etiqueta solidping.enable=true, o con una etiqueta solidping.checks.<name>.",
+    "labeledNote": "Se crea una comprobación para cada contenedor con la etiqueta solidping.auto=true, o con una etiqueta solidping.check.<key>.",
     "allNote": "Se crea una comprobación para cada contenedor de este host, salvo los que tienen la etiqueta solidping.enable=false.",
     "address": "Dirección del host de Docker",
     "addressHint": "Nombre de host o IP donde responden los puertos publicados de los contenedores.",
@@ -151,7 +151,7 @@
     "labelErrorsTitle": "Etiquetas ignoradas",
     "labelErrors": {
       "unknown_label": "etiqueta desconocida",
-      "invalid_key": "el nombre después de solidping.checks. no es válido",
+      "invalid_key": "el nombre después de solidping.check. no es válido",
       "invalid_url": "no es una URL válida",
       "unsupported_scheme": "solo se admiten http://, https:// y tcp://",
       "invalid_boolean": "debe ser true o false",

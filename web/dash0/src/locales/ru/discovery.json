@@ -100,7 +100,7 @@
       "labeled": "Для контейнеров с меткой",
       "all": "Для всех контейнеров"
     },
-    "labeledNote": "Проверка создаётся для каждого контейнера с меткой solidping.enable=true или с меткой solidping.checks.<name>.",
+    "labeledNote": "Проверка создаётся для каждого контейнера с меткой solidping.auto=true или с меткой solidping.check.<key>.",
     "allNote": "Проверка создаётся для каждого контейнера этого хоста, кроме контейнеров с меткой solidping.enable=false.",
     "address": "Адрес Docker-хоста",
     "addressHint": "Имя хоста или IP, на котором отвечают опубликованные порты контейнеров.",
@@ -157,7 +157,7 @@
     "labelErrorsTitle": "Проигнорированные метки",
     "labelErrors": {
       "unknown_label": "неизвестная метка",
-      "invalid_key": "недопустимое имя после solidping.checks.",
+      "invalid_key": "недопустимое имя после solidping.check.",
       "invalid_url": "недопустимый URL",
       "unsupported_scheme": "поддерживаются только http://, https:// и tcp://",
       "invalid_boolean": "должно быть true или false",

@@ -44,15 +44,17 @@ Two keys of `config.discovery`, accepted only on the types whose
 `GET /check-types` entry says `supportsAutoCreate`:
 
 - `autoCreate`: `off` (default), `labeled` (containers with
-  `solidping.enable=true` or an explicit `solidping.checks.<key>` label) or
+  `solidping.auto=true` or an explicit `solidping.check.<key>` label) or
   `all` (every container except `solidping.enable=false`). Refused with
   `schedule: manual`, and on a check in several regions.
 - `address`: host name or IP of the Docker host. Published ports get an
   automatic check only when their address is known: this one, else the host of
   a `tcp://` connection.
 
-Labels read on a container: `solidping.enable`, `solidping.name`,
-`solidping.period`, `solidping.checks.<key>` (`http://`, `https://` or
+Without a label, `all` waits for a second listing before it creates anything.
+
+Labels read on a container: `solidping.enable`, `solidping.auto`, `solidping.name`,
+`solidping.period`, `solidping.check.<key>` (`http://`, `https://` or
 `tcp://host:port`). The errors of a label are in `metadata.labelErrors`
 (`[{label, code}]`) of the rows of the container, with the codes
 `unknown_label`, `invalid_key`, `invalid_url`, `unsupported_scheme`,

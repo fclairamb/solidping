@@ -155,6 +155,10 @@ describe("labelErrors", () => {
     expect(labelErrors([withErrors(one), withErrors(one)])).toEqual(one);
   });
 
+  it("keeps an error about the labels as a whole", () => {
+    expect(labelErrors([withErrors([{ code: "truncated" }])])).toEqual([{ label: undefined, code: "truncated" }]);
+  });
+
   it("ignores rows without errors and malformed ones", () => {
     expect(labelErrors([withErrors(undefined), withErrors([null, { label: 1 }])])).toEqual([]);
   });

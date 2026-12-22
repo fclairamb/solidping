@@ -165,7 +165,7 @@ describe("DiscoverySection", () => {
   it("does not ask for an address that a tcp endpoint gives", () => {
     renderSection({ ...on, autoCreate: "labeled" }, { supportsAutoCreate: true, host: "tcp://10.0.0.5:2375" });
     expect(screen.getByTestId("check-discovery-address")).toBeTruthy();
-    expect(screen.getByTestId("check-discovery-auto-create-note").textContent).toContain("solidping.enable=true");
+    expect(screen.getByTestId("check-discovery-auto-create-note").textContent).toContain("solidping.auto=true");
     expect(screen.queryByTestId("check-discovery-address-missing")).toBeNull();
   });
 
