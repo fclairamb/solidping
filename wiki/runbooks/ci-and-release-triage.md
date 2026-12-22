@@ -7,15 +7,27 @@ something that was not true. Read this before concluding "flake", "green" or
 ## CI states that lie
 
 - **`skipping` is not healthy.** E2E and Build Binary are skipped when an upstream job
-  (Dash0 Build, Backend Lint & Test) fails. On a long-lived branch with one red job, E2E
+  (Dash0 Build, Status0 Build) fails. On a long-lived branch with one red job, E2E
   regressions pile up unseen, then all land at once when the upstream job goes green,
   and look like the fix broke them. Compare with `main`'s runs to know whether E2E is
   met or only deferred.
-- **A docs-only PR skips almost everything, on purpose.** A pull request that only
-  touches `web/docs/` (with or without `wiki/`) runs Docs Build and
-  `Docs Tests (docs-only change)`, the tests that read the docs pages
-  (`scripts/docs-tests.sh`), and skips the backend, dashboard and E2E jobs. A
-  wiki-only PR skips the docs jobs too. Any other file brings the full pipeline back.
+- **A PR runs only the jobs its files can break, on purpose.** `scripts/ci-changes.sh`
+  maps the changed paths to groups of jobs (the first job, `Detect what changed`,
+  prints the result): a dashboard change skips the Go suite except the Go tests that
+  read the dashboards' files (`scripts/docs-tests.sh go-outside`), a Go change skips
+  the docs build, and the service, cross-compile, upgrade, packaging, AUR and Helm
+  jobs run only when their own files change. A path no rule names runs everything.
+  A push to `main` always runs everything, so a Windows build broken by an ordinary
+  Go file shows up there, not on the PR: read a red `main` before the next release.
+  New folder, or a job skipped by mistake: add a rule and a line in
+  `scripts/ci-changes_test.sh`.
+- **A PR merges without being up to date with `main`.** The ruleset does not ask for
+  it, and `auto-merge.yml` no longer updates the branches (each update restarted CI).
+  Two PRs that pass alone can still break together, for example two migrations with
+  the same number: `main`'s own run after the merge is what catches it.
+- **CI Go caches come from `main`.** `.github/actions/go-cache` restores the cache the
+  last `main` run saved for the same kind of job. The first PRs after a new Go version
+  compile from scratch.
 - **A conflicting PR creates no runs at all.** With `mergeStateStatus: DIRTY`, GitHub
   cannot build the merge ref, so a new push gets zero workflow runs. `gh pr checks`
   says `no checks reported` and exits non-zero, which a naive wait loop reads as

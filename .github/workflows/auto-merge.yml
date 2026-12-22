@@ -2,16 +2,18 @@ name: Auto-merge
 
 # A pull request labelled `automerge` merges on its own once CI is green.
 #
-# The main ruleset requires the `CI` check AND an up-to-date branch (strict
-# status checks), so enabling GitHub's auto-merge is not enough: a PR that is
-# behind main sits there forever. This workflow therefore does both, for every
-# open non-draft PR carrying the label:
+# For every open non-draft PR carrying the label, this workflow:
 #   1. enables auto-merge (squash), which merges it as soon as CI passes;
-#   2. updates its branch from main when it is behind, which re-runs CI.
+#   2. only if the main ruleset requires an up-to-date branch (strict status
+#      checks), updates its branch from main when it is behind, which re-runs
+#      CI. Without that rule GitHub merges a PR that is behind, and an update
+#      only throws away the run in progress: on 2026-12-22 each merge cancelled
+#      runs of the other PRs after 32 to 34 minutes. The push to main tests the
+#      merged result.
 #
 # It runs when the label is added (or the PR is opened/updated with it), after
-# every push to main (each merge leaves the other labelled PRs behind), and on
-# a half-hourly schedule as a backstop for a missed event or API hiccup.
+# every push to main, and on a half-hourly schedule as a backstop for a missed
+# event or API hiccup.
 #
 # CI_PAT, not GITHUB_TOKEN: a branch update pushed with GITHUB_TOKEN would not
 # trigger the CI workflow, and the PR would never get its required check.
@@ -66,6 +68,12 @@ jobs:
             exit 0
           fi
 
+          # Any answer but a clear "false" keeps the branches updated.
+          strict=$(gh api "repos/${GH_REPO}/rules/branches/main" --jq \
+            '[.[] | select(.type == "required_status_checks") | .parameters.strict_required_status_checks_policy] | any' \
+            2>/dev/null || echo unknown)
+          echo "Up-to-date branch required: ${strict}"
+
           for n in ${prs}; do
             pr=$(gh pr view "${n}" --json isDraft,baseRefName,headRefOid,autoMergeRequest)
             if [ "$(jq -r .isDraft <<<"${pr}")" = "true" ]; then
@@ -83,6 +91,10 @@ jobs:
               echo "#${n}: auto-merge enabled."
             else
               echo "::warning::#${n}: could not enable auto-merge."
+            fi
+
+            if [ "${strict}" = "false" ]; then
+              continue
             fi
 
             behind=$(gh api "repos/${GH_REPO}/compare/${base}...${head}" --jq .behind_by 2>/dev/null || echo unknown)

@@ -420,7 +420,7 @@ test-cover: ## Backend coverage profile + total (COVER_FULL=1 for the Postgres l
 		else \
 			go test -count=1 -short -coverprofile=coverage.raw.out -coverpkg=./... ./... ; \
 		fi
-	@cd $(BACK_DIR) && ../scripts/coverage.sh filter coverage.raw.out coverage.out && rm -f coverage.raw.out
+	@cd $(BACK_DIR) && ../scripts/coverage.sh filter coverage.out coverage.raw.out && rm -f coverage.raw.out
 	@cd $(BACK_DIR) && go tool cover -func=coverage.out | tail -1
 	@echo "Coverage profile: $(BACK_DIR)/coverage.out"
 
