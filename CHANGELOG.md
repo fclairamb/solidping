@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.74.0](https://github.com/solidping/solidping/compare/v0.73.0...v0.74.0) (2026-12-22)
+
+
+### Features
+
+* **discovery:** a Docker check can create the checks of its containers by itself, for those carrying `solidping.*` labels or for all of them, and pauses them when a container is removed. Off by default. A stopped container is no longer shown as gone from its source, and UDP ports are no longer suggested. Requested by Dolan on Discord ([#1724](https://github.com/solidping/solidping/issues/1724)) ([4c6c7a2](https://github.com/solidping/solidping/commit/4c6c7a2f8daf36613b429432b21a3cf121630ed1))
+* **auth:** connect Home Assistant by approving it in the browser, with no code to compare, and choose how long an approval lasts, from 7 days to no expiration ([#1721](https://github.com/solidping/solidping/issues/1721)) ([0104e22](https://github.com/solidping/solidping/commit/0104e22569b46dc5e1058114d3a5cdb1b142bf90))
+* **checks:** Kubernetes checks can run from an agent inside the cluster (`inCluster: true`, allowed on the agent with `SP_K8S_ALLOW_IN_CLUSTER=true`), so a cluster with a private API can be monitored ([#1722](https://github.com/solidping/solidping/issues/1722)) ([00cf7c1](https://github.com/solidping/solidping/commit/00cf7c1f44a3074236e7a4ceb4bbe77965e0e021))
+* **import:** import your checks from Uptime.com, with an API token or pasted JSON ([#1701](https://github.com/solidping/solidping/issues/1701)) ([d0bb0f0](https://github.com/solidping/solidping/commit/d0bb0f0612d1fb90172c09d394d922ad731f1eab))
+* **workers:** the new Server &gt; Workers page and `GET /api/v1/system/workers` list every worker with its version, built-in nodes included. They replace the Server &gt; Agents page and the undocumented, superadmin-only `GET /api/v1/system/agents`, which is removed ([#1703](https://github.com/solidping/solidping/issues/1703)) ([5017ece](https://github.com/solidping/solidping/commit/5017ece7aa22311b59401b85b6f7fc9f88b62319))
+* **apps:** server support for the upcoming Android and iPhone apps: sign-in through the system browser, confirmed there before the app receives the session, incident details and urgency in push notifications, and a push relay for the iPhone ([#1707](https://github.com/solidping/solidping/issues/1707), [#1709](https://github.com/solidping/solidping/issues/1709), [#1710](https://github.com/solidping/solidping/issues/1710), [#1720](https://github.com/solidping/solidping/issues/1720)) ([c642790](https://github.com/solidping/solidping/commit/c6427909a7f4dac4ed6ac2d76cbaa5ad54b63f14), [0b69639](https://github.com/solidping/solidping/commit/0b696395ea8de1fb3cb20cec2d376bb21b173de3), [1df711a](https://github.com/solidping/solidping/commit/1df711adce5e3c3261c86899cf56443257110b37), [c7d4bcf](https://github.com/solidping/solidping/commit/c7d4bcfe3a0313766f7bea8e0568a948ca2c7b1a))
+
+
+### Bug Fixes
+
+* **dash:** assertion editors can combine several assertions with AND/OR, on MQTT checks for example ([#1696](https://github.com/solidping/solidping/issues/1696)) ([aeb8f2d](https://github.com/solidping/solidping/commit/aeb8f2d19f6f7c970834deb66c937e2ba712d1b6))
+* **dash:** the group list scrolls in the move-to-group dialog, contributed by [@matheusfenolio](https://github.com/matheusfenolio), reported by [@skibbipl](https://github.com/skibbipl) ([#1704](https://github.com/solidping/solidping/issues/1704)) ([702275b](https://github.com/solidping/solidping/commit/702275b8d508396b223909b77d98ba106286e8e0))
+* **results:** hourly, daily and monthly results keep the output their results have in common, so the error of a failed check is no longer lost ([#1712](https://github.com/solidping/solidping/issues/1712)) ([487699a](https://github.com/solidping/solidping/commit/487699aeec56b417912207fa6d825eaa66a07864))
+* **agents:** an agent reconnects at once when its connection is dead, and the checks of a dozing agent (a phone, typically) are no longer reported as a platform problem ([#1711](https://github.com/solidping/solidping/issues/1711)) ([1f9e738](https://github.com/solidping/solidping/commit/1f9e73834bc1843d4a827b265797857e6be9aa88))
+* **auth:** reopening the sign-in landing page while signed in goes to the dashboard instead of showing a sign-in failure ([#1713](https://github.com/solidping/solidping/issues/1713)) ([aac8ce2](https://github.com/solidping/solidping/commit/aac8ce264feb2f77e55b39a4d5b2732e7e68049e))
+* **dash:** the Knowledge context shows only the properties that are set, with a button to add the others ([#1715](https://github.com/solidping/solidping/issues/1715)) ([6b44ca6](https://github.com/solidping/solidping/commit/6b44ca6d29d00a10c8465524539f97243c077f4d))
+* **dash:** the title stays readable in the header of detail pages on a phone ([#1717](https://github.com/solidping/solidping/issues/1717)) ([8837490](https://github.com/solidping/solidping/commit/88374901cfe3d264d89a1354d4d8e6027d29b3b0))
+* **dash:** every organization page is named in the breadcrumb ([#1714](https://github.com/solidping/solidping/issues/1714)) ([3a81dd9](https://github.com/solidping/solidping/commit/3a81dd99755e60aa4fa061e550d9b3591efb34d6))
+* **dash:** the check page shows the icon of the check type next to its title ([#1716](https://github.com/solidping/solidping/issues/1716)) ([7c5f679](https://github.com/solidping/solidping/commit/7c5f67940e22c4a6da895625234f7e9077677e06))
+
 ## [0.73.0](https://github.com/solidping/solidping/compare/v0.72.0...v0.73.0) (2026-12-21)
 
 
