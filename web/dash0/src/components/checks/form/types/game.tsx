@@ -11,6 +11,7 @@ import {
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, validationMessage } from "./common";
+import { useCheckFormFields } from "./context";
 
 const hostRequired = (host: string): FieldErrors =>
   host ? [] : [{ name: "host", message: validationMessage("hostRequired") }];
@@ -198,6 +199,125 @@ function MinecraftFields({
           <p className="text-xs text-muted-foreground">{t("game.alertIfMorePlayers")}</p>
         </div>
       </div>
+    </>
+  );
+}
+
+// ── Pterodactyl ──
+export interface PterodactylState {
+  url: string;
+  apiKey: string;
+  server: string;
+  maxCpuPercent: string;
+  maxMemoryPercent: string;
+  maxDiskPercent: string;
+}
+
+const PTERODACTYL_THRESHOLDS = [
+  { key: "maxCpuPercent", label: "game.maxCpuPercent" },
+  { key: "maxMemoryPercent", label: "game.maxMemoryPercent" },
+  { key: "maxDiskPercent", label: "game.maxDiskPercent" },
+] as const;
+
+export const pterodactylModule: CheckTypeModule<PterodactylState> = {
+  types: ["pterodactyl"],
+  ownedKeys: ["url", "apiKey", "server", "maxCpuPercent", "maxMemoryPercent", "maxDiskPercent"],
+  fromConfig: (config) => ({
+    url: getConfigField(config, "url"),
+    apiKey: getConfigField(config, "apiKey"),
+    server: getConfigField(config, "server"),
+    maxCpuPercent: getConfigField(config, "maxCpuPercent"),
+    maxMemoryPercent: getConfigField(config, "maxMemoryPercent"),
+    maxDiskPercent: getConfigField(config, "maxDiskPercent"),
+  }),
+  toConfig: (state) => {
+    const cfg: CheckConfig = {};
+    const errors: FieldErrors = [];
+    if (state.url) cfg.url = state.url.trim();
+    else errors.push({ name: "url", message: validationMessage("urlRequired") });
+    // An empty key on an existing check keeps the stored one (configPrivateKeys).
+    if (state.apiKey) cfg.apiKey = state.apiKey.trim();
+    else
+      errors.push({
+        name: "apiKey",
+        message: validationMessage("apiKeyRequired"),
+      });
+    if (state.server.trim()) cfg.server = state.server.trim();
+    for (const { key } of PTERODACTYL_THRESHOLDS) {
+      if (state[key]) cfg[key] = parseInt(state[key], 10);
+    }
+    return { config: cfg, errors };
+  },
+  Fields: PterodactylFields,
+};
+
+function PterodactylFields({ state, onChange }: CheckTypeFieldsProps<PterodactylState>) {
+  const { t } = useTranslation("checks");
+  const { configPrivateKeys } = useCheckFormFields();
+  const hasStoredKey = configPrivateKeys?.includes("apiKey") ?? false;
+  return (
+    <>
+      <div className="space-y-2">
+        <Label htmlFor="url">{t("game.panelUrl")}</Label>
+        <Input
+          id="url"
+          type="url"
+          placeholder="https://panel.example.com"
+          value={state.url}
+          onChange={(e) => onChange({ ...state, url: e.target.value })}
+          data-testid="pterodactyl-url-input"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="apiKey">{t("game.apiKey")}</Label>
+        <Input
+          id="apiKey"
+          type="password"
+          autoComplete="off"
+          placeholder={hasStoredKey ? "••••••••" : "ptlc_…"}
+          value={state.apiKey}
+          onChange={(e) => onChange({ ...state, apiKey: e.target.value })}
+          data-testid="pterodactyl-api-key-input"
+        />
+        <p className="text-xs text-muted-foreground">{t("game.apiKeyHelp")}</p>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="server">{t("game.serverOptional")}</Label>
+        <Input
+          id="server"
+          type="text"
+          placeholder="1a2b3c4d"
+          value={state.server}
+          onChange={(e) => onChange({ ...state, server: e.target.value })}
+          data-testid="pterodactyl-server-input"
+        />
+        <p className="text-xs text-muted-foreground">{t("game.serverHelp")}</p>
+      </div>
+      {state.server.trim() && (
+        <div className="space-y-2">
+          <Label>{t("game.usageThresholds")}</Label>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {PTERODACTYL_THRESHOLDS.map(({ key, label }) => (
+              <div key={key} className="space-y-1">
+                <Label htmlFor={key} className="text-xs font-normal text-muted-foreground">
+                  {t(label)}
+                </Label>
+                <Input
+                  id={key}
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder="90"
+                  value={state[key]}
+                  onChange={(e) => onChange({ ...state, [key]: e.target.value })}
+                  data-testid={`pterodactyl-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-input`}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">{t("game.usageThresholdsHelp")}</p>
+        </div>
+      )}
     </>
   );
 }

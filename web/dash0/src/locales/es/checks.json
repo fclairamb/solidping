@@ -497,6 +497,8 @@
     "a2sDescription": "Monitoriza servidores de juego Source mediante el protocolo A2S",
     "minecraft": "Minecraft",
     "minecraftDescription": "Monitoriza servidores Minecraft (Java + Bedrock)",
+    "pterodactyl": "Pterodactyl",
+    "pterodactylDescription": "Supervisar un panel Pterodactyl y el estado de sus servidores de juego",
     "rabbitmq": "RabbitMQ",
     "rabbitmqDescription": "Comprueba el estado del servidor RabbitMQ",
     "snmp": "SNMP",
@@ -1172,7 +1174,17 @@
     "maxPlayersOptional": "Jugadores máx. (opcional)",
     "alertIfFewerPlayers": "Avisar si hay menos jugadores",
     "alertIfMorePlayers": "Avisar si hay más jugadores",
-    "edition": "Edición"
+    "edition": "Edición",
+    "panelUrl": "URL del panel",
+    "apiKey": "Clave de la API de cliente",
+    "apiKeyHelp": "Una clave de la API de cliente (ptlc_…), creada en el panel en Cuenta, luego Credenciales de API. Las claves de aplicación (ptla_…) se rechazan. La comprobación solo lee.",
+    "serverOptional": "Identificador del servidor (opcional)",
+    "serverHelp": "Déjelo vacío para supervisar el propio panel; active el descubrimiento más abajo para listar sus servidores. Indíquelo (los 8 caracteres de la dirección del servidor en el panel) para supervisar el estado y el consumo de ese servidor.",
+    "usageThresholds": "Avisos de consumo (opcional)",
+    "usageThresholdsHelp": "Avisa cuando el servidor supera esta parte de su propio límite. Un recurso sin límite en el panel nunca se compara.",
+    "maxCpuPercent": "CPU máx. (%)",
+    "maxMemoryPercent": "Memoria máx. (%)",
+    "maxDiskPercent": "Disco máx. (%)"
   },
   "http": {
     "request": "Solicitud",
@@ -1662,7 +1674,8 @@
     },
     "lanScanCidrsRequired": "Se requiere al menos un rango de red",
     "lanScanCidrInvalid": "Cada rango debe ser un CIDR IPv4, como 192.168.1.0/24",
-    "lanScanPortsInvalid": "Los puertos son números de 1 a 65535, 32 como máximo"
+    "lanScanPortsInvalid": "Los puertos son números de 1 a 65535, 32 como máximo",
+    "apiKeyRequired": "La clave de API es obligatoria"
   },
   "health": {
     "format": "Formato de salud",

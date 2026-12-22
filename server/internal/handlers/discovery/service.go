@@ -559,6 +559,10 @@ func (s *Service) promoteOne(
 		CheckGroupUID: how.groupUID,
 	}
 
+	if err := s.inheritSecrets(ctx, row, createReq.Type, config); err != nil {
+		return checks.CheckResponse{}, nil, err
+	}
+
 	// A check found from a private region always runs from that region.
 	if row.Region != "" {
 		createReq.Regions = []string{row.Region}
@@ -582,6 +586,19 @@ func (s *Service) promoteOne(
 	}
 
 	return checkResp, appliedValues(row, suggestedName, config), nil
+}
+
+// inheritSecrets gives a check that talks to the same target as its source with
+// the same credentials (a server of a Pterodactyl panel) the secrets of the
+// source: the suggestion never carries one.
+func (s *Service) inheritSecrets(
+	ctx context.Context, row *models.DiscoveredCheck, checkType string, config map[string]any,
+) error {
+	if row.SourceCheckUID == nil {
+		return nil
+	}
+
+	return s.checksSvc.InheritSourceSecrets(ctx, row.OrganizationUID, *row.SourceCheckUID, checkType, config)
 }
 
 // promotionLabels are the labels of a check created from a row: where it was

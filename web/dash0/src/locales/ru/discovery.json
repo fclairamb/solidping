@@ -33,7 +33,8 @@
     "lan": "LAN",
     "freebox": "Freebox",
     "container": "Контейнер",
-    "kubernetes": "Kubernetes"
+    "kubernetes": "Kubernetes",
+    "pterodactyl": "Pterodactyl"
   },
   "method": {
     "lan": "Диапазон IP (LAN)",

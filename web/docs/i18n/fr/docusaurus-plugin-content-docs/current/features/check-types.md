@@ -5,7 +5,7 @@ title: Types de contrôles
 
 # Types de contrôles
 
-SolidPing prend en charge **49 types de contrôles** répartis en plusieurs catégories pour
+SolidPing prend en charge **50 types de contrôles** répartis en plusieurs catégories pour
 surveiller vos services. Chaque type de contrôle dispose d'options de configuration et de
 capacités de validation spécifiques.
 
@@ -2164,6 +2164,63 @@ nombre de joueurs.
 
 Le contrôle rapporte les joueurs en ligne, le maximum de joueurs, le MOTD et la version. Il
 échoue si la requête échoue ou si le nombre de joueurs sort des bornes configurées.
+
+### Pterodactyl {#pterodactyl}
+
+*Depuis la v0.74.* Un contrôle `pterodactyl` surveille un panneau de serveurs de
+jeu [Pterodactyl](https://pterodactyl.io) (ou un panneau Pelican, qui garde la
+même API client) par son API client. Il ne fait que lire : il ne démarre,
+n'arrête ni ne modifie jamais un serveur.
+
+Créez une **clé d'API client** (`ptlc_…`) dans le panneau, sous *Compte*, puis
+*Identifiants API*. Les clés d'application (`ptla_…`) sont refusées. La clé est
+un secret : elle est chiffrée au repos et n'est plus jamais affichée.
+
+| Champ | Type | Obligatoire | Description |
+|-------|------|-------------|-------------|
+| `url` | string | Oui | URL du panneau, comme `https://panel.acme.com` |
+| `apiKey` | string | Oui | Clé d'API client, secrète |
+| `server` | string | Non | Identifiant du serveur, les 8 caractères de son adresse dans le panneau. Vide : le contrôle surveille le panneau lui-même |
+| `maxCpuPercent` | int | Non | Avertit au-delà de cette part de la limite CPU du serveur (0 = désactivé) |
+| `maxMemoryPercent` | int | Non | Avertit au-delà de cette part de la limite mémoire du serveur (0 = désactivé) |
+| `maxDiskPercent` | int | Non | Avertit au-delà de cette part de la limite disque du serveur (0 = désactivé) |
+| `timeout` | durée | Non | Délai de chaque appel, `30s` au plus. Par défaut `10s` |
+| `discovery` | object | Non | Mode panneau seulement : lister les serveurs que la clé voit, voir [Découverte](./discovery.md#discovery-settings) |
+
+**Mode panneau** (sans `server`). Le contrôle est en service quand le panneau
+répond et accepte la clé, et indique combien de serveurs la clé voit. Activez
+la découverte pour les lister : chaque serveur est suggéré comme un contrôle de
+serveur sur le même panneau (il dépend du contrôle du panneau) et, quand son egg
+indique le jeu, comme un contrôle [Minecraft](#minecraft) ou
+[A2S](#a2s-game-server-source--steam) sur son allocation par défaut (autonome :
+les joueurs atteignent le jeu quoi que fasse le panneau). Les autres jeux n'ont
+pas de contrôle de jeu, car leur port de requête n'est pas le port du jeu ; le
+contrôle de serveur les couvre quand même. Un contrôle de serveur promu depuis
+le listage reprend la clé d'API du contrôle du panneau. Cela ne marche que si
+la clé a été stockée par le serveur : une clé chiffrée dans le navigateur pour
+un emplacement privé ne peut pas être copiée, et le contrôle de serveur se crée
+alors à la main.
+
+**Mode serveur** (`server` renseigné). L'état que rapporte le panneau décide :
+
+| Le panneau rapporte | Résultat |
+|---|---|
+| `running` | en service, ou avertissement quand un seuil de consommation est dépassé |
+| `starting`, installation, transfert, restauration d'une sauvegarde, nœud en maintenance | avertissement |
+| `stopping`, `offline`, suspendu, installation échouée | en panne |
+
+Le contrôle enregistre le CPU (en pourcentage d'un cœur), la mémoire et le
+disque utilisés et la durée de fonctionnement comme métriques. Une ressource
+sans limite dans le panneau n'est jamais comparée à son seuil.
+
+```json
+{
+  "url": "https://panel.acme.com",
+  "apiKey": "ptlc_...",
+  "server": "1a2b3c4d",
+  "maxMemoryPercent": 90
+}
+```
 
 ### Ligne Freebox (xDSL / FTTH) {#freebox-line-xdsl--ftth}
 

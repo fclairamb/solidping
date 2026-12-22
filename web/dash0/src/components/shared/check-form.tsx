@@ -213,6 +213,11 @@ export const checkTypes: {
   { value: "mqtt-listen", label: "MQTT listening", description: "Alert when an MQTT topic stays silent" },
   { value: "a2s", label: "A2S Game Server", description: "Monitor Source engine game servers via A2S" },
   { value: "minecraft", label: "Minecraft", description: "Monitor Minecraft servers (Java + Bedrock)" },
+  {
+    value: "pterodactyl",
+    label: "Pterodactyl",
+    description: "Monitor a Pterodactyl panel and the state of its game servers",
+  },
   { value: "rabbitmq", label: "RabbitMQ", description: "Check RabbitMQ server health" },
   { value: "snmp", label: "SNMP", description: "Monitor devices via SNMP" },
   { value: "prometheus", label: "Prometheus", description: "Alert on Prometheus metric thresholds" },

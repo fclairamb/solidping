@@ -50,6 +50,7 @@ const ALL_CHECK_TYPES: Record<CheckType, true> = {
   "mqtt-listen": true,
   a2s: true,
   minecraft: true,
+  pterodactyl: true,
   rabbitmq: true,
   snmp: true,
   prometheus: true,

@@ -517,6 +517,8 @@
     "a2sDescription": "Мониторинг игровых серверов на движке Source через A2S",
     "minecraft": "Minecraft",
     "minecraftDescription": "Мониторинг серверов Minecraft (Java и Bedrock)",
+    "pterodactyl": "Pterodactyl",
+    "pterodactylDescription": "Мониторинг панели Pterodactyl и состояния её игровых серверов",
     "rabbitmq": "RabbitMQ",
     "rabbitmqDescription": "Проверка состояния сервера RabbitMQ",
     "snmp": "SNMP",
@@ -1226,7 +1228,17 @@
     "maxPlayersOptional": "Макс. игроков (необязательно)",
     "alertIfFewerPlayers": "Оповещать, если игроков меньше",
     "alertIfMorePlayers": "Оповещать, если игроков больше",
-    "edition": "Издание"
+    "edition": "Издание",
+    "panelUrl": "URL панели",
+    "apiKey": "Ключ клиентского API",
+    "apiKeyHelp": "Ключ клиентского API (ptlc_…), созданный в панели в разделе «Аккаунт», затем «Учётные данные API». Ключи приложения (ptla_…) отклоняются. Проверка только читает данные.",
+    "serverOptional": "Идентификатор сервера (необязательно)",
+    "serverHelp": "Оставьте пустым, чтобы следить за самой панелью; включите обнаружение ниже, чтобы получить список её серверов. Укажите его (8 символов в адресе сервера в панели), чтобы следить за состоянием и потреблением этого сервера.",
+    "usageThresholds": "Предупреждения о потреблении (необязательно)",
+    "usageThresholdsHelp": "Предупреждает, когда сервер превышает эту долю собственного лимита. Ресурс без лимита в панели не сравнивается.",
+    "maxCpuPercent": "Макс. CPU (%)",
+    "maxMemoryPercent": "Макс. память (%)",
+    "maxDiskPercent": "Макс. диск (%)"
   },
   "http": {
     "request": "Запрос",
@@ -1746,7 +1758,8 @@
     },
     "lanScanCidrsRequired": "Нужен хотя бы один сетевой диапазон",
     "lanScanCidrInvalid": "Каждый диапазон должен быть IPv4 CIDR, например 192.168.1.0/24",
-    "lanScanPortsInvalid": "Порты — числа от 1 до 65535, не более 32"
+    "lanScanPortsInvalid": "Порты — числа от 1 до 65535, не более 32",
+    "apiKeyRequired": "Требуется ключ API"
   },
   "health": {
     "format": "Формат работоспособности",

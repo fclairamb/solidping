@@ -5,7 +5,7 @@ title: Check Types
 
 # Check Types
 
-SolidPing supports **49 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
+SolidPing supports **50 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
 
 <!--
   Keep this number equal to the number of `###` sections above "Common Options"
@@ -1861,6 +1861,60 @@ Monitor Minecraft servers (both Java and Bedrock editions), with optional player
 | Timeout | Query timeout (max `30s`) | `10s` |
 
 The check reports online players, max players, MOTD, and version. It fails if the query fails or the player count falls outside the configured bounds.
+
+### Pterodactyl {#pterodactyl}
+
+*Since v0.74.* A `pterodactyl` check watches a [Pterodactyl](https://pterodactyl.io)
+game server panel (or a Pelican panel, which keeps the same Client API) through
+its Client API. It only reads: it never starts, stops or changes a server.
+
+Create a **Client API key** (`ptlc_…`) in the panel, under *Account*, then *API
+Credentials*. Application keys (`ptla_…`) are refused. The key is a secret: it
+is encrypted at rest and never shown again.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `url` | string | Yes | Panel URL, like `https://panel.acme.com` |
+| `apiKey` | string | Yes | Client API key, secret |
+| `server` | string | No | Server identifier, the 8 characters of its address in the panel. Empty: the check watches the panel itself |
+| `maxCpuPercent` | int | No | Warn above this share of the server's CPU limit (0 = off) |
+| `maxMemoryPercent` | int | No | Warn above this share of the server's memory limit (0 = off) |
+| `maxDiskPercent` | int | No | Warn above this share of the server's disk limit (0 = off) |
+| `timeout` | duration | No | Timeout of each call, at most `30s`. Default `10s` |
+| `discovery` | object | No | Panel mode only: list the servers the key sees, see [Discovery](./discovery.md#discovery-settings) |
+
+**Panel mode** (no `server`). The check is up when the panel answers and accepts
+the key, and reports how many servers the key can see. Turn on discovery to
+list them: each server is suggested as a server check on the same panel
+(it depends on the panel check) and, when its egg tells the game, as a
+[Minecraft](#minecraft) or [A2S](#a2s-game-server-source--steam) check on its
+default allocation (autonomous: players reach the game whatever the panel
+does). Other games get no game check, since their query port is not the game
+port; the server check still covers them. A server check promoted from the
+listing takes the panel check's API key. That works only when the key was
+stored by the server: a key encrypted in the browser for a private location
+cannot be copied, and the server check is then created by hand.
+
+**Server mode** (`server` set). The state the panel reports decides:
+
+| Panel reports | Result |
+|---|---|
+| `running` | up, or warning when a usage threshold is passed |
+| `starting`, installing, transferring, restoring a backup, node under maintenance | warning |
+| `stopping`, `offline`, suspended, installation failed | down |
+
+The check records the CPU (in percent of one core), memory and disk in use and
+the uptime as metrics. A resource without a limit in the panel is never
+compared with its threshold.
+
+```json
+{
+  "url": "https://panel.acme.com",
+  "apiKey": "ptlc_...",
+  "server": "1a2b3c4d",
+  "maxMemoryPercent": 90
+}
+```
 
 ### Freebox Line (xDSL / FTTH) {#freebox-line-xdsl--ftth}
 

@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	disc "github.com/fclairamb/solidping/server/internal/discovery"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/listingtask"
 	mw "github.com/fclairamb/solidping/server/internal/middleware"
@@ -277,6 +278,9 @@ func (h *Handler) PromoteChecks(writer http.ResponseWriter, req *http.Request) e
 		)
 	case errors.Is(err, ErrInvalidRelation):
 		return h.WriteError(writer, http.StatusUnprocessableEntity, base.ErrorCodeValidationError, err.Error())
+	case errors.Is(err, checks.ErrSourceSecretsSealed):
+		return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict,
+			"the listing check's secrets are encrypted in the browser: create this check by hand and type them again")
 	case err != nil:
 		return h.WriteInternalError(writer, req, err)
 	}

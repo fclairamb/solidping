@@ -56,6 +56,7 @@ import {
   Router,
   Rss,
   Send,
+  Server,
   ShieldAlert,
   Signpost,
   SquareTerminal,
@@ -174,6 +175,7 @@ export const CHECK_TYPE_IDENTITY: Partial<Record<string, CheckTypeIdentity>> = {
   // Game.
   a2s: { label: "A2S Game Server", tone: TONE_LIME, icon: Gamepad2 },
   minecraft: { label: "Minecraft", tone: TONE_LIME, icon: Pickaxe },
+  pterodactyl: { label: "Pterodactyl", tone: TONE_LIME, icon: Server },
 
   // Infra.
   docker: { label: "Docker", tone: TONE_SKY, icon: Container },

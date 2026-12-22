@@ -487,6 +487,8 @@
     "a2sDescription": "通过 A2S 监控 Source 引擎游戏服务器",
     "minecraft": "Minecraft",
     "minecraftDescription": "监控 Minecraft 服务器（Java + Bedrock）",
+    "pterodactyl": "Pterodactyl",
+    "pterodactylDescription": "监控 Pterodactyl 面板及其游戏服务器的状态",
     "rabbitmq": "RabbitMQ",
     "rabbitmqDescription": "检查 RabbitMQ 服务器健康状况",
     "snmp": "SNMP",
@@ -1145,7 +1147,17 @@
     "maxPlayersOptional": "最多玩家数（可选）",
     "alertIfFewerPlayers": "玩家数少于以下值时告警",
     "alertIfMorePlayers": "玩家数多于以下值时告警",
-    "edition": "版本"
+    "edition": "版本",
+    "panelUrl": "面板 URL",
+    "apiKey": "客户端 API 密钥",
+    "apiKeyHelp": "客户端 API 密钥（ptlc_…），在面板的“账户”→“API 凭据”中创建。应用程序密钥（ptla_…）会被拒绝。检查只做读取。",
+    "serverOptional": "服务器标识符（可选）",
+    "serverHelp": "留空则监控面板本身；在下方开启发现即可列出其服务器。填写后（面板中服务器地址里的 8 个字符）将监控该服务器的状态和用量。",
+    "usageThresholds": "用量警告（可选）",
+    "usageThresholdsHelp": "当服务器超过其自身限额的此比例时发出警告。面板中没有限额的资源不做比较。",
+    "maxCpuPercent": "CPU 上限（%）",
+    "maxMemoryPercent": "内存上限（%）",
+    "maxDiskPercent": "磁盘上限（%）"
   },
   "http": {
     "request": "请求",
@@ -1620,7 +1632,8 @@
     },
     "lanScanCidrsRequired": "至少需要一个网络范围",
     "lanScanCidrInvalid": "每个范围必须是 IPv4 CIDR，例如 192.168.1.0/24",
-    "lanScanPortsInvalid": "端口为 1 到 65535 的数字，最多 32 个"
+    "lanScanPortsInvalid": "端口为 1 到 65535 的数字，最多 32 个",
+    "apiKeyRequired": "必须填写 API 密钥"
   },
   "health": {
     "format": "健康检查格式",

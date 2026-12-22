@@ -326,6 +326,10 @@ const (
 	// network range, one chunk per page (spec 2026-12-19-05). It replaces the
 	// LAN discovery scans.
 	CheckTypeLANScan CheckType = "lan-scan"
+	// CheckTypePterodactyl watches a Pterodactyl (or Pelican) game server
+	// panel through its Client API: the panel itself, or one server's state
+	// and usage. A panel check can list the servers it sees (discovery).
+	CheckTypePterodactyl CheckType = "pterodactyl"
 	// CheckTypeCrawl crawls a website for broken links, mixed content and
 	// sitemap errors. It is the first multi-step check type (spec
 	// 2026-10-03-03): it runs as a series of resumable slices.
@@ -592,6 +596,7 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeVendorStatus, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Alert when a vendor's status page (GitHub, Cloudflare, OpenAI...) reports an outage", DefaultPeriod: 5 * time.Minute},
 	{Type: CheckTypeCrawl, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Crawl a website for broken links, mixed content and sitemap errors", MinPeriod: time.Hour, DefaultPeriod: 24 * time.Hour, MultiStep: true},
 	{Type: CheckTypeLANScan, Labels: []string{labelUnsafe, labelCatNetwork}, Description: "List the hosts and open ports of a network range", DefaultPeriod: time.Hour, SupportsDiscovery: true, DefaultGoneAfter: 4, DiscoverySliceBudget: 10 * time.Minute},
+	{Type: CheckTypePterodactyl, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Monitor a Pterodactyl game server panel and the state of its servers", DefaultPeriod: time.Minute, SupportsDiscovery: true, DefaultGoneAfter: 2},
 	{Type: CheckTypeSleep, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Sleep for a fixed duration (synthetic/testing)", DefaultPeriod: 1 * time.Minute, ExcludedFromTally: true, SupportsDiscovery: true, DefaultGoneAfter: 2},
 }
 
@@ -790,5 +795,6 @@ func ListCheckTypes(_ *ListSampleOptions) []CheckType {
 		CheckTypeVendorStatus,
 		CheckTypeSleep,
 		CheckTypeLANScan,
+		CheckTypePterodactyl,
 	}
 }

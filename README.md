@@ -5,7 +5,7 @@
 # SolidPing
 
 **Distributed, self-hostable uptime monitoring.**
-49 check types, multi-region workers, private agents, status pages,
+50 check types, multi-region workers, private agents, status pages,
 incidents and on-call escalation, in a single Go binary.
 
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/sdEQSynua8)
@@ -213,7 +213,7 @@ choco install solidping
 
 ## ✨ Highlights
 
-- **49 check types** — from a plain ping to PostgreSQL, Kafka, Kubernetes workloads and headless-browser flows ([full list below](#-check-types)).
+- **50 check types** — from a plain ping to PostgreSQL, Kafka, Kubernetes workloads and headless-browser flows ([full list below](#-check-types)).
 - **Monitor from where your users are** — run workers in multiple regions, and private agents behind NAT for hosts the internet cannot reach.
 - **More than pings** — incidents with timelines, on-call escalation, maintenance windows, and status pages with custom domains.
 - **Config as code** — a [Terraform provider](https://docs.solidping.io/terraform), an [Ansible collection](https://docs.solidping.io/ansible), a CLI, and [SDKs](https://docs.solidping.io/sdks) in four languages.
@@ -226,7 +226,7 @@ choco install solidping
 - **[The Tour](https://docs.solidping.io/tour)** — what SolidPing looks like, in 5 minutes
 - **[Installation](https://docs.solidping.io/category/installation)** — Linux, macOS, Windows, FreeBSD, Docker, Compose, Kubernetes, app stores
 - **[Configuration](https://docs.solidping.io/configuration)** — every `SP_` environment variable, PostgreSQL, reverse proxies
-- **[Check types](https://docs.solidping.io/features/check-types)** — the 49 checks and their options
+- **[Check types](https://docs.solidping.io/features/check-types)** — the 50 checks and their options
 - **[Status pages](https://docs.solidping.io/features/status-pages), [incidents](https://docs.solidping.io/features/incidents), [on-call](https://docs.solidping.io/features/on-call)**
 - **[Private locations & multi-region workers](https://docs.solidping.io/features/private-locations)**
 - **[REST API](https://docs.solidping.io/api) & [OpenAPI explorer](https://solidping.io/openapi)**
@@ -293,6 +293,7 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 | [Kubernetes](https://docs.solidping.io/features/check-types#kubernetes-workload-replica-health) | `kubernetes` | Workload replica health |
 | [A2S](https://docs.solidping.io/features/check-types#a2s-game-server-source--steam) | `a2s` | Source / Steam game server query |
 | [Minecraft](https://docs.solidping.io/features/check-types#minecraft) | `minecraft` | Java and Bedrock server query |
+| [Pterodactyl](https://docs.solidping.io/features/check-types#pterodactyl) | `pterodactyl` | Game server panel: lists its servers, watches their state and usage |
 | [Freebox line](https://docs.solidping.io/features/check-types#freebox-line-xdsl--ftth) | `freebox_line` | xDSL/FTTH line quality |
 | [Prometheus](https://docs.solidping.io/features/check-types#prometheus-metric) | `prometheus` | Thresholds on a scraped metric |
 | [Heartbeat](https://docs.solidping.io/features/check-types#heartbeat) | `heartbeat` | Passive: alerts when pings stop (cron jobs, CI) |

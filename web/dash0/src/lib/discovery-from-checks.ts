@@ -15,7 +15,7 @@ import type {
  * offered by "New listing check". A lan-scan check is pointless without its
  * listing, so its form starts with discovery on.
  */
-export const LISTING_CHECK_TYPES = ["lan-scan", "docker", "kubernetes", "freebox_line"] as const;
+export const LISTING_CHECK_TYPES = ["lan-scan", "docker", "kubernetes", "freebox_line", "pterodactyl"] as const;
 
 /** The types whose new check starts with discovery on. */
 export const DISCOVERY_ON_BY_DEFAULT = new Set<string>(["lan-scan"]);
