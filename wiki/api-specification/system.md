@@ -139,7 +139,7 @@ out of scope for this endpoint).
 
 Query parameters:
 
-- `q` — case-insensitive substring match on email OR name. A literal `%` or
+- `q` — case-insensitive substring match on email, username OR name. A literal `%` or
   `_` in the query is matched literally, never as a SQL wildcard.
 - `limit` — page size, 1–200, default 50. Values above 200 are clamped, not
   rejected.
@@ -153,6 +153,7 @@ Response:
     {
       "uid": "…",
       "email": "alice@acme.com",
+      "username": "alice",
       "name": "alice",
       "avatarUrl": "",
       "superAdmin": false,
@@ -175,7 +176,8 @@ Response:
 Each row is an explicit allow-list projection of the user record — it never
 carries `passwordHash`, `totpSecret` or `totpRecoveryCodes`. `hasPassword` is
 `passwordHash != nil`, i.e. whether the account can authenticate locally at
-all versus being SSO/OAuth-only. `orgs` excludes a soft-deleted user (the row
+all versus being SSO/OAuth-only. `username` (the optional sign-in name) is omitted
+when unset. `orgs` excludes a soft-deleted user (the row
 itself is absent), a soft-deleted membership, and a membership whose
 organization is soft-deleted; a user with no org has `orgs: []`.
 
