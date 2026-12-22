@@ -66,10 +66,14 @@ func (s *Service) detectStaleChecks(
 	return []Anomaly{staleChecksAnomaly(unexplained, cfg)}, nil
 }
 
-// unservedRegions indexes a RegionHealth report: the keys of every region nothing
-// is running right now (cloud: slug; private: `<org slug>/<slug>`), and
-// whether ANY cloud region is awake — an any-region job is claimable by every
-// cloud worker, so it is unserved only when they all are.
+// awakeRegions indexes a RegionHealth report: for every region with an awake
+// worker (cloud: slug; private: `<org slug>/<slug>`), how long a check may have
+// been silent there without it being a platform bug
+// (RegionHealthRow.AwakeIdleAllowance, 0 for a region without idle windows). A
+// region missing from the map is unserved: nothing is running it right now, and
+// its stale checks are explained however long they have been silent. The key ""
+// stands for any-region jobs: claimable by every cloud worker, they are
+// unserved only when all the cloud regions are, and get the shortest allowance.
 //
 // "Nothing running" is wider than the dark-region detector's "dark": it also
 // covers a region whose live workers are all asleep within the idle window
@@ -77,24 +81,28 @@ func (s *Service) detectStaleChecks(
 // agent. Its checks going stale is the agent sleeping as announced, not a
 // platform bug (issue #1395). Past that window the region is dark and the
 // dark-region detector reports it.
-func unservedRegions(report *checks.RegionHealthReport) (map[string]bool, bool) {
-	unserved := make(map[string]bool, len(report.Regions))
-	anyCloudAwake := false
+//
+// The allowance covers the same agent once it is back: it counts as awake from
+// its first frame, before it had a chance to run the checks it slept through.
+func awakeRegions(report *checks.RegionHealthReport) map[string]time.Duration {
+	awake := make(map[string]time.Duration, len(report.Regions))
 
 	for i := range report.Regions {
 		row := &report.Regions[i]
-		if row.AwakeWorkers > 0 {
-			if row.Organization == "" {
-				anyCloudAwake = true
-			}
-
+		if row.AwakeWorkers == 0 {
 			continue
 		}
 
-		unserved[darkRegionSubject(row)] = true
+		awake[darkRegionSubject(row)] = row.AwakeIdleAllowance
+
+		if row.Organization == "" {
+			if shortest, ok := awake[""]; !ok || row.AwakeIdleAllowance < shortest {
+				awake[""] = row.AwakeIdleAllowance
+			}
+		}
 	}
 
-	return unserved, anyCloudAwake
+	return awake
 }
 
 // placementKey is how a check_jobs region is keyed against the report.
@@ -107,11 +115,12 @@ func placementKey(placement *models.StaleCheckPlacement) string {
 }
 
 // unexplainedStaleChecks keeps the stale checks with at least one placement
-// region that is awake (neither dark nor asleep), longest-silent first.
+// region that is awake (neither dark nor asleep) and that they have been silent
+// in for longer than its idle windows allow, longest-silent first.
 func unexplainedStaleChecks(
 	placements []models.StaleCheckPlacement, report *checks.RegionHealthReport, now time.Time,
 ) []staleCheck {
-	unserved, anyCloudAwake := unservedRegions(report)
+	awake := awakeRegions(report)
 
 	type entry struct {
 		check     staleCheck
@@ -154,14 +163,10 @@ func unexplainedStaleChecks(
 
 		current.check.regions = append(current.check.regions, label)
 
-		var regionUnserved bool
-		if placement.Region == "" {
-			regionUnserved = !anyCloudAwake
-		} else {
-			regionUnserved = unserved[placementKey(placement)]
-		}
+		// Judged at the report's own instant: that is when the region was awake.
+		silence := report.GeneratedAt.Sub(current.check.silentAt)
 
-		if !regionUnserved {
+		if allowance, ok := awake[placementKey(placement)]; ok && (allowance == 0 || silence > allowance) {
 			current.explained = false
 		}
 	}
