@@ -194,6 +194,8 @@ Au premier démarrage d'une base de données vide, SolidPing crée un super admi
 
 Tant que cet admin se connecte encore avec `admin@solidping.io`, l'écran de première connexion « définir un nouveau mot de passe » demande aussi une adresse email et sa confirmation. Remplissez les deux pour changer l'adresse en même temps que le mot de passe, ou laissez-les vides pour la conserver. La nouvelle adresse n'est pas vérifiée, `auth.email_changed` est enregistré, et rien n'est envoyé à `admin@solidping.io` (cette adresse n'est pas la vôtre). Via l'API, ajoutez `"email"` au corps de `POST /api/v1/auth/change-password` ; c'est refusé avec `400` une fois que le compte a une autre adresse.
 
+*Depuis la v0.76*, une instance auto-hébergée n'envoie aucun email à `admin@solidping.io`, qui est une boîte du projet SolidPing : ni alertes, ni demandes d'adhésion, ni réinitialisations de mot de passe. Le serveur écrit un avertissement (`Email not sent to the default admin address`) à chaque email retenu, et le tableau de bord affiche un bandeau à ce compte tant que son adresse n'est pas changée dans **Compte > Profil**.
+
 | Variable | Défaut | Description |
 |----------|---------|-------------|
 | `SP_ADMIN_EMAIL` | `admin@solidping.io` | Email du super admin créé au premier démarrage |
