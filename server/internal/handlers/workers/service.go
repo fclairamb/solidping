@@ -30,6 +30,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
 	"github.com/fclairamb/solidping/server/internal/listingtask"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 )
 
 // Service errors.
@@ -219,7 +220,23 @@ func (s *Service) RecordResult(ctx context.Context, job *models.CheckJob, req *S
 		Diagnostics: req.Diagnostics,
 	}
 
-	// 3. Tag the row as maintenance BEFORE the insert (spec 2026-08-20-01),
+	// 3. Invert the result when the check asks for it (issue #1732). Agents
+	// keep reporting the raw verdict and stay version-agnostic: the flip is
+	// server-side, just before the save. job.Check is attached at claim time;
+	// when it is missing (check deleted mid-flight) the check is fetched once
+	// here and reused by afterSave instead of a second fetch.
+	check := job.Check
+	if check == nil {
+		check, err = s.db.GetCheck(ctx, job.OrganizationUID, job.CheckUID)
+		if err != nil {
+			slog.WarnContext(ctx, "Failed to fetch check for result inversion",
+				"error", err, "check_uid", job.CheckUID)
+			check = nil
+		}
+	}
+	resultinvert.ApplyInverted(check, result)
+
+	// 4. Tag the row as maintenance BEFORE the insert (spec 2026-08-20-01),
 	// then save with status tracking. Best-effort: a failed maintenance lookup
 	// records the probe as production traffic rather than dropping it.
 	if inMaintenance, mwErr := s.incidentSvc.IsCheckInActiveMaintenance(ctx, job.CheckUID); mwErr != nil {
@@ -237,8 +254,8 @@ func (s *Service) RecordResult(ctx context.Context, job *models.CheckJob, req *S
 		models.EventTypeOrgActivationFirstResultReceived,
 		activation.SourceSystem, "")
 
-	// 4. Baseline capture and incidents (best-effort).
-	s.afterSave(ctx, job, result, req)
+	// 5. Baseline capture and incidents (best-effort).
+	s.afterSave(ctx, job, result, req, check)
 	configpatch.Apply(ctx, s.db, job, req.ConfigPatch)
 	// A listing of what the target holds, when one is due (spec
 	// 2026-12-19-02). Best-effort, never fails the result.
@@ -252,14 +269,23 @@ func (s *Service) RecordResult(ctx context.Context, job *models.CheckJob, req *S
 // incident processing.
 func (s *Service) afterSave(
 	ctx context.Context, job *models.CheckJob, result *models.Result, req *SubmitResultRequest,
+	check *models.Check,
 ) {
-	check, checkErr := s.db.GetCheck(ctx, job.OrganizationUID, job.CheckUID)
+	// RecordResult fetches the check pre-save for the inversion; a nil check
+	// here means that fetch failed (or the check is gone), so try once more —
+	// incidents still want it when the row is back.
+	if check == nil {
+		var checkErr error
+		check, checkErr = s.db.GetCheck(ctx, job.OrganizationUID, job.CheckUID)
+		if checkErr != nil {
+			slog.WarnContext(ctx, "Failed to fetch check for incidents", "error", checkErr)
+			return
+		}
+	}
 
 	baselinecapture.Capture(ctx, s.db, job, check, result.Region, req.Output)
 
-	if checkErr != nil {
-		slog.WarnContext(ctx, "Failed to fetch check for incidents", "error", checkErr)
-	} else if incErr := s.incidentSvc.ProcessCheckResult(ctx, check, result); incErr != nil {
+	if incErr := s.incidentSvc.ProcessCheckResult(ctx, check, result); incErr != nil {
 		slog.WarnContext(ctx, "Failed to process incidents", "error", incErr)
 	}
 }

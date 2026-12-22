@@ -21,6 +21,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/listingtask"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 )
 
 // DirectBackend implements WorkerBackend by calling the database and services
@@ -301,6 +302,16 @@ func (b *DirectBackend) SubmitResult(
 		// reaches the results table. It exists purely so the incident pipeline
 		// below can decide whether this failure is worth keeping the capture for.
 		Diagnostics: req.Diagnostics,
+	}
+
+	// Invert the result here, once, before anything downstream sees it (issue
+	// #1732). job.Check is attached at claim time; when it is missing (check
+	// deleted mid-flight) the raw verdict is saved — fail direction `down`.
+	if job.Check == nil {
+		slog.DebugContext(ctx, "Check missing from claimed job; result not inverted",
+			"check_uid", job.CheckUID)
+	} else {
+		resultinvert.ApplyInverted(job.Check, result)
 	}
 
 	// Tag the row as maintenance BEFORE the insert (spec 2026-08-20-01).

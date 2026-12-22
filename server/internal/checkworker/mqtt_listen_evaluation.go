@@ -9,6 +9,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 )
 
 // Output keys of an `mqtt-listen` evaluation row (spec 2026-12-13-07).
@@ -113,12 +114,18 @@ func mqttListenEvaluation(input *mqttListenInput) (checkerdef.Status, map[string
 	var signalAt time.Time
 
 	if input.lastSignal != nil && input.lastSignal.Status != nil {
+		// Raw verdict of the signal (issue #1732): an inverted listening
+		// check's stored row is already flipped; RawStatus undoes that so the
+		// evaluation reads the raw signal and its own verdict is inverted only
+		// once, at its own save site.
+		rawStatus := checkerdef.Status(resultinvert.RawStatus(input.lastSignal))
+
 		signalAt = signalReceivedAt(input.lastSignal)
 		output[outputKeyLastSignalAt] = signalAt.UTC().Format(time.RFC3339)
 		output[outputKeyLastSignalResultUID] = input.lastSignal.UID
 
 		if input.now.Sub(signalAt) <= input.period {
-			if *input.lastSignal.Status == int(checkerdef.StatusUp) {
+			if rawStatus == checkerdef.StatusUp {
 				output[outputKeyMessage] = listenMessageOnTime
 
 				return checkerdef.StatusUp, output

@@ -59,6 +59,9 @@ func runCheckUpdatesAndFilters(t *testing.T, fix *fixture) {
 	must.Equal("tcp", got.Type)
 	must.True(got.Internal)
 	must.NotNil(got.CheckGroupUID)
+	// inverted (issue #1732): the fail-safe default on a row that predates or
+	// never mentions the column is FALSE.
+	must.False(got.Inverted)
 
 	// Clear transitions.
 	must.NoError(svc.UpdateCheck(ctx, chk.UID, &models.CheckUpdate{
@@ -81,7 +84,19 @@ func runCheckUpdatesAndFilters(t *testing.T, fix *fixture) {
 	must.NoError(svc.UpdateCheck(ctx, chk.UID, &models.CheckUpdate{
 		CheckGroupUID: &group.UID,
 		Internal:      ptr(true),
+		// inverted flips the meaning of the check's results at save time
+		// (issue #1732); UpdateCheck must carry the column on every dialect —
+		// the update_every_field reflection sweep below fails the build if a
+		// dialect misses it, and this assert pins the read-back.
+		Inverted: ptr(true),
 	}))
+	got, err = svc.GetCheck(ctx, fix.org.UID, chk.UID)
+	must.NoError(err)
+	must.True(got.Inverted)
+	must.NoError(svc.UpdateCheck(ctx, chk.UID, &models.CheckUpdate{Inverted: ptr(false)}))
+	got, err = svc.GetCheck(ctx, fix.org.UID, chk.UID)
+	must.NoError(err)
+	must.False(got.Inverted)
 
 	list := func(f *models.ListChecksFilter) []*models.Check {
 		t.Helper()

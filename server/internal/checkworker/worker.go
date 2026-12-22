@@ -55,6 +55,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/plugins"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
+	"github.com/fclairamb/solidping/server/internal/resultinvert"
 	"github.com/fclairamb/solidping/server/internal/scheduling/review"
 	"github.com/fclairamb/solidping/server/internal/secretref"
 	"github.com/fclairamb/solidping/server/internal/secretref/mask"
@@ -2472,6 +2473,12 @@ func passiveEvaluation(
 	if lastSignal != nil && lastSignal.Status != nil {
 		elapsed := time.Since(lastSignal.PeriodStart)
 
+		// The raw verdict of the last signal (issue #1732): the signal row of
+		// an inverted check is stored already-flipped, and reading it back
+		// through RawStatus keeps the evaluation from double-inverting it. The
+		// evaluation's own verdict below is inverted at its own save site.
+		rawStatus := checkerdef.Status(resultinvert.RawStatus(lastSignal))
+
 		switch {
 		// Last signal was UP and recent enough.
 		//
@@ -2481,21 +2488,21 @@ func passiveEvaluation(
 		// period. Two rows seconds apart both reading "Heartbeat received",
 		// only one of them carrying caller metadata, is exactly what made
 		// users conclude their ping had not been recorded.
-		case *lastSignal.Status == int(checkerdef.StatusUp) && elapsed <= period:
+		case rawStatus == checkerdef.StatusUp && elapsed <= period:
 			status = checkerdef.StatusUp
 			output = map[string]any{
 				outputKeyMessage: noun + " on time",
 			}
 
 		// Last signal was UP but overdue
-		case *lastSignal.Status == int(checkerdef.StatusUp):
+		case rawStatus == checkerdef.StatusUp:
 			output = map[string]any{
 				outputKeyMessage:   noun + " overdue",
 				outputKeyOverdueBy: (elapsed - period).String(),
 			}
 
 		// Last signal was RUNNING and still within grace period (2x period)
-		case *lastSignal.Status == int(checkerdef.StatusRunning) && elapsed <= period*2:
+		case rawStatus == checkerdef.StatusRunning && elapsed <= period*2:
 			status = checkerdef.StatusRunning
 			output = map[string]any{
 				outputKeyMessage:    "Run in progress",
@@ -2503,7 +2510,7 @@ func passiveEvaluation(
 			}
 
 		// Last signal was RUNNING but exceeded grace period — stale run
-		case *lastSignal.Status == int(checkerdef.StatusRunning):
+		case rawStatus == checkerdef.StatusRunning:
 			status = checkerdef.StatusTimeout
 			output = map[string]any{
 				outputKeyMessage:    "Run started but never completed",
@@ -2519,7 +2526,7 @@ func passiveEvaluation(
 		// incidents with different fixes.
 		default:
 			output = map[string]any{
-				outputKeyMessage: passiveFailedSignalMessage(noun, *lastSignal.Status),
+				outputKeyMessage: passiveFailedSignalMessage(noun, int(rawStatus)),
 			}
 		}
 
