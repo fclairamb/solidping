@@ -43,6 +43,8 @@ func handoffCases() []handoffCase {
 		{"session with both tokens is rejected", testBothTokens},
 		{"concurrent redeem has exactly one winner", testConcurrentRedeem},
 		{"sweep removes only expired codes", testSweep},
+		{"pending app sign-in", testPending},
+		{"unusable pending app sign-ins", testPendingUnusable},
 	}
 }
 
@@ -501,4 +503,72 @@ func insertSealedJSON(
 	}))
 
 	return code
+}
+
+// testPending: a pending app sign-in can be looked at any number of times and
+// consumed once, and is no handoff code.
+func testPending(t *testing.T, dbService db.Service) {
+	t.Helper()
+
+	r := require.New(t)
+	ctx := t.Context()
+	refreshExpiresAt := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+	pending := &Pending{
+		Session: seedSession(t, dbService), RedirectURI: "acme://auth", RefreshExpiresAt: &refreshExpiresAt,
+	}
+
+	secret, err := IssuePending(ctx, dbService, pending, time.Now().Add(PendingTTL))
+	r.NoError(err)
+
+	row, err := dbService.GetAuthHandoffCode(ctx, PendingID(secret))
+	r.NoError(err)
+	r.NotContains(row.Payload, pending.Session.RefreshToken)
+
+	for _, code := range []string{secret, pendingKeyPrefix + secret} {
+		_, err = Redeem(ctx, dbService, code)
+		r.ErrorIs(err, ErrInvalidCode)
+	}
+
+	for range 2 {
+		got, peekErr := PeekPending(ctx, dbService, secret)
+		r.NoError(peekErr)
+		r.Equal(pending, got)
+	}
+
+	got, err := RedeemPending(ctx, dbService, secret)
+	r.NoError(err)
+	r.Equal(pending, got)
+
+	_, err = RedeemPending(ctx, dbService, secret)
+	r.ErrorIs(err, ErrInvalidCode, "a pending sign-in is single use")
+
+	_, err = PeekPending(ctx, dbService, secret)
+	r.ErrorIs(err, ErrInvalidCode)
+}
+
+func testPendingUnusable(t *testing.T, dbService db.Service) {
+	t.Helper()
+
+	r := require.New(t)
+	ctx := t.Context()
+	session := seedSession(t, dbService)
+
+	_, err := IssuePending(ctx, dbService, &Pending{}, time.Now().Add(PendingTTL))
+	r.ErrorIs(err, errEmptyUser)
+
+	expired, err := IssuePending(ctx, dbService, &Pending{Session: session}, time.Now().Add(-time.Second))
+	r.NoError(err)
+
+	// A well-formed payload without a session, on a live row.
+	empty, err := newCode()
+	r.NoError(err)
+	r.NoError(store(ctx, dbService, pendingKeyPrefix+empty, session, &Pending{}, time.Now().Add(PendingTTL)))
+
+	handoff, err := Issue(ctx, dbService, session)
+	r.NoError(err)
+
+	for _, secret := range []string{"", strings.Repeat("a", maxCodeLen+1), expired, empty, handoff} {
+		_, peekErr := PeekPending(ctx, dbService, secret)
+		r.ErrorIs(peekErr, ErrInvalidCode)
+	}
 }

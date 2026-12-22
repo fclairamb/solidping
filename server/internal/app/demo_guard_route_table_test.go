@@ -213,6 +213,10 @@ var demoUnauthenticatedRoutes = map[string]string{
 	"POST /api/v1/auth/reset-password": "consumes an emailed reset token; refuses demo " +
 		"users in the handler (TestResetPasswordRefusesTheDemoAccount)",
 	"POST /api/v1/auth/handoff/exchange": "redeems a federated login's single-use handoff code",
+	"POST /api/v1/auth/app-sign-in/confirm": "user consent to a mobile app sign-in, authenticated by " +
+		"the cookie of the pending sign-in",
+	"POST /api/v1/auth/app-sign-in/cancel": "refuses a mobile app sign-in, authenticated by " +
+		"the cookie of the pending sign-in",
 	// Mounted whether or not the provider is configured (spec 2026-11-25-02).
 	"POST /api/v1/auth/saml/acs":              "SAML assertion post-back, signed by the IdP",
 	"POST /api/v1/auth/slack/exchange":        "redeems a Slack install's single-use code",
