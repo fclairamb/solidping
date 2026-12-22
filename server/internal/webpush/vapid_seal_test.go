@@ -45,7 +45,7 @@ func sendWith(t *testing.T, pub, priv string) {
 	defer srv.Close()
 
 	opts := webpush.Options{VAPIDPublicKey: pub, VAPIDPrivateKey: priv, Subject: "mailto:ops@acme.test"}
-	require.NoError(t, webpush.Send(t.Context(), opts, fakeSubscription(t, srv.URL), webpush.Message{Title: "t"}))
+	require.NoError(t, webpush.Send(t.Context(), opts, fakeSubscription(t, srv.URL), &webpush.Message{Title: "t"}))
 }
 
 func TestVAPIDPrivateKeySealedWithMasterKey(t *testing.T) {

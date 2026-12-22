@@ -94,6 +94,9 @@ type Session struct {
 	// RoleChanges are the roles the IdP group claim granted or revoked during
 	// the login (login diagnostics). Not a secret.
 	RoleChanges []string `json:"roleChanges,omitempty"`
+	// Challenge is the PKCE S256 challenge of a sign-in started by a mobile
+	// app. The exchange then requires the matching verifier.
+	Challenge string `json:"challenge,omitempty"`
 }
 
 // errBadTokens guards Issue against a session that carries neither or both of
