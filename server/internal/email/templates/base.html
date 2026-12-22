@@ -53,10 +53,11 @@
         .header { padding: 0 4px 16px; text-align: left; }
         .header-logo { color: #0b1220; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; }
         .header-mark { width: 26px; padding-right: 9px; vertical-align: middle; }
+        .header-org-mark { padding-right: 10px; vertical-align: middle; }
         .header-name { vertical-align: middle; }
         .header-logo-img { display: block; border: 0; outline: none; text-decoration: none; }
         .header-org-logo { display: block; border: 0; outline: none; max-height: 32px; }
-        .header-attribution { vertical-align: middle; }
+        .header-attribution { padding-left: 12px; vertical-align: middle; }
         .header-wordmark { color: #8a94a6; font-size: 12px; white-space: nowrap; }
         .container { width: 100%; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e7ee; border-collapse: separate; border-spacing: 0; }
         /* Height from font-size/line-height: Outlook ignores CSS height on a <td>. */
@@ -206,7 +207,7 @@
                                  "field" helper: html/template errors on a missing
                                  STRUCT field, and some view models are structs.
                                  OrgLogoURL is the org's logo (the status page's for
-                                 subscriber mail), BrandName its alt text, and
+                                 subscriber mail), BrandName the name shown next to it, and
                                  HideBranding the white-label opt-in. */ -}}
                             {{- $hideBranding := field . "HideBranding" -}}
                             {{- $brandName := field . "BrandName" -}}
@@ -217,7 +218,14 @@
                             {{else if $orgLogo}}
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
-                                    <td align="left"><img class="header-org-logo" src="{{$orgLogo}}" alt="{{if $brandName}}{{$brandName}}{{else}}{{t "common.header.logoAlt"}}{{end}}" height="32"></td>
+                                    <td align="left">
+                                        <table role="presentation" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td class="header-org-mark"><img class="header-org-logo" src="{{$orgLogo}}" alt="{{if $brandName}}{{$brandName}}{{else}}{{t "common.header.logoAlt"}}{{end}}" height="32"></td>
+                                                {{if $brandName}}<td class="header-name"><span class="header-logo">{{$brandName}}</span></td>{{end}}
+                                            </tr>
+                                        </table>
+                                    </td>
                                     <td class="header-attribution" align="right"><span class="header-wordmark">{{t "common.header.sentBy"}}</span></td>
                                 </tr>
                             </table>
