@@ -202,6 +202,14 @@ export const Route = createFileRoute("/orgs/$org")({
 const linkClass = "text-sm text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1";
 const activeClass = "text-sm font-medium inline-flex items-center gap-1";
 const iconClass = "h-3.5 w-3.5";
+// The trail takes what the header's buttons leave. Below lg, where a three-crumb
+// trail does not fit, every crumb shrinks and ends in an ellipsis instead of
+// widening the page. The text stays in the DOM, so links keep their full name.
+const trailClass = [
+  "flex min-w-0 items-center gap-2 [&>svg]:shrink-0",
+  "max-lg:[&>:not(svg)]:block max-lg:[&>:not(svg)]:min-w-0 max-lg:[&>:not(svg)]:truncate",
+  "max-lg:[&>*>svg]:mr-1 max-lg:[&>*>svg]:inline max-lg:[&>*>svg]:align-[-2px]",
+].join(" ");
 
 function BreadcrumbSeparator() {
   return <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />;
@@ -1302,10 +1310,10 @@ function OrgLayout() {
         <header className="relative flex h-12 shrink-0 items-center gap-2 border-b bg-background/60 px-4 backdrop-blur">
           <SidebarTrigger className="-ml-1" data-testid="sidebar-trigger" />
           <Separator orientation="vertical" className="mr-2 h-4" />
-          <div className="contents" data-testid="breadcrumbs">
+          <div className={trailClass} data-testid="breadcrumbs">
             <Breadcrumbs org={org} />
           </div>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {bugReportEnabled && (
               <FeedbackButton onClick={() => void feedback.open()} isCapturing={feedback.isCapturing} />
             )}
