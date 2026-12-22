@@ -242,25 +242,28 @@ func TestResolveToken(t *testing.T) {
 	explicit.Auth.JWTSecret = "jwt"
 	r.Equal("explicit-token", ResolveToken(explicit))
 
-	derived := &config.Config{}
-	derived.Auth.JWTSecret = "jwt-secret"
-	first := ResolveToken(derived)
-	r.Len(first, 64, "a derived token must be a full SHA-256 hex digest")
-	r.Equal(first, ResolveToken(derived), "derivation must be deterministic")
-
-	rotated := &config.Config{}
-	rotated.Auth.JWTSecret = "jwt-secret-2"
-	r.NotEqual(first, ResolveToken(rotated), "rotating the JWT secret must rotate the URL")
-
+	// The token no longer derives from the JWT secret (spec 2026-12-20-02).
+	jwtOnly := &config.Config{}
+	jwtOnly.Auth.JWTSecret = "jwt-secret"
+	r.Empty(ResolveToken(jwtOnly))
 	r.Empty(ResolveToken(&config.Config{}))
+}
+
+func TestDerivedTokenFromSecret(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	first := DerivedTokenFromSecret("jwt-secret")
+	r.Len(first, 64, "a derived token must be a full SHA-256 hex digest")
+	r.Equal(first, DerivedTokenFromSecret(" jwt-secret "), "derivation must be deterministic")
+	r.Equal(hmacToken("jwt-secret"), first, "the upgrade keeps the token registered at OVH")
+	r.NotEqual(first, DerivedTokenFromSecret("jwt-secret-2"))
 
 	for _, secret := range []string{
-		config.DefaultJWTSecret, "  " + config.DefaultJWTSecret + " ",
-		config.DevJWTSecret, "  " + config.DevJWTSecret + " ",
+		"", config.DefaultJWTSecret, "  " + config.DefaultJWTSecret + " ", config.DevJWTSecret,
 	} {
-		def := &config.Config{}
-		def.Auth.JWTSecret = secret
-		r.Empty(ResolveToken(def), "a public placeholder secret must never derive a token")
+		r.Empty(DerivedTokenFromSecret(secret), "a public placeholder secret must never derive a token")
 	}
 }
 
@@ -277,26 +280,14 @@ func TestHandleDLRTokenSources(t *testing.T) {
 	tests := []struct {
 		name      string
 		explicit  string
-		jwtSecret string
 		candidate func(resolved string) string
 		wantCode  int
 	}{
-		{"explicit token", testToken, "", func(string) string { return testToken }, http.StatusNoContent},
+		{"explicit token", testToken, func(string) string { return testToken }, http.StatusNoContent},
+		{"derived token is refused", testToken, func(string) string { return hmacToken("jwt-1") }, http.StatusNotFound},
+		{"no token configured", "", func(string) string { return hmacToken("jwt-1") }, http.StatusNotFound},
 		{
-			"explicit wins over derived", testToken, "jwt-1",
-			func(string) string { return hmacToken("jwt-1") }, http.StatusNotFound,
-		},
-		{"derived token", "", "random-jwt", func(r string) string { return r }, http.StatusNoContent},
-		{
-			"derived from another secret", "", "random-jwt",
-			func(string) string { return hmacToken("other") }, http.StatusNotFound,
-		},
-		{
-			"default secret never accepted", "", config.DefaultJWTSecret,
-			func(string) string { return hmacToken(config.DefaultJWTSecret) }, http.StatusNotFound,
-		},
-		{
-			"explicit token trimmed", "  " + testToken + " ", "",
+			"explicit token trimmed", "  " + testToken + " ",
 			func(string) string { return testToken }, http.StatusNoContent,
 		},
 	}
@@ -307,7 +298,6 @@ func TestHandleDLRTokenSources(t *testing.T) {
 
 			cfg := &config.Config{}
 			cfg.SMS.OVH.DLRToken = tt.explicit
-			cfg.Auth.JWTSecret = tt.jwtSecret
 
 			resolved := ResolveToken(cfg)
 			env := setupDLR(t, resolved)

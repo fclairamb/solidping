@@ -26,23 +26,45 @@ var (
 	ErrDiscoverySourceInUse = errors.New("a check promoted from this one runs through it")
 )
 
-// discoveryEditorKey carries whether the caller may change discovery settings.
+// discoveryEditorKey carries who may change discovery settings.
 type discoveryEditorKey struct{}
 
+// discoveryEditor is the mark a write path leaves on its context.
+type discoveryEditor int
+
+const (
+	discoveryEditorBelowAdmin discoveryEditor = iota + 1
+	discoveryEditorAdmin
+	discoveryEditorSystem
+)
+
 // WithDiscoveryEditor marks ctx with whether the caller holds the admin role
-// in the organization, so the write paths can gate the `discovery` key. The
-// REST handlers and MCP set it. A context without the mark is a system path
-// (promotion, template sync, boot repair) and may change it.
+// in the organization, so the write paths can gate the `discovery` key. Every
+// caller-driven path sets it: the REST handlers and MCP.
 func WithDiscoveryEditor(ctx context.Context, admin bool) context.Context {
-	return context.WithValue(ctx, discoveryEditorKey{}, admin)
+	mark := discoveryEditorBelowAdmin
+	if admin {
+		mark = discoveryEditorAdmin
+	}
+
+	return context.WithValue(ctx, discoveryEditorKey{}, mark)
+}
+
+// WithDiscoverySystem marks ctx as a system path that may change the
+// discovery settings of a check: promotion, the reconciliation of promoted
+// checks, internal monitors. Never set it on a path a caller drives.
+func WithDiscoverySystem(ctx context.Context) context.Context {
+	return context.WithValue(ctx, discoveryEditorKey{}, discoveryEditorSystem)
 }
 
 // CanEditDiscovery reports whether ctx may change the discovery settings of a
-// check: allowed unless marked as a caller below admin.
+// check: an admin caller or a system path. The gate fails closed: a context
+// without a mark may not (spec 2026-12-20-01), so a new write path that forgets
+// to mark its context cannot turn discovery on.
 func CanEditDiscovery(ctx context.Context) bool {
-	admin, known := ctx.Value(discoveryEditorKey{}).(bool)
+	mark, _ := ctx.Value(discoveryEditorKey{}).(discoveryEditor)
 
-	return !known || admin
+	return mark == discoveryEditorAdmin || mark == discoveryEditorSystem
 }
 
 // validateDiscoveryGate refuses a caller below admin who adds, changes or
@@ -183,10 +205,14 @@ func (s *Service) UpdateFromDiscovery(
 		delete(patch, key)
 	}
 
-	ctx = dbctx.WithChange(ctx, &dbctx.ChangeSource{
+	// A listing never decides whether the check it updates lists: only an
+	// admin does (spec 2026-12-20-01). Left out, the stored settings stay.
+	delete(patch, checkerdef.DiscoveryConfigKey)
+
+	ctx = WithDiscoverySystem(dbctx.WithChange(ctx, &dbctx.ChangeSource{
 		Origin: string(models.CheckVersionOriginSystem),
 		Reason: reason,
-	})
+	}))
 
 	_, err = s.UpdateCheck(ctx, org.Slug, check.UID, &UpdateCheckRequest{Name: name, Config: &patch})
 

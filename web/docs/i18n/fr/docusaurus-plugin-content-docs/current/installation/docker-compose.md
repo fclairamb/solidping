@@ -67,7 +67,7 @@ vous faites tourner plus d'un réplica `solidping`.
 ## Configuration de production {#production-setup}
 
 Le
-[`docker-compose.yml`](https://github.com/fclairamb/solidping/blob/main/docker-compose.yml)
+[`docker-compose.yml`](https://github.com/solidping/solidping/blob/main/docker-compose.yml)
 à la racine du dépôt est un fichier de production prêt à l'emploi (image publiée,
 PostgreSQL, volumes persistants, aucun identifiant par défaut). Depuis un clone :
 

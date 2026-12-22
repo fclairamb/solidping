@@ -1,5 +1,14 @@
 -- v0.73.0 — SQLite rollback (parity only; downs are never run in production).
 
+-- SECTION: jwt-key-ring
+drop index if exists signing_keys_active_idx;
+
+--bun:split
+
+drop table if exists signing_keys;
+
+--bun:split
+
 -- SECTION: knowledge-agents
 -- The agent_integration_uid column and the wider
 -- events.actor_type check stay (SQLite cannot drop a referencing column or

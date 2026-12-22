@@ -2940,6 +2940,228 @@ func (e JobStatus) Valid() bool {
 	}
 }
 
+// Defines values for KnowledgeCreateRequestKind.
+const (
+	KnowledgeCreateRequestKindContext KnowledgeCreateRequestKind = "context"
+	KnowledgeCreateRequestKindNote    KnowledgeCreateRequestKind = "note"
+	KnowledgeCreateRequestKindRunbook KnowledgeCreateRequestKind = "runbook"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeCreateRequestKind enum.
+func (e KnowledgeCreateRequestKind) Valid() bool {
+	switch e {
+	case KnowledgeCreateRequestKindContext:
+		return true
+	case KnowledgeCreateRequestKindNote:
+		return true
+	case KnowledgeCreateRequestKindRunbook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeCreateRequestScopeType.
+const (
+	KnowledgeCreateRequestScopeTypeCheck KnowledgeCreateRequestScopeType = "check"
+	KnowledgeCreateRequestScopeTypeGroup KnowledgeCreateRequestScopeType = "group"
+	KnowledgeCreateRequestScopeTypeOrg   KnowledgeCreateRequestScopeType = "org"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeCreateRequestScopeType enum.
+func (e KnowledgeCreateRequestScopeType) Valid() bool {
+	switch e {
+	case KnowledgeCreateRequestScopeTypeCheck:
+		return true
+	case KnowledgeCreateRequestScopeTypeGroup:
+		return true
+	case KnowledgeCreateRequestScopeTypeOrg:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeEntryAuthorType.
+const (
+	KnowledgeEntryAuthorTypeAgent KnowledgeEntryAuthorType = "agent"
+	KnowledgeEntryAuthorTypeUser  KnowledgeEntryAuthorType = "user"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeEntryAuthorType enum.
+func (e KnowledgeEntryAuthorType) Valid() bool {
+	switch e {
+	case KnowledgeEntryAuthorTypeAgent:
+		return true
+	case KnowledgeEntryAuthorTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeEntryKind.
+const (
+	KnowledgeEntryKindContext KnowledgeEntryKind = "context"
+	KnowledgeEntryKindNote    KnowledgeEntryKind = "note"
+	KnowledgeEntryKindRunbook KnowledgeEntryKind = "runbook"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeEntryKind enum.
+func (e KnowledgeEntryKind) Valid() bool {
+	switch e {
+	case KnowledgeEntryKindContext:
+		return true
+	case KnowledgeEntryKindNote:
+		return true
+	case KnowledgeEntryKindRunbook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeEntryScopeType.
+const (
+	KnowledgeEntryScopeTypeCheck KnowledgeEntryScopeType = "check"
+	KnowledgeEntryScopeTypeGroup KnowledgeEntryScopeType = "group"
+	KnowledgeEntryScopeTypeOrg   KnowledgeEntryScopeType = "org"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeEntryScopeType enum.
+func (e KnowledgeEntryScopeType) Valid() bool {
+	switch e {
+	case KnowledgeEntryScopeTypeCheck:
+		return true
+	case KnowledgeEntryScopeTypeGroup:
+		return true
+	case KnowledgeEntryScopeTypeOrg:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeEntryStatus.
+const (
+	KnowledgeEntryStatusActive   KnowledgeEntryStatus = "active"
+	KnowledgeEntryStatusArchived KnowledgeEntryStatus = "archived"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeEntryStatus enum.
+func (e KnowledgeEntryStatus) Valid() bool {
+	switch e {
+	case KnowledgeEntryStatusActive:
+		return true
+	case KnowledgeEntryStatusArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeFieldsCriticality.
+const (
+	KnowledgeFieldsCriticalityCritical KnowledgeFieldsCriticality = "critical"
+	KnowledgeFieldsCriticalityHigh     KnowledgeFieldsCriticality = "high"
+	KnowledgeFieldsCriticalityLow      KnowledgeFieldsCriticality = "low"
+	KnowledgeFieldsCriticalityMedium   KnowledgeFieldsCriticality = "medium"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeFieldsCriticality enum.
+func (e KnowledgeFieldsCriticality) Valid() bool {
+	switch e {
+	case KnowledgeFieldsCriticalityCritical:
+		return true
+	case KnowledgeFieldsCriticalityHigh:
+		return true
+	case KnowledgeFieldsCriticalityLow:
+		return true
+	case KnowledgeFieldsCriticalityMedium:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeSourceKind.
+const (
+	KnowledgeSourceKindContext KnowledgeSourceKind = "context"
+	KnowledgeSourceKindNote    KnowledgeSourceKind = "note"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeSourceKind enum.
+func (e KnowledgeSourceKind) Valid() bool {
+	switch e {
+	case KnowledgeSourceKindContext:
+		return true
+	case KnowledgeSourceKindNote:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeSourceScopeType.
+const (
+	KnowledgeSourceScopeTypeCheck KnowledgeSourceScopeType = "check"
+	KnowledgeSourceScopeTypeGroup KnowledgeSourceScopeType = "group"
+	KnowledgeSourceScopeTypeOrg   KnowledgeSourceScopeType = "org"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeSourceScopeType enum.
+func (e KnowledgeSourceScopeType) Valid() bool {
+	switch e {
+	case KnowledgeSourceScopeTypeCheck:
+		return true
+	case KnowledgeSourceScopeTypeGroup:
+		return true
+	case KnowledgeSourceScopeTypeOrg:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeTriggerOn.
+const (
+	KnowledgeTriggerOnAny      KnowledgeTriggerOn = "any"
+	KnowledgeTriggerOnDegraded KnowledgeTriggerOn = "degraded"
+	KnowledgeTriggerOnIncident KnowledgeTriggerOn = "incident"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeTriggerOn enum.
+func (e KnowledgeTriggerOn) Valid() bool {
+	switch e {
+	case KnowledgeTriggerOnAny:
+		return true
+	case KnowledgeTriggerOnDegraded:
+		return true
+	case KnowledgeTriggerOnIncident:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeUpdateRequestStatus.
+const (
+	KnowledgeUpdateRequestStatusActive   KnowledgeUpdateRequestStatus = "active"
+	KnowledgeUpdateRequestStatusArchived KnowledgeUpdateRequestStatus = "archived"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeUpdateRequestStatus enum.
+func (e KnowledgeUpdateRequestStatus) Valid() bool {
+	switch e {
+	case KnowledgeUpdateRequestStatusActive:
+		return true
+	case KnowledgeUpdateRequestStatusArchived:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LastResultStatus.
 const (
 	LastResultStatusAbandoned LastResultStatus = "abandoned"
@@ -3945,6 +4167,57 @@ func (e SetTeamLinkRequestEntityType) Valid() bool {
 	}
 }
 
+// Defines values for SigningKeyRotateResponseRotatedType.
+const (
+	SigningKeyRotateResponseRotatedTypeLink    SigningKeyRotateResponseRotatedType = "link"
+	SigningKeyRotateResponseRotatedTypeSession SigningKeyRotateResponseRotatedType = "session"
+)
+
+// Valid indicates whether the value is a known member of the SigningKeyRotateResponseRotatedType enum.
+func (e SigningKeyRotateResponseRotatedType) Valid() bool {
+	switch e {
+	case SigningKeyRotateResponseRotatedTypeLink:
+		return true
+	case SigningKeyRotateResponseRotatedTypeSession:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SigningKeysResponseKeysSource.
+const (
+	SigningKeysResponseKeysSourceImportedEnv SigningKeysResponseKeysSource = "imported_env"
+)
+
+// Valid indicates whether the value is a known member of the SigningKeysResponseKeysSource enum.
+func (e SigningKeysResponseKeysSource) Valid() bool {
+	switch e {
+	case SigningKeysResponseKeysSourceImportedEnv:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SigningKeysResponseKeysType.
+const (
+	SigningKeysResponseKeysTypeLink    SigningKeysResponseKeysType = "link"
+	SigningKeysResponseKeysTypeSession SigningKeysResponseKeysType = "session"
+)
+
+// Valid indicates whether the value is a known member of the SigningKeysResponseKeysType enum.
+func (e SigningKeysResponseKeysType) Valid() bool {
+	switch e {
+	case SigningKeysResponseKeysTypeLink:
+		return true
+	case SigningKeysResponseKeysTypeSession:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusPageAutoResolve.
 const (
 	StatusPageAutoResolveAlways      StatusPageAutoResolve = "always"
@@ -4317,6 +4590,27 @@ func (e SupportThreadStatus) Valid() bool {
 	case SupportThreadStatusOpen:
 		return true
 	case SupportThreadStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SystemWorkerKind.
+const (
+	SystemWorkerKindBuiltin     SystemWorkerKind = "builtin"
+	SystemWorkerKindOrgAgent    SystemWorkerKind = "org-agent"
+	SystemWorkerKindSystemAgent SystemWorkerKind = "system-agent"
+)
+
+// Valid indicates whether the value is a known member of the SystemWorkerKind enum.
+func (e SystemWorkerKind) Valid() bool {
+	switch e {
+	case SystemWorkerKindBuiltin:
+		return true
+	case SystemWorkerKindOrgAgent:
+		return true
+	case SystemWorkerKindSystemAgent:
 		return true
 	default:
 		return false
@@ -5187,6 +5481,21 @@ func (e GetAccessReviewParamsFormat) Valid() bool {
 	}
 }
 
+// Defines values for RevokeAgent200JSONResponseBodyStatus.
+const (
+	RevokeAgent200JSONResponseBodyStatusRevoked RevokeAgent200JSONResponseBodyStatus = "revoked"
+)
+
+// Valid indicates whether the value is a known member of the RevokeAgent200JSONResponseBodyStatus enum.
+func (e RevokeAgent200JSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case RevokeAgent200JSONResponseBodyStatusRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RotateAgentSealingKey202JSONResponseBodyStatus.
 const (
 	RotateAgentSealingKey202JSONResponseBodyStatusRequested RotateAgentSealingKey202JSONResponseBodyStatus = "requested"
@@ -5655,6 +5964,87 @@ func (e ListIncidentEventsParamsOrder) Valid() bool {
 	}
 }
 
+// Defines values for ListKnowledgeParamsScopeType.
+const (
+	ListKnowledgeParamsScopeTypeCheck ListKnowledgeParamsScopeType = "check"
+	ListKnowledgeParamsScopeTypeGroup ListKnowledgeParamsScopeType = "group"
+	ListKnowledgeParamsScopeTypeOrg   ListKnowledgeParamsScopeType = "org"
+)
+
+// Valid indicates whether the value is a known member of the ListKnowledgeParamsScopeType enum.
+func (e ListKnowledgeParamsScopeType) Valid() bool {
+	switch e {
+	case ListKnowledgeParamsScopeTypeCheck:
+		return true
+	case ListKnowledgeParamsScopeTypeGroup:
+		return true
+	case ListKnowledgeParamsScopeTypeOrg:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListKnowledgeParamsKind.
+const (
+	ListKnowledgeParamsKindContext ListKnowledgeParamsKind = "context"
+	ListKnowledgeParamsKindNote    ListKnowledgeParamsKind = "note"
+	ListKnowledgeParamsKindRunbook ListKnowledgeParamsKind = "runbook"
+)
+
+// Valid indicates whether the value is a known member of the ListKnowledgeParamsKind enum.
+func (e ListKnowledgeParamsKind) Valid() bool {
+	switch e {
+	case ListKnowledgeParamsKindContext:
+		return true
+	case ListKnowledgeParamsKindNote:
+		return true
+	case ListKnowledgeParamsKindRunbook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListKnowledgeParamsStatus.
+const (
+	ListKnowledgeParamsStatusActive   ListKnowledgeParamsStatus = "active"
+	ListKnowledgeParamsStatusArchived ListKnowledgeParamsStatus = "archived"
+)
+
+// Valid indicates whether the value is a known member of the ListKnowledgeParamsStatus enum.
+func (e ListKnowledgeParamsStatus) Valid() bool {
+	switch e {
+	case ListKnowledgeParamsStatusActive:
+		return true
+	case ListKnowledgeParamsStatusArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KnowledgeTriggerMatchesJSONBodyScopeType.
+const (
+	KnowledgeTriggerMatchesJSONBodyScopeTypeCheck KnowledgeTriggerMatchesJSONBodyScopeType = "check"
+	KnowledgeTriggerMatchesJSONBodyScopeTypeGroup KnowledgeTriggerMatchesJSONBodyScopeType = "group"
+	KnowledgeTriggerMatchesJSONBodyScopeTypeOrg   KnowledgeTriggerMatchesJSONBodyScopeType = "org"
+)
+
+// Valid indicates whether the value is a known member of the KnowledgeTriggerMatchesJSONBodyScopeType enum.
+func (e KnowledgeTriggerMatchesJSONBodyScopeType) Valid() bool {
+	switch e {
+	case KnowledgeTriggerMatchesJSONBodyScopeTypeCheck:
+		return true
+	case KnowledgeTriggerMatchesJSONBodyScopeTypeGroup:
+		return true
+	case KnowledgeTriggerMatchesJSONBodyScopeTypeOrg:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListOrgMembershipRequestsParamsStatus.
 const (
 	ListOrgMembershipRequestsParamsStatusApproved ListOrgMembershipRequestsParamsStatus = "approved"
@@ -5952,6 +6342,24 @@ func (e RetrySystemAuditStreamParamsSink) Valid() bool {
 	case RetrySystemAuditStreamParamsSinkOtlp:
 		return true
 	case RetrySystemAuditStreamParamsSinkSyslog:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RotateSigningKeyParamsType.
+const (
+	RotateSigningKeyParamsTypeLink    RotateSigningKeyParamsType = "link"
+	RotateSigningKeyParamsTypeSession RotateSigningKeyParamsType = "session"
+)
+
+// Valid indicates whether the value is a known member of the RotateSigningKeyParamsType enum.
+func (e RotateSigningKeyParamsType) Valid() bool {
+	switch e {
+	case RotateSigningKeyParamsTypeLink:
+		return true
+	case RotateSigningKeyParamsTypeSession:
 		return true
 	default:
 		return false
@@ -6414,6 +6822,33 @@ type AdminUsersListResponse struct {
 
 	// Total Users matching the search, before paging.
 	Total int `json:"total"`
+}
+
+// AgentToken defines model for AgentToken.
+type AgentToken struct {
+	CreatedAt    time.Time  `json:"createdAt"`
+	LastActiveAt *time.Time `json:"lastActiveAt,omitempty"`
+	Name         string     `json:"name"`
+	Uid          string     `json:"uid"`
+}
+
+// AgentTokenCreated defines model for AgentTokenCreated.
+type AgentTokenCreated struct {
+	CreatedAt time.Time `json:"createdAt"`
+	McpUrl    string    `json:"mcpUrl"`
+	Name      string    `json:"name"`
+	Scopes    []string  `json:"scopes"`
+
+	// Token The token, shown this once.
+	Token string `json:"token"`
+	Uid   string `json:"uid"`
+}
+
+// AgentTokenList defines model for AgentTokenList.
+type AgentTokenList struct {
+	AgentName *string      `json:"agentName,omitempty"`
+	Data      []AgentToken `json:"data"`
+	McpUrl    string       `json:"mcpUrl"`
 }
 
 // AppendPublicationUpdateRequest Updates are APPEND-ONLY: there is deliberately no edit and no delete endpoint for them.
@@ -8770,6 +9205,38 @@ type EmailSuppressionListResponse struct {
 	Data *[]EmailSuppression `json:"data,omitempty"`
 }
 
+// EncryptionStatus defines model for EncryptionStatus.
+type EncryptionStatus struct {
+	// Enabled Whether a master key is configured.
+	Enabled bool `json:"enabled"`
+
+	// Keys The master keys this process loaded, the current one first.
+	Keys []struct {
+		Current bool `json:"current"`
+
+		// DataKeys Data keys (one per organization plus the system one) wrapped by this key.
+		DataKeys int `json:"dataKeys"`
+
+		// Fingerprint First 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1").
+		//
+		// Example: 3f9a1c7e5b2d8a40
+		Fingerprint string `json:"fingerprint"`
+	} `json:"keys"`
+	Rewrap struct {
+		// BlockedBy Slugs of the workers that hold the re-wrap back.
+		BlockedBy []string `json:"blockedBy"`
+
+		// Deferred A live direct-DB worker does not hold the current key yet, so the re-wrap waits.
+		Deferred bool `json:"deferred"`
+
+		// Pending Some data key is not wrapped by the current key.
+		Pending bool `json:"pending"`
+	} `json:"rewrap"`
+
+	// UnknownDataKeys Data keys that no loaded master key opens.
+	UnknownDataKeys int `json:"unknownDataKeys"`
+}
+
 // EntitlementLimits Per-org numeric limits; null/absent means unlimited
 type EntitlementLimits struct {
 	// MaxAiTokensPerDay LLM tokens (input + output) per UTC day for AI-authored js checks (null = unlimited)
@@ -9748,6 +10215,195 @@ type JobsStatsResponse struct {
 	Data *JobsStats `json:"data,omitempty"`
 }
 
+// KnowledgeContext defines model for KnowledgeContext.
+type KnowledgeContext struct {
+	// BudgetBytes The size the text is cut to (32768).
+	BudgetBytes int `json:"budgetBytes"`
+
+	// Markdown The assembled Markdown, empty when nothing is written. Wrapped in a fence after a one-line preamble.
+	Markdown string            `json:"markdown"`
+	Sources  []KnowledgeSource `json:"sources"`
+
+	// Truncated What was dropped to fit, in order (incidents, dependencies, older-notes, context-trimmed, notes).
+	Truncated []string `json:"truncated"`
+}
+
+// KnowledgeCreateRequest defines model for KnowledgeCreateRequest.
+type KnowledgeCreateRequest struct {
+	Body string `json:"body"`
+
+	// Fields Optional typed fields of a context.
+	Fields    *KnowledgeFields                `json:"fields,omitempty"`
+	Kind      KnowledgeCreateRequestKind      `json:"kind"`
+	ScopeType KnowledgeCreateRequestScopeType `json:"scopeType"`
+
+	// ScopeUid UID or slug of the group or check. Ignored for `org`.
+	ScopeUid *string `json:"scopeUid,omitempty"`
+
+	// Title Required for a note and a runbook, refused for a context.
+	Title *string `json:"title,omitempty"`
+
+	// Trigger When a runbook applies. Each filled field must match; an empty trigger always applies.
+	Trigger *KnowledgeTrigger `json:"trigger,omitempty"`
+}
+
+// KnowledgeCreateRequestKind defines model for KnowledgeCreateRequest.Kind.
+type KnowledgeCreateRequestKind string
+
+// KnowledgeCreateRequestScopeType defines model for KnowledgeCreateRequest.ScopeType.
+type KnowledgeCreateRequestScopeType string
+
+// KnowledgeEntry defines model for KnowledgeEntry.
+type KnowledgeEntry struct {
+	AuthorName *string `json:"authorName,omitempty"`
+
+	// AuthorType `agent`: written by an AI agent token.
+	AuthorType KnowledgeEntryAuthorType `json:"authorType"`
+	AuthorUid  *string                  `json:"authorUid,omitempty"`
+
+	// Body Markdown text. 16 KB for a context, 2 KB for a note, 32 KB for a runbook.
+	Body string `json:"body"`
+
+	// CanEdit Whether the caller may change the entry.
+	CanEdit   bool      `json:"canEdit"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Fields Optional typed fields of a context.
+	Fields    *KnowledgeFields        `json:"fields,omitempty"`
+	Kind      KnowledgeEntryKind      `json:"kind"`
+	ScopeType KnowledgeEntryScopeType `json:"scopeType"`
+
+	// ScopeUid UID of the group or check. Absent for the organization.
+	ScopeUid *string              `json:"scopeUid,omitempty"`
+	Status   KnowledgeEntryStatus `json:"status"`
+
+	// Title Title of a note or a runbook. Absent for a context.
+	Title *string `json:"title,omitempty"`
+
+	// Trigger When a runbook applies. Each filled field must match; an empty trigger always applies.
+	Trigger *KnowledgeTrigger  `json:"trigger,omitempty"`
+	Uid     openapi_types.UUID `json:"uid"`
+
+	// Unverified An agent's active note nobody validated yet.
+	Unverified  *bool      `json:"unverified,omitempty"`
+	UpdatedAt   time.Time  `json:"updatedAt"`
+	ValidatedAt *time.Time `json:"validatedAt,omitempty"`
+
+	// ValidatedBy UID of the member who validated an agent's note.
+	ValidatedBy *string `json:"validatedBy,omitempty"`
+	Version     int     `json:"version"`
+}
+
+// KnowledgeEntryAuthorType `agent`: written by an AI agent token.
+type KnowledgeEntryAuthorType string
+
+// KnowledgeEntryKind defines model for KnowledgeEntry.Kind.
+type KnowledgeEntryKind string
+
+// KnowledgeEntryScopeType defines model for KnowledgeEntry.ScopeType.
+type KnowledgeEntryScopeType string
+
+// KnowledgeEntryStatus defines model for KnowledgeEntry.Status.
+type KnowledgeEntryStatus string
+
+// KnowledgeFields Optional typed fields of a context.
+type KnowledgeFields struct {
+	// Access How to reach it (SSH host, bastion, console).
+	Access      *string                     `json:"access,omitempty"`
+	Criticality *KnowledgeFieldsCriticality `json:"criticality,omitempty"`
+
+	// Logs Where the logs are.
+	Logs  *string `json:"logs,omitempty"`
+	Owner *string `json:"owner,omitempty"`
+}
+
+// KnowledgeFieldsCriticality defines model for KnowledgeFields.Criticality.
+type KnowledgeFieldsCriticality string
+
+// KnowledgeListResponse defines model for KnowledgeListResponse.
+type KnowledgeListResponse struct {
+	// CanEdit With a scope filter, whether the caller may write that scope.
+	CanEdit *bool            `json:"canEdit,omitempty"`
+	Data    []KnowledgeEntry `json:"data"`
+
+	// ReadOnlyReason With a scope filter the caller may not write, why.
+	ReadOnlyReason *string `json:"readOnlyReason,omitempty"`
+}
+
+// KnowledgeSource defines model for KnowledgeSource.
+type KnowledgeSource struct {
+	Kind      KnowledgeSourceKind      `json:"kind"`
+	ScopeType KnowledgeSourceScopeType `json:"scopeType"`
+	ScopeUid  *string                  `json:"scopeUid,omitempty"`
+	Title     *string                  `json:"title,omitempty"`
+	Uid       string                   `json:"uid"`
+}
+
+// KnowledgeSourceKind defines model for KnowledgeSource.Kind.
+type KnowledgeSourceKind string
+
+// KnowledgeSourceScopeType defines model for KnowledgeSource.ScopeType.
+type KnowledgeSourceScopeType string
+
+// KnowledgeTrigger When a runbook applies. Each filled field must match; an empty trigger always applies.
+type KnowledgeTrigger struct {
+	CheckTypes *[]string `json:"checkTypes,omitempty"`
+
+	// FailureReasonContains Words matched in the failure reason, case-insensitively.
+	FailureReasonContains *[]string `json:"failureReasonContains,omitempty"`
+
+	// Labels `key:value` labels the check must all carry.
+	Labels *[]string           `json:"labels,omitempty"`
+	On     *KnowledgeTriggerOn `json:"on,omitempty"`
+}
+
+// KnowledgeTriggerOn defines model for KnowledgeTrigger.On.
+type KnowledgeTriggerOn string
+
+// KnowledgeTriggerMatchResponse defines model for KnowledgeTriggerMatchResponse.
+type KnowledgeTriggerMatchResponse struct {
+	Data []struct {
+		Name string  `json:"name"`
+		Slug *string `json:"slug,omitempty"`
+		Type string  `json:"type"`
+		Uid  string  `json:"uid"`
+	} `json:"data"`
+
+	// Total Number of checks in the scope.
+	Total int `json:"total"`
+}
+
+// KnowledgeUpdateRequest defines model for KnowledgeUpdateRequest.
+type KnowledgeUpdateRequest struct {
+	Body *string `json:"body,omitempty"`
+
+	// Fields Optional typed fields of a context.
+	Fields *KnowledgeFields              `json:"fields,omitempty"`
+	Status *KnowledgeUpdateRequestStatus `json:"status,omitempty"`
+	Title  *string                       `json:"title,omitempty"`
+
+	// Trigger When a runbook applies. Each filled field must match; an empty trigger always applies.
+	Trigger *KnowledgeTrigger `json:"trigger,omitempty"`
+}
+
+// KnowledgeUpdateRequestStatus defines model for KnowledgeUpdateRequest.Status.
+type KnowledgeUpdateRequestStatus string
+
+// KnowledgeVersion defines model for KnowledgeVersion.
+type KnowledgeVersion struct {
+	AuthorName *string   `json:"authorName,omitempty"`
+	AuthorType string    `json:"authorType"`
+	AuthorUid  *string   `json:"authorUid,omitempty"`
+	Body       string    `json:"body"`
+	CreatedAt  time.Time `json:"createdAt"`
+	Current    bool      `json:"current"`
+
+	// Fields Optional typed fields of a context.
+	Fields  *KnowledgeFields `json:"fields,omitempty"`
+	Title   *string          `json:"title,omitempty"`
+	Version int              `json:"version"`
+}
+
 // LabelSuggestion defines model for LabelSuggestion.
 type LabelSuggestion struct {
 	Count int    `json:"count"`
@@ -9825,6 +10481,9 @@ type LastSchedulingReview struct {
 
 		// AdviceCode The advice of a region as a code, for a client to word it.
 		AdviceCode *SchedulingAdviceCode `json:"adviceCode,omitempty"`
+
+		// Organization Slug of the organization of a private region; absent for a shared region.
+		Organization *string `json:"organization,omitempty"`
 
 		// Region Job region; empty for region-less jobs.
 		Region  *string                             `json:"region,omitempty"`
@@ -10658,6 +11317,25 @@ type OncallUserRef struct {
 	Email string             `json:"email"`
 	Name  string             `json:"name"`
 	Uid   openapi_types.UUID `json:"uid"`
+}
+
+// OrgAgent A deported agent. More fields (sealing, system, runtime) may be present.
+type OrgAgent struct {
+	EnrolledAt           *time.Time     `json:"enrolledAt,omitempty"`
+	Fingerprint          *string        `json:"fingerprint,omitempty"`
+	LastSeenAt           *time.Time     `json:"lastSeenAt,omitempty"`
+	MinVersion           string         `json:"minVersion"`
+	Name                 string         `json:"name"`
+	Online               bool           `json:"online"`
+	Outdated             bool           `json:"outdated"`
+	Region               string         `json:"region"`
+	RevokedAt            *time.Time     `json:"revokedAt,omitempty"`
+	Status               string         `json:"status"`
+	Uid                  string         `json:"uid"`
+	Version              *string        `json:"version"`
+	VersionPinned        bool           `json:"versionPinned"`
+	VersionSupported     bool           `json:"versionSupported"`
+	AdditionalProperties map[string]any `json:"-"`
 }
 
 // OrgDefaultRegions defines model for OrgDefaultRegions.
@@ -11806,12 +12484,21 @@ type SchedulingRegionSizing struct {
 	DelayP95Ms             *float32 `json:"delayP95Ms,omitempty"`
 	FastLaneReserved       *int     `json:"fastLaneReserved,omitempty"`
 
+	// Key Unique key of the row: the region, followed by "#" and the organization UID for a private region.
+	Key *string `json:"key,omitempty"`
+
 	// MinutePeaks The busiest second of each minute of the hour (60 values).
 	MinutePeaks *[]float32 `json:"minutePeaks,omitempty"`
 
 	// NeededWithoutLargest Runners still needed once the largest worker is gone (adviceCode remove_worker).
-	NeededWithoutLargest *int     `json:"neededWithoutLargest,omitempty"`
-	PeakBusy             *float32 `json:"peakBusy,omitempty"`
+	NeededWithoutLargest *int `json:"neededWithoutLargest,omitempty"`
+
+	// Organization Slug of the organization of a private region; absent for a shared region.
+	Organization *string `json:"organization,omitempty"`
+
+	// OrganizationUid Organization of a private region; absent for a shared region.
+	OrganizationUid *string  `json:"organizationUid,omitempty"`
+	PeakBusy        *float32 `json:"peakBusy,omitempty"`
 
 	// PoolPerWorker Pool each worker should get (adviceCode raise_pool or lower_pool).
 	PoolPerWorker       *int `json:"poolPerWorker,omitempty"`
@@ -11959,6 +12646,44 @@ type Severity struct {
 type SeverityListResponse struct {
 	Data *[]Severity `json:"data,omitempty"`
 }
+
+// SigningKeyRotateResponse defines model for SigningKeyRotateResponse.
+type SigningKeyRotateResponse struct {
+	// Rotated The new active key of each rotated ring.
+	Rotated []struct {
+		// Kid The id of the new active key.
+		Kid  string                              `json:"kid"`
+		Type SigningKeyRotateResponseRotatedType `json:"type"`
+	} `json:"rotated"`
+}
+
+// SigningKeyRotateResponseRotatedType defines model for SigningKeyRotateResponse.Rotated.Type.
+type SigningKeyRotateResponseRotatedType string
+
+// SigningKeysResponse defines model for SigningKeysResponse.
+type SigningKeysResponse struct {
+	Keys []struct {
+		Active    bool      `json:"active"`
+		CreatedAt time.Time `json:"createdAt"`
+
+		// Kid Example: 9f2c41ab07de
+		Kid       string     `json:"kid"`
+		RetiredAt *time.Time `json:"retiredAt,omitempty"`
+
+		// Source imported_env for the secret imported from SP_AUTH_JWT_SECRET (or the one an older version stored), which only verifies. Absent for a key the server generated.
+		Source *SigningKeysResponseKeysSource `json:"source,omitempty"`
+
+		// Type session signs session tokens; link signs the links sent in mails and messages and the signed file URLs.
+		Type        SigningKeysResponseKeysType `json:"type"`
+		VerifyUntil *time.Time                  `json:"verifyUntil,omitempty"`
+	} `json:"keys"`
+}
+
+// SigningKeysResponseKeysSource imported_env for the secret imported from SP_AUTH_JWT_SECRET (or the one an older version stored), which only verifies. Absent for a key the server generated.
+type SigningKeysResponseKeysSource string
+
+// SigningKeysResponseKeysType session signs session tokens; link signs the links sent in mails and messages and the signed file URLs.
+type SigningKeysResponseKeysType string
 
 // StatusCounts Tallies the page's resources per overallStatus category.
 type StatusCounts struct {
@@ -12558,6 +13283,38 @@ type SystemRegionConfig struct {
 		Slug  string  `json:"slug"`
 	} `json:"regions"`
 }
+
+// SystemWorker defines model for SystemWorker.
+type SystemWorker struct {
+	// AgentUid The agent behind the row, agent kinds only
+	AgentUid     *string          `json:"agentUid,omitempty"`
+	ImageVersion *string          `json:"imageVersion,omitempty"`
+	Kind         SystemWorkerKind `json:"kind"`
+	LastSeenAt   *time.Time       `json:"lastSeenAt,omitempty"`
+	MinVersion   string           `json:"minVersion"`
+	Name         string           `json:"name"`
+	Online       bool             `json:"online"`
+
+	// Org Owning organization slug, org agents only
+	Org      *string `json:"org,omitempty"`
+	Outdated bool    `json:"outdated"`
+	Region   string  `json:"region"`
+
+	// Runtime Where the agent runs (kubernetes, docker, podman, binary), agents only
+	Runtime     *string `json:"runtime"`
+	SelfUpdated *bool   `json:"selfUpdated,omitempty"`
+	Slug        string  `json:"slug"`
+
+	// System The host the agent reports it runs on, agents only
+	System           *map[string]any `json:"system"`
+	Uid              string          `json:"uid"`
+	Version          *string         `json:"version"`
+	VersionPinned    bool            `json:"versionPinned"`
+	VersionSupported bool            `json:"versionSupported"`
+}
+
+// SystemWorkerKind defines model for SystemWorker.Kind.
+type SystemWorkerKind string
 
 // Team A named list of members of the organization, linked to entities with a right (spec 2026-12-08-03).
 type Team struct {
@@ -13433,8 +14190,11 @@ type UserSummary struct {
 	Role        *UserSummaryRole `json:"role,omitempty"`
 
 	// TwoFactorEnrollmentRequired True when the organization of this session requires two-factor authentication and the account has no second factor yet. The session reaches only GET /auth/me, POST /auth/logout, the TOTP setup and passkey registration endpoints, POST /auth/change-password and POST /auth/switch-org; the organization's other endpoints answer 403 with code TWO_FACTOR_REQUIRED. Omitted when false.
-	TwoFactorEnrollmentRequired *bool               `json:"twoFactorEnrollmentRequired,omitempty"`
-	Uid                         *openapi_types.UUID `json:"uid,omitempty"`
+	TwoFactorEnrollmentRequired *bool `json:"twoFactorEnrollmentRequired,omitempty"`
+
+	// TwoFactorStepUpRequired True when the organization of this session requires two-factor authentication, the account's only second factor is a passkey, and the session was opened without it (a password, LDAP or identity provider sign-in). The organization's endpoints answer 403 with code TWO_FACTOR_STEP_UP_REQUIRED until the session is replaced through POST /auth/passkeys/step-up/begin and /finish. Omitted when false.
+	TwoFactorStepUpRequired *bool               `json:"twoFactorStepUpRequired,omitempty"`
+	Uid                     *openapi_types.UUID `json:"uid,omitempty"`
 }
 
 // UserSummaryRole defines model for UserSummary.Role.
@@ -13647,6 +14407,9 @@ type JobUidPath = openapi_types.UUID
 // KioskTokenQuery defines model for KioskTokenQuery.
 type KioskTokenQuery = string
 
+// KnowledgeUidPath defines model for KnowledgeUidPath.
+type KnowledgeUidPath = openapi_types.UUID
+
 // MaintenanceWindowUidPath defines model for MaintenanceWindowUidPath.
 type MaintenanceWindowUidPath = openapi_types.UUID
 
@@ -13782,6 +14545,15 @@ type DeleteMeJSONBody struct {
 	Email string `json:"email"`
 }
 
+// FinishPasskeyStepUpJSONBody defines body for FinishPasskeyStepUp for application/json ContentType.
+type FinishPasskeyStepUpJSONBody struct {
+	// Credential The PublicKeyCredential navigator.credentials.get returned, as JSON.
+	Credential map[string]any `json:"credential"`
+
+	// Session The sealed session returned by the begin call.
+	Session string `json:"session"`
+}
+
 // TelegramCallbackParams defines parameters for TelegramCallback.
 type TelegramCallbackParams struct {
 	State string `form:"state" json:"state"`
@@ -13852,6 +14624,14 @@ type ListAdminJobsParams struct {
 	Offset *JobOffsetQuery `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// RevokeAgent200JSONResponseBodyStatus defines model for RevokeAgent200JSONResponseBody.Status.
+type RevokeAgent200JSONResponseBodyStatus string
+
+// UpdateAgentJSONBody defines body for UpdateAgent for application/json ContentType.
+type UpdateAgentJSONBody struct {
+	Name string `json:"name"`
+}
+
 // RotateAgentSealingKey202JSONResponseBodyStatus defines model for RotateAgentSealingKey202JSONResponseBody.Status.
 type RotateAgentSealingKey202JSONResponseBodyStatus string
 
@@ -13892,6 +14672,11 @@ type GetOrgAvailabilityBucketsParams struct {
 type ListChannelsParams struct {
 	// Type Filter by channel type (e.g., "slack", "webhook")
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
+}
+
+// CreateAgentTokenViaChannelJSONBody defines body for CreateAgentTokenViaChannel for application/json ContentType.
+type CreateAgentTokenViaChannelJSONBody struct {
+	Name *string `json:"name,omitempty"`
 }
 
 // ListCheckJobsParams defines parameters for ListCheckJobs.
@@ -14495,6 +15280,11 @@ type ResolveA2AAgentCardJSONBody struct {
 	Settings *map[string]any `json:"settings,omitempty"`
 }
 
+// CreateAgentTokenJSONBody defines body for CreateAgentToken for application/json ContentType.
+type CreateAgentTokenJSONBody struct {
+	Name *string `json:"name,omitempty"`
+}
+
 // ListJobsParams defines parameters for ListJobs.
 type ListJobsParams struct {
 	// Type Filter by job type
@@ -14502,6 +15292,49 @@ type ListJobsParams struct {
 
 	// Status Filter by job status
 	Status *string `form:"status,omitempty" json:"status,omitempty"`
+}
+
+// ListKnowledgeParams defines parameters for ListKnowledge.
+type ListKnowledgeParams struct {
+	ScopeType *ListKnowledgeParamsScopeType `form:"scopeType,omitempty" json:"scopeType,omitempty"`
+
+	// ScopeUid UID or slug of the group or check. Ignored for `org`.
+	ScopeUid *string                  `form:"scopeUid,omitempty" json:"scopeUid,omitempty"`
+	Kind     *ListKnowledgeParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// Unvalidated Only the active notes an AI agent wrote that nobody validated yet.
+	Unvalidated *bool `form:"unvalidated,omitempty" json:"unvalidated,omitempty"`
+
+	// IncidentUid Only the notes an AI agent wrote on the incident's check, its groups or the organization while the incident ran.
+	IncidentUid *openapi_types.UUID        `form:"incidentUid,omitempty" json:"incidentUid,omitempty"`
+	Status      *ListKnowledgeParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+}
+
+// ListKnowledgeParamsScopeType defines parameters for ListKnowledge.
+type ListKnowledgeParamsScopeType string
+
+// ListKnowledgeParamsKind defines parameters for ListKnowledge.
+type ListKnowledgeParamsKind string
+
+// ListKnowledgeParamsStatus defines parameters for ListKnowledge.
+type ListKnowledgeParamsStatus string
+
+// KnowledgeTriggerMatchesJSONBody defines body for KnowledgeTriggerMatches for application/json ContentType.
+type KnowledgeTriggerMatchesJSONBody struct {
+	ScopeType KnowledgeTriggerMatchesJSONBodyScopeType `json:"scopeType"`
+	ScopeUid  *string                                  `json:"scopeUid,omitempty"`
+
+	// Trigger When a runbook applies. Each filled field must match; an empty trigger always applies.
+	Trigger *KnowledgeTrigger `json:"trigger,omitempty"`
+}
+
+// KnowledgeTriggerMatchesJSONBodyScopeType defines model for KnowledgeTriggerMatchesJSONBody.ScopeType.
+type KnowledgeTriggerMatchesJSONBodyScopeType string
+
+// RevertKnowledgeJSONBody defines body for RevertKnowledge for application/json ContentType.
+type RevertKnowledgeJSONBody struct {
+	// Version Version to write again.
+	Version int `json:"version"`
 }
 
 // ListLabelsParams defines parameters for ListLabels.
@@ -14911,6 +15744,15 @@ type ListSystemJobsParams struct {
 	Offset *JobOffsetQuery `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// RotateSigningKeyParams defines parameters for RotateSigningKey.
+type RotateSigningKeyParams struct {
+	// Type Rotate only this ring. Both rotate when omitted.
+	Type *RotateSigningKeyParamsType `form:"type,omitempty" json:"type,omitempty"`
+}
+
+// RotateSigningKeyParamsType defines parameters for RotateSigningKey.
+type RotateSigningKeyParamsType string
+
 // ListAdminUsersParams defines parameters for ListAdminUsers.
 type ListAdminUsersParams struct {
 	// Q Case-insensitive substring match on email or name. A literal `%` or `_` is matched literally, never as a wildcard.
@@ -14972,6 +15814,9 @@ type CreateMembershipRequestJSONRequestBody = CreateMembershipRequestRequest
 // BeginPasskeyRegistrationJSONRequestBody defines body for BeginPasskeyRegistration for application/json ContentType.
 type BeginPasskeyRegistrationJSONRequestBody = PasskeyRegisterBeginRequest
 
+// FinishPasskeyStepUpJSONRequestBody defines body for FinishPasskeyStepUp for application/json ContentType.
+type FinishPasskeyStepUpJSONRequestBody FinishPasskeyStepUpJSONBody
+
 // RefreshTokenJSONRequestBody defines body for RefreshToken for application/json ContentType.
 type RefreshTokenJSONRequestBody = RefreshRequest
 
@@ -14999,6 +15844,9 @@ type UpdateOrgProfileJSONRequestBody = UpdateOrgProfileRequest
 // CompleteAccessReviewJSONRequestBody defines body for CompleteAccessReview for application/json ContentType.
 type CompleteAccessReviewJSONRequestBody CompleteAccessReviewJSONBody
 
+// UpdateAgentJSONRequestBody defines body for UpdateAgent for application/json ContentType.
+type UpdateAgentJSONRequestBody UpdateAgentJSONBody
+
 // ApplyManifestJSONRequestBody defines body for ApplyManifest for application/json ContentType.
 type ApplyManifestJSONRequestBody = ApplyManifestJSONBody
 
@@ -15007,6 +15855,9 @@ type CreateChannelJSONRequestBody = CreateChannelRequest
 
 // UpdateChannelJSONRequestBody defines body for UpdateChannel for application/json ContentType.
 type UpdateChannelJSONRequestBody = UpdateChannelRequest
+
+// CreateAgentTokenViaChannelJSONRequestBody defines body for CreateAgentTokenViaChannel for application/json ContentType.
+type CreateAgentTokenViaChannelJSONRequestBody CreateAgentTokenViaChannelJSONBody
 
 // CreateCheckGroupJSONRequestBody defines body for CreateCheckGroup for application/json ContentType.
 type CreateCheckGroupJSONRequestBody = CreateCheckGroupRequest
@@ -15138,6 +15989,9 @@ type AddIncidentTargetsJSONRequestBody = IncidentTargetsRequest
 // ResolveA2AAgentCardJSONRequestBody defines body for ResolveA2AAgentCard for application/json ContentType.
 type ResolveA2AAgentCardJSONRequestBody ResolveA2AAgentCardJSONBody
 
+// CreateAgentTokenJSONRequestBody defines body for CreateAgentToken for application/json ContentType.
+type CreateAgentTokenJSONRequestBody CreateAgentTokenJSONBody
+
 // SetIntegrationIdentityJSONRequestBody defines body for SetIntegrationIdentity for application/json ContentType.
 type SetIntegrationIdentityJSONRequestBody = SetIntegrationIdentityRequest
 
@@ -15146,6 +16000,18 @@ type CreateInvitationJSONRequestBody = CreateInvitationRequest
 
 // CreateJobJSONRequestBody defines body for CreateJob for application/json ContentType.
 type CreateJobJSONRequestBody = CreateJobRequest
+
+// CreateKnowledgeJSONRequestBody defines body for CreateKnowledge for application/json ContentType.
+type CreateKnowledgeJSONRequestBody = KnowledgeCreateRequest
+
+// KnowledgeTriggerMatchesJSONRequestBody defines body for KnowledgeTriggerMatches for application/json ContentType.
+type KnowledgeTriggerMatchesJSONRequestBody KnowledgeTriggerMatchesJSONBody
+
+// UpdateKnowledgeJSONRequestBody defines body for UpdateKnowledge for application/json ContentType.
+type UpdateKnowledgeJSONRequestBody = KnowledgeUpdateRequest
+
+// RevertKnowledgeJSONRequestBody defines body for RevertKnowledge for application/json ContentType.
+type RevertKnowledgeJSONRequestBody RevertKnowledgeJSONBody
 
 // UploadOrgLogoMultipartRequestBody defines body for UploadOrgLogo for multipart/form-data ContentType.
 type UploadOrgLogoMultipartRequestBody UploadOrgLogoMultipartBody
@@ -15332,6 +16198,249 @@ type ImpersonateUserJSONRequestBody ImpersonateUserJSONBody
 
 // RunToolJSONRequestBody defines body for RunTool for application/json ContentType.
 type RunToolJSONRequestBody = ToolRunRequest
+
+// Getter for additional properties for OrgAgent. Returns the specified
+// element and whether it was found
+func (a OrgAgent) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for OrgAgent
+func (a *OrgAgent) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for OrgAgent to handle AdditionalProperties
+func (a *OrgAgent) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["enrolledAt"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.EnrolledAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'enrolledAt': %w", err)
+		}
+		delete(object, "enrolledAt")
+	}
+
+	if raw, found := object["fingerprint"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Fingerprint)
+		if err != nil {
+			return fmt.Errorf("error reading 'fingerprint': %w", err)
+		}
+		delete(object, "fingerprint")
+	}
+
+	if raw, found := object["lastSeenAt"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.LastSeenAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'lastSeenAt': %w", err)
+		}
+		delete(object, "lastSeenAt")
+	}
+
+	if raw, found := object["minVersion"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.MinVersion)
+		if err != nil {
+			return fmt.Errorf("error reading 'minVersion': %w", err)
+		}
+		delete(object, "minVersion")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["online"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Online)
+		if err != nil {
+			return fmt.Errorf("error reading 'online': %w", err)
+		}
+		delete(object, "online")
+	}
+
+	if raw, found := object["outdated"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Outdated)
+		if err != nil {
+			return fmt.Errorf("error reading 'outdated': %w", err)
+		}
+		delete(object, "outdated")
+	}
+
+	if raw, found := object["region"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Region)
+		if err != nil {
+			return fmt.Errorf("error reading 'region': %w", err)
+		}
+		delete(object, "region")
+	}
+
+	if raw, found := object["revokedAt"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.RevokedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'revokedAt': %w", err)
+		}
+		delete(object, "revokedAt")
+	}
+
+	if raw, found := object["status"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Status)
+		if err != nil {
+			return fmt.Errorf("error reading 'status': %w", err)
+		}
+		delete(object, "status")
+	}
+
+	if raw, found := object["uid"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Uid)
+		if err != nil {
+			return fmt.Errorf("error reading 'uid': %w", err)
+		}
+		delete(object, "uid")
+	}
+
+	if raw, found := object["version"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Version)
+		if err != nil {
+			return fmt.Errorf("error reading 'version': %w", err)
+		}
+		delete(object, "version")
+	}
+
+	if raw, found := object["versionPinned"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.VersionPinned)
+		if err != nil {
+			return fmt.Errorf("error reading 'versionPinned': %w", err)
+		}
+		delete(object, "versionPinned")
+	}
+
+	if raw, found := object["versionSupported"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.VersionSupported)
+		if err != nil {
+			return fmt.Errorf("error reading 'versionSupported': %w", err)
+		}
+		delete(object, "versionSupported")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for OrgAgent to handle AdditionalProperties
+func (a OrgAgent) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.EnrolledAt != nil {
+		object["enrolledAt"], err = runtime.JSONMarshal(a.EnrolledAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'enrolledAt': %w", err)
+		}
+	}
+
+	if a.Fingerprint != nil {
+		object["fingerprint"], err = runtime.JSONMarshal(a.Fingerprint)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'fingerprint': %w", err)
+		}
+	}
+
+	if a.LastSeenAt != nil {
+		object["lastSeenAt"], err = runtime.JSONMarshal(a.LastSeenAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'lastSeenAt': %w", err)
+		}
+	}
+
+	object["minVersion"], err = runtime.JSONMarshal(a.MinVersion)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'minVersion': %w", err)
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	object["online"], err = runtime.JSONMarshal(a.Online)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'online': %w", err)
+	}
+
+	object["outdated"], err = runtime.JSONMarshal(a.Outdated)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'outdated': %w", err)
+	}
+
+	object["region"], err = runtime.JSONMarshal(a.Region)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'region': %w", err)
+	}
+
+	if a.RevokedAt != nil {
+		object["revokedAt"], err = runtime.JSONMarshal(a.RevokedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'revokedAt': %w", err)
+		}
+	}
+
+	object["status"], err = runtime.JSONMarshal(a.Status)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'status': %w", err)
+	}
+
+	object["uid"], err = runtime.JSONMarshal(a.Uid)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'uid': %w", err)
+	}
+
+	object["version"], err = runtime.JSONMarshal(a.Version)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'version': %w", err)
+	}
+
+	object["versionPinned"], err = runtime.JSONMarshal(a.VersionPinned)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'versionPinned': %w", err)
+	}
+
+	object["versionSupported"], err = runtime.JSONMarshal(a.VersionSupported)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'versionSupported': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // Getter for additional properties for TemplateDocument. Returns the specified
 // element and whether it was found
@@ -15718,6 +16827,13 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+
+	// GetEncryptionStatus Master key fingerprints and re-wrap state
+	//
+	// Returns the fingerprints of the master keys this process loaded (the current key first), how many data keys each one wraps, and whether a re-wrap of the data keys under the current key is pending or deferred (and by which direct-DB workers). A fingerprint is the first 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies a key without revealing it. Once no data key is left under a previous key, that key can be removed from the configuration. Super-admin only.
+	//
+	// Corresponds with GET /api/mgmt/encryption (the `GetEncryptionStatus` operationId).
+	GetEncryptionStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetHealth System health check
 	//
@@ -16158,6 +17274,31 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/auth/passkeys/register/begin (the `BeginPasskeyRegistration` operationId).
 	BeginPasskeyRegistration(ctx context.Context, body BeginPasskeyRegistrationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// BeginPasskeyStepUp Start a passkey step-up
+	//
+	// For an organization that requires two-factor authentication, a member whose only second factor is a passkey and whose session was opened another way (password, LDAP, an identity provider) gets 403 `TWO_FACTOR_STEP_UP_REQUIRED`. This returns the WebAuthn assertion options over the signed-in user's passkeys and a sealed `session` to send back to `/api/v1/auth/passkeys/step-up/finish`.
+	//
+	// Corresponds with POST /api/v1/auth/passkeys/step-up/begin (the `BeginPasskeyStepUp` operationId).
+	BeginPasskeyStepUp(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FinishPasskeyStepUpWithBody Finish a passkey step-up
+	//
+	// Verifies the passkey assertion of the signed-in user against the `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to the same user, usable once) and answers a new session for the same organization that proved a second factor. The previous session is signed out.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/auth/passkeys/step-up/finish (the `FinishPasskeyStepUp` operationId).
+	FinishPasskeyStepUpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FinishPasskeyStepUp Finish a passkey step-up
+	//
+	// Verifies the passkey assertion of the signed-in user against the `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to the same user, usable once) and answers a new session for the same organization that proved a second factor. The previous session is signed out.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/auth/passkeys/step-up/finish (the `FinishPasskeyStepUp` operationId).
+	FinishPasskeyStepUp(ctx context.Context, body FinishPasskeyStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListAuthProviders List configured auth providers
 	//
 	// Corresponds with GET /api/v1/auth/providers (the `ListAuthProviders` operationId).
@@ -16487,6 +17628,38 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/admin/jobs/{uid}/chain (the `GetAdminJobChain` operationId).
 	GetAdminJobChain(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListAgents List the agents of the organization
+	//
+	// Org admin only. The deported agents of the organization (active and revoked), with the version each one runs. Built-in workers and system agents are not listed: see `GET /system/workers`.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/agents (the `ListAgents` operationId).
+	ListAgents(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeAgent Revoke an agent
+	//
+	// Org admin only. Revokes an active agent; on an already revoked agent it purges the row.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/agents/{uid} (the `RevokeAgent` operationId).
+	RevokeAgent(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateAgentWithBody Rename an agent
+	//
+	// Org admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+	UpdateAgentWithBody(ctx context.Context, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateAgent Rename an agent
+	//
+	// Org admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+	UpdateAgent(ctx context.Context, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RotateAgentSealingKey Ask an agent to rotate its sealing key
 	//
 	// Org admin only. Sends a rotate-key request to the connected agent: it generates a new sealing key, saves it to its keys file, proves to the server it holds both keys, and the server then re-wraps every sealed secret listing the old key on that agent. The rotation is asynchronous; the agent.sealing_key_rotated event records it. A re-sealed blob does not protect copies of the old blob: after a leak, change the credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to this server), AGENT_CANNOT_ROTATE (its identity comes from SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`), ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
@@ -16496,7 +17669,7 @@ type ClientInterface interface {
 
 	// ApplyManifestWithBody Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 	//
-	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
+	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. A check's `knowledge` block and the `groups` array (`slug` of an existing check group plus its `knowledge` block) carry the context and notes of the Knowledge feature; they are upserted by scope, kind and note title, and an entry absent from the manifest is left alone. Admin only.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -16505,7 +17678,7 @@ type ClientInterface interface {
 
 	// ApplyManifest Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 	//
-	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
+	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. A check's `knowledge` block and the `groups` array (`slug` of an existing check group plus its `knowledge` block) carry the context and notes of the Knowledge feature; they are upserted by scope, kind and note title, and an entry absent from the manifest is left alone. Admin only.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -16579,6 +17752,40 @@ type ClientInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 	UpdateChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, body UpdateChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListAgentTokensViaChannel List the tokens of an AI agent integration (channels alias)
+	//
+	// The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `ListAgentTokensViaChannel` operationId).
+	ListAgentTokensViaChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateAgentTokenViaChannelWithBody Create an AI agent token (channels alias)
+	//
+	// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+	// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+	// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `CreateAgentTokenViaChannel` operationId).
+	CreateAgentTokenViaChannelWithBody(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateAgentTokenViaChannel Create an AI agent token (channels alias)
+	//
+	// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+	// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+	// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `CreateAgentTokenViaChannel` operationId).
+	CreateAgentTokenViaChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, body CreateAgentTokenViaChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeAgentTokenViaChannel Revoke an AI agent token (channels alias)
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid}/agent-tokens/{tokenUid} (the `RevokeAgentTokenViaChannel` operationId).
+	RevokeAgentTokenViaChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, tokenUid string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RetryAuditStream Retry the audit stream now
 	//
@@ -17257,6 +18464,16 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/orgs/{org}/checks/{check}/channels/{connection} (the `AddCheckChannel` operationId).
 	AddCheckChannel(ctx context.Context, org OrgPath, check string, connection openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetCheckContext Effective context of a check
+	//
+	// The text an AI agent (or a human on call) reads about a check: the organization's context,
+	// each group from the top, the check's, the active notes, the contexts of its hard
+	// dependencies and its last resolved incidents, cut to a 32 KB budget. The same text goes in
+	// the A2A handoff and the MCP tool `get_ops_context`.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{check}/context (the `GetCheckContext` operationId).
+	GetCheckContext(ctx context.Context, org OrgPath, check string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListCheckDependencies List dependencies for a check
 	//
 	// Returns the dependsOn (parents) and dependedOnBy (children) edges of the given check.
@@ -17617,7 +18834,7 @@ type ClientInterface interface {
 
 	// ExportManifest Export every kind as one manifest
 	//
-	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`. Channel secrets are never exported (`secrets: stripped`). Admin only.
+	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`). Admin only.
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/export (the `ExportManifest` operationId).
 	ExportManifest(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -17732,6 +18949,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/comments (the `AddIncidentComment` operationId).
 	AddIncidentComment(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentCommentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetIncidentContext Effective context of an incident
+	//
+	// The effective context of the incident's check (see getCheckContext), the incident itself left out of the recent incidents.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/incidents/{uid}/context (the `GetIncidentContext` operationId).
+	GetIncidentContext(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListIncidentEvents List events for an incident
 	//
@@ -17857,6 +19081,40 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 	ResolveA2AAgentCard(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListAgentTokens List the tokens of an AI agent integration
+	//
+	// The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `ListAgentTokens` operationId).
+	ListAgentTokens(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateAgentTokenWithBody Create an AI agent token
+	//
+	// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+	// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+	// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `CreateAgentToken` operationId).
+	CreateAgentTokenWithBody(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateAgentToken Create an AI agent token
+	//
+	// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+	// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+	// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `CreateAgentToken` operationId).
+	CreateAgentToken(ctx context.Context, org OrgPath, uid ChannelUidPath, body CreateAgentTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeAgentToken Revoke an AI agent token
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/integrations/{uid}/agent-tokens/{tokenUid} (the `RevokeAgentToken` operationId).
+	RevokeAgentToken(ctx context.Context, org OrgPath, uid ChannelUidPath, tokenUid string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RetryAuditStreamViaIntegrations Retry the audit stream now
 	//
@@ -18003,6 +19261,122 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/jobs/{uid} (the `GetJob` operationId).
 	GetJob(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListKnowledge List knowledge entries
+	//
+	// Lists the live context and notes of the organization, newest first. With `scopeType`
+	// (and `scopeUid` for a group or a check) only that scope's entries are listed, and the
+	// answer says whether the caller may edit that scope (`canEdit`, `readOnlyReason`).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/knowledge (the `ListKnowledge` operationId).
+	ListKnowledge(ctx context.Context, org OrgPath, params *ListKnowledgeParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateKnowledgeWithBody Write a context or a note
+	//
+	// Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+	// needs the user role or a team with the edit right on the group; writing on the
+	// organization needs the admin role. A body holding a secret format (private key, token,
+	// AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge (the `CreateKnowledge` operationId).
+	CreateKnowledgeWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateKnowledge Write a context or a note
+	//
+	// Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+	// needs the user role or a team with the edit right on the group; writing on the
+	// organization needs the admin role. A body holding a secret format (private key, token,
+	// AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge (the `CreateKnowledge` operationId).
+	CreateKnowledge(ctx context.Context, org OrgPath, body CreateKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KnowledgeTriggerMatchesWithBody Checks a runbook trigger matches
+	//
+	// Lists the checks of a scope whose type and labels match a trigger. The failure reason
+	// and the event are matched when an incident opens.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/trigger-matches (the `KnowledgeTriggerMatches` operationId).
+	KnowledgeTriggerMatchesWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KnowledgeTriggerMatches Checks a runbook trigger matches
+	//
+	// Lists the checks of a scope whose type and labels match a trigger. The failure reason
+	// and the event are matched when an incident opens.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/trigger-matches (the `KnowledgeTriggerMatches` operationId).
+	KnowledgeTriggerMatches(ctx context.Context, org OrgPath, body KnowledgeTriggerMatchesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteKnowledge Delete a knowledge entry
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/knowledge/{uid} (the `DeleteKnowledge` operationId).
+	DeleteKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetKnowledge Get a knowledge entry
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/knowledge/{uid} (the `GetKnowledge` operationId).
+	GetKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateKnowledgeWithBody Change a knowledge entry
+	//
+	// Changes the title, body, fields or status. A change of the title, body or fields is a new
+	// version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/knowledge/{uid} (the `UpdateKnowledge` operationId).
+	UpdateKnowledgeWithBody(ctx context.Context, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateKnowledge Change a knowledge entry
+	//
+	// Changes the title, body, fields or status. A change of the title, body or fields is a new
+	// version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/knowledge/{uid} (the `UpdateKnowledge` operationId).
+	UpdateKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, body UpdateKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevertKnowledgeWithBody Revert a knowledge entry
+	//
+	// Writes an earlier version again, as a new version.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/revert (the `RevertKnowledge` operationId).
+	RevertKnowledgeWithBody(ctx context.Context, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevertKnowledge Revert a knowledge entry
+	//
+	// Writes an earlier version again, as a new version.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/revert (the `RevertKnowledge` operationId).
+	RevertKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, body RevertKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ValidateKnowledge Validate an agent's note
+	//
+	// Marks a note an AI agent wrote as read and kept. Needs the edit right on its scope.
+	// Records `knowledge.validated`.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/validate (the `ValidateKnowledge` operationId).
+	ValidateKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListKnowledgeVersions List the versions of a knowledge entry
+	//
+	// The current version first, then the kept previous ones, newest first.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/knowledge/{uid}/versions (the `ListKnowledgeVersions` operationId).
+	ListKnowledgeVersions(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListLabels List label key/value suggestions
 	//
@@ -19761,6 +21135,27 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/system/scheduling/lane-load (the `GetSchedulingLaneLoad` operationId).
 	GetSchedulingLaneLoad(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSigningKeys List the signing keys
+	//
+	// Lists the keys of the two signing key rings, session keys first. The session ring signs session tokens (retired keys verify for about an hour); the link ring signs the links sent in mails and messages and the signed file URLs (retired keys verify for up to a year). Each ring has one active key; retired keys keep verifying what they signed until `verifyUntil`. Never returns a secret. Super-admin only.
+	//
+	// Corresponds with GET /api/v1/system/signing-keys (the `ListSigningKeys` operationId).
+	ListSigningKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RotateSigningKey Rotate the signing keys
+	//
+	// Makes a new key the active one in the session ring, the link ring, or both (the default). The previous key is retired and keeps verifying the sessions and links it signed until they have all expired, so nobody is signed out. Each rotation is recorded in the audit trail of the caller's current organization. Super-admin only.
+	//
+	// Corresponds with POST /api/v1/system/signing-keys/rotate (the `RotateSigningKey` operationId).
+	RotateSigningKey(ctx context.Context, params *RotateSigningKeyParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeSigningKey Revoke a signing key
+	//
+	// Deletes a key at once, for a leaked secret, whichever ring holds it. Every session, link or signed URL it signed stops working. Revoking the active key of a ring creates its successor first. Recorded in the audit trail of the caller's current organization. Super-admin only.
+	//
+	// Corresponds with DELETE /api/v1/system/signing-keys/{kid} (the `RevokeSigningKey` operationId).
+	RevokeSigningKey(ctx context.Context, kid string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SendTestEmailWithBody Send a test email
 	//
 	// Sends a test email to the given recipient using the currently saved SMTP parameters, and reports whether the send succeeded. Super-admin only.
@@ -19884,6 +21279,13 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/system/users/{uid}/impersonate (the `ImpersonateUser` operationId).
 	ImpersonateUser(ctx context.Context, uid openapi_types.UUID, body ImpersonateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSystemWorkers List every live worker with its version
+	//
+	// Super-admin only. Every worker seen within the liveness window: the built-in (in-process) check workers of each server node, the platform's system agents and the organizations' private-location agents. It tells which version each node runs during a rolling upgrade. `kind` is `builtin`, `system-agent` or `org-agent`; `org` is the owning organization slug, set on `org-agent` rows only. The version fields are judged exactly as for agents: `versionSupported` is false below the oldest version the server still serves in full, `outdated` below `minVersion`, and a `null` version means the worker never reported one. Replaces `GET /system/agents`.
+	//
+	// Corresponds with GET /api/v1/system/workers (the `ListSystemWorkers` operationId).
+	ListSystemWorkers(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RunToolWithBody Run one check once, anonymously
 	//
 	// Runs an `http` (GET), `ssl`, `dns` or `tcp` check once against a public target and returns the normalised result. Nothing is stored. Disabled (404) unless `SP_TOOLS_ENABLED=true` (system parameter `tools.enabled`). Every run goes through an egress guard that refuses private, loopback, link-local and reserved addresses, whatever `SP_EGRESS_ALLOW_PRIVATE` says, as well as the instance's own hosts. Limits: 10 runs a minute and 100 a day per client IP, 16 runs in flight server-wide, 10 s per run, 5 redirects for `http`. A result is cached 60 s per (type, target, options). Error codes: `INVALID_TARGET` (400), `TARGET_NOT_ALLOWED` (403), `RESOLVE_FAILED` (422), `RATE_LIMITED` (429), `SERVICE_BUSY` (503, with `Retry-After`), `TIMEOUT` (504).
@@ -19908,6 +21310,23 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /embed/v1/widget.js (the `GetEmbedWidgetV1` operationId).
 	GetEmbedWidgetV1(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// GetEncryptionStatus Master key fingerprints and re-wrap state
+//
+// Returns the fingerprints of the master keys this process loaded (the current key first), how many data keys each one wraps, and whether a re-wrap of the data keys under the current key is pending or deferred (and by which direct-DB workers). A fingerprint is the first 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies a key without revealing it. Once no data key is left under a previous key, that key can be removed from the configuration. Super-admin only.
+//
+// Corresponds with GET /api/mgmt/encryption (the `GetEncryptionStatus` operationId).
+func (c *Client) GetEncryptionStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEncryptionStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // GetHealth System health check
@@ -20789,6 +22208,61 @@ func (c *Client) BeginPasskeyRegistration(ctx context.Context, body BeginPasskey
 	return c.Client.Do(req)
 }
 
+// BeginPasskeyStepUp Start a passkey step-up
+//
+// For an organization that requires two-factor authentication, a member whose only second factor is a passkey and whose session was opened another way (password, LDAP, an identity provider) gets 403 `TWO_FACTOR_STEP_UP_REQUIRED`. This returns the WebAuthn assertion options over the signed-in user's passkeys and a sealed `session` to send back to `/api/v1/auth/passkeys/step-up/finish`.
+//
+// Corresponds with POST /api/v1/auth/passkeys/step-up/begin (the `BeginPasskeyStepUp` operationId).
+func (c *Client) BeginPasskeyStepUp(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBeginPasskeyStepUpRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FinishPasskeyStepUpWithBody Finish a passkey step-up
+//
+// Verifies the passkey assertion of the signed-in user against the `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to the same user, usable once) and answers a new session for the same organization that proved a second factor. The previous session is signed out.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/auth/passkeys/step-up/finish (the `FinishPasskeyStepUp` operationId).
+func (c *Client) FinishPasskeyStepUpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFinishPasskeyStepUpRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FinishPasskeyStepUp Finish a passkey step-up
+//
+// Verifies the passkey assertion of the signed-in user against the `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to the same user, usable once) and answers a new session for the same organization that proved a second factor. The previous session is signed out.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/auth/passkeys/step-up/finish (the `FinishPasskeyStepUp` operationId).
+func (c *Client) FinishPasskeyStepUp(ctx context.Context, body FinishPasskeyStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFinishPasskeyStepUpRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListAuthProviders List configured auth providers
 //
 // Corresponds with GET /api/v1/auth/providers (the `ListAuthProviders` operationId).
@@ -21468,6 +22942,78 @@ func (c *Client) GetAdminJobChain(ctx context.Context, org OrgPath, uid JobUidPa
 	return c.Client.Do(req)
 }
 
+// ListAgents List the agents of the organization
+//
+// Org admin only. The deported agents of the organization (active and revoked), with the version each one runs. Built-in workers and system agents are not listed: see `GET /system/workers`.
+//
+// Corresponds with GET /api/v1/orgs/{org}/agents (the `ListAgents` operationId).
+func (c *Client) ListAgents(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAgentsRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeAgent Revoke an agent
+//
+// Org admin only. Revokes an active agent; on an already revoked agent it purges the row.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/agents/{uid} (the `RevokeAgent` operationId).
+func (c *Client) RevokeAgent(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeAgentRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateAgentWithBody Rename an agent
+//
+// Org admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+func (c *Client) UpdateAgentWithBody(ctx context.Context, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAgentRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateAgent Rename an agent
+//
+// Org admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+func (c *Client) UpdateAgent(ctx context.Context, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAgentRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // RotateAgentSealingKey Ask an agent to rotate its sealing key
 //
 // Org admin only. Sends a rotate-key request to the connected agent: it generates a new sealing key, saves it to its keys file, proves to the server it holds both keys, and the server then re-wraps every sealed secret listing the old key on that agent. The rotation is asynchronous; the agent.sealing_key_rotated event records it. A re-sealed blob does not protect copies of the old blob: after a leak, change the credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to this server), AGENT_CANNOT_ROTATE (its identity comes from SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`), ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
@@ -21487,7 +23033,7 @@ func (c *Client) RotateAgentSealingKey(ctx context.Context, org OrgPath, uid ope
 
 // ApplyManifestWithBody Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 //
-// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
+// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. A check's `knowledge` block and the `groups` array (`slug` of an existing check group plus its `knowledge` block) carry the context and notes of the Knowledge feature; they are upserted by scope, kind and note title, and an entry absent from the manifest is left alone. Admin only.
 //
 // Takes any type of body and a specified content type.
 //
@@ -21506,7 +23052,7 @@ func (c *Client) ApplyManifestWithBody(ctx context.Context, org OrgPath, params 
 
 // ApplyManifest Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 //
-// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
+// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. A check's `knowledge` block and the `groups` array (`slug` of an existing check group plus its `knowledge` block) carry the context and notes of the Knowledge feature; they are upserted by scope, kind and note title, and an entry absent from the manifest is left alone. Admin only.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -21661,6 +23207,80 @@ func (c *Client) UpdateChannelWithBody(ctx context.Context, org OrgPath, uid Cha
 // Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 func (c *Client) UpdateChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, body UpdateChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateChannelRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAgentTokensViaChannel List the tokens of an AI agent integration (channels alias)
+//
+// The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `ListAgentTokensViaChannel` operationId).
+func (c *Client) ListAgentTokensViaChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAgentTokensViaChannelRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateAgentTokenViaChannelWithBody Create an AI agent token (channels alias)
+//
+// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `CreateAgentTokenViaChannel` operationId).
+func (c *Client) CreateAgentTokenViaChannelWithBody(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateAgentTokenViaChannelRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateAgentTokenViaChannel Create an AI agent token (channels alias)
+//
+// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `CreateAgentTokenViaChannel` operationId).
+func (c *Client) CreateAgentTokenViaChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, body CreateAgentTokenViaChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateAgentTokenViaChannelRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeAgentTokenViaChannel Revoke an AI agent token (channels alias)
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid}/agent-tokens/{tokenUid} (the `RevokeAgentTokenViaChannel` operationId).
+func (c *Client) RevokeAgentTokenViaChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, tokenUid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeAgentTokenViaChannelRequest(c.Server, org, uid, tokenUid)
 	if err != nil {
 		return nil, err
 	}
@@ -23196,6 +24816,26 @@ func (c *Client) AddCheckChannel(ctx context.Context, org OrgPath, check string,
 	return c.Client.Do(req)
 }
 
+// GetCheckContext Effective context of a check
+//
+// The text an AI agent (or a human on call) reads about a check: the organization's context,
+// each group from the top, the check's, the active notes, the contexts of its hard
+// dependencies and its last resolved incidents, cut to a 32 KB budget. The same text goes in
+// the A2A handoff and the MCP tool `get_ops_context`.
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{check}/context (the `GetCheckContext` operationId).
+func (c *Client) GetCheckContext(ctx context.Context, org OrgPath, check string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetCheckContextRequest(c.Server, org, check)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListCheckDependencies List dependencies for a check
 //
 // Returns the dependsOn (parents) and dependedOnBy (children) edges of the given check.
@@ -24016,7 +25656,7 @@ func (c *Client) ListEvidenceTokens(ctx context.Context, org OrgPath, reqEditors
 
 // ExportManifest Export every kind as one manifest
 //
-// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`. Channel secrets are never exported (`secrets: stripped`). Admin only.
+// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`). Admin only.
 //
 // Corresponds with GET /api/v1/orgs/{org}/export (the `ExportManifest` operationId).
 func (c *Client) ExportManifest(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -24312,6 +25952,23 @@ func (c *Client) AddIncidentComment(ctx context.Context, org OrgPath, uid Incide
 	return c.Client.Do(req)
 }
 
+// GetIncidentContext Effective context of an incident
+//
+// The effective context of the incident's check (see getCheckContext), the incident itself left out of the recent incidents.
+//
+// Corresponds with GET /api/v1/orgs/{org}/incidents/{uid}/context (the `GetIncidentContext` operationId).
+func (c *Client) GetIncidentContext(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetIncidentContextRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListIncidentEvents List events for an incident
 //
 // Corresponds with GET /api/v1/orgs/{org}/incidents/{uid}/events (the `ListIncidentEvents` operationId).
@@ -24597,6 +26254,80 @@ func (c *Client) ResolveA2AAgentCardWithBody(ctx context.Context, org OrgPath, c
 // Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 func (c *Client) ResolveA2AAgentCard(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResolveA2AAgentCardRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAgentTokens List the tokens of an AI agent integration
+//
+// The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `ListAgentTokens` operationId).
+func (c *Client) ListAgentTokens(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAgentTokensRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateAgentTokenWithBody Create an AI agent token
+//
+// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `CreateAgentToken` operationId).
+func (c *Client) CreateAgentTokenWithBody(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateAgentTokenRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateAgentToken Create an AI agent token
+//
+// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `CreateAgentToken` operationId).
+func (c *Client) CreateAgentToken(ctx context.Context, org OrgPath, uid ChannelUidPath, body CreateAgentTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateAgentTokenRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeAgentToken Revoke an AI agent token
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/integrations/{uid}/agent-tokens/{tokenUid} (the `RevokeAgentToken` operationId).
+func (c *Client) RevokeAgentToken(ctx context.Context, org OrgPath, uid ChannelUidPath, tokenUid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeAgentTokenRequest(c.Server, org, uid, tokenUid)
 	if err != nil {
 		return nil, err
 	}
@@ -24923,6 +26654,252 @@ func (c *Client) CancelJob(ctx context.Context, org OrgPath, uid JobUidPath, req
 // Corresponds with GET /api/v1/orgs/{org}/jobs/{uid} (the `GetJob` operationId).
 func (c *Client) GetJob(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetJobRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListKnowledge List knowledge entries
+//
+// Lists the live context and notes of the organization, newest first. With `scopeType`
+// (and `scopeUid` for a group or a check) only that scope's entries are listed, and the
+// answer says whether the caller may edit that scope (`canEdit`, `readOnlyReason`).
+//
+// Corresponds with GET /api/v1/orgs/{org}/knowledge (the `ListKnowledge` operationId).
+func (c *Client) ListKnowledge(ctx context.Context, org OrgPath, params *ListKnowledgeParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListKnowledgeRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateKnowledgeWithBody Write a context or a note
+//
+// Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+// needs the user role or a team with the edit right on the group; writing on the
+// organization needs the admin role. A body holding a secret format (private key, token,
+// AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge (the `CreateKnowledge` operationId).
+func (c *Client) CreateKnowledgeWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateKnowledgeRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateKnowledge Write a context or a note
+//
+// Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+// needs the user role or a team with the edit right on the group; writing on the
+// organization needs the admin role. A body holding a secret format (private key, token,
+// AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge (the `CreateKnowledge` operationId).
+func (c *Client) CreateKnowledge(ctx context.Context, org OrgPath, body CreateKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateKnowledgeRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KnowledgeTriggerMatchesWithBody Checks a runbook trigger matches
+//
+// Lists the checks of a scope whose type and labels match a trigger. The failure reason
+// and the event are matched when an incident opens.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/trigger-matches (the `KnowledgeTriggerMatches` operationId).
+func (c *Client) KnowledgeTriggerMatchesWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKnowledgeTriggerMatchesRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KnowledgeTriggerMatches Checks a runbook trigger matches
+//
+// Lists the checks of a scope whose type and labels match a trigger. The failure reason
+// and the event are matched when an incident opens.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/trigger-matches (the `KnowledgeTriggerMatches` operationId).
+func (c *Client) KnowledgeTriggerMatches(ctx context.Context, org OrgPath, body KnowledgeTriggerMatchesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKnowledgeTriggerMatchesRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteKnowledge Delete a knowledge entry
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/knowledge/{uid} (the `DeleteKnowledge` operationId).
+func (c *Client) DeleteKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteKnowledgeRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetKnowledge Get a knowledge entry
+//
+// Corresponds with GET /api/v1/orgs/{org}/knowledge/{uid} (the `GetKnowledge` operationId).
+func (c *Client) GetKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetKnowledgeRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateKnowledgeWithBody Change a knowledge entry
+//
+// Changes the title, body, fields or status. A change of the title, body or fields is a new
+// version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/knowledge/{uid} (the `UpdateKnowledge` operationId).
+func (c *Client) UpdateKnowledgeWithBody(ctx context.Context, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateKnowledgeRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateKnowledge Change a knowledge entry
+//
+// Changes the title, body, fields or status. A change of the title, body or fields is a new
+// version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/knowledge/{uid} (the `UpdateKnowledge` operationId).
+func (c *Client) UpdateKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, body UpdateKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateKnowledgeRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevertKnowledgeWithBody Revert a knowledge entry
+//
+// Writes an earlier version again, as a new version.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/revert (the `RevertKnowledge` operationId).
+func (c *Client) RevertKnowledgeWithBody(ctx context.Context, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevertKnowledgeRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevertKnowledge Revert a knowledge entry
+//
+// Writes an earlier version again, as a new version.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/revert (the `RevertKnowledge` operationId).
+func (c *Client) RevertKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, body RevertKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevertKnowledgeRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ValidateKnowledge Validate an agent's note
+//
+// Marks a note an AI agent wrote as read and kept. Needs the edit right on its scope.
+// Records `knowledge.validated`.
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/validate (the `ValidateKnowledge` operationId).
+func (c *Client) ValidateKnowledge(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewValidateKnowledgeRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListKnowledgeVersions List the versions of a knowledge entry
+//
+// The current version first, then the kept previous ones, newest first.
+//
+// Corresponds with GET /api/v1/orgs/{org}/knowledge/{uid}/versions (the `ListKnowledgeVersions` operationId).
+func (c *Client) ListKnowledgeVersions(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListKnowledgeVersionsRequest(c.Server, org, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -28990,6 +30967,57 @@ func (c *Client) GetSchedulingLaneLoad(ctx context.Context, reqEditors ...Reques
 	return c.Client.Do(req)
 }
 
+// ListSigningKeys List the signing keys
+//
+// Lists the keys of the two signing key rings, session keys first. The session ring signs session tokens (retired keys verify for about an hour); the link ring signs the links sent in mails and messages and the signed file URLs (retired keys verify for up to a year). Each ring has one active key; retired keys keep verifying what they signed until `verifyUntil`. Never returns a secret. Super-admin only.
+//
+// Corresponds with GET /api/v1/system/signing-keys (the `ListSigningKeys` operationId).
+func (c *Client) ListSigningKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSigningKeysRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RotateSigningKey Rotate the signing keys
+//
+// Makes a new key the active one in the session ring, the link ring, or both (the default). The previous key is retired and keeps verifying the sessions and links it signed until they have all expired, so nobody is signed out. Each rotation is recorded in the audit trail of the caller's current organization. Super-admin only.
+//
+// Corresponds with POST /api/v1/system/signing-keys/rotate (the `RotateSigningKey` operationId).
+func (c *Client) RotateSigningKey(ctx context.Context, params *RotateSigningKeyParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRotateSigningKeyRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeSigningKey Revoke a signing key
+//
+// Deletes a key at once, for a leaked secret, whichever ring holds it. Every session, link or signed URL it signed stops working. Revoking the active key of a ring creates its successor first. Recorded in the audit trail of the caller's current organization. Super-admin only.
+//
+// Corresponds with DELETE /api/v1/system/signing-keys/{kid} (the `RevokeSigningKey` operationId).
+func (c *Client) RevokeSigningKey(ctx context.Context, kid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeSigningKeyRequest(c.Server, kid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // SendTestEmailWithBody Send a test email
 //
 // Sends a test email to the given recipient using the currently saved SMTP parameters, and reports whether the send succeeded. Super-admin only.
@@ -29203,6 +31231,23 @@ func (c *Client) ImpersonateUser(ctx context.Context, uid openapi_types.UUID, bo
 	return c.Client.Do(req)
 }
 
+// ListSystemWorkers List every live worker with its version
+//
+// Super-admin only. Every worker seen within the liveness window: the built-in (in-process) check workers of each server node, the platform's system agents and the organizations' private-location agents. It tells which version each node runs during a rolling upgrade. `kind` is `builtin`, `system-agent` or `org-agent`; `org` is the owning organization slug, set on `org-agent` rows only. The version fields are judged exactly as for agents: `versionSupported` is false below the oldest version the server still serves in full, `outdated` below `minVersion`, and a `null` version means the worker never reported one. Replaces `GET /system/agents`.
+//
+// Corresponds with GET /api/v1/system/workers (the `ListSystemWorkers` operationId).
+func (c *Client) ListSystemWorkers(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSystemWorkersRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // RunToolWithBody Run one check once, anonymously
 //
 // Runs an `http` (GET), `ssl`, `dns` or `tcp` check once against a public target and returns the normalised result. Nothing is stored. Disabled (404) unless `SP_TOOLS_ENABLED=true` (system parameter `tools.enabled`). Every run goes through an egress guard that refuses private, loopback, link-local and reserved addresses, whatever `SP_EGRESS_ALLOW_PRIVATE` says, as well as the instance's own hosts. Limits: 10 runs a minute and 100 a day per client IP, 16 runs in flight server-wide, 10 s per run, 5 redirects for `http`. A result is cached 60 s per (type, target, options). Error codes: `INVALID_TARGET` (400), `TARGET_NOT_ALLOWED` (403), `RESOLVE_FAILED` (422), `RATE_LIMITED` (429), `SERVICE_BUSY` (503, with `Retry-After`), `TIMEOUT` (504).
@@ -29256,6 +31301,33 @@ func (c *Client) GetEmbedWidgetV1(ctx context.Context, reqEditors ...RequestEdit
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewGetEncryptionStatusRequest constructs an http.Request for the GetEncryptionStatus method
+func NewGetEncryptionStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/mgmt/encryption"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewGetHealthRequest constructs an http.Request for the GetHealth method
@@ -30322,6 +32394,73 @@ func NewBeginPasskeyRegistrationRequestWithBody(server string, contentType strin
 	}
 
 	operationPath := "/api/v1/auth/passkeys/register/begin"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewBeginPasskeyStepUpRequest constructs an http.Request for the BeginPasskeyStepUp method
+func NewBeginPasskeyStepUpRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/auth/passkeys/step-up/begin"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewFinishPasskeyStepUpRequest calls the generic FinishPasskeyStepUp builder with application/json body
+func NewFinishPasskeyStepUpRequest(server string, body FinishPasskeyStepUpJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFinishPasskeyStepUpRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewFinishPasskeyStepUpRequestWithBody constructs an http.Request for the FinishPasskeyStepUp method, with any body, and a specified content type
+func NewFinishPasskeyStepUpRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/auth/passkeys/step-up/finish"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -31513,6 +33652,135 @@ func NewGetAdminJobChainRequest(server string, org OrgPath, uid JobUidPath) (*ht
 	return req, nil
 }
 
+// NewListAgentsRequest constructs an http.Request for the ListAgents method
+func NewListAgentsRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/agents"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRevokeAgentRequest constructs an http.Request for the RevokeAgent method
+func NewRevokeAgentRequest(server string, org OrgPath, uid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/agents/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateAgentRequest calls the generic UpdateAgent builder with application/json body
+func NewUpdateAgentRequest(server string, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateAgentRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewUpdateAgentRequestWithBody constructs an http.Request for the UpdateAgent method, with any body, and a specified content type
+func NewUpdateAgentRequestWithBody(server string, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/agents/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewRotateAgentSealingKeyRequest constructs an http.Request for the RotateAgentSealingKey method
 func NewRotateAgentSealingKeyRequest(server string, org OrgPath, uid openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -31989,6 +34257,149 @@ func NewUpdateChannelRequestWithBody(server string, org OrgPath, uid ChannelUidP
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListAgentTokensViaChannelRequest constructs an http.Request for the ListAgentTokensViaChannel method
+func NewListAgentTokensViaChannelRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/agent-tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateAgentTokenViaChannelRequest calls the generic CreateAgentTokenViaChannel builder with application/json body
+func NewCreateAgentTokenViaChannelRequest(server string, org OrgPath, uid ChannelUidPath, body CreateAgentTokenViaChannelJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateAgentTokenViaChannelRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewCreateAgentTokenViaChannelRequestWithBody constructs an http.Request for the CreateAgentTokenViaChannel method, with any body, and a specified content type
+func NewCreateAgentTokenViaChannelRequestWithBody(server string, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/agent-tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRevokeAgentTokenViaChannelRequest constructs an http.Request for the RevokeAgentTokenViaChannel method
+func NewRevokeAgentTokenViaChannelRequest(server string, org OrgPath, uid ChannelUidPath, tokenUid string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "tokenUid", tokenUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/agent-tokens/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -35430,6 +37841,47 @@ func NewAddCheckChannelRequest(server string, org OrgPath, check string, connect
 	return req, nil
 }
 
+// NewGetCheckContextRequest constructs an http.Request for the GetCheckContext method
+func NewGetCheckContextRequest(server string, org OrgPath, check string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "check", check, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/context"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListCheckDependenciesRequest constructs an http.Request for the ListCheckDependencies method
 func NewListCheckDependenciesRequest(server string, org OrgPath, check string) (*http.Request, error) {
 	var err error
@@ -38541,6 +40993,47 @@ func NewAddIncidentCommentRequestWithBody(server string, org OrgPath, uid Incide
 	return req, nil
 }
 
+// NewGetIncidentContextRequest constructs an http.Request for the GetIncidentContext method
+func NewGetIncidentContextRequest(server string, org OrgPath, uid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/incidents/" + pathParam1 + "/context"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListIncidentEventsRequest constructs an http.Request for the ListIncidentEvents method
 func NewListIncidentEventsRequest(server string, org OrgPath, uid IncidentUidPath, params *ListIncidentEventsParams) (*http.Request, error) {
 	var err error
@@ -39231,6 +41724,149 @@ func NewResolveA2AAgentCardRequestWithBody(server string, org OrgPath, contentTy
 	return req, nil
 }
 
+// NewListAgentTokensRequest constructs an http.Request for the ListAgentTokens method
+func NewListAgentTokensRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/agent-tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateAgentTokenRequest calls the generic CreateAgentToken builder with application/json body
+func NewCreateAgentTokenRequest(server string, org OrgPath, uid ChannelUidPath, body CreateAgentTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateAgentTokenRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewCreateAgentTokenRequestWithBody constructs an http.Request for the CreateAgentToken method, with any body, and a specified content type
+func NewCreateAgentTokenRequestWithBody(server string, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/agent-tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRevokeAgentTokenRequest constructs an http.Request for the RevokeAgentToken method
+func NewRevokeAgentTokenRequest(server string, org OrgPath, uid ChannelUidPath, tokenUid string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "tokenUid", tokenUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/agent-tokens/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRetryAuditStreamViaIntegrationsRequest constructs an http.Request for the RetryAuditStreamViaIntegrations method
 func NewRetryAuditStreamViaIntegrationsRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
 	var err error
@@ -39886,6 +42522,493 @@ func NewGetJobRequest(server string, org OrgPath, uid JobUidPath) (*http.Request
 	}
 
 	operationPath := "/api/v1/orgs/" + pathParam0 + "/jobs/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListKnowledgeRequest constructs an http.Request for the ListKnowledge method
+func NewListKnowledgeRequest(server string, org OrgPath, params *ListKnowledgeParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ScopeType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "scopeType", *params.ScopeType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ScopeUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "scopeUid", *params.ScopeUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Unvalidated != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "unvalidated", *params.Unvalidated, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncidentUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "incidentUid", *params.IncidentUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateKnowledgeRequest calls the generic CreateKnowledge builder with application/json body
+func NewCreateKnowledgeRequest(server string, org OrgPath, body CreateKnowledgeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateKnowledgeRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCreateKnowledgeRequestWithBody constructs an http.Request for the CreateKnowledge method, with any body, and a specified content type
+func NewCreateKnowledgeRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewKnowledgeTriggerMatchesRequest calls the generic KnowledgeTriggerMatches builder with application/json body
+func NewKnowledgeTriggerMatchesRequest(server string, org OrgPath, body KnowledgeTriggerMatchesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKnowledgeTriggerMatchesRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewKnowledgeTriggerMatchesRequestWithBody constructs an http.Request for the KnowledgeTriggerMatches method, with any body, and a specified content type
+func NewKnowledgeTriggerMatchesRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge/trigger-matches"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteKnowledgeRequest constructs an http.Request for the DeleteKnowledge method
+func NewDeleteKnowledgeRequest(server string, org OrgPath, uid KnowledgeUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetKnowledgeRequest constructs an http.Request for the GetKnowledge method
+func NewGetKnowledgeRequest(server string, org OrgPath, uid KnowledgeUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateKnowledgeRequest calls the generic UpdateKnowledge builder with application/json body
+func NewUpdateKnowledgeRequest(server string, org OrgPath, uid KnowledgeUidPath, body UpdateKnowledgeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateKnowledgeRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewUpdateKnowledgeRequestWithBody constructs an http.Request for the UpdateKnowledge method, with any body, and a specified content type
+func NewUpdateKnowledgeRequestWithBody(server string, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRevertKnowledgeRequest calls the generic RevertKnowledge builder with application/json body
+func NewRevertKnowledgeRequest(server string, org OrgPath, uid KnowledgeUidPath, body RevertKnowledgeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRevertKnowledgeRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewRevertKnowledgeRequestWithBody constructs an http.Request for the RevertKnowledge method, with any body, and a specified content type
+func NewRevertKnowledgeRequestWithBody(server string, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge/" + pathParam1 + "/revert"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewValidateKnowledgeRequest constructs an http.Request for the ValidateKnowledge method
+func NewValidateKnowledgeRequest(server string, org OrgPath, uid KnowledgeUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge/" + pathParam1 + "/validate"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListKnowledgeVersionsRequest constructs an http.Request for the ListKnowledgeVersions method
+func NewListKnowledgeVersionsRequest(server string, org OrgPath, uid KnowledgeUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/knowledge/" + pathParam1 + "/versions"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -48697,6 +51820,121 @@ func NewGetSchedulingLaneLoadRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListSigningKeysRequest constructs an http.Request for the ListSigningKeys method
+func NewListSigningKeysRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/signing-keys"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRotateSigningKeyRequest constructs an http.Request for the RotateSigningKey method
+func NewRotateSigningKeyRequest(server string, params *RotateSigningKeyParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/signing-keys/rotate"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRevokeSigningKeyRequest constructs an http.Request for the RevokeSigningKey method
+func NewRevokeSigningKeyRequest(server string, kid string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "kid", kid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/signing-keys/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSendTestEmailRequest calls the generic SendTestEmail builder with application/json body
 func NewSendTestEmailRequest(server string, body SendTestEmailJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -48970,6 +52208,33 @@ func NewImpersonateUserRequestWithBody(server string, uid openapi_types.UUID, co
 	return req, nil
 }
 
+// NewListSystemWorkersRequest constructs an http.Request for the ListSystemWorkers method
+func NewListSystemWorkersRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/workers"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRunToolRequest calls the generic RunTool builder with application/json body
 func NewRunToolRequest(server string, body RunToolJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -49080,6 +52345,15 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
+
+	// GetEncryptionStatusWithResponse Master key fingerprints and re-wrap state
+	//
+	// Returns the fingerprints of the master keys this process loaded (the current key first), how many data keys each one wraps, and whether a re-wrap of the data keys under the current key is pending or deferred (and by which direct-DB workers). A fingerprint is the first 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies a key without revealing it. Once no data key is left under a previous key, that key can be removed from the configuration. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/mgmt/encryption (the `GetEncryptionStatus` operationId).
+	GetEncryptionStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEncryptionStatusResult, error)
 
 	// GetHealthWithResponse System health check
 	//
@@ -49548,6 +52822,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/auth/passkeys/register/begin (the `BeginPasskeyRegistration` operationId).
 	BeginPasskeyRegistrationWithResponse(ctx context.Context, body BeginPasskeyRegistrationJSONRequestBody, reqEditors ...RequestEditorFn) (*BeginPasskeyRegistrationResult, error)
 
+	// BeginPasskeyStepUpWithResponse Start a passkey step-up
+	//
+	// For an organization that requires two-factor authentication, a member whose only second factor is a passkey and whose session was opened another way (password, LDAP, an identity provider) gets 403 `TWO_FACTOR_STEP_UP_REQUIRED`. This returns the WebAuthn assertion options over the signed-in user's passkeys and a sealed `session` to send back to `/api/v1/auth/passkeys/step-up/finish`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/auth/passkeys/step-up/begin (the `BeginPasskeyStepUp` operationId).
+	BeginPasskeyStepUpWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*BeginPasskeyStepUpResult, error)
+
+	// FinishPasskeyStepUpWithBodyWithResponse Finish a passkey step-up
+	//
+	// Verifies the passkey assertion of the signed-in user against the `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to the same user, usable once) and answers a new session for the same organization that proved a second factor. The previous session is signed out.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/auth/passkeys/step-up/finish (the `FinishPasskeyStepUp` operationId).
+	FinishPasskeyStepUpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FinishPasskeyStepUpResult, error)
+
+	// FinishPasskeyStepUpWithResponse Finish a passkey step-up
+	//
+	// Verifies the passkey assertion of the signed-in user against the `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to the same user, usable once) and answers a new session for the same organization that proved a second factor. The previous session is signed out.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/auth/passkeys/step-up/finish (the `FinishPasskeyStepUp` operationId).
+	FinishPasskeyStepUpWithResponse(ctx context.Context, body FinishPasskeyStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*FinishPasskeyStepUpResult, error)
+
 	// ListAuthProvidersWithResponse List configured auth providers
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -49911,6 +53212,42 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/admin/jobs/{uid}/chain (the `GetAdminJobChain` operationId).
 	GetAdminJobChainWithResponse(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*GetAdminJobChainResult, error)
 
+	// ListAgentsWithResponse List the agents of the organization
+	//
+	// Org admin only. The deported agents of the organization (active and revoked), with the version each one runs. Built-in workers and system agents are not listed: see `GET /system/workers`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/agents (the `ListAgents` operationId).
+	ListAgentsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListAgentsResult, error)
+
+	// RevokeAgentWithResponse Revoke an agent
+	//
+	// Org admin only. Revokes an active agent; on an already revoked agent it purges the row.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/agents/{uid} (the `RevokeAgent` operationId).
+	RevokeAgentWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RevokeAgentResult, error)
+
+	// UpdateAgentWithBodyWithResponse Rename an agent
+	//
+	// Org admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+	UpdateAgentWithBodyWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAgentResult, error)
+
+	// UpdateAgentWithResponse Rename an agent
+	//
+	// Org admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+	UpdateAgentWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAgentResult, error)
+
 	// RotateAgentSealingKeyWithResponse Ask an agent to rotate its sealing key
 	//
 	// Org admin only. Sends a rotate-key request to the connected agent: it generates a new sealing key, saves it to its keys file, proves to the server it holds both keys, and the server then re-wraps every sealed secret listing the old key on that agent. The rotation is asynchronous; the agent.sealing_key_rotated event records it. A re-sealed blob does not protect copies of the old blob: after a leak, change the credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to this server), AGENT_CANNOT_ROTATE (its identity comes from SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`), ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
@@ -49922,7 +53259,7 @@ type ClientWithResponsesInterface interface {
 
 	// ApplyManifestWithBodyWithResponse Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 	//
-	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
+	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. A check's `knowledge` block and the `groups` array (`slug` of an existing check group plus its `knowledge` block) carry the context and notes of the Knowledge feature; they are upserted by scope, kind and note title, and an entry absent from the manifest is left alone. Admin only.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -49931,7 +53268,7 @@ type ClientWithResponsesInterface interface {
 
 	// ApplyManifestWithResponse Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 	//
-	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
+	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. A check's `knowledge` block and the `groups` array (`slug` of an existing check group plus its `knowledge` block) carry the context and notes of the Knowledge feature; they are upserted by scope, kind and note title, and an entry absent from the manifest is left alone. Admin only.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -50013,6 +53350,44 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 	UpdateChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, body UpdateChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateChannelResult, error)
+
+	// ListAgentTokensViaChannelWithResponse List the tokens of an AI agent integration (channels alias)
+	//
+	// The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `ListAgentTokensViaChannel` operationId).
+	ListAgentTokensViaChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*ListAgentTokensViaChannelResult, error)
+
+	// CreateAgentTokenViaChannelWithBodyWithResponse Create an AI agent token (channels alias)
+	//
+	// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+	// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+	// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `CreateAgentTokenViaChannel` operationId).
+	CreateAgentTokenViaChannelWithBodyWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAgentTokenViaChannelResult, error)
+
+	// CreateAgentTokenViaChannelWithResponse Create an AI agent token (channels alias)
+	//
+	// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+	// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+	// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `CreateAgentTokenViaChannel` operationId).
+	CreateAgentTokenViaChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, body CreateAgentTokenViaChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAgentTokenViaChannelResult, error)
+
+	// RevokeAgentTokenViaChannelWithResponse Revoke an AI agent token (channels alias)
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid}/agent-tokens/{tokenUid} (the `RevokeAgentTokenViaChannel` operationId).
+	RevokeAgentTokenViaChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, tokenUid string, reqEditors ...RequestEditorFn) (*RevokeAgentTokenViaChannelResult, error)
 
 	// RetryAuditStreamWithResponse Retry the audit stream now
 	//
@@ -50773,6 +54148,18 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/orgs/{org}/checks/{check}/channels/{connection} (the `AddCheckChannel` operationId).
 	AddCheckChannelWithResponse(ctx context.Context, org OrgPath, check string, connection openapi_types.UUID, reqEditors ...RequestEditorFn) (*AddCheckChannelResult, error)
 
+	// GetCheckContextWithResponse Effective context of a check
+	//
+	// The text an AI agent (or a human on call) reads about a check: the organization's context,
+	// each group from the top, the check's, the active notes, the contexts of its hard
+	// dependencies and its last resolved incidents, cut to a 32 KB budget. The same text goes in
+	// the A2A handoff and the MCP tool `get_ops_context`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/{check}/context (the `GetCheckContext` operationId).
+	GetCheckContextWithResponse(ctx context.Context, org OrgPath, check string, reqEditors ...RequestEditorFn) (*GetCheckContextResult, error)
+
 	// ListCheckDependenciesWithResponse List dependencies for a check
 	//
 	// Returns the dependsOn (parents) and dependedOnBy (children) edges of the given check.
@@ -51189,7 +54576,7 @@ type ClientWithResponsesInterface interface {
 
 	// ExportManifestWithResponse Export every kind as one manifest
 	//
-	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`. Channel secrets are never exported (`secrets: stripped`). Admin only.
+	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`). Admin only.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -51324,6 +54711,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/comments (the `AddIncidentComment` operationId).
 	AddIncidentCommentWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentCommentJSONRequestBody, reqEditors ...RequestEditorFn) (*AddIncidentCommentResult, error)
+
+	// GetIncidentContextWithResponse Effective context of an incident
+	//
+	// The effective context of the incident's check (see getCheckContext), the incident itself left out of the recent incidents.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/incidents/{uid}/context (the `GetIncidentContext` operationId).
+	GetIncidentContextWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetIncidentContextResult, error)
 
 	// ListIncidentEventsWithResponse List events for an incident
 	//
@@ -51463,6 +54859,44 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 	ResolveA2AAgentCardWithResponse(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*ResolveA2AAgentCardResult, error)
+
+	// ListAgentTokensWithResponse List the tokens of an AI agent integration
+	//
+	// The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `ListAgentTokens` operationId).
+	ListAgentTokensWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*ListAgentTokensResult, error)
+
+	// CreateAgentTokenWithBodyWithResponse Create an AI agent token
+	//
+	// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+	// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+	// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `CreateAgentToken` operationId).
+	CreateAgentTokenWithBodyWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAgentTokenResult, error)
+
+	// CreateAgentTokenWithResponse Create an AI agent token
+	//
+	// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+	// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+	// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `CreateAgentToken` operationId).
+	CreateAgentTokenWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, body CreateAgentTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAgentTokenResult, error)
+
+	// RevokeAgentTokenWithResponse Revoke an AI agent token
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/integrations/{uid}/agent-tokens/{tokenUid} (the `RevokeAgentToken` operationId).
+	RevokeAgentTokenWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, tokenUid string, reqEditors ...RequestEditorFn) (*RevokeAgentTokenResult, error)
 
 	// RetryAuditStreamViaIntegrationsWithResponse Retry the audit stream now
 	//
@@ -51633,6 +55067,132 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/jobs/{uid} (the `GetJob` operationId).
 	GetJobWithResponse(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*GetJobResult, error)
+
+	// ListKnowledgeWithResponse List knowledge entries
+	//
+	// Lists the live context and notes of the organization, newest first. With `scopeType`
+	// (and `scopeUid` for a group or a check) only that scope's entries are listed, and the
+	// answer says whether the caller may edit that scope (`canEdit`, `readOnlyReason`).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/knowledge (the `ListKnowledge` operationId).
+	ListKnowledgeWithResponse(ctx context.Context, org OrgPath, params *ListKnowledgeParams, reqEditors ...RequestEditorFn) (*ListKnowledgeResult, error)
+
+	// CreateKnowledgeWithBodyWithResponse Write a context or a note
+	//
+	// Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+	// needs the user role or a team with the edit right on the group; writing on the
+	// organization needs the admin role. A body holding a secret format (private key, token,
+	// AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge (the `CreateKnowledge` operationId).
+	CreateKnowledgeWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateKnowledgeResult, error)
+
+	// CreateKnowledgeWithResponse Write a context or a note
+	//
+	// Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+	// needs the user role or a team with the edit right on the group; writing on the
+	// organization needs the admin role. A body holding a secret format (private key, token,
+	// AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge (the `CreateKnowledge` operationId).
+	CreateKnowledgeWithResponse(ctx context.Context, org OrgPath, body CreateKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateKnowledgeResult, error)
+
+	// KnowledgeTriggerMatchesWithBodyWithResponse Checks a runbook trigger matches
+	//
+	// Lists the checks of a scope whose type and labels match a trigger. The failure reason
+	// and the event are matched when an incident opens.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/trigger-matches (the `KnowledgeTriggerMatches` operationId).
+	KnowledgeTriggerMatchesWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KnowledgeTriggerMatchesResult, error)
+
+	// KnowledgeTriggerMatchesWithResponse Checks a runbook trigger matches
+	//
+	// Lists the checks of a scope whose type and labels match a trigger. The failure reason
+	// and the event are matched when an incident opens.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/trigger-matches (the `KnowledgeTriggerMatches` operationId).
+	KnowledgeTriggerMatchesWithResponse(ctx context.Context, org OrgPath, body KnowledgeTriggerMatchesJSONRequestBody, reqEditors ...RequestEditorFn) (*KnowledgeTriggerMatchesResult, error)
+
+	// DeleteKnowledgeWithResponse Delete a knowledge entry
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/knowledge/{uid} (the `DeleteKnowledge` operationId).
+	DeleteKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*DeleteKnowledgeResult, error)
+
+	// GetKnowledgeWithResponse Get a knowledge entry
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/knowledge/{uid} (the `GetKnowledge` operationId).
+	GetKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*GetKnowledgeResult, error)
+
+	// UpdateKnowledgeWithBodyWithResponse Change a knowledge entry
+	//
+	// Changes the title, body, fields or status. A change of the title, body or fields is a new
+	// version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/knowledge/{uid} (the `UpdateKnowledge` operationId).
+	UpdateKnowledgeWithBodyWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateKnowledgeResult, error)
+
+	// UpdateKnowledgeWithResponse Change a knowledge entry
+	//
+	// Changes the title, body, fields or status. A change of the title, body or fields is a new
+	// version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/knowledge/{uid} (the `UpdateKnowledge` operationId).
+	UpdateKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, body UpdateKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateKnowledgeResult, error)
+
+	// RevertKnowledgeWithBodyWithResponse Revert a knowledge entry
+	//
+	// Writes an earlier version again, as a new version.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/revert (the `RevertKnowledge` operationId).
+	RevertKnowledgeWithBodyWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RevertKnowledgeResult, error)
+
+	// RevertKnowledgeWithResponse Revert a knowledge entry
+	//
+	// Writes an earlier version again, as a new version.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/revert (the `RevertKnowledge` operationId).
+	RevertKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, body RevertKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*RevertKnowledgeResult, error)
+
+	// ValidateKnowledgeWithResponse Validate an agent's note
+	//
+	// Marks a note an AI agent wrote as read and kept. Needs the edit right on its scope.
+	// Records `knowledge.validated`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/validate (the `ValidateKnowledge` operationId).
+	ValidateKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*ValidateKnowledgeResult, error)
+
+	// ListKnowledgeVersionsWithResponse List the versions of a knowledge entry
+	//
+	// The current version first, then the kept previous ones, newest first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/knowledge/{uid}/versions (the `ListKnowledgeVersions` operationId).
+	ListKnowledgeVersionsWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*ListKnowledgeVersionsResult, error)
 
 	// ListLabelsWithResponse List label key/value suggestions
 	//
@@ -53621,6 +57181,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/system/scheduling/lane-load (the `GetSchedulingLaneLoad` operationId).
 	GetSchedulingLaneLoadWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSchedulingLaneLoadResult, error)
 
+	// ListSigningKeysWithResponse List the signing keys
+	//
+	// Lists the keys of the two signing key rings, session keys first. The session ring signs session tokens (retired keys verify for about an hour); the link ring signs the links sent in mails and messages and the signed file URLs (retired keys verify for up to a year). Each ring has one active key; retired keys keep verifying what they signed until `verifyUntil`. Never returns a secret. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/signing-keys (the `ListSigningKeys` operationId).
+	ListSigningKeysWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSigningKeysResult, error)
+
+	// RotateSigningKeyWithResponse Rotate the signing keys
+	//
+	// Makes a new key the active one in the session ring, the link ring, or both (the default). The previous key is retired and keeps verifying the sessions and links it signed until they have all expired, so nobody is signed out. Each rotation is recorded in the audit trail of the caller's current organization. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/signing-keys/rotate (the `RotateSigningKey` operationId).
+	RotateSigningKeyWithResponse(ctx context.Context, params *RotateSigningKeyParams, reqEditors ...RequestEditorFn) (*RotateSigningKeyResult, error)
+
+	// RevokeSigningKeyWithResponse Revoke a signing key
+	//
+	// Deletes a key at once, for a leaked secret, whichever ring holds it. Every session, link or signed URL it signed stops working. Revoking the active key of a ring creates its successor first. Recorded in the audit trail of the caller's current organization. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/system/signing-keys/{kid} (the `RevokeSigningKey` operationId).
+	RevokeSigningKeyWithResponse(ctx context.Context, kid string, reqEditors ...RequestEditorFn) (*RevokeSigningKeyResult, error)
+
 	// SendTestEmailWithBodyWithResponse Send a test email
 	//
 	// Sends a test email to the given recipient using the currently saved SMTP parameters, and reports whether the send succeeded. Super-admin only.
@@ -53750,6 +57337,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/system/users/{uid}/impersonate (the `ImpersonateUser` operationId).
 	ImpersonateUserWithResponse(ctx context.Context, uid openapi_types.UUID, body ImpersonateUserJSONRequestBody, reqEditors ...RequestEditorFn) (*ImpersonateUserResult, error)
 
+	// ListSystemWorkersWithResponse List every live worker with its version
+	//
+	// Super-admin only. Every worker seen within the liveness window: the built-in (in-process) check workers of each server node, the platform's system agents and the organizations' private-location agents. It tells which version each node runs during a rolling upgrade. `kind` is `builtin`, `system-agent` or `org-agent`; `org` is the owning organization slug, set on `org-agent` rows only. The version fields are judged exactly as for agents: `versionSupported` is false below the oldest version the server still serves in full, `outdated` below `minVersion`, and a `null` version means the worker never reported one. Replaces `GET /system/agents`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/workers (the `ListSystemWorkers` operationId).
+	ListSystemWorkersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSystemWorkersResult, error)
+
 	// RunToolWithBodyWithResponse Run one check once, anonymously
 	//
 	// Runs an `http` (GET), `ssl`, `dns` or `tcp` check once against a public target and returns the normalised result. Nothing is stored. Disabled (404) unless `SP_TOOLS_ENABLED=true` (system parameter `tools.enabled`). Every run goes through an egress guard that refuses private, loopback, link-local and reserved addresses, whatever `SP_EGRESS_ALLOW_PRIVATE` says, as well as the instance's own hosts. Limits: 10 runs a minute and 100 a day per client IP, 16 runs in flight server-wide, 10 s per run, 5 redirects for `http`. A result is cached 60 s per (type, target, options). Error codes: `INVALID_TARGET` (400), `TARGET_NOT_ALLOWED` (403), `RESOLVE_FAILED` (422), `RATE_LIMITED` (429), `SERVICE_BUSY` (503, with `Retry-After`), `TIMEOUT` (504).
@@ -53776,6 +57372,61 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /embed/v1/widget.js (the `GetEmbedWidgetV1` operationId).
 	GetEmbedWidgetV1WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEmbedWidgetV1Result, error)
+}
+
+type GetEncryptionStatusResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EncryptionStatus
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEncryptionStatusResult) GetJSON200() *EncryptionStatus {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEncryptionStatusResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEncryptionStatusResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEncryptionStatusResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEncryptionStatusResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEncryptionStatusResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEncryptionStatusResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type GetHealthResult struct {
@@ -55381,6 +59032,152 @@ func (r BeginPasskeyRegistrationResult) ContentType() string {
 	return ""
 }
 
+type BeginPasskeyStepUpResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Options PublicKeyCredentialRequestOptions, as navigator.credentials.get expects.
+		Options *map[string]any `json:"options,omitempty"`
+		Session *string         `json:"session,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r BeginPasskeyStepUpResult) GetJSON200() *struct {
+	// Options PublicKeyCredentialRequestOptions, as navigator.credentials.get expects.
+	Options *map[string]any `json:"options,omitempty"`
+	Session *string         `json:"session,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r BeginPasskeyStepUpResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r BeginPasskeyStepUpResult) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r BeginPasskeyStepUpResult) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r BeginPasskeyStepUpResult) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r BeginPasskeyStepUpResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r BeginPasskeyStepUpResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BeginPasskeyStepUpResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r BeginPasskeyStepUpResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FinishPasskeyStepUpResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LoginResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FinishPasskeyStepUpResult) GetJSON200() *LoginResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FinishPasskeyStepUpResult) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FinishPasskeyStepUpResult) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FinishPasskeyStepUpResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FinishPasskeyStepUpResult) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FinishPasskeyStepUpResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FinishPasskeyStepUpResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FinishPasskeyStepUpResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FinishPasskeyStepUpResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListAuthProvidersResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -56686,6 +60483,200 @@ func (r GetAdminJobChainResult) ContentType() string {
 	return ""
 }
 
+type ListAgentsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []OrgAgent `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAgentsResult) GetJSON200() *struct {
+	Data []OrgAgent `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListAgentsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListAgentsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListAgentsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAgentsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAgentsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAgentsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAgentsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeAgentResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Status *RevokeAgent200JSONResponseBodyStatus `json:"status,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RevokeAgentResult) GetJSON200() *struct {
+	Status *RevokeAgent200JSONResponseBodyStatus `json:"status,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevokeAgentResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevokeAgentResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RevokeAgentResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeAgentResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeAgentResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeAgentResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeAgentResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateAgentResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OrgAgent
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateAgentResult) GetJSON200() *OrgAgent {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateAgentResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateAgentResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateAgentResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateAgentResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateAgentResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateAgentResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateAgentResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RotateAgentSealingKeyResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -57214,6 +61205,192 @@ func (r UpdateChannelResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateChannelResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListAgentTokensViaChannelResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AgentTokenList
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAgentTokensViaChannelResult) GetJSON200() *AgentTokenList {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListAgentTokensViaChannelResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListAgentTokensViaChannelResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListAgentTokensViaChannelResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAgentTokensViaChannelResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAgentTokensViaChannelResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAgentTokensViaChannelResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAgentTokensViaChannelResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateAgentTokenViaChannelResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *AgentTokenCreated
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateAgentTokenViaChannelResult) GetJSON201() *AgentTokenCreated {
+	return r.JSON201
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateAgentTokenViaChannelResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateAgentTokenViaChannelResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateAgentTokenViaChannelResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateAgentTokenViaChannelResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateAgentTokenViaChannelResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateAgentTokenViaChannelResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateAgentTokenViaChannelResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateAgentTokenViaChannelResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeAgentTokenViaChannelResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevokeAgentTokenViaChannelResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevokeAgentTokenViaChannelResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RevokeAgentTokenViaChannelResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeAgentTokenViaChannelResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeAgentTokenViaChannelResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeAgentTokenViaChannelResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeAgentTokenViaChannelResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -61159,6 +65336,61 @@ func (r AddCheckChannelResult) ContentType() string {
 	return ""
 }
 
+type GetCheckContextResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KnowledgeContext
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetCheckContextResult) GetJSON200() *KnowledgeContext {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetCheckContextResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetCheckContextResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetCheckContextResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetCheckContextResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetCheckContextResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetCheckContextResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListCheckDependenciesResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -64212,6 +68444,61 @@ func (r AddIncidentCommentResult) ContentType() string {
 	return ""
 }
 
+type GetIncidentContextResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KnowledgeContext
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetIncidentContextResult) GetJSON200() *KnowledgeContext {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetIncidentContextResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetIncidentContextResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetIncidentContextResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetIncidentContextResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetIncidentContextResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetIncidentContextResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListIncidentEventsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -64957,6 +69244,192 @@ func (r ResolveA2AAgentCardResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ResolveA2AAgentCardResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListAgentTokensResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AgentTokenList
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAgentTokensResult) GetJSON200() *AgentTokenList {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListAgentTokensResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListAgentTokensResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListAgentTokensResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAgentTokensResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAgentTokensResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAgentTokensResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAgentTokensResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateAgentTokenResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *AgentTokenCreated
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateAgentTokenResult) GetJSON201() *AgentTokenCreated {
+	return r.JSON201
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateAgentTokenResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateAgentTokenResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateAgentTokenResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateAgentTokenResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateAgentTokenResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateAgentTokenResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateAgentTokenResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateAgentTokenResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeAgentTokenResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevokeAgentTokenResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevokeAgentTokenResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RevokeAgentTokenResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeAgentTokenResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeAgentTokenResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeAgentTokenResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeAgentTokenResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -65838,6 +70311,589 @@ func (r GetJobResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetJobResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListKnowledgeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KnowledgeListResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListKnowledgeResult) GetJSON200() *KnowledgeListResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListKnowledgeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListKnowledgeResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListKnowledgeResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r ListKnowledgeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListKnowledgeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListKnowledgeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListKnowledgeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateKnowledgeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *KnowledgeEntry
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateKnowledgeResult) GetJSON201() *KnowledgeEntry {
+	return r.JSON201
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateKnowledgeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateKnowledgeResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateKnowledgeResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreateKnowledgeResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateKnowledgeResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateKnowledgeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateKnowledgeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateKnowledgeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateKnowledgeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KnowledgeTriggerMatchesResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KnowledgeTriggerMatchResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KnowledgeTriggerMatchesResult) GetJSON200() *KnowledgeTriggerMatchResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KnowledgeTriggerMatchesResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KnowledgeTriggerMatchesResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KnowledgeTriggerMatchesResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KnowledgeTriggerMatchesResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KnowledgeTriggerMatchesResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KnowledgeTriggerMatchesResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KnowledgeTriggerMatchesResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteKnowledgeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteKnowledgeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteKnowledgeResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteKnowledgeResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteKnowledgeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteKnowledgeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteKnowledgeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteKnowledgeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetKnowledgeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KnowledgeEntry
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetKnowledgeResult) GetJSON200() *KnowledgeEntry {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetKnowledgeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetKnowledgeResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetKnowledgeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetKnowledgeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetKnowledgeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetKnowledgeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateKnowledgeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KnowledgeEntry
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateKnowledgeResult) GetJSON200() *KnowledgeEntry {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateKnowledgeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateKnowledgeResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateKnowledgeResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateKnowledgeResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r UpdateKnowledgeResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateKnowledgeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateKnowledgeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateKnowledgeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateKnowledgeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevertKnowledgeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KnowledgeEntry
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RevertKnowledgeResult) GetJSON200() *KnowledgeEntry {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevertKnowledgeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevertKnowledgeResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RevertKnowledgeResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RevertKnowledgeResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r RevertKnowledgeResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r RevertKnowledgeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevertKnowledgeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevertKnowledgeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevertKnowledgeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ValidateKnowledgeResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KnowledgeEntry
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ValidateKnowledgeResult) GetJSON200() *KnowledgeEntry {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ValidateKnowledgeResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ValidateKnowledgeResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ValidateKnowledgeResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ValidateKnowledgeResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ValidateKnowledgeResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ValidateKnowledgeResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ValidateKnowledgeResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListKnowledgeVersionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []KnowledgeVersion `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListKnowledgeVersionsResult) GetJSON200() *struct {
+	Data []KnowledgeVersion `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListKnowledgeVersionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListKnowledgeVersionsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListKnowledgeVersionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListKnowledgeVersionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListKnowledgeVersionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListKnowledgeVersionsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -76061,6 +81117,164 @@ func (r GetSchedulingLaneLoadResult) ContentType() string {
 	return ""
 }
 
+type ListSigningKeysResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SigningKeysResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSigningKeysResult) GetJSON200() *SigningKeysResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSigningKeysResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListSigningKeysResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSigningKeysResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSigningKeysResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSigningKeysResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSigningKeysResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RotateSigningKeyResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SigningKeyRotateResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RotateSigningKeyResult) GetJSON200() *SigningKeyRotateResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RotateSigningKeyResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RotateSigningKeyResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r RotateSigningKeyResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RotateSigningKeyResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RotateSigningKeyResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RotateSigningKeyResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeSigningKeyResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevokeSigningKeyResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevokeSigningKeyResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeSigningKeyResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeSigningKeyResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeSigningKeyResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeSigningKeyResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SendTestEmailResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -76426,6 +81640,65 @@ func (r ImpersonateUserResult) ContentType() string {
 	return ""
 }
 
+type ListSystemWorkersResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []SystemWorker `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSystemWorkersResult) GetJSON200() *struct {
+	Data []SystemWorker `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSystemWorkersResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListSystemWorkersResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSystemWorkersResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSystemWorkersResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSystemWorkersResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSystemWorkersResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RunToolResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -76555,6 +81828,21 @@ func (r GetEmbedWidgetV1Result) ContentType() string {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
 	return ""
+}
+
+// GetEncryptionStatusWithResponse Master key fingerprints and re-wrap state
+//
+// Returns the fingerprints of the master keys this process loaded (the current key first), how many data keys each one wraps, and whether a re-wrap of the data keys under the current key is pending or deferred (and by which direct-DB workers). A fingerprint is the first 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies a key without revealing it. Once no data key is left under a previous key, that key can be removed from the configuration. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/mgmt/encryption (the `GetEncryptionStatus` operationId).
+func (c *ClientWithResponses) GetEncryptionStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEncryptionStatusResult, error) {
+	rsp, err := c.GetEncryptionStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEncryptionStatusResult(rsp)
 }
 
 // GetHealthWithResponse System health check
@@ -77288,6 +82576,51 @@ func (c *ClientWithResponses) BeginPasskeyRegistrationWithResponse(ctx context.C
 	return ParseBeginPasskeyRegistrationResult(rsp)
 }
 
+// BeginPasskeyStepUpWithResponse Start a passkey step-up
+//
+// For an organization that requires two-factor authentication, a member whose only second factor is a passkey and whose session was opened another way (password, LDAP, an identity provider) gets 403 `TWO_FACTOR_STEP_UP_REQUIRED`. This returns the WebAuthn assertion options over the signed-in user's passkeys and a sealed `session` to send back to `/api/v1/auth/passkeys/step-up/finish`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/auth/passkeys/step-up/begin (the `BeginPasskeyStepUp` operationId).
+func (c *ClientWithResponses) BeginPasskeyStepUpWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*BeginPasskeyStepUpResult, error) {
+	rsp, err := c.BeginPasskeyStepUp(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBeginPasskeyStepUpResult(rsp)
+}
+
+// FinishPasskeyStepUpWithBodyWithResponse Finish a passkey step-up
+//
+// Verifies the passkey assertion of the signed-in user against the `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to the same user, usable once) and answers a new session for the same organization that proved a second factor. The previous session is signed out.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/auth/passkeys/step-up/finish (the `FinishPasskeyStepUp` operationId).
+func (c *ClientWithResponses) FinishPasskeyStepUpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FinishPasskeyStepUpResult, error) {
+	rsp, err := c.FinishPasskeyStepUpWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFinishPasskeyStepUpResult(rsp)
+}
+
+// FinishPasskeyStepUpWithResponse Finish a passkey step-up
+//
+// Verifies the passkey assertion of the signed-in user against the `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to the same user, usable once) and answers a new session for the same organization that proved a second factor. The previous session is signed out.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/auth/passkeys/step-up/finish (the `FinishPasskeyStepUp` operationId).
+func (c *ClientWithResponses) FinishPasskeyStepUpWithResponse(ctx context.Context, body FinishPasskeyStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*FinishPasskeyStepUpResult, error) {
+	rsp, err := c.FinishPasskeyStepUp(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFinishPasskeyStepUpResult(rsp)
+}
+
 // ListAuthProvidersWithResponse List configured auth providers
 //
 // Returns a wrapper object for the known response body format(s).
@@ -77861,6 +83194,66 @@ func (c *ClientWithResponses) GetAdminJobChainWithResponse(ctx context.Context, 
 	return ParseGetAdminJobChainResult(rsp)
 }
 
+// ListAgentsWithResponse List the agents of the organization
+//
+// Org admin only. The deported agents of the organization (active and revoked), with the version each one runs. Built-in workers and system agents are not listed: see `GET /system/workers`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/agents (the `ListAgents` operationId).
+func (c *ClientWithResponses) ListAgentsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListAgentsResult, error) {
+	rsp, err := c.ListAgents(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAgentsResult(rsp)
+}
+
+// RevokeAgentWithResponse Revoke an agent
+//
+// Org admin only. Revokes an active agent; on an already revoked agent it purges the row.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/agents/{uid} (the `RevokeAgent` operationId).
+func (c *ClientWithResponses) RevokeAgentWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RevokeAgentResult, error) {
+	rsp, err := c.RevokeAgent(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeAgentResult(rsp)
+}
+
+// UpdateAgentWithBodyWithResponse Rename an agent
+//
+// Org admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+func (c *ClientWithResponses) UpdateAgentWithBodyWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAgentResult, error) {
+	rsp, err := c.UpdateAgentWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAgentResult(rsp)
+}
+
+// UpdateAgentWithResponse Rename an agent
+//
+// Org admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/agents/{uid} (the `UpdateAgent` operationId).
+func (c *ClientWithResponses) UpdateAgentWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, body UpdateAgentJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAgentResult, error) {
+	rsp, err := c.UpdateAgent(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAgentResult(rsp)
+}
+
 // RotateAgentSealingKeyWithResponse Ask an agent to rotate its sealing key
 //
 // Org admin only. Sends a rotate-key request to the connected agent: it generates a new sealing key, saves it to its keys file, proves to the server it holds both keys, and the server then re-wraps every sealed secret listing the old key on that agent. The rotation is asynchronous; the agent.sealing_key_rotated event records it. A re-sealed blob does not protect copies of the old blob: after a leak, change the credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to this server), AGENT_CANNOT_ROTATE (its identity comes from SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`), ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
@@ -77878,7 +83271,7 @@ func (c *ClientWithResponses) RotateAgentSealingKeyWithResponse(ctx context.Cont
 
 // ApplyManifestWithBodyWithResponse Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 //
-// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
+// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. A check's `knowledge` block and the `groups` array (`slug` of an existing check group plus its `knowledge` block) carry the context and notes of the Knowledge feature; they are upserted by scope, kind and note title, and an entry absent from the manifest is left alone. Admin only.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -77893,7 +83286,7 @@ func (c *ClientWithResponses) ApplyManifestWithBodyWithResponse(ctx context.Cont
 
 // ApplyManifestWithResponse Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 //
-// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
+// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. A check's `knowledge` block and the `groups` array (`slug` of an existing check group plus its `knowledge` block) carry the context and notes of the Knowledge feature; they are upserted by scope, kind and note title, and an entry absent from the manifest is left alone. Admin only.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -78028,6 +83421,68 @@ func (c *ClientWithResponses) UpdateChannelWithResponse(ctx context.Context, org
 		return nil, err
 	}
 	return ParseUpdateChannelResult(rsp)
+}
+
+// ListAgentTokensViaChannelWithResponse List the tokens of an AI agent integration (channels alias)
+//
+// The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `ListAgentTokensViaChannel` operationId).
+func (c *ClientWithResponses) ListAgentTokensViaChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*ListAgentTokensViaChannelResult, error) {
+	rsp, err := c.ListAgentTokensViaChannel(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAgentTokensViaChannelResult(rsp)
+}
+
+// CreateAgentTokenViaChannelWithBodyWithResponse Create an AI agent token (channels alias)
+//
+// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `CreateAgentTokenViaChannel` operationId).
+func (c *ClientWithResponses) CreateAgentTokenViaChannelWithBodyWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAgentTokenViaChannelResult, error) {
+	rsp, err := c.CreateAgentTokenViaChannelWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateAgentTokenViaChannelResult(rsp)
+}
+
+// CreateAgentTokenViaChannelWithResponse Create an AI agent token (channels alias)
+//
+// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/agent-tokens (the `CreateAgentTokenViaChannel` operationId).
+func (c *ClientWithResponses) CreateAgentTokenViaChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, body CreateAgentTokenViaChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAgentTokenViaChannelResult, error) {
+	rsp, err := c.CreateAgentTokenViaChannel(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateAgentTokenViaChannelResult(rsp)
+}
+
+// RevokeAgentTokenViaChannelWithResponse Revoke an AI agent token (channels alias)
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid}/agent-tokens/{tokenUid} (the `RevokeAgentTokenViaChannel` operationId).
+func (c *ClientWithResponses) RevokeAgentTokenViaChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, tokenUid string, reqEditors ...RequestEditorFn) (*RevokeAgentTokenViaChannelResult, error) {
+	rsp, err := c.RevokeAgentTokenViaChannel(ctx, org, uid, tokenUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeAgentTokenViaChannelResult(rsp)
 }
 
 // RetryAuditStreamWithResponse Retry the audit stream now
@@ -79298,6 +84753,24 @@ func (c *ClientWithResponses) AddCheckChannelWithResponse(ctx context.Context, o
 	return ParseAddCheckChannelResult(rsp)
 }
 
+// GetCheckContextWithResponse Effective context of a check
+//
+// The text an AI agent (or a human on call) reads about a check: the organization's context,
+// each group from the top, the check's, the active notes, the contexts of its hard
+// dependencies and its last resolved incidents, cut to a 32 KB budget. The same text goes in
+// the A2A handoff and the MCP tool `get_ops_context`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/{check}/context (the `GetCheckContext` operationId).
+func (c *ClientWithResponses) GetCheckContextWithResponse(ctx context.Context, org OrgPath, check string, reqEditors ...RequestEditorFn) (*GetCheckContextResult, error) {
+	rsp, err := c.GetCheckContext(ctx, org, check, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetCheckContextResult(rsp)
+}
+
 // ListCheckDependenciesWithResponse List dependencies for a check
 //
 // Returns the dependsOn (parents) and dependedOnBy (children) edges of the given check.
@@ -79990,7 +85463,7 @@ func (c *ClientWithResponses) ListEvidenceTokensWithResponse(ctx context.Context
 
 // ExportManifestWithResponse Export every kind as one manifest
 //
-// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`. Channel secrets are never exported (`secrets: stripped`). Admin only.
+// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`). Admin only.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -80234,6 +85707,21 @@ func (c *ClientWithResponses) AddIncidentCommentWithResponse(ctx context.Context
 	return ParseAddIncidentCommentResult(rsp)
 }
 
+// GetIncidentContextWithResponse Effective context of an incident
+//
+// The effective context of the incident's check (see getCheckContext), the incident itself left out of the recent incidents.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/incidents/{uid}/context (the `GetIncidentContext` operationId).
+func (c *ClientWithResponses) GetIncidentContextWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetIncidentContextResult, error) {
+	rsp, err := c.GetIncidentContext(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetIncidentContextResult(rsp)
+}
+
 // ListIncidentEventsWithResponse List events for an incident
 //
 // Returns a wrapper object for the known response body format(s).
@@ -80473,6 +85961,68 @@ func (c *ClientWithResponses) ResolveA2AAgentCardWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseResolveA2AAgentCardResult(rsp)
+}
+
+// ListAgentTokensWithResponse List the tokens of an AI agent integration
+//
+// The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `ListAgentTokens` operationId).
+func (c *ClientWithResponses) ListAgentTokensWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*ListAgentTokensResult, error) {
+	rsp, err := c.ListAgentTokens(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAgentTokensResult(rsp)
+}
+
+// CreateAgentTokenWithBodyWithResponse Create an AI agent token
+//
+// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `CreateAgentToken` operationId).
+func (c *ClientWithResponses) CreateAgentTokenWithBodyWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAgentTokenResult, error) {
+	rsp, err := c.CreateAgentTokenWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateAgentTokenResult(rsp)
+}
+
+// CreateAgentTokenWithResponse Create an AI agent token
+//
+// Creates an MCP token for the service account of an AI agent (A2A) integration, with the
+// `mcp:read` and `knowledge:write` scopes. The account is created on the first token; it
+// cannot log in and is refused on the REST API. The token is shown once. Admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/agent-tokens (the `CreateAgentToken` operationId).
+func (c *ClientWithResponses) CreateAgentTokenWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, body CreateAgentTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAgentTokenResult, error) {
+	rsp, err := c.CreateAgentToken(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateAgentTokenResult(rsp)
+}
+
+// RevokeAgentTokenWithResponse Revoke an AI agent token
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/integrations/{uid}/agent-tokens/{tokenUid} (the `RevokeAgentToken` operationId).
+func (c *ClientWithResponses) RevokeAgentTokenWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, tokenUid string, reqEditors ...RequestEditorFn) (*RevokeAgentTokenResult, error) {
+	rsp, err := c.RevokeAgentToken(ctx, org, uid, tokenUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeAgentTokenResult(rsp)
 }
 
 // RetryAuditStreamViaIntegrationsWithResponse Retry the audit stream now
@@ -80751,6 +86301,210 @@ func (c *ClientWithResponses) GetJobWithResponse(ctx context.Context, org OrgPat
 		return nil, err
 	}
 	return ParseGetJobResult(rsp)
+}
+
+// ListKnowledgeWithResponse List knowledge entries
+//
+// Lists the live context and notes of the organization, newest first. With `scopeType`
+// (and `scopeUid` for a group or a check) only that scope's entries are listed, and the
+// answer says whether the caller may edit that scope (`canEdit`, `readOnlyReason`).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/knowledge (the `ListKnowledge` operationId).
+func (c *ClientWithResponses) ListKnowledgeWithResponse(ctx context.Context, org OrgPath, params *ListKnowledgeParams, reqEditors ...RequestEditorFn) (*ListKnowledgeResult, error) {
+	rsp, err := c.ListKnowledge(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListKnowledgeResult(rsp)
+}
+
+// CreateKnowledgeWithBodyWithResponse Write a context or a note
+//
+// Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+// needs the user role or a team with the edit right on the group; writing on the
+// organization needs the admin role. A body holding a secret format (private key, token,
+// AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge (the `CreateKnowledge` operationId).
+func (c *ClientWithResponses) CreateKnowledgeWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateKnowledgeResult, error) {
+	rsp, err := c.CreateKnowledgeWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateKnowledgeResult(rsp)
+}
+
+// CreateKnowledgeWithResponse Write a context or a note
+//
+// Creates the context of a scope (one per scope) or a note. Writing on a group or a check
+// needs the user role or a team with the edit right on the group; writing on the
+// organization needs the admin role. A body holding a secret format (private key, token,
+// AWS access key id) is refused with `VALIDATION_ERROR` naming the line.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge (the `CreateKnowledge` operationId).
+func (c *ClientWithResponses) CreateKnowledgeWithResponse(ctx context.Context, org OrgPath, body CreateKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateKnowledgeResult, error) {
+	rsp, err := c.CreateKnowledge(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateKnowledgeResult(rsp)
+}
+
+// KnowledgeTriggerMatchesWithBodyWithResponse Checks a runbook trigger matches
+//
+// Lists the checks of a scope whose type and labels match a trigger. The failure reason
+// and the event are matched when an incident opens.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/trigger-matches (the `KnowledgeTriggerMatches` operationId).
+func (c *ClientWithResponses) KnowledgeTriggerMatchesWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KnowledgeTriggerMatchesResult, error) {
+	rsp, err := c.KnowledgeTriggerMatchesWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKnowledgeTriggerMatchesResult(rsp)
+}
+
+// KnowledgeTriggerMatchesWithResponse Checks a runbook trigger matches
+//
+// Lists the checks of a scope whose type and labels match a trigger. The failure reason
+// and the event are matched when an incident opens.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/trigger-matches (the `KnowledgeTriggerMatches` operationId).
+func (c *ClientWithResponses) KnowledgeTriggerMatchesWithResponse(ctx context.Context, org OrgPath, body KnowledgeTriggerMatchesJSONRequestBody, reqEditors ...RequestEditorFn) (*KnowledgeTriggerMatchesResult, error) {
+	rsp, err := c.KnowledgeTriggerMatches(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKnowledgeTriggerMatchesResult(rsp)
+}
+
+// DeleteKnowledgeWithResponse Delete a knowledge entry
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/knowledge/{uid} (the `DeleteKnowledge` operationId).
+func (c *ClientWithResponses) DeleteKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*DeleteKnowledgeResult, error) {
+	rsp, err := c.DeleteKnowledge(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteKnowledgeResult(rsp)
+}
+
+// GetKnowledgeWithResponse Get a knowledge entry
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/knowledge/{uid} (the `GetKnowledge` operationId).
+func (c *ClientWithResponses) GetKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*GetKnowledgeResult, error) {
+	rsp, err := c.GetKnowledge(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetKnowledgeResult(rsp)
+}
+
+// UpdateKnowledgeWithBodyWithResponse Change a knowledge entry
+//
+// Changes the title, body, fields or status. A change of the title, body or fields is a new
+// version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/knowledge/{uid} (the `UpdateKnowledge` operationId).
+func (c *ClientWithResponses) UpdateKnowledgeWithBodyWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateKnowledgeResult, error) {
+	rsp, err := c.UpdateKnowledgeWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateKnowledgeResult(rsp)
+}
+
+// UpdateKnowledgeWithResponse Change a knowledge entry
+//
+// Changes the title, body, fields or status. A change of the title, body or fields is a new
+// version; the previous one is kept (the 50 latest). `status: archived` archives the entry.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/knowledge/{uid} (the `UpdateKnowledge` operationId).
+func (c *ClientWithResponses) UpdateKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, body UpdateKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateKnowledgeResult, error) {
+	rsp, err := c.UpdateKnowledge(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateKnowledgeResult(rsp)
+}
+
+// RevertKnowledgeWithBodyWithResponse Revert a knowledge entry
+//
+// Writes an earlier version again, as a new version.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/revert (the `RevertKnowledge` operationId).
+func (c *ClientWithResponses) RevertKnowledgeWithBodyWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RevertKnowledgeResult, error) {
+	rsp, err := c.RevertKnowledgeWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevertKnowledgeResult(rsp)
+}
+
+// RevertKnowledgeWithResponse Revert a knowledge entry
+//
+// Writes an earlier version again, as a new version.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/revert (the `RevertKnowledge` operationId).
+func (c *ClientWithResponses) RevertKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, body RevertKnowledgeJSONRequestBody, reqEditors ...RequestEditorFn) (*RevertKnowledgeResult, error) {
+	rsp, err := c.RevertKnowledge(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevertKnowledgeResult(rsp)
+}
+
+// ValidateKnowledgeWithResponse Validate an agent's note
+//
+// Marks a note an AI agent wrote as read and kept. Needs the edit right on its scope.
+// Records `knowledge.validated`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/knowledge/{uid}/validate (the `ValidateKnowledge` operationId).
+func (c *ClientWithResponses) ValidateKnowledgeWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*ValidateKnowledgeResult, error) {
+	rsp, err := c.ValidateKnowledge(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseValidateKnowledgeResult(rsp)
+}
+
+// ListKnowledgeVersionsWithResponse List the versions of a knowledge entry
+//
+// The current version first, then the kept previous ones, newest first.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/knowledge/{uid}/versions (the `ListKnowledgeVersions` operationId).
+func (c *ClientWithResponses) ListKnowledgeVersionsWithResponse(ctx context.Context, org OrgPath, uid KnowledgeUidPath, reqEditors ...RequestEditorFn) (*ListKnowledgeVersionsResult, error) {
+	rsp, err := c.ListKnowledgeVersions(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListKnowledgeVersionsResult(rsp)
 }
 
 // ListLabelsWithResponse List label key/value suggestions
@@ -84120,6 +89874,51 @@ func (c *ClientWithResponses) GetSchedulingLaneLoadWithResponse(ctx context.Cont
 	return ParseGetSchedulingLaneLoadResult(rsp)
 }
 
+// ListSigningKeysWithResponse List the signing keys
+//
+// Lists the keys of the two signing key rings, session keys first. The session ring signs session tokens (retired keys verify for about an hour); the link ring signs the links sent in mails and messages and the signed file URLs (retired keys verify for up to a year). Each ring has one active key; retired keys keep verifying what they signed until `verifyUntil`. Never returns a secret. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/signing-keys (the `ListSigningKeys` operationId).
+func (c *ClientWithResponses) ListSigningKeysWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSigningKeysResult, error) {
+	rsp, err := c.ListSigningKeys(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSigningKeysResult(rsp)
+}
+
+// RotateSigningKeyWithResponse Rotate the signing keys
+//
+// Makes a new key the active one in the session ring, the link ring, or both (the default). The previous key is retired and keeps verifying the sessions and links it signed until they have all expired, so nobody is signed out. Each rotation is recorded in the audit trail of the caller's current organization. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/signing-keys/rotate (the `RotateSigningKey` operationId).
+func (c *ClientWithResponses) RotateSigningKeyWithResponse(ctx context.Context, params *RotateSigningKeyParams, reqEditors ...RequestEditorFn) (*RotateSigningKeyResult, error) {
+	rsp, err := c.RotateSigningKey(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRotateSigningKeyResult(rsp)
+}
+
+// RevokeSigningKeyWithResponse Revoke a signing key
+//
+// Deletes a key at once, for a leaked secret, whichever ring holds it. Every session, link or signed URL it signed stops working. Revoking the active key of a ring creates its successor first. Recorded in the audit trail of the caller's current organization. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/system/signing-keys/{kid} (the `RevokeSigningKey` operationId).
+func (c *ClientWithResponses) RevokeSigningKeyWithResponse(ctx context.Context, kid string, reqEditors ...RequestEditorFn) (*RevokeSigningKeyResult, error) {
+	rsp, err := c.RevokeSigningKey(ctx, kid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeSigningKeyResult(rsp)
+}
+
 // SendTestEmailWithBodyWithResponse Send a test email
 //
 // Sends a test email to the given recipient using the currently saved SMTP parameters, and reports whether the send succeeded. Super-admin only.
@@ -84303,6 +90102,21 @@ func (c *ClientWithResponses) ImpersonateUserWithResponse(ctx context.Context, u
 	return ParseImpersonateUserResult(rsp)
 }
 
+// ListSystemWorkersWithResponse List every live worker with its version
+//
+// Super-admin only. Every worker seen within the liveness window: the built-in (in-process) check workers of each server node, the platform's system agents and the organizations' private-location agents. It tells which version each node runs during a rolling upgrade. `kind` is `builtin`, `system-agent` or `org-agent`; `org` is the owning organization slug, set on `org-agent` rows only. The version fields are judged exactly as for agents: `versionSupported` is false below the oldest version the server still serves in full, `outdated` below `minVersion`, and a `null` version means the worker never reported one. Replaces `GET /system/agents`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/workers (the `ListSystemWorkers` operationId).
+func (c *ClientWithResponses) ListSystemWorkersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSystemWorkersResult, error) {
+	rsp, err := c.ListSystemWorkers(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSystemWorkersResult(rsp)
+}
+
 // RunToolWithBodyWithResponse Run one check once, anonymously
 //
 // Runs an `http` (GET), `ssl`, `dns` or `tcp` check once against a public target and returns the normalised result. Nothing is stored. Disabled (404) unless `SP_TOOLS_ENABLED=true` (system parameter `tools.enabled`). Every run goes through an egress guard that refuses private, loopback, link-local and reserved addresses, whatever `SP_EGRESS_ALLOW_PRIVATE` says, as well as the instance's own hosts. Limits: 10 runs a minute and 100 a day per client IP, 16 runs in flight server-wide, 10 s per run, 5 redirects for `http`. A result is cached 60 s per (type, target, options). Error codes: `INVALID_TARGET` (400), `TARGET_NOT_ALLOWED` (403), `RESOLVE_FAILED` (422), `RATE_LIMITED` (429), `SERVICE_BUSY` (503, with `Retry-After`), `TIMEOUT` (504).
@@ -84346,6 +90160,46 @@ func (c *ClientWithResponses) GetEmbedWidgetV1WithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseGetEmbedWidgetV1Result(rsp)
+}
+
+// ParseGetEncryptionStatusResult parses an HTTP response from a GetEncryptionStatusWithResponse call
+func ParseGetEncryptionStatusResult(rsp *http.Response) (*GetEncryptionStatusResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEncryptionStatusResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EncryptionStatus
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseGetHealthResult parses an HTTP response from a GetHealthWithResponse call
@@ -85536,6 +91390,118 @@ func ParseBeginPasskeyRegistrationResult(rsp *http.Response) (*BeginPasskeyRegis
 	return response, nil
 }
 
+// ParseBeginPasskeyStepUpResult parses an HTTP response from a BeginPasskeyStepUpWithResponse call
+func ParseBeginPasskeyStepUpResult(rsp *http.Response) (*BeginPasskeyStepUpResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BeginPasskeyStepUpResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Options PublicKeyCredentialRequestOptions, as navigator.credentials.get expects.
+			Options *map[string]any `json:"options,omitempty"`
+			Session *string         `json:"session,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFinishPasskeyStepUpResult parses an HTTP response from a FinishPasskeyStepUpWithResponse call
+func ParseFinishPasskeyStepUpResult(rsp *http.Response) (*FinishPasskeyStepUpResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FinishPasskeyStepUpResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LoginResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListAuthProvidersResult parses an HTTP response from a ListAuthProvidersWithResponse call
 func ParseListAuthProvidersResult(rsp *http.Response) (*ListAuthProvidersResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -86446,6 +92412,154 @@ func ParseGetAdminJobChainResult(rsp *http.Response) (*GetAdminJobChainResult, e
 	return response, nil
 }
 
+// ParseListAgentsResult parses an HTTP response from a ListAgentsWithResponse call
+func ParseListAgentsResult(rsp *http.Response) (*ListAgentsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAgentsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []OrgAgent `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeAgentResult parses an HTTP response from a RevokeAgentWithResponse call
+func ParseRevokeAgentResult(rsp *http.Response) (*RevokeAgentResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeAgentResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Status *RevokeAgent200JSONResponseBodyStatus `json:"status,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateAgentResult parses an HTTP response from a UpdateAgentWithResponse call
+func ParseUpdateAgentResult(rsp *http.Response) (*UpdateAgentResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateAgentResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OrgAgent
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseRotateAgentSealingKeyResult parses an HTTP response from a RotateAgentSealingKeyWithResponse call
 func ParseRotateAgentSealingKeyResult(rsp *http.Response) (*RotateAgentSealingKeyResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -86824,6 +92938,150 @@ func ParseUpdateChannelResult(rsp *http.Response) (*UpdateChannelResult, error) 
 			return nil, err
 		}
 		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListAgentTokensViaChannelResult parses an HTTP response from a ListAgentTokensViaChannelWithResponse call
+func ParseListAgentTokensViaChannelResult(rsp *http.Response) (*ListAgentTokensViaChannelResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAgentTokensViaChannelResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentTokenList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateAgentTokenViaChannelResult parses an HTTP response from a CreateAgentTokenViaChannelWithResponse call
+func ParseCreateAgentTokenViaChannelResult(rsp *http.Response) (*CreateAgentTokenViaChannelResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateAgentTokenViaChannelResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest AgentTokenCreated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeAgentTokenViaChannelResult parses an HTTP response from a RevokeAgentTokenViaChannelWithResponse call
+func ParseRevokeAgentTokenViaChannelResult(rsp *http.Response) (*RevokeAgentTokenViaChannelResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeAgentTokenViaChannelResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Unauthorized
@@ -89807,6 +96065,46 @@ func ParseAddCheckChannelResult(rsp *http.Response) (*AddCheckChannelResult, err
 	return response, nil
 }
 
+// ParseGetCheckContextResult parses an HTTP response from a GetCheckContextWithResponse call
+func ParseGetCheckContextResult(rsp *http.Response) (*GetCheckContextResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetCheckContextResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KnowledgeContext
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListCheckDependenciesResult parses an HTTP response from a ListCheckDependenciesWithResponse call
 func ParseListCheckDependenciesResult(rsp *http.Response) (*ListCheckDependenciesResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -92082,6 +98380,46 @@ func ParseAddIncidentCommentResult(rsp *http.Response) (*AddIncidentCommentResul
 	return response, nil
 }
 
+// ParseGetIncidentContextResult parses an HTTP response from a GetIncidentContextWithResponse call
+func ParseGetIncidentContextResult(rsp *http.Response) (*GetIncidentContextResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetIncidentContextResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KnowledgeContext
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListIncidentEventsResult parses an HTTP response from a ListIncidentEventsWithResponse call
 func ParseListIncidentEventsResult(rsp *http.Response) (*ListIncidentEventsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -92626,6 +98964,150 @@ func ParseResolveA2AAgentCardResult(rsp *http.Response) (*ResolveA2AAgentCardRes
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListAgentTokensResult parses an HTTP response from a ListAgentTokensWithResponse call
+func ParseListAgentTokensResult(rsp *http.Response) (*ListAgentTokensResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAgentTokensResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentTokenList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateAgentTokenResult parses an HTTP response from a CreateAgentTokenWithResponse call
+func ParseCreateAgentTokenResult(rsp *http.Response) (*CreateAgentTokenResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateAgentTokenResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest AgentTokenCreated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeAgentTokenResult parses an HTTP response from a RevokeAgentTokenWithResponse call
+func ParseRevokeAgentTokenResult(rsp *http.Response) (*RevokeAgentTokenResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeAgentTokenResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound
@@ -93303,6 +99785,455 @@ func ParseGetJobResult(rsp *http.Response) (*GetJobResult, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListKnowledgeResult parses an HTTP response from a ListKnowledgeWithResponse call
+func ParseListKnowledgeResult(rsp *http.Response) (*ListKnowledgeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListKnowledgeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KnowledgeListResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateKnowledgeResult parses an HTTP response from a CreateKnowledgeWithResponse call
+func ParseCreateKnowledgeResult(rsp *http.Response) (*CreateKnowledgeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateKnowledgeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest KnowledgeEntry
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKnowledgeTriggerMatchesResult parses an HTTP response from a KnowledgeTriggerMatchesWithResponse call
+func ParseKnowledgeTriggerMatchesResult(rsp *http.Response) (*KnowledgeTriggerMatchesResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KnowledgeTriggerMatchesResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KnowledgeTriggerMatchResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteKnowledgeResult parses an HTTP response from a DeleteKnowledgeWithResponse call
+func ParseDeleteKnowledgeResult(rsp *http.Response) (*DeleteKnowledgeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteKnowledgeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetKnowledgeResult parses an HTTP response from a GetKnowledgeWithResponse call
+func ParseGetKnowledgeResult(rsp *http.Response) (*GetKnowledgeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetKnowledgeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KnowledgeEntry
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateKnowledgeResult parses an HTTP response from a UpdateKnowledgeWithResponse call
+func ParseUpdateKnowledgeResult(rsp *http.Response) (*UpdateKnowledgeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateKnowledgeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KnowledgeEntry
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevertKnowledgeResult parses an HTTP response from a RevertKnowledgeWithResponse call
+func ParseRevertKnowledgeResult(rsp *http.Response) (*RevertKnowledgeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevertKnowledgeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KnowledgeEntry
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseValidateKnowledgeResult parses an HTTP response from a ValidateKnowledgeWithResponse call
+func ParseValidateKnowledgeResult(rsp *http.Response) (*ValidateKnowledgeResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ValidateKnowledgeResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KnowledgeEntry
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListKnowledgeVersionsResult parses an HTTP response from a ListKnowledgeVersionsWithResponse call
+func ParseListKnowledgeVersionsResult(rsp *http.Response) (*ListKnowledgeVersionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListKnowledgeVersionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []KnowledgeVersion `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound
@@ -101010,6 +107941,128 @@ func ParseGetSchedulingLaneLoadResult(rsp *http.Response) (*GetSchedulingLaneLoa
 	return response, nil
 }
 
+// ParseListSigningKeysResult parses an HTTP response from a ListSigningKeysWithResponse call
+func ParseListSigningKeysResult(rsp *http.Response) (*ListSigningKeysResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSigningKeysResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SigningKeysResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRotateSigningKeyResult parses an HTTP response from a RotateSigningKeyWithResponse call
+func ParseRotateSigningKeyResult(rsp *http.Response) (*RotateSigningKeyResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RotateSigningKeyResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SigningKeyRotateResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeSigningKeyResult parses an HTTP response from a RevokeSigningKeyWithResponse call
+func ParseRevokeSigningKeyResult(rsp *http.Response) (*RevokeSigningKeyResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeSigningKeyResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseSendTestEmailResult parses an HTTP response from a SendTestEmailWithResponse call
 func ParseSendTestEmailResult(rsp *http.Response) (*SendTestEmailResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -101279,6 +108332,48 @@ func ParseImpersonateUserResult(rsp *http.Response) (*ImpersonateUserResult, err
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListSystemWorkersResult parses an HTTP response from a ListSystemWorkersWithResponse call
+func ParseListSystemWorkersResult(rsp *http.Response) (*ListSystemWorkersResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSystemWorkersResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []SystemWorker `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	}
 

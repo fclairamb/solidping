@@ -93,11 +93,7 @@ func directWorkerSealGate(
 // version: a live worker, not an enrolled agent, with no version or one older
 // than minVersion. A worker on the server's own build always passes.
 func blocksSeal(worker *models.Worker, serverVersion string, now time.Time, minVersion string) bool {
-	if worker.LastActiveAt == nil || worker.LastActiveAt.Before(regions.LivenessCutoff(now, worker.MaxIdleSeconds())) {
-		return false
-	}
-
-	if agents.IsWorkerSlug(worker.Slug) && strings.HasPrefix(worker.Name, "agent:") {
+	if !isLiveDirectWorker(worker, now) {
 		return false
 	}
 
@@ -110,6 +106,19 @@ func blocksSeal(worker *models.Worker, serverVersion string, now time.Time, minV
 	}
 
 	return !versionAtLeast(*worker.Version, minVersion)
+}
+
+// isLiveDirectWorker reports whether worker was seen within its liveness window
+// and is not an enrolled agent (the server resolves an agent's references
+// itself, and an agent never holds the master key).
+func isLiveDirectWorker(worker *models.Worker, now time.Time) bool {
+	if worker.LastActiveAt == nil || worker.LastActiveAt.Before(regions.LivenessCutoff(now, worker.MaxIdleSeconds())) {
+		return false
+	}
+
+	isAgent := agents.IsWorkerSlug(worker.Slug) && strings.HasPrefix(worker.Name, "agent:")
+
+	return !isAgent
 }
 
 // releaseCore matches the `X.Y.Z` a build version starts with (`0.57.0`,

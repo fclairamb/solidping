@@ -1,7 +1,7 @@
 ---
 sidebar_position: 0
 title: Overview
-description: Import your existing monitors into SolidPing from Gatus, Better Stack, Uptime Kuma, UptimeRobot, Pingdom or a Chrome Recorder flow.
+description: Import your existing monitors into SolidPing from Gatus, Better Stack, Uptime Kuma, UptimeRobot, Pingdom, Uptime.com or a Chrome Recorder flow.
 ---
 
 # Migrating to SolidPing
@@ -20,6 +20,7 @@ with its type, interval, target and thresholds intact.
 | Uptime Kuma | The `sp` CLI reads your `kuma.db` (2.x), or a 1.x backup JSON | [Migrate from Uptime Kuma](./from-uptime-kuma.md) |
 | UptimeRobot | The API v2 `getMonitors` JSON | [Migrate from UptimeRobot](./from-uptimerobot.md) |
 | Pingdom | A read-only API token, or the `GET /checks` JSON | [Migrate from Pingdom](./from-pingdom.md) |
+| Uptime.com | An API token, or the `GET /api/v1/checks/` JSON | [Migrate from Uptime.com](./from-uptime-com.md) |
 | Chrome Recorder | A flow exported from DevTools > Recorder as JSON | [Record a flow with Chrome and import it](./from-chrome-recorder.md) |
 
 ## Recommended: let an AI agent do the translation
@@ -123,8 +124,8 @@ curl -s -X POST \
   'https://your-instance/api/v1/orgs/myorg/checks/import/convert?source=gatus&dryRun=true' | jq '.'
 ```
 
-Valid `source` values are `gatus`, `betterstack`, `uptime-kuma` and
-`uptimerobot`. Drop `dryRun=true` to apply. The response carries the `created`
+Valid `source` values are `gatus`, `betterstack`, `uptime-kuma`,
+`uptimerobot`, `pingdom`, `uptime-com` and `chrome-recorder`. Drop `dryRun=true` to apply. The response carries the `created`
 and `updated` counts and the full warning list.
 
 ## Leaving SolidPing
@@ -141,5 +142,5 @@ server. Failing that, the importers are thin converters onto the normal check
 API, so anything you can export as structured data can be scripted against
 [`POST /api/v1/orgs/:org/checks`](/api) directly. If you would like a
 first-class importer for another tool,
-[open an issue](https://github.com/fclairamb/solidping/issues) with a sample
+[open an issue](https://github.com/solidping/solidping/issues) with a sample
 export — that sample is most of the work.

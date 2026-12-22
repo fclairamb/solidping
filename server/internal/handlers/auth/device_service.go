@@ -421,10 +421,7 @@ func (s *Service) notifyDeviceTokenCreated(
 		requesterIP = *req.RequesterIP
 	}
 
-	orgName := org.Name
-	if orgName == "" {
-		orgName = org.Slug
-	}
+	orgName := org.DisplayName()
 
 	tokensURL := fmt.Sprintf("%s%s/orgs/%s/account/tokens",
 		strings.TrimRight(s.fullCfg.Server.BaseURL, "/"), config.DashboardBasePath, org.Slug)

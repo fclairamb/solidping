@@ -15,16 +15,16 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Handler handles HTTP requests for incidents.
 type Handler struct {
 	base.HandlerBase
 	svc *Service
-	// jwtSecret is captured at construction so the magic-link ack handler
-	// can sign and verify tokens without going through HandlerBase's
-	// unexported cfg field.
-	jwtSecret []byte
+	// keys is captured at construction so the magic-link ack handler can verify
+	// tokens without going through HandlerBase's unexported cfg field.
+	keys signingkeys.Source
 }
 
 // NewHandler creates a new incidents handler.
@@ -32,7 +32,7 @@ func NewHandler(service *Service, cfg *config.Config) *Handler {
 	return &Handler{
 		HandlerBase: base.NewHandlerBase(cfg),
 		svc:         service,
-		jwtSecret:   []byte(cfg.Auth.JWTSecret),
+		keys:        cfg.Auth.LinkKeySource(),
 	}
 }
 
@@ -266,7 +266,7 @@ func (h *Handler) AcknowledgeIncidentByLink(writer http.ResponseWriter, req *htt
 		return nil
 	}
 
-	payload, err := VerifyAckToken(h.jwtSecret, incidentUID, token)
+	payload, err := VerifyAckToken(req.Context(), h.keys, incidentUID, token)
 	if err != nil {
 		// An unverified token names no account: the browser picks the language.
 		loc := h.ackPageLocale(req, "")

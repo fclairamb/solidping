@@ -108,3 +108,13 @@ Restart with `SP_LOCAL_LOGIN_ENABLED=true` and `SP_ADMIN_PASSWORD` set. On an
 instance started OIDC-only, that boot creates the first admin
 (`SP_ADMIN_EMAIL`) as super admin with that password, to change at first
 login. There is no hidden back door.
+
+## Sign-in started by a mobile app
+
+Google refuses to sign anyone in inside an embedded web view, so the Android and iOS apps open
+the provider login in the system browser with
+`redirect_uri=/d/auth/app?client=<android|ios>&challenge=<S256>`. The callback sends the handoff
+code to the redirect registered for that client (`io.solidping.app://auth`, `appSignInRedirects` in
+`server/internal/handlers/auth/app_sign_in.go`), sets no cookie in the browser, and the app loads
+`/d/auth/complete?code=…#verifier=…` in its web view. `POST /auth/handoff/exchange` then requires
+the matching `codeVerifier`; a wrong one burns the code. A new app is one line in that table.

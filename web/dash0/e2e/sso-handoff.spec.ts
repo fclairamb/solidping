@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { createSign, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
-import { API_BASE, DASH_BASE, escapeRegExp, fetchAuthCapabilities, uniqueStamp } from "./fixtures";
+import { API_BASE, DASH_BASE, escapeRegExp, fetchAuthCapabilities, freshLogin, uniqueStamp } from "./fixtures";
 import { generateTotp } from "./totp-utils";
 
 /**
@@ -400,6 +400,29 @@ test.describe("Federated login handoff", () => {
     await expect(page).toHaveURL(new RegExp(`${escapeRegExp(DASH_BASE)}/auth/complete$`));
     expect(await page.evaluate(() => localStorage.getItem("solidping_session_token"))).toBeNull();
     expect(urls.filter((u) => TOKEN_PARAM.test(u))).toEqual([]);
+  });
+
+  // The code leaves the address bar on landing, so a reload or a restored tab
+  // opens the page without one.
+  test("auth/complete without a code while signed in lands on the dashboard", async ({ page }) => {
+    await freshLogin(page);
+
+    await page.goto("auth/complete");
+
+    await expect(page.getByTestId("app-sidebar")).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveURL(new RegExp(`${escapeRegExp(DASH_BASE)}/orgs/test/?$`));
+    await expect(page.getByTestId("auth-complete-back-to-login")).toHaveCount(0);
+
+    // The landing replaced the history entry: Back must not return to it.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/auth\/complete/);
+  });
+
+  test("auth/complete without a code while signed out shows the error", async ({ page }) => {
+    await page.goto("auth/complete");
+
+    await expect(page.getByTestId("auth-complete-back-to-login")).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveURL(new RegExp(`${escapeRegExp(DASH_BASE)}/auth/complete$`));
   });
 
   // TODO(remove after next release): spec 2026-09-25-12

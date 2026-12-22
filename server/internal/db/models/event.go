@@ -405,6 +405,12 @@ const (
 	// `server_version`, `legacy`. Written once per agent and server version,
 	// alongside an email to the org's owners and admins. Never pages.
 	EventTypeAgentOutdated EventType = "agent.outdated"
+	// EventTypeSigningKeyRotated records a super admin rotating the JWT signing
+	// key (spec 2026-12-20-02). Payload: `kid` (the new key), `trigger`.
+	EventTypeSigningKeyRotated EventType = "auth.signing_key_rotated"
+	// EventTypeSigningKeyRevoked records a super admin revoking a signing key:
+	// every session and link it signed stopped working. Payload: `kid`.
+	EventTypeSigningKeyRevoked EventType = "auth.signing_key_revoked"
 	// EventTypeAgentSealingKeyRotated records one of the org's agents
 	// replacing its sealing key (issue #1177 part B), proven by possession of
 	// both keys. Target is the agent; payload: `old_fingerprint`,

@@ -65,7 +65,7 @@ async function ensureBinary() {
   if (fs.existsSync(binary)) {
     return;
   }
-  const url = `https://github.com/fclairamb/solidping/releases/download/${pinned.tag}/${asset}`;
+  const url = `https://github.com/solidping/solidping/releases/download/${pinned.tag}/${asset}`;
   process.stderr.write(`solidping-mcpb: downloading ${asset} (${pinned.tag})\n`);
   const data = await download(url);
   const actual = crypto.createHash("sha256").update(data).digest("hex");

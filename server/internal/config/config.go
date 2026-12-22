@@ -22,6 +22,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/domainverify"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Node role constants.
@@ -534,6 +535,13 @@ type EncryptionConfig struct {
 	// SP_ENCRYPTION_MASTER_KEY_FILE. Wins over MasterKey when both set —
 	// matches the Kubernetes secret-mount pattern.
 	MasterKeyFile string `koanf:"master_key_file"`
+	// MasterKeyPrevious is a comma-separated list of base64 KEKs kept only to
+	// open data keys wrapped before a rotation (spec 2026-12-20-01).
+	// SP_ENCRYPTION_MASTER_KEY_PREVIOUS.
+	MasterKeyPrevious string `koanf:"master_key_previous"`
+	// MasterKeyPreviousFile is a file with one base64 previous KEK per line.
+	// SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE. Wins over MasterKeyPrevious.
+	MasterKeyPreviousFile string `koanf:"master_key_previous_file"`
 	// AutoMigrate runs the encrypt-credentials sweep at startup when a
 	// master key is configured. Defaults to true; set
 	// SP_ENCRYPTION_AUTO_MIGRATE=false to opt out and run the CLI command
@@ -932,6 +940,15 @@ type WebPushConfig struct {
 	Enabled         bool   `koanf:"enabled"`
 }
 
+// APNSConfig holds the Apple push key of the SolidPing iPhone app. Only the
+// instance that relays the app's notifications (solidping.io) has one.
+type APNSConfig struct {
+	// PrivateKey is the .p8 key, as PEM text or as that text base64-encoded.
+	PrivateKey string `koanf:"private_key"`
+	KeyID      string `koanf:"key_id"`
+	TeamID     string `koanf:"team_id"`
+}
+
 // Config represents the application configuration structure.
 type Config struct {
 	Server     ServerConfig         `koanf:"server"`
@@ -982,6 +999,7 @@ type Config struct {
 	Plugins      PluginsConfig      `koanf:"plugins"`
 	Kubernetes   KubernetesConfig   `koanf:"kubernetes"`
 	WebPush      WebPushConfig      `koanf:"webpush"`
+	APNS         APNSConfig         `koanf:"apns"`
 	PostHog      PostHogConfig      `koanf:"posthog"`
 	Entitlements EntitlementsConfig `koanf:"entitlements"`
 	Audit        AuditConfig        `koanf:"audit"`
@@ -1971,10 +1989,24 @@ type AuditSyslogConfig struct {
 
 // AuthConfig contains authentication configuration.
 type AuthConfig struct {
-	JWTSecret                string        `koanf:"jwt_secret"`
-	AccessTokenExpiry        time.Duration `koanf:"access_token_expiry"`
-	RefreshTokenExpiry       time.Duration `koanf:"refresh_token_expiry"`
-	RegistrationEmailPattern string        `koanf:"registration_email_pattern"`
+	// JWTSecret is the deprecated SP_AUTH_JWT_SECRET. Since the key ring (spec
+	// 2026-12-20-02) it is only imported once, as a retired key that verifies
+	// the sessions and links issued before the ring; nothing signs with it.
+	// Code outside the ring never reads it (see KeySource).
+	JWTSecret string `koanf:"jwt_secret"`
+	// SigningKeyRotationInterval is how often the signing key is replaced; 0 turns the
+	// automatic rotation off. SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL.
+	SigningKeyRotationInterval time.Duration `koanf:"signing_key_rotation_interval"`
+	// Keys is the session signing key ring, installed by the server at
+	// startup. Nil in tools and tests: KeySource then falls back to JWTSecret.
+	Keys signingkeys.Source `koanf:"-"`
+	// LinkKeys is the ring of the keys that sign the links sent in mails and
+	// messages, installed by the server at startup. Nil in tools and tests:
+	// LinkKeySource then falls back to JWTSecret.
+	LinkKeys                 signingkeys.Source `koanf:"-"`
+	AccessTokenExpiry        time.Duration      `koanf:"access_token_expiry"`
+	RefreshTokenExpiry       time.Duration      `koanf:"refresh_token_expiry"`
+	RegistrationEmailPattern string             `koanf:"registration_email_pattern"`
 	// RegistrationMaxPendingPerIP caps the sign-ups one client IP may have
 	// waiting for email confirmation, counting those submitted in the last 24
 	// hours. While it is on, the IP may also sign up at most once a minute.
@@ -2839,9 +2871,10 @@ func Load() (*Config, error) {
 			SlowQueryThreshold: 500 * time.Millisecond,
 		},
 		Auth: AuthConfig{
-			JWTSecret:          DefaultJWTSecret,
-			AccessTokenExpiry:  time.Hour,
-			RefreshTokenExpiry: 7 * 24 * time.Hour,
+			JWTSecret:                  DefaultJWTSecret,
+			SigningKeyRotationInterval: DefaultSigningKeyRotationInterval,
+			AccessTokenExpiry:          time.Hour,
+			RefreshTokenExpiry:         7 * 24 * time.Hour,
 			// Super-admin impersonation is on by default (spec 2026-09-29-03);
 			// auth.impersonation_enabled=false is the kill switch.
 			ImpersonationEnabled: true,
@@ -3118,6 +3151,7 @@ func Load() (*Config, error) {
 	applyPasswordHashingEnv(&cfg.Auth.Password)
 	applyFileStorageEnv(&cfg.FileStorage)
 	applyWebPushEnv(&cfg.WebPush)
+	applyAPNSEnv(&cfg.APNS)
 	applyPostHogEnv(&cfg.PostHog)
 	applyUsageEnv(&cfg.Usage)
 	applySentryEnv(&cfg.Sentry)
@@ -3654,7 +3688,18 @@ func applyAppRedirectURIsEnv(cfg *AuthConfig) {
 	}
 }
 
+// applySigningKeyRotationEnv reads SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL; an invalid or
+// negative value is ignored.
+func applySigningKeyRotationEnv(cfg *AuthConfig) {
+	if v := os.Getenv("SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			cfg.SigningKeyRotationInterval = d
+		}
+	}
+}
+
 func applyAuthEnv(cfg *AuthConfig) {
+	applySigningKeyRotationEnv(cfg)
 	if v := os.Getenv("SP_AUTH_ACCESS_TOKEN_EXPIRY"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.AccessTokenExpiry = d
@@ -3826,6 +3871,14 @@ func applyEncryptionEnv(cfg *EncryptionConfig) {
 
 	if v := os.Getenv("SP_ENCRYPTION_MASTER_KEY_FILE"); v != "" {
 		cfg.MasterKeyFile = v
+	}
+
+	if v := os.Getenv("SP_ENCRYPTION_MASTER_KEY_PREVIOUS"); v != "" {
+		cfg.MasterKeyPrevious = v
+	}
+
+	if v := os.Getenv("SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE"); v != "" {
+		cfg.MasterKeyPreviousFile = v
 	}
 
 	if v := os.Getenv("SP_ENCRYPTION_AUTO_MIGRATE"); v != "" {
@@ -4221,6 +4274,22 @@ func applyWebPushEnv(cfg *WebPushConfig) {
 
 	if v := os.Getenv("SP_WEBPUSH_ENABLED"); v == envTrue || v == "1" {
 		cfg.Enabled = true
+	}
+}
+
+// applyAPNSEnv reads SP_APNS_* into cfg: like SP_WEBPUSH_*, these names have
+// snake_case koanf tags that the env loader cannot reach.
+func applyAPNSEnv(cfg *APNSConfig) {
+	if v := os.Getenv("SP_APNS_PRIVATE_KEY"); v != "" {
+		cfg.PrivateKey = v
+	}
+
+	if v := os.Getenv("SP_APNS_KEY_ID"); v != "" {
+		cfg.KeyID = v
+	}
+
+	if v := os.Getenv("SP_APNS_TEAM_ID"); v != "" {
+		cfg.TeamID = v
 	}
 }
 

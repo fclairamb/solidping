@@ -46,24 +46,28 @@ SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP=10
 
 ### JWT Configuration
 
-`SP_AUTH_JWT_SECRET` signs the session tokens. **Leave it empty**: at the first start SolidPing generates a random secret and stores it in its database (encrypted when a [master key](/configuration/security) is configured), so it survives restarts and upgrades. An app store template or an install guide that asks for it can be left blank, no terminal needed.
+*Available from v0.73.0.*
 
-Setting it by hand is useful in a few cases:
+Session tokens, and the signed links SolidPing puts in emails and notifications (acknowledge, unsubscribe, status-page subscribers, signed file URLs), are signed with keys stored in the database, sealed with the [master key](/configuration/security) when one is configured. There are two key rings, each with its own active key: the **session** ring signs session tokens, and the **link** ring signs the links and signed URLs. A leaked session key therefore cannot forge a link, and the reverse. There is nothing to set: the first start generates a key in each ring, and both rotate by themselves.
 
-- several instances behind one load balancer, first started together on a new database: give them the same secret so that a session opened on one is accepted by the others;
-- keeping the signing key out of the database, when no master key is configured (the startup log then warns that it is stored in plaintext);
-- rotating it on purpose: a new value ends every current session.
+- A new key is generated in each ring every `SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL` (default `720h`, 30 days; `0` turns the rotation off). New tokens are signed with the newest key of their ring.
+- A retired key keeps verifying what it signed until that token or link would have expired anyway, then it is deleted: about an hour for a session key (the access-token lifetime), 365 days for a link key. Nobody is logged out by a rotation.
+- Every token carries the identifier of its key (`kid`), so several instances sharing one database always agree on the key in use.
 
 ```bash
-# Optional: a random secret of at least 32 bytes
-SP_AUTH_JWT_SECRET=$(openssl rand -base64 48)
+solidping signing-keys list            # kid, type, state, created, retired, verify until
+solidping signing-keys rotate          # retire the active key of both rings and generate new ones
+solidping signing-keys rotate --type session   # only one ring (session or link)
+solidping signing-keys revoke <kid> --yes   # stop accepting a key now (ends the sessions and links it signed)
 ```
 
-Use a random value of at least 32 bytes: a shorter secret is accepted but logged as a warning at startup. The public placeholder values (`change-me-in-production` and the examples these docs once published) are never used as signing keys: SolidPing replaces them with a generated secret at boot, which ends every current session.
+The same operations are available to super-admins at `GET /api/v1/system/signing-keys`, `POST /api/v1/system/signing-keys/rotate` (`?type=session` or `?type=link` for one ring) and `DELETE /api/v1/system/signing-keys/{kid}`; rotation and revocation are recorded in the audit log (`auth.signing_key_rotated`, `auth.signing_key_revoked`). After a suspected leak of the signing key, run `rotate`, then `revoke` on the old kid.
 
-:::note
-A generated secret lives in the database: recreating the database (not restoring it) generates a new one and ends every session, along with the rest of the data.
+:::warning
+`SP_AUTH_JWT_SECRET` is deprecated. At the first start of v0.73.0 or later, a value found there (or the secret previously stored in the database) is imported once as a legacy key in both rings, so existing sessions and links keep working until they expire (up to a year for notification links). The variable is no longer read after that and can be removed from your environment. It will be ignored, with a startup warning naming it, from v0.76.0.
 :::
+
+Unsubscribe links of status-page subscribers now expire after 365 days. Opening an expired one shows a page offering to send a fresh link to the address.
 
 ### Password Hashing
 
@@ -738,6 +742,14 @@ What a member without a second factor sees:
 - Personal access tokens and OAuth (MCP) tokens of such a member are refused on that organization too. Agent, heartbeat and status-page tokens are not user credentials and keep working.
 - A sign-in through an identity provider (OIDC, SAML, LDAP, OAuth) still needs a SolidPing second factor: the identity provider's own MFA is not trusted for this yet.
 
+What a member whose only second factor is a passkey sees (since v0.73.0):
+
+- Having a passkey is not enough: the session must prove it. A sign-in with the passkey does. A sign-in with the password, LDAP or an identity provider does not, so the member is asked for the passkey before reaching the organization: the dashboard opens the account security page with a **Confirm with my passkey** button, then goes back to where they were.
+- Until then, the organization's endpoints answer `403` with code `TWO_FACTOR_STEP_UP_REQUIRED`, and `GET /auth/me` carries `twoFactorStepUpRequired: true`. `POST /auth/passkeys/step-up/begin` and `/finish` verify the passkey of the signed-in user and answer a new session that proved it; the previous one is signed out. Each step-up challenge works once.
+- Refreshing a session or switching organization keeps what its sign-in proved: it never turns a password session into one that proved a second factor.
+- Members with an authenticator app are asked for its code at every sign-in, so their sessions always prove it.
+- Personal access tokens and OAuth (MCP) tokens are not interactive sign-ins: they keep working for a member who has a passkey, as before.
+
 Self-hosters can require it in every organization of the instance:
 
 ```yaml
@@ -751,7 +763,7 @@ Each organization then behaves as if its setting were on, the switch is shown lo
 
 ```yaml
 auth:
-  # jwt_secret: <output of openssl rand -base64 48>  # leave unset to auto-generate
+  signing_key_rotation_interval: 720h  # 0 turns the key rotation off
   registration_email_pattern: "@yourcompany\\.com$"
   registration_max_pending_per_ip: 10 # 0 turns the limit off (default: 10 in SaaS mode, else 0)
   password:

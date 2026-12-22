@@ -2692,10 +2692,12 @@ func (s *Service) testWebPushDelivery(
 
 	opts := s.registry.WebPushOptions
 
-	msg := webpush.Message{
-		Title: "[TEST] SolidPing",
-		Body:  "Test push notification from SolidPing. If you see this, push delivery is working.",
-		URL:   config.DashboardBasePath + "/orgs/" + orgSlug,
+	msg := &webpush.Message{
+		Title:  "[TEST] SolidPing",
+		Body:   "Test push notification from SolidPing. If you see this, push delivery is working.",
+		URL:    config.DashboardBasePath + "/orgs/" + orgSlug,
+		Event:  webpush.EventTest,
+		Urgent: true,
 	}
 
 	start := time.Now()

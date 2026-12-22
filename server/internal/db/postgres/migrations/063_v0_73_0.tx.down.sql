@@ -1,5 +1,14 @@
 -- v0.73.0 — Postgres rollback (parity only; downs are never run in production).
 
+-- SECTION: jwt-key-ring
+drop index if exists signing_keys_active_idx;
+
+--bun:split
+
+drop table if exists signing_keys;
+
+--bun:split
+
 -- SECTION: knowledge-agents
 -- LOSSY: the events of AI agents are removed with their actor type.
 delete from events where actor_type = 'agent';

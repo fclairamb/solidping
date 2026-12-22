@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Sentinel errors surfaced to the handler, which maps each to a distinct
@@ -64,14 +65,14 @@ type Result struct {
 // the shared incidentlinks token verifier.
 type Service struct {
 	dbService db.Service
-	secret    []byte
+	keys      signingkeys.Source
 }
 
-// NewService creates a new unsubscribe service. secret is the HMAC key
-// (cfg.Auth.JWTSecret) — the same secret used for ack tokens; purpose
-// tagging (not key separation) is what keeps the two token kinds apart.
-func NewService(dbService db.Service, secret []byte) *Service {
-	return &Service{dbService: dbService, secret: secret}
+// NewService creates a new unsubscribe service. keys is the signing key ring
+// (cfg.Auth.LinkKeySource()) — the same keys ack tokens use; purpose tagging (not
+// key separation) is what keeps the two token kinds apart.
+func NewService(dbService db.Service, keys signingkeys.Source) *Service {
+	return &Service{dbService: dbService, keys: keys}
 }
 
 // resolve verifies token and resolves it to an org UID (from the org slug)
@@ -82,7 +83,7 @@ func NewService(dbService db.Service, secret []byte) *Service {
 func (s *Service) resolve(
 	ctx context.Context, token string, scope Scope,
 ) (*models.Organization, string, string, error) {
-	payload, verr := incidentlinks.VerifyUnsubscribe(s.secret, token)
+	payload, verr := incidentlinks.VerifyUnsubscribeLink(ctx, s.keys, token)
 	if verr != nil {
 		return nil, "", "", ErrTokenInvalid
 	}

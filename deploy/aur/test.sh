@@ -22,7 +22,7 @@ trap 'rm -rf "$work"' EXIT
 
 checksums="${1:-}"
 if [[ -z "$checksums" ]]; then
-  gh release download "v$version" --repo fclairamb/solidping -p solidping-checksums.txt -D "$work"
+  gh release download "v$version" --repo solidping/solidping -p solidping-checksums.txt -D "$work"
   checksums="$work/solidping-checksums.txt"
 fi
 

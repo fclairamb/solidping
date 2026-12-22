@@ -46,24 +46,28 @@ SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP=10
 
 ### Configuration JWT {#jwt-configuration}
 
-`SP_AUTH_JWT_SECRET` signe les jetons de session. **Laissez-le vide** : au premier démarrage, SolidPing génère un secret aléatoire et le stocke dans sa base de données (chiffré quand une [clé maîtresse](/configuration/security) est configurée), il survit donc aux redémarrages et aux mises à jour. Un modèle de boutique d'applications ou un guide d'installation qui le demande peut rester vide, sans passer par un terminal.
+*Disponible à partir de v0.73.0.*
 
-Le définir à la main est utile dans quelques cas :
+Les jetons de session, et les liens signés que SolidPing place dans les e-mails et notifications (acquittement, désinscription, abonnés de pages de statut, URL de fichiers signées), sont signés avec des clés stockées dans la base de données, scellées avec la [clé maîtresse](/configuration/security) quand elle est configurée. Il y a deux trousseaux, chacun avec sa clé active : le trousseau **session** signe les jetons de session, le trousseau **link** signe les liens et les URL signées. Une clé de session divulguée ne permet donc pas de forger un lien, et inversement. Il n'y a rien à définir : le premier démarrage génère une clé dans chaque trousseau, et les deux tournent tout seuls.
 
-- plusieurs instances derrière un même répartiteur de charge, démarrées ensemble sur une base neuve : donnez-leur le même secret pour qu'une session ouverte sur l'une soit acceptée par les autres ;
-- garder la clé de signature hors de la base de données, quand aucune clé maîtresse n'est configurée (le journal de démarrage signale alors qu'elle est stockée en clair) ;
-- la renouveler volontairement : une nouvelle valeur met fin à toutes les sessions en cours.
+- Une nouvelle clé est générée dans chaque trousseau tous les `SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL` (par défaut `720h`, 30 jours ; `0` désactive la rotation). Les nouveaux jetons sont signés avec la clé la plus récente de leur trousseau.
+- Une clé retirée continue de vérifier ce qu'elle a signé jusqu'à ce que le jeton ou le lien aurait expiré de toute façon, puis elle est supprimée : environ une heure pour une clé de session (la durée de vie du jeton d'accès), 365 jours pour une clé de lien. Une rotation ne déconnecte personne.
+- Chaque jeton porte l'identifiant de sa clé (`kid`) : plusieurs instances partageant une base s'accordent toujours sur la clé en cours.
 
 ```bash
-# Optional: a random secret of at least 32 bytes
-SP_AUTH_JWT_SECRET=$(openssl rand -base64 48)
+solidping signing-keys list            # kid, type, état, création, retrait, valide jusqu'à
+solidping signing-keys rotate          # retire la clé active des deux trousseaux et en génère de nouvelles
+solidping signing-keys rotate --type session   # un seul trousseau (session ou link)
+solidping signing-keys revoke <kid> --yes   # cesse d'accepter une clé immédiatement
 ```
 
-Utilisez une valeur aléatoire d'au moins 32 octets : un secret plus court est accepté mais journalisé comme avertissement au démarrage. Les valeurs d'espace réservé publiques (`change-me-in-production` et les exemples que ces docs ont publiés un jour) ne sont jamais utilisées comme clés de signature : SolidPing les remplace par un secret généré au démarrage, ce qui met fin à toutes les sessions en cours.
+Les mêmes opérations sont disponibles pour les super-admins sur `GET /api/v1/system/signing-keys`, `POST /api/v1/system/signing-keys/rotate` (`?type=session` ou `?type=link` pour un seul trousseau) et `DELETE /api/v1/system/signing-keys/{kid}` ; la rotation et la révocation sont consignées dans le journal d'audit (`auth.signing_key_rotated`, `auth.signing_key_revoked`). Après une fuite présumée de la clé de signature, lancez `rotate`, puis `revoke` sur l'ancien kid.
 
-:::note
-Un secret généré vit dans la base de données : recréer la base (et non la restaurer) en génère un nouveau et met fin à toutes les sessions, avec le reste des données.
+:::warning
+`SP_AUTH_JWT_SECRET` est obsolète. Au premier démarrage de v0.73.0 ou plus, une valeur trouvée là (ou le secret précédemment stocké en base) est importée une fois comme clé héritée dans les deux trousseaux : sessions et liens existants continuent de fonctionner jusqu'à leur expiration (jusqu'à un an pour les liens de notification). La variable n'est plus lue ensuite et peut être retirée de votre environnement. Elle sera ignorée, avec un avertissement au démarrage la nommant, à partir de v0.76.0.
 :::
+
+Les liens de désinscription des abonnés de pages de statut expirent désormais après 365 jours. En ouvrir un expiré affiche une page proposant d'envoyer un nouveau lien à l'adresse.
 
 ### Hachage des mots de passe {#password-hashing}
 
@@ -777,7 +781,7 @@ Chaque organisation se comporte alors comme si son réglage était actif, l'inte
 
 ```yaml
 auth:
-  # jwt_secret: <output of openssl rand -base64 48>  # leave unset to auto-generate
+  signing_key_rotation_interval: 720h  # 0 turns the key rotation off
   registration_email_pattern: "@yourcompany\\.com$"
   registration_max_pending_per_ip: 10 # 0 turns the limit off (default: 10 in SaaS mode, else 0)
   password:

@@ -154,7 +154,7 @@ func TestValidateTokenRefusesNonBearerTokens(t *testing.T) {
 		}, false},
 		{"access token", func(t *testing.T) string {
 			t.Helper()
-			tok, err := f.svc.generateAccessToken(uid, "acme", string(models.MemberRoleAdmin), "", false, 0)
+			tok, err := f.svc.generateAccessToken(uid, "acme", string(models.MemberRoleAdmin), "", false, sessionSignIn{})
 			require.NoError(t, err)
 
 			return tok
@@ -213,7 +213,8 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 	register, err := f.pkSvc.BeginRegistration(signedInCtxFor(ctx, f.user.UID), f.user.UID, nil)
 	r.NoError(err)
 
-	access, err := f.svc.generateAccessToken(f.user.UID, "acme", string(models.MemberRoleAdmin), "", false, 0)
+	access, err := f.svc.generateAccessToken(
+		f.user.UID, "acme", string(models.MemberRoleAdmin), "", false, sessionSignIn{})
 	r.NoError(err)
 
 	// Positive controls: each verifier accepts its own token.
@@ -246,7 +247,7 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 
 	// A passkey session signed with HS512 under the right derived key is
 	// refused: unsealPasskeySession pins HS256.
-	key, err := f.svc.purposeKey(string(passkeySessionPurposeLogin))
+	key, err := purposeKey([]byte(f.svc.fullCfg.Auth.JWTSecret), string(passkeySessionPurposeLogin))
 	r.NoError(err)
 
 	hs512, err := jwt.NewWithClaims(jwt.SigningMethodHS512, &passkeySessionClaims{
@@ -257,7 +258,7 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 	_, _, err = f.svc.unsealPasskeySession(hs512, passkeySessionPurposeLogin)
 	r.ErrorIs(err, errPasskeySessionInvalid)
 
-	_, err = f.svc.purposeKey("")
+	_, err = purposeKey([]byte("x"), "")
 	r.Error(err)
 }
 

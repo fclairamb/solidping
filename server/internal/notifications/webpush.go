@@ -56,15 +56,7 @@ func (s *WebPushSender) Send(ctx context.Context, jctx *jobdef.JobContext, paylo
 	}
 
 	opts := jctx.Services.WebPushOptions
-	checkName := getCheckName(payload.Check)
-
-	title, body := buildWebPushContent(payload, checkName)
-
-	msg := webpush.Message{
-		Title: title,
-		Body:  body,
-		URL:   buildWebPushURL(payload),
-	}
+	msg := buildWebPushMessage(payload)
 
 	var goneEndpoints []string
 
@@ -104,6 +96,28 @@ func (s *WebPushSender) Send(ctx context.Context, jctx *jobdef.JobContext, paylo
 	}
 
 	return nil
+}
+
+// buildWebPushMessage returns the push of an incident event.
+func buildWebPushMessage(payload *Payload) *webpush.Message {
+	checkName := getCheckName(payload.Check)
+
+	title, body := buildWebPushContent(payload, checkName)
+
+	msg := &webpush.Message{
+		Title:    title,
+		Body:     body,
+		URL:      buildWebPushURL(payload),
+		Event:    payload.EventType,
+		Critical: opensIncident(payload.EventType) && !isDegradedIncident(payload.Incident),
+		Urgent:   opensIncident(payload.EventType),
+	}
+
+	if payload.Incident != nil {
+		msg.IncidentUID = payload.Incident.UID
+	}
+
+	return msg
 }
 
 // parseSubscriptions unmarshals the "subscriptions" key from channel settings.

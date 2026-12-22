@@ -7,7 +7,7 @@ title: App stores and one-click platforms
 
 SolidPing is listed in the app catalogs of several NAS systems, home-server distributions
 and self-hosting panels. Each listing runs the same published image
-(`ghcr.io/fclairamb/solidping`, also mirrored as `fclairamb/solidping` on Docker Hub) with
+(`ghcr.io/fclairamb/solidping`, also mirrored as `solidping/solidping` on Docker Hub) with
 SQLite on a persistent volume, so what the [Docker guide](./docker.md) says about
 configuration, upgrades and browser checks applies to all of them.
 
@@ -25,7 +25,7 @@ then asks only for your new password.
 | Easypanel | **Templates**, search for **SolidPing** |
 | openmediavault | **Services > Compose > Files > Add from example**, pick **solidping** |
 | Portainer | add the [Lissy93 templates](https://github.com/Lissy93/portainer-templates) URL under **Settings > App Templates**, then search for **SolidPing** |
-| Home Assistant OS / Supervised | **Settings > Add-ons > Add-on Store**, menu **Repositories**, add `https://github.com/fclairamb/hassio-addons`, then install **SolidPing** ([repository](https://github.com/fclairamb/hassio-addons)) |
+| Home Assistant OS / Supervised | **Settings > Add-ons > Add-on Store**, menu **Repositories**, add `https://github.com/solidping/hassio-addons`, then install **SolidPing** ([repository](https://github.com/solidping/hassio-addons)) |
 | DietPi | `dietpi-software`, **System stats** section, select **SolidPing** |
 | Kubernetes | Helm chart at `oci://ghcr.io/fclairamb/charts/solidping`, see [Kubernetes](./kubernetes.md) |
 

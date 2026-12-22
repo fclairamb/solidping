@@ -200,6 +200,54 @@ test.describe("Checks import sources", () => {
     expect(JSON.parse(sentBody)).toEqual({ token: "pd_not_a_real_token" });
   });
 
+  test("Uptime.com offers a token field and a paste option, and sends the token", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    let sentBody = "";
+    let sentSource = "";
+
+    await page.route("**/checks/import/convert*", async (route) => {
+      sentBody = route.request().postData() ?? "";
+      sentSource = new URL(route.request().url()).searchParams.get("source") ?? "";
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          source: "uptime-com",
+          converted: 1,
+          manifest: "uptime-com",
+          dryRun: true,
+          created: 1,
+          updated: 0,
+          unchanged: 0,
+          unmanaged: 0,
+          plan: [],
+          errors: [],
+          warnings: [],
+        }),
+      });
+    });
+
+    await page.goto("orgs/test/checks");
+    await page.getByTestId("checks-more-actions").click();
+    await page.getByTestId("import-button").click();
+    await page.getByTestId("import-source").click();
+    await page.getByTestId("import-source-uptime-com").click();
+
+    await expect(page.getByTestId("import-token")).toBeVisible();
+    await expect(page.getByTestId("import-payload")).toBeVisible();
+    await expect(page.getByTestId("import-token-label")).toHaveText("Uptime.com API token");
+    await expect(page.getByTestId("import-preview-button")).toBeDisabled();
+
+    await page.getByTestId("import-token").fill("uc_not_a_real_token");
+    await page.getByTestId("import-preview-button").click();
+
+    await expect(page.getByTestId("import-preview")).toBeVisible();
+    expect(sentSource).toBe("uptime-com");
+    expect(JSON.parse(sentBody)).toEqual({ token: "uc_not_a_real_token" });
+  });
+
   test("imports a Chrome Recorder export as a JS browser check", async ({
     authenticatedPage,
   }) => {

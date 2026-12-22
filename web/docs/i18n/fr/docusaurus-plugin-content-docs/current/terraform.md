@@ -5,14 +5,14 @@ title: Terraform / OpenTofu
 
 # Provider Terraform et OpenTofu
 
-Le provider `fclairamb/solidping` gère la surveillance SolidPing en code, depuis
+Le provider `solidping/solidping` gère la surveillance SolidPing en code, depuis
 Terraform ou OpenTofu : contrôles et groupes de contrôles, canaux de notification
 et routage, pages de statut, réponse aux incidents (sévérités, politiques
 d'escalade, plannings d'astreinte, équipes), SLO et réglages de l'organisation. Il parle à la même API REST que le
 tableau de bord et la [CLI](/cli).
 
-- Source et tickets : [github.com/fclairamb/terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping)
-- Documentation de référence : [Terraform Registry](https://registry.terraform.io/providers/fclairamb/solidping/latest/docs)
+- Source et tickets : [github.com/solidping/terraform-provider-solidping](https://github.com/solidping/terraform-provider-solidping)
+- Documentation de référence : [Terraform Registry](https://registry.terraform.io/providers/solidping/solidping/latest/docs)
 
 ## Mise en place {#setting-up}
 
@@ -25,7 +25,7 @@ créé dans le tableau de bord (**Compte → Tokens**) ou avec
 terraform {
   required_providers {
     solidping = {
-      source  = "fclairamb/solidping"
+      source  = "solidping/solidping"
       version = "~> 0.1"
     }
   }
@@ -44,10 +44,18 @@ variable "solidping_token" {
 ```
 
 Le même bloc fonctionne avec `terraform init` et `tofu init`. OpenTofu résout
-`fclairamb/solidping` depuis son propre registre ; si `tofu init` le signale
+`solidping/solidping` depuis son propre registre ; si `tofu init` le signale
 absent de celui-ci, écrivez l'adresse complète
-`registry.terraform.io/fclairamb/solidping` comme `source`, qu'OpenTofu
+`registry.terraform.io/solidping/solidping` comme `source`, qu'OpenTofu
 installe et vérifie tout aussi bien.
+
+Jusqu'à la v0.2.0, le provider était publié sous `fclairamb/solidping`. Ces versions restent
+téléchargeables. Pour passer une configuration à `solidping/solidping`, changez `source` et
+lancez une fois (`tofu` fonctionne de même) :
+
+```bash
+terraform state replace-provider fclairamb/solidping solidping/solidping
+```
 
 ## Ce qu'il gère {#what-it-manages}
 

@@ -5,6 +5,7 @@
 package agents
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -1031,6 +1032,143 @@ func (s *Service) ListAllAgents(ctx context.Context) (*ListAgentsResponse, error
 	}
 
 	return &ListAgentsResponse{Data: data}, nil
+}
+
+// Worker kinds reported by ListSystemWorkers.
+const (
+	WorkerKindBuiltin     = "builtin"
+	WorkerKindSystemAgent = "system-agent"
+	WorkerKindOrgAgent    = "org-agent"
+)
+
+// WorkerResponse is one live worker as returned by GET /api/v1/system/workers:
+// a built-in (in-process) check worker of a server node, or the worker row of
+// a connected agent. The version fields are judged exactly as for agents.
+type WorkerResponse struct {
+	UID  string `json:"uid"`
+	Kind string `json:"kind"`
+	// Org is the owning org slug, org agents only.
+	Org    *string `json:"org,omitempty"`
+	Name   string  `json:"name"`
+	Slug   string  `json:"slug"`
+	Region string  `json:"region"`
+	// Version is null when the worker never reported one.
+	Version          *string    `json:"version"`
+	VersionPinned    bool       `json:"versionPinned"`
+	ImageVersion     *string    `json:"imageVersion,omitempty"`
+	VersionSupported bool       `json:"versionSupported"`
+	Outdated         bool       `json:"outdated"`
+	MinVersion       string     `json:"minVersion"`
+	LastSeenAt       *time.Time `json:"lastSeenAt,omitempty"`
+	Online           bool       `json:"online"`
+	// AgentUID is the agent behind the row, agent kinds only: the dashboard
+	// shows agent-only actions on those rows.
+	AgentUID *string `json:"agentUid,omitempty"`
+	// Runtime, SelfUpdated and System are what an agent reported about itself
+	// (null/false on built-in workers).
+	Runtime     *string      `json:"runtime"`
+	SelfUpdated bool         `json:"selfUpdated"`
+	System      *AgentSystem `json:"system"`
+}
+
+// ListWorkersResponse wraps the worker list.
+type ListWorkersResponse struct {
+	Data []WorkerResponse `json:"data"`
+}
+
+// ListSystemWorkers returns every worker seen within the liveness window:
+// the built-in workers of each server node and the connected agents' workers.
+func (s *Service) ListSystemWorkers(ctx context.Context) (*ListWorkersResponse, error) {
+	now := time.Now()
+
+	workers, err := regions.LiveWorkers(ctx, s.db, now)
+	if err != nil {
+		return nil, err
+	}
+
+	agentRows, err := s.db.ListAllAgents(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	orgs, err := s.db.ListOrganizations(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	slugByUID := make(map[string]string, len(orgs))
+	for _, org := range orgs {
+		slugByUID[org.UID] = org.Slug
+	}
+
+	agentBySlug := make(map[string]*models.Agent, len(agentRows))
+	for _, row := range agentRows {
+		agentBySlug[agentcrypto.WorkerSlug(row.UID)] = row
+	}
+
+	data := make([]WorkerResponse, 0, len(workers))
+
+	for _, worker := range workers {
+		data = append(data, workerRow(worker, agentBySlug[worker.Slug], slugByUID, now))
+	}
+
+	slices.SortStableFunc(data, func(left, right WorkerResponse) int {
+		return cmp.Or(
+			cmp.Compare(left.Kind, right.Kind),
+			cmp.Compare(left.Region, right.Region),
+			cmp.Compare(left.Name, right.Name),
+		)
+	})
+
+	return &ListWorkersResponse{Data: data}, nil
+}
+
+// workerRow builds a worker's row; agent is the agent behind it, nil for a
+// built-in worker.
+func workerRow(
+	worker *models.Worker, agent *models.Agent, slugByUID map[string]string, now time.Time,
+) WorkerResponse {
+	item := WorkerResponse{
+		UID:              worker.UID,
+		Kind:             WorkerKindBuiltin,
+		Name:             worker.Name,
+		Slug:             worker.Slug,
+		Version:          worker.Version,
+		VersionPinned:    worker.VersionPinned,
+		ImageVersion:     worker.ImageVersion,
+		VersionSupported: versionSupported(worker.Version),
+		Outdated:         versionOutdated(worker.Version),
+		MinVersion:       agentcrypto.MinAgentVersion,
+		LastSeenAt:       worker.LastActiveAt,
+		Online:           regions.IsWorkerLive(worker, now),
+		Runtime:          worker.AgentRuntime,
+		SelfUpdated:      worker.SelfUpdated,
+		System:           systemOf(worker),
+	}
+
+	if worker.Region != nil {
+		item.Region = *worker.Region
+	}
+
+	if agent != nil {
+		agentUID := agent.UID
+		item.AgentUID = &agentUID
+		item.Name = agent.Name
+		item.Region = agent.Region
+		item.Kind = WorkerKindOrgAgent
+
+		if agent.Kind == models.AgentKindSystem {
+			item.Kind = WorkerKindSystemAgent
+		}
+
+		if agent.OrganizationUID != nil {
+			if slug, found := slugByUID[*agent.OrganizationUID]; found {
+				item.Org = &slug
+			}
+		}
+	}
+
+	return item
 }
 
 // RevokeAgent revokes an agent. A revoked agent can no longer authenticate (any

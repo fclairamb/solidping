@@ -11,7 +11,7 @@
     "hashing": "Hachage des mots de passe",
     "performance": "Performances",
     "capacity": "Capacité",
-    "agents": "Agents",
+    "workers": "Workers",
     "aggregation": "Agrégation",
     "slack": "Slack",
     "analytics": "Analytique",
@@ -51,9 +51,8 @@
     "baseUrlPlaceholder": "https://solidping.exemple.com",
     "baseUrlHelp": "URL publique à laquelle SolidPing est accessible.",
     "jwtSecret": "Secret JWT",
-    "jwtSecretPlaceholder": "Saisir le nouveau secret JWT",
-    "jwtSecretHelp": "Utilisé pour signer les jetons d'authentification. Le modifier invalidera toutes les sessions existantes.",
-    "appName": "Nom de l'application"
+    "appName": "Nom de l'application",
+    "jwtKeyRingNote": "Les jetons de session sont signés avec un anneau de clés renouvelé automatiquement. Gérez-le avec `solidping jwt-keys` (list, rotate, retire)."
   },
   "mail": {
     "title": "E-mail",
@@ -237,22 +236,24 @@
     "dutyCol": "Occupation",
     "overloaded": "Surchargé"
   },
-  "agents": {
-    "title": "Agents",
-    "description": "Tous les agents déployés sur l'instance — agents rattachés à une organisation et agents système exploités par la plateforme. Lecture seule : révoquez un agent d'organisation depuis la page Emplacements privés de son organisation ; un agent système est retiré en supprimant son jeton d'inscription.",
-    "empty": "Aucun agent inscrit nulle part pour l'instant.",
+  "workers": {
+    "title": "Workers",
+    "description": "Tous les workers actifs de l'instance, avec leur version : workers intégrés de chaque nœud serveur, agents système de la plateforme et agents d'organisation. Lecture seule : un agent d'organisation se révoque depuis la page Emplacements privés de son organisation ; un agent système se retire en supprimant son jeton d'enrôlement.",
+    "empty": "Aucun worker actif.",
     "kind": "Type",
-    "kindOrg": "Organisation",
-    "kindSystem": "Système",
+    "kindBuiltin": "Intégré",
+    "kindSystemAgent": "Agent système",
+    "kindOrgAgent": "Agent d'organisation",
     "org": "Organisation",
     "noOrg": "—",
     "name": "Nom",
     "region": "Région",
-    "fingerprint": "Empreinte",
     "version": "Version",
     "lastSeen": "Vu pour la dernière fois",
     "never": "jamais",
     "status": "Statut",
+    "online": "En ligne",
+    "offline": "Hors ligne",
     "stale": "Obsolète"
   },
   "emailInbox": {

@@ -459,7 +459,11 @@ func (s *Service) promoteOne(
 		createReq.Regions = []string{row.Region}
 	}
 
-	checkResp, err := s.checksSvc.CreateCheck(ctx, orgSlug, createReq)
+	// A listing never decides whether the check it promotes lists: only an
+	// admin turns that on (spec 2026-12-20-01).
+	delete(config, checkerdef.DiscoveryConfigKey)
+
+	checkResp, err := s.checksSvc.CreateCheck(checks.WithDiscoverySystem(ctx), orgSlug, createReq)
 	if err != nil {
 		return checks.CheckResponse{}, nil, fmt.Errorf("create check: %w", err)
 	}

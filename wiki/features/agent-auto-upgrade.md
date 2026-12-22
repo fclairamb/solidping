@@ -140,8 +140,8 @@ status-page domain (`isCustomHostForbidden`). One repository, `solidping`:
 - `manifests/<ref>`: `current` (the server's version, 404 `MANIFEST_UNKNOWN` on a
   dev build), a release tag (`1.2.3`, `1.2.3-rc.1`; anything else is refused
   before any upstream call) or a `sha256:` digest. Fetched from
-  `ghcr.io/v2/fclairamb/solidping` with an anonymous token
-  (`/token?scope=repository:fclairamb/solidping:pull`, no GitHub token needed),
+  `ghcr.io/v2/solidping/solidping` with an anonymous token
+  (`/token?scope=repository:solidping/solidping:pull`, no GitHub token needed),
   with a fixed `Accept` list (OCI index, Docker manifest list, both manifest
   types) so the answer is cacheable, and returned byte for byte with ghcr's
   `Content-Type` and `Docker-Content-Digest`. The body's sha256 must match the

@@ -11,7 +11,7 @@
     "hashing": "Hash da palavra-passe",
     "performance": "Desempenho",
     "capacity": "Capacidade",
-    "agents": "Agentes",
+    "workers": "Workers",
     "aggregation": "Agregação",
     "slack": "Slack",
     "analytics": "Análises",
@@ -51,9 +51,8 @@
     "baseUrlPlaceholder": "https://solidping.example.com",
     "baseUrlHelp": "O URL público onde o SolidPing é acessível.",
     "jwtSecret": "Segredo JWT",
-    "jwtSecretPlaceholder": "Introduza um novo segredo JWT",
-    "jwtSecretHelp": "Usado para assinar tokens de autenticação. Alterar isto invalidará todas as sessões existentes.",
-    "appName": "Nome da aplicação"
+    "appName": "Nome da aplicação",
+    "jwtKeyRingNote": "Os tokens de sessão são assinados com um chaveiro rodado automaticamente. Gira-o com `solidping signing-keys` (list, rotate, revoke)."
   },
   "mail": {
     "title": "E-mail",
@@ -237,22 +236,24 @@
     "dutyCol": "Serviço",
     "overloaded": "Sobrecarregado"
   },
-  "agents": {
-    "title": "Agentes",
-    "description": "Todos os agentes implementados na instância — tanto os registados pelas organizações como os agentes de sistema operados pela plataforma. Apenas leitura: revogue um agente de organização na página de Localizações privadas da respetiva organização; um agente de sistema é desativado ao remover o token de registo.",
-    "empty": "Ainda não há agentes registados em lado nenhum.",
+  "workers": {
+    "title": "Workers",
+    "description": "Todos os workers ativos da instância, com a versão que executam: workers integrados de cada nó do servidor, agentes do sistema operados pela plataforma e agentes de organização. Só de leitura: um agente de organização é revogado na página Locais privados da sua organização; um agente do sistema é retirado removendo o seu token de inscrição.",
+    "empty": "Nenhum worker ativo.",
     "kind": "Tipo",
-    "kindOrg": "Organização",
-    "kindSystem": "Sistema",
+    "kindBuiltin": "Integrado",
+    "kindSystemAgent": "Agente do sistema",
+    "kindOrgAgent": "Agente da organização",
     "org": "Organização",
     "noOrg": "—",
     "name": "Nome",
     "region": "Região",
-    "fingerprint": "Impressão digital",
     "version": "Versão",
     "lastSeen": "Visto pela última vez",
     "never": "nunca",
     "status": "Estado",
+    "online": "Ligado",
+    "offline": "Desligado",
     "stale": "Desatualizado"
   },
   "emailInbox": {

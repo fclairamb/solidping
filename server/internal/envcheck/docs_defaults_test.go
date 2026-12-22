@@ -149,6 +149,9 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_AUTH_IMPERSONATION_ENABLED": boolOf(func(c *config.Config) bool {
 		return c.Auth.ImpersonationEnabled
 	}),
+	"SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL": func(c *config.Config) string {
+		return c.Auth.SigningKeyRotationInterval.String()
+	},
 	"SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP": intOf(func(c *config.Config) int {
 		return c.Auth.RegistrationMaxPendingPerIP
 	}),
@@ -190,6 +193,15 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	}),
 	"SP_STATUS_SUBSCRIBERS_CONFIRM_PER_IP_PER_HOUR": intOf(func(c *config.Config) int {
 		return c.StatusSubscribers.ConfirmPerIPPerHour
+	}),
+	"SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_SUBSCRIBER_PER_HOUR": intOf(func(c *config.Config) int {
+		return c.StatusSubscribers.FreshLinkPerSubscriberPerHour
+	}),
+	"SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_PAGE_PER_HOUR": intOf(func(c *config.Config) int {
+		return c.StatusSubscribers.FreshLinkPerPagePerHour
+	}),
+	"SP_STATUS_SUBSCRIBERS_FRESH_LINK_PER_IP_PER_HOUR": intOf(func(c *config.Config) int {
+		return c.StatusSubscribers.FreshLinkPerIPPerHour
 	}),
 }
 

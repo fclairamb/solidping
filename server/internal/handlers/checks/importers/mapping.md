@@ -303,3 +303,45 @@ failing step throws a message naming the step.
 | `tags` | labels |
 | `send_notification_when_down` | `confirmationPeriodSeconds` |
 | `region` | not mapped, warning |
+
+## Uptime.com (REST API v1)
+
+Input: `{"token": "..."}` (the server reads `GET https://uptime.com/api/v1/checks/`
+page by page with `Authorization: Token <token>`), or a pasted list page, an
+array of pages, an array of checks, or a single check. The `next` link of a page
+is never followed: the page number is incremented on the fixed base URL, so the
+token only ever goes to Uptime.com. `check_type` is matched upper-cased with
+separators removed (`SSL_CERT` = `SSLCERT`).
+
+| Uptime.com `check_type` | SolidPing |
+|---|---|
+| `HTTP` | `http` (`msp_address`; a bare host gets `msp_protocol`, a non-default `msp_port` is appended) |
+| `DNS` | `dns` (`msp_dns_record_type`, `msp_dns_server` + `:53`, `msp_expect_string` → `expected_ips` for A/AAAA, else `expected_values`) |
+| `ICMP` | `icmp` |
+| `TCP` | `tcp` (`msp_send_string` / `msp_expect_string` → `send_data` / `expect_data`; `msp_encryption=SSL_TLS` → `tls`) |
+| `UDP` | `udp` (send / expect) |
+| `SSH` | `ssh` |
+| `SMTP` / `POP` / `IMAP` | `smtp` (`starttls` unless port 465) / `pop3` / `imap` (`tls`); expect string → `expect_greeting` |
+| `NTP` | `ntp` |
+| `BLACKLIST` | `dnsbl` (`target`) |
+| `SSL_CERT` | `ssl` (`msp_threshold` days → `criticalDays` = `warningDays`) |
+| `WHOIS`, `RDAP` | `domain` (`msp_threshold` days → `thresholdDays`; the expected registration string warns) |
+| `HEARTBEAT`, `WEBHOOK` | `heartbeat` + warning (the ping URL changes) |
+| `API`, `TRANSACTION` | *skipped* + warning (multi-step scripts) |
+| `GROUP` | *skipped* + warning |
+| `PAGESPEED`, `MALWARE`, `RUM`, `RUM2`, `CLOUDSTATUS`, … | *skipped* + warning |
+
+| Uptime.com field | SolidPing |
+|---|---|
+| `name`, `msp_notes` | `name` (+ derived `slug`), `description` |
+| `is_paused` | `enabled` (inverted) |
+| `msp_interval` (minutes) | `period` |
+| `tags` | labels (`<slug>: "true"`) |
+| `msp_threshold` (HTTP, seconds) | checker `timeout` |
+| `msp_expect_string` + `msp_expect_string_type` | `STRING` → `body_expect`, `REGEX` → `body_pattern`, `INVERSE_REGEX` → `body_pattern_reject` |
+| `msp_status_code` | one code → `expected_status`; a list or `NXX` → `expected_status_codes`; anything else warns |
+| `msp_send_string` (HTTP) | `method: POST` + `body` |
+| `msp_headers` (`Name: value` lines) | `headers`, credential-looking names → `secretHeaders` |
+| `msp_username` / `msp_password` | *not imported* + warning |
+| `msp_proxy` | warning |
+| `locations`, `msp_sensitivity`, `msp_num_retries`, `contact_groups`, `escalations`, maintenance, SLA | not imported (one document-level warning) |

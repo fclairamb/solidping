@@ -816,7 +816,7 @@ func (r *EscalationStepJobRun) sendWebPush(
 // UID, and the URL is the in-app incident page (relative, like the org-channel
 // webpush sender — the service worker resolves it against its own origin) so a
 // click lands on the incident rather than the generic dashboard.
-func escalationWebPushMessage(incident *models.Incident, checkName, orgSlug string) webpush.Message {
+func escalationWebPushMessage(incident *models.Incident, checkName, orgSlug string) *webpush.Message {
 	ref := "Incident"
 	if incident.Number > 0 {
 		ref = fmt.Sprintf("Incident #%d", incident.Number)
@@ -827,10 +827,15 @@ func escalationWebPushMessage(incident *models.Incident, checkName, orgSlug stri
 		url = config.DashboardBasePath + "/orgs/" + orgSlug + "/incidents/" + incident.UID
 	}
 
-	return webpush.Message{
+	return &webpush.Message{
 		Title: "[ESCALATED] " + checkName,
 		Body:  fmt.Sprintf("%s for %s requires your attention.", ref, checkName),
 		URL:   url,
+		Event: string(models.EventTypeIncidentEscalated),
+		// Same rule as the other channels: a degradation does not raise the priority.
+		Critical:    incident.Kind != models.IncidentKindDegraded,
+		IncidentUID: incident.UID,
+		Urgent:      true,
 	}
 }
 
@@ -866,7 +871,7 @@ func (r *EscalationStepJobRun) pagePhone(
 
 	baseURL := appBaseURL(jctx)
 	orgSlug := r.orgSlugFor(ctx, jctx, log, incident.OrganizationUID)
-	ackToken := r.buildPhoneAckToken(jctx, incident, contact.Value)
+	ackToken := r.buildPhoneAckToken(ctx, jctx, incident, contact.Value)
 
 	sent := 0
 	// ORDER IS LOAD-BEARING: the instance-spend guards run BEFORE the per-org
@@ -1091,20 +1096,20 @@ func orgSlugForOrg(
 // buildPhoneAckToken signs the shared magic-link ack token (incident + phone
 // number) reused by the SMS ack link and the voice TwiML flow.
 func (r *EscalationStepJobRun) buildPhoneAckToken(
-	jctx *jobdef.JobContext, incident *models.Incident, phone string,
+	ctx context.Context, jctx *jobdef.JobContext, incident *models.Incident, phone string,
 ) string {
 	if jctx.AppConfig == nil {
 		return ""
 	}
 
-	secret := []byte(jctx.AppConfig.Auth.JWTSecret)
-	if len(secret) == 0 {
+	exp := incident.StartedAt.Add(phoneAckTokenTTL)
+
+	token, err := incidentlinks.SignAckLink(ctx, jctx.AppConfig.Auth.LinkKeySource(), incident.UID, phone, exp)
+	if err != nil {
 		return ""
 	}
 
-	exp := incident.StartedAt.Add(phoneAckTokenTTL)
-
-	return incidentlinks.Sign(secret, incident.UID, phone, exp)
+	return token
 }
 
 // phoneCheckName returns the incident's check name, falling back to the
@@ -1603,8 +1608,8 @@ func (r *EscalationStepJobRun) buildEscalationEmailViewModel(
 	// The person this escalation wakes up is the one who most needs to say
 	// "I'm on it" without opening the dashboard first.
 	if jctx.AppConfig != nil {
-		view.AckURL = incidentlinks.AckURL(baseURL, orgSlug, incident.UID, address,
-			[]byte(jctx.AppConfig.Auth.JWTSecret), view.AckExpiresAt)
+		view.AckURL = incidentlinks.AckLinkURL(ctx, jctx.AppConfig.Auth.LinkKeySource(),
+			baseURL, orgSlug, incident.UID, address, view.AckExpiresAt)
 	}
 
 	viewModel := view.Data()

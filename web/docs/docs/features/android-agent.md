@@ -29,8 +29,8 @@ service and with a self-hosted server.
   [tester group](https://groups.google.com/g/solidping-android-testers), then opt in at
   [play.google.com/apps/testing/io.solidping.agent](https://play.google.com/apps/testing/io.solidping.agent).
 - **APK**: every release attaches a signed APK to the
-  [GitHub releases](https://github.com/fclairamb/solidping-android-agent/releases) of
-  `fclairamb/solidping-android-agent`.
+  [GitHub releases](https://github.com/solidping/android-agent/releases) of
+  `solidping/android-agent`.
 
 It needs Android 7.0 (API 24) or later, on an arm64 or x86_64 device. No root is needed, ICMP
 checks included.
@@ -70,4 +70,4 @@ The app only talks to the server you enter: no ads, no analytics, no third-party
 
 ## Source
 
-The app is open source: [fclairamb/solidping-android-agent](https://github.com/fclairamb/solidping-android-agent).
+The app is open source: [solidping/android-agent](https://github.com/solidping/android-agent).

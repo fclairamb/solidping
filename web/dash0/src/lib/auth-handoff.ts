@@ -41,6 +41,7 @@ export interface HandoffExchangeResponse {
     mustChangePassword?: boolean;
     demo?: boolean;
     twoFactorEnrollmentRequired?: boolean;
+    twoFactorStepUpRequired?: boolean;
   };
   organization?: { uid: string; slug: string; name?: string };
   organizations?: { slug: string; name?: string; logoUrl?: string | null; role: string }[];
@@ -151,13 +152,25 @@ export function membershipPendingNotice(
  */
 const inflight = new Map<string, Promise<HandoffExchangeResponse>>();
 
+/**
+ * The PKCE verifier a mobile app adds to the fragment (`#verifier=…`) when it
+ * loads this route in its web view: a code minted for an app needs it. Read
+ * from the fragment so that it never reaches a server log.
+ */
+export function handoffVerifier(hash: string): string | undefined {
+  return new URLSearchParams(hash.replace(/^#/, "")).get("verifier") || undefined;
+}
+
 /** Redeems a handoff code. Rejects with an ApiError (401) when it is unusable. */
-export function exchangeHandoffCode(code: string): Promise<HandoffExchangeResponse> {
+export function exchangeHandoffCode(
+  code: string,
+  codeVerifier?: string,
+): Promise<HandoffExchangeResponse> {
   let pending = inflight.get(code);
   if (!pending) {
     pending = apiFetch<HandoffExchangeResponse>("/api/v1/auth/handoff/exchange", {
       method: "POST",
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code, codeVerifier }),
       skipAuth: true,
     });
     inflight.set(code, pending);

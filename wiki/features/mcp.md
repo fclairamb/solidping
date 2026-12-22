@@ -224,7 +224,7 @@ measured yet (needs a prod deploy).
 ### Manual steps for Florent
 
 1. After the next release is deployed to prod, open
-   https://smithery.ai/servers/fclairamb/solidping/settings logged in, trigger a
+   https://smithery.ai/servers/solidping/solidping/settings logged in, trigger a
    re-scan, and check the scan finds the tools, prompts and resources and no
    longer warns "No config schema provided".
 2. Record each rubric dimension's points and tooltip here, correct the table
@@ -235,7 +235,7 @@ measured yet (needs a prod deploy).
      checks, read incidents and results, manage status pages and maintenance
      windows.`
    - Homepage `https://www.solidping.io`, docs `https://docs.solidping.io/`,
-     repository `https://github.com/fclairamb/solidping`, license AGPL-3.0,
+     repository `https://github.com/solidping/solidping`, license AGPL-3.0,
      icon `web/dash0/public/logo.png`.
    - Categories: `monitoring`, `devops`, `observability`.
    - Tags: `uptime`, `incident-management`, `status-page`, `alerting`,
@@ -412,12 +412,12 @@ password, bridge with supergateway).
 
 A directory that builds its own image around the binary (Glama) uses the
 command above as is. Glama's config lives only in its admin page
-(`/mcp/servers/fclairamb/solidping/admin/dockerfile`), not in any repo. Since
+(`/mcp/servers/solidping/solidping/admin/dockerfile`), not in any repo. Since
 2026-11-25 (solidping-business#111) it is:
 
 ```json
 [
-  "for t in $(curl -fsSL https://github.com/fclairamb/solidping/releases.atom | grep -o 'releases/tag/v[0-9.]*' | cut -d/ -f3 | head -5); do curl -fsSL \"https://github.com/fclairamb/solidping/releases/download/$t/solidping-linux-$(dpkg --print-architecture).gz\" | gunzip > /usr/local/bin/solidping && break; done",
+  "for t in $(curl -fsSL https://github.com/solidping/solidping/releases.atom | grep -o 'releases/tag/v[0-9.]*' | cut -d/ -f3 | head -5); do curl -fsSL \"https://github.com/solidping/solidping/releases/download/$t/solidping-linux-$(dpkg --print-architecture).gz\" | gunzip > /usr/local/bin/solidping && break; done",
   "chmod +x /usr/local/bin/solidping",
   "solidping --version"
 ]

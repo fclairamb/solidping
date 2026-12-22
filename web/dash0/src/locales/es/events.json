@@ -114,6 +114,8 @@
     "agent.connected": "Agente conectado",
     "agent.disconnected": "Agente desconectado",
     "agent.outdated": "Agente desactualizado",
+    "auth.signing_key_rotated": "Clave de firma rotada",
+    "auth.signing_key_revoked": "Clave de firma revocada",
     "agent.sealing_key_rotated": "Clave de sellado del agente cambiada",
     "agent.out_of_sync": "Agente desincronizado",
     "private_region.sealing_switched": "Ubicación privada cambiada a claves poscuánticas",

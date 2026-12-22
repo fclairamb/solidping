@@ -14,7 +14,7 @@ Every release publishes a prebuilt `sp` for macOS, Linux, FreeBSD and Windows, o
 ```bash
 # Pick your platform: darwin-amd64, darwin-arm64, freebsd-amd64, freebsd-arm64, linux-amd64, linux-arm64, linux-riscv64
 curl -sSL -o sp.gz \
-  "https://github.com/fclairamb/solidping/releases/latest/download/sp-linux-amd64.gz"
+  "https://github.com/solidping/solidping/releases/latest/download/sp-linux-amd64.gz"
 gunzip -c sp.gz > sp
 chmod +x sp
 sudo mv sp /usr/local/bin/
@@ -42,7 +42,7 @@ Or pin a specific version by pointing the same file name at that release's tag:
 ```bash
 VERSION=0.31.0
 curl -sSL -o sp.gz \
-  "https://github.com/fclairamb/solidping/releases/download/v${VERSION}/sp-linux-amd64.gz"
+  "https://github.com/solidping/solidping/releases/download/v${VERSION}/sp-linux-amd64.gz"
 gunzip -c sp.gz > sp
 chmod +x sp
 ```
@@ -50,7 +50,7 @@ chmod +x sp
 On Windows, download `sp-windows-amd64.zip` and extract it — the archive contains a single, already-named `sp.exe`:
 
 ```powershell
-Invoke-WebRequest -Uri "https://github.com/fclairamb/solidping/releases/latest/download/sp-windows-amd64.zip" -OutFile "sp-windows-amd64.zip"
+Invoke-WebRequest -Uri "https://github.com/solidping/solidping/releases/latest/download/sp-windows-amd64.zip" -OutFile "sp-windows-amd64.zip"
 Expand-Archive -Path "sp-windows-amd64.zip" -DestinationPath "."
 ```
 
@@ -223,7 +223,7 @@ Without the list, anyone allowed to write a check config could make a check read
 :::warning Upgrading to a version with the allowlist
 Existing checks keep their `${env:NAME}` references, but those stop resolving until the name is listed: each such check goes red with `unresolved secret reference: env:NAME` on its next run. If you use `${env:}`, set `SP_CHECK_ENV_ALLOWLIST` on the server and on every private-location agent before or right after upgrading. No migration is needed.
 
-On a deployment where untrusted users could create checks (open signup), the server's own environment was reachable through `${env:}` before this change: consider rotating `SP_AUTH_JWT_SECRET`, the database credentials and the encryption master key.
+On a deployment where untrusted users could create checks (open signup), the server's own environment was reachable through `${env:}` before this change: consider rotating the signing keys (`solidping signing-keys rotate`), the database credentials and the encryption master key.
 :::
 
 ## Output Formats

@@ -11,7 +11,7 @@
     "hashing": "Passwort-Hashing",
     "performance": "Leistung",
     "capacity": "Kapazität",
-    "agents": "Agenten",
+    "workers": "Worker",
     "aggregation": "Aggregation",
     "slack": "Slack",
     "analytics": "Analyse",
@@ -51,9 +51,8 @@
     "baseUrlPlaceholder": "https://solidping.beispiel.com",
     "baseUrlHelp": "Öffentliche URL, unter der SolidPing erreichbar ist.",
     "jwtSecret": "JWT-Secret",
-    "jwtSecretPlaceholder": "Neues JWT-Secret eingeben",
-    "jwtSecretHelp": "Wird zum Signieren von Authentifizierungstokens verwendet. Eine Änderung macht alle bestehenden Sitzungen ungültig.",
-    "appName": "Anwendungsname"
+    "appName": "Anwendungsname",
+    "jwtKeyRingNote": "Sitzungstokens werden mit einem automatisch rotierten Schlüsselring signiert. Verwaltung über `solidping jwt-keys` (list, rotate, retire)."
   },
   "mail": {
     "title": "E-Mail",
@@ -237,22 +236,24 @@
     "dutyCol": "Auslastung",
     "overloaded": "Überlastet"
   },
-  "agents": {
-    "title": "Agenten",
-    "description": "Alle bereitgestellten Agenten der gesamten Instanz — organisationsgebundene und von der Plattform betriebene Systemagenten. Nur Lesezugriff: Einen Organisationsagenten widerrufen Sie auf der Seite „Private Standorte“ der jeweiligen Organisation; ein Systemagent wird durch Entfernen seines Registrierungstokens stillgelegt.",
-    "empty": "Bisher sind nirgendwo Agenten registriert.",
+  "workers": {
+    "title": "Worker",
+    "description": "Alle aktiven Worker der Instanz mit ihrer Version: eingebaute Worker jedes Serverknotens, von der Plattform betriebene Systemagenten und Organisationsagenten. Nur lesbar: Ein Organisationsagent wird auf der Seite Private Standorte seiner Organisation widerrufen; ein Systemagent wird durch Entfernen seines Registrierungstokens außer Betrieb genommen.",
+    "empty": "Kein aktiver Worker.",
     "kind": "Art",
-    "kindOrg": "Organisation",
-    "kindSystem": "System",
+    "kindBuiltin": "Eingebaut",
+    "kindSystemAgent": "Systemagent",
+    "kindOrgAgent": "Organisationsagent",
     "org": "Organisation",
     "noOrg": "—",
     "name": "Name",
     "region": "Region",
-    "fingerprint": "Fingerabdruck",
     "version": "Version",
     "lastSeen": "Zuletzt gesehen",
     "never": "nie",
     "status": "Status",
+    "online": "Verbunden",
+    "offline": "Getrennt",
     "stale": "Veraltet"
   },
   "emailInbox": {

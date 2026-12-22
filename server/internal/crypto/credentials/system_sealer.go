@@ -2,7 +2,7 @@ package credentials
 
 // The system data key: one random DEK, wrapped by the KEK exactly like the
 // per-org ones, that seals the secret SYSTEM parameters (rows of `parameters`
-// with organization_uid IS NULL: the JWT signing key, the SSO client secrets,
+// with organization_uid IS NULL: the signing key, the SSO client secrets,
 // the SMTP and LDAP passwords, …). It reuses the service, the envelope and its
 // versioning below unchanged: the system scope is just one more DEK owner, keyed
 // by a pseudo org UID that no organization can carry.
@@ -52,7 +52,17 @@ func NewSystemDEKStore(database SystemParameterDB) SystemDEKStore {
 
 // LoadDEK reads the wrapped system DEK envelope.
 func (s SystemDEKStore) LoadDEK(ctx context.Context, _ string) ([]byte, bool, error) {
-	param, err := s.db.GetSystemParameter(ctx, SystemDEKParameterKey)
+	return s.load(ctx, SystemDEKParameterKey)
+}
+
+// LoadPreviousDEK reads the previous wrapped system DEK, present while a data
+// key rotation is unfinished.
+func (s SystemDEKStore) LoadPreviousDEK(ctx context.Context, _ string) ([]byte, bool, error) {
+	return s.load(ctx, SystemDEKPreviousParameterKey)
+}
+
+func (s SystemDEKStore) load(ctx context.Context, key string) ([]byte, bool, error) {
+	param, err := s.db.GetSystemParameter(ctx, key)
 	if err != nil {
 		return nil, false, fmt.Errorf("get system dek: %w", err)
 	}
@@ -101,6 +111,11 @@ func NewSystemSealer(masterKey []byte, database SystemParameterDB) (*SystemSeale
 	}
 
 	return &SystemSealer{svc: svc}, nil
+}
+
+// NewSystemSealerWithRing is NewSystemSealer over a master key ring.
+func NewSystemSealerWithRing(ring *KeyRing, database SystemParameterDB) *SystemSealer {
+	return &SystemSealer{svc: newServiceWithRing(ring, NewSystemDEKStore(database))}
 }
 
 // Enabled reports whether a master key is configured.

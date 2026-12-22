@@ -2086,6 +2086,30 @@ func (m *mockDBService) DeleteCheckDependenciesForCheck(_ context.Context, _ str
 	panic("not implemented")
 }
 
+func (m *mockDBService) CreateSigningKey(_ context.Context, _ *models.SigningKey) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListSigningKeys(_ context.Context) ([]*models.SigningKey, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) RotateSigningKey(_ context.Context, _ *models.SigningKey, _, _ time.Time) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) SetSigningKeySecret(_ context.Context, _, _ string) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteSigningKey(_ context.Context, _ string) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteExpiredSigningKeys(_ context.Context, _ time.Time) (int, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) CreateKnowledgeEntry(_ context.Context, _ *models.KnowledgeEntry) error {
 	panic("not implemented")
 }

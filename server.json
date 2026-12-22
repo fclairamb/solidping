@@ -5,7 +5,7 @@
   "description": "Self-hostable uptime monitoring: create checks, read incidents, manage status pages.",
   "version": "0.37.0",
   "repository": {
-    "url": "https://github.com/fclairamb/solidping",
+    "url": "https://github.com/solidping/solidping",
     "source": "github",
     "id": "1189028253"
   },

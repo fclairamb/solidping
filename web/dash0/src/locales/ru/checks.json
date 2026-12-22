@@ -136,7 +136,8 @@
       "uptime-kuma": "Uptime Kuma (резервная копия JSON)",
       "uptimerobot": "UptimeRobot (JSON getMonitors)",
       "pingdom": "Pingdom (API-токен или JSON)",
-      "chrome-recorder": "Chrome Recorder (экспортированный JSON)"
+      "chrome-recorder": "Chrome Recorder (экспортированный JSON)",
+      "uptime-com": "Uptime.com (API-токен или JSON)"
     },
     "importSourceHelp": {
       "solidping": "Документ, созданный кнопкой экспорта, в формате JSON или YAML.",
@@ -145,7 +146,8 @@
       "uptime-kuma": "Uptime Kuma 1.x: Настройки → Резервная копия → Экспорт JSON. В версии 2.x такой экспорт больше недоступен.",
       "uptimerobot": "Вставьте JSON из вызова API v2 getMonitors сервиса UptimeRobot: точную команду curl смотрите в документации.",
       "pingdom": "Создайте токен с правом только на чтение в My Pingdom > Settings > Pingdom API > Add API token (доступ на чтение) или вставьте JSON ответа GET /api/3.1/checks.",
-      "chrome-recorder": "В Chrome DevTools > Recorder запишите свой сценарий, затем выберите Export > JSON. Вставьте или загрузите файл: он станет одной браузерной проверкой с одним шагом на каждое действие. Пароли попадут в зашифрованные секреты проверки."
+      "chrome-recorder": "В Chrome DevTools > Recorder запишите свой сценарий, затем выберите Export > JSON. Вставьте или загрузите файл: он станет одной браузерной проверкой с одним шагом на каждое действие. Пароли попадут в зашифрованные секреты проверки.",
+      "uptime-com": "Скопируйте API-токен в Uptime.com > Settings > API или вставьте JSON ответа GET /api/v1/checks/."
     },
     "importPlaceholder": {
       "solidping": "Вставьте экспортированный документ JSON или YAML…",
@@ -153,7 +155,8 @@
       "uptime-kuma": "Вставьте резервную копию JSON из Uptime Kuma…",
       "uptimerobot": "Вставьте JSON getMonitors из UptimeRobot…",
       "pingdom": "Или вставьте JSON проверок из Pingdom…",
-      "chrome-recorder": "Вставьте JSON из Chrome Recorder…"
+      "chrome-recorder": "Вставьте JSON из Chrome Recorder…",
+      "uptime-com": "Или вставьте JSON проверок из Uptime.com…"
     },
     "importPayload": "Конфигурация",
     "importUpload": "Загрузить файл",
@@ -161,7 +164,8 @@
     "importTokenNoticeTitle": "Токен не сохраняется",
     "importTokenNotice": "Он отправляется один раз, чтобы прочитать ваши мониторы и пульсы, и никогда не сохраняется SolidPing.",
     "importWarnings": "{{count}} элементов не сопоставлено точно",
-    "importTokenPingdom": "API-токен Pingdom (доступ на чтение)"
+    "importTokenPingdom": "API-токен Pingdom (доступ на чтение)",
+    "importTokenUptimeCom": "API-токен Uptime.com"
   },
   "groupForm": {
     "title": "Изменение группы",
@@ -1279,6 +1283,8 @@
   },
   "jsonAssertionAnd": "И",
   "jsonAssertionOr": "ИЛИ",
+  "jsonAssertionAndHint": "все должны выполняться",
+  "jsonAssertionOrHint": "хотя бы одно должно выполняться",
   "mail": {
     "useStarttls": "Использовать STARTTLS",
     "checkAuthSupport": "Проверять поддержку AUTH",
@@ -2459,7 +2465,9 @@
       "logs": "Журналы",
       "logsPlaceholder": "Где находятся журналы",
       "criticality": "Критичность",
-      "criticalityNone": "Не задано"
+      "criticalityNone": "Не задано",
+      "add": "Добавить свойство",
+      "remove": "Убрать: {{name}}"
     },
     "criticality": {
       "low": "Низкая",

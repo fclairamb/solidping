@@ -149,7 +149,7 @@ func (f *abuseFixture) confirmTokenFromMail(t *testing.T, address string) string
 // subscriber — the same plaintext the fan-out mails carry, which is what a
 // client would present (the stored row only holds its hash).
 func (f *abuseFixture) unsubTokenFor(row *models.StatusPageSubscriber) string {
-	return incidentlinks.SignStatusSubscriberUnsubscribe(testTokenSecret, f.page.UID, row.UID)
+	return incidentlinks.SignStatusSubscriberUnsubscribe(testTokenBytes, f.page.UID, row.UID)
 }
 
 // extractConfirmToken pulls the confirm token value out of a mailed link.

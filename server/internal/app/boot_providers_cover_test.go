@@ -148,30 +148,30 @@ func TestEncryptionMasterKeyLoading(t *testing.T) {
 	key := base64.StdEncoding.EncodeToString(make([]byte, 32))
 
 	cfg := &config.Config{}
-	got, err := loadEncryptionMasterKey(cfg)
+	got, err := LoadEncryptionKeyRing(cfg)
 	require.NoError(t, err)
-	require.Nil(t, got)
+	require.False(t, got.Enabled())
 
 	cfg.Encryption.MasterKey = key
-	got, err = loadEncryptionMasterKey(cfg)
+	got, err = LoadEncryptionKeyRing(cfg)
 	require.NoError(t, err)
-	require.Len(t, got, 32)
+	require.True(t, got.Enabled())
 
 	path := filepath.Join(t.TempDir(), "kek")
 	require.NoError(t, os.WriteFile(path, []byte(key+"\n"), 0o600))
 	cfg.Encryption.MasterKey = ""
 	cfg.Encryption.MasterKeyFile = path
-	got, err = loadEncryptionMasterKey(cfg)
+	got, err = LoadEncryptionKeyRing(cfg)
 	require.NoError(t, err)
-	require.Len(t, got, 32)
+	require.True(t, got.Enabled())
 
 	cfg.Encryption.MasterKeyFile = filepath.Join(t.TempDir(), "missing")
-	_, err = loadEncryptionMasterKey(cfg)
+	_, err = LoadEncryptionKeyRing(cfg)
 	require.ErrorContains(t, err, "read master key file")
 
 	cfg.Encryption.MasterKeyFile = ""
 	cfg.Encryption.MasterKey = "!!!not-base64!!!"
-	_, err = loadEncryptionMasterKey(cfg)
+	_, err = LoadEncryptionKeyRing(cfg)
 	require.Error(t, err)
 }
 

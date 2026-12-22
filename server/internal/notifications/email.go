@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/i18n/recipient"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // ackTokenTTL mirrors the spec for magic-link tokens — valid for 7 days from
@@ -25,6 +26,10 @@ const ackTokenTTL = incidentlinks.AckTokenTTL
 // longer than ack's 7 days because these get clicked long after delivery
 // (a recipient may only notice and act on a flood of alerts weeks later).
 const unsubscribeTokenTTL = 90 * 24 * time.Hour
+
+// UnsubscribeTokenLifetime is unsubscribeTokenTTL for the code that sizes how long
+// a retired signing key must keep verifying.
+const UnsubscribeTokenLifetime = unsubscribeTokenTTL
 
 // canAckEvent reports whether the event type produces an actionable incident
 // in the dashboard — only those events get a magic-link "acknowledge" button
@@ -64,8 +69,10 @@ func isModeledIncidentEvent(eventType string) bool {
 // buildAckURL composes the magic-link URL for a recipient. Returns "" when
 // any of the inputs needed to make a usable URL are missing — the caller
 // then falls back to the unpersonalized email body.
-func buildAckURL(baseURL, orgSlug, incidentUID, recipientEmail string, secret []byte, exp time.Time) string {
-	return incidentlinks.AckURL(baseURL, orgSlug, incidentUID, recipientEmail, secret, exp)
+func buildAckURL(
+	ctx context.Context, baseURL, orgSlug, incidentUID, recipientEmail string, keys signingkeys.Source, exp time.Time,
+) string {
+	return incidentlinks.AckLinkURL(ctx, keys, baseURL, orgSlug, incidentUID, recipientEmail, exp)
 }
 
 // buildUnsubscribeURL composes the per-recipient unsubscribe URL (D4).
@@ -76,13 +83,18 @@ func buildAckURL(baseURL, orgSlug, incidentUID, recipientEmail string, secret []
 // token an email carries. Returns "" when any required input is missing, so
 // the caller can omit both the footer link and the List-Unsubscribe header
 // rather than rendering/sending a broken one.
-func buildUnsubscribeURL(baseURL, orgSlug, recipientEmail, checkUID string, secret []byte, exp time.Time) string {
+func buildUnsubscribeURL(
+	ctx context.Context, baseURL, orgSlug, recipientEmail, checkUID string, keys signingkeys.Source, exp time.Time,
+) string {
 	baseURL = strings.TrimRight(baseURL, "/")
-	if baseURL == "" || orgSlug == "" || recipientEmail == "" || checkUID == "" || len(secret) == 0 {
+	if baseURL == "" || orgSlug == "" || recipientEmail == "" || checkUID == "" {
 		return ""
 	}
 
-	token := incidentlinks.SignUnsubscribe(secret, orgSlug, recipientEmail, checkUID, exp)
+	token, err := incidentlinks.SignUnsubscribeLink(ctx, keys, orgSlug, recipientEmail, checkUID, exp)
+	if err != nil {
+		return ""
+	}
 
 	return fmt.Sprintf("%s/unsubscribe?token=%s", baseURL, token)
 }
@@ -603,18 +615,18 @@ func (s *EmailSender) sendOne(
 	ctx context.Context, jctx *jobdef.JobContext, payload *Payload, address, prefix string,
 	locales *recipient.Resolver, del *emailDelivery,
 ) (error, error) {
-	secret := []byte(jctx.AppConfig.Auth.JWTSecret)
+	keys := jctx.AppConfig.Auth.LinkKeySource()
 	baseURL := jctx.AppConfig.Server.BaseURL
 	loc := locales.ForAddress(ctx, payload.Integration.OrganizationUID, address, recipient.Hint{})
 
 	var ackURL string
 	if canAckEvent(payload.EventType) {
 		ackExp := payload.Incident.StartedAt.Add(ackTokenTTL)
-		ackURL = buildAckURL(baseURL, payload.OrgSlug, payload.Incident.UID, address, secret, ackExp)
+		ackURL = buildAckURL(ctx, baseURL, payload.OrgSlug, payload.Incident.UID, address, keys, ackExp)
 	}
 
 	unsubExp := payload.Incident.StartedAt.Add(unsubscribeTokenTTL)
-	unsubURL := buildUnsubscribeURL(baseURL, payload.OrgSlug, address, payload.Check.UID, secret, unsubExp)
+	unsubURL := buildUnsubscribeURL(ctx, baseURL, payload.OrgSlug, address, payload.Check.UID, keys, unsubExp)
 
 	content, err := s.buildEmailContent(jctx, loc, payload, ackURL, unsubURL)
 	if err != nil {

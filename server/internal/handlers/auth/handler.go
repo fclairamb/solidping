@@ -412,7 +412,8 @@ func (h *Handler) handleEmailChangeError(
 	}
 }
 
-// GetAllUserTokens returns all tokens for the authenticated user across all orgs.
+// GetAllUserTokens returns all tokens for the authenticated user across all
+// orgs; a personal access token sees only its own org.
 func (h *Handler) GetAllUserTokens(writer http.ResponseWriter, req *http.Request) error {
 	claims, ok := getClaimsFromContext(req)
 	if !ok {
@@ -422,7 +423,7 @@ func (h *Handler) GetAllUserTokens(writer http.ResponseWriter, req *http.Request
 	// Get optional token type filter
 	tokenType := req.URL.Query().Get("type")
 
-	resp, err := h.svc.GetAllUserTokens(req.Context(), claims.UserUID, tokenType, claims.RefreshUID)
+	resp, err := h.svc.GetAllUserTokensAs(req.Context(), claims, tokenType)
 	if err != nil {
 		return h.handleTokenError(writer, req, err, http.StatusNotFound)
 	}
@@ -510,7 +511,7 @@ func (h *Handler) RevokeToken(writer http.ResponseWriter, req *http.Request) err
 		})
 	}
 
-	err := h.svc.RevokeToken(req.Context(), claims.UserUID, tokenUID)
+	err := h.svc.RevokeTokenAs(req.Context(), claims, tokenUID)
 	if err != nil {
 		return h.handleRevokeError(writer, req, err)
 	}

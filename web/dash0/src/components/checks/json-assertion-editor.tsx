@@ -142,6 +142,26 @@ export function JsonAssertionEditor({
         testIdPrefix={testIdPrefix}
         pathPlaceholder={pathPlaceholder}
       />
+      {value.type === "assertion" && (
+        // A lone assertion is a leaf with no group around it, so without this
+        // button there was no way to add a second one (issue #1694). Adding
+        // one wraps both in an AND group, whose switch then offers OR.
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            onChange({
+              type: "and",
+              children: [value, emptyLeaf(showPath, operators)],
+            })
+          }
+          data-testid={`${testIdPrefix}-add-another`}
+        >
+          <Plus className="mr-1 h-3 w-3" />
+          {t("addJsonAssertion")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -178,6 +198,18 @@ export function BodyAssertionEditor(
   );
 }
 
+function emptyLeaf(
+  showPath: boolean,
+  operators: readonly string[],
+): AssertionNode {
+  return {
+    type: "assertion",
+    ...(showPath ? { path: "" } : {}),
+    operator: operators[0] ?? "eq",
+    value: "",
+  };
+}
+
 interface NodeEditorProps {
   node: AssertionNode;
   onChange: (node: AssertionNode) => void;
@@ -201,13 +233,6 @@ function NodeEditor({
 }: NodeEditorProps) {
   const { t } = useTranslation("checks");
   const ignoreCaseId = useId();
-
-  const emptyLeaf = (): AssertionNode => ({
-    type: "assertion",
-    ...(showPath ? { path: "" } : {}),
-    operator: operators[0] ?? "eq",
-    value: "",
-  });
 
   if (node.type === "assertion") {
     const operator = node.operator ?? operators[0] ?? "eq";
@@ -310,12 +335,20 @@ function NodeEditor({
             <SelectItem value="or">{t("jsonAssertionOr")}</SelectItem>
           </SelectContent>
         </Select>
+        <span
+          className="text-xs text-muted-foreground"
+          data-testid={`${testIdPrefix}-group-hint`}
+        >
+          {node.type === "and"
+            ? t("jsonAssertionAndHint")
+            : t("jsonAssertionOrHint")}
+        </span>
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={onRemove}
-          className="h-8 w-8"
+          className="ml-auto h-8 w-8"
           data-testid={`${testIdPrefix}-remove-group`}
         >
           <Trash2 className="h-4 w-4" />
@@ -352,7 +385,10 @@ function NodeEditor({
             variant="outline"
             size="sm"
             onClick={() =>
-              onChange({ ...node, children: [...children, emptyLeaf()] })
+              onChange({
+                ...node,
+                children: [...children, emptyLeaf(showPath, operators)],
+              })
             }
             data-testid={`${testIdPrefix}-add-in-group`}
           >
@@ -368,7 +404,7 @@ function NodeEditor({
                 ...node,
                 children: [
                   ...children,
-                  { type: "and", children: [emptyLeaf()] },
+                  { type: "and", children: [emptyLeaf(showPath, operators)] },
                 ],
               })
             }

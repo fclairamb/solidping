@@ -199,7 +199,7 @@ func (r *UptimeReportJobRun) runSchedule(
 			continue
 		}
 
-		unsubscribeURL := uptimereport.UnsubscribeURL(jctx.AppConfig, org.Slug, address, now)
+		unsubscribeURL := uptimereport.UnsubscribeURL(ctx, jctx.AppConfig, org.Slug, address, now)
 
 		enqueueErr := EnqueueUptimeReportEmail(
 			ctx, jctx.Services, org.UID, address, recipient.Hint{}, data, unsubscribeURL,

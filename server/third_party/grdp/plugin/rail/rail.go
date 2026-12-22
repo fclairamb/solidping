@@ -97,9 +97,11 @@ func (c *RailClient) Send(s []byte) (int, error) {
 	name, _ := c.GetType()
 	return c.w.SendToChannel(name, s)
 }
+
 func (c *RailClient) Sender(f core.ChannelSender) {
 	c.w = f
 }
+
 func (c *RailClient) GetType() (string, uint32) {
 	return ChannelName, ChannelOption
 }
@@ -136,13 +138,13 @@ func (c *RailClient) processOrderHandshake(b []byte) {
 	buildNumber, _ := core.ReadUInt32LE(r)
 	slog.Debug("processOrderHandshake", "buildNumber", buildNumber)
 
-	//send client info
+	// send client info
 	c.sendClientStatus()
 
-	//send client systemparam
+	// send client systemparam
 	c.sendClientSystemparam()
 
-	//send client execute
+	// send client execute
 	c.sendClientExecute()
 }
 
@@ -162,8 +164,8 @@ func (c *RailClient) sendClientStatus() {
 	slog.Debug("Send client Status")
 	var flags uint32 = TS_RAIL_CLIENTSTATUS_ALLOWLOCALMOVESIZE
 
-	//if (settings->AutoReconnectionEnabled)
-	//clientStatus.flags |= TS_RAIL_CLIENTSTATUS_AUTORECONNECT;
+	// if (settings->AutoReconnectionEnabled)
+	// clientStatus.flags |= TS_RAIL_CLIENTSTATUS_AUTORECONNECT;
 
 	flags |= TS_RAIL_CLIENTSTATUS_ZORDER_SYNC
 	flags |= TS_RAIL_CLIENTSTATUS_WINDOW_RESIZE_MARGIN_SUPPORTED
@@ -181,6 +183,7 @@ const (
 	SPI_SET_SCREEN_SAVE_ACTIVE = 0x00000011
 	SPI_SET_SCREEN_SAVE_SECURE = 0x00000077
 )
+
 const (
 	/*Bit mask values for SPI_ parameters*/
 	SPI_MASK_SET_DRAG_FULL_WINDOWS      = 0x00000001
@@ -198,6 +201,7 @@ const (
 	SPI_MASK_SET_TOGGLE_KEYS            = 0x00001000
 	SPI_MASK_SET_FILTER_KEYS            = 0x00002000
 )
+
 const (
 	SPI_SET_DRAG_FULL_WINDOWS = 0x00000025
 	SPI_SET_KEYBOARD_CUES     = 0x0000100B
@@ -412,7 +416,6 @@ func (c *RailClient) sendClientExecute() {
 	length += b.Len()
 
 	c.sendData(TS_RAIL_ORDER_EXEC, length, b.Bytes())
-
 }
 
 func (c *RailClient) processOrderSysparam(b []byte) {
@@ -423,19 +426,19 @@ func (c *RailClient) processOrderSysparam(b []byte) {
 }
 
 const (
-	//The Client Execute request was successful and the requested application or file has been launched.
+	// The Client Execute request was successful and the requested application or file has been launched.
 	RAIL_EXEC_S_OK = 0x0000
-	//The Client Execute request could not be satisfied because the server is not monitoring the current input desktop.
+	// The Client Execute request could not be satisfied because the server is not monitoring the current input desktop.
 	RAIL_EXEC_E_HOOK_NOT_LOADED = 0x0001
-	//The Execute request could not be satisfied because the request PDU was malformed.
+	// The Execute request could not be satisfied because the request PDU was malformed.
 	RAIL_EXEC_E_DECODE_FAILED = 0x0002
-	//The Client Execute request could not be satisfied because the requested application was blocked by policy from being launched on the server.
+	// The Client Execute request could not be satisfied because the requested application was blocked by policy from being launched on the server.
 	RAIL_EXEC_E_NOT_IN_ALLOWLIST = 0x0003
-	//The Client Execute request could not be satisfied because the application or file path could not be found.
+	// The Client Execute request could not be satisfied because the application or file path could not be found.
 	RAIL_EXEC_E_FILE_NOT_FOUND = 0x0005
-	//The Client Execute request could not be satisfied because an unspecified error occurred on the server.
+	// The Client Execute request could not be satisfied because an unspecified error occurred on the server.
 	RAIL_EXEC_E_FAIL = 0x0006
-	//The Client Execute request could not be satisfied because the remote session is locked.
+	// The Client Execute request could not be satisfied because the remote session is locked.
 	RAIL_EXEC_E_SESSION_LOCKED = 0x0007
 )
 

@@ -389,6 +389,7 @@ func (s *Service) CompleteOrgLogin(
 	}
 
 	if user.TOTPEnabled {
+		//nolint:contextcheck // signers own their context
 		return s.twoFAChallenge(user, org.Slug, role, resolved.method)
 	}
 
@@ -447,6 +448,7 @@ func (s *Service) completePendingLogin(
 			slug, role = fallback.Organization.Slug, string(fallback.Role)
 		}
 
+		//nolint:contextcheck // signers own their context
 		result, err = s.twoFAChallenge(user, slug, role, method)
 		if err != nil {
 			return nil, err
@@ -562,7 +564,8 @@ func (s *Service) fallbackMemberOrg(ctx context.Context, userUID string) *models
 // and deliberately no refresh token — the same shape completeLogin produces
 // for a password login by a user with no membership.
 func (s *Service) pendingSession(ctx context.Context, user *models.User) (*ProviderLoginResult, error) {
-	accessToken, err := s.generateAccessToken(user.UID, "", "", "", user.Demo, time.Now().Unix())
+	//nolint:contextcheck // signers own their context
+	accessToken, err := s.generateAccessToken(user.UID, "", "", "", user.Demo, sessionSignIn{at: time.Now().Unix()})
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate token: %w", err)
 	}
@@ -1030,11 +1033,32 @@ func RedirectWithHandoff(
 	writer http.ResponseWriter, req *http.Request, dbService db.Service,
 	baseURL string, outcome *ProviderOutcome, returnTo string,
 ) error {
-	session := outcome.handoffSession(sanitizePostLoginRedirect(req.Context(), returnTo, outcome.OrgSlug))
+	returnTo = sanitizePostLoginRedirect(req.Context(), returnTo, outcome.OrgSlug)
+
+	app, isApp := parseAppSignIn(returnTo)
+	if isApp {
+		returnTo = defaultPostLoginRedirect(outcome.OrgSlug)
+	}
+
+	session := outcome.handoffSession(returnTo)
+	session.Challenge = app.challenge
 
 	code, err := authhandoff.Issue(req.Context(), dbService, session)
 	if err != nil {
 		return fmt.Errorf("issue handoff code: %w", err)
+	}
+
+	// The session belongs to the app, which holds the verifier: the browser gets
+	// neither the dashboard page nor the cookie.
+	if isApp {
+		params := map[string]string{"code": code}
+		if session.MembershipPending != "" {
+			params["membershipPending"] = session.MembershipPending
+		}
+
+		http.Redirect(writer, req, deviceRedirectTarget(app.redirectURI, params), http.StatusFound)
+
+		return nil
 	}
 
 	// A 2FA challenge has no session yet: the /2fa/verify handler sets the
@@ -1083,6 +1107,11 @@ func finishProviderCallback(
 func redirectOAuthError(writer http.ResponseWriter, req *http.Request, baseURI, code, description string) {
 	if !isSafePostLoginRedirect(baseURI) {
 		baseURI = "/"
+	}
+
+	// A sign-in started by a mobile app reports its failure to the app.
+	if app, ok := parseAppSignIn(baseURI); ok {
+		baseURI = app.redirectURI
 	}
 
 	parsedURL, err := url.Parse(baseURI)

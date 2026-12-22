@@ -128,7 +128,8 @@
       "uptime-kuma": "Uptime Kuma (copia de seguridad JSON)",
       "uptimerobot": "UptimeRobot (JSON de getMonitors)",
       "pingdom": "Pingdom (token de API o JSON)",
-      "chrome-recorder": "Chrome Recorder (JSON exportado)"
+      "chrome-recorder": "Chrome Recorder (JSON exportado)",
+      "uptime-com": "Uptime.com (token de API o JSON)"
     },
     "importSourceHelp": {
       "solidping": "Un documento generado con el botón Exportar, en JSON o YAML.",
@@ -137,7 +138,8 @@
       "uptime-kuma": "Uptime Kuma 1.x: Ajustes → Copia de seguridad → Exportar JSON. La versión 2.x ya no ofrece esta exportación.",
       "uptimerobot": "Pega el JSON de la llamada getMonitors de la API v2 de UptimeRobot: consulta la documentación para el comando curl exacto.",
       "pingdom": "Crea un token de solo lectura en My Pingdom > Settings > Pingdom API > Add API token (acceso de lectura), o pega el JSON de GET /api/3.1/checks.",
-      "chrome-recorder": "En Chrome DevTools > Recorder, graba tu flujo y luego Exportar > JSON. Pega o sube el archivo: se convierte en un check de navegador con un paso por acción. Las contraseñas van a los secretos cifrados del check."
+      "chrome-recorder": "En Chrome DevTools > Recorder, graba tu flujo y luego Exportar > JSON. Pega o sube el archivo: se convierte en un check de navegador con un paso por acción. Las contraseñas van a los secretos cifrados del check.",
+      "uptime-com": "Copia tu token de API en Uptime.com > Settings > API, o pega el JSON de GET /api/v1/checks/."
     },
     "importPlaceholder": {
       "solidping": "Pega el documento JSON o YAML exportado…",
@@ -145,7 +147,8 @@
       "uptime-kuma": "Pega la copia de seguridad JSON de Uptime Kuma…",
       "uptimerobot": "Pega el JSON getMonitors de UptimeRobot…",
       "pingdom": "O pega el JSON de tus checks de Pingdom…",
-      "chrome-recorder": "Pega tu JSON de Chrome Recorder…"
+      "chrome-recorder": "Pega tu JSON de Chrome Recorder…",
+      "uptime-com": "O pega el JSON de tus checks de Uptime.com…"
     },
     "importPayload": "Configuración",
     "importUpload": "Subir un archivo",
@@ -153,7 +156,8 @@
     "importTokenNoticeTitle": "El token no se almacena",
     "importTokenNotice": "Se envía una sola vez para leer tus monitores y heartbeats, y SolidPing nunca lo guarda.",
     "importWarnings": "{{count}} elemento(s) no se convirtieron de forma exacta",
-    "importTokenPingdom": "Token de API de Pingdom (acceso de lectura)"
+    "importTokenPingdom": "Token de API de Pingdom (acceso de lectura)",
+    "importTokenUptimeCom": "Token de API de Uptime.com"
   },
   "groupForm": {
     "title": "Editar grupo",
@@ -1225,6 +1229,8 @@
   },
   "jsonAssertionAnd": "Y",
   "jsonAssertionOr": "O",
+  "jsonAssertionAndHint": "todas deben cumplirse",
+  "jsonAssertionOrHint": "al menos una debe cumplirse",
   "mail": {
     "useStarttls": "Usar STARTTLS",
     "checkAuthSupport": "Comprobar compatibilidad con AUTH",
@@ -2319,7 +2325,9 @@
       "logs": "Registros",
       "logsPlaceholder": "Dónde están los registros",
       "criticality": "Criticidad",
-      "criticalityNone": "Sin definir"
+      "criticalityNone": "Sin definir",
+      "add": "Añadir una propiedad",
+      "remove": "Quitar {{name}}"
     },
     "criticality": {
       "low": "Baja",

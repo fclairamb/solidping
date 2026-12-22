@@ -20,6 +20,9 @@ const maxConvertBodySize = 16 << 20
 // fieldToken is the request-body field carrying an API token.
 const fieldToken = "token"
 
+// msgMustNotBeEmpty is the validation message of a missing token.
+const msgMustNotBeEmpty = "must not be empty"
+
 // queryTrue is the literal a boolean query flag must equal to be enabled.
 const queryTrue = "true"
 
@@ -62,6 +65,8 @@ type Handler struct {
 	betterStackBaseURL string
 	// pingdomBaseURL overrides the Pingdom API root (tests only).
 	pingdomBaseURL string
+	// uptimeComBaseURL overrides the Uptime.com API root (tests only).
+	uptimeComBaseURL string
 }
 
 // NewHandler builds the importers handler.
@@ -90,6 +95,15 @@ func (h *Handler) WithPingdomBaseURL(baseURL string) *Handler {
 	return &clone
 }
 
+// WithUptimeComBaseURL returns a copy of the handler pointed at another
+// Uptime.com API root. Test seam only: never reachable from a request body.
+func (h *Handler) WithUptimeComBaseURL(baseURL string) *Handler {
+	clone := *h
+	clone.uptimeComBaseURL = baseURL
+
+	return &clone
+}
+
 // RegisterRoutes wires the convert endpoint onto an existing route group. The
 // group is expected to already be admin-gated, like the export/import/apply
 // routes it sits beside.
@@ -112,6 +126,8 @@ func (h *Handler) converterFor(source string) (Converter, error) {
 		return NewPingdomConverter(PingdomOptions{BaseURL: h.pingdomBaseURL}), nil
 	case SourceChromeRecorder:
 		return &ChromeRecorderConverter{}, nil
+	case SourceUptimeCom:
+		return NewUptimeComConverter(UptimeComOptions{BaseURL: h.uptimeComBaseURL}), nil
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUnknownSource, source)
 	}
@@ -153,7 +169,11 @@ func (h *Handler) ConvertAndApply(writer http.ResponseWriter, req *http.Request)
 		return h.writeConversionError(writer, req, err)
 	}
 
-	applyResult, err := h.svc.ApplyChecks(req.Context(), orgSlug, result.Document, checks.ApplyOptions{
+	// The route is admin-only: the caller may change discovery settings
+	// (spec 2026-12-20-01).
+	applyCtx := checks.WithDiscoveryEditor(req.Context(), true)
+
+	applyResult, err := h.svc.ApplyChecks(applyCtx, orgSlug, result.Document, checks.ApplyOptions{
 		DryRun: req.URL.Query().Get("dryRun") == queryTrue,
 	})
 	if err != nil {
@@ -214,7 +234,7 @@ func (h *Handler) writeConversionError(writer http.ResponseWriter, request *http
 	switch {
 	case errors.Is(err, ErrBetterStackTokenRequired):
 		return h.WriteValidationError(writer, "A Better Stack API token is required",
-			[]base.ValidationErrorField{{Name: fieldToken, Message: "must not be empty"}})
+			[]base.ValidationErrorField{{Name: fieldToken, Message: msgMustNotBeEmpty}})
 	case errors.Is(err, ErrBetterStackUnauthorized):
 		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError,
 			"Better Stack rejected the API token", err)
@@ -223,13 +243,23 @@ func (h *Handler) writeConversionError(writer http.ResponseWriter, request *http
 			"Could not read the Better Stack account: "+err.Error(), err)
 	case errors.Is(err, ErrPingdomTokenRequired):
 		return h.WriteValidationError(writer, "A Pingdom API token or pasted JSON is required",
-			[]base.ValidationErrorField{{Name: fieldToken, Message: "must not be empty"}})
+			[]base.ValidationErrorField{{Name: fieldToken, Message: msgMustNotBeEmpty}})
 	case errors.Is(err, ErrPingdomUnauthorized):
 		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError,
 			"Pingdom rejected the API token", err)
 	case errors.Is(err, ErrPingdomUnreachable), errors.Is(err, ErrPingdomAPI), errors.Is(err, ErrPingdomRateLimited):
 		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError,
 			"Could not read the Pingdom account: "+err.Error(), err)
+	case errors.Is(err, ErrUptimeComTokenRequired):
+		return h.WriteValidationError(writer, "An Uptime.com API token or pasted JSON is required",
+			[]base.ValidationErrorField{{Name: fieldToken, Message: msgMustNotBeEmpty}})
+	case errors.Is(err, ErrUptimeComUnauthorized):
+		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError,
+			"Uptime.com rejected the API token", err)
+	case errors.Is(err, ErrUptimeComUnreachable), errors.Is(err, ErrUptimeComAPI),
+		errors.Is(err, ErrUptimeComRateLimited):
+		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError,
+			"Could not read the Uptime.com account: "+err.Error(), err)
 	default:
 		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	}

@@ -20,11 +20,11 @@ Deux façons d'exécuter SolidPing sur DigitalOcean (un [droplet 1-Click du Mark
 [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform) exécute SolidPing
 depuis l'image publiée, avec un domaine HTTPS généré et une base PostgreSQL managée.
 
-[![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main)
+[![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/solidping/solidping/tree/main)
 
 ### Ce que vous obtenez {#what-you-get}
 
-Le bouton lit [`.do/deploy.template.yaml`](https://github.com/fclairamb/solidping/blob/main/.do/deploy.template.yaml)
+Le bouton lit [`.do/deploy.template.yaml`](https://github.com/solidping/solidping/blob/main/.do/deploy.template.yaml)
 et crée :
 
 | Composant | Ce que c'est | Coût (prix catalogue) |
@@ -37,7 +37,7 @@ plutôt que son fichier SQLite par défaut. `SP_BASE_URL` est défini pour vous 
 l'URL de l'app.
 
 Le service est construit depuis
-[`deploy/digitalocean/Dockerfile`](https://github.com/fclairamb/solidping/blob/main/deploy/digitalocean/Dockerfile),
+[`deploy/digitalocean/Dockerfile`](https://github.com/solidping/solidping/blob/main/deploy/digitalocean/Dockerfile),
 un `FROM ghcr.io/fclairamb/solidping:0.70` d'une ligne : le bouton n'accepte
 qu'une source Git, donc le build tire l'image publiée plutôt que de compiler
 SolidPing.
@@ -51,7 +51,7 @@ SolidPing.
 ### Déployer depuis le tableau de bord, sans le bouton {#deploy-from-the-dashboard-without-the-button}
 
 1. **Create App**, puis choisissez **Container image** comme source.
-2. Registre **GitHub Container Registry**, dépôt `fclairamb/solidping`, tag `0.68`.
+2. Registre **GitHub Container Registry**, dépôt `solidping/solidping`, tag `0.68`.
 3. Définissez le port HTTP sur `4000` et le chemin du health check sur `/api/mgmt/health`.
 4. Ajoutez une **Dev Database** (PostgreSQL), nommée `db`.
 5. Dans les variables d'environnement du service, ajoutez :

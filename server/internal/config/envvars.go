@@ -185,7 +185,7 @@ func manualReaderAgentEnvVars() []string {
 // configure request serving: rate limiting, password hashing, jobs, realtime,
 // auth, the server hosts (docs / custom-domain CNAME), in-server ACME
 // (manualReaderACMEEnvVars) and check scheduling.
-func manualReaderServerEnvVars() []string {
+func manualReaderServerEnvVars() []string { //nolint:funlen // a flat list of names
 	return append([]string{
 		// Bare reads in Load itself.
 		"SP_REDIRECTS",
@@ -201,6 +201,9 @@ func manualReaderServerEnvVars() []string {
 		EnvStatusSubscriberConfirmPerRecipient,
 		EnvStatusSubscriberConfirmPerPage,
 		EnvStatusSubscriberConfirmPerIP,
+		EnvStatusSubscriberFreshLinkPerSubscriber,
+		EnvStatusSubscriberFreshLinkPerPage,
+		EnvStatusSubscriberFreshLinkPerIP,
 		"SP_SHUTDOWN_TIMEOUT",
 		"SP_SERVER_MAX_REQUEST_DURATION",
 		"SP_DB_RESET",
@@ -257,6 +260,7 @@ func manualReaderServerEnvVars() []string {
 		"SP_REALTIME_MAX_SUBSCRIPTIONS_PER_CONNECTION",
 		// applyAuthEnv
 		"SP_AUTH_ACCESS_TOKEN_EXPIRY",
+		"SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL",
 		"SP_AUTH_REFRESH_TOKEN_EXPIRY",
 		"SP_AUTH_IMPERSONATION_ENABLED",
 		"SP_AUTH_APP_REDIRECT_URIS",
@@ -289,7 +293,17 @@ func manualReaderServerEnvVars() []string {
 		"SP_ENCRYPTION_GENERATE_KEY",
 	}, append(manualReaderSchedulingEnvVars(),
 		append(manualReaderWorkerPoolEnvVars(),
-			append(manualReaderACMEEnvVars(), manualReaderAuditEnvVars()...)...)...)...)
+			append(manualReaderACMEEnvVars(),
+				append(manualReaderAuditEnvVars(), manualReaderKeyRotationEnvVars()...)...)...)...)...)
+}
+
+// manualReaderKeyRotationEnvVars: applyEncryptionEnv, the former master keys
+// (spec 2026-12-20-01).
+func manualReaderKeyRotationEnvVars() []string {
+	return []string{
+		"SP_ENCRYPTION_MASTER_KEY_PREVIOUS",
+		"SP_ENCRYPTION_MASTER_KEY_PREVIOUS_FILE",
+	}
 }
 
 // manualReaderAuditEnvVars: applyAuditEnv and applyAuditSyslogEnv.
@@ -393,6 +407,10 @@ func manualReaderPlatformEnvVars() []string {
 		"SP_WEBPUSH_VAPID_PRIVATE_KEY",
 		"SP_WEBPUSH_SUBJECT",
 		"SP_WEBPUSH_ENABLED",
+		// applyAPNSEnv
+		"SP_APNS_PRIVATE_KEY",
+		"SP_APNS_KEY_ID",
+		"SP_APNS_TEAM_ID",
 		// applyPostHogEnv — posthog.enabled / posthog.host are koanf-reachable
 		// and come from the reflection set; these two have snake_case segments.
 		"SP_POSTHOG_PROJECT_API_KEY",

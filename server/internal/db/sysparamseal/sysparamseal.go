@@ -41,7 +41,7 @@ var (
 	// parameter this process cannot open: no master key configured, or a
 	// different one. It fails the boot
 	// (systemconfig lists every system parameter) rather than letting a reader
-	// treat the row as missing and, for the JWT key, generate a new one.
+	// treat the row as missing and, for the signing key, generate a new one.
 	ErrSealedUnavailable = errors.New("encrypted parameter cannot be opened")
 	// ErrReservedKey refuses writes to the system DEK row through the API path:
 	// overwriting or deleting it would make every sealed row unreadable.
@@ -151,7 +151,7 @@ func (s *Service) ListSystemParameters(ctx context.Context) ([]*models.Parameter
 // SetSystemParameter seals the value when the predicate asks for it and a
 // master key is configured, then writes it.
 func (s *Service) SetSystemParameter(ctx context.Context, key string, value any, secret bool) error {
-	if key == credentials.SystemDEKParameterKey {
+	if credentials.IsSystemDEKKey(key) {
 		return fmt.Errorf("%w: %s", ErrReservedKey, key)
 	}
 
@@ -168,7 +168,7 @@ func (s *Service) SetSystemParameter(ctx context.Context, key string, value any,
 func (s *Service) GetOrCreateSystemParameter(
 	ctx context.Context, key string, value any, secret bool,
 ) (*models.Parameter, bool, error) {
-	if key == credentials.SystemDEKParameterKey {
+	if credentials.IsSystemDEKKey(key) {
 		return nil, false, fmt.Errorf("%w: %s", ErrReservedKey, key)
 	}
 
@@ -192,7 +192,7 @@ func (s *Service) GetOrCreateSystemParameter(
 
 // DeleteSystemParameter refuses the system DEK row and passes the rest through.
 func (s *Service) DeleteSystemParameter(ctx context.Context, key string) error {
-	if key == credentials.SystemDEKParameterKey {
+	if credentials.IsSystemDEKKey(key) {
 		return fmt.Errorf("%w: %s", ErrReservedKey, key)
 	}
 
@@ -256,7 +256,7 @@ func (s *Service) PlaintextSecretKeys(ctx context.Context) ([]string, error) {
 }
 
 func (s *Service) needsSealing(param *models.Parameter) bool {
-	if param == nil || param.Key == credentials.SystemDEKParameterKey {
+	if param == nil || credentials.IsSystemDEKKey(param.Key) {
 		return false
 	}
 

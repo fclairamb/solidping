@@ -1,6 +1,6 @@
 # DEVELOPMENT ONLY — hot-reload devloop (air) with the source tree mounted.
 # Never use this file as a production deployment: it ships publicly-known
-# credentials (the database passwords and the dev JWT secret below).
+# credentials (the database passwords below).
 # Production installs: docker-compose.yml next to this file, and
 # https://docs.solidping.io/installation/docker-compose
 #
@@ -29,7 +29,7 @@ services:
   # with `docker compose -f docker-compose.dev.yml --profile browser up -d`. The main image is distroless
   # and carries no Chrome on purpose; the checker talks CDP to this container.
   browser:
-    image: chromedp/headless-shell:160.0.8195.19
+    image: chromedp/headless-shell:160.0.8195.45
     container_name: solidping-browser
     profiles: ["browser"]
     # Loopback only, CDP is unauthenticated. `make dev` on macOS drives this
@@ -80,9 +80,6 @@ services:
     environment:
       - SP_DB_TYPE=postgres
       - SP_DB_URL=postgres://solidping:solidping@postgres:5432/solidping?sslmode=disable
-      # Publicly-known dev constant. ensureJWTSecret treats it as a placeholder
-      # and refuses to sign with it, but do not rely on that in production.
-      - SP_AUTH_JWT_SECRET=dev-secret-change-in-production
       - SP_SERVER_LISTEN=:4000
       - SP_SERVER_JOB_WORKER_NB=1
       # Uncomment together with the `browser` profile above to run browser

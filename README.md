@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/logo_256.png" alt="SolidPing" width="120">
+<img src="https://raw.githubusercontent.com/solidping/solidping/main/res/logo_256.png" alt="SolidPing" width="120">
 
 # SolidPing
 
@@ -12,22 +12,22 @@ incidents and on-call escalation, in a single Go binary.
 [![Docs](https://img.shields.io/badge/docs-docs.solidping.io-informational?style=for-the-badge&logo=readthedocs&logoColor=white)](https://docs.solidping.io/)
 [![Website](https://img.shields.io/badge/hosted-www.solidping.io-2ea44f?style=for-the-badge&logo=icloud&logoColor=white)](https://www.solidping.io)
 
-[![Build](https://img.shields.io/github/actions/workflow/status/fclairamb/solidping/ci.yml?branch=main&label=build&logo=github)](https://github.com/fclairamb/solidping/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/fclairamb/solidping/graph/badge.svg)](https://codecov.io/gh/fclairamb/solidping)
-[![Release](https://img.shields.io/github/v/release/fclairamb/solidping?label=release&logo=github)](https://github.com/fclairamb/solidping/releases/latest)
-[![Go](https://img.shields.io/github/go-mod/go-version/fclairamb/solidping?filename=server%2Fgo.mod&logo=go)](https://github.com/fclairamb/solidping/blob/main/server/go.mod)
-[![Go Reference](https://pkg.go.dev/badge/github.com/fclairamb/solidping/server.svg)](https://pkg.go.dev/github.com/fclairamb/solidping/server)
-[![License](https://img.shields.io/github/license/fclairamb/solidping?color=blue)](LICENSE)
+[![Build](https://img.shields.io/github/actions/workflow/status/solidping/solidping/ci.yml?branch=main&label=build&logo=github)](https://github.com/solidping/solidping/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/solidping/solidping/graph/badge.svg)](https://codecov.io/gh/solidping/solidping)
+[![Release](https://img.shields.io/github/v/release/solidping/solidping?label=release&logo=github)](https://github.com/solidping/solidping/releases/latest)
+[![Go](https://img.shields.io/github/go-mod/go-version/solidping/solidping?filename=server%2Fgo.mod&logo=go)](https://github.com/solidping/solidping/blob/main/server/go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/solidping/solidping/server.svg)](https://pkg.go.dev/github.com/solidping/solidping/server)
+[![License](https://img.shields.io/github/license/solidping/solidping?color=blue)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17405/badge)](https://www.bestpractices.dev/projects/17405)
 
 <p align="center">
   <a href="https://docs.solidping.io/tour"><b>Tour</b></a> ·
   <a href="https://status.solidping.io">Status</a> ·
-  <a href="https://github.com/fclairamb/solidping/releases/latest">Releases</a> ·
-  <a href="https://github.com/fclairamb/solidping/pkgs/container/solidping">Container</a> ·
+  <a href="https://github.com/solidping/solidping/releases/latest">Releases</a> ·
+  <a href="https://github.com/solidping/solidping/pkgs/container/solidping">Container</a> ·
   <a href="https://docs.solidping.io/changelog">Changelog</a> ·
-  <a href="https://github.com/fclairamb/solidping/issues">Issues</a> ·
-  <a href="https://github.com/fclairamb/solidping/discussions">Discussions</a> ·
+  <a href="https://github.com/solidping/solidping/issues">Issues</a> ·
+  <a href="https://github.com/solidping/solidping/discussions">Discussions</a> ·
   <a href="https://discord.gg/sdEQSynua8"><b>Discord</b></a> ·
   <a href="https://app.slack.com/t/solidping/join/KrZm7v8PkWB">Slack</a>
 </p>
@@ -106,7 +106,7 @@ A single Go binary means SolidPing runs pretty much anywhere — pick the channe
 
 ### Package managers
 
-Signed repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), details in the [Linux guide](https://docs.solidping.io/installation/linux).
+Signed repositories at [pkg.solidping.io](https://github.com/solidping/packages), details in the [Linux guide](https://docs.solidping.io/installation/linux).
 
 **Debian, Ubuntu**
 
@@ -160,16 +160,16 @@ sudo systemctl enable --now solidping
 **Homebrew (macOS, Linux)**
 
 ```sh
-brew install fclairamb/tap/solidping
+brew install solidping/tap/solidping
 ```
 
 **Nix**
 
 ```sh
-nix run github:fclairamb/nur-packages#solidping -- serve
+nix run github:solidping/nur-packages#solidping -- serve
 ```
 
-([NUR](https://github.com/fclairamb/nur-packages))
+([NUR](https://github.com/solidping/nur-packages))
 
 **Windows, winget**
 
@@ -180,7 +180,7 @@ winget install fclairamb.SolidPing
 **Windows, Scoop**
 
 ```powershell
-scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket
+scoop bucket add solidping https://github.com/solidping/scoop-bucket
 scoop install solidping
 ```
 
@@ -193,7 +193,7 @@ choco install solidping
 ### Plain binary
 
 > [!TIP]
-> Every release publishes prebuilt, checksummed binaries for all platforms — find them all on the [releases page](https://github.com/fclairamb/solidping/releases/latest).
+> Every release publishes prebuilt, checksummed binaries for all platforms — find them all on the [releases page](https://github.com/solidping/solidping/releases/latest).
 
 - Linux — [guide](https://docs.solidping.io/installation/linux)
 - macOS — [guide](https://docs.solidping.io/installation/macos)
@@ -207,7 +207,7 @@ choco install solidping
 
 ### Platforms & app stores
 
-- DigitalOcean — [one-click deploy](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://docs.solidping.io/installation/digitalocean))
+- DigitalOcean — [one-click deploy](https://cloud.digitalocean.com/apps/new?repo=https://github.com/solidping/solidping/tree/main) ([guide](https://docs.solidping.io/installation/digitalocean))
 - Railway, Fly.io, Coolify, CasaOS, YunoHost — [installation guides](https://docs.solidping.io/installation/railway)
 - TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi — [app stores and one-click platforms](https://docs.solidping.io/installation/app-stores)
 
@@ -239,7 +239,7 @@ choco install solidping
 
 | Checks list | New-check form | Check detail |
 |:---:|:---:|:---:|
-| <img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/screenshots/checks-list.png" alt="Checks list in the SolidPing dashboard" width="270"> | <img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/screenshots/check-form.png" alt="New-check form, filled in" width="270"> | <img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/screenshots/check-detail.png" alt="Check detail page with response-time history" width="270"> |
+| <img src="https://raw.githubusercontent.com/solidping/solidping/main/res/screenshots/checks-list.png" alt="Checks list in the SolidPing dashboard" width="270"> | <img src="https://raw.githubusercontent.com/solidping/solidping/main/res/screenshots/check-form.png" alt="New-check form, filled in" width="270"> | <img src="https://raw.githubusercontent.com/solidping/solidping/main/res/screenshots/check-detail.png" alt="Check detail page with response-time history" width="270"> |
 
 https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 
@@ -314,17 +314,27 @@ The project spans these repositories, all under the same maintainer:
 
 - [terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping) — Terraform / OpenTofu provider
 - [ansible-collection-solidping](https://github.com/fclairamb/ansible-collection-solidping) — Ansible collection
-- [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) — official SDKs (the Go client is [`server/pkg/client`](server/pkg/client))
+- [solidping-python](https://github.com/solidping/python), [solidping-typescript](https://github.com/solidping/typescript), [solidping-php](https://github.com/solidping/php) — official SDKs (the Go client is [`server/pkg/client`](server/pkg/client))
 - [solidping-plugin](https://github.com/fclairamb/solidping-plugin) — plugin for Codex and Claude Code (MCP)
-- [solidping-raycast](https://github.com/fclairamb/solidping-raycast) — [Raycast extension](https://www.raycast.com/fclairamb/solidping): search checks, handle incidents, menu bar status
-- [solidping-packages](https://github.com/fclairamb/solidping-packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) — signed apt / dnf / zypper / apk and pacman repositories
-- [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) — Homebrew, Scoop, Nix and Chocolatey packaging
+- [solidping-raycast](https://github.com/fclairamb/solidping-raycast) — [Raycast extension](https://www.raycast.com/solidping/solidping): search checks, handle incidents, menu bar status
+- [solidping-packages](https://github.com/solidping/packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) — signed apt / dnf / zypper / apk and pacman repositories
+- [homebrew-tap](https://github.com/solidping/homebrew-tap), [scoop-bucket](https://github.com/solidping/scoop-bucket), [nur-packages](https://github.com/solidping/nur-packages), [chocolatey-packages](https://github.com/solidping/chocolatey-packages) — Homebrew, Scoop, Nix and Chocolatey packaging
 
 ## 🤝 Contributing
 
-Bug reports, ideas and use cases are welcome, in [issues](https://github.com/fclairamb/solidping/issues) or
-[discussions](https://github.com/fclairamb/solidping/discussions) — and the community lives on [Discord](https://discord.gg/sdEQSynua8): come say hi before writing code.
+Bug reports, ideas and use cases are welcome, in [issues](https://github.com/solidping/solidping/issues) or
+[discussions](https://github.com/solidping/solidping/discussions) — and the community lives on [Discord](https://discord.gg/sdEQSynua8): come say hi before writing code.
 Before contributing, read [`CONTRIBUTING.md`](CONTRIBUTING.md): most changes are made by the maintainer from the issue. Found a security issue? See [`SECURITY.md`](SECURITY.md) rather than opening a public issue.
+
+## ⭐ Star history
+
+<a href="https://www.star-history.com/?repos=solidping%2Fsolidping&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=solidping/solidping&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=solidping/solidping&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=solidping/solidping&type=date&legend=top-left" />
+ </picture>
+</a>
 
 ## ⚖️ License
 

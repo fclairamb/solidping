@@ -128,7 +128,8 @@
       "uptime-kuma": "Uptime Kuma (backup JSON)",
       "uptimerobot": "UptimeRobot (getMonitors JSON)",
       "pingdom": "Pingdom (API token or JSON)",
-      "chrome-recorder": "Chrome Recorder (exported JSON)"
+      "chrome-recorder": "Chrome Recorder (exported JSON)",
+      "uptime-com": "Uptime.com (API token or JSON)"
     },
     "importSourceHelp": {
       "solidping": "A document produced by the Export button, in JSON or YAML.",
@@ -137,7 +138,8 @@
       "uptime-kuma": "Uptime Kuma 1.x: Settings → Backup → Export JSON. Version 2.x no longer offers this export.",
       "uptimerobot": "Paste the JSON from UptimeRobot's API v2 getMonitors call — see the docs for the exact curl command.",
       "pingdom": "Create a read-only token in My Pingdom > Settings > Pingdom API > Add API token (read access), or paste the JSON of GET /api/3.1/checks.",
-      "chrome-recorder": "In Chrome DevTools > Recorder, record your flow, then Export > JSON. Paste or upload the file: it becomes one browser check with one step per action. Passwords go to the check's encrypted secrets."
+      "chrome-recorder": "In Chrome DevTools > Recorder, record your flow, then Export > JSON. Paste or upload the file: it becomes one browser check with one step per action. Passwords go to the check's encrypted secrets.",
+      "uptime-com": "Copy your API token from Uptime.com > Settings > API, or paste the JSON of GET /api/v1/checks/."
     },
     "importPlaceholder": {
       "solidping": "Paste the exported JSON or YAML document…",
@@ -145,7 +147,8 @@
       "uptime-kuma": "Paste your Uptime Kuma backup JSON…",
       "uptimerobot": "Paste your UptimeRobot getMonitors JSON…",
       "pingdom": "Or paste your Pingdom checks JSON…",
-      "chrome-recorder": "Paste your Chrome Recorder JSON…"
+      "chrome-recorder": "Paste your Chrome Recorder JSON…",
+      "uptime-com": "Or paste your Uptime.com checks JSON…"
     },
     "importPayload": "Configuration",
     "importUpload": "Upload a file",
@@ -153,7 +156,8 @@
     "importTokenNoticeTitle": "The token is not stored",
     "importTokenNotice": "It is sent once to read your monitors and heartbeats, and is never saved by SolidPing.",
     "importWarnings": "{{count}} item(s) did not map exactly",
-    "importTokenPingdom": "Pingdom API token (read access)"
+    "importTokenPingdom": "Pingdom API token (read access)",
+    "importTokenUptimeCom": "Uptime.com API token"
   },
   "groupForm": {
     "title": "Edit group",
@@ -1225,6 +1229,8 @@
   },
   "jsonAssertionAnd": "AND",
   "jsonAssertionOr": "OR",
+  "jsonAssertionAndHint": "all of these must pass",
+  "jsonAssertionOrHint": "at least one must pass",
   "mail": {
     "useStarttls": "Use STARTTLS",
     "checkAuthSupport": "Check AUTH support",
@@ -2319,7 +2325,9 @@
       "logs": "Logs",
       "logsPlaceholder": "Where the logs are",
       "criticality": "Criticality",
-      "criticalityNone": "Not set"
+      "criticalityNone": "Not set",
+      "add": "Add property",
+      "remove": "Remove {{name}}"
     },
     "criticality": {
       "low": "Low",

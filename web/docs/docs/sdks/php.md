@@ -7,7 +7,7 @@ title: PHP
 # PHP
 
 The official PHP SDK, [`solidping/solidping` on Packagist](https://packagist.org/packages/solidping/solidping)
-([source](https://github.com/fclairamb/solidping-php)), manages checks, incidents, status pages,
+([source](https://github.com/solidping/php)), manages checks, incidents, status pages,
 maintenance windows and notification channels from PHP without writing HTTP calls. Anything else in
 the REST API is one `$sp->request(...)` away.
 

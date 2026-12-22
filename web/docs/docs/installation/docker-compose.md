@@ -65,7 +65,7 @@ no such constraint and is the only option once you run more than one
 ## Production Setup
 
 The repository's root
-[`docker-compose.yml`](https://github.com/fclairamb/solidping/blob/main/docker-compose.yml)
+[`docker-compose.yml`](https://github.com/solidping/solidping/blob/main/docker-compose.yml)
 is a ready-to-run production file (released image, PostgreSQL, persistent
 volumes, no default credential). From a clone:
 

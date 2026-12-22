@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -15,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/i18n/recipient"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Compile-time assertion that *Notifier satisfies the statusupdates fan-out hook.
@@ -110,11 +112,11 @@ type Notifier struct {
 	// httpClient delivers webhook/slack payloads. Injectable so tests can
 	// point it at an httptest server.
 	httpClient *http.Client
-	// tokenSecret signs the unsubscribe link token of every mail (purpose
-	// "spsub"). Required, same key the subscribers service verifies with: the
-	// bytes of the JWT secret. Never logged, and never stored — only its HMAC
-	// over the page + subscriber UIDs travels, and the DB keeps a hash.
-	tokenSecret []byte
+	// keys signs the unsubscribe link token of every mail (purpose "spsub")
+	// with the signing key ring, the same keys the subscribers service verifies
+	// with. Every mail carries a fresh token, valid for
+	// incidentlinks.StatusSubscriberTokenTTL.
+	keys signingkeys.Source
 }
 
 // NewNotifier builds a subscriber fan-out notifier.
@@ -125,7 +127,7 @@ type Notifier struct {
 // service is a plain SSRF.
 func NewNotifier(
 	dbService db.Service, sender email.Sender, formatter email.Formatter, baseURL string,
-	logger *slog.Logger, creds credentials.Service, guard *egress.Guard, tokenSecret []byte,
+	logger *slog.Logger, creds credentials.Service, guard *egress.Guard, keys signingkeys.Source,
 ) *Notifier {
 	if logger == nil {
 		logger = slog.Default()
@@ -133,7 +135,7 @@ func NewNotifier(
 
 	return &Notifier{
 		db: dbService, sender: sender, formatter: formatter, baseURL: baseURL,
-		logger: logger, creds: creds, guard: guard, tokenSecret: tokenSecret,
+		logger: logger, creds: creds, guard: guard, keys: keys,
 		httpClient: httpclientpool.NewGuardedClient(deliveryTimeout, guard),
 	}
 }
@@ -261,18 +263,23 @@ func (k MailKind) LabelIn(loc i18n.Locale) string {
 func (n *Notifier) sendOne(
 	ctx context.Context, sub *models.StatusPageSubscriber, event *UpdateEvent, kind MailKind, loc i18n.Locale,
 ) {
+	// The unsubscribe token is minted here, from the page + subscriber UIDs,
+	// NEVER read off the row: that column stores a hash. Every mail carries a
+	// fresh token, so an active subscriber always holds a valid link.
+	token, err := incidentlinks.SignStatusSubscriberLink(ctx, n.keys, sub.StatusPageUID, sub.UID,
+		time.Now().Add(incidentlinks.StatusSubscriberTokenTTL))
+	if err != nil {
+		n.logger.ErrorContext(ctx, "status subscriber fan-out: cannot sign the unsubscribe link",
+			"subscriberUid", sub.UID, "statusPageUid", event.StatusPageUID, "error", err)
+
+		return
+	}
+
 	data := &MailData{
-		PageName:     event.PageName,
-		Title:        event.Title,
-		BodyMarkdown: event.BodyMarkdown,
-		// The unsubscribe token is minted here, from the page + subscriber
-		// UIDs, NEVER read off the row: that column stores a hash since the
-		// tokens-at-rest migration, and the signed token is deterministic
-		// anyway. A nil secret yields a token that will not verify — which
-		// only misconfigured construction can produce, since the constructor
-		// requires the secret.
-		UnsubscribeURL: unsubscribeURL(n.baseURL,
-			incidentlinks.SignStatusSubscriberUnsubscribe(n.tokenSecret, sub.StatusPageUID, sub.UID)),
+		PageName:       event.PageName,
+		Title:          event.Title,
+		BodyMarkdown:   event.BodyMarkdown,
+		UnsubscribeURL: unsubscribeURL(n.baseURL, token),
 	}
 
 	if event.LinkURL != nil {
@@ -367,4 +374,30 @@ func mailKindForUpdate(event *UpdateEvent) MailKind {
 	}
 
 	return MailKindUpdate
+}
+
+// SendFreshLink mails an email subscriber a fresh unsubscribe link, after the
+// one they held expired (the landing page of an expired link offers it). The
+// mail is a status-update message whose only content is the new link in its
+// footer.
+func (n *Notifier) SendFreshLink(ctx context.Context, sub *models.StatusPageSubscriber) error {
+	if n.sender == nil || n.formatter == nil {
+		return ErrInvalidToken
+	}
+
+	page, err := n.db.GetStatusPage(ctx, sub.OrganizationUID, sub.StatusPageUID)
+	if err != nil || page == nil {
+		return ErrStatusPageNotFound
+	}
+
+	loc := subscriberLocales(ctx, n.db)(sub)
+
+	n.sendOne(ctx, sub, &UpdateEvent{
+		StatusPageUID: page.UID,
+		PageName:      page.Name,
+		Title:         loc.T("subscriber.freshLink.title"),
+		BodyMarkdown:  loc.T("subscriber.freshLink.body"),
+	}, MailKindUpdate, loc)
+
+	return nil
 }

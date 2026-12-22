@@ -78,7 +78,7 @@ func (s *MattermostSender) Send(ctx context.Context, jctx *jobdef.JobContext, pa
 		return urlErr
 	}
 
-	msg := s.buildOutgoingMessage(settings, payload, jctx)
+	msg := s.buildOutgoingMessage(settings, payload, jctx) //nolint:contextcheck // own context
 
 	body, err := json.Marshal(msg)
 	if err != nil {
@@ -166,7 +166,7 @@ func (s *MattermostSender) buildOutgoingMessage(
 	settings *mattermostSettings, payload *Payload, jctx *jobdef.JobContext,
 ) any {
 	if settings.MessageFormat == MattermostFormatBlocks {
-		return BuildMattermostBlocksPost(payload, s.blocksRenderOptions(settings, payload, jctx))
+		return BuildMattermostBlocksPost(payload, s.blocksRenderOptions(context.Background(), settings, payload, jctx))
 	}
 
 	return s.buildMessage(settings, payload)
@@ -176,7 +176,7 @@ func (s *MattermostSender) buildOutgoingMessage(
 // deliberately absent for the dashboard test message (EventKey is empty): its
 // incident UID is synthetic, so a click would land on a 404.
 func (s *MattermostSender) blocksRenderOptions(
-	settings *mattermostSettings, payload *Payload, jctx *jobdef.JobContext,
+	ctx context.Context, settings *mattermostSettings, payload *Payload, jctx *jobdef.JobContext,
 ) *MattermostBlocksRenderOptions {
 	opts := &MattermostBlocksRenderOptions{
 		Channel:   settings.Channel,
@@ -187,18 +187,23 @@ func (s *MattermostSender) blocksRenderOptions(
 
 	if payload.EventKey == "" || opts.ActionURL == "" ||
 		payload.Incident == nil || payload.Integration == nil ||
-		payload.Integration.OrganizationUID == "" || jctx == nil || jctx.AppConfig == nil ||
-		jctx.AppConfig.Auth.JWTSecret == "" {
+		payload.Integration.OrganizationUID == "" || jctx == nil || jctx.AppConfig == nil {
 		return opts
 	}
 
-	secret := []byte(jctx.AppConfig.Auth.JWTSecret)
 	exp := jctx.ClockNow().Add(incidentlinks.MattermostActionTTL)
-	opts.EnableActions = true
-	opts.AckToken = incidentlinks.SignMattermostAction(
-		secret, payload.Integration.OrganizationUID, payload.Incident.UID, payload.Integration.UID,
+
+	token, err := incidentlinks.SignMattermostActionLink(
+		ctx, jctx.AppConfig.Auth.LinkKeySource(),
+		payload.Integration.OrganizationUID, payload.Incident.UID, payload.Integration.UID,
 		MattermostActionAcknowledge, exp,
 	)
+	if err != nil {
+		return opts
+	}
+
+	opts.EnableActions = true
+	opts.AckToken = token
 
 	return opts
 }

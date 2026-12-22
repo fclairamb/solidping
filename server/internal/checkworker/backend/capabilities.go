@@ -48,6 +48,18 @@ func Capabilities(ctx context.Context, pluginTypes []string) []string {
 	return append(out, pluginTypes...)
 }
 
+// WithKEKCapabilities adds the master key capabilities (`kek-<fingerprint>`, one
+// per key the worker holds) to a reported set, so the server can tell whether
+// this worker can open the data keys before it re-wraps them (spec
+// 2026-12-20-01). A nil ("unknown") set stays nil, like WithTaskCapabilities.
+func WithKEKCapabilities(base, kek []string) []string {
+	if base == nil || len(kek) == 0 {
+		return base
+	}
+
+	return append(slices.Clone(base), kek...)
+}
+
 // WithTaskCapabilities adds the executors' capability names to a reported
 // set. A nil ("unknown") set stays nil: appending to it would turn it into
 // "no IPv4/IPv6".

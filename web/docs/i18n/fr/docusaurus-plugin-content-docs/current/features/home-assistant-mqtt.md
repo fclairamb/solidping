@@ -97,6 +97,10 @@ Chaque message est le payload webhook : `type` (`incident.created`,
 
 ## Home Assistant {#home-assistant}
 
+:::tip
+Sans broker, utilisez l'[intégration Home Assistant](./home-assistant.md) : elle crée les entités pour vous.
+:::
+
 Avec l'[intégration MQTT](https://www.home-assistant.io/integrations/mqtt/)
 configurée sur le même broker, ajoutez un binary sensor par contrôle dans
 `configuration.yaml` :

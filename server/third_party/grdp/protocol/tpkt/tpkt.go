@@ -125,7 +125,7 @@ func (t *TPKT) readLoop() {
 					return
 				}
 				leftPart := length & ^0x80
-				packetSize = (leftPart<<8) + int(extByte[0]) - 3
+				packetSize = (leftPart << 8) + int(extByte[0]) - 3
 			} else {
 				packetSize = length - 2
 			}
@@ -224,7 +224,7 @@ func (t *TPKT) recvPubKeyInc(data []byte) error {
 		return err
 	}
 	slog.Debug("PubKeyAuth", "key", core.Hex(tsreq.PubKeyAuth))
-	//ignore
+	// ignore
 	pubkey := t.ntlmSec.GssDecrypt([]byte(tsreq.PubKeyAuth))
 	slog.Debug("GssDecrypy", "pubkey", core.Hex(pubkey))
 	domain, username, password := t.ntlm.GetEncodedCredentials()
@@ -271,4 +271,3 @@ func (t *TPKT) SendFastPath(secFlag byte, data []byte) (n int, err error) {
 	writePool.Put(buf[:0])
 	return
 }
-

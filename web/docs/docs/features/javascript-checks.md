@@ -20,7 +20,7 @@ This page documents the runtime's actual API surface — every global a script
 can call, what it returns, and where its limits are — with full, tested
 examples for the workflows above. Every fenced example on this page is parsed
 out and compiled by a Go test
-([`docs_examples_test.go`](https://github.com/fclairamb/solidping/blob/main/server/internal/checkers/checkjs/docs_examples_test.go))
+([`docs_examples_test.go`](https://github.com/solidping/solidping/blob/main/server/internal/checkers/checkjs/docs_examples_test.go))
 that fails the build on a syntax error, and the ones tagged `test:` in the
 source are additionally **executed** against a real HTTP fixture and asserted
 on their result — so an example on this page is never a screenshot of code
@@ -963,7 +963,7 @@ calls on HTTP has two connections left. That is the intended trade.
 
 Every example below is copy-pasteable and ends in a `return`. The ones marked
 "(tested)" are executed by
-[`docs_examples_test.go`](https://github.com/fclairamb/solidping/blob/main/server/internal/checkers/checkjs/docs_examples_test.go)
+[`docs_examples_test.go`](https://github.com/solidping/solidping/blob/main/server/internal/checkers/checkjs/docs_examples_test.go)
 against a real `httptest` fixture on every build — the comment right before
 the fence is what tells the test which fixture and assertion to run.
 

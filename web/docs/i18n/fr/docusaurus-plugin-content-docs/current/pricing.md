@@ -6,7 +6,7 @@ description: Chaque fonctionnalité d'un SolidPing auto-hébergé est gratuite. 
 
 # Philosophie de tarification
 
-SolidPing est open source sous [AGPL-3.0](https://github.com/fclairamb/solidping/blob/main/LICENSE). Cette page explique ce qui est gratuit, ce pour quoi nous demandons aux grandes équipes de payer, et pourquoi.
+SolidPing est open source sous [AGPL-3.0](https://github.com/solidping/solidping/blob/main/LICENSE). Cette page explique ce qui est gratuit, ce pour quoi nous demandons aux grandes équipes de payer, et pourquoi.
 
 ## La version courte {#the-short-version}
 
@@ -47,7 +47,7 @@ Il n'y a ni clé de licence ni appel à la maison. Si votre organisation dépass
 
 ## Acheter une licence {#buying-a-license}
 
-Ouvrez une conversation dans [GitHub Discussions](https://github.com/fclairamb/solidping/discussions) et nous reviendrons vers vous. Une licence est le moyen de financer le projet dont vous dépendez, et l'endroit pour demander une facture, un contact support ou des conditions commerciales.
+Ouvrez une conversation dans [GitHub Discussions](https://github.com/solidping/solidping/discussions) et nous reviendrons vers vous. Une licence est le moyen de financer le projet dont vous dépendez, et l'endroit pour demander une facture, un contact support ou des conditions commerciales.
 
 ## Et le service hébergé {#what-about-the-hosted-service}
 

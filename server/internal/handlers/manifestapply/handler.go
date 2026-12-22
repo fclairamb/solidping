@@ -65,7 +65,10 @@ func (h *Handler) Apply(writer http.ResponseWriter, req *http.Request) error {
 		}
 	}
 
-	result, err := svc.Apply(req.Context(), httpx.Param(req, "org"), doc, opts)
+	result, err := svc.Apply(
+		// The route is admin-only: the caller may change discovery settings
+		// (spec 2026-12-20-01).
+		checks.WithDiscoveryEditor(req.Context(), true), httpx.Param(req, "org"), doc, opts)
 	if err != nil {
 		switch {
 		case errors.Is(err, checks.ErrOrganizationNotFound):

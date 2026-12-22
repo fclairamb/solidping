@@ -46,6 +46,19 @@
       "title": "Ocorreu um erro",
       "body": "Tente novamente mais tarde."
     },
-    "back": "Voltar à página de estado"
+    "back": "Voltar à página de estado",
+    "linkExpired": {
+      "title": "Este link expirou",
+      "body": "Os links de cancelamento expiram ao fim de um ano. Podemos enviar um novo para o endereço da sua subscrição.",
+      "button": "Enviar-me um novo link"
+    },
+    "linkSent": {
+      "title": "Verifique a sua caixa de entrada",
+      "body": "Se esta subscrição ainda estiver ativa, um novo link de cancelamento está a caminho do respetivo endereço."
+    }
+  },
+  "freshLink": {
+    "title": "O seu novo link de cancelamento",
+    "body": "Pediu um novo link de cancelamento. Utilize o link de cancelamento no fim deste e-mail."
   }
 }

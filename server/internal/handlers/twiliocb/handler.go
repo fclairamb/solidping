@@ -272,7 +272,7 @@ func (h *Handler) HandleVoice(writer http.ResponseWriter, req *http.Request) err
 	token := req.URL.Query().Get("token")
 	iid := req.URL.Query().Get("iid")
 
-	payload, err := incidentlinks.Verify([]byte(h.cfg.Auth.JWTSecret), iid, token)
+	payload, err := incidentlinks.VerifyAckLink(req.Context(), h.cfg.Auth.LinkKeySource(), iid, token)
 	if err != nil {
 		return h.writeTwiML(writer, sayHangup("This alert can no longer be acknowledged. Goodbye."))
 	}
@@ -294,7 +294,7 @@ func (h *Handler) HandleGather(writer http.ResponseWriter, req *http.Request) er
 	token := req.URL.Query().Get("token")
 	iid := req.URL.Query().Get("iid")
 
-	payload, err := incidentlinks.Verify([]byte(h.cfg.Auth.JWTSecret), iid, token)
+	payload, err := incidentlinks.VerifyAckLink(req.Context(), h.cfg.Auth.LinkKeySource(), iid, token)
 	if err != nil {
 		return h.writeTwiML(writer, sayHangup("This alert can no longer be acknowledged. Goodbye."))
 	}

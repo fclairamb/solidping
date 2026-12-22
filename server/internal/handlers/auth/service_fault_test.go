@@ -169,7 +169,11 @@ func faultScenarios(t *testing.T, w *faultWorld) map[string]func(arm func()) {
 			_, _ = w.svc.GetUserTokens(w.ctx, slug, user.UID, "", tok.UID)
 			_, _ = w.svc.GetAllUserTokens(w.ctx, user.UID, "", tok.UID)
 			if err == nil {
-				_, _ = w.svc.ValidatePATToken(w.ctx, created.Token)
+				patClaims, vErr := w.svc.ValidatePATToken(w.ctx, created.Token)
+				if vErr == nil {
+					_, _ = w.svc.GetAllUserTokensAs(w.ctx, patClaims, "")
+					_ = w.svc.RevokeTokenAs(w.ctx, patClaims, tok.UID)
+				}
 				_ = w.svc.RevokeToken(w.ctx, user.UID, created.UID)
 			}
 		},
@@ -246,7 +250,7 @@ func faultScenarios(t *testing.T, w *faultWorld) map[string]func(arm func()) {
 			arm()
 			_, _ = w.svc.GetOrgSettings(w.ctx, slug)
 			_, _ = w.svc.UpdateOrgSettings(actorCtx, slug, UpdateOrgSettingsRequest{RequireTwoFactor: &on})
-			_ = w.svc.TwoFactorEnrollmentRequiredForSlug(w.ctx, other, slug)
+			_ = w.svc.TwoFactorGateForSlug(w.ctx, other, &Claims{}, slug)
 			_, _ = w.svc.UpdateOrgSettings(actorCtx, slug, UpdateOrgSettingsRequest{RequireTwoFactor: &off})
 		},
 		"two-factor": func(arm func()) {

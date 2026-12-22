@@ -33,14 +33,14 @@ What you need to implement, in order of effort:
 
 A minimal worker in Python that does 1 to 3 for `tcp` checks, in under 400
 lines, is in the repository:
-[`examples/agent-worker-python`](https://github.com/fclairamb/solidping/tree/main/examples/agent-worker-python).
+[`examples/agent-worker-python`](https://github.com/solidping/solidping/tree/main/examples/agent-worker-python).
 Read it next to this page.
 
 Machine-readable JSON Schemas of the two frame envelopes are generated from the
 server's Go types and tested against them, so they cannot drift:
-[`client-frame.schema.json`](https://github.com/fclairamb/solidping/blob/main/server/internal/agents/schema/client-frame.schema.json)
+[`client-frame.schema.json`](https://github.com/solidping/solidping/blob/main/server/internal/agents/schema/client-frame.schema.json)
 (worker to server) and
-[`server-frame.schema.json`](https://github.com/fclairamb/solidping/blob/main/server/internal/agents/schema/server-frame.schema.json)
+[`server-frame.schema.json`](https://github.com/solidping/solidping/blob/main/server/internal/agents/schema/server-frame.schema.json)
 (server to worker).
 
 ## Overview
@@ -534,7 +534,7 @@ sealed, see below). Its shape per type is published as JSON Schemas:
 
 - `GET /api/v1/checks/schema` lists every type's schema;
   `GET /api/v1/checks/schema/{type}` returns one (for example
-  [`tcp`](https://github.com/fclairamb/solidping/blob/main/server/internal/checkers/schemas/tcp.json)).
+  [`tcp`](https://github.com/solidping/solidping/blob/main/server/internal/checkers/schemas/tcp.json)).
 - The [check types](/features/check-types) page describes every type and its options.
 - Durations in a config (`timeout`, …) are Go duration strings.
 - A key you do not know: ignore it, unless it changes the target. A worker must
@@ -649,7 +649,7 @@ including `?topic=`).
 
 A worker that implements neither omits `diagnostics` and ignores both frames.
 The attachment route is documented in the
-[wiki](https://github.com/fclairamb/solidping/blob/main/wiki/api-specification/agents.md).
+[wiki](https://github.com/solidping/solidping/blob/main/wiki/api-specification/agents.md).
 
 ## The claim loop
 
@@ -709,7 +709,7 @@ logs that it is pinned.
 The server stays compatible with any agent released at least a month ago, and
 aims for six months: an optional field a worker relies on is not removed
 before then. See the
-[compatibility rule](https://github.com/fclairamb/solidping/blob/main/wiki/conventions/agent-compatibility.md).
+[compatibility rule](https://github.com/solidping/solidping/blob/main/wiki/conventions/agent-compatibility.md).
 
 ## Checklist
 

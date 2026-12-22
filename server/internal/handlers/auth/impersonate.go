@@ -183,6 +183,7 @@ func (s *Service) Impersonate(
 	now := time.Now()
 	expiresAt := now.Add(ImpersonationTTL)
 
+	//nolint:contextcheck // signers own their context
 	accessToken, err := s.generateImpersonationToken(target, org.Slug, role, actor.UID, now, expiresAt)
 	if err != nil {
 		return nil, err
@@ -191,10 +192,12 @@ func (s *Service) Impersonate(
 	s.recordImpersonationStarted(ctx, actor, target, org, role, expiresAt, authContext)
 
 	return &LoginResponse{
-		AccessToken:  accessToken,
-		ExpiresIn:    int(ImpersonationTTL.Seconds()),
-		TokenType:    tokenTypeBearer,
-		User:         s.sessionUserInfo(ctx, target, role, org),
+		AccessToken: accessToken,
+		ExpiresIn:   int(ImpersonationTTL.Seconds()),
+		TokenType:   tokenTypeBearer,
+		// An impersonation token is not an interactive sign-in: the step-up
+		// never applies to it (spec 2026-12-20-02).
+		User:         s.sessionUserInfo(ctx, target, role, org, true),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }

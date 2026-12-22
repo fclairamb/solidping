@@ -1,8 +1,10 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -44,4 +46,39 @@ func TestEnsureGeneratedMasterKeyFreshPostgres(t *testing.T) {
 	r.NoError(database.Initialize(ctx))
 	r.NoError(ensureGeneratedMasterKey(ctx, cfg, database))
 	r.FileExists(path)
+}
+
+// TestRecoverGeneratedKeyFilesUnmigratedPostgres: recovery runs before the
+// migrations, when the parameters table does not exist yet. A leftover
+// encryption.key.new that wraps nothing must not fail that boot.
+func TestRecoverGeneratedKeyFilesUnmigratedPostgres(t *testing.T) {
+	t.Parallel()
+
+	if testing.Short() {
+		t.Skip("skipping embedded-postgres test in -short mode")
+	}
+
+	ctx := t.Context()
+	r := require.New(t)
+
+	database, err := postgres.New(ctx, &postgres.Config{Embedded: true, Port: testsupport.FreePort(t)})
+	if err != nil {
+		testsupport.PostgresUnavailable(t, err)
+	}
+
+	t.Cleanup(func() { _ = database.Close() })
+
+	path := filepath.Join(t.TempDir(), "encryption.key")
+	cfg := &config.EncryptionConfig{MasterKeyFile: path, GenerateKey: true}
+	r.NoError(ensureGeneratedMasterKey(ctx, cfg, database))
+
+	for _, suffix := range []string{".new", ".previous"} {
+		raw, readErr := os.ReadFile(path)
+		r.NoError(readErr)
+		r.NoError(os.WriteFile(path+suffix, raw, 0o600))
+	}
+
+	r.NoError(recoverGeneratedKeyFiles(ctx, cfg, database, time.Nanosecond))
+	r.NoFileExists(path + ".new")
+	r.NoFileExists(path + ".previous")
 }

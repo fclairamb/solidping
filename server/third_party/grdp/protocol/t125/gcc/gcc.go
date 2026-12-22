@@ -13,13 +13,16 @@ import (
 	"os"
 
 	"github.com/lunixbochs/struc"
+
 	"github.com/fclairamb/solidping/server/third_party/grdp/core"
 	"github.com/fclairamb/solidping/server/third_party/grdp/protocol/t125/per"
 )
 
-var t124_02_98_oid = []byte{0, 0, 20, 124, 0, 1}
-var h221_cs_key = "Duca"
-var h221_sc_key = "McDn"
+var (
+	t124_02_98_oid = []byte{0, 0, 20, 124, 0, 1}
+	h221_cs_key    = "Duca"
+	h221_sc_key    = "McDn"
+)
 
 /**
  * @see http://msdn.microsoft.com/en-us/library/cc240509.aspx
@@ -27,12 +30,12 @@ var h221_sc_key = "McDn"
 type Message uint16
 
 const (
-	//server -> client
+	// server -> client
 	SC_CORE           Message = 0x0C01
 	SC_SECURITY               = 0x0C02
 	SC_NET                    = 0x0C03
 	SC_MCS_MSGCHANNEL         = 0x0C04 // TS_UD_SC_MCS_MSGCHANNEL
-	//client -> server
+	// client -> server
 	CS_CORE           = 0xC001
 	CS_SECURITY       = 0xC002
 	CS_NET            = 0xC003
@@ -264,10 +267,14 @@ func NewClientCoreData(kbdLayout uint32, keyboardType uint32, keyboardSubType ui
 	return &ClientCoreData{
 		RDP_VERSION_10_2, 1280, 800, RNS_UD_COLOR_8BPP,
 		RNS_UD_SAS_DEL, KeyboardLayout(kbdLayout), 22621, ClientName, keyboardType,
-		keyboardSubType, 12, [64]byte{}, RNS_UD_COLOR_8BPP, 1, 0, HIGH_COLOR_24BPP,
+		keyboardSubType, 12,
+		[64]byte{},
+		RNS_UD_COLOR_8BPP, 1, 0, HIGH_COLOR_24BPP,
 		RNS_UD_15BPP_SUPPORT | RNS_UD_16BPP_SUPPORT | RNS_UD_24BPP_SUPPORT | RNS_UD_32BPP_SUPPORT,
 		RNS_UD_CS_SUPPORT_ERRINFO_PDU | RNS_UD_CS_WANT_32BPP_SESSION | RNS_UD_CS_VALID_CONNECTION_TYPE | RNS_UD_CS_SUPPORT_NETCHAR_AUTODETECT,
-		[64]byte{}, uint8(CONNECTION_TYPE_LAN), 0, 0}
+		[64]byte{},
+		uint8(CONNECTION_TYPE_LAN), 0, 0,
+	}
 }
 
 func (data *ClientCoreData) Pack() []byte {
@@ -333,7 +340,8 @@ type ClientSecurityData struct {
 func NewClientSecurityData() *ClientSecurityData {
 	return &ClientSecurityData{
 		ENCRYPTION_FLAG_40BIT | ENCRYPTION_FLAG_56BIT | ENCRYPTION_FLAG_128BIT,
-		00}
+		0o0,
+	}
 }
 
 func (d *ClientSecurityData) Pack() []byte {
@@ -364,7 +372,7 @@ type ProprietaryServerCertificate struct {
 	SignatureBlobType uint16       `struc:"little"` //0x0008
 	SignatureBlobLen  uint16       `struc:"little,sizeof=SignatureBlob"`
 	SignatureBlob     []byte       `struc:"little"`
-	//PaddingLen        uint16       `struc:"little,sizeof=Padding,skip"`
+	// PaddingLen        uint16       `struc:"little,sizeof=Padding,skip"`
 	Padding []byte `struc:"[8]byte"`
 }
 
@@ -373,13 +381,16 @@ func (p *ProprietaryServerCertificate) GetPublicKey() (*rsa.PublicKey, error) {
 	e := new(big.Int).SetInt64(int64(p.PublicKeyBlob.PubExp))
 	return &rsa.PublicKey{N: b, E: int(e.Int64())}, nil
 }
+
 func (p *ProprietaryServerCertificate) Verify() bool {
 	return true
 }
+
 func (p *ProprietaryServerCertificate) Encrypt() []byte {
-	//todo
+	// todo
 	return nil
 }
+
 func (p *ProprietaryServerCertificate) Unpack(r io.Reader) error {
 	p.DwSigAlgId, _ = core.ReadUInt32LE(r)
 	p.DwKeyAlgId, _ = core.ReadUInt32LE(r)
@@ -439,13 +450,16 @@ func (x *X509CertificateChain) GetPublicKey() (*rsa.PublicKey, error) {
 
 	return rsaPublicKey, nil
 }
+
 func (x *X509CertificateChain) Verify() bool {
 	return true
 }
+
 func (x *X509CertificateChain) Encrypt() []byte {
-	//todo
+	// todo
 	return nil
 }
+
 func (x *X509CertificateChain) Unpack(r io.Reader) error {
 	return struc.Unpack(r, x)
 }
@@ -458,7 +472,8 @@ type ServerCoreData struct {
 
 func NewServerCoreData() *ServerCoreData {
 	return &ServerCoreData{
-		RDP_VERSION_5_PLUS, 0, 0}
+		RDP_VERSION_5_PLUS, 0, 0,
+	}
 }
 
 func (d *ServerCoreData) Serialize() []byte {
@@ -468,6 +483,7 @@ func (d *ServerCoreData) Serialize() []byte {
 func (d *ServerCoreData) ScType() Message {
 	return SC_CORE
 }
+
 func (d *ServerCoreData) Unpack(r io.Reader) error {
 	version, _ := core.ReadUInt32LE(r)
 	d.RdpVersion = VERSION(version)
@@ -487,9 +503,11 @@ type ServerNetworkData struct {
 func NewServerNetworkData() *ServerNetworkData {
 	return &ServerNetworkData{}
 }
+
 func (d *ServerNetworkData) ScType() Message {
 	return SC_NET
 }
+
 func (d *ServerNetworkData) Unpack(r io.Reader) error {
 	return struc.Unpack(r, d)
 }
@@ -541,11 +559,14 @@ type ServerSecurityData struct {
 
 func NewServerSecurityData() *ServerSecurityData {
 	return &ServerSecurityData{
-		0, 0, 0x00000020, 0, []byte{}, ServerCertificate{}}
+		0, 0, 0x00000020, 0, []byte{}, ServerCertificate{},
+	}
 }
+
 func (d *ServerSecurityData) ScType() Message {
 	return SC_SECURITY
 }
+
 func (s *ServerSecurityData) Unpack(r io.Reader) error {
 	s.EncryptionMethod, _ = core.ReadUInt32LE(r)
 	s.EncryptionLevel, _ = core.ReadUInt32LE(r)

@@ -260,7 +260,7 @@ helm install solidping oci://ghcr.io/fclairamb/charts/solidping \
 To use an existing PostgreSQL instead, put its connection string in a Secret
 under the key `url` and set `database.type=postgres` and
 `database.existingSecret=<secret name>`. All values are in the chart's
-[`values.yaml`](https://github.com/fclairamb/solidping/blob/main/deploy/helm/solidping/values.yaml).
+[`values.yaml`](https://github.com/solidping/solidping/blob/main/deploy/helm/solidping/values.yaml).
 
 ### Encryption
 
@@ -398,7 +398,7 @@ The SolidPing image is distroless and ships no browser. To run
             - name: SP_CHECKERS_BROWSER_CDP_URL
               value: "ws://127.0.0.1:9222"
         - name: browser
-          image: chromedp/headless-shell:160.0.8195.19
+          image: chromedp/headless-shell:160.0.8195.45
           args:
             # The pod's localhost only: the worker shares it, nothing else needs it.
             - --remote-debugging-address=127.0.0.1

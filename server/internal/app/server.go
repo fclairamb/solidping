@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
-	"os"
 	"path"
 	"strings"
 	"sync"
@@ -43,6 +42,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/crawltask"
 	"github.com/fclairamb/solidping/server/internal/credmigrate"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/crypto/masterkey"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/dbfault"
 	"github.com/fclairamb/solidping/server/internal/db/dblock"
@@ -60,6 +60,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/agenttasks"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentws"
 	aichecksapi "github.com/fclairamb/solidping/server/internal/handlers/aichecks"
+	"github.com/fclairamb/solidping/server/internal/handlers/apnsrelay"
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/availability"
@@ -168,6 +169,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/rewraptask"
 	"github.com/fclairamb/solidping/server/internal/sealingswitch"
 	"github.com/fclairamb/solidping/server/internal/securityheaders"
+	"github.com/fclairamb/solidping/server/internal/signingring"
 	"github.com/fclairamb/solidping/server/internal/statuspagecache"
 	"github.com/fclairamb/solidping/server/internal/statuspagekiosk"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
@@ -222,8 +224,21 @@ type Server struct {
 	// sysParams is dbService's sealing decorator for the secret system
 	// parameters (spec 2026-11-25-04); kept for the startup sweep and warning.
 	sysParams *sysparamseal.Service
-	jobSvc    jobsvc.Service
-	services  *services.Registry
+	// signingKeyRing holds the session and link signing key rings (spec
+	// 2026-12-20-02), installed on cfg.Auth.Keys and cfg.Auth.LinkKeys so every
+	// signer and verifier reaches them through KeySource and LinkKeySource.
+	signingKeyRing *signingring.Set
+	// keyRing is the master key ring (current + previous keys) and masterKeys
+	// the state of its re-wrap (spec 2026-12-20-01).
+	keyRing    *credentials.KeyRing
+	masterKeys masterKeyState
+	// masterKeyRetryEvery overrides the re-wrap retry interval (tests).
+	masterKeyRetryEvery time.Duration
+	// rotatingNewFingerprint is the fingerprint of an encryption.key.new found
+	// at start: data keys wrapped by it belong to a rotation in flight.
+	rotatingNewFingerprint string
+	jobSvc                 jobsvc.Service
+	services               *services.Registry
 	// aiChecks authors and repairs AI-written js checks (spec 2026-10-03-07).
 	aiChecks *aichecks.Service
 	// testRunLimiter is the admission control shared by every on-demand run
@@ -368,6 +383,12 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		return nil, fmt.Errorf("%w: %s", ErrUnsupportedDatabaseType, cfg.Database.Type)
 	}
 
+	// Finish or undo a key file rotation a crash interrupted (spec
+	// 2026-12-20-01), before anything reads the key file.
+	if err = recoverGeneratedKeyFiles(ctx, &cfg.Encryption, dbService, masterkey.DefaultStaleNewAfter); err != nil {
+		return nil, fmt.Errorf("recover master key files: %w", err)
+	}
+
 	// Create the master key file first when SP_ENCRYPTION_GENERATE_KEY asks for it.
 	if err = ensureGeneratedMasterKey(ctx, &cfg.Encryption, dbService); err != nil {
 		return nil, fmt.Errorf("init master key: %w", err)
@@ -378,6 +399,11 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// reader sees plaintext and every secret write is sealed. Installed even
 	// without a master key: a sealed row must then fail loudly, never read as
 	// missing.
+	keyRing, err := LoadEncryptionKeyRing(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("init system parameter encryption: load master keys: %w", err)
+	}
+
 	sysParams, err := BuildSystemParamSealer(cfg, dbService)
 	if err != nil {
 		return nil, fmt.Errorf("init system parameter encryption: %w", err)
@@ -390,6 +416,9 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// live direct-DB worker cannot open sealed tls_storage rows.
 	sysParams.SetTLSSealGate(directWorkerTLSSealGate(dbService, version.Get().Version, time.Now))
 	dbService = sysParams
+
+	signingKeyRing := NewSigningKeyRing(cfg, dbService)
+	installSigningKeyRings(cfg, signingKeyRing)
 
 	// Initialize services
 	svcList := services.NewRegistry()
@@ -632,19 +661,22 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	aiChecksSvc.SetRunLimiter(testRunLimiter)
 
 	server := &Server{
-		dbService:         dbService,
-		sysParams:         sysParams,
-		jobSvc:            jobService,
-		services:          svcList,
-		aiChecks:          aiChecksSvc,
-		testRunLimiter:    testRunLimiter,
-		config:            cfg,
-		instanceSMSSender: instanceSMSSender,
-		authService:       authService,
-		profilerSrv:       profiler.New(&cfg.Profiler),
-		customDomainCache: newCustomDomainCache(customDomainCacheTTL),
-		embedOrigins:      newEmbedOriginsCache(embedOriginsCacheTTL),
-		dbFault:           dbfault.NewLatch(slog.Default()),
+		dbService:              dbService,
+		sysParams:              sysParams,
+		signingKeyRing:         signingKeyRing,
+		keyRing:                keyRing,
+		rotatingNewFingerprint: newKeyFileFingerprint(&cfg.Encryption),
+		jobSvc:                 jobService,
+		services:               svcList,
+		aiChecks:               aiChecksSvc,
+		testRunLimiter:         testRunLimiter,
+		config:                 cfg,
+		instanceSMSSender:      instanceSMSSender,
+		authService:            authService,
+		profilerSrv:            profiler.New(&cfg.Profiler),
+		customDomainCache:      newCustomDomainCache(customDomainCacheTTL),
+		embedOrigins:           newEmbedOriginsCache(embedOriginsCacheTTL),
+		dbFault:                dbfault.NewLatch(slog.Default()),
 	}
 
 	return server, nil
@@ -771,6 +803,20 @@ func fakeAPIRateLimitConfig(base config.RateLimitConfig) config.RateLimitConfig 
 		RequestsPerMinute: fakeAPIRequestsPerMinute,
 		Burst:             fakeAPIRequestsPerMinute / 5,
 		MaxConcurrent:     5,
+		TrustedProxies:    base.TrustedProxies,
+	}
+}
+
+// apnsRelayRequestsPerMinute leaves room for a self-hosted server that pages a
+// whole team at once.
+const apnsRelayRequestsPerMinute = 120
+
+// apnsRelayRateLimitConfig derives the push relay's per-IP limiter from the
+// server's own.
+func apnsRelayRateLimitConfig(base config.RateLimitConfig) config.RateLimitConfig {
+	return config.RateLimitConfig{
+		RequestsPerMinute: apnsRelayRequestsPerMinute,
+		Burst:             apnsRelayRequestsPerMinute,
 		TrustedProxies:    base.TrustedProxies,
 	}
 }
@@ -937,6 +983,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	rootAuthProtected.DELETE("/tokens/:tokenUid", authHandler.RevokeToken)
 	rootAuthProtected.POST("/passkeys/register/begin", passkeyHandler.RegisterBegin)
 	rootAuthProtected.POST("/passkeys/register/finish", passkeyHandler.RegisterFinish)
+	// The passkey step-up of the org two-factor requirement (spec
+	// 2026-12-20-02): a session opened without the member's passkey proves it.
+	rootAuthProtected.POST("/passkeys/step-up/begin", passkeyHandler.StepUpBegin)
+	rootAuthProtected.POST("/passkeys/step-up/finish", passkeyHandler.StepUpFinish)
 	rootAuthProtected.GET("/passkeys", passkeyHandler.List)
 	rootAuthProtected.PATCH("/passkeys/:uid", passkeyHandler.Rename)
 	rootAuthProtected.DELETE("/passkeys/:uid", passkeyHandler.Delete)
@@ -1554,7 +1604,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	statusSubscriberNotifier := statussubscribers.NewNotifier(
 		s.dbService, s.services.EmailSender, s.services.EmailFormatter,
 		s.config.Server.BaseURL, slog.Default(), s.services.Credentials, s.services.EgressGuard,
-		[]byte(s.config.Auth.JWTSecret))
+		s.config.Auth.LinkKeySource())
 
 	incidentPublicationsService := incidentpublications.NewService(
 		s.dbService, s.services.Clock, s.services.Realtime)
@@ -1823,7 +1873,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// unsubscribe token authenticates; org is embedded in the token, not the
 	// URL path, since a recipient's unsubscribe link has no other org
 	// context to carry it in.
-	unsubscribeService := unsubscribe.NewService(s.dbService, []byte(s.config.Auth.JWTSecret))
+	unsubscribeService := unsubscribe.NewService(s.dbService, s.config.Auth.LinkKeySource())
 	unsubscribeHandler := unsubscribe.NewHandler(unsubscribeService, s.config)
 	mainGroup.POST("/unsubscribe", unsubscribeHandler.OneClickUnsubscribe)
 	mainGroup.GET("/unsubscribe", unsubscribeHandler.ConfirmationPage)
@@ -2152,6 +2202,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Use(authMiddleware.RequireAuth).
 		Use(authMiddleware.RequireSuperAdmin)
 	systemActions.POST("/test-email", systemHandler.TestEmail)
+	// The signing key ring (spec 2026-12-20-02).
+	systemActions.GET("/signing-keys", s.listSigningKeys)
+	systemActions.POST("/signing-keys/rotate", s.rotateSigningKey)
+	systemActions.DELETE("/signing-keys/:kid", s.revokeSigningKey)
 	// Operator notifications (spec 2026-09-03-01). A dedicated GET/PUT pair
 	// rather than the raw parameter CRUD so the document is validated as a
 	// whole — an unknown event or a non-super-admin recipient is refused while
@@ -2186,10 +2240,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// is how the seeded admin@solidping.io gets a real address.
 	systemActions.GET("/users/:uid", systemHandler.GetUser)
 	systemActions.PATCH("/users/:uid", authHandler.AdminUpdateUser)
-	// Fleet-wide agent view (spec 2026-08-05-01): org agents are already
-	// listed per-org, but system agents (kind='system', no owning org) are
-	// otherwise visible nowhere short of querying the DB by hand.
-	systemActions.GET("/agents", agentsAdminHandler.ListAllAgents)
+	// Fleet-wide worker view (specs 2026-08-05-01, 2026-12-21-03): built-in
+	// workers of every server node plus system and org agents, with versions.
+	systemActions.GET("/workers", agentsAdminHandler.ListSystemWorkers)
 	// Region migration (spec 2026-08-24-08): renaming a worker region strands
 	// every check_job materialized under the old slug, in every org at once.
 	// Recovering is a deployment-level operation, so it lives here rather than
@@ -2245,6 +2298,14 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	webpushHandler := webpushhandler.NewHandler(s.config)
 	orgWebPush := orgGroup("/orgs/:org/webpush")
 	orgWebPush.GET("/vapid-public-key", webpushHandler.GetVAPIDPublicKey)
+
+	// Push relay of the iPhone app (public). A device token is an unguessable
+	// capability URL, like a browser's push endpoint; the limiter keeps made-up
+	// tokens from reaching Apple in bulk.
+	apnsRelay := apnsrelay.NewHandler(ctx, s.config)
+	apnsLimiter := middleware.NewRateLimiter(apnsRelayRateLimitConfig(s.config.Server.RateLimiting), ctx)
+	api.Use(apnsLimiter.RateLimit).POST("/push/apns/:environment/:token", apnsRelay.Push)
+	mainGroup.GET("/.well-known/apple-app-site-association", apnsRelay.SiteAssociation)
 
 	// Integration routes (authentication required).
 	//
@@ -2473,8 +2534,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// shared by the authed admin routes (below) and the public routes (further
 	// down, outside RequireAuth).
 	statusSubscribersService := statussubscribers.NewService(s.dbService, s.services.Credentials,
-		[]byte(s.config.Auth.JWTSecret),
+		s.config.Auth.LinkKeySource(),
 		statussubscribers.WithEgressGuard(s.services.EgressGuard),
+		statussubscribers.WithLinkMailer(statusSubscriberNotifier),
 		statussubscribers.WithConfirmBudget(s.config.StatusSubscribers))
 	statusSubscribersHandler := statussubscribers.NewHandler(
 		statusSubscribersService, s.dbService, s.services.EmailSender, s.services.EmailFormatter, s.config)
@@ -2636,6 +2698,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	publicSubscribers := api.NewGroup("/public/status-subscribers")
 	publicSubscribers.GET("/confirm", statusSubscribersHandler.Confirm)
 	publicSubscribers.GET("/unsubscribe", statusSubscribersHandler.Unsubscribe)
+	// The expired-link page posts here to get a fresh unsubscribe link by mail.
+	publicSubscribers.POST("/unsubscribe/fresh-link", statusSubscribersHandler.SendFreshLink)
 
 	// The instance support inbox (spec 2026-08-22-02). Built BEFORE the channel
 	// integrations because each of them captures into it.
@@ -2919,6 +2983,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Use(authMiddleware.RequireAuth).
 		Use(authMiddleware.RequireSuperAdmin)
 	mgmtAdmin.GET("/memory", s.getMemory)
+	// Master key fingerprints, data keys per key and the re-wrap state (spec
+	// 2026-12-20-01).
+	mgmtAdmin.GET("/encryption", s.getEncryption)
 	// Scheduler cost/delay distribution (super-admin, read-only): aggregate
 	// percentiles of cost_ewma_ms / delay_ewma_ms across check_jobs plus
 	// fast/slow counts at a candidate threshold. Low-cardinality analysis for
@@ -4212,7 +4279,7 @@ func (s *Server) logNodeStart(ctx context.Context) {
 // start, unless the operator turned it off (SP_APP_STARPROMPT=false).
 func (s *Server) logStarPrompt(ctx context.Context) {
 	if s.config.App.StarPrompt {
-		slog.InfoContext(ctx, "If SolidPing is useful to you, a star helps: https://github.com/fclairamb/solidping")
+		slog.InfoContext(ctx, "If SolidPing is useful to you, a star helps: https://github.com/solidping/solidping")
 	}
 }
 
@@ -4605,6 +4672,7 @@ func (s *Server) startPassiveEvaluator(ctx context.Context) {
 // whatever its role.
 func (s *Server) startReplicaRunners(ctx context.Context) {
 	s.startOrgParamSealRetry(ctx)
+	s.startMasterKeyRewrapRetry(ctx)
 	s.startWorkerTaskWatcher(ctx)
 }
 
@@ -4834,7 +4902,7 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 	reResolvePasswordPolicy(ctx, cfg)
 
 	// Without a master key, name the secret system parameters (the generated
-	// JWT signing key included) a database read would expose.
+	// signing key included) a database read would expose.
 	s.warnPlaintextSystemSecrets(ctx)
 
 	// Local login configured off with no SSO provider fails open: say so
@@ -4843,11 +4911,13 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 
 	warnUnknownPolicyIDs(ctx, cfg)
 
-	// Update the server's auth config if JWT secret changed
-	if cfg.Auth.JWTSecret != s.config.Auth.JWTSecret {
-		// The auth service was already created with the old secret.
-		// A restart is required for the new secret to take effect.
-		slog.InfoContext(ctx, "JWT secret updated from system config, auth service will use new secret on restart")
+	// The signing key ring: import the deprecated secret once, make sure a
+	// key is active (spec 2026-12-20-02).
+	installSigningKeyRings(cfg, s.signingKeyRing)
+
+	legacySecret, err := s.initSigningKeyRing(ctx, cfg)
+	if err != nil {
+		return err
 	}
 
 	// Build the notification-sender egress guard now that cfg carries the
@@ -4861,6 +4931,10 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 
 	// Register the OVH delivery-receipt callback now that the JWT secret and
 	// base URL are final (spec 2026-10-12-06).
+	if err = s.ensureOVHDLRToken(ctx, cfg, legacySecret); err != nil {
+		return err
+	}
+
 	s.configureOVHDeliveryCallback(ctx)
 
 	return nil
@@ -4979,6 +5053,10 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 		return s.maybeNormalizePushoverSettings(ctx, nil)
 	}
 
+	if err := s.prepareMasterKeys(ctx); err != nil {
+		return err
+	}
+
 	if !s.config.Encryption.AutoMigrate {
 		slog.InfoContext(ctx, "encrypt-credentials auto-migrate disabled by config")
 
@@ -5080,6 +5158,17 @@ func (s *Server) sealPlaintextSystemParameters(ctx context.Context) error {
 			"appSettingsSealed", sealedSettings)
 	}
 
+	// The signing keys (spec 2026-12-20-02). Same secrets, so every session
+	// and link keeps verifying.
+	sealedKeys, err := s.sysParams.SealPlaintextSigningKeys(ctx)
+	if err != nil {
+		return fmt.Errorf("auto-migrate signing keys: %w", err)
+	}
+
+	if sealedKeys > 0 {
+		slog.InfoContext(ctx, "encrypted plaintext signing keys at startup", "keysSealed", sealedKeys)
+	}
+
 	// The TLS storage assets certmagic keeps: certificates, their private
 	// keys and the ACME account material (issue #1636). Same values once
 	// opened, so live certificates and renewals keep working. Deferred while
@@ -5113,7 +5202,7 @@ func (s *Server) sealPlaintextSystemParameters(ctx context.Context) error {
 
 // warnPlaintextSystemSecrets names the secret system parameters stored in
 // plaintext because no master key is configured, and counts the secret
-// organization parameters in the same state. The JWT signing key comes first:
+// organization parameters in the same state. The signing key comes first:
 // a read of the database alone lets anyone sign tokens with it.
 func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 	if s.sysParams == nil || s.sysParams.Enabled() {
@@ -5143,7 +5232,14 @@ func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 		tlsKeys = 0
 	}
 
-	if len(keys) == 0 && orgParams == 0 && tlsKeys == 0 {
+	// The signing keys of the ring (spec 2026-12-20-02): anyone who reads
+	// the database could sign any session.
+	signingKeys, jwtErr := s.sysParams.PlaintextSigningKeyCount(ctx)
+	if jwtErr != nil {
+		signingKeys = 0
+	}
+
+	if len(keys) == 0 && orgParams == 0 && tlsKeys == 0 && signingKeys == 0 {
 		return
 	}
 
@@ -5151,8 +5247,8 @@ func (s *Server) warnPlaintextSystemSecrets(ctx context.Context) {
 		"keys", keys,
 		"secretOrgParameters", orgParams,
 		"tlsPrivateKeys", tlsKeys,
-		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to encrypt them, "+
-			"and set SP_AUTH_JWT_SECRET to keep the JWT signing key out of the database")
+		"signingKeys", signingKeys,
+		"how_to_fix", "set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) to encrypt them")
 }
 
 // maybeNormalizePushoverSettings runs the one-shot Pushover key backfill
@@ -5334,6 +5430,11 @@ func (s *Server) InitializeTestData(ctx context.Context) error {
 
 //nolint:ireturn // Returning interface is intentional for testing
 
+// SigningKeyRing returns the signing key rings (used for testing).
+func (s *Server) SigningKeyRing() *signingring.Set {
+	return s.signingKeyRing
+}
+
 // DBService returns the database service instance (used for testing).
 func (s *Server) DBService() db.Service {
 	return s.dbService
@@ -5506,12 +5607,12 @@ func newFreeboxConnectionResolver(
 // Exported so the encrypt-credentials CLI command can build the same
 // service the server uses, without duplicating the wiring.
 func BuildCredentialsService(cfg *config.Config, dbService db.Service) (credentials.Service, error) {
-	kek, err := loadEncryptionMasterKey(cfg)
+	ring, err := LoadEncryptionKeyRing(cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	return credentials.NewService(kek, credentials.NewParamStore(dbService))
+	return credentials.NewServiceWithRing(ring, credentials.NewParamStore(dbService)), nil
 }
 
 // BuildSystemParamSealer wraps dbService with the decorator that seals the
@@ -5519,53 +5620,14 @@ func BuildCredentialsService(cfg *config.Config, dbService db.Service) (credenti
 // key as the per-org DEKs. With no master key the decorator writes plaintext
 // (the documented fallback) and refuses to read sealed rows.
 func BuildSystemParamSealer(cfg *config.Config, dbService db.Service) (*sysparamseal.Service, error) {
-	kek, err := loadEncryptionMasterKey(cfg)
+	ring, err := LoadEncryptionKeyRing(cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	sealer, err := credentials.NewSystemSealer(kek, dbService)
-	if err != nil {
-		return nil, err
-	}
+	sealer := credentials.NewSystemSealerWithRing(ring, dbService)
 
 	return sysparamseal.Wrap(dbService, sealer, systemconfig.ShouldSealParameter), nil
-}
-
-// loadEncryptionMasterKey returns the raw KEK bytes from the env-derived
-// config. Returns nil (with no error) when no key is configured — that
-// disables encryption. Both base64 and base64-without-padding are
-// accepted, matching what kubectl create secret typically emits.
-func loadEncryptionMasterKey(cfg *config.Config) ([]byte, error) {
-	source := cfg.Encryption.MasterKey
-	if cfg.Encryption.MasterKeyFile != "" {
-		// File path wins when both are set — matches the spec contract.
-		// Read lazily here so a missing file fails loudly at startup
-		// rather than silently disabling encryption.
-		bytes, err := readMasterKeyFile(cfg.Encryption.MasterKeyFile)
-		if err != nil {
-			return nil, fmt.Errorf("read master key file: %w", err)
-		}
-		source = bytes
-	}
-
-	if source == "" {
-		return nil, nil
-	}
-
-	return credentials.DecodeMasterKey(source)
-}
-
-// readMasterKeyFile slurps the file at path and returns its trimmed
-// contents. Trim is important — env-mounted secrets often have a trailing
-// newline. The contents are still treated as a base64 string by the
-// caller, so any other whitespace would break decoding anyway.
-func readMasterKeyFile(path string) (string, error) {
-	bytes, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(bytes)), nil
 }
 
 // statusPageUnlockGrant installs the request's own status-page unlock decision

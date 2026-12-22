@@ -9781,6 +9781,38 @@ func setCheckEnabled(query *bun.UpdateQuery, enabled bool) *bun.UpdateQuery {
 	return query.Set("disabled_at = COALESCE(disabled_at, ?)", time.Now())
 }
 
+// CreateSigningKey inserts a signing key (spec 2026-12-20-02).
+func (s *Service) CreateSigningKey(ctx context.Context, key *models.SigningKey) error {
+	return db.CreateSigningKey(ctx, s.db, key)
+}
+
+// ListSigningKeys lists the signing key ring.
+func (s *Service) ListSigningKeys(ctx context.Context) ([]*models.SigningKey, error) {
+	return db.ListSigningKeys(ctx, s.db)
+}
+
+// RotateSigningKey retires the active key and inserts next in its place.
+func (s *Service) RotateSigningKey(
+	ctx context.Context, next *models.SigningKey, now, verifyUntil time.Time,
+) error {
+	return db.RotateSigningKey(ctx, s.db, next, now, verifyUntil)
+}
+
+// SetSigningKeySecret replaces the stored secret of a key.
+func (s *Service) SetSigningKeySecret(ctx context.Context, kid, secret string) error {
+	return db.SetSigningKeySecret(ctx, s.db, kid, secret)
+}
+
+// DeleteSigningKey deletes a key and reports whether it existed.
+func (s *Service) DeleteSigningKey(ctx context.Context, kid string) (bool, error) {
+	return db.DeleteSigningKey(ctx, s.db, kid)
+}
+
+// DeleteExpiredSigningKeys deletes the retired keys past their verify_until.
+func (s *Service) DeleteExpiredSigningKeys(ctx context.Context, now time.Time) (int, error) {
+	return db.DeleteExpiredSigningKeys(ctx, s.db, now)
+}
+
 // CreateKnowledgeEntry inserts a knowledge entry (spec 2026-12-11-11).
 func (s *Service) CreateKnowledgeEntry(ctx context.Context, entry *models.KnowledgeEntry) error {
 	return db.CreateKnowledgeEntry(ctx, s.db, entry)

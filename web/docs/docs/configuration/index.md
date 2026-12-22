@@ -315,7 +315,8 @@ If you ship Docker logs to a log collector, set `SP_LOG_FORMAT=json`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SP_AUTH_JWT_SECRET` | auto-generated | JWT signing secret; leave it empty to have one generated and stored in the database — see [JWT Configuration](/configuration/authentication#jwt-configuration) |
+| `SP_AUTH_JWT_SECRET` | none | Deprecated since v0.73.0: imported once as a legacy key, then ignored — see [JWT Configuration](/configuration/authentication#jwt-configuration) |
+| `SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL` | `720h` | How often the signing keys rotate; `0` disables it (v0.73.0+) |
 | `SP_AUTH_REGISTRATION_EMAIL_PATTERN` | - | Restrict registration by email regex |
 | `SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP` | `0` (`10` in SaaS mode) | Unconfirmed sign-ups allowed per client IP over 24 hours, plus at most one sign-up per minute; `0` for no limit — see [Limiting Unconfirmed Sign-Ups per IP](/configuration/authentication#limiting-unconfirmed-sign-ups-per-ip) |
 | `SP_AUTH_AUTO_PERSONAL_ORG` | `true` in SaaS mode, else `false` | Create a personal organization for a user who signs in belonging to none — see [Sign-up and organizations](/configuration/authentication#sign-up-and-organizations) |
@@ -540,8 +541,7 @@ SP_SERVER_LISTEN=:4000
 SP_SERVER_JOB_WORKER_NB=4
 SP_SERVER_CHECK_WORKER_NB=8
 
-# Authentication (leave SP_AUTH_JWT_SECRET unset to auto-generate a secret)
-SP_AUTH_JWT_SECRET=$(openssl rand -base64 48)
+# Authentication
 SP_GOOGLE_CLIENT_ID=your-google-client-id
 SP_GOOGLE_CLIENT_SECRET=your-google-client-secret
 
@@ -568,9 +568,7 @@ server:
   shutdown_timeout: 30s
 
 auth:
-  # Leave jwt_secret unset to auto-generate a secret, or set it to the output
-  # of `openssl rand -base64 48` (at least 32 bytes).
-  # jwt_secret: <output of openssl rand -base64 48>
+  signing_key_rotation_interval: 720h
 
 email:
   enabled: true
@@ -615,7 +613,6 @@ The SolidPing CLI client (`sp`) uses its own configuration:
 
 :::warning Production Security
 Always change these in production:
-- Never copy an example `SP_AUTH_JWT_SECRET` from these docs: leave it empty so SolidPing generates one, or set a random value of at least 32 bytes (see [JWT Configuration](/configuration/authentication#jwt-configuration))
 - Database passwords - Use strong, unique passwords
 - Set `SP_BASE_URL` to your public URL
 - Email credentials - Store securely, never commit to version control

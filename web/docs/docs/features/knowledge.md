@@ -14,8 +14,10 @@ person on call and the [AI agent](./ai-agent-a2a.md) handling an incident both s
 Knowledge lives on three levels: the **organization**, each **check group** and each **check**.
 Each level holds:
 
-- one **context**: four short fields (owner, access, logs, criticality) and a Markdown body of
-  up to 16 KB. It is what anyone needs to know before touching the service;
+- one **context**: a Markdown body of up to 16 KB and four optional properties (owner, access,
+  logs, criticality). It is what anyone needs to know before touching the service. Only the
+  properties you set are shown: pick one in **Add property**, or remove it with its cross, then
+  save;
 - **notes**: short dated entries (a title and up to 2 KB) for what changed or what was learned,
   at most 200 live notes per level. Archive a note when it no longer applies.
 

@@ -24,8 +24,10 @@ For PostgreSQL, either:
 The `/data` volume stays mounted with PostgreSQL, for uploaded files. With
 `SP_FILESTORAGE_TYPE=s3` in `extraEnv` you can set `persistence.enabled=false`.
 
-The JWT signing key is generated on first install and kept across upgrades.
-Set `auth.existingSecret` (key `jwt-secret`) to manage it yourself.
+The JWT signing keys live in the database and rotate on their own
+(`solidping jwt-keys list | rotate | revoke`). A `jwt-secret` Secret created by an
+earlier chart version is passed once as `SP_AUTH_JWT_SECRET` (deprecated) so the
+upgrade imports it and keeps every session; a fresh install creates none.
 
 Secrets (check credentials, notification tokens) are encrypted at rest: by
 default the server generates the master key in `/data/encryption.key` on first

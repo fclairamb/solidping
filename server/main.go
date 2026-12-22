@@ -22,8 +22,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/caps"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/credmigrate"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/migrationguard"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/envcheck"
@@ -33,6 +35,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/otelsetup"
 	"github.com/fclairamb/solidping/server/internal/plugins"
 	"github.com/fclairamb/solidping/server/internal/procwatch"
+	"github.com/fclairamb/solidping/server/internal/signingring"
 	slogutil "github.com/fclairamb/solidping/server/internal/utils/slog"
 	"github.com/fclairamb/solidping/server/internal/version"
 	spCli "github.com/fclairamb/solidping/server/pkg/cli"
@@ -146,6 +149,25 @@ func buildRootCommand() *cli.Command {
 				},
 				Action: encryptCredentials,
 			},
+			{
+				Name: "rotate-master-key",
+				Usage: "Re-wrap the data keys under the current master key " +
+					"(previous keys: SP_ENCRYPTION_MASTER_KEY_PREVIOUS[_FILE])",
+				Flags: []cli.Flag{
+					&cli.BoolFlag{
+						Name: "generate",
+						Usage: "Rotate the server-generated key file (SP_ENCRYPTION_GENERATE_KEY): " +
+							"write a new key, re-wrap, then swap the files",
+					},
+					&cli.BoolFlag{
+						Name:  "force",
+						Usage: "Do not wait for live direct-DB workers to hold the new key",
+					},
+				},
+				Action: rotateMasterKey,
+			},
+			rotateDataKeysCommand(),
+			signingKeysCommand(),
 			serviceCommand(),
 			devCommand(),
 			spCli.BinaryVersionCommand(),
@@ -681,6 +703,140 @@ func encryptCredentials(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
+// rotateMasterKey is `solidping rotate-master-key` (spec 2026-12-20-01).
+func rotateMasterKey(ctx context.Context, cmd *cli.Command) error {
+	cfg, err := config.Load()
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to load configuration", "error", err)
+
+		return err
+	}
+
+	setupLogger(cfg.LogLevel, cfg.LogFormat)
+
+	dbSvc, err := openDB(ctx, cfg)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if closeErr := dbSvc.Close(); closeErr != nil {
+			slog.ErrorContext(ctx, "Failed to close database service", "error", closeErr)
+		}
+	}()
+
+	if initErr := dbSvc.Initialize(ctx); initErr != nil {
+		return fmt.Errorf("init db: %w", initErr)
+	}
+
+	result, err := app.RotateMasterKey(ctx, cfg, dbSvc, cmd.Bool("generate"), cmd.Bool("force"))
+	if err != nil {
+		return cli.Exit("rotate-master-key failed: "+err.Error(), 1)
+	}
+
+	out := io.Writer(os.Stdout)
+	if root := cmd.Root(); root != nil && root.Writer != nil {
+		out = root.Writer
+	}
+
+	_, _ = fmt.Fprintf(out, "data keys re-wrapped: %d\ncurrent master key: %s\n",
+		result.Rewrapped, result.NewFingerprint)
+
+	if result.PreviousPath != "" {
+		_, _ = fmt.Fprintf(out, "old master key %s kept in %s\n"+
+			"Copy %s next to the database backups taken before this rotation, "+
+			"and back up the new key file. The server deletes it once no data key needs it.\n",
+			result.OldFingerprint, result.PreviousPath, result.PreviousPath)
+	}
+
+	for fingerprint, count := range result.Remaining {
+		if fingerprint != result.NewFingerprint && count > 0 {
+			_, _ = fmt.Fprintf(out, "data keys still wrapped by %s: %d\n", fingerprint, count)
+		}
+	}
+
+	return nil
+}
+
+// flagSystem selects the system scope of `rotate-data-keys`.
+const flagSystem = "system"
+
+// rotateDataKeysCommand is `solidping rotate-data-keys` (spec 2026-12-20-04).
+func rotateDataKeysCommand() *cli.Command {
+	return &cli.Command{
+		Name: "rotate-data-keys",
+		Usage: "Generate new data keys and re-encrypt every sealed value under them " +
+			"(for a leaked master key plus a leaked database dump)",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "org", Usage: "Rotate the data key of this organization (slug)"},
+			&cli.BoolFlag{Name: flagSystem, Usage: "Rotate the system data key"},
+			&cli.BoolFlag{Name: "all", Usage: "Rotate the system data key and every organization's"},
+			&cli.BoolFlag{
+				Name:  "force",
+				Usage: "Do not wait for live direct-DB workers to understand data key ids",
+			},
+			&cli.DurationFlag{
+				Name: "settle", Value: credentials.DEKCacheTTL + 2*time.Second,
+				Usage: "How long to wait for the other processes to reload the new data key " +
+					"before the previous one is dropped",
+			},
+		},
+		Action: rotateDataKeys,
+	}
+}
+
+// rotateDataKeys is `solidping rotate-data-keys` (spec 2026-12-20-04).
+func rotateDataKeys(ctx context.Context, cmd *cli.Command) error {
+	cfg, err := config.Load()
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to load configuration", "error", err)
+
+		return err
+	}
+
+	setupLogger(cfg.LogLevel, cfg.LogFormat)
+
+	dbSvc, err := openDB(ctx, cfg)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if closeErr := dbSvc.Close(); closeErr != nil {
+			slog.ErrorContext(ctx, "Failed to close database service", "error", closeErr)
+		}
+	}()
+
+	if initErr := dbSvc.Initialize(ctx); initErr != nil {
+		return fmt.Errorf("init db: %w", initErr)
+	}
+
+	scopes := app.DataKeyScopes{Org: cmd.String("org"), System: cmd.Bool(flagSystem), All: cmd.Bool("all")}
+
+	// The other processes reload their data keys within a minute: wait for them
+	// before the previous key is dropped.
+	results, err := app.RotateDataKeys(ctx, cfg, dbSvc, scopes, cmd.Bool("force"), cmd.Duration("settle"))
+
+	out := io.Writer(os.Stdout)
+	if root := cmd.Root(); root != nil && root.Writer != nil {
+		out = root.Writer
+	}
+
+	for _, result := range results {
+		_, _ = fmt.Fprintf(out, "%s: data key %s -> %s, %d value(s) re-encrypted, previous key deleted: %t\n",
+			result.Scope, result.OldID, result.NewID, result.Total(), result.PreviousDeleted)
+	}
+
+	if err != nil {
+		return cli.Exit("rotate-data-keys failed: "+err.Error(), 1)
+	}
+
+	_, _ = fmt.Fprintln(out, "This only stops the old data keys from opening the current database: "+
+		"change the secrets that were in a leaked dump at their source.")
+
+	return nil
+}
+
 func openDB(ctx context.Context, cfg *config.Config) (db.Service, error) {
 	guardMode := migrationguard.Mode(cfg.Database.MigrationGuardMode)
 
@@ -756,4 +912,155 @@ func sealCommand() *cli.Command {
 	cmd.Before = logToStderr
 
 	return cmd
+}
+
+// signingKeysCommand is `solidping signing-keys list | rotate | revoke` (spec 2026-12-20-02).
+func signingKeysCommand() *cli.Command {
+	return &cli.Command{
+		Name:  "signing-keys",
+		Usage: "Manage the signing key rings (session and link keys)",
+		Commands: []*cli.Command{
+			{Name: "list", Usage: "List the signing keys (never their secrets)", Action: signingKeysList},
+			{
+				Name:  "rotate",
+				Usage: "Make a new key the active one; the old key keeps verifying",
+				Flags: []cli.Flag{&cli.StringFlag{
+					Name:  "type",
+					Usage: "Rotate only the session keys or only the link keys (default: both)",
+				}},
+				Action: signingKeysRotate,
+			},
+			{
+				Name:      "revoke",
+				Usage:     "Delete a key at once (after a leak): everything it signed stops working",
+				ArgsUsage: "<kid>",
+				Flags:     []cli.Flag{&cli.BoolFlag{Name: "yes", Usage: "Confirm the revocation"}},
+				Action:    signingKeysRevoke,
+			},
+		},
+	}
+}
+
+// withSigningKeyRing opens the database and the ring for one signing-keys command.
+func withSigningKeyRing(
+	ctx context.Context, cmd *cli.Command, run func(rings *signingring.Set, dbSvc db.Service, out io.Writer) error,
+) error {
+	cfg, err := config.Load()
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to load configuration", "error", err)
+
+		return err
+	}
+
+	setupLogger(cfg.LogLevel, cfg.LogFormat)
+
+	dbSvc, err := openDB(ctx, cfg)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if closeErr := dbSvc.Close(); closeErr != nil {
+			slog.ErrorContext(ctx, "Failed to close database service", "error", closeErr)
+		}
+	}()
+
+	if initErr := dbSvc.Initialize(ctx); initErr != nil {
+		return fmt.Errorf("init db: %w", initErr)
+	}
+
+	ring, err := app.OpenSigningKeyRing(cfg, dbSvc)
+	if err != nil {
+		return cli.Exit("signing-keys failed: "+err.Error(), 1)
+	}
+
+	out := io.Writer(os.Stdout)
+	if root := cmd.Root(); root != nil && root.Writer != nil {
+		out = root.Writer
+	}
+
+	return run(ring, dbSvc, out)
+}
+
+func signingKeysList(ctx context.Context, cmd *cli.Command) error {
+	return withSigningKeyRing(ctx, cmd, func(rings *signingring.Set, _ db.Service, out io.Writer) error {
+		keys, err := rings.List(ctx)
+		if err != nil {
+			return cli.Exit("signing-keys list failed: "+err.Error(), 1)
+		}
+
+		_, _ = fmt.Fprintf(out, "%-14s %-8s %-13s %-7s %-20s %-20s %s\n",
+			"KID", "TYPE", "SOURCE", "ACTIVE", "CREATED", "RETIRED", "VERIFY UNTIL")
+
+		for index := range keys {
+			key := &keys[index]
+
+			source := "generated"
+			if key.Source != nil {
+				source = *key.Source
+			}
+
+			_, _ = fmt.Fprintf(out, "%-14s %-8s %-13s %-7t %-20s %-20s %s\n",
+				key.KID, key.Type, source, key.Active, key.CreatedAt.UTC().Format(time.DateTime),
+				formatOptionalTime(key.RetiredAt), formatOptionalTime(key.VerifyUntil))
+		}
+
+		return nil
+	})
+}
+
+func signingKeysRotate(ctx context.Context, cmd *cli.Command) error {
+	var keyTypes []models.SigningKeyType
+	if raw := cmd.String("type"); raw != "" {
+		keyTypes = append(keyTypes, models.SigningKeyType(raw))
+	}
+
+	return withSigningKeyRing(ctx, cmd, func(rings *signingring.Set, dbSvc db.Service, out io.Writer) error {
+		rotated, err := rings.Rotate(ctx, keyTypes...)
+		for i := range rotated {
+			key := &rotated[i]
+			app.AuditSigningKeyCLI(ctx, dbSvc, models.EventTypeSigningKeyRotated, key.Type, key.KID)
+			_, _ = fmt.Fprintf(out, "new active %s key: %s\n", key.Type, key.KID)
+		}
+
+		if err != nil {
+			return cli.Exit("signing-keys rotate failed: "+err.Error(), 1)
+		}
+
+		_, _ = fmt.Fprintln(out, "The previous keys keep verifying what they signed until it expires.")
+
+		return nil
+	})
+}
+
+func signingKeysRevoke(ctx context.Context, cmd *cli.Command) error {
+	kid := cmd.Args().First()
+	if kid == "" {
+		return cli.Exit("usage: solidping signing-keys revoke <kid> --yes", 1)
+	}
+
+	if !cmd.Bool("yes") {
+		return cli.Exit("revoking "+kid+" deletes it at once: every session, link and signed URL it signed "+
+			"stops working (revoking the active key creates a new one first). Run again with --yes.", 1)
+	}
+
+	return withSigningKeyRing(ctx, cmd, func(rings *signingring.Set, dbSvc db.Service, out io.Writer) error {
+		keyType, err := rings.Revoke(ctx, kid)
+		if err != nil {
+			return cli.Exit("signing-keys revoke failed: "+err.Error(), 1)
+		}
+
+		app.AuditSigningKeyCLI(ctx, dbSvc, models.EventTypeSigningKeyRevoked, string(keyType), kid)
+		_, _ = fmt.Fprintf(out, "%s key %s revoked\n", keyType, kid)
+
+		return nil
+	})
+}
+
+func formatOptionalTime(value *time.Time) string {
+	if value == nil {
+		return "-"
+	}
+
+	return value.UTC().Format(time.DateTime)
 }

@@ -13,7 +13,7 @@ and as a launchd service that starts at boot and restarts after a failure.
 The simplest way:
 
 ```bash
-brew install fclairamb/tap/solidping
+brew install solidping/tap/solidping
 ```
 
 Run it as a background service with `brew services`:
@@ -40,11 +40,11 @@ Every release publishes a compressed binary for each architecture:
 
 ```bash
 # Apple Silicon (M1 and later)
-curl -L -o solidping-darwin-arm64.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-darwin-arm64.gz
+curl -L -o solidping-darwin-arm64.gz https://github.com/solidping/solidping/releases/latest/download/solidping-darwin-arm64.gz
 gunzip -c solidping-darwin-arm64.gz > solidping
 
 # Intel
-curl -L -o solidping-darwin-amd64.gz https://github.com/fclairamb/solidping/releases/latest/download/solidping-darwin-amd64.gz
+curl -L -o solidping-darwin-amd64.gz https://github.com/solidping/solidping/releases/latest/download/solidping-darwin-amd64.gz
 gunzip -c solidping-darwin-amd64.gz > solidping
 
 chmod +x solidping
@@ -69,7 +69,7 @@ Check the downloaded `.gz` file against `solidping-checksums.txt`. macOS ships
 `shasum` rather than `sha256sum`:
 
 ```bash
-curl -L -o solidping-checksums.txt https://github.com/fclairamb/solidping/releases/latest/download/solidping-checksums.txt
+curl -L -o solidping-checksums.txt https://github.com/solidping/solidping/releases/latest/download/solidping-checksums.txt
 shasum -a 256 -c --ignore-missing solidping-checksums.txt
 ```
 
@@ -232,7 +232,7 @@ Replace the binary in place: the service points at its absolute path.
 
 ```bash
 sudo solidping service stop
-curl -L https://github.com/fclairamb/solidping/releases/latest/download/solidping-darwin-arm64.gz | gunzip > solidping
+curl -L https://github.com/solidping/solidping/releases/latest/download/solidping-darwin-arm64.gz | gunzip > solidping
 chmod +x solidping
 sudo install -o root -m 0755 solidping /usr/local/bin/solidping
 sudo solidping service start

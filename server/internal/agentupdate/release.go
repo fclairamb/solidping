@@ -26,7 +26,7 @@ const (
 	// binaryAssetPrefix prefixes the gzipped Linux binaries of a release.
 	binaryAssetPrefix = "solidping-linux-"
 	// ReleaseDownloadBase is where the server redirects a release asset to.
-	ReleaseDownloadBase = "https://github.com/fclairamb/solidping/releases/download"
+	ReleaseDownloadBase = "https://github.com/solidping/solidping/releases/download"
 )
 
 // releaseVersionPattern is a strict release version: no prefix, no

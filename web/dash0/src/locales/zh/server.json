@@ -11,7 +11,7 @@
     "hashing": "密码哈希",
     "performance": "性能",
     "capacity": "容量",
-    "agents": "代理",
+    "workers": "工作节点",
     "aggregation": "聚合",
     "slack": "Slack",
     "analytics": "分析",
@@ -51,9 +51,8 @@
     "baseUrlPlaceholder": "https://solidping.example.com",
     "baseUrlHelp": "SolidPing 对外提供服务的访问地址。",
     "jwtSecret": "JWT 密钥",
-    "jwtSecretPlaceholder": "输入新的 JWT 密钥",
-    "jwtSecretHelp": "用于签发认证令牌。修改后所有现有会话都会失效。",
-    "appName": "应用名称"
+    "appName": "应用名称",
+    "jwtKeyRingNote": "会话令牌使用自动轮换的密钥环签名。请使用 `solidping jwt-keys`（list、rotate、retire）管理。"
   },
   "mail": {
     "title": "邮件",
@@ -237,22 +236,24 @@
     "dutyCol": "占空比",
     "overloaded": "过载"
   },
-  "agents": {
-    "title": "代理",
-    "description": "实例中部署的所有代理，包括组织注册的代理和平台运行的系统代理。此页只读：组织代理请在该组织的“私有位置”页面撤销；系统代理通过移除其注册令牌来停用。",
-    "empty": "尚未在任何位置注册代理。",
+  "workers": {
+    "title": "工作节点",
+    "description": "实例中所有在线的工作节点及其版本：每个服务器节点的内置工作节点、平台运营的系统代理和组织代理。只读：组织代理需在其组织的“私有位置”页面中吊销；系统代理通过删除其注册令牌来退役。",
+    "empty": "没有在线的工作节点。",
     "kind": "类型",
-    "kindOrg": "组织",
-    "kindSystem": "系统",
+    "kindBuiltin": "内置",
+    "kindSystemAgent": "系统代理",
+    "kindOrgAgent": "组织代理",
     "org": "组织",
     "noOrg": "—",
     "name": "名称",
     "region": "区域",
-    "fingerprint": "指纹",
     "version": "版本",
     "lastSeen": "上次在线",
     "never": "从未",
     "status": "状态",
+    "online": "在线",
+    "offline": "离线",
     "stale": "已失联"
   },
   "emailInbox": {

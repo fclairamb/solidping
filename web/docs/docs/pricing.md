@@ -6,7 +6,7 @@ description: Every feature of a self-hosted SolidPing is free. Organizations wit
 
 # Pricing Philosophy
 
-SolidPing is open source under the [AGPL-3.0](https://github.com/fclairamb/solidping/blob/main/LICENSE). This page explains what is free, what we ask large teams to pay for, and why.
+SolidPing is open source under the [AGPL-3.0](https://github.com/solidping/solidping/blob/main/LICENSE). This page explains what is free, what we ask large teams to pay for, and why.
 
 ## The short version
 
@@ -47,7 +47,7 @@ There is no license key and no call home. If your organization goes past 30 user
 
 ## Buying a license
 
-Open a thread in [GitHub Discussions](https://github.com/fclairamb/solidping/discussions) and we will get back to you. A license is the way to fund the project you depend on, and the place to ask for an invoice, a support contact or commercial terms.
+Open a thread in [GitHub Discussions](https://github.com/solidping/solidping/discussions) and we will get back to you. A license is the way to fund the project you depend on, and the place to ask for an invoice, a support contact or commercial terms.
 
 ## What about the hosted service
 

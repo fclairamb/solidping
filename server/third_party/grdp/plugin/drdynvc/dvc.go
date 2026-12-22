@@ -91,7 +91,6 @@ func (c *DvcClient) RegisterRejectedChannel(name string) {
 }
 
 func (c *DvcClient) LoadAddin(f core.ChannelSender) {
-
 }
 
 type DvcHeader struct {
@@ -140,9 +139,11 @@ func (c *DvcClient) SendDvcData(channelId uint32, data []byte) {
 	b.Write(data)
 	c.Send(b.Bytes())
 }
+
 func (c *DvcClient) Sender(f core.ChannelSender) {
 	c.w = f
 }
+
 func (c *DvcClient) GetType() (string, uint32) {
 	return ChannelName, ChannelOption
 }
@@ -177,6 +178,7 @@ func (c *DvcClient) Process(s []byte) {
 		slog.Warn("dvc: unhandled cmd", "cmd", hdr.cmd)
 	}
 }
+
 func (c *DvcClient) processClose(hdr *DvcHeader, s []byte) {
 	r := bytes.NewReader(s)
 	channelId := readDvcId(r, hdr.cbChId)
@@ -262,6 +264,7 @@ func readDvcId(r io.Reader, cbLen uint8) (id uint32) {
 	}
 	return
 }
+
 func (c *DvcClient) processDataFirst(hdr *DvcHeader, s []byte) {
 	defer func() {
 		if r := recover(); r != nil {

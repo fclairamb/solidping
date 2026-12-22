@@ -124,7 +124,8 @@
       "uptime-kuma": "Uptime Kuma（备份 JSON）",
       "uptimerobot": "UptimeRobot（getMonitors JSON）",
       "pingdom": "Pingdom（API 令牌或 JSON）",
-      "chrome-recorder": "Chrome 录制器（导出的 JSON）"
+      "chrome-recorder": "Chrome 录制器（导出的 JSON）",
+      "uptime-com": "Uptime.com（API 令牌或 JSON）"
     },
     "importSourceHelp": {
       "solidping": "由导出按钮生成的文件，支持 JSON 或 YAML。",
@@ -133,7 +134,8 @@
       "uptime-kuma": "Uptime Kuma 1.x：设置 → 备份 → 导出 JSON。2.x 版本已不再提供此导出功能。",
       "uptimerobot": "粘贴 UptimeRobot API v2 getMonitors 调用返回的 JSON，具体 curl 命令见文档。",
       "pingdom": "在 My Pingdom > Settings > Pingdom API > Add API token（read access）中创建只读令牌，或粘贴 GET /api/3.1/checks 返回的 JSON。",
-      "chrome-recorder": "在 Chrome DevTools > Recorder 中录制你的流程，然后选择 Export > JSON。粘贴或上传该文件：它会变成一个浏览器监控项，每个操作对应一个步骤。密码会存入该监控项的加密密钥中。"
+      "chrome-recorder": "在 Chrome DevTools > Recorder 中录制你的流程，然后选择 Export > JSON。粘贴或上传该文件：它会变成一个浏览器监控项，每个操作对应一个步骤。密码会存入该监控项的加密密钥中。",
+      "uptime-com": "在 Uptime.com > Settings > API 中复制你的 API 令牌，或粘贴 GET /api/v1/checks/ 返回的 JSON。"
     },
     "importPlaceholder": {
       "solidping": "粘贴导出的 JSON 或 YAML 文档…",
@@ -141,7 +143,8 @@
       "uptime-kuma": "粘贴你的 Uptime Kuma 备份 JSON…",
       "uptimerobot": "粘贴你的 UptimeRobot getMonitors JSON…",
       "pingdom": "或粘贴你的 Pingdom 监控项 JSON…",
-      "chrome-recorder": "粘贴你的 Chrome Recorder JSON…"
+      "chrome-recorder": "粘贴你的 Chrome Recorder JSON…",
+      "uptime-com": "或粘贴你的 Uptime.com 监控项 JSON…"
     },
     "importPayload": "配置",
     "importUpload": "上传文件",
@@ -149,7 +152,8 @@
     "importTokenNoticeTitle": "令牌不会被存储",
     "importTokenNotice": "该令牌只会发送一次、用于读取你的监控项和心跳，SolidPing 绝不会保存它。",
     "importWarnings": "{{count}} 项未能精确映射",
-    "importTokenPingdom": "Pingdom API 令牌（只读权限）"
+    "importTokenPingdom": "Pingdom API 令牌（只读权限）",
+    "importTokenUptimeCom": "Uptime.com API 令牌"
   },
   "groupForm": {
     "title": "编辑分组",
@@ -1198,6 +1202,8 @@
   },
   "jsonAssertionAnd": "且",
   "jsonAssertionOr": "或",
+  "jsonAssertionAndHint": "全部必须通过",
+  "jsonAssertionOrHint": "至少一项必须通过",
   "mail": {
     "useStarttls": "使用 STARTTLS",
     "checkAuthSupport": "检查 AUTH 支持",
@@ -2249,7 +2255,9 @@
       "logs": "日志",
       "logsPlaceholder": "日志所在位置",
       "criticality": "重要性",
-      "criticalityNone": "未设置"
+      "criticalityNone": "未设置",
+      "add": "添加属性",
+      "remove": "移除{{name}}"
     },
     "criticality": {
       "low": "低",

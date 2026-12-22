@@ -83,13 +83,22 @@ jobs:
           if [ "$VERSION" = "$PINNED" ] && [[ "$VERSION" != *-* ]]; then IS_LATEST=true; fi
           # The release image must exist. It does not yet when the release PR
           # lands on main: the tag's CI run pushes it a few minutes later.
+          # Probe the image Dockerfile.chrome pulls (its `AS app` stage), not
+          # $IMAGE_NAME: since the move to the solidping org they differ, and an
+          # anonymous read of a path with no package answers "denied", not
+          # "manifest unknown". Release PR #1657 failed on it.
+          BASE=$(sed -n 's/^FROM \([^ ]*\):\${SOLIDPING_VERSION} AS app$/\1/p' Dockerfile.chrome)
+          if [ -z "$BASE" ]; then
+            echo "::error::no 'FROM <image>:\${SOLIDPING_VERSION} AS app' line in Dockerfile.chrome"
+            exit 1
+          fi
           BUILD=true
-          if ! ERR=$(docker manifest inspect "$REGISTRY/$IMAGE_NAME:$VERSION" 2>&1 > /dev/null); then
+          if ! ERR=$(docker manifest inspect "$BASE:$VERSION" 2>&1 > /dev/null); then
             if [[ "$ERR" != *"manifest unknown"* ]] || [ "$EVENT" = workflow_dispatch ]; then
-              echo "::error::cannot read $REGISTRY/$IMAGE_NAME:$VERSION: $ERR"
+              echo "::error::cannot read $BASE:$VERSION: $ERR"
               exit 1
             fi
-            echo "::notice::$REGISTRY/$IMAGE_NAME:$VERSION is not published yet, nothing to build. The CI run of its tag starts this workflow again."
+            echo "::notice::$BASE:$VERSION is not published yet, nothing to build. The CI run of its tag starts this workflow again."
             BUILD=false
           fi
           {
@@ -167,3 +176,13 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: SOLIDPING_VERSION=${{ needs.version.outputs.version }}
+
+      # Keeps ghcr.io/fclairamb/solidping receiving every tag once the repository
+      # belongs to the solidping organization (packages do not follow a transfer).
+      - name: Mirror to the legacy ghcr.io path
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/ghcr-legacy-mirror
+        with:
+          tags: ${{ steps.meta.outputs.tags }}
+          legacy-image: ghcr.io/fclairamb/solidping
+          token: ${{ secrets.GHCR_LEGACY_TOKEN || secrets.GITHUB_TOKEN }}

@@ -316,6 +316,14 @@ type Claims struct {
 	// 0 when unknown (sessions opened before the claim existed, impersonation,
 	// MCP and PAT credentials).
 	AuthTime int64 `json:"authTime,omitempty"`
+	// MFA is true when the sign-in that opened this session proved a second
+	// factor: a passkey sign-in, or a TOTP or recovery code after the first
+	// factor (spec 2026-12-20-02). A password, LDAP or federated sign-in
+	// completed without a code leaves it false. Like AuthTime it survives
+	// refreshes and org switches, which never upgrade it; only the passkey
+	// step-up mints a session with it set. The org two-factor requirement
+	// reads it.
+	MFA bool `json:"mfa,omitempty"`
 	// pat marks claims produced by ValidatePATToken (spec 2026-10-28-01).
 	// Unexported, so it never appears in a signed JWT: no token can claim to
 	// be, or not to be, a PAT. See IsPAT and patForbiddenRoutes.
@@ -427,16 +435,31 @@ type UserInfo struct {
 	// enrollment page instead of tripping TWO_FACTOR_REQUIRED. omitempty: only
 	// meaningful when true.
 	TwoFactorEnrollmentRequired bool `json:"twoFactorEnrollmentRequired,omitempty"`
+	// TwoFactorStepUpRequired is true when the org of this session requires
+	// two-factor authentication, the user's only second factor is a passkey,
+	// and the session was opened without it (spec 2026-12-20-02). The
+	// dashboard asks for the passkey (POST /auth/passkeys/step-up/begin and
+	// /finish) instead of tripping TWO_FACTOR_STEP_UP_REQUIRED. omitempty:
+	// only meaningful when true.
+	TwoFactorStepUpRequired bool `json:"twoFactorStepUpRequired,omitempty"`
 }
 
 // sessionUserInfo is newUserInfo for a session bound to org (nil for an
-// org-less one): it adds the org's two-factor enrollment requirement.
+// org-less one): it adds the org's two-factor requirement. sessionMFA is
+// whether the session proved a second factor (or is not an interactive
+// session, which the step-up does not apply to).
 func (s *Service) sessionUserInfo(
-	ctx context.Context, user *models.User, role string, org *models.Organization,
+	ctx context.Context, user *models.User, role string, org *models.Organization, sessionMFA bool,
 ) *UserInfo {
 	info := newUserInfo(user, role)
 	if info != nil && org != nil {
-		info.TwoFactorEnrollmentRequired = s.TwoFactorEnrollmentRequired(ctx, user, org.UID)
+		switch s.twoFactorGate(ctx, user, org.UID, sessionMFA) {
+		case twoFactorGateEnroll:
+			info.TwoFactorEnrollmentRequired = true
+		case twoFactorGateStepUp:
+			info.TwoFactorStepUpRequired = true
+		case twoFactorGateOpen:
+		}
 	}
 
 	return info
@@ -906,7 +929,7 @@ func (s *Service) Login(
 			orgSlugForToken = resolvedOrg.Slug
 		}
 
-		tempToken, tokenErr := s.generate2FATempToken(user.UID, orgSlugForToken, role, authMethod)
+		tempToken, tokenErr := s.generate2FATempToken(user.UID, orgSlugForToken, role, authMethod) //nolint:contextcheck,lll // own context
 		if tokenErr != nil {
 			return nil, tokenErr
 		}
@@ -972,21 +995,23 @@ func (s *Service) completeLogin(
 
 	now := time.Now()
 
-	// A completed login is a primary sign-in. The session minted after an org
-	// deletion is not: it keeps the caller's sign-in time.
-	authTime := now.Unix()
+	// A completed login is a primary sign-in. It proved a second factor only
+	// when it was a passkey: the TOTP users of every other method finish in
+	// completeLoginAfter2FA. The session minted after an org deletion is not a
+	// sign-in: it keeps the caller's.
+	signIn := freshSignIn(method == AuthMethodPasskey)
 	if method == methodOrgDeleted {
-		authTime = callerAuthTime(ctx)
+		signIn = callerSignIn(ctx)
 	}
 
 	if updateErr := s.db.UpdateUser(ctx, user.UID, &models.UserUpdate{LastActiveAt: &now}); updateErr != nil {
 		slog.ErrorContext(ctx, "Failed to update user last_active_at", "error", updateErr, "userUID", user.UID)
 	}
 
-	userInfo := s.sessionUserInfo(ctx, user, role, resolvedOrg)
+	userInfo := s.sessionUserInfo(ctx, user, role, resolvedOrg, signIn.mfa)
 
 	if resolvedOrg == nil {
-		accessToken, tokenErr := s.generateAccessToken(user.UID, "", role, "", user.Demo, authTime)
+		accessToken, tokenErr := s.generateAccessToken(user.UID, "", role, "", user.Demo, signIn) //nolint:contextcheck,lll // own context
 		if tokenErr != nil {
 			return nil, tokenErr
 		}
@@ -1007,7 +1032,7 @@ func (s *Service) completeLogin(
 	}
 
 	refreshToken := s.newRefreshTokenRow(ctx, user, resolvedOrg, refreshTokenValue, method, now, authContext)
-	stampSignedInAt(refreshToken, authTime)
+	stampSignIn(refreshToken, signIn)
 
 	if err = s.startSession(
 		ctx, actorFromUser(user), resolvedOrg, refreshToken, role, method, authContext,
@@ -1015,8 +1040,8 @@ func (s *Service) completeLogin(
 		return nil, err
 	}
 
-	accessToken, err := s.generateAccessToken(
-		user.UID, resolvedOrg.Slug, role, refreshToken.UID, user.Demo, authTime)
+	accessToken, err := s.generateAccessToken( //nolint:contextcheck // own context
+		user.UID, resolvedOrg.Slug, role, refreshToken.UID, user.Demo, signIn)
 	if err != nil {
 		return nil, err
 	}
@@ -1697,8 +1722,11 @@ func (s *Service) Refresh(ctx context.Context, refreshTokenValue string) (*Login
 	}
 
 	// Generate new access token, bound to the refresh-token row that issued it.
-	// It carries the session's sign-in time, never the time of this refresh.
-	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, token.UID, user.Demo, signedInAtOf(token))
+	// It carries the session's sign-in (time and second factor), never the
+	// time of this refresh.
+	signIn := signInOf(token)
+
+	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, token.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}
@@ -1710,7 +1738,7 @@ func (s *Service) Refresh(ctx context.Context, refreshTokenValue string) (*Login
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         s.sessionUserInfo(ctx, user, role, org),
+		User:         s.sessionUserInfo(ctx, user, role, org, signIn.mfa),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }
@@ -1733,9 +1761,7 @@ func (s *Service) ValidateToken(ctx context.Context, tokenString string) (*Claim
 	// passkey session) an older replica signed with it during a rollout.
 	var parsedClaims bearerClaims
 
-	token, err := jwt.ParseWithClaims(tokenString, &parsedClaims, func(_ *jwt.Token) (any, error) {
-		return s.bearerKey(), nil
-	},
+	token, err := jwt.ParseWithClaims(tokenString, &parsedClaims, s.jwtKeyFunc(ctx, ""),
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithIssuer(jwtIssuer),
 		jwt.WithExpirationRequired(),
@@ -1938,7 +1964,7 @@ func (s *Service) GetUserInfo(ctx context.Context, claims *Claims) (*MeResponse,
 	hasPassword := user.PasswordHash != nil && *user.PasswordHash != ""
 
 	return &MeResponse{
-		User:                      s.sessionUserInfo(ctx, user, role, org),
+		User:                      s.sessionUserInfo(ctx, user, role, org, claims.sessionProvedSecondFactor()),
 		Organization:              newOrganizationInfo(org),
 		Organizations:             orgs,
 		TOTPEnabled:               user.TOTPEnabled,
@@ -2311,8 +2337,42 @@ func tokenDisplayPrefix(value string) string {
 	return value[:prefixLen]
 }
 
-// RevokeToken revokes (deletes) a user token. User-scoped, no org check needed.
+// RevokeToken revokes (deletes) a user token. User-scoped, no org check: use
+// RevokeTokenAs for a request, so a personal access token stays in its org.
 func (s *Service) RevokeToken(ctx context.Context, userUID, tokenUID string) error {
+	return s.revokeToken(ctx, userUID, tokenUID, "")
+}
+
+// RevokeTokenAs revokes a token of the caller. A personal access token is
+// bound to one org (spec 2026-12-21-02): it may revoke itself and the other
+// tokens of its org, but a token of another org, or of no org, answers
+// ErrTokenNotFound, as someone else's token does.
+func (s *Service) RevokeTokenAs(ctx context.Context, caller *Claims, tokenUID string) error {
+	if !isPATCaller(ctx, caller) {
+		return s.revokeToken(ctx, caller.UserUID, tokenUID, "")
+	}
+
+	org, err := s.db.GetOrganizationBySlug(ctx, caller.OrgSlug)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrTokenNotFound
+		}
+
+		return err
+	}
+
+	return s.revokeToken(ctx, caller.UserUID, tokenUID, org.UID)
+}
+
+// isPATCaller reports whether the request authenticated with a personal
+// access token, from the claims or from the request context.
+func isPATCaller(ctx context.Context, caller *Claims) bool {
+	return caller.IsPAT() || IsPATCredential(ctx)
+}
+
+// revokeToken deletes the token tokenUID of userUID. A non-empty boundOrgUID
+// refuses a token that is not bound to that org.
+func (s *Service) revokeToken(ctx context.Context, userUID, tokenUID, boundOrgUID string) error {
 	token, err := s.db.GetUserToken(ctx, tokenUID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -2324,6 +2384,10 @@ func (s *Service) RevokeToken(ctx context.Context, userUID, tokenUID string) err
 
 	// Verify token belongs to the user
 	if token.UserUID != userUID {
+		return ErrTokenNotFound
+	}
+
+	if boundOrgUID != "" && (token.OrganizationUID == nil || *token.OrganizationUID != boundOrgUID) {
 		return ErrTokenNotFound
 	}
 
@@ -2452,8 +2516,8 @@ func (s *Service) SwitchOrg(
 	}
 
 	// An org switch is not a sign-in: the new session keeps the caller's.
-	authTime := callerAuthTime(ctx)
-	stampSignedInAt(refreshToken, authTime)
+	signIn := callerSignIn(ctx)
+	stampSignIn(refreshToken, signIn)
 
 	if err = s.startSession(
 		ctx, actorFromUser(user), org, refreshToken, role, AuthMethodSwitchOrg, authContext,
@@ -2462,7 +2526,7 @@ func (s *Service) SwitchOrg(
 	}
 
 	// Generate access token, bound to the new refresh-token row.
-	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, authTime)
+	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}
@@ -2472,9 +2536,34 @@ func (s *Service) SwitchOrg(
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         s.sessionUserInfo(ctx, user, role, org),
+		User:         s.sessionUserInfo(ctx, user, role, org, signIn.mfa),
 		Organization: newOrganizationInfo(org),
 	}, nil
+}
+
+// GetAllUserTokensAs lists the caller's tokens. A session sees every org; a
+// personal access token sees only the tokens of the org it is bound to (spec
+// 2026-12-21-02), since the others carry where and from what its owner signs
+// in to the orgs it cannot reach.
+func (s *Service) GetAllUserTokensAs(
+	ctx context.Context, caller *Claims, tokenType string,
+) (*TokenListResponse, error) {
+	resp, err := s.GetAllUserTokens(ctx, caller.UserUID, tokenType, caller.RefreshUID)
+	if err != nil || !isPATCaller(ctx, caller) {
+		return resp, err
+	}
+
+	kept := make([]TokenInfo, 0, len(resp.Data))
+
+	for i := range resp.Data {
+		if resp.Data[i].OrgSlug != "" && resp.Data[i].OrgSlug == caller.OrgSlug {
+			kept = append(kept, resp.Data[i])
+		}
+	}
+
+	resp.Data = kept
+
+	return resp, nil
 }
 
 // GetAllUserTokens returns all tokens for a user across all orgs (for
@@ -2533,10 +2622,10 @@ func (s *Service) GetAllUserTokens(
 // user_tokens.uid of the refresh-token row this access token is bound to —
 // pass "" when there is no such row (no-org login, PAT validation, 2FA temp
 // tokens). demo is the owning user's users.demo flag, which the write guard
-// reads straight off the claims (spec 2026-09-06-02). authTime is the primary
-// sign-in time of the session (Claims.AuthTime), 0 when unknown.
+// reads straight off the claims (spec 2026-09-06-02). signIn is the primary
+// sign-in of the session (Claims.AuthTime, 0 when unknown, and Claims.MFA).
 func (s *Service) generateAccessToken(
-	userUID, orgSlug, role, refreshUID string, demo bool, authTime int64,
+	userUID, orgSlug, role, refreshUID string, demo bool, signIn sessionSignIn,
 ) (string, error) {
 	now := time.Now()
 	claims := &Claims{
@@ -2545,7 +2634,8 @@ func (s *Service) generateAccessToken(
 		Role:       role,
 		RefreshUID: refreshUID,
 		Demo:       demo,
-		AuthTime:   authTime,
+		AuthTime:   signIn.at,
+		MFA:        signIn.mfa,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(now.Add(s.cfg.AccessTokenExpiry)),
 			IssuedAt:  jwt.NewNumericDate(now),
@@ -2609,7 +2699,7 @@ func (s *Service) GenerateMCPAccessToken(
 		claims.Audience = jwt.ClaimStrings{audience}
 	}
 
-	return s.signJWT("", claims)
+	return s.signJWT("", claims) //nolint:contextcheck // own context
 }
 
 const refreshTokenSize = 32
@@ -2685,7 +2775,11 @@ func (s *Service) GenerateTokensForOAuth(
 
 	createdWith[keyMethod] = method
 	refreshToken.Properties = models.JSONMap{keyCreatedWith: createdWith}
-	stampSignedInAt(refreshToken, now.Unix())
+
+	// A federated sign-in proves no second factor of SolidPing's own: a TOTP
+	// user is challenged before reaching here (spec 2026-12-20-02).
+	signIn := sessionSignIn{at: now.Unix()}
+	stampSignIn(refreshToken, signIn)
 
 	if err = s.startSession(
 		ctx, actorFromUser(user), org, refreshToken, role, method, authContext,
@@ -2694,7 +2788,7 @@ func (s *Service) GenerateTokensForOAuth(
 	}
 
 	// Generate access token, bound to the new refresh-token row.
-	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, now.Unix())
+	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate access token: %w", err)
 	}
@@ -3075,7 +3169,9 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 	createdWith := authContext.ToMap()
 	createdWith[keyMethod] = AuthMethodRegistration
 	refreshToken.Properties = models.JSONMap{keyCreatedWith: createdWith}
-	stampSignedInAt(refreshToken, now.Unix())
+
+	signIn := sessionSignIn{at: now.Unix()}
+	stampSignIn(refreshToken, signIn)
 
 	if err = s.startSession(
 		ctx, actorFromUser(user), org, refreshToken, role, AuthMethodRegistration, authContext,
@@ -3083,7 +3179,7 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 		return nil, fmt.Errorf("failed to store refresh token: %w", err)
 	}
 
-	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, now.Unix())
+	accessToken, err := s.generateAccessToken(user.UID, org.Slug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}
@@ -3093,7 +3189,7 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         s.sessionUserInfo(ctx, user, role, org),
+		User:         s.sessionUserInfo(ctx, user, role, org, signIn.mfa),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }
@@ -4680,12 +4776,12 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 
 	// Accepting from a signed-in session keeps that session's sign-in time;
 	// accepting while signed out signs in.
-	authTime := now.Unix()
+	signIn := sessionSignIn{at: now.Unix()}
 	if callerUID != "" {
-		authTime = callerAuthTime(ctx)
+		signIn = callerSignIn(ctx)
 	}
 
-	stampSignedInAt(refreshToken, authTime)
+	stampSignIn(refreshToken, signIn)
 
 	if err = s.startSession(
 		ctx, actorFromUser(user), matchedOrg, refreshToken, role, AuthMethodInvitation, authContext,
@@ -4693,7 +4789,7 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		return nil, fmt.Errorf("failed to store refresh token: %w", err)
 	}
 
-	accessToken, err := s.generateAccessToken(user.UID, matchedOrg.Slug, role, refreshToken.UID, user.Demo, authTime)
+	accessToken, err := s.generateAccessToken(user.UID, matchedOrg.Slug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}
@@ -4708,7 +4804,7 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		RefreshToken:  refreshTokenValue,
 		ExpiresIn:     int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:     tokenTypeBearer,
-		User:          s.sessionUserInfo(ctx, user, role, matchedOrg),
+		User:          s.sessionUserInfo(ctx, user, role, matchedOrg, signIn.mfa),
 		Organization:  newOrganizationInfo(matchedOrg),
 		Organizations: orgSummaries,
 	}, nil
@@ -5447,7 +5543,7 @@ func (s *Service) Setup2FA(ctx context.Context, userUID string, req Setup2FARequ
 		return nil, updateErr
 	}
 
-	setupToken, err := s.generateTOTPSetupToken(userUID, secret)
+	setupToken, err := s.generateTOTPSetupToken(userUID, secret) //nolint:contextcheck // own context
 	if err != nil {
 		return nil, err
 	}
@@ -5489,7 +5585,7 @@ func (s *Service) Confirm2FA(ctx context.Context, userUID string, req Confirm2FA
 		return nil, err
 	}
 
-	if err = s.checkTOTPSetupToken(req.SetupToken, userUID, secret); err != nil {
+	if err = s.checkTOTPSetupToken(req.SetupToken, userUID, secret); err != nil { //nolint:contextcheck // own context
 		return nil, err
 	}
 
@@ -5549,7 +5645,7 @@ func (s *Service) resetTwoFAAttemptCounter(ctx context.Context, userUID string) 
 func (s *Service) Verify2FA(
 	ctx context.Context, tempToken, code string, authContext Context,
 ) (*LoginResponse, error) {
-	claims, err := s.validate2FATempToken(tempToken)
+	claims, err := s.validate2FATempToken(tempToken) //nolint:contextcheck // own context
 	if err != nil {
 		return nil, err
 	}
@@ -5601,7 +5697,7 @@ func (s *Service) Verify2FA(
 func (s *Service) Recovery2FA(
 	ctx context.Context, tempToken, recoveryCode string, authContext Context,
 ) (*LoginResponse, error) {
-	claims, err := s.validate2FATempToken(tempToken)
+	claims, err := s.validate2FATempToken(tempToken) //nolint:contextcheck // own context
 	if err != nil {
 		return nil, err
 	}
@@ -5727,7 +5823,7 @@ func (s *Service) Disable2FA(ctx context.Context, userUID, code string) error {
 func (s *Service) orglessLoginAfter2FA(
 	user *models.User, role string, userInfo *UserInfo, orgSummaries []OrganizationSummary, now time.Time,
 ) (*LoginResponse, error) {
-	accessToken, err := s.generateAccessToken(user.UID, "", role, "", user.Demo, now.Unix())
+	accessToken, err := s.generateAccessToken(user.UID, "", role, "", user.Demo, sessionSignIn{at: now.Unix(), mfa: true})
 	if err != nil {
 		return nil, err
 	}
@@ -5783,7 +5879,7 @@ func (s *Service) completeLoginAfter2FA(
 	}
 
 	if orgSlug == "" {
-		return s.orglessLoginAfter2FA(user, role, userInfo, orgSummaries, now)
+		return s.orglessLoginAfter2FA(user, role, userInfo, orgSummaries, now) //nolint:contextcheck // own context
 	}
 
 	// Resolve org for refresh token storage
@@ -5808,7 +5904,9 @@ func (s *Service) completeLoginAfter2FA(
 	refreshToken.Properties = models.JSONMap{
 		keyCreatedWith: authContext.ToMap(),
 	}
-	stampSignedInAt(refreshToken, now.Unix())
+	// The code just checked is the second factor (spec 2026-12-20-02).
+	signIn := sessionSignIn{at: now.Unix(), mfa: true}
+	stampSignIn(refreshToken, signIn)
 
 	if createErr := s.startSession(
 		ctx, actorFromUser(user), org, refreshToken, role, method, authContext,
@@ -5816,7 +5914,7 @@ func (s *Service) completeLoginAfter2FA(
 		return nil, createErr
 	}
 
-	accessToken, err := s.generateAccessToken(user.UID, orgSlug, role, refreshToken.UID, user.Demo, now.Unix())
+	accessToken, err := s.generateAccessToken(user.UID, orgSlug, role, refreshToken.UID, user.Demo, signIn) //nolint:contextcheck,lll // own context
 	if err != nil {
 		return nil, err
 	}

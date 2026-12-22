@@ -429,7 +429,7 @@ func kumaHostPort(monitor *kumaMonitor, timeout string) map[string]any {
 func kumaDNSConfig(monitor *kumaMonitor) map[string]any {
 	cfg := map[string]any{cfgKeyHost: monitor.Hostname}
 
-	if resolver := withDefaultPort(monitor.DNSResolveServer, dnsDefaultPort); resolver != "" {
+	if resolver := withDNSPort(monitor.DNSResolveServer); resolver != "" {
 		cfg["nameserver"] = resolver
 	}
 

@@ -168,7 +168,10 @@ that prefer a cookie can send `Cookie: access_token=<jwt>` instead of the
 `401` before the upgrade; there is no in-band `auth` message.
 
 The server closes the connection when your access token expires — reconnect
-with a fresh token and re-subscribe to whatever scopes you cared about.
+with a fresh token and re-subscribe to whatever scopes you cared about. A
+personal access token (`pat_...`) works on every transport too, for the
+organization it belongs to, and keeps the connection open as long as it is
+valid: it suits a long-lived client better than a session token.
 Hints carry no history, so reconnecting, re-subscribing, and refetching once
 is always correct.
 

@@ -11,7 +11,7 @@
     "hashing": "Password Hashing",
     "performance": "Performance",
     "capacity": "Capacity",
-    "agents": "Agents",
+    "workers": "Workers",
     "aggregation": "Aggregation",
     "slack": "Slack",
     "analytics": "Analytics",
@@ -51,9 +51,8 @@
     "baseUrlPlaceholder": "https://solidping.example.com",
     "baseUrlHelp": "The public URL where SolidPing is accessible.",
     "jwtSecret": "JWT Secret",
-    "jwtSecretPlaceholder": "Enter new JWT secret",
-    "jwtSecretHelp": "Used to sign authentication tokens. Changing this will invalidate all existing sessions.",
-    "appName": "Application Name"
+    "appName": "Application Name",
+    "jwtKeyRingNote": "Session tokens are signed with an automatically rotated key ring. Manage it with `solidping signing-keys` (list, rotate, revoke)."
   },
   "mail": {
     "title": "Mail",
@@ -237,22 +236,24 @@
     "dutyCol": "Duty",
     "overloaded": "Overloaded"
   },
-  "agents": {
-    "title": "Agents",
-    "description": "Every deployed agent across the instance — org-enrolled and platform-operated system agents alike. Read-only: revoke an org agent from its organization's Private Locations page; a system agent is retired by removing its enrollment token.",
-    "empty": "No agents enrolled anywhere yet.",
+  "workers": {
+    "title": "Workers",
+    "description": "Every live worker across the instance, with the version it runs: the built-in workers of each server node, platform-operated system agents and org agents. Read-only: revoke an org agent from its organization's Private Locations page; a system agent is retired by removing its enrollment token.",
+    "empty": "No live worker.",
     "kind": "Kind",
-    "kindOrg": "Org",
-    "kindSystem": "System",
+    "kindBuiltin": "Built-in",
+    "kindSystemAgent": "System agent",
+    "kindOrgAgent": "Org agent",
     "org": "Org",
     "noOrg": "—",
     "name": "Name",
     "region": "Region",
-    "fingerprint": "Fingerprint",
     "version": "Version",
     "lastSeen": "Last seen",
     "never": "never",
     "status": "Status",
+    "online": "Online",
+    "offline": "Offline",
     "stale": "Stale"
   },
   "emailInbox": {

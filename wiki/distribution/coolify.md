@@ -12,7 +12,7 @@ a star count, not on work.
 Coolify's contribution guide (`coollabsio/coolify`) requires the service's repository
 to have **at least 1,000 GitHub stars** before its template is accepted into
 `templates/compose/`. SolidPing had **7 stars on 2026-09-22** — re-check with
-`gh api repos/fclairamb/solidping --jq .stargazers_count` before acting on this page,
+`gh api repos/solidping/solidping --jq .stargazers_count` before acting on this page,
 since the number above is a point-in-time snapshot, not a live value.
 
 Nothing else blocks the listing. The template file, the healthcheck it depends on
@@ -51,7 +51,7 @@ Coolify's catalog PR against `next` needs three things to land together:
 
 **Template PR** (`coollabsio/coolify`, against `next`):
 
-> Adds a one-click template for [SolidPing](https://github.com/fclairamb/solidping), a
+> Adds a one-click template for [SolidPing](https://github.com/solidping/solidping), a
 > self-hosted uptime monitoring, alerting and status-page tool. Single container,
 > SQLite storage by default (Postgres is a documented override, not a second
 > template), a container healthcheck via the distroless image's own `healthcheck`

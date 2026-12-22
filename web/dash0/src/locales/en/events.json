@@ -114,6 +114,8 @@
     "agent.connected": "Agent Connected",
     "agent.disconnected": "Agent Disconnected",
     "agent.outdated": "Agent Outdated",
+    "auth.signing_key_rotated": "Signing Key Rotated",
+    "auth.signing_key_revoked": "Signing Key Revoked",
     "agent.sealing_key_rotated": "Agent Sealing Key Rotated",
     "agent.out_of_sync": "Agent Out Of Sync",
     "private_region.sealing_switched": "Private Region Sealing Switched",

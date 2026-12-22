@@ -46,6 +46,19 @@
       "title": "Something went wrong",
       "body": "Please try again later."
     },
-    "back": "Back to the status page"
+    "back": "Back to the status page",
+    "linkExpired": {
+      "title": "This link has expired",
+      "body": "Unsubscribe links expire after a year. We can send a fresh one to the address you subscribed with.",
+      "button": "Send me a new link"
+    },
+    "linkSent": {
+      "title": "Check your inbox",
+      "body": "If this subscription is still active, a new unsubscribe link is on its way to its address."
+    }
+  },
+  "freshLink": {
+    "title": "Your new unsubscribe link",
+    "body": "You asked for a new unsubscribe link. Use the unsubscribe link at the bottom of this email."
   }
 }

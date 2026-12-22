@@ -1,0 +1,250 @@
+{
+  "document": {
+    "version": 1,
+    "exportedAt": "",
+    "organization": "uptime-com",
+    "checks": [
+      {
+        "name": "Website",
+        "slug": "website",
+        "description": "Main site",
+        "type": "http",
+        "config": {
+          "body_expect": "ok",
+          "expected_status": 200,
+          "headers": {
+            "Accept": "application/json"
+          },
+          "secretHeaders": {
+            "Authorization": "Bearer abc123"
+          },
+          "timeout": "20s",
+          "url": "https://www.acme.com/health"
+        },
+        "labels": {
+          "production": "true",
+          "web-team": "true"
+        },
+        "enabled": true,
+        "period": "1m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "API login",
+        "slug": "api-login",
+        "type": "http",
+        "config": {
+          "body": "{\"ping\":true}",
+          "body_pattern_reject": "error|fail",
+          "expected_status_codes": [
+            "200",
+            "201"
+          ],
+          "method": "POST",
+          "url": "http://api.acme.com:8080/login"
+        },
+        "enabled": false,
+        "period": "5m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "Regex page",
+        "slug": "regex-page",
+        "type": "http",
+        "config": {
+          "body_pattern": "v[0-9]+",
+          "url": "https://acme.com/"
+        },
+        "enabled": true,
+        "period": "1m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "DNS A",
+        "slug": "dns-a",
+        "type": "dns",
+        "config": {
+          "expected_ips": [
+            "192.0.2.1",
+            "192.0.2.2"
+          ],
+          "host": "acme.com",
+          "nameserver": "1.1.1.1:53",
+          "record_type": "A"
+        },
+        "enabled": true,
+        "period": "5m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "DNS MX",
+        "slug": "dns-mx",
+        "type": "dns",
+        "config": {
+          "expected_values": [
+            "mail.acme.com"
+          ],
+          "host": "acme.com",
+          "record_type": "MX"
+        },
+        "enabled": true,
+        "period": "10m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "Gateway ping",
+        "slug": "gateway-ping",
+        "type": "icmp",
+        "config": {
+          "host": "192.0.2.10"
+        },
+        "enabled": true,
+        "period": "1m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "Redis port",
+        "slug": "redis-port",
+        "type": "tcp",
+        "config": {
+          "expect_data": "PONG",
+          "host": "db.acme.com",
+          "port": 6379,
+          "send_data": "PING"
+        },
+        "enabled": true,
+        "period": "2m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "Game server",
+        "slug": "game-server",
+        "type": "udp",
+        "config": {
+          "host": "game.acme.com",
+          "port": 27015
+        },
+        "enabled": true,
+        "period": "5m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "Bastion",
+        "slug": "bastion",
+        "type": "ssh",
+        "config": {
+          "host": "ssh.acme.com",
+          "port": 22
+        },
+        "enabled": true,
+        "period": "5m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "Mail relay",
+        "slug": "mail-relay",
+        "type": "smtp",
+        "config": {
+          "expect_greeting": "ESMTP",
+          "host": "mail.acme.com",
+          "port": 587,
+          "starttls": true
+        },
+        "enabled": true,
+        "period": "5m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "IMAP",
+        "slug": "imap",
+        "type": "imap",
+        "config": {
+          "host": "mail.acme.com",
+          "port": 993,
+          "tls": true
+        },
+        "enabled": true,
+        "period": "5m",
+        "degradedEnabled": false
+      },
+      {
+        "name": "Certificate",
+        "slug": "certificate",
+        "type": "ssl",
+        "config": {
+          "criticalDays": 14,
+          "host": "www.acme.com",
+          "port": 443,
+          "warningDays": 14
+        },
+        "enabled": true,
+        "degradedEnabled": false
+      },
+      {
+        "name": "Domain expiry",
+        "slug": "domain-expiry",
+        "type": "domain",
+        "config": {
+          "domain": "acme.com",
+          "thresholdDays": 30
+        },
+        "enabled": true,
+        "degradedEnabled": false
+      },
+      {
+        "name": "Nightly backup",
+        "slug": "nightly-backup",
+        "type": "heartbeat",
+        "config": {},
+        "enabled": true,
+        "period": "24h",
+        "degradedEnabled": false
+      }
+    ]
+  },
+  "warnings": [
+    {
+      "message": "contact groups, escalations and probe locations are not imported — configure SolidPing integrations and regions instead"
+    },
+    {
+      "item": "Website",
+      "field": "msp_headers",
+      "message": "header Authorization was stored as a secret header"
+    },
+    {
+      "item": "API login",
+      "field": "msp_username",
+      "message": "basic-auth credentials were deliberately not imported (SolidPing never re-persists secrets from a foreign export) — re-enter them on the check"
+    },
+    {
+      "item": "Regex page",
+      "field": "msp_status_code",
+      "message": "status code rule \"\u003c400\" is not imported — the check uses the default 2xx expectation"
+    },
+    {
+      "item": "Regex page",
+      "field": "msp_proxy",
+      "message": "the proxy setting is not imported"
+    },
+    {
+      "item": "Domain expiry",
+      "field": "msp_expect_string",
+      "message": "the expected registration details are not imported — SolidPing watches the expiry date only"
+    },
+    {
+      "item": "Nightly backup",
+      "field": "check_type",
+      "message": "imported as a SolidPing heartbeat check — the ping URL changes, repoint the job that calls it after the import"
+    },
+    {
+      "item": "Checkout flow",
+      "field": "check_type",
+      "message": "check skipped: Uptime.com TRANSACTION checks run a multi-step script, recreate it as a SolidPing browser or JavaScript check"
+    },
+    {
+      "item": "Page speed",
+      "field": "check_type",
+      "message": "check skipped: Uptime.com type \"PAGESPEED\" has no SolidPing counterpart"
+    }
+  ]
+}

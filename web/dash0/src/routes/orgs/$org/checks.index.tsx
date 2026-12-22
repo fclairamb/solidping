@@ -210,16 +210,25 @@ interface ChecksIndexSearch extends ChecksFiltersSearch {
 // Import sources offered by the checks-list import flow: the native SolidPing
 // export document, plus the third-party converters served by
 // POST /checks/import/convert.
-const IMPORT_SOURCES = ["solidping", "gatus", "betterstack", "uptime-kuma", "uptimerobot", "pingdom", "chrome-recorder"] as const;
+const IMPORT_SOURCES = [
+  "solidping",
+  "gatus",
+  "betterstack",
+  "uptime-kuma",
+  "uptimerobot",
+  "pingdom",
+  "uptime-com",
+  "chrome-recorder",
+] as const;
 type ImportSourceId = (typeof IMPORT_SOURCES)[number];
 
 // Sources whose payload is a file the user pastes or uploads. Better Stack is
 // the odd one out: it takes an API token and the server does the fetching.
 const FILE_IMPORT_SOURCES: ImportSourceId[] = ["solidping", "gatus", "uptime-kuma", "uptimerobot", "chrome-recorder"];
 
-// Pingdom accepts either a read-only API token (the server fetches) or a pasted
-// GET /checks JSON payload: both inputs are shown, the token wins when filled.
-const TOKEN_AND_PAYLOAD_SOURCES: ImportSourceId[] = ["pingdom"];
+// Pingdom and Uptime.com accept either an API token (the server fetches) or a
+// pasted GET /checks JSON payload: both inputs are shown, the token wins when filled.
+const TOKEN_AND_PAYLOAD_SOURCES: ImportSourceId[] = ["pingdom", "uptime-com"];
 
 // Accepted upload extensions per source.
 const IMPORT_ACCEPT: Record<ImportSourceId, string> = {
@@ -229,6 +238,7 @@ const IMPORT_ACCEPT: Record<ImportSourceId, string> = {
   "uptime-kuma": ".json",
   uptimerobot: ".json",
   pingdom: ".json",
+  "uptime-com": ".json",
   "chrome-recorder": ".json",
 };
 
@@ -2655,6 +2665,7 @@ function ChecksIndexPage() {
               value={newGroupParent}
               onChange={setNewGroupParent}
               id="new-group-parent"
+              modal
             />
           </div>
           <DialogFooter>
@@ -2711,7 +2722,9 @@ function ChecksIndexPage() {
 
             {TOKEN_AND_PAYLOAD_SOURCES.includes(importSource) && (
               <div className="space-y-2">
-                <Label htmlFor="import-token">{t("dialog.importTokenPingdom")}</Label>
+                <Label htmlFor="import-token" data-testid="import-token-label">
+                  {t(importSource === "uptime-com" ? "dialog.importTokenUptimeCom" : "dialog.importTokenPingdom")}
+                </Label>
                 <PasswordInput
                   id="import-token"
                   data-testid="import-token"

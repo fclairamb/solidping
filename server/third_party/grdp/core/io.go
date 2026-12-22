@@ -122,6 +122,7 @@ func RGB565ToRGB(data uint16) (r, g, b uint8) {
 
 	return
 }
+
 func RGB555ToRGB(data uint16) (r, g, b uint8) {
 	r = uint8((data & 0x7C00) >> 7)
 	g = uint8((data & 0x03E0) >> 2)

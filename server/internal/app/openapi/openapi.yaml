@@ -4,7 +4,7 @@ info:
   description: Multi-protocol monitoring and health checking API
   version: "0.1"
   contact:
-    name: Florent Clairambault - https://github.com/fclairamb/solidping/issues
+    name: Florent Clairambault - https://github.com/solidping/solidping/issues
   license:
     name: AGPL-3.0
     url: https://www.gnu.org/licenses/agpl-3.0.html
@@ -283,6 +283,33 @@ paths:
               schema:
                 $ref: "#/components/schemas/LimitsResponse"
 
+  /api/mgmt/encryption:
+    get:
+      tags: [Management]
+      summary: Master key fingerprints and re-wrap state
+      description: >
+        Returns the fingerprints of the master keys this process loaded (the
+        current key first), how many data keys each one wraps, and whether a
+        re-wrap of the data keys under the current key is pending or deferred
+        (and by which direct-DB workers). A fingerprint is the first 8 bytes,
+        hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1"): it identifies
+        a key without revealing it. Once no data key is left under a previous
+        key, that key can be removed from the configuration. Super-admin only.
+      operationId: getEncryptionStatus
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Master key status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EncryptionStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/mgmt/memory:
     get:
       tags: [Management]
@@ -409,6 +436,42 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationError"
 
+  /api/v1/system/workers:
+    get:
+      tags: [System]
+      summary: List every live worker with its version
+      operationId: listSystemWorkers
+      description: >
+        Super-admin only. Every worker seen within the liveness window: the
+        built-in (in-process) check workers of each server node, the platform's
+        system agents and the organizations' private-location agents. It tells
+        which version each node runs during a rolling upgrade. `kind` is
+        `builtin`, `system-agent` or `org-agent`; `org` is the owning
+        organization slug, set on `org-agent` rows only. The version fields are
+        judged exactly as for agents: `versionSupported` is false below the
+        oldest version the server still serves in full, `outdated` below
+        `minVersion`, and a `null` version means the worker never reported one.
+        Replaces `GET /system/agents`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Live workers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SystemWorker"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/v1/system/regions/health:
     get:
       tags: [System]
@@ -527,6 +590,95 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+
+  /api/v1/system/signing-keys:
+    get:
+      tags: [System]
+      summary: List the signing keys
+      description: >
+        Lists the keys of the two signing key rings, session keys first. The
+        session ring signs session tokens (retired keys verify for about an
+        hour); the link ring signs the links sent in mails and messages and the
+        signed file URLs (retired keys verify for up to a year). Each ring has
+        one active key; retired keys keep verifying what they signed until
+        `verifyUntil`. Never returns a secret. Super-admin only.
+      operationId: listSigningKeys
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The key ring
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SigningKeysResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/system/signing-keys/rotate:
+    post:
+      tags: [System]
+      summary: Rotate the signing keys
+      description: >
+        Makes a new key the active one in the session ring, the link ring, or
+        both (the default). The previous key is retired and keeps verifying the
+        sessions and links it signed until they have all expired, so nobody is
+        signed out. Each rotation is recorded in the audit trail of the caller's
+        current organization. Super-admin only.
+      operationId: rotateSigningKey
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: Rotate only this ring. Both rotate when omitted.
+          schema:
+            type: string
+            enum: [session, link]
+      responses:
+        "200":
+          description: The new active key of each rotated ring
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SigningKeyRotateResponse"
+        "400":
+          description: Unknown key type
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/system/signing-keys/{kid}:
+    delete:
+      tags: [System]
+      summary: Revoke a signing key
+      description: >
+        Deletes a key at once, for a leaked secret, whichever ring holds it.
+        Every session, link or signed URL it signed stops working. Revoking the
+        active key of a ring creates its successor first. Recorded in the audit trail of the caller's current
+        organization. Super-admin only.
+      operationId: revokeSigningKey
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: kid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Key revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: No key with that id
 
   /api/v1/system/test-email:
     post:
@@ -1824,6 +1976,113 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /api/v1/auth/passkeys/step-up/begin:
+    post:
+      tags: [Authentication]
+      summary: Start a passkey step-up
+      description: >
+        For an organization that requires two-factor authentication, a member
+        whose only second factor is a passkey and whose session was opened
+        another way (password, LDAP, an identity provider) gets 403
+        `TWO_FACTOR_STEP_UP_REQUIRED`. This returns the WebAuthn assertion
+        options over the signed-in user's passkeys and a sealed `session` to
+        send back to `/api/v1/auth/passkeys/step-up/finish`.
+      operationId: beginPasskeyStepUp
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: WebAuthn assertion options
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  options:
+                    type: object
+                    description: PublicKeyCredentialRequestOptions, as navigator.credentials.get expects.
+                  session:
+                    type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The credential may not open a session (a personal access token, an impersonation).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: The account has no passkey (error code `PASSKEY_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: WebAuthn is not configured on this server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/auth/passkeys/step-up/finish:
+    post:
+      tags: [Authentication]
+      summary: Finish a passkey step-up
+      description: >
+        Verifies the passkey assertion of the signed-in user against the
+        `session` returned by `/api/v1/auth/passkeys/step-up/begin` (issued to
+        the same user, usable once) and answers a new session for the same
+        organization that proved a second factor. The previous session is
+        signed out.
+      operationId: finishPasskeyStepUp
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session, credential]
+              properties:
+                session:
+                  type: string
+                  description: The sealed session returned by the begin call.
+                credential:
+                  type: object
+                  description: The PublicKeyCredential navigator.credentials.get returned, as JSON.
+      responses:
+        "200":
+          description: A session that proved a second factor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          description: >
+            Not authenticated, the assertion does not verify, the session was
+            issued to another user or already used (error code
+            `PASSKEY_VERIFICATION_FAILED`), or it expired
+            (`PASSKEY_SESSION_EXPIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: The credential may not open a session (a personal access token, an impersonation).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: WebAuthn is not configured on this server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /api/v1/auth/invite/{token}:
     get:
       tags: [Authentication]
@@ -2115,6 +2374,117 @@ paths:
                 $ref: "#/components/schemas/CreateTokenResponse"
 
   # Private locations
+  /api/v1/orgs/{org}/agents:
+    get:
+      tags: [Private locations]
+      summary: List the agents of the organization
+      operationId: listAgents
+      description: >
+        Org admin only. The deported agents of the organization (active and
+        revoked), with the version each one runs. Built-in workers and system
+        agents are not listed: see `GET /system/workers`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: Agents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OrgAgent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/agents/{uid}:
+    patch:
+      tags: [Private locations]
+      summary: Rename an agent
+      operationId: updateAgent
+      description: Org admin only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: uid
+          in: path
+          required: true
+          description: Agent UID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        "200":
+          description: The updated agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgAgent"
+        "400":
+          description: Invalid body or name
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Private locations]
+      summary: Revoke an agent
+      operationId: revokeAgent
+      description: >
+        Org admin only. Revokes an active agent; on an already revoked agent it
+        purges the row.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: uid
+          in: path
+          required: true
+          description: Agent UID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Agent revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [revoked]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/agents/{uid}/rotate-sealing-key:
     post:
       tags: [Private locations]
@@ -15853,6 +16223,104 @@ components:
         sample:
           $ref: "#/components/schemas/MemorySample"
 
+    SigningKeysResponse:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kid, type, active, createdAt]
+            properties:
+              kid:
+                type: string
+                example: "9f2c41ab07de"
+              type:
+                type: string
+                enum: [session, link]
+                description: >
+                  session signs session tokens; link signs the links sent in
+                  mails and messages and the signed file URLs.
+              source:
+                type: string
+                enum: [imported_env]
+                description: >
+                  imported_env for the secret imported from SP_AUTH_JWT_SECRET
+                  (or the one an older version stored), which only verifies.
+                  Absent for a key the server generated.
+              active:
+                type: boolean
+              createdAt:
+                type: string
+                format: date-time
+              retiredAt:
+                type: string
+                format: date-time
+              verifyUntil:
+                type: string
+                format: date-time
+
+    SigningKeyRotateResponse:
+      type: object
+      required: [rotated]
+      properties:
+        rotated:
+          type: array
+          description: The new active key of each rotated ring.
+          items:
+            type: object
+            required: [type, kid]
+            properties:
+              type:
+                type: string
+                enum: [session, link]
+              kid:
+                type: string
+                description: The id of the new active key.
+
+    EncryptionStatus:
+      type: object
+      required: [enabled, keys, unknownDataKeys, rewrap]
+      properties:
+        enabled:
+          type: boolean
+          description: Whether a master key is configured.
+        keys:
+          type: array
+          description: The master keys this process loaded, the current one first.
+          items:
+            type: object
+            required: [fingerprint, current, dataKeys]
+            properties:
+              fingerprint:
+                type: string
+                description: First 8 bytes, hex, of HMAC-SHA256(key, "solidping-kek-fingerprint-v1").
+                example: "3f9a1c7e5b2d8a40"
+              current:
+                type: boolean
+              dataKeys:
+                type: integer
+                description: Data keys (one per organization plus the system one) wrapped by this key.
+        unknownDataKeys:
+          type: integer
+          description: Data keys that no loaded master key opens.
+        rewrap:
+          type: object
+          required: [pending, deferred, blockedBy]
+          properties:
+            pending:
+              type: boolean
+              description: Some data key is not wrapped by the current key.
+            deferred:
+              type: boolean
+              description: A live direct-DB worker does not hold the current key yet, so the re-wrap waits.
+            blockedBy:
+              type: array
+              items:
+                type: string
+              description: Slugs of the workers that hold the re-wrap back.
+
     MemorySnapshotResponse:
       type: object
       required: [data]
@@ -16114,6 +16582,11 @@ components:
         code:
           type: string
           description: The single-use code from the /d/auth/complete redirect
+        codeVerifier:
+          type: string
+          description: >-
+            The PKCE verifier, required when the sign-in was started by a mobile
+            app (`redirect_uri=/d/auth/app?client=...&challenge=...`).
 
     HandoffExchangeResponse:
       allOf:
@@ -16268,6 +16741,16 @@ components:
             setup and passkey registration endpoints, POST /auth/change-password
             and POST /auth/switch-org; the organization's other endpoints answer
             403 with code TWO_FACTOR_REQUIRED. Omitted when false.
+        twoFactorStepUpRequired:
+          type: boolean
+          description: >
+            True when the organization of this session requires two-factor
+            authentication, the account's only second factor is a passkey, and
+            the session was opened without it (a password, LDAP or identity
+            provider sign-in). The organization's endpoints answer 403 with
+            code TWO_FACTOR_STEP_UP_REQUIRED until the session is replaced
+            through POST /auth/passkeys/step-up/begin and /finish. Omitted when
+            false.
         preferences:
           $ref: "#/components/schemas/UserPreferences"
 
@@ -19458,7 +19941,10 @@ components:
           type: object
           description: >
             Diagnostic output (with=output). Free-form and check-type
-            specific. For passive checks (heartbeat, email), rows written by
+            specific. A rollup row (hour/day/month) carries the top-level
+            keys whose value was the same in every result it covers, so a
+            rollup of a single result carries that result's whole output;
+            absent when nothing was common. For passive checks (heartbeat, email), rows written by
             the scheduler rather than by an inbound signal carry
             `evaluation: true` plus `lastSignalAt` /
             `lastSignalResultUid`; see the "Two kinds of result rows"
@@ -24939,6 +25425,96 @@ components:
           description: The system default regions, else every cloud region.
           items:
             type: string
+
+    SystemWorker:
+      type: object
+      required: [uid, kind, name, slug, region, version, versionPinned, versionSupported, outdated, minVersion, online]
+      properties:
+        uid:
+          type: string
+        kind:
+          type: string
+          enum: [builtin, system-agent, org-agent]
+        org:
+          type: string
+          description: Owning organization slug, org agents only
+        name:
+          type: string
+        slug:
+          type: string
+        region:
+          type: string
+        version:
+          type: string
+          nullable: true
+        versionPinned:
+          type: boolean
+        imageVersion:
+          type: string
+        versionSupported:
+          type: boolean
+        outdated:
+          type: boolean
+        minVersion:
+          type: string
+        lastSeenAt:
+          type: string
+          format: date-time
+        online:
+          type: boolean
+        agentUid:
+          type: string
+          description: The agent behind the row, agent kinds only
+        runtime:
+          type: string
+          nullable: true
+          description: Where the agent runs (kubernetes, docker, podman, binary), agents only
+        selfUpdated:
+          type: boolean
+        system:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: The host the agent reports it runs on, agents only
+
+    OrgAgent:
+      type: object
+      description: A deported agent. More fields (sealing, system, runtime) may be present.
+      required: [uid, name, region, status, version, versionPinned, versionSupported, outdated, minVersion, online]
+      additionalProperties: true
+      properties:
+        uid:
+          type: string
+        name:
+          type: string
+        region:
+          type: string
+        fingerprint:
+          type: string
+        status:
+          type: string
+        version:
+          type: string
+          nullable: true
+        versionPinned:
+          type: boolean
+        versionSupported:
+          type: boolean
+        outdated:
+          type: boolean
+        minVersion:
+          type: string
+        online:
+          type: boolean
+        lastSeenAt:
+          type: string
+          format: date-time
+        enrolledAt:
+          type: string
+          format: date-time
+        revokedAt:
+          type: string
+          format: date-time
 
     SystemRegionConfig:
       type: object

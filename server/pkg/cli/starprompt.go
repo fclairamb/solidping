@@ -12,7 +12,7 @@ import (
 const StarPromptEnv = "SP_APP_STARPROMPT"
 
 // StarPromptLine is the one-line GitHub star invitation.
-const StarPromptLine = "If SolidPing is useful to you, a star helps: https://github.com/fclairamb/solidping"
+const StarPromptLine = "If SolidPing is useful to you, a star helps: https://github.com/solidping/solidping"
 
 // StarPromptEnabled reports whether the star nudges are on: "false" or "0"
 // (as koanf parses booleans) turn them off, anything else or unset leaves them on.

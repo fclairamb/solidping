@@ -76,6 +76,11 @@
     "enrollRequired": {
       "message": "{{org}} requires two-factor authentication. Set up an authenticator app or a passkey below to keep using it.",
       "signOut": "Sign out"
+    },
+    "stepUp": {
+      "message": "{{org}} requires two-factor authentication, and this session was opened without your passkey. Confirm with your passkey to keep using it.",
+      "confirm": "Confirm with my passkey",
+      "failed": "The passkey could not be verified. Try again."
     }
   },
   "profile": {

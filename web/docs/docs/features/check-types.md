@@ -1448,6 +1448,18 @@ first message it accepts.
 No accepted message before the timeout is a timeout; a failed assertion is down. See
 [3D printers](../guides/3d-printers.md) for a complete example.
 
+**Several assertions.** To require several conditions at once, wrap them in an `and` group: the
+message passes only when every child passes (`or` needs one). In the form, **Add assertion** under
+a first assertion puts both in an AND group, and the group's switch turns it into OR.
+
+```yaml
+jsonPathAssertions:
+  type: and
+  children:
+    - { type: assertion, path: "$.print.gcode_state", operator: neq, value: FAILED }
+    - { type: assertion, path: "$.print.nozzle_temper", operator: lt, value: "300" }
+```
+
 The values kept with `outputPaths` share an 8 KiB budget, like the raw message they replace: a path
 keeps at most 100 matches, a value that does not fit becomes `…(truncated)`, and the result then
 carries `valuesTruncated: true`.
