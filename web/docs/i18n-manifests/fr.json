@@ -207,12 +207,12 @@
       "translatedHash": "sha256:0b3fd9fcfebdfbc28e73e6f40652e7c626cffccb659fddfdfb00ba746423f7b4"
     },
     "features/migrate/from-gatus.md": {
-      "sourceHash": "sha256:727edb5f2542f39394e1d9688577085c964c03f5d80099fe645a8ddd58e483ac",
-      "translatedHash": "sha256:b5c9f525471959ecd4577f0d0bffcd832615d47ba8444660ae95d6764b206c32"
+      "sourceHash": "sha256:a578aaac3ea4d71a27bcd3f5d31bfd677b8f0768c324ca6c49fd8b8325675368",
+      "translatedHash": "sha256:427acd7ec6371e1ddde3418a14753337e5fb6fba84d5aa619535f4c6d0637a8b"
     },
     "features/migrate/from-pingdom.md": {
-      "sourceHash": "sha256:3426b7ff49a8d1cce41503cfd70bf520ee6d8a0677aa79fe597f2e5fa6fccdb3",
-      "translatedHash": "sha256:0b8efb6b48b97095aa9853998eb543ec48b7977f327d181856b4b61732147c92"
+      "sourceHash": "sha256:099eaf87cec2991ed43b6e9da5bff331303f0ee2bf6cb5c27ad43f5abbed1738",
+      "translatedHash": "sha256:41ffcb46548587adc4252f128589c5beda631cdf3d4286f7965f3d4239a46d6f"
     },
     "features/migrate/from-uptime-com.md": {
       "sourceHash": "sha256:dcf71d5dff106d713f921a7762e6eea5dc6fc311e20de0aa9882bf1ec85c316f",

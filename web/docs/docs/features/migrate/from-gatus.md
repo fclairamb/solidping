@@ -79,7 +79,7 @@ Drop `&dryRun=true` to apply. The endpoint requires an **organization admin** to
 
 ## What does not map
 
-These are reported as warnings on the import preview; the check is still imported.
+These are reported as warnings on the import preview; unless noted, the check is still imported.
 
 - **`[RESPONSE_TIME]` and `[IP]` conditions** — SolidPing records response time as a
   metric rather than a pass/fail condition.
@@ -90,6 +90,7 @@ These are reported as warnings on the import preview; the check is still importe
   heartbeat checks.
 - **`client.insecure` / `client.ignore-redirect`** — SolidPing verifies certificates
   and follows redirects.
+- **`sctp://` endpoints** — no SolidPing counterpart; the endpoint is skipped.
 - **SSH credentials** — deliberately never imported. SolidPing has fields for
   them, but an import must not silently re-persist secrets copied out of a
   foreign config file. Re-enter them on the check.
