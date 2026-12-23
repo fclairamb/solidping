@@ -577,21 +577,27 @@ function DeviceCard({
             ? t("privateLocations.wizard.step2.linkedTitle", "Approve this device")
             : t("privateLocations.wizard.step2.deviceTitle", "Or set up an ESP32 board")}
         </CardTitle>
-        <CardDescription>
-          {linkedCode
-            ? t(
-                "privateLocations.wizard.step2.linkedDescription",
-                "Check that your device shows this code. Once added, it connects on its own. Never add a device from a link somebody sent you.",
-              )
-            : t(
-                "privateLocations.wizard.step2.deviceDescription",
-                "Get a setup code here, then paste it on the board's setup page with your Wi-Fi password. Your phone is enough for both.",
-              )}
-        </CardDescription>
+        {linkedCode && (
+          <CardDescription>
+            {t(
+              "privateLocations.wizard.step2.linkedDescription",
+              "Check that your device shows this code. Once added, it connects on its own. Never add a device from a link somebody sent you.",
+            )}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
         {!linkedCode && (
           <div className="space-y-2">
+            <h3 className="text-sm font-medium">
+              {t("privateLocations.wizard.step2.deviceNewTitle", "The board is new, or changes Wi-Fi")}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "privateLocations.wizard.step2.deviceNewDescription",
+                "Do this on your phone. SolidPing gives you a setup code, and you paste it on the board's own setup page.",
+              )}
+            </p>
             <Button
               className="w-full sm:w-auto"
               onClick={() => mint.mutate({ regionSlug: region.slug }, { onSuccess: onMinted })}
@@ -609,17 +615,22 @@ function DeviceCard({
           </div>
         )}
         <form onSubmit={onSubmit} className="space-y-2" data-testid="wizard-device-code-form">
+          {!linkedCode && (
+            <>
+              <h3 className="text-sm font-medium">
+                {t("privateLocations.wizard.step2.deviceKnownTitle", "The board is already on your Wi-Fi")}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  "privateLocations.wizard.step2.deviceHasCode",
+                  "Type the 12-character code its setup page showed. Only enter the code of a device you own.",
+                )}
+              </p>
+            </>
+          )}
           <Label htmlFor="wizard-device-code-input">
             {t("privateLocations.wizard.step2.deviceCode", "Device code")}
           </Label>
-          {!linkedCode && (
-            <p className="text-sm text-muted-foreground">
-              {t(
-                "privateLocations.wizard.step2.deviceHasCode",
-                "Is the board already on your Wi-Fi? Type the code it shows. Only enter the code of a device you own.",
-              )}
-            </p>
-          )}
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               id="wizard-device-code-input"
@@ -669,7 +680,7 @@ function SetupDeviceCard({ token }: { token: string }) {
       <CardContent>
         <ol className="list-decimal space-y-4 pl-5">
           <li>
-            <p>{t("privateLocations.wizard.setupDevice.copyStep", "Copy the setup code.")}</p>
+            <p>{t("privateLocations.wizard.setupDevice.copyStep", "On your phone, copy the setup code.")}</p>
             <SecretText
               className="mt-2 block break-all rounded bg-muted px-2 py-1.5 text-xs"
               data-testid="wizard-setup-code-value"
@@ -689,6 +700,12 @@ function SetupDeviceCard({ token }: { token: string }) {
           </li>
           <li>
             {t(
+              "privateLocations.wizard.setupDevice.openStep",
+              "If the board was set up before, hold its button for 5 seconds, until its blue light stays on.",
+            )}
+          </li>
+          <li>
+            {t(
               "privateLocations.wizard.setupDevice.joinStep",
               "In your phone's Wi-Fi settings, join the network whose name starts with SolidPing-. The board's setup page opens.",
             )}
@@ -696,7 +713,7 @@ function SetupDeviceCard({ token }: { token: string }) {
           <li>
             {t(
               "privateLocations.wizard.setupDevice.pasteStep",
-              "Choose your Wi-Fi, paste the setup code and tap Connect. Then come back here.",
+              'Choose your Wi-Fi, type its password, paste the code in the "Setup code" field and tap Connect. Then come back here.',
             )}
           </li>
         </ol>

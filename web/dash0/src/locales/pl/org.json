@@ -414,9 +414,11 @@
         "onceDescription": "Ten token wygasa {{expiry}} i rejestruje dokładnie jednego agenta. Jeśli go zgubisz, wygeneruj nowy.",
         "continue": "Kontynuuj",
         "deviceTitle": "Lub skonfiguruj płytkę ESP32",
-        "deviceDescription": "Pobierz tutaj kod konfiguracji, a następnie wklej go na stronie konfiguracji płytki razem z hasłem do Wi-Fi. Do obu rzeczy wystarczy telefon.",
+        "deviceNewTitle": "Płytka jest nowa albo zmienia sieć Wi-Fi",
+        "deviceNewDescription": "Zrób to na telefonie. SolidPing podaje kod konfiguracji, który wklejasz na stronie konfiguracji płytki.",
         "deviceSetupCode": "Pobierz kod konfiguracji",
-        "deviceHasCode": "Płytka jest już w Twojej sieci Wi-Fi? Wpisz kod, który pokazuje. Wpisuj tylko kod urządzenia, które należy do Ciebie.",
+        "deviceKnownTitle": "Płytka jest już w Twojej sieci Wi-Fi",
+        "deviceHasCode": "Wpisz 12-znakowy kod, który pokazała jej strona konfiguracji. Wpisuj tylko kod urządzenia, które należy do Ciebie.",
         "deviceCode": "Kod urządzenia",
         "deviceAdd": "Dodaj urządzenie",
         "linkedTitle": "Zatwierdź to urządzenie",
@@ -464,11 +466,12 @@
       },
       "setupDevice": {
         "title": "Skonfiguruj płytkę",
-        "copyStep": "Skopiuj kod konfiguracji.",
+        "copyStep": "Na telefonie skopiuj kod konfiguracji.",
         "copy": "Kopiuj kod konfiguracji",
         "copied": "Skopiowano",
+        "openStep": "Jeśli płytka była już skonfigurowana, przytrzymaj jej przycisk przez 5 sekund, aż niebieskie światło będzie świecić stale.",
         "joinStep": "W ustawieniach Wi-Fi telefonu połącz się z siecią, której nazwa zaczyna się od SolidPing-. Otworzy się strona konfiguracji płytki.",
-        "pasteStep": "Wybierz swoją sieć Wi-Fi, wklej kod konfiguracji i dotknij Connect. Potem wróć tutaj."
+        "pasteStep": "Wybierz swoją sieć Wi-Fi, wpisz hasło, wklej kod w polu „Setup code” i dotknij Connect. Potem wróć tutaj."
       }
     },
     "regions": {

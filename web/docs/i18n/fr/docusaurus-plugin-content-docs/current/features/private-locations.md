@@ -71,9 +71,11 @@ configuration au lieu d'une commande de conteneur :
 
 1. Sur le téléphone, ouvrez **Emplacements privés → Inscrire un agent**, choisissez l'emplacement et
    sélectionnez **Obtenir un code de configuration**, puis **Copier le code de configuration**.
-2. Dans les réglages Wi-Fi du téléphone, rejoignez le réseau de la carte, `SolidPing-XXXX`. Sa page de
+2. Si la carte a déjà été configurée, maintenez son bouton 5 secondes, jusqu'à ce que sa lumière bleue
+   reste allumée.
+3. Dans les réglages Wi-Fi du téléphone, rejoignez le réseau de la carte, `SolidPing-XXXX`. Sa page de
    configuration s'ouvre.
-3. Choisissez votre Wi-Fi, saisissez son mot de passe, collez le code de configuration et sélectionnez
+4. Choisissez votre Wi-Fi, saisissez son mot de passe, collez le code dans le champ **Setup code** et sélectionnez
    **Connect**. La carte se connecte avant que son propre réseau ne se ferme.
 
 Le code de configuration contient l'adresse de votre serveur et un jeton d'inscription : il inscrit un

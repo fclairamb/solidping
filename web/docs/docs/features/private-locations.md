@@ -66,10 +66,12 @@ setup code instead of a container command:
 
 1. On the phone, open **Private locations → Register an agent**, pick the
    location and select **Get a setup code**, then **Copy the setup code**.
-2. In the phone's Wi-Fi settings, join the board's network, `SolidPing-XXXX`. Its
+2. If the board was set up before, hold its button for 5 seconds, until its blue
+   light stays on.
+3. In the phone's Wi-Fi settings, join the board's network, `SolidPing-XXXX`. Its
    setup page opens.
-3. Choose your Wi-Fi, type its password, paste the setup code and select
-   **Connect**. The board connects before its own network closes.
+4. Choose your Wi-Fi, type its password, paste the code in the **Setup code**
+   field and select **Connect**. The board connects before its own network closes.
 
 The setup code holds the address of your server and an enrollment token: it
 enrolls one device, once, within 24 hours. Set a board up again with a new setup

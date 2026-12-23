@@ -400,9 +400,11 @@
         "onceDescription": "Este token expira em {{expiry}} e registra exatamente um agente. Se você o perder, gere um novo.",
         "continue": "Continuar",
         "deviceTitle": "Ou configure uma placa ESP32",
-        "deviceDescription": "Obtenha aqui um código de configuração e cole-o na página de configuração da placa com a senha do seu Wi-Fi. O celular basta para as duas coisas.",
+        "deviceNewTitle": "A placa é nova ou vai mudar de Wi-Fi",
+        "deviceNewDescription": "Faça isso no celular. O SolidPing fornece um código de configuração, que você cola na página de configuração da placa.",
         "deviceSetupCode": "Obter um código de configuração",
-        "deviceHasCode": "A placa já está no seu Wi-Fi? Digite o código que ela mostra. Digite apenas o código de um dispositivo que seja seu.",
+        "deviceKnownTitle": "A placa já está no seu Wi-Fi",
+        "deviceHasCode": "Digite o código de 12 caracteres que a página de configuração dela mostrou. Digite apenas o código de um dispositivo que seja seu.",
         "deviceCode": "Código do dispositivo",
         "deviceAdd": "Adicionar o dispositivo",
         "linkedTitle": "Aprovar este dispositivo",
@@ -450,11 +452,12 @@
       },
       "setupDevice": {
         "title": "Configurar a placa",
-        "copyStep": "Copie o código de configuração.",
+        "copyStep": "No celular, copie o código de configuração.",
         "copy": "Copiar o código de configuração",
         "copied": "Copiado",
+        "openStep": "Se a placa já foi configurada antes, segure o botão dela por 5 segundos, até a luz azul ficar acesa.",
         "joinStep": "Nas configurações de Wi-Fi do celular, conecte-se à rede cujo nome começa com SolidPing-. A página de configuração da placa se abre.",
-        "pasteStep": "Escolha o seu Wi-Fi, cole o código de configuração e toque em Connect. Depois volte para cá."
+        "pasteStep": "Escolha o seu Wi-Fi, digite a senha, cole o código no campo \"Setup code\" e toque em Connect. Depois volte para cá."
       }
     },
     "regions": {

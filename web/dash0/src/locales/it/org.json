@@ -400,9 +400,11 @@
         "onceDescription": "Questo token scade {{expiry}} e registra esattamente un agente. Se lo perdi, generane uno nuovo.",
         "continue": "Continua",
         "deviceTitle": "Oppure configura una scheda ESP32",
-        "deviceDescription": "Ottieni qui un codice di configurazione, poi incollalo nella pagina di configurazione della scheda con la password del tuo Wi-Fi. Il telefono basta per entrambe le cose.",
+        "deviceNewTitle": "La scheda è nuova o cambia Wi-Fi",
+        "deviceNewDescription": "Fallo dal telefono. SolidPing ti dà un codice di configurazione, da incollare nella pagina di configurazione della scheda.",
         "deviceSetupCode": "Ottieni un codice di configurazione",
-        "deviceHasCode": "La scheda è già sul tuo Wi-Fi? Digita il codice che mostra. Inserisci solo il codice di un dispositivo che possiedi.",
+        "deviceKnownTitle": "La scheda è già sul tuo Wi-Fi",
+        "deviceHasCode": "Digita il codice di 12 caratteri mostrato dalla sua pagina di configurazione. Inserisci solo il codice di un dispositivo che possiedi.",
         "deviceCode": "Codice del dispositivo",
         "deviceAdd": "Aggiungi il dispositivo",
         "linkedTitle": "Approva questo dispositivo",
@@ -450,11 +452,12 @@
       },
       "setupDevice": {
         "title": "Configura la scheda",
-        "copyStep": "Copia il codice di configurazione.",
+        "copyStep": "Sul telefono, copia il codice di configurazione.",
         "copy": "Copia il codice di configurazione",
         "copied": "Copiato",
+        "openStep": "Se la scheda è già stata configurata, tieni premuto il pulsante per 5 secondi, finché la luce blu resta accesa.",
         "joinStep": "Nelle impostazioni Wi-Fi del telefono, connettiti alla rete il cui nome inizia con SolidPing-. Si apre la pagina di configurazione della scheda.",
-        "pasteStep": "Scegli il tuo Wi-Fi, incolla il codice di configurazione e tocca Connect. Poi torna qui."
+        "pasteStep": "Scegli il tuo Wi-Fi, digita la password, incolla il codice nel campo \"Setup code\" e tocca Connect. Poi torna qui."
       }
     },
     "regions": {

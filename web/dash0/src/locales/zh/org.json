@@ -393,9 +393,11 @@
         "onceDescription": "此令牌的过期时间为 {{expiry}}，且只能注册一个代理。如果丢失，请重新签发。",
         "continue": "继续",
         "deviceTitle": "或者设置 ESP32 开发板",
-        "deviceDescription": "在此获取设置码，然后将它与 Wi-Fi 密码一起填入开发板的设置页面。只用手机即可完成。",
+        "deviceNewTitle": "新开发板，或需要更换 Wi-Fi",
+        "deviceNewDescription": "请在手机上操作。SolidPing 会给你一个设置码，将它粘贴到开发板的设置页面。",
         "deviceSetupCode": "获取设置码",
-        "deviceHasCode": "开发板已连上你的 Wi-Fi？请输入它显示的代码。请只输入你自己设备的代码。",
+        "deviceKnownTitle": "开发板已连上你的 Wi-Fi",
+        "deviceHasCode": "输入其设置页面显示的 12 位代码。请只输入你自己设备的代码。",
         "deviceCode": "设备代码",
         "deviceAdd": "添加设备",
         "linkedTitle": "批准此设备",
@@ -443,11 +445,12 @@
       },
       "setupDevice": {
         "title": "设置开发板",
-        "copyStep": "复制设置码。",
+        "copyStep": "在手机上复制设置码。",
         "copy": "复制设置码",
         "copied": "已复制",
+        "openStep": "如果开发板之前设置过，请按住它的按钮 5 秒，直到蓝灯常亮。",
         "joinStep": "在手机的 Wi-Fi 设置中，加入名称以 SolidPing- 开头的网络。开发板的设置页面会打开。",
-        "pasteStep": "选择你的 Wi-Fi，粘贴设置码，然后点按 Connect。完成后回到这里。"
+        "pasteStep": "选择你的 Wi-Fi，输入密码，将代码粘贴到“Setup code”字段，然后点按 Connect。完成后回到这里。"
       }
     },
     "regions": {

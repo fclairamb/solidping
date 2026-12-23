@@ -400,9 +400,11 @@
         "onceDescription": "Este token caduca {{expiry}} y permite inscribir exactamente un agente. Si lo pierde, emita uno nuevo.",
         "continue": "Continuar",
         "deviceTitle": "O configurar una placa ESP32",
-        "deviceDescription": "Obtenga aquí un código de configuración y péguelo en la página de configuración de la placa junto con la contraseña de su Wi-Fi. Su teléfono basta para ambas cosas.",
+        "deviceNewTitle": "La placa es nueva o cambia de Wi-Fi",
+        "deviceNewDescription": "Hágalo en su teléfono. SolidPing le da un código de configuración, que usted pega en la página de configuración de la placa.",
         "deviceSetupCode": "Obtener un código de configuración",
-        "deviceHasCode": "¿La placa ya está en su Wi-Fi? Escriba el código que muestra. Introduzca solo el código de un dispositivo que le pertenezca.",
+        "deviceKnownTitle": "La placa ya está en su Wi-Fi",
+        "deviceHasCode": "Escriba el código de 12 caracteres que mostró su página de configuración. Introduzca solo el código de un dispositivo que le pertenezca.",
         "deviceCode": "Código del dispositivo",
         "deviceAdd": "Añadir el dispositivo",
         "linkedTitle": "Aprobar este dispositivo",
@@ -450,11 +452,12 @@
       },
       "setupDevice": {
         "title": "Configurar la placa",
-        "copyStep": "Copie el código de configuración.",
+        "copyStep": "En su teléfono, copie el código de configuración.",
         "copy": "Copiar el código de configuración",
         "copied": "Copiado",
+        "openStep": "Si la placa ya se configuró antes, mantenga pulsado su botón 5 segundos, hasta que la luz azul quede encendida.",
         "joinStep": "En los ajustes de Wi-Fi de su teléfono, conéctese a la red cuyo nombre empieza por SolidPing-. Se abre la página de configuración de la placa.",
-        "pasteStep": "Elija su Wi-Fi, pegue el código de configuración y toque Connect. Después vuelva aquí."
+        "pasteStep": "Elija su Wi-Fi, escriba la contraseña, pegue el código en el campo «Setup code» y toque Connect. Después vuelva aquí."
       }
     },
     "regions": {

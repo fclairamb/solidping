@@ -400,9 +400,11 @@
         "onceDescription": "Dieser Token läuft {{expiry}} ab und registriert genau einen Agenten. Wenn Sie ihn verlieren, erstellen Sie einen neuen.",
         "continue": "Weiter",
         "deviceTitle": "Oder ein ESP32-Board einrichten",
-        "deviceDescription": "Holen Sie sich hier einen Einrichtungscode und fügen Sie ihn zusammen mit Ihrem WLAN-Passwort auf der Einrichtungsseite des Boards ein. Ihr Smartphone genügt für beides.",
+        "deviceNewTitle": "Das Board ist neu oder wechselt das WLAN",
+        "deviceNewDescription": "Erledigen Sie das auf Ihrem Smartphone. SolidPing gibt Ihnen einen Einrichtungscode, den Sie auf der Einrichtungsseite des Boards einfügen.",
         "deviceSetupCode": "Einrichtungscode holen",
-        "deviceHasCode": "Ist das Board bereits in Ihrem WLAN? Geben Sie den angezeigten Code ein. Geben Sie nur den Code eines Geräts ein, das Ihnen gehört.",
+        "deviceKnownTitle": "Das Board ist bereits in Ihrem WLAN",
+        "deviceHasCode": "Geben Sie den 12-stelligen Code ein, den die Einrichtungsseite des Boards angezeigt hat. Geben Sie nur den Code eines Geräts ein, das Ihnen gehört.",
         "deviceCode": "Gerätecode",
         "deviceAdd": "Gerät hinzufügen",
         "linkedTitle": "Dieses Gerät genehmigen",
@@ -450,11 +452,12 @@
       },
       "setupDevice": {
         "title": "Board einrichten",
-        "copyStep": "Kopieren Sie den Einrichtungscode.",
+        "copyStep": "Kopieren Sie den Einrichtungscode auf Ihrem Smartphone.",
         "copy": "Einrichtungscode kopieren",
         "copied": "Kopiert",
+        "openStep": "Wenn das Board schon einmal eingerichtet wurde, halten Sie seine Taste 5 Sekunden lang gedrückt, bis das blaue Licht dauerhaft leuchtet.",
         "joinStep": "Verbinden Sie sich in den WLAN-Einstellungen Ihres Smartphones mit dem Netzwerk, dessen Name mit SolidPing- beginnt. Die Einrichtungsseite des Boards öffnet sich.",
-        "pasteStep": "Wählen Sie Ihr WLAN, fügen Sie den Einrichtungscode ein und tippen Sie auf Connect. Kehren Sie dann hierher zurück."
+        "pasteStep": "Wählen Sie Ihr WLAN, geben Sie das Passwort ein, fügen Sie den Code in das Feld „Setup code“ ein und tippen Sie auf Connect. Kehren Sie dann hierher zurück."
       }
     },
     "regions": {
