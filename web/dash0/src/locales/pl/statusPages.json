@@ -370,7 +370,28 @@
       "savedToast": "Motyw zapisany",
       "resetToast": "Motyw zresetowany",
       "saveFailed": "Nie udało się zapisać motywu",
-      "rejected": "Motyw został odrzucony: kolory muszą mieć postać #rrggbb, a promień mieścić się w zakresie od 0 do 24."
+      "rejected": "Motyw został odrzucony: kolory muszą mieć postać #rrggbb, a promień mieścić się w zakresie od 0 do 24.",
+      "transfer": {
+        "copy": "Kopiuj motyw",
+        "export": "Eksportuj",
+        "import": "Importuj",
+        "copiedToast": "Motyw skopiowany jako JSON",
+        "copyFailed": "Nie udało się skopiować motywu",
+        "importTitle": "Importuj motyw",
+        "importDescription": "Wklej motyw skopiowany z innej strony statusu lub wybierz wyeksportowany plik. Zastąpi kolory w edytorze; nic nie zostanie opublikowane, dopóki nie zapiszesz.",
+        "jsonLabel": "JSON motywu",
+        "chooseFile": "Wybierz plik",
+        "apply": "Zastosuj",
+        "importedToast": "Motyw zaimportowany. Zapisz go, aby go opublikować.",
+        "errors": {
+          "json": "To nie jest motyw w formacie JSON.",
+          "empty": "Ten motyw nie ustawia żadnego koloru ani promienia.",
+          "object": "musi być grupą kolorów",
+          "unknown": "nieznane pole",
+          "color": "musi być kolorem takim jak #0077b6",
+          "radius": "musi być liczbą całkowitą od 0 do 24"
+        }
+      }
     }
   },
   "badge": {
