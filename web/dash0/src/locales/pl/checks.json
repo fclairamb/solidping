@@ -2110,7 +2110,12 @@
       "moved_few": "Przeniesiono {{count}} kontrole",
       "moved_many": "Przeniesiono {{count}} kontroli",
       "moved_other": "Przeniesiono {{count}} kontroli",
-      "failed": "Nie udało się przenieść kontroli"
+      "failed": "Nie udało się przenieść kontroli",
+      "createNamed": "Utwórz „{{name}}”",
+      "createHint": "Nazwij nową grupę. Te kontrole zostaną do niej przeniesione.",
+      "createConfirm": "Utwórz i przenieś",
+      "pickExisting": "Wybierz istniejącą grupę",
+      "createdNotMoved": "Grupa „{{name}}” została utworzona, ale nie udało się przenieść kontroli"
     },
     "period": {
       "title_one": "Ustaw okres dla {{count}} kontroli",

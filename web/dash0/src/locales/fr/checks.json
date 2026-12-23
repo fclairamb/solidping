@@ -2010,7 +2010,12 @@
       "confirm": "Déplacer",
       "moved_one": "{{count}} check déplacé",
       "moved_other": "{{count}} checks déplacés",
-      "failed": "Impossible de déplacer les checks"
+      "failed": "Impossible de déplacer les checks",
+      "createNamed": "Créer « {{name}} »",
+      "createHint": "Nommez le nouveau groupe. Ces checks y seront déplacés.",
+      "createConfirm": "Créer et déplacer",
+      "pickExisting": "Choisir un groupe existant",
+      "createdNotMoved": "Le groupe « {{name}} » a été créé, mais les checks n'ont pas pu être déplacés"
     },
     "period": {
       "title_one": "Changer la période de {{count}} check",
