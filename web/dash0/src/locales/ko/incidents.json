@@ -110,6 +110,7 @@
     "relapseCount": "재발 횟수",
     "descriptionLabel": "설명",
     "checkLabel": "체크",
+    "deletedCheck": "삭제된 체크",
     "state": "상태",
     "checkTypeLabel": "체크 유형",
     "totalDuration": "총 소요 시간",

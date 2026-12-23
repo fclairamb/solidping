@@ -9,6 +9,7 @@ import (
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/entitlements"
+	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 )
 
 // jobFor loads the single check_job row materialized for a check.
@@ -232,4 +233,63 @@ func TestAgentClaimStillMetersNormalChecksAlongsideInternalOnes(t *testing.T) {
 
 	deferredJob := env.jobFor(normalCheck.UID)
 	r.Nil(deferredJob.LeaseWorkerUID, "the normal check's lease was released by the deferral")
+}
+
+// TestAgentClaimRateLimitDeferralIsPhaseAligned: a deferred job goes to the next
+// tick of its check's own phase, like the in-process worker, so the jobs a
+// drained bucket turned away do not all come back on the same second. A job
+// claimed ahead of its tick skips that tick rather than being due at it again.
+func TestAgentClaimRateLimitDeferralIsPhaseAligned(t *testing.T) {
+	t.Parallel()
+
+	const period = 10 * time.Minute
+
+	tests := []struct {
+		name      string
+		scheduled time.Duration // from now
+		phase     time.Duration // from now
+		wantNext  time.Duration // from now
+	}{
+		{"late", -time.Hour, 5 * time.Minute, 5 * time.Minute},
+		{"claimed ahead of its tick", 20 * time.Second, 20 * time.Second, period + 20*time.Second},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			env := newEnvWith(t, entitlementsWithLimits(t, entitlements.Limits{
+				MaxChecksPerMinute: entitlements.Int(0),
+			}))
+			check := env.createCheck("deferred", []string{testRegion})
+			conn, _, _ := env.enroll(env.mintToken(), "dc1-agent")
+
+			now := time.Now().Truncate(time.Second)
+			dbPeriod := timeutils.Duration(period)
+
+			_, err := env.dbSvc.DB().NewUpdate().Model((*models.Check)(nil)).
+				Set("period = ?", dbPeriod).
+				Set("phase_offset_seconds = ?", now.Add(tt.phase).Unix()%int64(period/time.Second)).
+				Where("uid = ?", check.UID).Exec(t.Context())
+			r.NoError(err)
+
+			_, err = env.dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+				Set("period = ?", dbPeriod).
+				Set("scheduled_at = ?", now.Add(tt.scheduled)).
+				Set("effective_scheduled_at = ?", now.Add(tt.scheduled)).
+				Where("check_uid = ?", check.UID).Exec(t.Context())
+			r.NoError(err)
+
+			resp := roundTrip(t, conn, agentcrypto.ClientFrame{
+				Type: agentcrypto.MsgTypeClaim, ID: "c1", MaxJobs: 10,
+			})
+			r.Equal(agentcrypto.MsgTypeJobs, resp.Type)
+			r.Empty(resp.Jobs)
+
+			after := env.jobFor(check.UID)
+			r.Nil(after.LeaseWorkerUID)
+			r.WithinDuration(now.Add(tt.wantNext), *after.ScheduledAt, 2*time.Second)
+		})
+	}
 }

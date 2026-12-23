@@ -110,6 +110,7 @@
     "relapseCount": "Liczba nawrotów",
     "descriptionLabel": "Opis",
     "checkLabel": "Kontrola",
+    "deletedCheck": "Usunięta kontrola",
     "state": "Stan",
     "checkTypeLabel": "Typ kontroli",
     "totalDuration": "Łączny czas trwania",
