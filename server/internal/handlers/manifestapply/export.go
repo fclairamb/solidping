@@ -11,6 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
 // Export returns every kind of the organization as one manifest document, a
@@ -94,6 +95,16 @@ func (s *Service) exportChannels(ctx context.Context, org *models.Organization, 
 		// channelRefKeys), so a non-secret key never carries a resolved value.
 		for _, key := range credentials.ConnectionSecretFields(row.Type) {
 			delete(settings, key)
+		}
+
+		// A credential webhook URL is a bearer secret: its path or query is the
+		// token, its host is not. Mask it like the non-admin API does, so an
+		// export is safe to share; apply substitutes the stored value back
+		// (see substituteMaskedCredentialURLs).
+		for _, key := range credentials.ConnectionURLCredentialFields(row.Type) {
+			if raw, ok := settings[key].(string); ok && raw != "" {
+				settings[key] = notifications.MaskCredentialURL(raw)
+			}
 		}
 
 		entry := checks.ExportChannel{

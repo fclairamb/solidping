@@ -545,7 +545,10 @@ func (s *Service) CreateContact(
 		return nil, err
 	}
 
-	isNew := !hasContact(existing, req.Type, req.Value)
+	// Sealed contact types carry a public hint in Value, not the request
+	// value: dedup compares the canonical public form (identical to req.Value
+	// for the non-secret types).
+	isNew := !hasContact(existing, req.Type, contact.Value)
 
 	if upsertErr := s.db.UpsertUserContact(ctx, contact); upsertErr != nil {
 		return nil, fmt.Errorf("create contact: %w", upsertErr)
@@ -558,8 +561,10 @@ func (s *Service) CreateContact(
 	}
 
 	// Find the route for our new contact (may already exist after upsert).
+	// Compare on the contact's public form: a sealed type's Value is a hint,
+	// not the raw request value.
 	for _, found := range routes {
-		if found.Contact != nil && found.Contact.Type == req.Type && found.Contact.Value == req.Value {
+		if found.Contact != nil && found.Contact.Type == req.Type && found.Contact.Value == contact.Value {
 			if isNew {
 				s.notifyContactAdded(ctx, user, orgUID, req)
 			}
@@ -583,7 +588,7 @@ func (s *Service) CreateContact(
 	}
 
 	for _, r := range routes {
-		if r.Contact != nil && r.Contact.Type == req.Type && r.Contact.Value == req.Value {
+		if r.Contact != nil && r.Contact.Type == req.Type && r.Contact.Value == contact.Value {
 			s.notifyContactAdded(ctx, user, orgUID, req)
 
 			return toRouteResponse(r), nil
@@ -613,6 +618,17 @@ func (s *Service) newContact(
 	}
 
 	contact := models.NewUserContact(user.UID, orgUID, req.Type, req.Value, req.Label)
+
+	// The credential part of a web push subscription (keys.auth) and of a
+	// Pushover user key is sealed under the org data key; value keeps only a
+	// public form (endpoint + p256dh, or a distinct hint). Same policy as
+	// SealConnectionSettings — always split, in every mode.
+	public, envelope, sealErr := credentials.SealContactValue(ctx, s.creds, req.Type, orgUID, req.Value)
+	if sealErr != nil {
+		return nil, sealErr
+	}
+	contact.Value = public
+	contact.ValuePrivate = envelope
 
 	// A Slack user id only identifies a person WITHIN one workspace, so record
 	// which workspace this one came from. The value the dashboard posts comes
@@ -735,8 +751,11 @@ func toRouteResponse(route *models.UserNotificationRoute) *RouteResponse {
 	contactResp := ContactResponse{}
 	if route.Contact != nil {
 		contactResp = ContactResponse{
-			UID:        route.Contact.UID,
-			Type:       route.Contact.Type,
+			UID:  route.Contact.UID,
+			Type: route.Contact.Type,
+			// For sealed types (webpush, pushover_user) Value is the public
+			// form — endpoint + p256dh or a masked hint: the credential itself
+			// lives in the sealed envelope and is never re-echoed here.
 			Value:      route.Contact.Value,
 			Label:      route.Contact.Label,
 			VerifiedAt: route.Contact.VerifiedAt,
@@ -861,7 +880,14 @@ func (s *Service) dispatchTestRoute(
 			return ErrWebPushNotConfigured
 		}
 
-		return webpush.Send(ctx, wpOpts, target.Contact.Value, &webpush.Message{
+		// value carries only the public hint once keys.auth is sealed; open the
+		// envelope to push against the real subscription.
+		subscription, openErr := credentials.OpenContactValue(ctx, s.creds, target.Contact)
+		if openErr != nil {
+			return fmt.Errorf("open web push contact: %w", openErr)
+		}
+
+		return webpush.Send(ctx, wpOpts, subscription, &webpush.Message{
 			Title:  "Test alert from SolidPing",
 			Body:   "This is a test notification.",
 			URL:    "",

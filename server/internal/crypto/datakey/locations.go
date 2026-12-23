@@ -216,6 +216,7 @@ func Locations() []*Location {
 		orgLocation("checks", "config_private"),
 		orgLocation("check_jobs", "config_private"),
 		orgLocation("integrations", "settings_private"),
+		orgLocation("user_contacts", "value_private"),
 		orgLocation("status_page_subscriber", "endpoint_private"),
 		orgLocation("organization_providers", "metadata_private"),
 		// Jobs seal template data under the org key, or the system key for a job without an organization.
