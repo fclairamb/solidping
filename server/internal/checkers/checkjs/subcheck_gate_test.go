@@ -72,7 +72,7 @@ func installGate(t *testing.T, disabled ...checkerdef.CheckType) {
 		disabledSet[checkType] = true
 	}
 
-	previous := SetTypeEnabled(func(checkType checkerdef.CheckType) bool {
+	previous := SetTypeEnabled(func(checkType checkerdef.CheckType, _ string) bool {
 		return !disabledSet[checkType]
 	})
 
@@ -429,4 +429,69 @@ func TestSubCheckValidatesConfig(t *testing.T) {
 	result = runScript(t, dockerSubCheckScript)
 	r.Equal(checkerdef.StatusUp.String(), subCheckStatus(t, result), "a valid config still runs")
 	r.EqualValues(1, docker.calls.Load())
+}
+
+// TestSubCheckGateReceivesOrgUID pins the org-aware contract of the
+// sub-check activation gate: the org UID the worker puts on the execution
+// context (checkerdef.WithOrganizationUID) is what the installed
+// TypeEnabledFunc receives, together with the requested check type.
+//
+// White-box and deliberately NOT parallel: the gate is a package-global
+// atomic, so parallel tests would race each other's installations.
+func TestSubCheckGateReceivesOrgUID(t *testing.T) {
+	var (
+		capturedType atomic.Pointer[checkerdef.CheckType]
+		capturedOrg  atomic.Pointer[string]
+	)
+
+	prev := SetTypeEnabled(func(checkType checkerdef.CheckType, orgUID string) bool {
+		t := checkType
+		o := orgUID
+		capturedType.Store(&t)
+		capturedOrg.Store(&o)
+
+		return true
+	})
+	defer SetTypeEnabled(prev)
+
+	ctx := checkerdef.WithOrganizationUID(context.Background(), "org-123")
+
+	refusal := subCheckGateRefusal(ctx, "http", checkerdef.CheckTypeHTTP)
+	require.Empty(t, refusal)
+
+	require.NotNil(t, capturedType.Load())
+	require.NotNil(t, capturedOrg.Load())
+	require.Equal(t, checkerdef.CheckTypeHTTP, *capturedType.Load())
+	require.Equal(t, "org-123", *capturedOrg.Load())
+}
+
+// TestSubCheckGateRefusesOnFalse is the negative half: a gate that answers
+// false produces the server-level refusal, unchanged in shape.
+func TestSubCheckGateRefusesOnFalse(t *testing.T) {
+	prev := SetTypeEnabled(func(_ checkerdef.CheckType, _ string) bool { return false })
+	defer SetTypeEnabled(prev)
+
+	ctx := checkerdef.WithOrganizationUID(context.Background(), "org-123")
+
+	refusal := subCheckGateRefusal(ctx, "http", checkerdef.CheckTypeHTTP)
+	require.Contains(t, refusal, "disabled on this server")
+}
+
+// TestSubCheckGateEmptyOrg pins the empty-org fallback: a context with no org
+// (AI authoring runner, standalone agent) passes "" to the gate, which answers
+// server-level only.
+func TestSubCheckGateEmptyOrg(t *testing.T) {
+	var capturedOrg atomic.Pointer[string]
+
+	prev := SetTypeEnabled(func(_ checkerdef.CheckType, orgUID string) bool {
+		o := orgUID
+		capturedOrg.Store(&o)
+
+		return true
+	})
+	defer SetTypeEnabled(prev)
+
+	require.Empty(t, subCheckGateRefusal(context.Background(), "http", checkerdef.CheckTypeHTTP))
+	require.NotNil(t, capturedOrg.Load())
+	require.Equal(t, "", *capturedOrg.Load())
 }

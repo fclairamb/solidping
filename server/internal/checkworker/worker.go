@@ -261,6 +261,11 @@ type CheckWorker struct {
 	// claims an unsafe (exec, nagios) plugin type (spec 2026-10-17-05 §19).
 	activation *checkerdef.ActivationResolver
 
+	// orgDisabledTypes returns the check types disabled for an org — the
+	// single seam a future per-org disable source plugs into. nil today:
+	// every org falls back to server-level only (orgDisabledFor handles it).
+	orgDisabledTypes func(orgUID string) []string
+
 	// Channel-based architecture fields
 	poolSize         int                   // Number of runner goroutines
 	availableRunners atomic.Int32          // Runners waiting for jobs
@@ -583,16 +588,12 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// the same constructor over the same pure input — so they cannot diverge;
 	// keep them in step.
 	//
-	// nil orgDisabled: server-level only. The JS runtime has no org identity,
-	// so per-org overrides are not enforced through this gate (see checkjs).
+	// nil orgDisabledFor: server-level only, today — see orgDisabledFor below.
 	//
 	// Agent semantics: an agent reads its OWN checkers.* config, not the
 	// control plane's, so it enforces the configuration of the host it runs on.
 	// An agent left at defaults enables every type.
 	activation := checkerdef.NewLiveActivationResolver(cfg)
-	checkjs.SetTypeEnabled(func(checkType checkerdef.CheckType) bool {
-		return activation.IsTypeEnabled(checkType, nil)
-	})
 	checkjs.SetDeploymentGate(NewDeploymentGate(cfg))
 
 	worker := &CheckWorker{
@@ -604,6 +605,9 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 		getChecker:  registry.GetChecker,
 		parseConfig: registry.ParseConfig,
 		activation:  activation,
+		// orgDisabledTypes is the single seam for a future per-org disable
+		// source. nil today: every org falls back to server-level only.
+		orgDisabledTypes: nil,
 		// Channel-based architecture
 		poolSize:         poolSize,
 		fastLaneReserved: fastLaneReserved,
@@ -611,6 +615,15 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 		completionChan:   make(chan struct{}, 1),
 		schedParams:      schedParams,
 	}
+
+	// Org-aware activation gate for `js` sub-checks and the runtime gates
+	// (browser/rdp/vnc/socket/websocket), installed after construction so it
+	// can resolve the org's disable list through worker.orgDisabledFor. The
+	// org UID arrives on the execution context (checkerdef.WithOrganizationUID
+	// in executeJob); an empty UID falls back to server-level only.
+	checkjs.SetTypeEnabled(func(checkType checkerdef.CheckType, orgUID string) bool {
+		return activation.IsTypeEnabled(checkType, worker.orgDisabledFor(orgUID))
+	})
 
 	// Listings of checks with discovery on run on every worker (spec
 	// 2026-12-19-02), unless an agent's operator refused them with
@@ -627,6 +640,18 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 // worker but an agent with SP_AGENT_CHECK_DISCOVERY_ENABLED=false.
 func listsChecks(cfg *config.Config) bool {
 	return !cfg.IsAgentMode() || !cfg.Agent.CheckDiscoveryDisabled
+}
+
+// orgDisabledFor returns the check types disabled for orgUID, nil when none
+// are (including the empty UID and the nil orgDisabledTypes seam): those
+// callers answer the SERVER-level question only. IsTypeEnabled treats a nil
+// list exactly as "no per-org override".
+func (r *CheckWorker) orgDisabledFor(orgUID string) []string {
+	if r.orgDisabledTypes == nil || orgUID == "" {
+		return nil
+	}
+
+	return r.orgDisabledTypes(orgUID)
 }
 
 // SealedJobOpener is a backend that opens a job's sealed envelope with its
