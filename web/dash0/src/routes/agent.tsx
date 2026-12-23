@@ -5,7 +5,7 @@ import { agentApprovalReturnTo } from "@/lib/login-destination";
 /**
  * Org-less link that approves a small device (an ESP32 board) by its code. The
  * device builds it as `{server}/d/agent?code=XXXX-XXXX-XXXX` and shows it as a
- * button and a QR code. It only fills the code in: the visitor still chooses
+ * button and a link to copy. It only fills the code in: the visitor still chooses
  * the location and approves. Signed-out visitors go through /login first, like
  * on the /device route.
  */
