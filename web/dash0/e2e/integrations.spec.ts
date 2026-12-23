@@ -1107,3 +1107,138 @@ test.describe("Email integration recipients", () => {
     await expect(createBtn).toBeEnabled();
   });
 });
+
+test.describe("Telegram bot setup", () => {
+  const BOT_TOKEN = "123456789:AAfake-token-for-tests-0000000000000";
+  const RAW_ERROR =
+    "sending telegram message: telegram: the chat id belongs to a bot (http 403)";
+
+  async function createTelegramBot(page: Page, token: string): Promise<string> {
+    const resp = await page.request.post(
+      `${API_BASE}/api/v1/orgs/test/integrations`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          type: "telegram-bot",
+          name: `E2E Telegram ${Date.now()}`,
+          settings: { bot_token: BOT_TOKEN, chat_id: "-100200300" },
+        },
+      },
+    );
+    return (await resp.json()).uid;
+  }
+
+  async function mockPost(page: Page, path: string, body: unknown) {
+    await page.route(`**/api/v1/orgs/test/integrations/${path}`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(body),
+      }),
+    );
+  }
+
+  test("a failed test shows the sentence, not the Go error", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const uid = await createTelegramBot(page, token);
+
+    await mockPost(page, `${uid}/test`, {
+      success: false,
+      statusCode: 0,
+      durationMs: 53,
+      error: RAW_ERROR,
+      code: "TELEGRAM_CHAT_IS_BOT",
+    });
+    await page.goto(`orgs/test/integrations/${uid}`);
+    await page.getByTestId("webhook-send-test").click();
+
+    const result = page.getByTestId("webhook-test-result");
+    await expect(result).toHaveText(
+      "This chat ID belongs to a bot. Enter the ID of the person, group or channel that must receive the alerts.",
+    );
+
+    // A failure without a known class still shows what the server said.
+    await page.unroute(`**/api/v1/orgs/test/integrations/${uid}/test`);
+    await mockPost(page, `${uid}/test`, {
+      success: false,
+      statusCode: 400,
+      durationMs: 53,
+      error: "Bad Request: something new",
+    });
+    await page.getByTestId("webhook-send-test").click();
+    await expect(result).toContainText("Bad Request: something new");
+
+    await deleteConnection(page, token, uid);
+  });
+
+  test("picking a found chat fills the chat ID, on a saved integration", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const uid = await createTelegramBot(page, token);
+
+    await mockPost(page, "telegram-bot/find-chats", {
+      success: true,
+      botUsername: "acme_alerts_bot",
+      chats: [
+        { id: "-100999", type: "supergroup", title: "Acme on-call" },
+        { id: "4242", type: "private", title: "Jane Doe" },
+      ],
+    });
+    await page.goto(`orgs/test/integrations/${uid}`);
+
+    // The stored token is enough: nothing is typed.
+    await page.getByTestId("telegram-find-chat").click();
+    await expect(page.getByTestId("telegram-chat-option")).toHaveCount(2);
+    await page.getByTestId("telegram-chat-option").first().click();
+    await expect(page.getByTestId("ch-telegram-chat-id")).toHaveValue(
+      "-100999",
+    );
+    // The form is dirty, as after typing.
+    await expect(page.getByTestId("webhook-send-test")).toBeDisabled();
+
+    await deleteConnection(page, token, uid);
+  });
+
+  test("before the first save: empty, webhook and token states", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+
+    await page.goto("orgs/test/integrations/new?type=telegram-bot");
+
+    const find = page.getByTestId("telegram-find-chat");
+    await expect(find).toBeDisabled();
+    await page.getByLabel("Bot token").fill(BOT_TOKEN);
+    await expect(find).toBeEnabled();
+
+    await mockPost(page, "telegram-bot/find-chats", {
+      success: true,
+      botUsername: "acme_alerts_bot",
+      chats: [],
+    });
+    await find.click();
+    await expect(page.getByTestId("telegram-find-chat-empty")).toContainText(
+      "/start",
+    );
+    await expect(page.getByTestId("telegram-open-bot")).toHaveAttribute(
+      "href",
+      "https://t.me/acme_alerts_bot",
+    );
+
+    await page.unroute("**/api/v1/orgs/test/integrations/telegram-bot/find-chats");
+    await mockPost(page, "telegram-bot/find-chats", {
+      success: false,
+      code: "TELEGRAM_WEBHOOK_ACTIVE",
+      error: "telegram: request failed (http 409)",
+    });
+    await find.click();
+    await expect(page.getByTestId("telegram-find-chat-error")).toContainText(
+      "Enter the chat ID by hand",
+    );
+  });
+});
