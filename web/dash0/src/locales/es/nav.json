@@ -1,4 +1,5 @@
 {
+  "appSettings": "Ajustes de la app",
   "dashboard": "Panel",
   "checks": "Comprobaciones",
   "dependencyTree": "Árbol de dependencias",

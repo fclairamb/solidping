@@ -1,4 +1,5 @@
 {
+  "appSettings": "App-Einstellungen",
   "dashboard": "Dashboard",
   "checks": "Checks",
   "dependencyTree": "Abhängigkeitsbaum",
