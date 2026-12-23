@@ -207,6 +207,9 @@ type Service struct {
 	// patFillHook runs between the database read and the cache insert of
 	// ValidatePATToken. Test-only: always nil in production.
 	patFillHook func()
+	// hashPassword replaces passwords.Hash in spendPasswordHash, so a test can
+	// count the calls. Test-only: always nil in production.
+	hashPassword func(password string) (string, error)
 	// eventNotifier broadcasts PAT revocations to the other replicas. Nil
 	// means local-only eviction (unit tests, `solidping mcp --stdio`).
 	eventNotifier notifier.EventNotifier
@@ -389,8 +392,11 @@ func (c *Context) ToMap() map[string]any {
 
 // UserInfo represents user information returned in responses.
 type UserInfo struct {
-	UID       string `json:"uid"`
-	Email     string `json:"email"`
+	UID   string `json:"uid"`
+	Email string `json:"email"`
+	// Username is the optional sign-in name (issue #1751). Set by newUserInfo
+	// only: the membership-request admin view describes someone else.
+	Username  string `json:"username,omitempty"`
 	Name      string `json:"name,omitempty"`
 	AvatarURL string `json:"avatarUrl,omitempty"`
 	Role      string `json:"role"`
@@ -483,6 +489,7 @@ func newUserInfo(user *models.User, role string) *UserInfo {
 	return &UserInfo{
 		UID:                user.UID,
 		Email:              user.Email,
+		Username:           user.UsernameOrEmpty(),
 		Name:               user.Name,
 		AvatarURL:          user.AvatarURL,
 		Role:               role,
@@ -658,6 +665,9 @@ type UpdateProfileRequest struct {
 	// impersonation sessions.
 	Email           *string `json:"email,omitempty"`
 	CurrentPassword *string `json:"currentPassword,omitempty"`
+	// Username sets the optional sign-in name (issue #1751): nil leaves it
+	// alone, "" clears it. Refused for a PAT, demo and impersonation sessions.
+	Username *string `json:"username,omitempty"`
 	// Preferences updates the language and timezone of the user's emails,
 	// field by field (spec 2026-10-21-01).
 	Preferences *PreferencesRequest `json:"preferences,omitempty"`
@@ -852,21 +862,33 @@ func (s *Service) enqueueSecretEmail(
 // orgSlug is treated as a preference — the system will try to honor it but will
 // gracefully fall back to available organizations if the user is not a member.
 //
+// identifier is an email address or a username (issue #1751), see
+// resolveLoginIdentifier.
+//
 // Credential verification order (spec 2026-07-08-08, part 3 — LDAP bind
 // auth): a local password hash, when the user has one, is always tried
-// first and is the ONLY mechanism attempted for that user — LDAP is never
-// consulted, even on a wrong password. This is deliberate on two counts:
-// it's what keeps the bootstrap super-admin (and anyone else with a local
-// password) able to log in regardless of LDAP being disabled,
+// first. For an account matched by email it is the ONLY mechanism attempted
+// — LDAP is never consulted, even on a wrong password. This is deliberate on
+// two counts: it's what keeps the bootstrap super-admin (and anyone else with
+// a local password) able to log in regardless of LDAP being disabled,
 // misconfigured, or unreachable, and it avoids bouncing a merely mistyped
 // local password off the directory, which can trip an Active Directory
-// account-lockout policy on repeated failures. Only a user with NO local
-// password hash — a brand-new identity, or one previously provisioned by
-// LDAP/OIDC/SAML — falls through to the LDAP bind, when configured. See
-// authenticateViaLDAP (ldap_service.go) for why that fallback can never be
-// used to hijack an existing local account.
+// account-lockout policy on repeated failures. A user with NO local password
+// hash — a brand-new identity, or one previously provisioned by
+// LDAP/OIDC/SAML — goes to the LDAP bind, when configured.
+//
+// An account matched by USERNAME is different: its local password is tried
+// first, and a mismatch still goes to the directory. A username is chosen by
+// its owner, so anyone could take "alice" and stop the directory's Alice from
+// signing in with her uid. The accepted cost: a person whose username equals
+// their directory uid can have a mistyped local password counted by the
+// directory's lockout policy. That is what such an identifier did before
+// usernames existed: it matched no email and went to the directory.
+//
+// A refusal costs one password hash whoever the identifier names, so its
+// duration does not tell a known account from an unknown one.
 func (s *Service) Login(
-	ctx context.Context, orgSlug, email, password string, authContext Context,
+	ctx context.Context, orgSlug, identifier, password string, authContext Context,
 ) (*LoginResponse, error) {
 	// Local login off covers LDAP too: it is a password form all the same
 	// (spec 2026-11-21-02).
@@ -874,43 +896,20 @@ func (s *Service) Login(
 		return nil, err
 	}
 
-	// Get user by email (global user lookup). sql.ErrNoRows is not fatal
-	// here — it just means the LDAP branch below may be auto-provisioning a
+	// No match is not fatal here — the LDAP branch may be auto-provisioning a
 	// brand-new identity.
-	user, err := s.db.GetUserByEmail(ctx, email)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	user, byUsername, err := s.resolveLoginIdentifier(ctx, identifier)
+	if err != nil {
 		return nil, err
 	}
 
-	authMethod := AuthMethodPassword
+	user, authMethod, err := s.checkLoginCredentials(ctx, orgSlug, identifier, password, user, byUsername)
+	if err != nil {
+		// Every rejection funnels through recordLoginFailed, which folds
+		// repeats and enforces the per-org hourly ceiling — see internal/audit.
+		s.recordLoginFailed(auditActorCtx(ctx, "", authContext), orgSlug, identifier, auditReasonInvalidCredentials)
 
-	// Every rejection below funnels through recordLoginFailed, which folds
-	// repeats and enforces the per-org hourly ceiling — see internal/audit.
-	auditCtx := auditActorCtx(ctx, "", authContext)
-
-	if errAgent := refuseAgentAccount(user); errAgent != nil {
-		s.recordLoginFailed(auditCtx, orgSlug, email, auditReasonInvalidCredentials)
-
-		return nil, errAgent
-	}
-
-	switch {
-	case user != nil && user.PasswordHash != nil && *user.PasswordHash != "":
-		if verifyErr := s.verifyLocalPassword(ctx, user, password); verifyErr != nil {
-			s.recordLoginFailed(auditCtx, orgSlug, email, auditReasonInvalidCredentials)
-
-			return nil, verifyErr
-		}
-	default:
-		ldapUser, ldapErr := s.authenticateViaLDAP(ctx, orgSlug, email, password)
-		if ldapErr != nil {
-			s.recordLoginFailed(auditCtx, orgSlug, email, auditReasonInvalidCredentials)
-
-			return nil, ldapErr
-		}
-
-		user = ldapUser
-		authMethod = AuthMethodLDAP
+		return nil, err
 	}
 
 	// Resolve organization treating orgSlug as a preference
@@ -938,6 +937,51 @@ func (s *Service) Login(
 	}
 
 	return s.completeLogin(ctx, user, resolvedOrg, role, loginAction, orgSummaries, authMethod, authContext)
+}
+
+// checkLoginCredentials verifies the password against the resolved account
+// (nil when the identifier names nobody) and, where Login's order says so, the
+// directory. It returns the account that signs in, which is the directory
+// entry's when the bind is what succeeded, and the authentication method.
+func (s *Service) checkLoginCredentials(
+	ctx context.Context, orgSlug, identifier, password string, user *models.User, byUsername bool,
+) (*models.User, string, error) {
+	if err := refuseAgentAccount(user); err != nil {
+		s.spendPasswordHash(ctx, password)
+
+		return nil, "", err
+	}
+
+	hasPassword := user != nil && user.PasswordHash != nil && *user.PasswordHash != ""
+
+	if hasPassword {
+		err := s.verifyLocalPassword(ctx, user, password)
+		if err == nil {
+			return user, AuthMethodPassword, nil
+		}
+
+		if !byUsername {
+			return nil, "", err
+		}
+	} else {
+		s.spendPasswordHash(ctx, password)
+	}
+
+	// A passwordless account matched by username is also known to a directory
+	// searched by email. Known remainder: that second search takes one more
+	// round trip, so it can be told from an unknown name by its duration. It
+	// only concerns passwordless accounts with a username, with LDAP enabled.
+	fallbackEmail := ""
+	if byUsername && !hasPassword {
+		fallbackEmail = user.Email
+	}
+
+	ldapUser, err := s.authenticateViaLDAP(ctx, orgSlug, identifier, fallbackEmail, password)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return ldapUser, AuthMethodLDAP, nil
 }
 
 // maybeRehashPassword transparently upgrades a user's stored password hash when
@@ -2019,8 +2063,8 @@ func (s *Service) getUserInfoNoOrg(ctx context.Context, claims *Claims) (*MeResp
 // UpdateProfile updates the current user's profile fields. Every field is
 // optional: a preferences-only PATCH is as valid as a name-only one.
 func (s *Service) UpdateProfile(ctx context.Context, claims *Claims, req UpdateProfileRequest) (*MeResponse, error) {
-	// Preferences are validated before anything is written, so a bad locale
-	// never leaves a half-applied email change behind.
+	// Preferences and the username are validated before anything is written, so
+	// a refused field never leaves a half-applied email change behind.
 	var prefs *models.UserPreferences
 
 	if req.Preferences != nil {
@@ -2034,19 +2078,26 @@ func (s *Service) UpdateProfile(ctx context.Context, claims *Claims, req UpdateP
 		}
 	}
 
+	username, err := s.prepareUsernameChange(ctx, claims, req.Username)
+	if err != nil {
+		return nil, err
+	}
+
 	if req.Email != nil {
-		// A changed email is applied together with the name, in one UPDATE.
-		changed, err := s.changeOwnEmail(ctx, claims, req)
+		// A changed email is applied together with the name and the username, in
+		// one UPDATE.
+		changed, err := s.changeOwnEmail(ctx, claims, req, username)
 		if err != nil {
 			return nil, err
 		}
 
 		if changed {
 			req.Name = nil
+			username = nil
 		}
 	}
 
-	if req.Name == nil && prefs == nil {
+	if req.Name == nil && prefs == nil && username == nil {
 		return s.GetUserInfo(ctx, claims)
 	}
 
@@ -2055,7 +2106,7 @@ func (s *Service) UpdateProfile(ctx context.Context, claims *Claims, req UpdateP
 		Preferences: prefs,
 	}
 
-	if err := s.db.UpdateUser(ctx, claims.UserUID, &update); err != nil {
+	if err := s.updateProfileFields(ctx, claims.UserUID, &update, username); err != nil {
 		return nil, err
 	}
 

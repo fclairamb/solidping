@@ -110,6 +110,7 @@
     "auth.token_misuse": "토큰 오용 시도",
     "auth.impersonation_started": "계정 대행 시작됨",
     "auth.email_changed": "이메일 변경됨",
+    "auth.username_changed": "사용자 이름 변경됨",
     "auth.super_admin_changed": "슈퍼 관리자 변경됨",
     "agent.connected": "에이전트 연결됨",
     "agent.disconnected": "에이전트 연결 해제됨",

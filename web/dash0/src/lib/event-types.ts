@@ -116,6 +116,7 @@ export const ALL_EVENT_TYPES = [
   "auth.token_misuse",
   "auth.impersonation_started",
   "auth.email_changed",
+  "auth.username_changed",
   "auth.super_admin_changed",
   "auth.signing_key_rotated",
   "auth.signing_key_revoked",

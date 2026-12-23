@@ -200,7 +200,8 @@ func (s *Service) ListOrgMembershipRequests(
 		if request.User != nil {
 			// Deliberately a literal, not newUserInfo: this describes the
 			// REQUESTER to an org admin, and a third party's pending
-			// forced-rotation state is none of the viewer's business.
+			// forced-rotation state and sign-in username are none of the
+			// viewer's business.
 			view.User = UserInfo{
 				UID:       request.User.UID,
 				Email:     request.User.Email,

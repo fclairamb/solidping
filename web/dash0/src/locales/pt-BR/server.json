@@ -473,7 +473,7 @@
   "users": {
     "title": "Diretório de usuários",
     "description": "Pesquise todas as contas de usuário desta instância e veja a quais organizações cada uma pertence.",
-    "search": "Pesquisar por e-mail ou nome…",
+    "search": "Pesquisar por e-mail, nome de usuário ou nome…",
     "empty": "Nenhum usuário corresponde a esta pesquisa.",
     "loadError": "Falha ao carregar os usuários.",
     "noOrgs": "Sem organizações",

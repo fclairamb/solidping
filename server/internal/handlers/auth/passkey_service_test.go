@@ -323,3 +323,29 @@ func TestPasskeyService_DeletePasskey_HasOtherPasskey(t *testing.T) {
 func ptrString(s string) *string {
 	return &s
 }
+
+// TestPasskeyBeginLoginIgnoresUsernames: the targeted ceremony answers with the
+// account's credential ids, so a username gets the same empty list as a name
+// nobody has (issue #1751).
+func TestPasskeyBeginLoginIgnoresUsernames(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	pkSvc, dbSvc, user := passkeyTestUser(t)
+	username := "alice"
+	r.NoError(dbSvc.UpdateUser(ctx, user.UID, &models.UserUpdate{Username: &username}))
+	r.NoError(dbSvc.CreateUserPasskey(ctx,
+		models.NewUserPasskey(user.UID, "Laptop", []byte("credential-id"), []byte("public-key"))))
+
+	allowed := func(identifier string) int {
+		begin, err := pkSvc.BeginLogin(ctx, identifier)
+		r.NoError(err)
+
+		return len(begin.Options.Response.AllowedCredentials)
+	}
+
+	r.Equal(1, allowed("alice@example.com"), "control: the email targets the account")
+	r.Zero(allowed("alice"))
+	r.Zero(allowed("nobody"))
+}

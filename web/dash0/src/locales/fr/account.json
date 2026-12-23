@@ -374,6 +374,20 @@
     "differentNetwork": "Cette demande vient d'un autre réseau que celui que vous utilisez actuellement.",
     "confirmStarted": "J'ai lancé cette connexion moi-même"
   },
+  "username": {
+    "title": "Nom d'utilisateur",
+    "subtitle": "Un nom avec lequel vous connecter à la place de votre adresse e-mail. Laissez le champ vide pour le supprimer.",
+    "label": "Nom d'utilisateur",
+    "hint": "3 à 32 caractères : lettres sans accent, chiffres, points, tirets et tirets bas. Il commence et se termine par une lettre ou un chiffre.",
+    "saved": "Nom d'utilisateur enregistré. Vous pouvez maintenant vous connecter avec.",
+    "removed": "Nom d'utilisateur supprimé. Connectez-vous avec votre adresse e-mail.",
+    "errors": {
+      "taken": "Ce nom d'utilisateur est déjà pris.",
+      "reserved": "Ce nom d'utilisateur est réservé. Choisissez-en un autre.",
+      "invalid": "Saisissez 3 à 32 lettres sans accent, chiffres, points, tirets ou tirets bas, en commençant et en terminant par une lettre ou un chiffre.",
+      "rateLimited": "Trop de tentatives. Réessayez dans une heure."
+    }
+  },
   "email": {
     "title": "Adresse e-mail",
     "subtitle": "L'adresse avec laquelle vous vous connectez et recevez les e-mails du compte.",

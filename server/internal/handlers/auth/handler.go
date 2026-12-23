@@ -162,7 +162,7 @@ func (h *Handler) Login(writer http.ResponseWriter, req *http.Request) error {
 
 	if loginReq.Email == "" {
 		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
-			{Name: keyEmail, Message: msgEmailRequired},
+			{Name: keyEmail, Message: "Email or username is required"},
 		})
 	}
 
@@ -333,6 +333,10 @@ func (h *Handler) UpdateMe(writer http.ResponseWriter, req *http.Request) error 
 			errors.Is(err, ErrInvalidWindow) ||
 			errors.Is(err, ErrInvalidGlanceRows) {
 			return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		}
+
+		if handled, writeErr := h.handleUsernameError(writer, req, err); handled {
+			return writeErr
 		}
 
 		if handled, writeErr := h.handleEmailChangeError(writer, req, err); handled {

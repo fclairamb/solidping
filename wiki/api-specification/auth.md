@@ -6,7 +6,10 @@ the external identity providers (OAuth, OIDC, SAML).
 ## Public
 
 ### POST /api/v1/auth/login
-Email/password login. Returns access token, refresh token, and user info. Body accepts optional `org` field.
+Password login. Returns access token, refresh token, and user info. Body accepts optional `org` field.
+- `email` is an email address or a username (issue #1751). The email always wins; a username matches in any case, with surrounding spaces ignored.
+- An account matched by email with a local password never reaches LDAP. One matched by username does, after a wrong local password. A passwordless account matched by username is searched in the directory by what was typed, then by its email if no entry was found.
+- Every refusal is the same 401 `INVALID_CREDENTIALS`, after one password hash whoever the identifier names.
 
 ### POST /api/v1/auth/refresh
 Refresh an expired access token using a refresh token.
@@ -111,13 +114,25 @@ UTC). Every login-shaped response carries the same `user` object.
 Update the current user's profile. Auth: required. Refused for impersonation
 tokens (`403 IMPERSONATION_FORBIDDEN`).
 
-Body: `name`, and optionally `email` + `currentPassword` (spec 2026-09-30-08).
+Body: `name`, `username`, and optionally `email` + `currentPassword` (spec 2026-09-30-08).
 A changed email is trimmed and lowercased, clears `email_verified_at`, revokes
 every other session refresh token (the caller's is kept), notifies the old
 address when email is enabled, and records `auth.email_changed`. Errors: `400
 VALIDATION_ERROR` (malformed), `403 INVALID_CURRENT_PASSWORD`, `403 FORBIDDEN`
 (password-less account), `403 DEMO_READ_ONLY`, `409 CONFLICT` (address taken,
 case-insensitive), `429 RATE_LIMITED` (shares the change-password counter).
+
+`username` sets the optional sign-in name (issue #1751): `null` or absent leaves
+it alone, `""` clears it, the current value is a no-op. Trimmed and lowercased,
+then `^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$`. No password is asked. Errors: `400
+VALIDATION_ERROR` (outside the grammar, or reserved: `admin`, `administrator`,
+`root`, `system`, `support`, `security`, `solidping`, open to super admins),
+`409 CONFLICT` (another live account has it as username or as email), `429
+RATE_LIMITED` (10 attempts per hour and account, successes included, clearing
+excluded), `403 PAT_FORBIDDEN`, `403 IMPERSONATION_FORBIDDEN`, `403
+DEMO_READ_ONLY`. Records `auth.username_changed` in each org of the user. No
+endpoint tells whether a name is free. `user.username` is on every login-shaped
+response and `/auth/me`, omitted when unset.
 
 `preferences: { locale?, timezone? }` updates the email language and timezone
 field by field: an absent field is kept, `""` clears it, and a body with only

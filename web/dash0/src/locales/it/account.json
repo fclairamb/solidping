@@ -374,6 +374,20 @@
     "differentNetwork": "Questa richiesta proviene da una rete diversa da quella che stai usando ora.",
     "confirmStarted": "Ho avviato io stesso questo accesso"
   },
+  "username": {
+    "title": "Nome utente",
+    "subtitle": "Un nome con cui accedere al posto del tuo indirizzo email. Lascialo vuoto per rimuoverlo.",
+    "label": "Nome utente",
+    "hint": "Da 3 a 32 caratteri: lettere senza accento, cifre, punti, trattini e trattini bassi. Inizia e finisce con una lettera o una cifra.",
+    "saved": "Nome utente salvato. Ora puoi usarlo per accedere.",
+    "removed": "Nome utente rimosso. Accedi con il tuo indirizzo email.",
+    "errors": {
+      "taken": "Questo nome utente è già in uso.",
+      "reserved": "Questo nome utente è riservato. Scegline un altro.",
+      "invalid": "Inserisci da 3 a 32 lettere senza accento, cifre, punti, trattini o trattini bassi, iniziando e finendo con una lettera o una cifra.",
+      "rateLimited": "Troppi tentativi. Riprova tra un'ora."
+    }
+  },
   "email": {
     "title": "Email",
     "subtitle": "L'indirizzo con cui accedi e al quale ricevi le email dell'account.",

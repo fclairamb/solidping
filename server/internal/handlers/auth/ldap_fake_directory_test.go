@@ -36,6 +36,8 @@ type fakeLDAPDirectory struct {
 	entries                  []*fakeLDAPEntry
 	serviceBindDN            string
 	serviceBindPassword      string
+	userBinds                int // binds attempted as a directory entry, the service account excluded
+	searches                 int
 	allowUnauthenticatedBind bool // simulates RFC 4513's "unauth bind succeeds" server behavior
 }
 
@@ -159,6 +161,14 @@ func (d *fakeLDAPDirectory) setAllowUnauthenticatedBind(allow bool) {
 	d.allowUnauthenticatedBind = allow
 }
 
+// contacts returns how many searches and user binds the directory received.
+func (d *fakeLDAPDirectory) contacts() (int, int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.searches, d.userBinds
+}
+
 func (d *fakeLDAPDirectory) handleBind(w *gldap.ResponseWriter, r *gldap.Request) {
 	resp := r.NewBindResponse(gldap.WithResponseCode(gldap.ResultInvalidCredentials))
 	defer func() { _ = w.Write(resp) }()
@@ -170,6 +180,10 @@ func (d *fakeLDAPDirectory) handleBind(w *gldap.ResponseWriter, r *gldap.Request
 
 	d.mu.Lock()
 	defer d.mu.Unlock()
+
+	if msg.UserName != d.serviceBindDN {
+		d.userBinds++
+	}
 
 	expectedPassword, known := d.lookupBindCredential(msg.UserName)
 	if !known {
@@ -225,6 +239,7 @@ func (d *fakeLDAPDirectory) handleSearch(w *gldap.ResponseWriter, r *gldap.Reque
 	}
 
 	d.mu.Lock()
+	d.searches++
 	entries := append([]*fakeLDAPEntry(nil), d.entries...)
 	d.mu.Unlock()
 

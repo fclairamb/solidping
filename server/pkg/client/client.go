@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 var (
@@ -315,10 +314,11 @@ func (c *SolidPingClient) SetToken(token string) {
 	_ = c.recreateClient()
 }
 
-// Login performs email/password authentication. Org is optional.
-func (c *SolidPingClient) Login(ctx context.Context, org string, email, password string) (*LoginResponse, error) {
+// Login performs password authentication. identifier is an email address or a
+// username. Org is optional.
+func (c *SolidPingClient) Login(ctx context.Context, org string, identifier, password string) (*LoginResponse, error) {
 	body := LoginJSONRequestBody{
-		Email:    openapi_types.Email(email),
+		Email:    identifier,
 		Password: password,
 	}
 

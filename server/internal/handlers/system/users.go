@@ -36,6 +36,7 @@ type AdminOrgMembership struct {
 type AdminUserRow struct {
 	UID                string               `json:"uid"`
 	Email              string               `json:"email"`
+	Username           string               `json:"username,omitempty"`
 	Name               string               `json:"name"`
 	AvatarURL          string               `json:"avatarUrl"`
 	SuperAdmin         bool                 `json:"superAdmin"`
@@ -114,6 +115,7 @@ func (s *Service) adminUserRows(ctx context.Context, users []*models.User) ([]Ad
 		rows[i] = AdminUserRow{
 			UID:                user.UID,
 			Email:              user.Email,
+			Username:           user.UsernameOrEmpty(),
 			Name:               user.Name,
 			AvatarURL:          user.AvatarURL,
 			SuperAdmin:         user.SuperAdmin,

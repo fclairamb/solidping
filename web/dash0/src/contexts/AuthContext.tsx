@@ -43,6 +43,8 @@ interface User {
   // Pseudonymous user UUID. Used for the analytics distinct id; never shown.
   uid: string;
   email: string;
+  // Optional name accepted at sign-in instead of the email (issue #1751).
+  username?: string;
   name?: string;
   avatarUrl?: string;
   roles: string[];
@@ -140,6 +142,7 @@ export interface DeletedOrgSession {
   user?: {
     uid: string;
     email: string;
+    username?: string;
     name?: string;
     avatarUrl?: string;
     role: string;
@@ -261,6 +264,7 @@ interface AuthResponse {
   user: {
     uid: string;
     email: string;
+    username?: string;
     name?: string;
     avatarUrl?: string;
     role: string;
@@ -299,6 +303,7 @@ interface MeResponse {
   user: {
     uid: string;
     email: string;
+    username?: string;
     name?: string;
     avatarUrl?: string;
     role: string;
@@ -348,6 +353,7 @@ function clearStoredOrg(): void {
 interface SessionUser {
   uid: string;
   email: string;
+  username?: string;
   name?: string;
   avatarUrl?: string;
   role: string;
@@ -390,6 +396,7 @@ function toUser(user: SessionUser, impersonation?: ImpersonationInfo | null): Us
   return {
     uid: user.uid,
     email: user.email,
+    username: user.username,
     name: user.name,
     avatarUrl: user.avatarUrl,
     roles: [user.role],

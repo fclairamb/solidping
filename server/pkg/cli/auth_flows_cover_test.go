@@ -88,3 +88,30 @@ func TestAuthLoginFlowsCover(t *testing.T) {
 		runInvocations(t, "text", fakeAuthServer(t, true), [][]string{{"auth", "login"}})
 	})
 }
+
+// TestAuthLoginSendsUsername: a value that is no email address reaches the
+// server as typed (issue #1751).
+//
+//nolint:paralleltest // process-global stdio and HOME
+func TestAuthLoginSendsUsername(t *testing.T) {
+	var sent []string
+
+	next := fakeAuthServer(t, false)
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/auth/login" {
+			var body map[string]string
+
+			assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			sent = append(sent, body["email"])
+		}
+
+		next.ServeHTTP(w, r)
+	})
+
+	runInvocations(t, "text", handler, [][]string{
+		{"auth", "login", "--email", "alice", "--password", "secret"},
+		{"auth", "login", "--email", "alice@acme.com", "--password", "secret"},
+	})
+
+	assert.Equal(t, []string{"alice", "alice@acme.com"}, sent)
+}
