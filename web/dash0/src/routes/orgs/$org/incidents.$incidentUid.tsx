@@ -53,6 +53,7 @@ import { useLiveSubscription } from "@/contexts/LiveEventsContext";
 import { SnoozeDialog } from "@/components/incidents/snooze-dialog";
 import { IncidentCovers } from "@/components/incidents/incident-covers";
 import { useAuth } from "@/contexts/AuthContext";
+import { lastKnownCheckName, liveCheckUid } from "@/lib/incident-check";
 import { isInFuture } from "@/lib/incident-communication";
 import { ResolveIncidentDialog } from "@/components/incidents/resolve-incident-dialog";
 import { IncidentCommunicateBlock } from "@/components/incidents/incident-communicate-block";
@@ -568,6 +569,10 @@ function IncidentDetailPage() {
   const isActive = incident.state === "active";
   const isSnoozed = isInFuture(incident.snoozedUntil);
   const relapseCount = incident.relapseCount ?? 0;
+  const checkPageUid = liveCheckUid(incident);
+  const deletedCheckName = checkPageUid
+    ? undefined
+    : lastKnownCheckName(events?.data, incident.checkUid);
 
   return (
     <div className="space-y-6">
@@ -818,20 +823,27 @@ function IncidentDetailPage() {
                 <div className="text-sm font-medium text-muted-foreground">
                   {t("detail.checkLabel")}
                 </div>
-                <Link
-                  to="/orgs/$org/checks/$checkUid"
-                  params={{ org, checkUid: incident.checkUid }}
-                  search={{
-                    graphPeriod: undefined,
-                    graphFull: undefined,
-                    region: undefined,
-                  }}
-                  data-testid="incident-check-link"
-                  className="text-primary hover:underline inline-flex items-center gap-1"
-                >
-                  {incident.checkName || incident.checkSlug || incident.checkUid}
-                  <ExternalLink className="h-3 w-3" />
-                </Link>
+                {checkPageUid ? (
+                  <Link
+                    to="/orgs/$org/checks/$checkUid"
+                    params={{ org, checkUid: checkPageUid }}
+                    search={{
+                      graphPeriod: undefined,
+                      graphFull: undefined,
+                      region: undefined,
+                    }}
+                    data-testid="incident-check-link"
+                    className="text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    {incident.checkName || incident.checkSlug}
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                ) : (
+                  <div data-testid="incident-check-deleted" className="break-words">
+                    {t("detail.deletedCheck")}
+                    {deletedCheckName && ` (${deletedCheckName})`}
+                  </div>
+                )}
               </div>
             )}
             {incident.check?.type && (
@@ -1587,21 +1599,9 @@ function BlastRadiusCard({
             {items.map((child) => {
               const displayName =
                 child.checkName || child.checkSlug || child.checkUid;
-              // checkUid alone is NOT "the check still exists" — it is an
-              // always-present historical FK on the incident row (backend
-              // IncidentResponse.CheckUID is a plain non-omitempty string,
-              // never cleared when the check is later hard-deleted). The
-              // only signal that hydration (`with=check`) actually found a
-              // live check is checkName/checkSlug being populated — the same
-              // signal displayName's fallback to the raw UID already relies
-              // on. Guarding the check-page link on checkUid alone would
-              // link to a check that 404s once it's gone. Bind the narrowed
-              // value (not just a boolean) so the Link below gets a `string`,
-              // not `string | undefined`.
-              const liveCheckUid =
-                child.checkUid && (child.checkName || child.checkSlug)
-                  ? child.checkUid
-                  : undefined;
+              // Bind the narrowed value (not just a boolean) so the Link below
+              // gets a `string`, not `string | undefined`.
+              const childCheckUid = liveCheckUid(child);
               return (
                 <TableRow key={child.uid} data-testid="blast-radius-row">
                   <TableCell className="max-w-0">
@@ -1648,10 +1648,10 @@ function BlastRadiusCard({
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap px-2 text-right">
-                    {liveCheckUid && (
+                    {childCheckUid && (
                       <Link
                         to="/orgs/$org/checks/$checkUid"
-                        params={{ org, checkUid: liveCheckUid }}
+                        params={{ org, checkUid: childCheckUid }}
                         search={{
                           graphPeriod: undefined,
                           graphFull: undefined,

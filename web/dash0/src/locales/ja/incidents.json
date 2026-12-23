@@ -110,6 +110,7 @@
     "relapseCount": "再発回数",
     "descriptionLabel": "説明",
     "checkLabel": "チェック",
+    "deletedCheck": "削除されたチェック",
     "state": "状態",
     "checkTypeLabel": "チェックの種類",
     "totalDuration": "合計継続時間",
