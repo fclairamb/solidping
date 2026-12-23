@@ -251,6 +251,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "メンテナンス予定",
+  "uptimeCellAria": "{{time}}：{{value}}",
+  "uptimeStripAria": "稼働時間のタイムライン",
+  "uptimeStripInstructions": "左右の矢印キーで時間を移動し、Enter キーで選択した時間にズームします。",
   "agentSystem": {
     "column": "システム",
     "unknown": "不明",
