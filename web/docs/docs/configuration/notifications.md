@@ -1096,10 +1096,29 @@ dead one.
    a token like `123456789:AA...`. That is `bot_token`.
 2. Add the bot to the destination group or channel and make it a member (for channels,
    an admin with post rights).
-3. Find the chat id: the easiest way is to post one message in the group, then open
-   `https://api.telegram.org/bot<your-token>/getUpdates` in a browser and read the
-   `chat.id` from the response — for groups it is negative, for channels prefixed with
-   `-100`. That value is `chat_id`. Public channels can simply use `@channelname`.
+3. In SolidPing, paste the token, then tell the bot who you are: open it in Telegram and send
+   `/start`, or add it to the group or channel and post a message there.
+4. Click **Find my chat** and pick the chat in the list: its ID fills `chat_id`. It works
+   before the first save, and is reserved to organization admins. Public channels can also
+   use `@channelname`.
+
+*Since v0.78.* **Find my chat** reads the bot's recent updates without consuming them.
+It does not work for a bot that already has a webhook, or that another program polls:
+enter the chat ID by hand then.
+
+### Troubleshooting a test
+
+*Since v0.78.* A failed **Send test** names the cause:
+
+| Message | What to do |
+|---|---|
+| *This chat ID belongs to a bot. Enter the ID of the person, group or channel that must receive the alerts.* | The chat ID is a bot's. Use the ID of a person, group or channel. |
+| *Telegram does not know this chat. Send /start to the bot, or add it to the group or channel, then test again.* | The person never sent `/start` to the bot, the bot is not in the group or channel, or the ID is wrong. |
+| *The bot cannot write to this chat: it was blocked or removed. Unblock it or add it back, then test again.* | The person blocked the bot, or it was removed from the group or channel. |
+| *Telegram rejected the bot token. Copy it again from @BotFather.* | The token is wrong or was revoked: get it again with `/token` in @BotFather. |
+| *Telegram is limiting this bot. Wait a minute, then test again.* | Transient: wait and test again. |
+| *SolidPing could not reach Telegram. Test again in a moment.* | No answer from Telegram. The server log says why (`telegram request failed`): check outbound access to `api.telegram.org`. |
+| *This bot is used by another service, so its chats cannot be listed. Enter the chat ID by hand.* | Only from **Find my chat**: the bot has a webhook or another program reads its updates. SolidPing never removes it. |
 
 ### Behaviour and limits
 

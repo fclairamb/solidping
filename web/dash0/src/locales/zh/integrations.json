@@ -120,7 +120,15 @@
     "telegramBotToken": "机器人令牌",
     "telegramBotTokenHint": "在 Telegram 中用 @BotFather 创建机器人（/newbot），然后粘贴它显示的令牌。",
     "telegramChatId": "聊天 ID",
-    "telegramChatIdHint": "私聊填数字 ID，群组或超级群填负数 ID，公开频道填 @频道名。请先把机器人加入该聊天。",
+    "telegramChatIdHint": "在 Telegram 中打开机器人并发送 /start，或把它加入群组或频道并在其中发一条消息，然后点击“查找我的会话”。",
+    "telegramChatIdFormats": "数字 ID（群组或频道为负数），公开频道可填 @频道名。",
+    "telegramFindChat": "查找我的会话",
+    "telegramFindChatEmpty": "还没有找到会话。请打开机器人发送 /start，或把它加入群组或频道并发一条消息，然后重试。",
+    "telegramFindChatOpenBot": "打开 @{{username}}",
+    "telegramChatTypePrivate": "私聊",
+    "telegramChatTypeGroup": "群组",
+    "telegramChatTypeSupergroup": "超级群",
+    "telegramChatTypeChannel": "频道",
     "telegramThreadId": "话题 / 线程 ID",
     "telegramThreadIdHint": "仅用于论坛话题，否则留空。",
     "telegramFormat": "消息格式",
@@ -611,5 +619,14 @@
     },
     "badge": "审计",
     "badgeTitle": "审计事件会发送到此集成"
+  },
+  "telegramError": {
+    "chatIsBot": "这个会话 ID 属于一个机器人。请填写应接收告警的个人、群组或频道的 ID。",
+    "chatNotFound": "Telegram 找不到该会话。请向机器人发送 /start，或把它加入群组或频道，然后再测试。",
+    "botBlocked": "机器人无法向该会话发消息：它已被屏蔽或移除。请解除屏蔽或重新添加，然后再测试。",
+    "unauthorized": "Telegram 拒绝了机器人令牌。请从 @BotFather 重新复制。",
+    "rateLimited": "Telegram 正在限制该机器人。请等一分钟再测试。",
+    "unreachable": "SolidPing 无法连接到 Telegram。请稍后再测试。",
+    "webhookActive": "该机器人正被其他服务使用，因此无法列出会话。请手动填写会话 ID。"
   }
 }

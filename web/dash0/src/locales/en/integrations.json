@@ -120,7 +120,15 @@
     "telegramBotToken": "Bot token",
     "telegramBotTokenHint": "Create a bot with @BotFather in Telegram (/newbot) and paste the token it prints.",
     "telegramChatId": "Chat ID",
-    "telegramChatIdHint": "Numeric id for a private chat, negative id for a group or supergroup, or @channelname for a public channel. Add the bot to the chat first.",
+    "telegramChatIdHint": "Open the bot in Telegram and send /start, or add it to the group or channel and post a message there, then click Find my chat.",
+    "telegramChatIdFormats": "Numeric id (negative for a group or channel), or @channelname for a public channel.",
+    "telegramFindChat": "Find my chat",
+    "telegramFindChatEmpty": "No chat found yet. Open the bot and send /start, or add it to the group or channel and post a message there, then try again.",
+    "telegramFindChatOpenBot": "Open @{{username}}",
+    "telegramChatTypePrivate": "Private chat",
+    "telegramChatTypeGroup": "Group",
+    "telegramChatTypeSupergroup": "Supergroup",
+    "telegramChatTypeChannel": "Channel",
     "telegramThreadId": "Topic / thread ID",
     "telegramThreadIdHint": "Only for forum topics. Leave empty otherwise.",
     "telegramFormat": "Message format",
@@ -611,5 +619,14 @@
     },
     "badge": "Audit",
     "badgeTitle": "Audit events are sent to this integration"
+  },
+  "telegramError": {
+    "chatIsBot": "This chat ID belongs to a bot. Enter the ID of the person, group or channel that must receive the alerts.",
+    "chatNotFound": "Telegram does not know this chat. Send /start to the bot, or add it to the group or channel, then test again.",
+    "botBlocked": "The bot cannot write to this chat: it was blocked or removed. Unblock it or add it back, then test again.",
+    "unauthorized": "Telegram rejected the bot token. Copy it again from @BotFather.",
+    "rateLimited": "Telegram is limiting this bot. Wait a minute, then test again.",
+    "unreachable": "SolidPing could not reach Telegram. Test again in a moment.",
+    "webhookActive": "This bot is used by another service, so its chats cannot be listed. Enter the chat ID by hand."
   }
 }

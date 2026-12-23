@@ -2367,7 +2367,8 @@ type IntegrationTestResult struct {
 	Detail string `json:"detail,omitempty"`
 	// Code is INTEGRATION_MISCONFIGURED when the sender refused to send
 	// because a required setting is missing: a configuration error, not a
-	// delivery failure. Empty otherwise.
+	// delivery failure. A telegram-bot delivery failure of a known class gets
+	// one of the TELEGRAM_* values. Empty otherwise.
 	Code string `json:"code,omitempty"`
 	// MissingSetting names what is missing ("API token") when Code is
 	// INTEGRATION_MISCONFIGURED.
@@ -2578,6 +2579,8 @@ func (s *Service) TestIntegration(
 		if setting, ok := notifications.MissingSetting(sendErr); ok {
 			result.Code = TestResultCodeMisconfigured
 			result.MissingSetting = setting
+		} else if conn.Type == models.ConnectionTypeTelegramBot {
+			result.Code = telegramErrorCode(sendErr)
 		}
 
 		return result, nil

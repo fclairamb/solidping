@@ -1182,12 +1182,32 @@ mort.
    `bot_token`.
 2. Ajoutez le bot au groupe ou canal de destination et faites-en un membre (pour
    les canaux, un admin avec droits de publication).
-3. Trouvez le chat id : le plus simple est de publier un message dans le
-   groupe, puis d'ouvrir
-   `https://api.telegram.org/bot<your-token>/getUpdates` dans un navigateur et
-   de lire le `chat.id` de la réponse — pour les groupes il est négatif, pour
-   les canaux préfixé de `-100`. Cette valeur est `chat_id`. Les canaux publics
-   peuvent simplement utiliser `@channelname`.
+3. Dans SolidPing, collez le token, puis signalez-vous au bot : ouvrez-le dans
+   Telegram et envoyez `/start`, ou ajoutez-le au groupe ou au canal et
+   publiez-y un message.
+4. Cliquez sur **Trouver ma conversation** et choisissez le chat dans la liste :
+   son identifiant remplit `chat_id`. Cela fonctionne avant le premier
+   enregistrement, et c'est réservé aux administrateurs de l'organisation. Les
+   canaux publics peuvent aussi utiliser `@channelname`.
+
+*Depuis la v0.78.* **Trouver ma conversation** lit les mises à jour récentes du
+bot sans les consommer. Cela ne fonctionne pas pour un bot qui a déjà un
+webhook, ou qu'un autre programme interroge : saisissez alors l'identifiant à la
+main.
+
+### Dépanner un test {#troubleshooting-a-test}
+
+*Depuis la v0.78.* Un **test** en échec nomme la cause :
+
+| Message | Que faire |
+|---|---|
+| *Cet identifiant de conversation appartient à un bot. Saisissez celui de la personne, du groupe ou du canal qui doit recevoir les alertes.* | L'identifiant est celui d'un bot. Utilisez celui d'une personne, d'un groupe ou d'un canal. |
+| *Telegram ne connaît pas cette conversation. Envoyez /start au bot, ou ajoutez-le au groupe ou au canal, puis relancez le test.* | La personne n'a jamais envoyé `/start` au bot, le bot n'est pas dans le groupe ou le canal, ou l'identifiant est faux. |
+| *Le bot ne peut pas écrire dans cette conversation : il a été bloqué ou retiré. Débloquez-le ou ajoutez-le à nouveau, puis relancez le test.* | La personne a bloqué le bot, ou il a été retiré du groupe ou du canal. |
+| *Telegram a refusé le jeton du bot. Copiez-le à nouveau depuis @BotFather.* | Le jeton est faux ou a été révoqué : récupérez-le avec `/token` chez @BotFather. |
+| *Telegram limite ce bot. Attendez une minute, puis relancez le test.* | Transitoire : patientez puis relancez le test. |
+| *SolidPing n'a pas pu joindre Telegram. Relancez le test dans un instant.* | Pas de réponse de Telegram. Le journal du serveur dit pourquoi (`telegram request failed`) : vérifiez l'accès sortant à `api.telegram.org`. |
+| *Ce bot est utilisé par un autre service, ses conversations ne peuvent donc pas être listées. Saisissez l'identifiant à la main.* | Seulement avec **Trouver ma conversation** : le bot a un webhook ou un autre programme lit ses mises à jour. SolidPing ne le supprime jamais. |
 
 ### Comportement et limites {#behaviour-and-limits}
 
