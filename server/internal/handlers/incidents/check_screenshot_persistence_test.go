@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // realAttachmentStore wires the REAL attachment service (local FS in a temp
@@ -24,7 +25,7 @@ func realAttachmentStore(t *testing.T, s *failureSnapshotSetup) *attachments.Ser
 	localfs.Register()
 
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 	cfg.FileStorage.Type = "local"
 	cfg.FileStorage.LocalRoot = t.TempDir()
 

@@ -16,7 +16,7 @@
     },
     "configuration/authentication.md": {
       "sourceHash": "sha256:aceb8ce9fefadf6150e10b3f9d8cfda8432782aee59eeab26a6228589c4060aa",
-      "translatedHash": "sha256:4f7988f2a3f09d0a0456fce14468fa057921a053aef1e46e4896aedf43ab4f59"
+      "translatedHash": "sha256:66eb87f1bc4ce1955e4a0daf397b6d57af3bc676e68100eb1b2c10a84e46a1e8"
     },
     "configuration/data-retention.md": {
       "sourceHash": "sha256:5322362a045d267d65732700bb3180fe8393df14b4912a33e44e9b0deb309e62",
@@ -36,7 +36,7 @@
     },
     "configuration/index.md": {
       "sourceHash": "sha256:a98bc78da66a02525baa37dcb25e4033dc092fda0d80c05746782d4adba0176a",
-      "translatedHash": "sha256:28da3fe9043db9a440113795a4446d4f0c6b82dd74b980a92842694f53106225"
+      "translatedHash": "sha256:a15efa164335eed7a4216e80b35ffe4e5aebd2f6c72d2452d7959bfce5f46f47"
     },
     "configuration/notifications.md": {
       "sourceHash": "sha256:17196c7a81c4317275dc49ae3f9a95e0b66313d20bef9becf77d3491a7ff1308",
@@ -59,12 +59,12 @@
       "translatedHash": "sha256:1f1208f192a2f21579449feeb30479f1f782f45b243f9487ef6036fa3906657b"
     },
     "configuration/security.md": {
-      "sourceHash": "sha256:6ce98fdb8c8d0a8cd9d0832f97787957dbd3320d6f29c51b1b20836709fafde6",
-      "translatedHash": "sha256:6511ff537d26777108ff38c76df01792c4d40f07c86ecc8a61c5a5440fd78328"
+      "sourceHash": "sha256:6c1c2757a5615b9f22c2d31b0d5b9c6ae0a5e41318b4f89f681196ef3e2bb365",
+      "translatedHash": "sha256:34aa711dc738fe69bac837ef3af31f729a1618e4a792fe1c16f93901e852a7fe"
     },
     "configuration/sms.md": {
-      "sourceHash": "sha256:f0d3a7dd68cb1df61f9cd41b862a95d111a9e073adb3385f0af82c376fd80a42",
-      "translatedHash": "sha256:d8d4f7fd0c478ba8401e3d6d15a30796a6177899e04cadf283766733b931af2c"
+      "sourceHash": "sha256:d47155d2af02079f9fcc79ee3fa1e757dbbdeb228b8c1fe250d217217bd6d9b8",
+      "translatedHash": "sha256:0ef397e6f2f0ecb4ae277af2311e683877690b839584c76c4b15e91a6b078c2d"
     },
     "configuration/telegram.md": {
       "sourceHash": "sha256:814a4e177ab525a9fd179a3e9882626cf2cf443a3eca5cf7f959b9f675f4c76e",

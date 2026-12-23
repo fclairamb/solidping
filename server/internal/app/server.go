@@ -4899,8 +4899,8 @@ func (s *Server) InitializeWebPush(ctx context.Context) {
 
 // InitializeSystemConfig loads system configuration from the database.
 // This should be called after Initialize and before Start.
-// It applies system parameters from the database to the config and
-// auto-generates the JWT secret if not already set.
+// It applies system parameters from the database to the config and makes sure
+// the signing key rings have an active key.
 func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config) error {
 	sysConfigSvc := systemconfig.NewService(s.dbService, cfg)
 
@@ -4922,12 +4922,10 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 
 	warnUnknownPolicyIDs(ctx, cfg)
 
-	// The signing key ring: import the deprecated secret once, make sure a
-	// key is active (spec 2026-12-20-02).
+	// The signing key ring: make sure a key is active (spec 2026-12-20-02).
 	installSigningKeyRings(cfg, s.signingKeyRing)
 
-	legacySecret, err := s.initSigningKeyRing(ctx, cfg)
-	if err != nil {
+	if err := s.initSigningKeyRing(ctx); err != nil {
 		return err
 	}
 
@@ -4940,9 +4938,9 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 	// overlaid metrics.scrape_token system parameter (spec 2026-09-25-25).
 	logMetricsScrapeTokenState(ctx, cfg)
 
-	// Register the OVH delivery-receipt callback now that the JWT secret and
-	// base URL are final (spec 2026-10-12-06).
-	if err = s.ensureOVHDLRToken(ctx, cfg, legacySecret); err != nil {
+	// Register the OVH delivery-receipt callback now that the base
+	// URL is final (spec 2026-10-12-06).
+	if err := s.ensureOVHDLRToken(ctx, cfg); err != nil {
 		return err
 	}
 
@@ -5140,7 +5138,7 @@ func (s *Server) maybeMigrate2FAMaterial(ctx context.Context) error {
 }
 
 // sealPlaintextSystemParameters seals the secret system parameters still stored
-// in plaintext, the generated auth.jwt_secret included (spec 2026-11-25-04).
+// in plaintext (spec 2026-11-25-04).
 // The value does not change, so tokens signed before the restart keep
 // validating.
 func (s *Server) sealPlaintextSystemParameters(ctx context.Context) error {

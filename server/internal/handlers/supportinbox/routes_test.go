@@ -19,6 +19,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/supportinbox"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/support"
 )
 
@@ -61,7 +62,7 @@ func TestSupportRoutesRequireSuperAdmin(t *testing.T) {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "support-routes-test-secret",
+		Keys:               signingkeys.Static([]byte("support-routes-test-secret")),
 		AccessTokenExpiry:  time.Hour,
 		RefreshTokenExpiry: 7 * 24 * time.Hour,
 	}

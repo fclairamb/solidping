@@ -19,6 +19,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/integrations/slack"
 	"github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/oauthstate"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // installURLTestEnv wires a real router with the actual RequireAuth +
@@ -54,7 +55,7 @@ func newInstallURLTestEnv(t *testing.T) *installURLTestEnv {
 		Server: config.ServerConfig{BaseURL: "http://localhost:4000"},
 		Slack:  config.SlackConfig{ClientID: "test-client-id", ClientSecret: "test-client-secret"},
 		Auth: config.AuthConfig{
-			JWTSecret:         "test-secret-key-for-handler-tests",
+			Keys:              signingkeys.Static([]byte("test-secret-key-for-handler-tests")),
 			AccessTokenExpiry: time.Hour,
 		},
 	}

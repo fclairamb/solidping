@@ -16,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/i18n"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // openedTemplateData returns an email job's template data the way the job
@@ -55,7 +56,7 @@ func newSealedWorld(t *testing.T) *sealedWorld {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "http://127.0.0.1:4000"},
 		Auth: config.AuthConfig{
-			JWTSecret:                "test-jwt-secret",
+			Keys:                     signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:        time.Hour,
 			RefreshTokenExpiry:       7 * 24 * time.Hour,
 			RegistrationEmailPattern: ".*",

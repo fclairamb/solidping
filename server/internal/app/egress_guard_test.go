@@ -91,7 +91,6 @@ func newEgressGuardTestConfig() *config.Config {
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
 	cfg.Deployment.Mode = config.DeploymentModeSaaS
-	cfg.Auth.JWTSecret = "egress-guard-test-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 

@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -51,13 +50,13 @@ func TestSealPostgres(t *testing.T) {
 }
 
 // runSuite runs every case on its own keys of one database. The cases that
-// read auth.jwt_secret run in sequence on purpose: they share that row.
+// read email.password run in sequence on purpose: they share that row.
 func runSuite(t *testing.T, raw db.Service) {
 	t.Helper()
 
 	key := newMasterKey(t)
 
-	t.Run("GeneratedJWTSecretIsSealed", func(t *testing.T) { testGeneratedJWTSecretIsSealed(t, raw, key) })
+	t.Run("GeneratedSigningKeyIsSealed", func(t *testing.T) { testGeneratedSigningKeyIsSealed(t, raw, key) })
 	t.Run("RemovedMasterKeyFailsBoot", func(t *testing.T) { testRemovedMasterKeyFailsBoot(t, raw) })
 	t.Run("WrongMasterKeyFailsBoot", func(t *testing.T) { testWrongMasterKeyFailsBoot(t, raw) })
 	t.Run("SigningKeysSealed", func(t *testing.T) { testSigningKeysSealed(t, raw, key) })
@@ -65,7 +64,7 @@ func runSuite(t *testing.T, raw db.Service) {
 	t.Run("EmailInboxIsSealed", func(t *testing.T) { testEmailInboxIsSealed(t, raw, key) })
 	t.Run("NonSecretParameterStaysPlain", func(t *testing.T) { testNonSecretParameterStaysPlain(t, raw, key) })
 	t.Run("ReservedDEKKey", func(t *testing.T) { testReservedDEKKey(t, raw, key) })
-	t.Run("MigrationSealsPlaintextJWTSecret", func(t *testing.T) { testMigrationSealsPlaintextJWT(t, raw, key) })
+	t.Run("MigrationSealsPlaintextSecret", func(t *testing.T) { testMigrationSealsPlaintextSecret(t, raw, key) })
 	t.Run("MigrationSealsPlaintextAppSettingKeys", func(t *testing.T) { testMigrationSealsAppSettings(t, raw, key) })
 	runOrgSuite(t, raw, key)
 }
@@ -105,7 +104,6 @@ func rawValue(t *testing.T, svc db.Service, key string) string {
 
 func bootSystemConfig(t *testing.T, svc db.Service) (*config.Config, error) {
 	t.Helper()
-	t.Setenv("SP_AUTH_JWT_SECRET", "")
 
 	cfg := &config.Config{}
 
@@ -123,7 +121,7 @@ func bootRing(t *testing.T, svc db.Service) (*signingring.Ring, error) {
 
 	ring := signingring.New(svc, models.SigningKeyTypeSession, time.Hour)
 
-	return ring, ring.Bootstrap(t.Context(), "")
+	return ring, ring.Bootstrap(t.Context())
 }
 
 // activeKeyRow reads the stored secret of the active key with a plain SELECT,
@@ -139,7 +137,7 @@ func activeKeyRow(t *testing.T, svc db.Service) string {
 	return value
 }
 
-func testGeneratedJWTSecretIsSealed(t *testing.T, raw db.Service, key []byte) {
+func testGeneratedSigningKeyIsSealed(t *testing.T, raw db.Service, key []byte) {
 	t.Helper()
 
 	ring, err := bootRing(t, wrap(t, raw, key))
@@ -285,35 +283,31 @@ func testReservedDEKKey(t *testing.T, raw db.Service, key []byte) {
 	require.ErrorIs(t, svc.DeleteSystemParameter(ctx, credentials.SystemDEKParameterKey), sysparamseal.ErrReservedKey)
 }
 
-func testMigrationSealsPlaintextJWT(t *testing.T, raw db.Service, key []byte) {
+func testMigrationSealsPlaintextSecret(t *testing.T, raw db.Service, key []byte) {
 	t.Helper()
 
 	ctx := t.Context()
 
 	// A pre-existing plaintext row, as an install without a master key wrote it.
-	const legacySecret = "acme-legacy-plaintext-jwt-signing-key-0123456789"
+	const legacySecret = "acme-legacy-plaintext-smtp-password"
 
-	require.NoError(t, raw.SetSystemParameter(ctx, string(systemconfig.KeyJWTSecret), legacySecret, true))
+	require.NoError(t, raw.SetSystemParameter(ctx, string(systemconfig.KeyEmailPassword), legacySecret, true))
 
 	// The transition still reads it before the sweep.
 	before, err := bootSystemConfig(t, wrap(t, raw, key))
 	require.NoError(t, err)
-	require.Equal(t, legacySecret, before.Auth.JWTSecret)
-
-	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "acme-user"}).
-		SignedString([]byte(before.Auth.JWTSecret))
-	require.NoError(t, err)
+	require.Equal(t, legacySecret, before.Email.Password)
 
 	svc := wrap(t, raw, key)
 
 	keys, err := svc.PlaintextSecretKeys(ctx)
 	require.NoError(t, err)
-	require.Contains(t, keys, string(systemconfig.KeyJWTSecret))
+	require.Contains(t, keys, string(systemconfig.KeyEmailPassword))
 
 	sealed, err := svc.SealPlaintextRows(ctx)
 	require.NoError(t, err)
 	require.Positive(t, sealed)
-	require.NotContains(t, rawValue(t, raw, string(systemconfig.KeyJWTSecret)), legacySecret)
+	require.NotContains(t, rawValue(t, raw, string(systemconfig.KeyEmailPassword)), legacySecret)
 
 	// Idempotent.
 	again, err := svc.SealPlaintextRows(ctx)
@@ -324,14 +318,10 @@ func testMigrationSealsPlaintextJWT(t *testing.T, raw db.Service, key []byte) {
 	require.NoError(t, err)
 	require.Empty(t, keys)
 
-	// After the restart, the token signed before still validates.
+	// After the restart, the value is the same.
 	after, err := bootSystemConfig(t, wrap(t, raw, key))
 	require.NoError(t, err)
-
-	parsed, err := jwt.Parse(token, func(*jwt.Token) (any, error) { return []byte(after.Auth.JWTSecret), nil },
-		jwt.WithValidMethods([]string{"HS256"}))
-	require.NoError(t, err)
-	require.True(t, parsed.Valid)
+	require.Equal(t, legacySecret, after.Email.Password)
 }
 
 func TestShouldSealParameter(t *testing.T) {
@@ -339,7 +329,7 @@ func TestShouldSealParameter(t *testing.T) {
 
 	require.Equal(t, jmap.SystemParameterKey, string(systemconfig.KeyEmailInbox))
 	require.True(t, systemconfig.ShouldSealParameter(jmap.SystemParameterKey, false))
-	require.True(t, systemconfig.ShouldSealParameter(string(systemconfig.KeyJWTSecret), false))
+	require.True(t, systemconfig.ShouldSealParameter(string(systemconfig.KeyEmailPassword), false))
 	require.True(t, systemconfig.ShouldSealParameter("auth.oidc.client_secret", false))
 	require.True(t, systemconfig.ShouldSealParameter("custom.anything", true))
 	require.False(t, systemconfig.ShouldSealParameter(string(systemconfig.KeyLocalLoginEnabled), false))

@@ -88,16 +88,13 @@ func (s *Server) configureOVHDeliveryCallback(ctx context.Context) {
 
 // ovhDLRTokenParam is the system parameter holding the OVH delivery-receipt
 // token on its own, sealed like the other secrets (spec 2026-12-20-02). Before
-// the key ring the token was derived from the JWT secret.
+// v0.73.0 the token was derived from the JWT secret.
 const ovhDLRTokenParam = "sms.ovh_dlr_token"
 
 // ensureOVHDLRToken gives the instance its OVH delivery-receipt token: the
 // explicit SP_SMS_OVH_DLR_TOKEN when set, else the stored one, else a new one,
-// stored. An instance upgrading from the derived token keeps its current value
-// (derived once from the secret it imported), so the URL registered at OVH does
-// not change. The result lands in cfg.SMS.OVH.DLRToken, where ResolveToken
-// reads it.
-func (s *Server) ensureOVHDLRToken(ctx context.Context, cfg *config.Config, legacySecret string) error {
+// stored. The result lands in cfg.SMS.OVH.DLRToken, where ResolveToken reads it.
+func (s *Server) ensureOVHDLRToken(ctx context.Context, cfg *config.Config) error {
 	if strings.TrimSpace(cfg.SMS.OVH.DLRToken) != "" || !smssvc.IsOVHSender(s.instanceSMSSender) {
 		return nil
 	}
@@ -115,11 +112,9 @@ func (s *Server) ensureOVHDLRToken(ctx context.Context, cfg *config.Config, lega
 		}
 	}
 
-	token := ovhsmscb.DerivedTokenFromSecret(legacySecret)
-	if token == "" {
-		if token, err = randomHex(32); err != nil {
-			return err
-		}
+	token, err := randomHex(32)
+	if err != nil {
+		return err
 	}
 
 	if err = s.dbService.SetSystemParameter(ctx, ovhDLRTokenParam, token, true); err != nil {

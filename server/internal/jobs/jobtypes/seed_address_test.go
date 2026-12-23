@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/uptimereport"
 )
 
@@ -145,7 +146,7 @@ func TestNotificationJob_SeedAddress(t *testing.T) {
 			env.jctx.Services.EmailFormatter = formatter
 
 			if env.jctx.AppConfig == nil {
-				env.jctx.AppConfig = &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret"}}
+				env.jctx.AppConfig = &config.Config{Auth: config.AuthConfig{Keys: signingkeys.Static([]byte("test-secret"))}}
 			}
 
 			channel := models.NewIntegration(env.org.UID, models.ConnectionTypeEmail, "mail")

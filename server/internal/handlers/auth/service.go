@@ -181,13 +181,14 @@ type Service struct {
 	// NewService BEFORE InitializeSystemConfig applies the system-parameter
 	// overlay (see server/main.go boot order). Read it ONLY for fields the
 	// overlay never mutates — AccessTokenExpiry and RefreshTokenExpiry. Every
-	// field the overlay CAN mutate (JWTSecret, RegistrationEmailPattern,
-	// SessionMaxDuration) must be read live via fullCfg.Auth instead, or it
-	// stays frozen at its pre-overlay (usually empty/default) value forever.
+	// field the overlay CAN mutate (RegistrationEmailPattern,
+	// SessionMaxDuration), and the signing keys the server installs later, must
+	// be read live via fullCfg.Auth instead, or it stays frozen at its
+	// pre-overlay (usually empty/default) value forever.
 	cfg config.AuthConfig
 	// fullCfg is the LIVE shared *config.Config pointer. The systemconfig
-	// overlay and ensureJWTSecret mutate fullCfg.Auth after NewService, so
-	// reads through it see the post-overlay values.
+	// overlay and the key ring installation mutate fullCfg.Auth after
+	// NewService, so reads through it see the post-overlay values.
 	fullCfg *config.Config
 	// support is the instance support inbox. Only used to detach attribution
 	// when an org is deleted; nil-guarded (see SetSupportInbox).

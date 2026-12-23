@@ -177,7 +177,6 @@ func runMigrationsOnce(dbURL string) error {
 			URL:  dbURL,
 		},
 		Auth: config.AuthConfig{
-			JWTSecret:          "scenario-test-secret",
 			AccessTokenExpiry:  1 * time.Hour,
 			RefreshTokenExpiry: refreshTokenExpiryHours * time.Hour,
 		},
@@ -235,7 +234,6 @@ func NewPostgresScenario(t *testing.T) *Scenario {
 			URL:  sharedDB.dbURL,
 		},
 		Auth: config.AuthConfig{
-			JWTSecret:          "scenario-test-secret",
 			AccessTokenExpiry:  1 * time.Hour,
 			RefreshTokenExpiry: refreshTokenExpiryHours * time.Hour,
 		},

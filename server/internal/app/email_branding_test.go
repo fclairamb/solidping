@@ -43,7 +43,6 @@ func TestEmailFormatterUsesThePostOverlayBaseURL(t *testing.T) {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "email-branding-secret"
 	cfg.Server.BaseURL = preOverlayBaseURL
 
 	server, err := NewServer(ctx, cfg)

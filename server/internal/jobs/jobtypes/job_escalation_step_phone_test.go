@@ -21,6 +21,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	smssvc "github.com/fclairamb/solidping/server/internal/integrations/sms"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // fakeTwilio records every SMS/call the dispatcher posts, keyed by request path.
@@ -188,7 +189,8 @@ func setupPhoneEnv(t *testing.T, withTwilio bool, voiceFrom string) *phoneTestEn
 	}
 
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.Keys = signingkeys.Static([]byte("test-secret"))
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 	cfg.Server.BaseURL = "https://app.example.com"
 
 	emails := &recordingEmail{}

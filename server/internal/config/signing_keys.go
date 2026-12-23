@@ -12,24 +12,21 @@ import (
 const DefaultSigningKeyRotationInterval = 720 * time.Hour
 
 // KeySource returns where session tokens get their keys: the session ring the
-// server installed in Keys, or a static key made of JWTSecret (tests, tools).
-// The choice is made at each call, so a service built before the server
-// installs the ring still uses it. With LinkKeySource it is the only reader of
-// JWTSecret outside the ring and its import.
+// server installed in Keys. The ring is looked up at each call, so a service
+// built before the server installs it still uses it. With no ring there is no
+// key: signing fails with ErrNoKey and every token is refused.
 func (a *AuthConfig) KeySource() signingkeys.Source {
-	return authKeySource{auth: a, ring: func() signingkeys.Source { return a.Keys }}
+	return authKeySource{ring: func() signingkeys.Source { return a.Keys }}
 }
 
 // LinkKeySource returns where the links sent in mails and messages (ack and
 // unsubscribe links, Mattermost actions, signed file URLs) get their keys: the
-// link ring the server installed in LinkKeys, or the same static key as
-// KeySource.
+// link ring the server installed in LinkKeys, or no key at all, like KeySource.
 func (a *AuthConfig) LinkKeySource() signingkeys.Source {
-	return authKeySource{auth: a, ring: func() signingkeys.Source { return a.LinkKeys }}
+	return authKeySource{ring: func() signingkeys.Source { return a.LinkKeys }}
 }
 
 type authKeySource struct {
-	auth *AuthConfig
 	ring func() signingkeys.Source
 }
 
@@ -38,7 +35,7 @@ func (s authKeySource) source() signingkeys.Source {
 		return ring
 	}
 
-	return signingkeys.StaticFunc(func() string { return s.auth.JWTSecret })
+	return signingkeys.Static(nil)
 }
 
 func (s authKeySource) Active(ctx context.Context) (signingkeys.Key, error) {

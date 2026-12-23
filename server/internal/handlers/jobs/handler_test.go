@@ -23,6 +23,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	mw "github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // jobsFixture wires the jobs handler to a real jobsvc over an in-memory SQLite
@@ -64,7 +65,8 @@ func newJobsFixture(t *testing.T) *jobsFixture {
 	jobSvc := jobsvc.NewService(dbSvc.DB(), dbSvc, notifier.NewLocalEventNotifier(), nil)
 
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "jobs-handler-test-secret"
+	cfg.Auth.Keys = signingkeys.Static([]byte("jobs-handler-test-secret"))
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("jobs-handler-test-secret"))
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 

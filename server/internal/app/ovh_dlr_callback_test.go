@@ -73,7 +73,6 @@ func newOVHDLRConfig(fake *fakeOVH, dir string) *config.Config {
 	cfg := &config.Config{}
 	cfg.Database.Type = config.DatabaseTypeSQLite
 	cfg.Database.Dir = dir
-	cfg.Auth.JWTSecret = config.DefaultJWTSecret
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.Server.BaseURL = config.DefaultBaseURL
@@ -120,7 +119,7 @@ func dlrGet(t *testing.T, h http.Handler, token string) int {
 	return rec.Code
 }
 
-func TestOVHDLRCallback_DerivedTokenAndRestart(t *testing.T) {
+func TestOVHDLRCallback_GeneratedTokenAndRestart(t *testing.T) {
 	t.Setenv("SP_BASE_URL", "https://status.acme.com")
 
 	fake := newFakeOVH(t)
@@ -133,9 +132,7 @@ func TestOVHDLRCallback_DerivedTokenAndRestart(t *testing.T) {
 	require.True(t, strings.HasPrefix(puts[0], "https://status.acme.com"+ovhDLRPathPrefix), puts[0])
 
 	token := strings.TrimPrefix(puts[0], "https://status.acme.com"+ovhDLRPathPrefix)
-	require.NotEmpty(t, token)
-
-	require.NotEqual(t, "ff757c366ba6", token[:12], "token must not derive from the public default")
+	require.Len(t, token, 64, "a generated 32-byte token")
 	require.Equal(t, http.StatusNoContent, dlrGet(t, h, token))
 	require.Equal(t, http.StatusNotFound, dlrGet(t, h, token+"x"))
 

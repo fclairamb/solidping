@@ -11,6 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 const (
@@ -40,7 +41,7 @@ func newResetWorld(t *testing.T) *resetWorld {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "http://127.0.0.1:4000"},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},

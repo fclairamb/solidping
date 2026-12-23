@@ -25,13 +25,6 @@ database:
     # the operator default.
     imageName: ""
 
-# Deprecated. The server now signs with a JWT key ring in its database
-# (`solidping jwt-keys rotate`). A Secret holding an earlier signing key under
-# the key "jwt-secret" is passed as SP_AUTH_JWT_SECRET so the first upgrade
-# imports it and keeps every session and link; a fresh install needs nothing.
-auth:
-  existingSecret: ""
-
 # Encryption master key. When existingSecret is empty, the chart leaves the
 # image default in place: the server generates a random master key in
 # /data/encryption.key on first start, which requires a persistent /data

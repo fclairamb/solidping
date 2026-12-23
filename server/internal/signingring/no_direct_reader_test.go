@@ -10,30 +10,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// allowedJWTSecretReaders are the only files that may read Auth.JWTSecret: the
-// configuration that holds the deprecated value, the system configuration that
-// resolves it, and the startup of the ring that imports it once.
-func allowedJWTSecretReaders() []string {
-	return []string{
-		"internal/config/",
-		"internal/systemconfig/",
-		"internal/app/signing_keys.go",
-	}
-}
-
-// TestNoCodeOutsideTheRingReadsTheJWTSecret fails when a non-ring caller reads
-// Auth.JWTSecret (spec 2026-12-20-02): every signer and verifier goes through
-// cfg.Auth.KeySource(), or the ring would be bypassed and a revoked key would
-// keep working.
-func TestNoCodeOutsideTheRingReadsTheJWTSecret(t *testing.T) {
+// TestNoCodeReadsTheJWTSecret fails when code reads the JWT secret of the
+// versions before the key ring again (removed in v0.77.0, issue #1681): every
+// signer and verifier goes through cfg.Auth.KeySource() or LinkKeySource(), or
+// the ring would be bypassed and a revoked key would keep working.
+func TestNoCodeReadsTheJWTSecret(t *testing.T) {
 	t.Parallel()
 
 	root, err := filepath.Abs("../..")
 	require.NoError(t, err)
 
+	// envcheck only names the variable, to warn that it is ignored.
+	const allowed = "internal/envcheck/envcheck.go"
+
 	var offenders []string
 
-	for _, dir := range []string{"internal", "cmd"} {
+	for _, dir := range []string{"internal", "cmd", "pkg"} {
 		walkErr := filepath.WalkDir(filepath.Join(root, dir), func(path string, entry fs.DirEntry, err error) error {
 			if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return err
@@ -42,10 +34,8 @@ func TestNoCodeOutsideTheRingReadsTheJWTSecret(t *testing.T) {
 			rel, relErr := filepath.Rel(root, path)
 			require.NoError(t, relErr)
 
-			for _, allowed := range allowedJWTSecretReaders() {
-				if strings.HasPrefix(filepath.ToSlash(rel), allowed) {
-					return nil
-				}
+			if filepath.ToSlash(rel) == allowed {
+				return nil
 			}
 
 			content, readErr := os.ReadFile(path)
@@ -53,8 +43,10 @@ func TestNoCodeOutsideTheRingReadsTheJWTSecret(t *testing.T) {
 				return readErr
 			}
 
-			if strings.Contains(string(content), ".JWTSecret") {
-				offenders = append(offenders, rel)
+			for _, pattern := range []string{".JWTSecret", `"SP_AUTH_JWT_SECRET"`, `koanf:"jwt_secret"`} {
+				if strings.Contains(string(content), pattern) {
+					offenders = append(offenders, rel+": "+pattern)
+				}
 			}
 
 			return nil
@@ -62,5 +54,5 @@ func TestNoCodeOutsideTheRingReadsTheJWTSecret(t *testing.T) {
 		require.NoError(t, walkErr)
 	}
 
-	require.Empty(t, offenders, "these files read Auth.JWTSecret outside the key ring")
+	require.Empty(t, offenders, "these files read the removed JWT secret")
 }

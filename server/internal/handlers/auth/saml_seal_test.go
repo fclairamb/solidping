@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/db/sysparamseal"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Spec 2026-11-26-06: the SAML SP private key is sealed in app_settings when
@@ -48,7 +49,7 @@ func samlSealService(t *testing.T, raw db.Service, masterKey []byte) *SAMLServic
 	dbService := sysparamseal.Wrap(raw, sealer, nil)
 	cfg := &config.Config{
 		SAML:   config.SAMLConfig{Enabled: true},
-		Auth:   config.AuthConfig{JWTSecret: "test-jwt-secret"},
+		Auth:   config.AuthConfig{Keys: signingkeys.Static([]byte("test-jwt-secret"))},
 		Server: config.ServerConfig{BaseURL: "http://localhost:4000"},
 	}
 

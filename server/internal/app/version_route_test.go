@@ -23,7 +23,6 @@ func versionRouteServer(t *testing.T, deploymentMode string) *httptest.Server {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "version-route-secret"
 	cfg.Deployment.Mode = deploymentMode
 
 	server, err := NewServer(ctx, cfg)

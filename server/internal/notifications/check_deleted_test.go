@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // An incident closed because its check was deleted (spec 2026-10-08-02) gets
@@ -196,7 +197,7 @@ func TestEmailCheckDeletedWording(t *testing.T) {
 			jctx := &jobdef.JobContext{
 				Services: &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
 				AppConfig: &config.Config{
-					Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+					Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 					Server: config.ServerConfig{BaseURL: "https://solidping.example"},
 				},
 				Logger: slog.Default(),

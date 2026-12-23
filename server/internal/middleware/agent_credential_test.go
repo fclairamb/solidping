@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // TestAgentCredentialOnlyOnMCP: the token of an AI agent (spec 2026-12-11-12)
@@ -32,7 +33,7 @@ func TestAgentCredentialOnlyOnMCP(t *testing.T) {
 
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "https://solidping.test"},
-		Auth:   config.AuthConfig{JWTSecret: "test-jwt-secret", AccessTokenExpiry: time.Hour},
+		Auth:   config.AuthConfig{Keys: signingkeys.Static([]byte("test-jwt-secret")), AccessTokenExpiry: time.Hour},
 	}
 	authSvc := auth.NewService(dbService, cfg.Auth, cfg, nil, nil)
 	mw := middleware.NewAuthMiddleware(authSvc, dbService, cfg)

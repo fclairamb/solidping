@@ -73,8 +73,8 @@ func TestBootstrapCreatesOneActiveKey(t *testing.T) {
 	store := newSQLite(t)
 	ring, _ := newRing(t, store)
 
-	r.NoError(ring.Bootstrap(ctx, ""))
-	r.NoError(ring.Bootstrap(ctx, ""))
+	r.NoError(ring.Bootstrap(ctx))
+	r.NoError(ring.Bootstrap(ctx))
 
 	infos, err := ring.List(ctx)
 	r.NoError(err)
@@ -101,77 +101,6 @@ func TestBootstrapCreatesOneActiveKey(t *testing.T) {
 	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 }
 
-func TestBootstrapImportsLegacyOnceAsRetiredKey(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	ctx := t.Context()
-	store := newSQLite(t)
-	ring, clock := newRing(t, store)
-
-	r.NoError(ring.Bootstrap(ctx, "legacy-secret"))
-	r.NoError(ring.Bootstrap(ctx, "legacy-secret"))
-
-	infos, err := ring.List(ctx)
-	r.NoError(err)
-	r.Len(infos, 2)
-
-	var legacyInfo signingring.Info
-
-	for _, info := range infos {
-		if info.Source != nil && *info.Source == models.SigningKeySourceImportedEnv {
-			legacyInfo = info
-		}
-	}
-
-	r.False(legacyInfo.Active)
-	r.NotNil(legacyInfo.RetiredAt)
-	r.NotNil(legacyInfo.VerifyUntil)
-	r.WithinDuration(clock.Now().Add(signingring.LegacyRetention), *legacyInfo.VerifyUntil, time.Second)
-
-	// A kid-less token is verified with the legacy key, and the ring signs with
-	// a generated one.
-	legacy, err := ring.Lookup(ctx, "")
-	r.NoError(err)
-	r.Equal([]byte("legacy-secret"), legacy.Secret)
-
-	active, err := ring.Active(ctx)
-	r.NoError(err)
-	r.NotEqual([]byte("legacy-secret"), active.Secret)
-	r.NotEmpty(active.KID)
-
-	// The legacy key stops verifying past verify_until.
-	clock.Advance(signingring.LegacyRetention + time.Hour)
-
-	_, err = ring.Lookup(ctx, "")
-	r.ErrorIs(err, signingkeys.ErrUnknownKey)
-}
-
-func TestLegacyImportedLazily(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	ctx := t.Context()
-	store := newSQLite(t)
-	ring, _ := newRing(t, store)
-
-	// No legacy source: nothing to import.
-	_, err := ring.Lookup(ctx, "")
-	r.ErrorIs(err, signingkeys.ErrUnknownKey)
-
-	secret := ""
-	ring.SetLegacySource(func() string { return secret })
-
-	_, err = ring.Lookup(ctx, "")
-	r.ErrorIs(err, signingkeys.ErrUnknownKey)
-
-	secret = "late-secret"
-
-	key, err := ring.Lookup(ctx, "")
-	r.NoError(err)
-	r.Equal([]byte("late-secret"), key.Secret)
-}
-
 func TestRotateKeepsRetiredKeyVerifying(t *testing.T) {
 	t.Parallel()
 
@@ -179,7 +108,7 @@ func TestRotateKeepsRetiredKeyVerifying(t *testing.T) {
 	ctx := t.Context()
 	store := newSQLite(t)
 	ring, clock := newRing(t, store)
-	r.NoError(ring.Bootstrap(ctx, ""))
+	r.NoError(ring.Bootstrap(ctx))
 
 	before, err := ring.Active(ctx)
 	r.NoError(err)
@@ -231,7 +160,7 @@ func TestMaintainRotatesWhenDue(t *testing.T) {
 	ctx := t.Context()
 	store := newSQLite(t)
 	ring, clock := newRing(t, store)
-	r.NoError(ring.Bootstrap(ctx, ""))
+	r.NoError(ring.Bootstrap(ctx))
 
 	first, err := ring.Active(ctx)
 	r.NoError(err)
@@ -265,7 +194,7 @@ func TestRevoke(t *testing.T) {
 	ctx := t.Context()
 	store := newSQLite(t)
 	ring, _ := newRing(t, store)
-	r.NoError(ring.Bootstrap(ctx, ""))
+	r.NoError(ring.Bootstrap(ctx))
 
 	r.ErrorIs(ring.Revoke(ctx, "unknown"), signingring.ErrKeyNotFound)
 
@@ -305,7 +234,7 @@ func TestOtherInstanceRotationIsPickedUp(t *testing.T) {
 	one, clock := newRing(t, store)
 	other, _ := newRing(t, store)
 	other.SetClock(clock.Now)
-	r.NoError(one.Bootstrap(ctx, ""))
+	r.NoError(one.Bootstrap(ctx))
 
 	_, err := other.Active(ctx)
 	r.NoError(err)
@@ -354,7 +283,7 @@ func TestStoreErrors(t *testing.T) {
 	store := &failingStore{Store: newSQLite(t), failList: true}
 	ring := signingring.New(store, models.SigningKeyTypeSession, retention)
 
-	r.Error(ring.Bootstrap(ctx, ""))
+	r.Error(ring.Bootstrap(ctx))
 
 	_, err := ring.Active(ctx)
 	r.Error(err)
@@ -375,7 +304,7 @@ func TestStoreErrors(t *testing.T) {
 
 	// A ring that loaded keeps serving its cache when a refresh fails.
 	store.failList = false
-	r.NoError(ring.Bootstrap(ctx, ""))
+	r.NoError(ring.Bootstrap(ctx))
 
 	active, err := ring.Active(ctx)
 	r.NoError(err)
@@ -410,7 +339,7 @@ func runConvergence(t *testing.T, store db.Service) {
 		go func() {
 			defer wg.Done()
 
-			errs <- signingring.New(store, models.SigningKeyTypeSession, retention).Bootstrap(ctx, "")
+			errs <- signingring.New(store, models.SigningKeyTypeSession, retention).Bootstrap(ctx)
 		}()
 	}
 
@@ -456,7 +385,7 @@ func TestInstancesStartedTogetherConvergePostgres(t *testing.T) { //nolint:paral
 	var wg sync.WaitGroup
 
 	ring := signingring.New(store, models.SigningKeyTypeSession, retention)
-	require.NoError(t, ring.Bootstrap(t.Context(), ""))
+	require.NoError(t, ring.Bootstrap(t.Context()))
 
 	for range 6 {
 		wg.Add(1)
@@ -541,21 +470,11 @@ func TestWriteErrors(t *testing.T) {
 	// Creating the first key fails.
 	store := &faultyStore{Store: newSQLite(t), failCreate: true}
 	ring := signingring.New(store, models.SigningKeyTypeSession, retention)
-	r.Error(ring.Bootstrap(ctx, ""))
-
-	// Importing the legacy secret fails.
-	r.Error(ring.Bootstrap(ctx, "legacy-secret"))
-
-	// The lazy legacy import fails: the lookup stays unknown.
-	lazy := signingring.New(store, models.SigningKeyTypeSession, retention)
-	lazy.SetLegacySource(func() string { return "legacy-secret" })
-
-	_, err := lazy.Lookup(ctx, "")
-	r.ErrorIs(err, signingkeys.ErrUnknownKey)
+	r.Error(ring.Bootstrap(ctx))
 
 	// Rotation, revocation of the active key and the maintenance rotation fail.
 	store.failCreate = false
-	r.NoError(ring.Bootstrap(ctx, ""))
+	r.NoError(ring.Bootstrap(ctx))
 
 	store.failRotate = true
 
@@ -629,7 +548,7 @@ func TestRefreshOnCanceledRequestIsNotLogged(t *testing.T) {
 	clock := &fakeClock{now: time.Now().UTC().Truncate(time.Second)}
 	ring := signingring.New(store, models.SigningKeyTypeLink, retention)
 	ring.SetClock(clock.Now)
-	r.NoError(ring.Bootstrap(t.Context(), ""))
+	r.NoError(ring.Bootstrap(t.Context()))
 
 	want, err := ring.Active(t.Context())
 	r.NoError(err)

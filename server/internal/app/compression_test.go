@@ -54,7 +54,6 @@ func newCompressionEnv(t *testing.T, enabled bool) *compressionEnv {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "compression-e2e-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.Server.Compression = enabled

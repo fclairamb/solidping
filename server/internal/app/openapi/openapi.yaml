@@ -16358,8 +16358,9 @@ components:
                 type: string
                 enum: [imported_env]
                 description: >
-                  imported_env for the secret imported from SP_AUTH_JWT_SECRET
-                  (or the one an older version stored), which only verifies.
+                  imported_env for the secret a v0.73.0 to v0.76.x release
+                  imported from SP_AUTH_JWT_SECRET (or the one an older version
+                  stored), which only verifies, until it expires.
                   Absent for a key the server generated.
               active:
                 type: boolean

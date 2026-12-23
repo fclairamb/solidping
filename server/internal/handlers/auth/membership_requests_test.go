@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // seedMembershipFixtures creates an admin, an org, and a candidate user
@@ -315,7 +316,7 @@ func TestNotifyAdminsOfMembershipRequest_RequestsURLIsExact(t *testing.T) {
 	fullCfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "http://127.0.0.1:4000"},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},

@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
@@ -53,7 +54,7 @@ func newRegisterAntiEnumPostgresService(t *testing.T) (*Service, db.Service) {
 	fullCfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "https://example.com"},
 		Auth: config.AuthConfig{
-			JWTSecret:                "test-jwt-secret",
+			Keys:                     signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:        time.Hour,
 			RefreshTokenExpiry:       7 * 24 * time.Hour,
 			RegistrationEmailPattern: ".*",

@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // TestFederatedTOTPTempTokenIsNoBearer pins the H1 dependency of spec
@@ -34,7 +35,7 @@ func TestFederatedTOTPTempTokenIsNoBearer(t *testing.T) {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret:          "federated-totp-bearer-secret",
+			Keys:               signingkeys.Static([]byte("federated-totp-bearer-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 24 * time.Hour,
 		},

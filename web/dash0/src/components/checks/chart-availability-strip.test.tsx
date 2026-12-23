@@ -326,4 +326,53 @@ describe("chart availability strip", () => {
     expect(header.textContent).not.toContain("100%");
     expect(header.getAttribute("data-status")).toBe("noData");
   });
+
+  it("zooms the chart to a clicked cell's window, whatever its colour", () => {
+    const cells = [
+      cell(18 * HOUR_MS, 6 * HOUR_MS, 100),
+      cell(12 * HOUR_MS, 6 * HOUR_MS, 50),
+      cell(6 * HOUR_MS, 6 * HOUR_MS, null),
+    ];
+    mocks.useCheckAvailabilityBuckets.mockReturnValue({
+      data: bucketsResponse(cells, 75),
+      isLoading: false,
+    });
+    const onZoomChange = vi.fn();
+    render(
+      <ResponseTimeChart
+        org="acme"
+        checkUid="c1"
+        initialPeriod="week"
+        onZoomChange={onZoomChange}
+      />,
+    );
+
+    const buttons = screen.getAllByTestId(
+      "response-time-chart-availability-strip-cell",
+    );
+    buttons.forEach((button, i) => {
+      // A native button: focusable, and activated by Enter and Space.
+      expect(button.tagName).toBe("BUTTON");
+      fireEvent.click(button);
+      expect(onZoomChange).toHaveBeenLastCalledWith(
+        Date.parse(cells[i].periodStart),
+        Date.parse(cells[i].periodEnd),
+      );
+    });
+    expect(onZoomChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps the cells inert where the chart has no zoom handler", () => {
+    render(
+      <ResponseTimeChart org="acme" checkUid="c1" initialPeriod="week" />,
+    );
+
+    const cells = screen.getAllByTestId(
+      "response-time-chart-availability-strip-cell",
+    );
+    for (const c of cells) {
+      expect(c.tagName).toBe("DIV");
+      expect(c.className).not.toContain("cursor-pointer");
+    }
+  });
 });

@@ -18,6 +18,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/system"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // usersSetup stands up the real /system/users route (RequireAuth +
@@ -43,7 +44,7 @@ func newUsersSetup(t *testing.T) *usersSetup {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "system-users-test-secret",
+		Keys:               signingkeys.Static([]byte("system-users-test-secret")),
 		AccessTokenExpiry:  time.Hour,
 		RefreshTokenExpiry: 7 * 24 * time.Hour,
 	}

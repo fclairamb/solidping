@@ -42,7 +42,6 @@ func newDemoEnv(t *testing.T, hooks ...bun.QueryHook) *demoEnv {
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
 	cfg.Database.QueryHooks = hooks
-	cfg.Auth.JWTSecret = "demo-guard-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	// A fully configured Discord bot, so the route table this test walks is
@@ -101,8 +100,8 @@ func newDemoEnv(t *testing.T, hooks ...bun.QueryHook) *demoEnv {
 	}
 }
 
-// mintTestToken signs an access token directly with the server's own JWT
-// secret, so the test does not depend on a login flow — and, crucially, can
+// mintTestToken signs an access token directly with the server's own
+// session key, so the test does not depend on a login flow — and, crucially, can
 // mint a token whose `demo` claim is deliberately ABSENT for a user whose row
 // says otherwise (see TestDemoGuardIgnoresAStaleNonDemoClaim).
 func mintTestToken(t *testing.T, server *Server, userUID, orgSlug, role string, demo bool) string {
@@ -122,8 +121,13 @@ func mintTestToken(t *testing.T, server *Server, userUID, orgSlug, role string, 
 		},
 	}
 
-	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).
-		SignedString([]byte(server.config.Auth.JWTSecret))
+	key, err := server.config.Auth.KeySource().Active(t.Context())
+	require.NoError(t, err)
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	token.Header["kid"] = key.KID
+
+	signed, err := token.SignedString(key.Secret)
 	require.NoError(t, err)
 
 	return signed

@@ -16,6 +16,7 @@ import (
 	smssvc "github.com/fclairamb/solidping/server/internal/integrations/sms"
 	"github.com/fclairamb/solidping/server/internal/integrations/twilio"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // twilioFake captures every SMS/call request body posted by the sender.
@@ -65,7 +66,7 @@ func twilioPayload(event string, settings models.JSONMap) *Payload {
 
 func twilioJobCtx() *jobdef.JobContext {
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 	cfg.Server.BaseURL = "https://app.example.com"
 
 	return &jobdef.JobContext{AppConfig: cfg}

@@ -44,7 +44,6 @@ func newMemberAccessFixture(t *testing.T) *memberAccessFixture {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "status-page-member-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.FileStorage.Type = "local"

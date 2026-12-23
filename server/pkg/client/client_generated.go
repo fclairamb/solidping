@@ -12746,7 +12746,7 @@ type SigningKeysResponse struct {
 		Kid       string     `json:"kid"`
 		RetiredAt *time.Time `json:"retiredAt,omitempty"`
 
-		// Source imported_env for the secret imported from SP_AUTH_JWT_SECRET (or the one an older version stored), which only verifies. Absent for a key the server generated.
+		// Source imported_env for the secret a v0.73.0 to v0.76.x release imported from SP_AUTH_JWT_SECRET (or the one an older version stored), which only verifies, until it expires. Absent for a key the server generated.
 		Source *SigningKeysResponseKeysSource `json:"source,omitempty"`
 
 		// Type session signs session tokens; link signs the links sent in mails and messages and the signed file URLs.
@@ -12755,7 +12755,7 @@ type SigningKeysResponse struct {
 	} `json:"keys"`
 }
 
-// SigningKeysResponseKeysSource imported_env for the secret imported from SP_AUTH_JWT_SECRET (or the one an older version stored), which only verifies. Absent for a key the server generated.
+// SigningKeysResponseKeysSource imported_env for the secret a v0.73.0 to v0.76.x release imported from SP_AUTH_JWT_SECRET (or the one an older version stored), which only verifies, until it expires. Absent for a key the server generated.
 type SigningKeysResponseKeysSource string
 
 // SigningKeysResponseKeysType session signs session tokens; link signs the links sent in mails and messages and the signed file URLs.

@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // deviceTestUser wires an org + user + membership and returns claims for that
@@ -441,7 +442,7 @@ func TestDeviceApprovalNotifiesUser(t *testing.T) {
 	fullCfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "https://ping.example.com"},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},
@@ -489,7 +490,7 @@ func TestDeviceLostRaceSendsNoNotice(t *testing.T) {
 
 	fullCfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "https://ping.example.com"},
-		Auth:   config.AuthConfig{JWTSecret: "test-jwt-secret", AccessTokenExpiry: time.Hour},
+		Auth:   config.AuthConfig{Keys: signingkeys.Static([]byte("test-jwt-secret")), AccessTokenExpiry: time.Hour},
 	}
 	svc, dbSvc, ctx := setupAuthTestServiceWithJobs(t, fullCfg)
 

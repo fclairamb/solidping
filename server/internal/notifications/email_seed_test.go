@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // TestEmailSender_Send_SkipsTheSeedAddress: the default admin address is taken
@@ -39,7 +40,7 @@ func TestEmailSender_Send_SkipsTheSeedAddress(t *testing.T) {
 
 			err := (&EmailSender{}).Send(t.Context(), &jobdef.JobContext{
 				Services:  &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
-				AppConfig: &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret"}},
+				AppConfig: &config.Config{Auth: config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))}},
 				DBService: f.dbSvc,
 				Logger:    slog.Default(),
 			}, &Payload{

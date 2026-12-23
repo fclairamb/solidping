@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
@@ -17,7 +17,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/handlers/files/signedurl"
-	"github.com/fclairamb/solidping/server/internal/handlers/ovhsmscb"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/notifications"
@@ -25,23 +24,19 @@ import (
 	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
-// legacyTestSecret is what an upgrading instance has in SP_AUTH_JWT_SECRET.
+// legacyTestSecret signed the sessions and links of a version before the key
+// ring (SP_AUTH_JWT_SECRET, or the stored auth.jwt_secret).
 const legacyTestSecret = "legacy-secret-of-acme-0123456789abcdef"
 
-func newRingTestServer(t *testing.T, mutate func(*config.Config)) (*Server, *config.Config) {
+func newRingTestServer(t *testing.T) (*Server, *config.Config) {
 	t.Helper()
 
 	cfg := &config.Config{}
 	cfg.Database.Type = config.DatabaseTypeSQLite
 	cfg.Database.Dir = t.TempDir()
-	cfg.Auth.JWTSecret = config.DefaultJWTSecret
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.Server.BaseURL = config.DefaultBaseURL
-
-	if mutate != nil {
-		mutate(cfg)
-	}
 
 	ctx := t.Context()
 	server, err := NewServer(ctx, cfg)
@@ -84,65 +79,137 @@ func TestSigningKeyRetentionCoversEveryLifetime(t *testing.T) {
 	}
 }
 
-// TestUpgradeImportsTheStoredSecret is the upgrade path (spec 2026-12-20-02): the
-// auth.jwt_secret an older version stored becomes a retired key that still
-// verifies pre-ring tokens and links, the parameter is removed, and a generated
-// key signs.
-func TestUpgradeImportsTheStoredSecret(t *testing.T) { //nolint:paralleltest // shares process-global state
+// legacyTokenErrors verifies a session token and links a version before the key
+// ring signed with legacyTestSecret, and returns the outcome of each.
+func legacyTokenErrors(t *testing.T, server *Server, cfg *config.Config) map[string]error {
+	t.Helper()
+
+	ctx := t.Context()
+	r := require.New(t)
+	now := time.Now()
+	exp := now.Add(time.Hour)
+	secret := []byte(legacyTestSecret)
+
+	session, err := jwt.NewWithClaims(jwt.SigningMethodHS256, &auth.Claims{
+		UserUID: uuid.NewString(), OrgSlug: "acme", Role: string(models.MemberRoleAdmin),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(exp), IssuedAt: jwt.NewNumericDate(now), Issuer: "solidping",
+		},
+	}).SignedString(secret)
+	r.NoError(err)
+
+	outcomes := map[string]error{}
+
+	_, outcomes["session"] = auth.NewService(server.dbService, cfg.Auth, cfg, nil, nil).ValidateToken(ctx, session)
+
+	links := cfg.Auth.LinkKeySource()
+	_, outcomes["ack link"] = incidentlinks.VerifyAckLink(ctx, links, "inc-1",
+		incidentlinks.Sign(secret, "inc-1", "a@acme.test", exp))
+	_, outcomes["unsubscribe link"] = incidentlinks.VerifyUnsubscribeLink(ctx, links,
+		incidentlinks.SignUnsubscribe(secret, "acme", "a@acme.test", "chk", exp))
+
+	fileUID := uuid.New()
+	fileExp, fileSig := signedurl.Sign(secret, fileUID, time.Hour)
+	outcomes["file url"] = signedurl.VerifyWith(ctx, links, fileUID, fileExp, fileSig, now)
+
+	return outcomes
+}
+
+// TestUpgradeSkippingTheRingReleasesRejectsLegacyTokens: an instance that never
+// ran v0.73.0 to v0.76.x still has its old secret in the environment and in the
+// database. It starts, reads neither, and what the secret signed is refused.
+func TestUpgradeSkippingTheRingReleasesRejectsLegacyTokens(t *testing.T) {
+	t.Setenv("SP_AUTH_JWT_SECRET", legacyTestSecret)
+
 	ctx := t.Context()
 	r := require.New(t)
 
-	server, cfg := newRingTestServer(t, nil)
+	server, cfg := newRingTestServer(t)
+	r.NoError(server.dbService.SetSystemParameter(ctx, storedJWTSecretParam, legacyTestSecret, true))
 
-	r.NoError(server.dbService.SetSystemParameter(ctx, "auth.jwt_secret", legacyTestSecret, true))
+	for _, boot := range []string{"first boot", "second boot"} {
+		r.NoError(server.InitializeSystemConfig(ctx, cfg), boot)
+
+		for name, err := range legacyTokenErrors(t, server, cfg) {
+			r.Error(err, "%s: %s", boot, name)
+		}
+
+		infos, err := server.signingKeyRing.List(ctx)
+		r.NoError(err)
+		r.Len(infos, 2, "one generated key per ring")
+
+		for i := range infos {
+			r.Nil(infos[i].Source, "nothing is imported")
+		}
+
+		param, err := server.dbService.GetSystemParameter(ctx, storedJWTSecretParam)
+		r.NoError(err)
+		r.Nil(param, "the unused secret does not stay in the database")
+	}
+}
+
+// TestUpgradeKeepsTheKeysAnEarlierReleaseImported: v0.73.0 to v0.76.x imported
+// the old secret in both rings. The keys keep verifying, are listed, and never
+// sign.
+func TestUpgradeKeepsTheKeysAnEarlierReleaseImported(t *testing.T) { //nolint:paralleltest // process-global state
+	ctx := t.Context()
+	r := require.New(t)
+
+	server, cfg := newRingTestServer(t)
+
+	now := time.Now()
+	until := now.Add(300 * 24 * time.Hour)
+	source := models.SigningKeySourceImportedEnv
+
+	for _, keyType := range models.SigningKeyTypes() {
+		r.NoError(server.dbService.CreateSigningKey(ctx, &models.SigningKey{
+			KID: "imported-" + string(keyType), Type: keyType, Secret: legacyTestSecret,
+			CreatedAt: now, RetiredAt: &now, VerifyUntil: &until, Source: &source,
+		}))
+	}
+
 	r.NoError(server.InitializeSystemConfig(ctx, cfg))
 
-	// A link and a URL minted before the upgrade still verify.
-	exp := time.Now().Add(time.Hour)
-	oldAck := incidentlinks.Sign([]byte(legacyTestSecret), "inc-1", "a@acme.test", exp)
-	_, err := incidentlinks.VerifyAckLink(ctx, cfg.Auth.LinkKeySource(), "inc-1", oldAck)
-	r.NoError(err)
+	for name, err := range legacyTokenErrors(t, server, cfg) {
+		r.NoError(err, name)
+	}
 
-	oldUnsub := incidentlinks.SignUnsubscribe([]byte(legacyTestSecret), "acme", "a@acme.test", "chk", exp)
-	_, err = incidentlinks.VerifyUnsubscribeLink(ctx, cfg.Auth.LinkKeySource(), oldUnsub)
-	r.NoError(err)
+	req, rec := superAdminRequest(t, server, http.MethodGet, "/api/v1/system/signing-keys")
+	r.NoError(server.listSigningKeys(rec, req))
 
-	fileUID := uuid.New()
-	oldExp, oldSig := signedurl.Sign([]byte(legacyTestSecret), fileUID, time.Hour)
-	r.NoError(signedurl.VerifyWith(ctx, cfg.Auth.LinkKeySource(), fileUID, oldExp, oldSig, time.Now()))
+	var listed SigningKeysResponse
+	r.NoError(json.Unmarshal(rec.Body.Bytes(), &listed))
+	r.Len(listed.Keys, 4)
 
-	// Each ring holds the imported secret and a generated active key.
-	infos, err := server.signingKeyRing.List(ctx)
-	r.NoError(err)
-	r.Len(infos, 4)
+	imported := 0
 
-	// New links carry the kid of a generated link key, not the legacy secret,
-	// and the session ring cannot verify them.
-	newAck, err := incidentlinks.SignAckLink(ctx, cfg.Auth.LinkKeySource(), "inc-1", "a@acme.test", exp)
+	for i := range listed.Keys {
+		if listed.Keys[i].Source != nil {
+			imported++
+
+			r.Equal(models.SigningKeySourceImportedEnv, *listed.Keys[i].Source)
+			r.False(listed.Keys[i].Active)
+		}
+	}
+
+	r.Equal(2, imported)
+
+	// New links are signed by a generated link key, which the session ring does
+	// not know.
+	newAck, err := incidentlinks.SignAckLink(ctx, cfg.Auth.LinkKeySource(), "inc-1", "a@acme.test", now.Add(time.Hour))
 	r.NoError(err)
 	r.Contains(newAck, signingkeys.LinkSeparator)
+	r.NotContains(newAck, "imported-")
 
 	_, err = incidentlinks.VerifyAckLink(ctx, cfg.Auth.KeySource(), "inc-1", newAck)
 	r.Error(err, "a link signed by a link key does not verify with the session keys")
-
-	// The stored parameter is gone.
-	param, err := server.dbService.GetSystemParameter(ctx, "auth.jwt_secret")
-	r.NoError(err)
-	r.Nil(param)
-
-	// A second boot imports nothing more.
-	r.NoError(server.InitializeSystemConfig(ctx, cfg))
-
-	infos, err = server.signingKeyRing.List(ctx)
-	r.NoError(err)
-	r.Len(infos, 4)
 }
 
 func TestFreshInstallHasOneGeneratedKeyAndNoLegacy(t *testing.T) { //nolint:paralleltest // shares process-global state
 	ctx := t.Context()
 	r := require.New(t)
 
-	server, cfg := newRingTestServer(t, nil)
+	server, cfg := newRingTestServer(t)
 	r.NoError(server.InitializeSystemConfig(ctx, cfg))
 
 	infos, err := server.signingKeyRing.List(ctx)
@@ -162,63 +229,6 @@ func TestFreshInstallHasOneGeneratedKeyAndNoLegacy(t *testing.T) { //nolint:para
 	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 }
 
-func TestEnvSecretIsImportedWithADeprecationWarning(t *testing.T) {
-	t.Setenv("SP_AUTH_JWT_SECRET", legacyTestSecret)
-
-	ctx := t.Context()
-	r := require.New(t)
-
-	server, cfg := newRingTestServer(t, func(c *config.Config) { c.Auth.JWTSecret = legacyTestSecret })
-	r.NoError(server.InitializeSystemConfig(ctx, cfg))
-
-	key, err := cfg.Auth.KeySource().Lookup(ctx, "")
-	r.NoError(err)
-	r.Equal([]byte(legacyTestSecret), key.Secret)
-
-	infos, err := server.signingKeyRing.List(ctx)
-	r.NoError(err)
-
-	imported := 0
-
-	for _, info := range infos {
-		if info.Source != nil && *info.Source == models.SigningKeySourceImportedEnv {
-			imported++
-
-			r.False(info.Active)
-			r.NotNil(info.VerifyUntil)
-		}
-	}
-
-	r.Equal(2, imported, "the secret signed sessions and links: both rings import it")
-}
-
-// TestOVHTokenKeepsItsValueAcrossTheUpgrade: the URL registered at OVH derived
-// from the JWT secret; after the upgrade the same value is stored on its own and
-// no longer follows the secret.
-func TestOVHTokenKeepsItsValueAcrossTheUpgrade(t *testing.T) {
-	t.Setenv("SP_BASE_URL", "https://status.acme.com")
-
-	fake := newFakeOVH(t)
-	dir := t.TempDir()
-
-	cfg := newOVHDLRConfig(fake, dir)
-	cfg.Auth.JWTSecret = legacyTestSecret
-	bootOVHServer(t, cfg, fake)
-
-	puts := fake.puts()
-	require.Len(t, puts, 1)
-	require.True(t, strings.HasSuffix(puts[0], "/"+ovhsmscb.DerivedTokenFromSecret(legacyTestSecret)), puts[0])
-
-	// Later boots, with another (or no) JWT secret, keep registering the same URL.
-	next := newOVHDLRConfig(fake, dir)
-	next.Auth.JWTSecret = "a-different-secret-0123456789abcdefgh"
-	bootOVHServer(t, next, fake)
-
-	puts = fake.puts()
-	require.Len(t, puts, 2)
-	require.Equal(t, puts[0], puts[1])
-}
-
 func superAdminRequest(t *testing.T, server *Server, method, path string) (*http.Request, *httptest.ResponseRecorder) {
 	t.Helper()
 
@@ -235,7 +245,7 @@ func TestSigningKeyAPI(t *testing.T) { //nolint:paralleltest // shares process-g
 	ctx := t.Context()
 	r := require.New(t)
 
-	server, cfg := newRingTestServer(t, nil)
+	server, cfg := newRingTestServer(t)
 	r.NoError(server.InitializeSystemConfig(ctx, cfg))
 
 	// List: never a secret.
@@ -348,7 +358,7 @@ func TestSigningKeyAPIWithoutClaimsOrWithBrokenRing(t *testing.T) { //nolint:par
 	ctx := t.Context()
 	r := require.New(t)
 
-	server, cfg := newRingTestServer(t, nil)
+	server, cfg := newRingTestServer(t)
 	r.NoError(server.InitializeSystemConfig(ctx, cfg))
 
 	// No claims: the rotation still happens, there is just no org to audit in.
@@ -374,7 +384,7 @@ func TestOpenSigningKeyRingSharesTheSealedDatabase(t *testing.T) { //nolint:para
 	ctx := t.Context()
 	r := require.New(t)
 
-	server, cfg := newRingTestServer(t, nil)
+	server, cfg := newRingTestServer(t)
 	r.NoError(server.InitializeSystemConfig(ctx, cfg))
 
 	ring, err := OpenSigningKeyRing(cfg, server.dbService)
@@ -389,7 +399,7 @@ func TestAuditSigningKeyCLIEvents(t *testing.T) { //nolint:paralleltest // share
 	ctx := t.Context()
 	r := require.New(t)
 
-	server, _ := newRingTestServer(t, nil)
+	server, _ := newRingTestServer(t)
 
 	for _, slug := range []string{"acme", "globex"} {
 		r.NoError(server.dbService.CreateOrganization(ctx, models.NewOrganization(slug, slug)))

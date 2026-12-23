@@ -1,7 +1,8 @@
 package config
 
 import (
-	"context"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -34,26 +35,42 @@ func TestSigningKeyRotationIntervalEnv(t *testing.T) {
 	r.Zero(cfg.SigningKeyRotationInterval, "a negative value is ignored")
 }
 
-func TestKeySourceFallsBackToJWTSecretUntilARingIsInstalled(t *testing.T) {
-	t.Parallel()
-
+// TestKeySourcesFailClosedWithoutARing: with no ring installed there is no key,
+// whatever SP_AUTH_JWT_SECRET or auth.jwt_secret say (removed in v0.77.0).
+func TestKeySourcesFailClosedWithoutARing(t *testing.T) {
 	r := require.New(t)
-	ctx := context.Background()
-	auth := &AuthConfig{JWTSecret: "from-config"}
-	source := auth.KeySource()
+	ctx := t.Context()
 
-	key, err := source.Active(ctx)
-	r.NoError(err)
-	r.Equal([]byte("from-config"), key.Secret)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv("SP_AUTH_JWT_SECRET", "secret-from-the-environment")
+	r.NoError(os.WriteFile(filepath.Join(dir, "config.yml"),
+		[]byte("auth:\n  jwt_secret: secret-from-the-file\n"), 0o600))
 
-	// The source is resolved at each call: installing the ring later is seen.
-	auth.Keys = signingkeys.Static([]byte("from-ring"))
+	cfg, err := Load()
+	r.NoError(err, "the removed setting must not break startup")
+	r.NotContains(RecognizedEnvVars(), "SP_AUTH_JWT_SECRET")
 
-	key, err = source.Lookup(ctx, "")
-	r.NoError(err)
-	r.Equal([]byte("from-ring"), key.Secret)
+	sources := map[string]signingkeys.Source{
+		"session": cfg.Auth.KeySource(),
+		"link":    cfg.Auth.LinkKeySource(),
+	}
 
-	key, err = source.Active(ctx)
-	r.NoError(err)
-	r.Equal([]byte("from-ring"), key.Secret)
+	for name, source := range sources {
+		_, err = source.Active(ctx)
+		r.ErrorIs(err, signingkeys.ErrNoKey, name)
+
+		_, err = source.Lookup(ctx, "")
+		r.ErrorIs(err, signingkeys.ErrUnknownKey, name)
+	}
+
+	// The ring is looked up at each call: installing it later is seen.
+	cfg.Auth.Keys = signingkeys.Static([]byte("session-ring"))
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("link-ring"))
+
+	for name, source := range sources {
+		key, activeErr := source.Active(ctx)
+		r.NoError(activeErr, name)
+		r.Equal([]byte(name+"-ring"), key.Secret)
+	}
 }

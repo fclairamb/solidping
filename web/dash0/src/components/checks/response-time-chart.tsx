@@ -28,6 +28,7 @@ import {
   type ZoomWindow,
 } from "@/lib/chart-window";
 import {
+  cellZoomWindow,
   CHART_PLOT_INSET_LEFT,
   CHART_PLOT_INSET_RIGHT,
   shouldRenderStrip,
@@ -997,6 +998,12 @@ export function ResponseTimeChart({
     onZoomChange?.(from, to);
   };
 
+  // Clicking an availability cell is the same zoom as dragging over its span.
+  const zoomToCell = (cell: { periodStart: string; periodEnd: string }) => {
+    const target = cellZoomWindow(cell, Date.now());
+    if (target) onZoomChange?.(target.from, target.to);
+  };
+
   // Cold deep-link (?graphSelected=…): the pinned box reads the dot anchor from
   // dotPositions, which only fills in while the dots render. Bump a tick once
   // the anchor exists so the box re-renders into position. Guarded on the
@@ -1664,6 +1671,9 @@ export function ResponseTimeChart({
                 // filter (spec 2026-11-08-05).
                 probesPerSecond={probesPerSecond(periodMs)}
                 measuredFrom={createdAt}
+                // Only where the zoom is wired: the check list's preview panel
+                // renders this chart without it.
+                onCellClick={onZoomChange ? zoomToCell : undefined}
               />
             ) : null}
           </div>

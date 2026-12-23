@@ -36,9 +36,23 @@ const maxSuggestDistance = 3
 
 // Warning describes one unrecognized SP_* variable and, when the matcher found
 // a close recognized name, a did-you-mean suggestion (empty when none matched).
+// RemovedIn is set instead for a variable the server used to read: the version
+// that stopped reading it.
 type Warning struct {
 	Name       string
 	Suggestion string
+	RemovedIn  string
+}
+
+// removedEnvVars returns the variables the server used to read, with the version
+// that stopped reading each. Their warning says to remove them, not that the name
+// looks wrong.
+func removedEnvVars() map[string]string {
+	return map[string]string{
+		// Replaced by the signing key rings of v0.73.0, which imported it until
+		// v0.76.x (issue #1681).
+		"SP_AUTH_JWT_SECRET": "v0.77.0",
+	}
 }
 
 // WarnUnrecognizedEnv scans the process environment and logs one WARN line per
@@ -48,11 +62,16 @@ func WarnUnrecognizedEnv(ctx context.Context) {
 	warnings := Check()
 	for i := range warnings {
 		warning := &warnings[i]
-		if warning.Suggestion != "" {
+
+		switch {
+		case warning.RemovedIn != "":
+			slog.WarnContext(ctx, warning.Name+" is ignored since "+warning.RemovedIn+", remove it",
+				"name", warning.Name)
+		case warning.Suggestion != "":
 			slog.WarnContext(ctx,
 				"Unrecognized SP_* environment variable is ignored; did you mean another name?",
 				"name", warning.Name, "didYouMean", warning.Suggestion)
-		} else {
+		default:
 			slog.WarnContext(ctx,
 				"Unrecognized SP_* environment variable is ignored",
 				"name", warning.Name)
@@ -74,6 +93,7 @@ func Check() []Warning {
 // real process environment.
 func checkEnviron(environ []string) []Warning {
 	recognized := recognizedEnvVars()
+	removed := removedEnvVars()
 
 	// Deterministic, sorted list of known names for stable suggestions.
 	known := make([]string, 0, len(recognized))
@@ -99,6 +119,12 @@ func checkEnviron(environ []string) []Warning {
 			continue
 		}
 		seen[name] = struct{}{}
+
+		if version, ok := removed[name]; ok {
+			warnings = append(warnings, Warning{Name: name, RemovedIn: version})
+
+			continue
+		}
 
 		warnings = append(warnings, Warning{
 			Name:       name,

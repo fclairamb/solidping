@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // TestReportUnderMCPCredentialIsAnonymous: an MCP OAuth access token is valid
@@ -26,7 +27,7 @@ func TestReportUnderMCPCredentialIsAnonymous(t *testing.T) {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	cfg := &config.Config{Auth: config.AuthConfig{
-		JWTSecret: "test-jwt-secret", AccessTokenExpiry: time.Hour, RefreshTokenExpiry: time.Hour,
+		Keys: signingkeys.Static([]byte("test-jwt-secret")), AccessTokenExpiry: time.Hour, RefreshTokenExpiry: time.Hour,
 	}}
 	authSvc := auth.NewService(dbSvc, cfg.Auth, cfg, nil, nil)
 
@@ -65,7 +66,7 @@ func TestReportUnderEvidenceTokenIsAnonymous(t *testing.T) {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	cfg := &config.Config{Auth: config.AuthConfig{
-		JWTSecret: "test-jwt-secret", AccessTokenExpiry: time.Hour, RefreshTokenExpiry: time.Hour,
+		Keys: signingkeys.Static([]byte("test-jwt-secret")), AccessTokenExpiry: time.Hour, RefreshTokenExpiry: time.Hour,
 	}}
 	authSvc := auth.NewService(dbSvc, cfg.Auth, cfg, nil, nil)
 

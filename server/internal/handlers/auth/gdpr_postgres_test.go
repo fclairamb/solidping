@@ -7,6 +7,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 )
 
@@ -41,7 +42,7 @@ func TestGDPR_Postgres(t *testing.T) {
 	setup := func(t *testing.T) (*Service, db.Service, context.Context) {
 		t.Helper()
 
-		cfg := &config.Config{Auth: config.AuthConfig{JWTSecret: "test-jwt-secret"}}
+		cfg := &config.Config{Auth: config.AuthConfig{Keys: signingkeys.Static([]byte("test-jwt-secret"))}}
 
 		return NewService(dbService, cfg.Auth, cfg, nil, nil), dbService, t.Context()
 	}

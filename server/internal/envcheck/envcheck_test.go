@@ -1,6 +1,8 @@
 package envcheck
 
 import (
+	"bytes"
+	"log/slog"
 	"sort"
 	"testing"
 
@@ -123,13 +125,36 @@ func TestCheckEnvironCleanEnvironmentNoWarnings(t *testing.T) {
 		"PATH=/usr/bin",
 		"SP_OTEL_ENDPOINT=http://collector:4317",    // source 1
 		"SP_SERVER_RATE_LIMITING_TRUSTED_PROXIES=3", // source 2
-		"SP_AUTH_JWT_SECRET=shh",                    // source 3
+		"SP_AUTH_REGISTRATION_EMAIL_PATTERN=@acme",  // source 3
 		"SP_PERFORMANCE_JOBS_SOFT_DELETE_HOURS=48",  // source 4
 		"SP_BASE_URL=https://a.test",                // systemconfig base url
 		"SP_SERVER_BASE_URL=https://a.test",         // startup-job base url
 		"SP_TOKEN=cli",                              // allowlist
 	})
 	r.Empty(warnings)
+}
+
+// TestRemovedVariableSaysToRemoveIt: a variable the server stopped reading gets
+// one warning that names it and the version, never its value.
+func TestRemovedVariableSaysToRemoveIt(t *testing.T) {
+	r := require.New(t)
+
+	var logs bytes.Buffer
+
+	prev := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+
+	t.Setenv("SP_AUTH_JWT_SECRET", "acme-fake-value")
+	WarnUnrecognizedEnv(t.Context())
+
+	r.Contains(logs.String(), "level=WARN")
+	r.Contains(logs.String(), "SP_AUTH_JWT_SECRET is ignored since v0.77.0, remove it")
+	r.NotContains(logs.String(), "acme-fake-value")
+	r.NotContains(logs.String(), "Unrecognized SP_* environment variable is ignored\" name=SP_AUTH_JWT_SECRET")
+
+	r.Equal([]Warning{{Name: "SP_AUTH_JWT_SECRET", RemovedIn: "v0.77.0"}},
+		checkEnviron([]string{"SP_AUTH_JWT_SECRET=a", "SP_AUTH_JWT_SECRET=b"}))
 }
 
 // TestRecognizedSetCoversAllFourSources is the positive control against the whole
@@ -144,7 +169,7 @@ func TestRecognizedSetCoversAllFourSources(t *testing.T) {
 
 	r.Contains(set, "SP_OTEL_ENDPOINT", "source 1 (koanf-reflected) missing")
 	r.Contains(set, "SP_SERVER_RATE_LIMITING_TRUSTED_PROXIES", "source 2 (manual reader) missing")
-	r.Contains(set, "SP_AUTH_JWT_SECRET", "source 3 (systemconfig) missing")
+	r.Contains(set, "SP_AUTH_REGISTRATION_EMAIL_PATTERN", "source 3 (systemconfig) missing")
 	r.Contains(set, "SP_PERFORMANCE_JOBS_SOFT_DELETE_HOURS", "source 4 (SP_PERFORMANCE_*) missing")
 
 	// Spec open question 2: both base-URL spellings are live and must be recognized.

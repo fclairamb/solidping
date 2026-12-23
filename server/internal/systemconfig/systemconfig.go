@@ -24,7 +24,6 @@ type ParameterKey string
 
 // Known system parameter keys.
 const (
-	KeyJWTSecret                ParameterKey = "auth.jwt_secret"
 	KeyJobWorkers               ParameterKey = "server.job_workers"
 	KeyCheckWorkers             ParameterKey = "server.check_workers"
 	KeyBaseURL                  ParameterKey = "server.base_url"
@@ -372,16 +371,6 @@ func KnownEnvVars() []string {
 //nolint:cyclop,funlen,gocognit // This is a data definition function, not complex logic
 func getKnownParameters() []ParameterDefinition {
 	return []ParameterDefinition{
-		{
-			Key:    KeyJWTSecret,
-			EnvVar: "SP_AUTH_JWT_SECRET",
-			Secret: true,
-			ApplyFunc: func(cfg *config.Config, value any) {
-				if v, ok := value.(string); ok && v != "" {
-					cfg.Auth.JWTSecret = v
-				}
-			},
-		},
 		{
 			Key:    KeyJobWorkers,
 			EnvVar: "SP_SERVER_JOB_WORKER_NB",
@@ -1671,7 +1660,6 @@ func NewService(dbService db.Service, cfg *config.Config) *Service {
 }
 
 // Initialize loads system parameters from the database and applies them to the config.
-// It also auto-generates the JWT secret if not set.
 func (s *Service) Initialize(ctx context.Context) error {
 	// Load all system parameters from database
 	params, err := s.db.ListSystemParameters(ctx)
@@ -1730,48 +1718,7 @@ func (s *Service) Initialize(ctx context.Context) error {
 	s.config.PublishSSO(&initial)
 	InstallSSOReloader(ctx, s.config, s.db)
 
-	// Resolve the deprecated JWT secret the key ring imports (spec
-	// 2026-12-20-02). Nothing is generated or stored here any more.
-	s.resolveLegacyJWTSecret(ctx)
-
 	return nil
-}
-
-// resolveLegacyJWTSecret settles which pre-ring secret the key ring imports:
-// SP_AUTH_JWT_SECRET, else the auth.jwt_secret parameter older versions
-// generated and stored (already overlaid on the config by the parameter table).
-// Known public placeholders (config.IsPlaceholderJWTSecret) are never imported,
-// the environment included, so copying the repository's dev compose (which ships
-// a publicly-known constant) into production cannot leave a world-readable key
-// verifying anything.
-func (s *Service) resolveLegacyJWTSecret(ctx context.Context) {
-	if env := os.Getenv("SP_AUTH_JWT_SECRET"); env != "" {
-		if !config.IsPlaceholderJWTSecret(env) {
-			warnShortJWTSecret(ctx, "SP_AUTH_JWT_SECRET", env)
-
-			return
-		}
-
-		slog.WarnContext(ctx,
-			"SP_AUTH_JWT_SECRET is a known public placeholder and will not be imported as a verification key")
-	}
-
-	if !config.IsPlaceholderJWTSecret(s.config.Auth.JWTSecret) {
-		warnShortJWTSecret(ctx, "auth.jwt_secret", s.config.Auth.JWTSecret)
-	}
-}
-
-// warnShortJWTSecret logs a warning when an operator-provided secret is shorter
-// than config.MinJWTSecretLength bytes. It never refuses the secret: an
-// operator may rely on a short one, and refusing it would lock them out.
-func warnShortJWTSecret(ctx context.Context, source, secret string) {
-	if !config.IsShortJWTSecret(secret) {
-		return
-	}
-
-	slog.WarnContext(ctx, "JWT secret is shorter than the recommended minimum; "+
-		"use a random value such as the output of `openssl rand -base64 48`, or leave it unset to auto-generate one",
-		"source", source, "length", len(secret), "minLength", config.MinJWTSecretLength)
 }
 
 // GetString retrieves a system parameter as a string.

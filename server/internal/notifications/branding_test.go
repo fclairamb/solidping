@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 const brandingIncidentBaseURL = "https://solidping.example"
@@ -28,7 +29,7 @@ func brandingJobContext(t *testing.T, sender *fakeEmailSender) *jobdef.JobContex
 
 	return &jobdef.JobContext{
 		Services:  &services.Registry{EmailSender: sender, EmailFormatter: formatter},
-		AppConfig: &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret"}},
+		AppConfig: &config.Config{Auth: config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))}},
 		Logger:    slog.Default(),
 	}
 }

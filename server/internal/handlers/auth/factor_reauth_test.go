@@ -20,6 +20,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Spec 2026-10-31-02: adding a sign-in factor (TOTP, passkey, first password)
@@ -246,7 +247,7 @@ func TestConfirm2FAEnqueuesTOTPEnabledNotice(t *testing.T) {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	cfg := &config.Config{
-		Auth:   config.AuthConfig{JWTSecret: "test-jwt-secret", AccessTokenExpiry: time.Hour},
+		Auth:   config.AuthConfig{Keys: signingkeys.Static([]byte("test-jwt-secret")), AccessTokenExpiry: time.Hour},
 		Server: config.ServerConfig{BaseURL: "https://solidping.example.com"},
 	}
 	jobs := jobsvc.NewService(dbSvc.DB(), dbSvc, notifier.NewLocalEventNotifier(), nil)

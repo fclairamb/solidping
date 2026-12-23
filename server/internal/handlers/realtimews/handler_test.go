@@ -21,6 +21,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/realtime"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // wsFixture wires a real HTTP server around the realtimews handler so the
@@ -54,11 +55,11 @@ func newWSFixture(t *testing.T, opts wsFixtureOpts) *wsFixture {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "test-jwt-secret",
+		Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 		AccessTokenExpiry:  time.Hour,
 		RefreshTokenExpiry: 7 * 24 * time.Hour,
 	}
-	// fullCfg must be non-nil: the auth Service reads JWTSecret live via
+	// fullCfg must be non-nil: the auth Service reads its keys live via
 	// fullCfg.Auth when it mints/validates the session tokens this fixture uses.
 	authService := auth.NewService(dbSvc, authCfg, &config.Config{Auth: authCfg}, nil, nil)
 
@@ -796,7 +797,7 @@ func TestServe_TokenExpiryCloses4401(t *testing.T) {
 	// mint→validate window is just the dial itself.
 	const tokenTTL = 5 * time.Second
 	shortCfg := config.AuthConfig{
-		JWTSecret:          "test-jwt-secret",
+		Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 		AccessTokenExpiry:  tokenTTL,
 		RefreshTokenExpiry: time.Hour,
 	}

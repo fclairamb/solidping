@@ -37,23 +37,6 @@ func TestStaticSource(t *testing.T) {
 	r.ErrorIs(err, signingkeys.ErrUnknownKey)
 }
 
-func TestStaticFuncReadsLive(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	value := "first"
-	src := signingkeys.StaticFunc(func() string { return value })
-
-	key, err := src.Active(context.Background())
-	r.NoError(err)
-	r.Equal([]byte("first"), key.Secret)
-
-	value = "second"
-	key, err = src.Active(context.Background())
-	r.NoError(err)
-	r.Equal([]byte("second"), key.Secret)
-}
-
 type kidSource struct{ signingkeys.Source }
 
 func (kidSource) Active(_ context.Context) (signingkeys.Key, error) {
