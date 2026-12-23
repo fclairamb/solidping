@@ -126,6 +126,7 @@ func newEnvWrapped(
 
 	router := httpx.New()
 	router.GET("/api/v1/agent/ws", handler.Serve)
+	router.POST("/api/v1/agent/enroll-device", handler.EnrollDevice)
 
 	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)

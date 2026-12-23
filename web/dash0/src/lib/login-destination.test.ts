@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildOAuthLoginUrl,
+  agentApprovalReturnTo,
   deviceVerificationReturnTo,
+  isAgentApprovalReturnTo,
   inviteReturnTo,
   isDeviceVerificationReturnTo,
   isInviteReturnTo,
@@ -82,6 +84,23 @@ describe("isOAuthAuthorizeReturnTo", () => {
     expect(isOAuthAuthorizeReturnTo(undefined)).toBe(false);
     expect(isOAuthAuthorizeReturnTo(null)).toBe(false);
     expect(isOAuthAuthorizeReturnTo("")).toBe(false);
+  });
+});
+
+describe("agent approval link", () => {
+  const returnTo = agentApprovalReturnTo(BASE, "S7Y2-Y5FJ-4G0P");
+
+  it("keeps the code across a login and an org creation", () => {
+    expect(returnTo).toBe(`${BASE}/agent?code=S7Y2-Y5FJ-4G0P`);
+    expect(orgCreationReturnTo(returnTo, BASE)).toBe(returnTo);
+    expect(agentApprovalReturnTo(BASE, undefined)).toBe(`${BASE}/agent`);
+  });
+
+  it("accepts nothing else", () => {
+    expect(isAgentApprovalReturnTo(returnTo, BASE)).toBe(true);
+    for (const other of [`https://evil.com${returnTo}`, `//evil.com${returnTo}`, `${BASE}/agents`, `${BASE}/agent/x`, "", null]) {
+      expect(isAgentApprovalReturnTo(other, BASE)).toBe(false);
+    }
   });
 });
 

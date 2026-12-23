@@ -398,7 +398,17 @@
         "mint": "Émettre le jeton d'inscription",
         "onceTitle": "Copiez-le maintenant — vous ne le reverrez plus",
         "onceDescription": "Ce jeton expire {{expiry}} et permet d'inscrire exactement un agent. Si vous le perdez, émettez-en un nouveau.",
-        "continue": "Continuer"
+        "continue": "Continuer",
+        "deviceTitle": "Ou configurer une carte ESP32",
+        "deviceNewTitle": "La carte est neuve, ou change de Wi-Fi",
+        "deviceNewDescription": "Faites-le sur votre téléphone. SolidPing vous donne un code de configuration, que vous collez sur la page de configuration de la carte.",
+        "deviceSetupCode": "Obtenir un code de configuration",
+        "deviceKnownTitle": "La carte est déjà sur votre Wi-Fi",
+        "deviceHasCode": "Saisissez le code de 12 caractères affiché par sa page de configuration. N'entrez que le code d'un appareil qui vous appartient.",
+        "deviceCode": "Code de l'appareil",
+        "deviceAdd": "Ajouter l'appareil",
+        "linkedTitle": "Approuver cet appareil",
+        "linkedDescription": "Vérifiez que votre appareil affiche ce code. Une fois ajouté, il se connecte tout seul. N'ajoutez jamais un appareil depuis un lien que quelqu'un vous a envoyé."
       },
       "title": "Inscrire un agent",
       "subtitle": "Un guide pas à pas pour inscrire un agent privé dans l'un de vos emplacements privés.",
@@ -437,7 +447,17 @@
         "consumedDescription": "Ce jeton a déjà été utilisé ou a été annulé ailleurs.",
         "retry": "Émettre un nouveau jeton",
         "waitingTitle": "4. En attente de la connexion de l'agent",
-        "waitingDescription": "Cette page se met à jour automatiquement dès que l'agent s'inscrit — inutile de rafraîchir."
+        "waitingDescription": "Cette page se met à jour automatiquement dès que l'agent s'inscrit — inutile de rafraîchir.",
+        "devicePress": "Si l'appareil attend depuis plus de 10 minutes, appuyez une fois sur son bouton : il se connecte aussitôt."
+      },
+      "setupDevice": {
+        "title": "Configurer la carte",
+        "copyStep": "Sur votre téléphone, copiez le code de configuration.",
+        "copy": "Copier le code de configuration",
+        "copied": "Copié",
+        "openStep": "Si la carte a déjà été configurée, maintenez son bouton 5 secondes, jusqu'à ce que sa lumière bleue reste allumée.",
+        "joinStep": "Dans les réglages Wi-Fi de votre téléphone, rejoignez le réseau dont le nom commence par SolidPing-. La page de configuration de la carte s'ouvre.",
+        "pasteStep": "Choisissez votre Wi-Fi, saisissez son mot de passe, collez le code dans le champ « Setup code » et touchez Connect. Revenez ensuite ici."
       }
     },
     "regions": {

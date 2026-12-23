@@ -29,6 +29,35 @@ Auth (agent credentials, two phases):
   frame, `X-Sp-Agent-Boot-Id` on reconnect, optional). A changed boot ID frees
   the leases of the agent's previous process (spec 2026-11-14-03).
 
+### POST /api/v1/agent/enroll-device
+Enrollment of a device: a board (ESP32) set up from a phone. Either it was given
+a setup code (`<server URL>#spe_...`) and sends its token as `enrollmentToken`,
+or it shows the code of its Ed25519 key (`agents.DeviceCode`, 12 characters, 60
+bits), an admin approves the code with the `deviceCode` of an enrollment token,
+and the device calls this route every few seconds until then. Not in
+`openapi.yaml`: only firmware calls it.
+
+Body `{"ed25519PublicKey", "name", "device", "software", "version", "checkTypes", "capabilities", "enrollmentToken"}` (the last one optional), signed with that key: headers
+`X-Sp-Timestamp`, `X-Sp-Nonce`, `X-Sp-Signature`, `X-Sp-Signature-Version: 2`.
+
+| Response | Meaning |
+|---|---|
+| `202 {"status":"pending","deviceCode"}` | Not approved (or the approval expired). Nothing is stored. |
+| `200 {"status":"approved","deviceCode","agentUid","region"}` | Enrolled. The same key always gets the same agent. |
+| `400` | Malformed body or description |
+| `401` | Bad signature, or a clock more than 5 minutes off |
+| `402 QUOTA_EXCEEDED` | `maxDeportedAgents` reached. The approval stays usable. |
+| `403` | The agent was revoked |
+
+A usable `enrollmentToken` for another location, or sent by a revoked device,
+replaces the agent of the key. An invalid, expired or used one is ignored: the
+answer is what it would be without it.
+
+The description (`models.AgentDescription`) is stored in `agents.description` at
+every approved call, with the version, as for a `describe` frame. The device then
+connects to `/agent/ws` with signed headers. `GET /agents` returns it as
+`description`, `null` for an agent that never sent one.
+
 ### POST /api/v1/agent/attachments
 The WS route's sibling, and its counterpart: the socket is a JSON control
 channel, this is the only way an agent gets **binary bytes** into storage
@@ -148,6 +177,15 @@ mint time).
 ### POST /api/v1/orgs/:org/agent-enrollment-tokens
 Mint an enrollment token. The response carries the plaintext token — this is
 the only time it is available.
+
+With `deviceCode` (as typed: any case, dashes optional), no token is minted
+(`token` is empty): the device that shows this code may enroll. `400` for a
+malformed code, `409 CONFLICT` when the device is already added, revoked, or
+approved in another organization.
+
+A device links to `{server}/d/agent?code=XXXX-XXXX-XXXX`: the dashboard signs the
+visitor in if needed and opens the wizard with the code filled in. The link
+approves nothing by itself.
 
 ### DELETE /api/v1/orgs/:org/agent-enrollment-tokens/:uid
 Revoke an unused enrollment token.
