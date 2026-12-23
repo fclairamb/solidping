@@ -31,7 +31,7 @@ Good tools exist for these. SolidPing tells you that something is broken, then l
 - **Medium companies**
 - **Large and very large companies**
 
-They all ask the same question, so they get the same product: same code and every feature, on the hosted service or on their own server, where it is free. What changes is the scale: the number of checks, of people, of regions.
+They all ask the same question, so they get the same product: same code and every feature, on the hosted service or on their own server, where every feature is free. What changes is the scale: the number of checks, of people, of regions.
 
 Very large, highly regulated companies are a long-term target, not a top priority today.
 
