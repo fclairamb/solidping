@@ -1213,7 +1213,7 @@ test.describe("Telegram bot setup", () => {
 
     const find = page.getByTestId("telegram-find-chat");
     await expect(find).toBeDisabled();
-    await page.getByLabel("Bot token").fill(BOT_TOKEN);
+    await page.getByTestId("ch-telegram-bot-token").fill(BOT_TOKEN);
     await expect(find).toBeEnabled();
 
     await mockPost(page, "telegram-bot/find-chats", {

@@ -996,6 +996,7 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
         <div className="space-y-3">
           <SecretPanel
             id="ch-telegram-bot-token"
+            testId="ch-telegram-bot-token"
             label={t("form.telegramBotToken", "Bot token")}
             value={(settings.bot_token as string) || ""}
             onChange={(v) => update("bot_token", v)}
