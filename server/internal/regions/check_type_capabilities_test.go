@@ -19,13 +19,13 @@ func TestAggregateCheckType(t *testing.T) {
 	modern := &models.Worker{Capabilities: []string{"ipv4", models.CheckTypeCapability("http")}}
 	legacy := &models.Worker{Capabilities: []string{"ipv4"}}
 	silent := &models.Worker{}
-	declared := &models.Worker{Capabilities: []string{"ipv4"}, Declared: true}
+	described := &models.Worker{Capabilities: []string{"ipv4"}, Described: true}
 
 	r.Equal(CapabilityYes, aggregateCheckType([]*models.Worker{modern}, "http"))
 	r.Equal(CapabilityNo, aggregateCheckType([]*models.Worker{modern}, "tcp"))
 	r.Equal(CapabilityYes, aggregateCheckType([]*models.Worker{legacy}, "tcp"))
 	r.Equal(CapabilityNo, aggregateCheckType([]*models.Worker{legacy}, "futuretype"))
-	r.Equal(CapabilityNo, aggregateCheckType([]*models.Worker{declared}, "tcp"), "declared: not a legacy agent")
+	r.Equal(CapabilityNo, aggregateCheckType([]*models.Worker{described}, "tcp"), "described: not a legacy agent")
 	r.Equal(CapabilityUnknown, aggregateCheckType([]*models.Worker{silent}, "http"))
 	r.Equal(CapabilityUnknown, aggregateCheckType(nil, "http"))
 	r.Equal(CapabilityYes, aggregateCheckType([]*models.Worker{legacy, modern}, "http"))

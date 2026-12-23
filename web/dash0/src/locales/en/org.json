@@ -508,8 +508,7 @@
       "identityKey": "Identity:",
       "sealingKey": "Sealing:",
       "regionKeys": "Region keys:",
-      "edit": "Edit agent",
-      "capabilities": "Capabilities:"
+      "edit": "Edit agent"
     },
     "tokens": {
       "title": "Pending enrollment tokens",

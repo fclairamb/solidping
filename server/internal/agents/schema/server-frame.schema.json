@@ -142,6 +142,9 @@
         "reportsOnce": {
           "type": "boolean"
         },
+        "acceptsDescription": {
+          "type": "boolean"
+        },
         "parameters": {
           "additionalProperties": {
             "type": "integer"

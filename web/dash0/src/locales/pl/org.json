@@ -522,8 +522,7 @@
       "identityKey": "Tożsamość:",
       "sealingKey": "Pieczęć:",
       "regionKeys": "Klucze regionu:",
-      "edit": "Edytuj agenta",
-      "capabilities": "Możliwości:"
+      "edit": "Edytuj agenta"
     },
     "tokens": {
       "title": "Oczekujące tokeny rejestracji",

@@ -45,9 +45,8 @@ type EnrollDeviceRequest struct {
 	Ed25519PublicKey string `json:"ed25519PublicKey"`
 	Name             string `json:"name,omitempty"`
 	Version          string `json:"version,omitempty"`
-	// Capabilities is all the device can do, and required: an agent that
-	// declares nothing is taken for the usual one, which enrolls with a token.
-	Capabilities []string `json:"capabilities"`
+	// The description the device also sends on each connection (describe.go).
+	models.AgentDescription
 }
 
 // EnrollDeviceResponse tells the device whether its code was approved and, if
@@ -133,8 +132,8 @@ func parseEnrollDevice(body []byte) (*EnrollDeviceRequest, string) {
 		return nil, "Name or version too long"
 	}
 
-	if enroll.Capabilities == nil || models.ValidateCapabilitySet(enroll.Capabilities) != nil {
-		return nil, "capabilities must list what the device can do"
+	if err := enroll.Validate(); err != nil {
+		return nil, err.Error()
 	}
 
 	return &enroll, ""
@@ -189,7 +188,7 @@ func (h *Handler) enrollApprovedDevice(
 // recordDevice stores what an enrolled device says about itself. It says it at
 // each start: a new firmware may do more.
 func (h *Handler) recordDevice(ctx context.Context, agent *models.Agent, enroll *EnrollDeviceRequest) error {
-	if err := db.SetAgentCapabilities(ctx, h.dbService.DB(), agent, enroll.Capabilities); err != nil {
+	if err := db.SetAgentDescription(ctx, h.dbService.DB(), agent, &enroll.AgentDescription); err != nil {
 		return err
 	}
 

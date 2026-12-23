@@ -82,9 +82,9 @@ func TestSetAgentParameters_Postgres(t *testing.T) {
 	r.Nil(got.Parameters, "no parameter left is stored as NULL")
 }
 
-// TestSetAgentCapabilities_Postgres proves that the text[] column keeps
-// "nothing declared" (NULL) apart from "declared, and none".
-func TestSetAgentCapabilities_Postgres(t *testing.T) {
+// TestSetAgentDescription_Postgres proves that the jsonb column keeps "never
+// described" (NULL) apart from "described, with nothing in its lists".
+func TestSetAgentDescription_Postgres(t *testing.T) {
 	t.Parallel()
 
 	if testing.Short() {
@@ -117,13 +117,20 @@ func TestSetAgentCapabilities_Postgres(t *testing.T) {
 
 	stored, err := s.GetAgent(ctx, agent.UID)
 	r.NoError(err)
-	r.Nil(stored.Capabilities)
+	r.Nil(stored.Description)
 
-	for _, capabilities := range [][]string{{}, {models.CapabilityIPv4, "check-type-http"}} {
-		r.NoError(db.SetAgentCapabilities(ctx, s.db, agent, capabilities))
+	for _, description := range []*models.AgentDescription{
+		{Software: "esp32-agent", CheckTypes: []string{}, Capabilities: []string{}},
+		{
+			Device: "Acme Board", Software: "esp32-agent",
+			CheckTypes: []string{"http"}, Capabilities: []string{models.CapabilityIPv4},
+		},
+		nil,
+	} {
+		r.NoError(db.SetAgentDescription(ctx, s.db, agent, description))
 
 		stored, err = s.GetAgent(ctx, agent.UID)
 		r.NoError(err)
-		r.Equal(capabilities, stored.Capabilities)
+		r.Equal(description, stored.Description)
 	}
 }

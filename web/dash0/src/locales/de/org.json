@@ -508,8 +508,7 @@
       "identityKey": "Identität:",
       "sealingKey": "Versiegelung:",
       "regionKeys": "Regionsschlüssel:",
-      "edit": "Agent bearbeiten",
-      "capabilities": "Fähigkeiten:"
+      "edit": "Agent bearbeiten"
     },
     "tokens": {
       "title": "Ausstehende Registrierungstoken",

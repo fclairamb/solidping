@@ -508,8 +508,7 @@
       "identityKey": "Identidad:",
       "sealingKey": "Sellado:",
       "regionKeys": "Claves de región:",
-      "edit": "Editar agente",
-      "capabilities": "Capacidades:"
+      "edit": "Editar agente"
     },
     "tokens": {
       "title": "Tokens de inscripción pendientes",

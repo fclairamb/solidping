@@ -62,14 +62,18 @@ func TestApproveDeviceCode(t *testing.T) {
 	_, err = approve("acme", code)
 	r.ErrorIs(err, agents.ErrDeviceEnrolled)
 
-	r.Nil(agent.Capabilities, "nothing declared yet")
-	r.NoError(db.SetAgentCapabilities(ctx, s.dbSvc.DB(), agent, []string{}))
+	r.Nil(agent.Description, "never described")
+
+	description := &models.AgentDescription{
+		Device: "Acme Board", Software: "esp32-agent", CheckTypes: []string{}, Capabilities: []string{},
+	}
+	r.NoError(db.SetAgentDescription(ctx, s.dbSvc.DB(), agent, description))
 	r.NoError(s.dbSvc.UpdateAgentLastSeen(ctx, agent.UID, time.Now()))
 
 	list, err := s.svc.ListAgents(ctx, "acme")
 	r.NoError(err)
 	r.Len(list.Data, 1)
-	r.Equal([]string{}, list.Data[0].Capabilities, "declared, and empty: not the same as nothing declared")
+	r.Equal(description, list.Data[0].Description)
 	r.True(list.Data[0].Online)
 	r.False(list.Data[0].Outdated, "a firmware version is not a server version")
 	r.False(list.Data[0].SealingOutOfSync)

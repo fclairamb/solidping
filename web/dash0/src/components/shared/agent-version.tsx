@@ -35,11 +35,11 @@ export function agentVersionState(
 }
 
 /**
- * Whether an agent has a capability: always, unless it declared a set without
- * it.
+ * Whether an agent's version is a SolidPing version, to compare with the
+ * server's: not the case of another program, such as the ESP32 firmware.
  */
-export function agentCan(agent: { capabilities?: string[] | null }, capability: string): boolean {
-  return !agent.capabilities || agent.capabilities.includes(capability);
+export function followsServerVersion(agent: { description?: { software: string } | null }): boolean {
+  return !agent.description || agent.description.software === "solidping";
 }
 
 /**
@@ -49,13 +49,13 @@ export function agentCan(agent: { capabilities?: string[] | null }, capability: 
  * with its own versions (an ESP32 board).
  */
 export function isAgentOutdated(
-  agent: { status: string; version?: string | null; versionPinned?: boolean; capabilities?: string[] | null },
+  agent: { status: string; version?: string | null; versionPinned?: boolean; description?: { software: string } | null },
   serverVersion?: string | null
 ): boolean {
   return (
     agent.status === "active" &&
     !agent.versionPinned &&
-    agentCan(agent, "server-version") &&
+    followsServerVersion(agent) &&
     agentVersionState(agent.version, serverVersion) === "drifted"
   );
 }

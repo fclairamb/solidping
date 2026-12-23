@@ -150,7 +150,10 @@ type WSBackend struct {
 	reportsOnce    bool
 	capsReportedAt time.Time
 	capsReported   []string
-	workerUID      string
+	// describes is set when this connection got a describe frame: a changed
+	// capability set goes out in another one, not on a claim.
+	describes bool
+	workerUID string
 	// noWorkerTasks is the identity hello's flag: the server refuses this
 	// agent worker tasks (a system agent).
 	noWorkerTasks bool
@@ -484,6 +487,17 @@ func (b *WSBackend) claim(
 	// The worker put the plugin types its activation gate enables on ctx.
 	caps := b.claimCapabilities(ctx)
 	sendCaps, sendVersion, capsFor := b.capabilityReport(caps)
+
+	if sendCaps != nil {
+		redescribed, err := b.redescribe(ctx, caps)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		if redescribed {
+			sendCaps = nil
+		}
+	}
 
 	claim := &agents.ClientFrame{
 		Type:         agents.MsgTypeClaim,
@@ -1090,10 +1104,13 @@ func (b *WSBackend) dialEnroll(ctx context.Context) error {
 	identityCopy := *b.identity
 	b.mu.Unlock()
 
-	b.activateConn(ctx, conn, enrolled.WorkerUID, &identityHello)
-
+	// Saved first: the token is spent, whatever happens to this connection.
 	if b.onIdentityChange != nil {
 		b.onIdentityChange(&identityCopy)
+	}
+
+	if err := b.activateConn(ctx, conn, enrolled.WorkerUID, &identityHello); err != nil {
+		return err
 	}
 
 	b.logger.InfoContext(ctx, "agent enrolled",
@@ -1132,7 +1149,13 @@ func (b *WSBackend) warnIfBelowMinimum(ctx context.Context, minVersion string) {
 // is retired (read error, ping failure, or an explicit drop).
 func (b *WSBackend) activateConn(
 	ctx context.Context, conn *websocket.Conn, workerUID string, hello *agents.ServerFrame,
-) {
+) error {
+	// Before the connection is published, so that nothing precedes it.
+	described, err := b.describe(ctx, conn, hello)
+	if err != nil {
+		return err
+	}
+
 	pumpCtx := context.WithoutCancel(ctx)
 
 	b.mu.Lock()
@@ -1143,6 +1166,12 @@ func (b *WSBackend) activateConn(
 	b.idleWindow = storedIdleWindow(hello)
 	b.conn = conn
 	b.connectedAt = time.Now()
+	b.describes = described != nil
+
+	if described != nil {
+		b.capsReportedAt, b.capsReported = b.connectedAt, described
+	}
+
 	b.sealingFingerprints = hello.SealingFingerprints
 	b.serverSealsHybrid = slices.Contains(hello.SealingKinds, agents.SealingKindHybrid)
 	b.mu.Unlock()
@@ -1168,6 +1197,8 @@ func (b *WSBackend) activateConn(
 	if b.onConnected != nil {
 		b.onConnected()
 	}
+
+	return nil
 }
 
 // addRuntimeInfo puts the runtime report on an enroll or claim frame.
@@ -1219,7 +1250,9 @@ func (b *WSBackend) dialReconnect(ctx context.Context) error {
 		return fmt.Errorf("read hello: %w", err)
 	}
 
-	b.activateConn(ctx, conn, hello.WorkerUID, &hello)
+	if err := b.activateConn(ctx, conn, hello.WorkerUID, &hello); err != nil {
+		return err
+	}
 
 	b.logger.InfoContext(ctx, "agent reconnected", "agent_uid", identity.AgentUID, "region", hello.Region)
 

@@ -67,15 +67,10 @@ type Agent struct {
 	// (issue #1177 part C). It becomes the current key when the region
 	// switches. Empty current key + next: a new agent waiting for the switch.
 	NextSealingPublicKey *string `bun:"next_sealing_public_key"`
-	// Capabilities is what the agent declared it can do when it enrolled. Nil:
-	// nothing declared, the usual SolidPing agent, which can do everything.
-	// Otherwise a closed set, of the names workers.capabilities uses plus
-	// CapabilityStoredCredentials and CapabilityServerVersion. Read it through
-	// Can.
-	//
-	// Not to be confused with workers.capabilities, what the usual agent finds
-	// on its host at each heartbeat.
-	Capabilities []string `bun:"capabilities,type:text[],array,nullzero"`
+	// Description is what the agent says it is, in the first message of each
+	// connection. Nil: an agent that predates it, the usual SolidPing agent,
+	// which can do everything. Read it through Can and FollowsServerVersion.
+	Description *AgentDescription `bun:"description,type:jsonb,nullzero"`
 	// Fingerprint is a short hash of the Ed25519 key, shown in UI/logs.
 	Fingerprint string     `bun:"fingerprint,notnull"`
 	Status      string     `bun:"status,notnull"`
@@ -90,10 +85,16 @@ type Agent struct {
 	DeletedAt  *time.Time       `bun:"deleted_at"`
 }
 
-// Can reports whether the agent has a capability: always, unless it declared a
-// set without it.
+// Can reports whether the agent has a capability: always, unless its
+// description lacks it.
 func (a *Agent) Can(capability string) bool {
-	return a.Capabilities == nil || slices.Contains(a.Capabilities, capability)
+	return a.Description == nil || slices.Contains(a.Description.Capabilities, capability)
+}
+
+// FollowsServerVersion reports whether the agent's version is a SolidPing
+// version, to compare with the server's.
+func (a *Agent) FollowsServerVersion() bool {
+	return a.Description == nil || a.Description.Software == SoftwareSolidPing
 }
 
 // IsSystem reports whether this is a platform-operated agent (no owning org,

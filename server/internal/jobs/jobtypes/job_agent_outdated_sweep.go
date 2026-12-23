@@ -98,7 +98,7 @@ func (r *AgentOutdatedSweepJobRun) Run(ctx context.Context, jctx *jobdef.JobCont
 	for _, agent := range agentList {
 		worker := bySlug[agentcrypto.WorkerSlug(agent.UID)]
 		if agent.IsSystem() || agent.OrgUID() == "" || agent.Status != models.AgentStatusActive || worker == nil ||
-			!agent.Can(models.CapabilityServerVersion) {
+			!agent.FollowsServerVersion() {
 			continue
 		}
 

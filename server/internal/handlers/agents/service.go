@@ -802,9 +802,9 @@ type AgentResponse struct {
 	// liveness monitor uses (spec 2026-09-25-05). Computed server-side so the
 	// page and the monitor can never disagree.
 	Online bool `json:"online"`
-	// Capabilities is what the agent declared it can do. Null: nothing declared,
-	// the usual agent, which can do everything.
-	Capabilities []string `json:"capabilities"`
+	// Description is what the agent says it is. Null: an agent that predates
+	// it, the usual SolidPing agent.
+	Description *models.AgentDescription `json:"description"`
 	// MaxIdleSeconds is the idle window the agent set with set_parameter
 	// (spec 2026-12-10-02): the longest it lets the link stay silent. Null
 	// when it never set one (the server then pings every 30 seconds).
@@ -861,7 +861,7 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			previousFP = credentials.RecipientFingerprint(*row.PreviousSealingPublicKey)
 		}
 
-		followsServer := row.Can(models.CapabilityServerVersion)
+		followsServer := row.FollowsServerVersion()
 
 		data = append(data, AgentResponse{
 			UID:                          row.UID,
@@ -881,7 +881,7 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			VersionSupported:             !followsServer || versionSupported(versions[row.UID].version),
 			Outdated:                     followsServer && versionOutdated(versions[row.UID].version),
 			MinVersion:                   agentcrypto.MinAgentVersion,
-			Capabilities:                 row.Capabilities,
+			Description:                  row.Description,
 			Runtime:                      versions[row.UID].runtime,
 			SelfUpdated:                  versions[row.UID].selfUpdated,
 			ImageVersion:                 versions[row.UID].imageVersion,

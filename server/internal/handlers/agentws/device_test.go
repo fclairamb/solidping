@@ -24,8 +24,8 @@ const enrollDevicePath = "/api/v1/agent/enroll-device"
 type device struct {
 	e    *env
 	keys *agentcrypto.AgentKeys
-	// capabilities is what the board declares.
-	capabilities []string
+	// description is what the board says it is.
+	description models.AgentDescription
 }
 
 func (e *env) newDevice() *device {
@@ -34,7 +34,9 @@ func (e *env) newDevice() *device {
 	keys, err := agentcrypto.GenerateAgentKeys()
 	require.NoError(e.t, err)
 
-	return &device{e: e, keys: keys, capabilities: []string{models.CapabilityIPv4}}
+	return &device{e: e, keys: keys, description: models.AgentDescription{
+		Device: "Acme Board", Software: "esp32-agent", CheckTypes: []string{}, Capabilities: []string{models.CapabilityIPv4},
+	}}
 }
 
 // approve stores the approval the dashboard makes of the device's code.
@@ -87,7 +89,7 @@ func (d *device) body() []byte {
 
 	body, err := json.Marshal(agentws.EnrollDeviceRequest{
 		Ed25519PublicKey: d.keys.Ed25519PublicKey, Name: "esp32-7f3a", Version: "0.1.0",
-		Capabilities: d.capabilities,
+		AgentDescription: d.description,
 	})
 	require.NoError(d.e.t, err)
 
@@ -103,8 +105,8 @@ func (d *device) enroll() (int, agentws.EnrollDeviceResponse) {
 	return d.post(d.signed(http.MethodPost, enrollDevicePath, time.Now(), body), body)
 }
 
-// claim connects the board, claims once and disconnects.
-func (d *device) claim(agentUID string) agentcrypto.ServerFrame {
+// connect opens the board's socket, with the identity hello read.
+func (d *device) connect(agentUID string) *websocket.Conn {
 	d.e.t.Helper()
 
 	headers := d.signed(http.MethodGet, "/api/v1/agent/ws", time.Now(), nil)
@@ -113,10 +115,22 @@ func (d *device) claim(agentUID string) agentcrypto.ServerFrame {
 	conn, _, err := d.e.dial(headers)
 	require.NoError(d.e.t, err)
 
-	defer func() { _ = conn.CloseNow() }()
+	d.e.t.Cleanup(func() { _ = conn.CloseNow() })
 
 	var hello agentcrypto.ServerFrame
 	require.NoError(d.e.t, wsjson.Read(d.e.t.Context(), conn, &hello))
+	require.True(d.e.t, hello.AcceptsDescription)
+
+	return conn
+}
+
+// claim connects the board, claims once and disconnects.
+func (d *device) claim(agentUID string) agentcrypto.ServerFrame {
+	d.e.t.Helper()
+
+	conn := d.connect(agentUID)
+
+	defer func() { _ = conn.CloseNow() }()
 
 	return roundTrip(d.e.t, conn, agentcrypto.ClientFrame{
 		Type: agentcrypto.MsgTypeClaim, ID: "c1", MaxJobs: 5,
@@ -160,7 +174,7 @@ func TestEnrollDevice(t *testing.T) {
 
 	agent, err := e.dbSvc.GetAgent(ctx, resp.AgentUID)
 	r.NoError(err)
-	r.Equal([]string{models.CapabilityIPv4}, agent.Capabilities)
+	r.Equal(&board.description, agent.Description)
 	r.Equal("esp32-7f3a", agent.Name)
 	r.Equal(e.org.UID, agent.OrgUID())
 	r.Empty(agent.SealingPublicKey)
@@ -186,7 +200,7 @@ func TestEnrollDevice(t *testing.T) {
 
 	// A new firmware runs HTTP checks. It gets those of its location, except
 	// those with stored credentials.
-	board.capabilities = append(board.capabilities, models.CheckTypeCapability("http"))
+	board.description.CheckTypes = []string{"http"}
 	status, _ = board.enroll()
 	r.Equal(http.StatusOK, status)
 
@@ -233,16 +247,16 @@ func TestEnrollDeviceRefusals(t *testing.T) {
 	status, _ = board.post(http.Header{}, []byte("not json"))
 	r.Equal(http.StatusBadRequest, status)
 
-	board.capabilities = nil
+	board.description.Capabilities = nil
 	status, _ = board.enroll()
 	r.Equal(http.StatusBadRequest, status, "a device must say what it can do")
 
-	board.capabilities = []string{"Not A Slug"}
+	board.description.Capabilities = []string{"Not A Slug"}
 	status, _ = board.enroll()
 	r.Equal(http.StatusBadRequest, status)
 
 	// Positive control.
-	board.capabilities = []string{}
+	board.description.Capabilities = []string{}
 	status, _ = board.enroll()
 	r.Equal(http.StatusOK, status)
 

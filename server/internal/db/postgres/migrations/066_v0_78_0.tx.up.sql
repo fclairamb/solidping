@@ -2,16 +2,15 @@
 --
 -- Frozen once tagged, like every migration: a later change goes in 067.
 --
---   SECTION: agent-capabilities   agents.capabilities
+--   SECTION: agent-description   agents.description
 
 -- ==========================================================================
--- SECTION: agent-capabilities
+-- SECTION: agent-description
 -- ==========================================================================
--- An agent that is not the usual SolidPing binary (an ESP32 board) declares what
--- it can do when it enrolls.
-alter table agents add column if not exists capabilities text[];
+-- What an agent says it is, in the first message of each connection.
+alter table agents add column if not exists description jsonb;
 
 --bun:split
 
-comment on column agents.capabilities is
-  'What the agent declared it can do. NULL = nothing declared: the usual SolidPing agent, which can do everything. Otherwise a closed set: a name that is not in it is something the agent cannot do.';
+comment on column agents.description is
+  'What the agent says it is: device (hardware model), software, checkTypes and capabilities. Both lists are closed: a name that is missing is something the agent cannot do. NULL = an agent that predates the description, which can do everything the usual agent does. Its version is in workers.version.';

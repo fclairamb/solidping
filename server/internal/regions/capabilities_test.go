@@ -579,9 +579,9 @@ func TestOwnsPrivateRegion(t *testing.T) {
 	r.False(owned, "the legacy spelling is refused")
 }
 
-// A small agent declares what it can do: the location's answer comes from that
+// An agent describes itself: the location's answer comes from that
 // alone, without a worker row.
-func TestPrivateRegionCapabilityDeclaredByAgent(t *testing.T) {
+func TestPrivateRegionCapabilityFromDescription(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
@@ -591,7 +591,9 @@ func TestPrivateRegionCapabilityDeclaredByAgent(t *testing.T) {
 
 	org := env.org("acme")
 	board := models.NewAgent(org.UID, regions.PrivateRegionSlug("hq"), "board", "ed", "", "fp")
-	board.Capabilities = []string{models.CapabilityIPv4, models.CheckTypeCapability("http")}
+	board.Description = &models.AgentDescription{
+		Software: "esp32-agent", CheckTypes: []string{"http"}, Capabilities: []string{models.CapabilityIPv4},
+	}
 	board.LastSeenAt = &now
 
 	_, err := env.dbSvc.DB().NewInsert().Model(board).Exec(ctx)

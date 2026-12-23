@@ -125,7 +125,7 @@ func TestAgentOutdatedSweep(t *testing.T) {
 
 	// A board with its own versions.
 	board := models.NewAgent(orgUID, "paris", "board", "ed-b", "", "fp-b")
-	board.Capabilities = []string{models.CapabilityIPv4}
+	board.Description = &models.AgentDescription{Software: "esp32-agent"}
 	seedAgent(t, dbSvc, board, &now, time.Hour)
 
 	boardVersion := "0.1.0"

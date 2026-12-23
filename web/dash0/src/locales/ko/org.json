@@ -501,8 +501,7 @@
       "identityKey": "신원:",
       "sealingKey": "봉인 키:",
       "regionKeys": "리전 키:",
-      "edit": "에이전트 편집",
-      "capabilities": "기능:"
+      "edit": "에이전트 편집"
     },
     "tokens": {
       "title": "대기 중인 등록 토큰",

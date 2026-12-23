@@ -42,13 +42,19 @@ func findAgent(ctx context.Context, idb bun.IDB, where, arg string) (*models.Age
 	return &agent, nil
 }
 
-// SetAgentCapabilities stores what an agent declares it can do.
-func SetAgentCapabilities(ctx context.Context, idb bun.IDB, agent *models.Agent, capabilities []string) error {
-	agent.Capabilities, agent.UpdatedAt = capabilities, time.Now()
+// SetAgentDescription stores what an agent says it is, nil to forget it.
+func SetAgentDescription(
+	ctx context.Context, idb bun.IDB, agent *models.Agent, description *models.AgentDescription,
+) error {
+	if agent.Description.Equal(description) {
+		return nil
+	}
 
-	_, err := idb.NewUpdate().Model(agent).Column("capabilities", "updated_at").WherePK().Exec(ctx)
+	agent.Description, agent.UpdatedAt = description, time.Now()
+
+	_, err := idb.NewUpdate().Model(agent).Column("description", "updated_at").WherePK().Exec(ctx)
 	if err != nil {
-		return fmt.Errorf("set agent capabilities: %w", err)
+		return fmt.Errorf("set agent description: %w", err)
 	}
 
 	return nil

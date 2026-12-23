@@ -501,8 +501,7 @@
       "identityKey": "識別情報:",
       "sealingKey": "封印鍵:",
       "regionKeys": "リージョン鍵:",
-      "edit": "エージェントを編集",
-      "capabilities": "機能:"
+      "edit": "エージェントを編集"
     },
     "tokens": {
       "title": "承認待ちの登録トークン",

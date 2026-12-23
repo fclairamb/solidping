@@ -508,8 +508,7 @@
       "identityKey": "Identité :",
       "sealingKey": "Scellement :",
       "regionKeys": "Clés de région :",
-      "edit": "Modifier l'agent",
-      "capabilities": "Capacités :"
+      "edit": "Modifier l'agent"
     },
     "tokens": {
       "title": "Jetons d'inscription en attente",

@@ -496,9 +496,9 @@ type AgentScope struct {
 	// (`check-type-*` capabilities). Empty means a legacy agent: it only gets
 	// the frozen legacyCheckTypes.
 	CheckTypes []string
-	// Declared is set when CheckTypes is all the agent runs, even when empty:
-	// it declared its capabilities (agents.capabilities).
-	Declared bool
+	// Described is set when CheckTypes is all the agent runs, even when empty:
+	// it comes from the agent's description.
+	Described bool
 	// NoICMP is set when the agent reported it cannot open an ICMP socket: it
 	// is not handed icmp jobs (spec 2026-10-28-06).
 	NoICMP bool
@@ -549,7 +549,7 @@ func (s AgentScope) apply(query *bun.SelectQuery) *bun.SelectQuery { //nolint:go
 	}
 
 	types := s.CheckTypes
-	if len(types) == 0 && !s.Declared {
+	if len(types) == 0 && !s.Described {
 		types = legacyCheckTypes
 	}
 
