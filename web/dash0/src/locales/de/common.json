@@ -125,6 +125,7 @@
     "telegram_unauthorized": "Telegram-Bot-Zugangsdaten ungültig — bitte einen Admin, das Bot-Token zu prüfen",
     "telegram_bot_blocked": "Der Telegram-Bot wurde blockiert — unter Konto → Benachrichtigungen neu verbinden",
     "telegram_chat_not_found": "Der Telegram-Chat existiert nicht mehr — unter Konto → Benachrichtigungen neu verbinden",
+    "telegram_chat_is_bot": "Die Telegram-Chat-ID gehört zu einem Bot: Geben Sie die ID einer Person, Gruppe oder eines Kanals ein",
     "telegram_reply_target_missing": "Der ursprüngliche Telegram-Alarm wurde gelöscht",
     "telegram_rate_limited": "Von Telegram gedrosselt",
     "telegram_not_configured": "Telegram ist auf dieser Instanz nicht konfiguriert",
