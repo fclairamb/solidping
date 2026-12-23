@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useIntegrations, useTestIntegration } from "@/api/hooks";
 import { ApiError } from "@/api/client";
+import { integrationErrorMessage } from "@/lib/integration-test-message";
 import {
   completedStepCount,
   ONBOARDING_STALE_MS,
@@ -135,7 +136,10 @@ export function OnboardingChecklist({
           });
         } else {
           toast.error(t("onboarding.testAlert.failed"), {
-            description: result.error || t("onboarding.testAlert.failedFallback"),
+            description:
+              integrationErrorMessage(result.code, t) ||
+              result.error ||
+              t("onboarding.testAlert.failedFallback"),
           });
         }
       },

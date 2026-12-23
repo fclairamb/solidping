@@ -120,7 +120,15 @@
     "telegramBotToken": "Token bota",
     "telegramBotTokenHint": "Utwórz bota za pomocą @BotFather w Telegramie (/newbot) i wklej wypisany token.",
     "telegramChatId": "Identyfikator czatu",
-    "telegramChatIdHint": "Identyfikator numeryczny dla czatu prywatnego, ujemny identyfikator dla grupy lub supergrupy albo @channelname dla kanału publicznego. Najpierw dodaj bota do czatu.",
+    "telegramChatIdHint": "Otwórz bota w Telegramie i wyślij /start albo dodaj go do grupy lub kanału i opublikuj tam wiadomość, a następnie kliknij Znajdź mój czat.",
+    "telegramChatIdFormats": "Identyfikator numeryczny (ujemny dla grupy lub kanału) albo @nazwakanału dla kanału publicznego.",
+    "telegramFindChat": "Znajdź mój czat",
+    "telegramFindChatEmpty": "Nie znaleziono jeszcze czatu. Otwórz bota i wyślij /start albo dodaj go do grupy lub kanału, opublikuj tam wiadomość i spróbuj ponownie.",
+    "telegramFindChatOpenBot": "Otwórz @{{username}}",
+    "telegramChatTypePrivate": "Czat prywatny",
+    "telegramChatTypeGroup": "Grupa",
+    "telegramChatTypeSupergroup": "Supergrupa",
+    "telegramChatTypeChannel": "Kanał",
     "telegramThreadId": "Identyfikator tematu / wątku",
     "telegramThreadIdHint": "Tylko dla tematów na forum. W przeciwnym razie pozostaw puste.",
     "telegramFormat": "Format wiadomości",
@@ -611,5 +619,14 @@
     },
     "badge": "Audyt",
     "badgeTitle": "Zdarzenia audytu są wysyłane do tej integracji"
+  },
+  "telegramError": {
+    "chatIsBot": "Ten identyfikator czatu należy do bota. Podaj identyfikator osoby, grupy lub kanału, które mają otrzymywać alerty.",
+    "chatNotFound": "Telegram nie zna tego czatu. Wyślij /start do bota albo dodaj go do grupy lub kanału, a potem ponów test.",
+    "botBlocked": "Bot nie może pisać na tym czacie: został zablokowany lub usunięty. Odblokuj go lub dodaj ponownie, a potem ponów test.",
+    "unauthorized": "Telegram odrzucił token bota. Skopiuj go ponownie od @BotFather.",
+    "rateLimited": "Telegram ogranicza tego bota. Poczekaj minutę i ponów test.",
+    "unreachable": "SolidPing nie mógł połączyć się z Telegramem. Ponów test za chwilę.",
+    "webhookActive": "Ten bot jest używany przez inną usługę, więc nie można wyświetlić jego czatów. Wpisz identyfikator ręcznie."
   }
 }

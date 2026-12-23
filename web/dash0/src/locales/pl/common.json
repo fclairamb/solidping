@@ -125,6 +125,7 @@
     "telegram_unauthorized": "Poświadczenia bota Telegram są nieprawidłowe - poproś administratora o sprawdzenie tokena bota",
     "telegram_bot_blocked": "Użytkownik zablokował bota Telegram - połącz ponownie w Konto → Powiadomienia",
     "telegram_chat_not_found": "Czat Telegram już nie istnieje - połącz ponownie w Konto → Powiadomienia",
+    "telegram_chat_is_bot": "Identyfikator czatu Telegram należy do bota: podaj identyfikator osoby, grupy lub kanału",
     "telegram_reply_target_missing": "Oryginalny alert Telegram został usunięty",
     "telegram_rate_limited": "Przekroczono limit wysyłki Telegram",
     "telegram_not_configured": "Telegram nie jest skonfigurowany w tej instancji",

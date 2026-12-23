@@ -120,7 +120,15 @@
     "telegramBotToken": "봇 토큰",
     "telegramBotTokenHint": "Telegram에서 @BotFather로 봇을 만들고(/newbot) 출력되는 토큰을 붙여 넣으세요.",
     "telegramChatId": "채팅 ID",
-    "telegramChatIdHint": "개인 채팅은 숫자 ID, 그룹 또는 슈퍼그룹은 음수 ID, 공개 채널은 @channelname 형식입니다. 먼저 봇을 채팅에 추가하세요.",
+    "telegramChatIdHint": "Telegram에서 봇을 열어 /start를 보내거나, 그룹 또는 채널에 추가한 뒤 메시지를 올리고 '내 채팅 찾기'를 클릭하세요.",
+    "telegramChatIdFormats": "숫자 ID(그룹 또는 채널은 음수), 공개 채널은 @channelname도 가능합니다.",
+    "telegramFindChat": "내 채팅 찾기",
+    "telegramFindChatEmpty": "아직 채팅을 찾지 못했습니다. 봇을 열어 /start를 보내거나, 그룹 또는 채널에 추가해 메시지를 올린 뒤 다시 시도하세요.",
+    "telegramFindChatOpenBot": "@{{username}} 열기",
+    "telegramChatTypePrivate": "개인 채팅",
+    "telegramChatTypeGroup": "그룹",
+    "telegramChatTypeSupergroup": "슈퍼그룹",
+    "telegramChatTypeChannel": "채널",
     "telegramThreadId": "토픽/스레드 ID",
     "telegramThreadIdHint": "포럼 토픽에만 사용합니다. 그 외에는 비워 두세요.",
     "telegramFormat": "메시지 형식",
@@ -611,5 +619,14 @@
     },
     "badge": "감사",
     "badgeTitle": "감사 이벤트가 이 통합으로 전송됩니다"
+  },
+  "telegramError": {
+    "chatIsBot": "이 채팅 ID는 봇의 것입니다. 알림을 받을 사람, 그룹 또는 채널의 ID를 입력하세요.",
+    "chatNotFound": "Telegram이 이 채팅을 알지 못합니다. 봇에게 /start를 보내거나 그룹 또는 채널에 추가한 뒤 다시 테스트하세요.",
+    "botBlocked": "봇이 이 채팅에 쓸 수 없습니다. 차단되었거나 제거되었습니다. 차단을 해제하거나 다시 추가한 뒤 테스트하세요.",
+    "unauthorized": "Telegram이 봇 토큰을 거부했습니다. @BotFather에서 다시 복사하세요.",
+    "rateLimited": "Telegram이 이 봇을 제한하고 있습니다. 1분 후 다시 테스트하세요.",
+    "unreachable": "SolidPing이 Telegram에 연결하지 못했습니다. 잠시 후 다시 테스트하세요.",
+    "webhookActive": "이 봇은 다른 서비스에서 사용 중이어서 채팅 목록을 볼 수 없습니다. 채팅 ID를 직접 입력하세요."
   }
 }

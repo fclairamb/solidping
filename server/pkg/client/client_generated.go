@@ -537,12 +537,30 @@ func (e ChannelLastDeliveryErrorSource) Valid() bool {
 // Defines values for ChannelTestResultCode.
 const (
 	ChannelTestResultCodeINTEGRATIONMISCONFIGURED ChannelTestResultCode = "INTEGRATION_MISCONFIGURED"
+	ChannelTestResultCodeTELEGRAMBOTBLOCKED       ChannelTestResultCode = "TELEGRAM_BOT_BLOCKED"
+	ChannelTestResultCodeTELEGRAMCHATISBOT        ChannelTestResultCode = "TELEGRAM_CHAT_IS_BOT"
+	ChannelTestResultCodeTELEGRAMCHATNOTFOUND     ChannelTestResultCode = "TELEGRAM_CHAT_NOT_FOUND"
+	ChannelTestResultCodeTELEGRAMRATELIMITED      ChannelTestResultCode = "TELEGRAM_RATE_LIMITED"
+	ChannelTestResultCodeTELEGRAMUNAUTHORIZED     ChannelTestResultCode = "TELEGRAM_UNAUTHORIZED"
+	ChannelTestResultCodeTELEGRAMUNREACHABLE      ChannelTestResultCode = "TELEGRAM_UNREACHABLE"
 )
 
 // Valid indicates whether the value is a known member of the ChannelTestResultCode enum.
 func (e ChannelTestResultCode) Valid() bool {
 	switch e {
 	case ChannelTestResultCodeINTEGRATIONMISCONFIGURED:
+		return true
+	case ChannelTestResultCodeTELEGRAMBOTBLOCKED:
+		return true
+	case ChannelTestResultCodeTELEGRAMCHATISBOT:
+		return true
+	case ChannelTestResultCodeTELEGRAMCHATNOTFOUND:
+		return true
+	case ChannelTestResultCodeTELEGRAMRATELIMITED:
+		return true
+	case ChannelTestResultCodeTELEGRAMUNAUTHORIZED:
+		return true
+	case ChannelTestResultCodeTELEGRAMUNREACHABLE:
 		return true
 	default:
 		return false
@@ -5991,6 +6009,39 @@ func (e ListIncidentEventsParamsOrder) Valid() bool {
 	}
 }
 
+// Defines values for FindTelegramChats200JSONResponseBodyCode.
+const (
+	FindTelegramChats200JSONResponseBodyCodeTELEGRAMBOTBLOCKED    FindTelegramChats200JSONResponseBodyCode = "TELEGRAM_BOT_BLOCKED"
+	FindTelegramChats200JSONResponseBodyCodeTELEGRAMCHATISBOT     FindTelegramChats200JSONResponseBodyCode = "TELEGRAM_CHAT_IS_BOT"
+	FindTelegramChats200JSONResponseBodyCodeTELEGRAMCHATNOTFOUND  FindTelegramChats200JSONResponseBodyCode = "TELEGRAM_CHAT_NOT_FOUND"
+	FindTelegramChats200JSONResponseBodyCodeTELEGRAMRATELIMITED   FindTelegramChats200JSONResponseBodyCode = "TELEGRAM_RATE_LIMITED"
+	FindTelegramChats200JSONResponseBodyCodeTELEGRAMUNAUTHORIZED  FindTelegramChats200JSONResponseBodyCode = "TELEGRAM_UNAUTHORIZED"
+	FindTelegramChats200JSONResponseBodyCodeTELEGRAMUNREACHABLE   FindTelegramChats200JSONResponseBodyCode = "TELEGRAM_UNREACHABLE"
+	FindTelegramChats200JSONResponseBodyCodeTELEGRAMWEBHOOKACTIVE FindTelegramChats200JSONResponseBodyCode = "TELEGRAM_WEBHOOK_ACTIVE"
+)
+
+// Valid indicates whether the value is a known member of the FindTelegramChats200JSONResponseBodyCode enum.
+func (e FindTelegramChats200JSONResponseBodyCode) Valid() bool {
+	switch e {
+	case FindTelegramChats200JSONResponseBodyCodeTELEGRAMBOTBLOCKED:
+		return true
+	case FindTelegramChats200JSONResponseBodyCodeTELEGRAMCHATISBOT:
+		return true
+	case FindTelegramChats200JSONResponseBodyCodeTELEGRAMCHATNOTFOUND:
+		return true
+	case FindTelegramChats200JSONResponseBodyCodeTELEGRAMRATELIMITED:
+		return true
+	case FindTelegramChats200JSONResponseBodyCodeTELEGRAMUNAUTHORIZED:
+		return true
+	case FindTelegramChats200JSONResponseBodyCodeTELEGRAMUNREACHABLE:
+		return true
+	case FindTelegramChats200JSONResponseBodyCodeTELEGRAMWEBHOOKACTIVE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListKnowledgeParamsScopeType.
 const (
 	ListKnowledgeParamsScopeTypeCheck ListKnowledgeParamsScopeType = "check"
@@ -7235,7 +7286,7 @@ type ChannelListResponse struct {
 
 // ChannelTestResult defines model for ChannelTestResult.
 type ChannelTestResult struct {
-	// Code Set when nothing was sent because a required setting is missing (a configuration error, not a delivery failure).
+	// Code INTEGRATION_MISCONFIGURED when nothing was sent because a required setting is missing (a configuration error, not a delivery failure). The TELEGRAM_* values name why a `telegram-bot` test was refused. Absent for any other failure.
 	Code *ChannelTestResultCode `json:"code,omitempty"`
 
 	// Detail Optional human-readable success note
@@ -7253,7 +7304,7 @@ type ChannelTestResult struct {
 	Success    bool `json:"success"`
 }
 
-// ChannelTestResultCode Set when nothing was sent because a required setting is missing (a configuration error, not a delivery failure).
+// ChannelTestResultCode INTEGRATION_MISCONFIGURED when nothing was sent because a required setting is missing (a configuration error, not a delivery failure). The TELEGRAM_* values name why a `telegram-bot` test was refused. Absent for any other failure.
 type ChannelTestResultCode string
 
 // Check defines model for Check.
@@ -15374,6 +15425,17 @@ type ResolveA2AAgentCardJSONBody struct {
 	Settings *map[string]any `json:"settings,omitempty"`
 }
 
+// FindTelegramChatsJSONBody defines body for FindTelegramChats for application/json ContentType.
+type FindTelegramChatsJSONBody struct {
+	IntegrationUid *string `json:"integrationUid,omitempty"`
+
+	// Settings Only `bot_token` is read.
+	Settings *map[string]any `json:"settings,omitempty"`
+}
+
+// FindTelegramChats200JSONResponseBodyCode defines model for FindTelegramChats200JSONResponseBody.Code.
+type FindTelegramChats200JSONResponseBodyCode string
+
 // CreateAgentTokenJSONBody defines body for CreateAgentToken for application/json ContentType.
 type CreateAgentTokenJSONBody struct {
 	Name *string `json:"name,omitempty"`
@@ -16088,6 +16150,9 @@ type AddIncidentTargetsJSONRequestBody = IncidentTargetsRequest
 
 // ResolveA2AAgentCardJSONRequestBody defines body for ResolveA2AAgentCard for application/json ContentType.
 type ResolveA2AAgentCardJSONRequestBody ResolveA2AAgentCardJSONBody
+
+// FindTelegramChatsJSONRequestBody defines body for FindTelegramChats for application/json ContentType.
+type FindTelegramChatsJSONRequestBody FindTelegramChatsJSONBody
 
 // CreateAgentTokenJSONRequestBody defines body for CreateAgentToken for application/json ContentType.
 type CreateAgentTokenJSONRequestBody CreateAgentTokenJSONBody
@@ -19267,6 +19332,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 	ResolveA2AAgentCard(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FindTelegramChatsWithBody List the chats a Telegram bot recently heard from
+	//
+	// Admin only. Reads the bot's pending updates (`getUpdates`, without consuming them or changing any bot setting) so the chat ID does not have to be found by hand. The settings may not be saved yet. With `integrationUid` (a `telegram-bot` integration of this organization), an empty `bot_token` means the stored one. Always returns 200 for a Bot API failure; inspect `success`. A bot that has a webhook, or is polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/telegram-bot/find-chats (the `FindTelegramChats` operationId).
+	FindTelegramChatsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FindTelegramChats List the chats a Telegram bot recently heard from
+	//
+	// Admin only. Reads the bot's pending updates (`getUpdates`, without consuming them or changing any bot setting) so the chat ID does not have to be found by hand. The settings may not be saved yet. With `integrationUid` (a `telegram-bot` integration of this organization), an empty `bot_token` means the stored one. Always returns 200 for a Bot API failure; inspect `success`. A bot that has a webhook, or is polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/telegram-bot/find-chats (the `FindTelegramChats` operationId).
+	FindTelegramChats(ctx context.Context, org OrgPath, body FindTelegramChatsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAgentTokens List the tokens of an AI agent integration
 	//
@@ -26576,6 +26659,44 @@ func (c *Client) ResolveA2AAgentCardWithBody(ctx context.Context, org OrgPath, c
 // Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 func (c *Client) ResolveA2AAgentCard(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResolveA2AAgentCardRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FindTelegramChatsWithBody List the chats a Telegram bot recently heard from
+//
+// Admin only. Reads the bot's pending updates (`getUpdates`, without consuming them or changing any bot setting) so the chat ID does not have to be found by hand. The settings may not be saved yet. With `integrationUid` (a `telegram-bot` integration of this organization), an empty `bot_token` means the stored one. Always returns 200 for a Bot API failure; inspect `success`. A bot that has a webhook, or is polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/telegram-bot/find-chats (the `FindTelegramChats` operationId).
+func (c *Client) FindTelegramChatsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFindTelegramChatsRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FindTelegramChats List the chats a Telegram bot recently heard from
+//
+// Admin only. Reads the bot's pending updates (`getUpdates`, without consuming them or changing any bot setting) so the chat ID does not have to be found by hand. The settings may not be saved yet. With `integrationUid` (a `telegram-bot` integration of this organization), an empty `bot_token` means the stored one. Always returns 200 for a Bot API failure; inspect `success`. A bot that has a webhook, or is polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/telegram-bot/find-chats (the `FindTelegramChats` operationId).
+func (c *Client) FindTelegramChats(ctx context.Context, org OrgPath, body FindTelegramChatsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFindTelegramChatsRequest(c.Server, org, body)
 	if err != nil {
 		return nil, err
 	}
@@ -42176,6 +42297,53 @@ func NewResolveA2AAgentCardRequestWithBody(server string, org OrgPath, contentTy
 	return req, nil
 }
 
+// NewFindTelegramChatsRequest calls the generic FindTelegramChats builder with application/json body
+func NewFindTelegramChatsRequest(server string, org OrgPath, body FindTelegramChatsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFindTelegramChatsRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewFindTelegramChatsRequestWithBody constructs an http.Request for the FindTelegramChats method, with any body, and a specified content type
+func NewFindTelegramChatsRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/telegram-bot/find-chats"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListAgentTokensRequest constructs an http.Request for the ListAgentTokens method
 func NewListAgentTokensRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
 	var err error
@@ -55399,6 +55567,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 	ResolveA2AAgentCardWithResponse(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*ResolveA2AAgentCardResult, error)
+
+	// FindTelegramChatsWithBodyWithResponse List the chats a Telegram bot recently heard from
+	//
+	// Admin only. Reads the bot's pending updates (`getUpdates`, without consuming them or changing any bot setting) so the chat ID does not have to be found by hand. The settings may not be saved yet. With `integrationUid` (a `telegram-bot` integration of this organization), an empty `bot_token` means the stored one. Always returns 200 for a Bot API failure; inspect `success`. A bot that has a webhook, or is polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/telegram-bot/find-chats (the `FindTelegramChats` operationId).
+	FindTelegramChatsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FindTelegramChatsResult, error)
+
+	// FindTelegramChatsWithResponse List the chats a Telegram bot recently heard from
+	//
+	// Admin only. Reads the bot's pending updates (`getUpdates`, without consuming them or changing any bot setting) so the chat ID does not have to be found by hand. The settings may not be saved yet. With `integrationUid` (a `telegram-bot` integration of this organization), an empty `bot_token` means the stored one. Always returns 200 for a Bot API failure; inspect `success`. A bot that has a webhook, or is polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/telegram-bot/find-chats (the `FindTelegramChats` operationId).
+	FindTelegramChatsWithResponse(ctx context.Context, org OrgPath, body FindTelegramChatsJSONRequestBody, reqEditors ...RequestEditorFn) (*FindTelegramChatsResult, error)
 
 	// ListAgentTokensWithResponse List the tokens of an AI agent integration
 	//
@@ -69984,6 +70170,101 @@ func (r ResolveA2AAgentCardResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ResolveA2AAgentCardResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FindTelegramChatsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		BotUsername *string `json:"botUsername,omitempty"`
+		Chats       *[]struct {
+			// Id Value for the `chat_id` setting
+			Id    string `json:"id"`
+			Title string `json:"title"`
+
+			// Type private, group, supergroup or channel
+			Type string `json:"type"`
+		} `json:"chats,omitempty"`
+		Code    *FindTelegramChats200JSONResponseBodyCode `json:"code,omitempty"`
+		Error   *string                                   `json:"error,omitempty"`
+		Success bool                                      `json:"success"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FindTelegramChatsResult) GetJSON200() *struct {
+	BotUsername *string `json:"botUsername,omitempty"`
+	Chats       *[]struct {
+		// Id Value for the `chat_id` setting
+		Id    string `json:"id"`
+		Title string `json:"title"`
+
+		// Type private, group, supergroup or channel
+		Type string `json:"type"`
+	} `json:"chats,omitempty"`
+	Code    *FindTelegramChats200JSONResponseBodyCode `json:"code,omitempty"`
+	Error   *string                                   `json:"error,omitempty"`
+	Success bool                                      `json:"success"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FindTelegramChatsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FindTelegramChatsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FindTelegramChatsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FindTelegramChatsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r FindTelegramChatsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FindTelegramChatsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FindTelegramChatsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FindTelegramChatsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -86821,6 +87102,36 @@ func (c *ClientWithResponses) ResolveA2AAgentCardWithResponse(ctx context.Contex
 	return ParseResolveA2AAgentCardResult(rsp)
 }
 
+// FindTelegramChatsWithBodyWithResponse List the chats a Telegram bot recently heard from
+//
+// Admin only. Reads the bot's pending updates (`getUpdates`, without consuming them or changing any bot setting) so the chat ID does not have to be found by hand. The settings may not be saved yet. With `integrationUid` (a `telegram-bot` integration of this organization), an empty `bot_token` means the stored one. Always returns 200 for a Bot API failure; inspect `success`. A bot that has a webhook, or is polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/telegram-bot/find-chats (the `FindTelegramChats` operationId).
+func (c *ClientWithResponses) FindTelegramChatsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FindTelegramChatsResult, error) {
+	rsp, err := c.FindTelegramChatsWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFindTelegramChatsResult(rsp)
+}
+
+// FindTelegramChatsWithResponse List the chats a Telegram bot recently heard from
+//
+// Admin only. Reads the bot's pending updates (`getUpdates`, without consuming them or changing any bot setting) so the chat ID does not have to be found by hand. The settings may not be saved yet. With `integrationUid` (a `telegram-bot` integration of this organization), an empty `bot_token` means the stored one. Always returns 200 for a Bot API failure; inspect `success`. A bot that has a webhook, or is polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/telegram-bot/find-chats (the `FindTelegramChats` operationId).
+func (c *ClientWithResponses) FindTelegramChatsWithResponse(ctx context.Context, org OrgPath, body FindTelegramChatsJSONRequestBody, reqEditors ...RequestEditorFn) (*FindTelegramChatsResult, error) {
+	rsp, err := c.FindTelegramChats(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFindTelegramChatsResult(rsp)
+}
+
 // ListAgentTokensWithResponse List the tokens of an AI agent integration
 //
 // The MCP tokens of the service account of an AI agent (A2A) integration. Admin only.
@@ -99977,6 +100288,73 @@ func ParseResolveA2AAgentCardResult(rsp *http.Response) (*ResolveA2AAgentCardRes
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFindTelegramChatsResult parses an HTTP response from a FindTelegramChatsWithResponse call
+func ParseFindTelegramChatsResult(rsp *http.Response) (*FindTelegramChatsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FindTelegramChatsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			BotUsername *string `json:"botUsername,omitempty"`
+			Chats       *[]struct {
+				// Id Value for the `chat_id` setting
+				Id    string `json:"id"`
+				Title string `json:"title"`
+
+				// Type private, group, supergroup or channel
+				Type string `json:"type"`
+			} `json:"chats,omitempty"`
+			Code    *FindTelegramChats200JSONResponseBodyCode `json:"code,omitempty"`
+			Error   *string                                   `json:"error,omitempty"`
+			Success bool                                      `json:"success"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound

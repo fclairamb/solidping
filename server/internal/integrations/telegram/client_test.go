@@ -1,9 +1,11 @@
 package telegram_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -158,6 +160,29 @@ func TestSendMessage_TypedErrors(t *testing.T) {
 			reason:   "telegram_chat_not_found",
 		},
 		{
+			// Before ErrChatIsBot the bare-403 fallback said "bot blocked".
+			name:     "chat id is a bot",
+			status:   http.StatusForbidden,
+			response: `{"ok":false,"error_code":403,"description":"Forbidden: the bot can't send messages to the bot"}`,
+			want:     telegram.ErrChatIsBot,
+			reason:   "telegram_chat_is_bot",
+		},
+		{
+			name:     "chat id is a bot, other wording",
+			status:   http.StatusForbidden,
+			response: `{"ok":false,"error_code":403,"description":"Forbidden: bot can't send messages to bots"}`,
+			want:     telegram.ErrChatIsBot,
+			reason:   "telegram_chat_is_bot",
+		},
+		{
+			name:   "person never sent /start",
+			status: http.StatusForbidden,
+			response: `{"ok":false,"error_code":403,` +
+				`"description":"Forbidden: bot can't initiate conversation with a user"}`,
+			want:   telegram.ErrChatNotFound,
+			reason: "telegram_chat_not_found",
+		},
+		{
 			name:     "reply target gone",
 			status:   http.StatusBadRequest,
 			response: `{"ok":false,"error_code":400,"description":"Bad Request: message to be replied not found"}`,
@@ -242,6 +267,118 @@ func TestSendMessage_OKFalseWithHTTP200IsAnError(t *testing.T) {
 	r.True(telegram.ContactDisabling(err))
 }
 
+// A send that gets no answer logs why, and neither the error nor the log
+// carries the bot token.
+func TestSendMessage_TransportErrorIsLoggedWithoutTheToken(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	server := httptest.NewServer(http.NotFoundHandler())
+	server.Close()
+
+	var logs bytes.Buffer
+
+	client, err := telegram.NewClient(telegram.Options{
+		BaseURL:  server.URL,
+		BotToken: testBotToken,
+		Logger:   slog.New(slog.NewTextHandler(&logs, nil)),
+	})
+	r.NoError(err)
+
+	_, err = client.SendMessage(context.Background(), &telegram.Message{ChatID: "1", HTML: "hello"})
+	r.ErrorIs(err, telegram.ErrTransport)
+	r.ErrorIs(err, telegram.ErrRequestFailed)
+	r.Equal("telegram: request failed: sendMessage transport error", err.Error())
+	r.NotContains(err.Error(), testBotToken)
+
+	r.Contains(logs.String(), "level=WARN")
+	r.Contains(logs.String(), "method=sendMessage")
+	r.Contains(logs.String(), "connection refused")
+	r.NotContains(logs.String(), testBotToken)
+}
+
+// Without a logger the warning goes to the default one, and the call still
+// reports the transport failure.
+func TestSendMessage_TransportErrorWithoutALogger(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	server := httptest.NewServer(http.NotFoundHandler())
+	server.Close()
+
+	client, err := telegram.NewClientWithBaseURL(testBotToken, server.URL)
+	r.NoError(err)
+
+	_, err = client.GetMe(context.Background())
+	r.ErrorIs(err, telegram.ErrTransport)
+}
+
+func TestRecentChats(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	// Oldest first, as Telegram sends them.
+	fake := newFakeBotAPI(t, http.StatusOK, `{"ok":true,"result":[
+{"update_id":1,"message":{"message_id":1,"chat":{"id":111,"type":"private","first_name":"Jane","last_name":"Doe"}}},
+{"update_id":2,"channel_post":{"message_id":2,"chat":{"id":-100222,"type":"channel","title":"Acme alerts"}}},
+{"update_id":3,"message":{"message_id":3,"chat":{"id":-333,"type":"group","title":"Old group"}}},
+{"update_id":4,"my_chat_member":{"chat":{"id":-333,"type":"group","title":"Old group"},
+ "new_chat_member":{"status":"left"}}},
+{"update_id":5,"message":{"message_id":4,"chat":{"id":-333,"type":"group","title":"Old group"}}},
+{"update_id":6,"my_chat_member":{"chat":{"id":444,"type":"private","username":"jdoe"},
+ "new_chat_member":{"status":"kicked"}}},
+{"update_id":7,"my_chat_member":{"chat":{"id":555,"type":"private","username":"blocked_then_back"},
+ "new_chat_member":{"status":"kicked"}}},
+{"update_id":8,"my_chat_member":{"chat":{"id":555,"type":"private","username":"blocked_then_back"},
+ "new_chat_member":{"status":"member"}}},
+{"update_id":9,"edited_message":{"message_id":9,"chat":{"id":999,"type":"private"}}},
+{"update_id":10,"message":{"message_id":10,"chat":{"id":111,"type":"private","first_name":"Jane","last_name":"Doe"}}}
+]}`)
+	client := newTestClient(t, fake)
+
+	chats, err := client.RecentChats(context.Background())
+	r.NoError(err)
+	r.Equal([]telegram.RecentChat{
+		{ID: "111", Type: "private", Title: "Jane Doe"},
+		{ID: "555", Type: "private", Title: "blocked_then_back"},
+		{ID: "-100222", Type: "channel", Title: "Acme alerts"},
+	}, chats)
+
+	r.Equal("/bot"+testBotToken+"/getUpdates", fake.path)
+	r.NotContains(fake.body, "offset")
+	r.NotContains(fake.body, "allowed_updates")
+	r.InDelta(float64(100), fake.body["limit"], 0)
+	r.InDelta(float64(0), fake.body["timeout"], 0)
+}
+
+func TestRecentChats_Failures(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	conflict := newFakeBotAPI(t, http.StatusConflict,
+		`{"ok":false,"error_code":409,"description":"Conflict: can't use getUpdates method while webhook is active"}`)
+	_, err := newTestClient(t, conflict).RecentChats(context.Background())
+
+	var apiErr *telegram.APIError
+
+	r.ErrorAs(err, &apiErr)
+	r.Equal(http.StatusConflict, apiErr.StatusCode)
+
+	garbled := newFakeBotAPI(t, http.StatusOK, `{"ok":true,"result":{"not":"a list"}}`)
+	_, err = newTestClient(t, garbled).RecentChats(context.Background())
+	r.ErrorContains(err, "parsing telegram getUpdates result")
+
+	empty := newFakeBotAPI(t, http.StatusOK, `{"ok":true,"result":[]}`)
+	chats, err := newTestClient(t, empty).RecentChats(context.Background())
+	r.NoError(err)
+	r.NotNil(chats)
+	r.Empty(chats)
+}
+
 func TestContactDisabling(t *testing.T) {
 	t.Parallel()
 
@@ -251,6 +388,8 @@ func TestContactDisabling(t *testing.T) {
 	r.True(telegram.ContactDisabling(telegram.ErrChatNotFound))
 	r.False(telegram.ContactDisabling(telegram.ErrRateLimited))
 	r.False(telegram.ContactDisabling(telegram.ErrRequestFailed))
+	r.True(telegram.ContactDisabling(telegram.ErrChatIsBot))
+	r.False(telegram.ContactDisabling(telegram.ErrTransport))
 	r.False(telegram.ContactDisabling(nil))
 }
 

@@ -120,7 +120,15 @@
     "telegramBotToken": "ボットトークン",
     "telegramBotTokenHint": "Telegram の @BotFather でボットを作成し（/newbot）、表示されたトークンを貼り付けてください。",
     "telegramChatId": "チャット ID",
-    "telegramChatIdHint": "個人チャットは数値 ID、グループまたはスーパーグループは負の ID、公開チャネルは @channelname を指定します。先にボットをチャットに追加してください。",
+    "telegramChatIdHint": "Telegram でボットを開いて /start を送るか、グループまたはチャンネルに追加してメッセージを投稿してから、「チャットを探す」をクリックしてください。",
+    "telegramChatIdFormats": "数値 ID（グループやチャンネルは負の値）、公開チャンネルは @channelname も使えます。",
+    "telegramFindChat": "チャットを探す",
+    "telegramFindChatEmpty": "チャットがまだ見つかりません。ボットを開いて /start を送るか、グループまたはチャンネルに追加してメッセージを投稿してから、もう一度お試しください。",
+    "telegramFindChatOpenBot": "@{{username}} を開く",
+    "telegramChatTypePrivate": "個人チャット",
+    "telegramChatTypeGroup": "グループ",
+    "telegramChatTypeSupergroup": "スーパーグループ",
+    "telegramChatTypeChannel": "チャンネル",
     "telegramThreadId": "トピック / スレッド ID",
     "telegramThreadIdHint": "フォーラムトピック専用です。それ以外では空欄にしてください。",
     "telegramFormat": "メッセージ形式",
@@ -611,5 +619,14 @@
     },
     "badge": "監査",
     "badgeTitle": "このインテグレーションに監査イベントが送信されます"
+  },
+  "telegramError": {
+    "chatIsBot": "このチャット ID はボットのものです。アラートを受け取る人、グループ、またはチャンネルの ID を入力してください。",
+    "chatNotFound": "Telegram はこのチャットを認識していません。ボットに /start を送るか、グループまたはチャンネルに追加してから、もう一度テストしてください。",
+    "botBlocked": "ボットはこのチャットに投稿できません。ブロックまたは削除されています。ブロックを解除するか追加し直してから、もう一度テストしてください。",
+    "unauthorized": "Telegram がボットトークンを拒否しました。@BotFather からもう一度コピーしてください。",
+    "rateLimited": "Telegram がこのボットを制限しています。1 分待ってからもう一度テストしてください。",
+    "unreachable": "SolidPing は Telegram に接続できませんでした。しばらくしてからもう一度テストしてください。",
+    "webhookActive": "このボットは別のサービスで使われているため、チャットを一覧できません。チャット ID を手動で入力してください。"
   }
 }
