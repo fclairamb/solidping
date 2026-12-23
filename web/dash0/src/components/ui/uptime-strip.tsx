@@ -1,4 +1,6 @@
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   Tooltip,
   TooltipContent,
@@ -34,8 +36,9 @@ interface UptimeStripProps {
    * tooltip with the date, not only the time of day. */
   bucketSeconds?: number;
   className?: string;
-  /** Called when a cell is clicked. The click does not bubble, so a strip
-   * inside a link opens the cell instead of following the link. */
+  /** Activates the composite-slider behaviour: the strip itself becomes the
+   * single focusable widget (role="slider") and handles keyboard + pointer
+   * input for the whole timeline. Cells stay presentational. */
   onCellClick?: (bucket: UptimeBucket) => void;
 }
 
@@ -61,16 +64,13 @@ function failuresOf(bucket: UptimeBucket): number | undefined {
   return Math.max(0, bucket.totalChecks - bucket.successfulChecks);
 }
 
-function UptimeCell({
-  bucket,
-  bucketSeconds,
-  onCellClick,
-}: {
-  bucket: UptimeBucket;
-  bucketSeconds?: number;
-  onCellClick?: (bucket: UptimeBucket) => void;
-}) {
-  const { t } = useTranslation("common");
+/** Shared by each cell's accessible name and the composite slider's
+ * aria-valuetext, so a keyboard/SR user hears exactly what the tooltip shows. */
+function describeBucket(
+  t: TFunction,
+  bucket: UptimeBucket,
+  bucketSeconds?: number,
+) {
   const hourStr = uptimeCellLabel(bucket.periodStart, bucketSeconds);
   // The SHARED classification (mirrors the server's uptimebar.Classify), not a
   // local 100/0/else mapping — this strip used to carry its own green/amber/red
@@ -82,27 +82,59 @@ function UptimeCell({
   const availLabel =
     formatAvailabilityPct(bucket.availabilityPct) ??
     (status === "maintenance" ? t("scheduledMaintenance") : t("noData"));
+  const cellAriaLabel = t("uptimeCellAria", {
+    time: hourStr,
+    value:
+      bucket.durationMs !== undefined
+        ? `${availLabel}, ${Math.round(bucket.durationMs)}ms`
+        : availLabel,
+  });
+  return { hourStr, status, availLabel, cellAriaLabel };
+}
 
+function UptimeCell({
+  bucket,
+  bucketSeconds,
+  index,
+  active,
+}: {
+  bucket: UptimeBucket;
+  bucketSeconds?: number;
+  index: number;
+  active?: boolean;
+}) {
+  const { t } = useTranslation("common");
+  const { hourStr, status, availLabel, cellAriaLabel } = describeBucket(
+    t,
+    bucket,
+    bucketSeconds,
+  );
   return (
     <Tooltip>
       <TooltipTrigger asChild>
+        {/* Cells are NEVER interactive: role="img" with a name, no tabindex,
+            no click handler of their own. Pointer events bubble to the strip,
+            which is the single hit target for the composite slider (keeps axe
+            target-size happy — cells are only a few px wide). */}
         <div
+          role="img"
+          aria-label={cellAriaLabel}
           data-testid="uptime-cell"
           data-status={status}
-          onClick={
-            onCellClick
-              ? (e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onCellClick(bucket);
-                }
-              : undefined
-          }
+          data-bucket-index={index}
+          data-active={active ? "true" : undefined}
           className={cn(
             // rounded-[2px], not rounded-sm: at this cell width the theme's
             // radius rounded the cells into pills and the strip stopped
             // reading as a continuous timeline.
-            "h-6 flex-1 min-w-[2px] rounded-[2px] origin-center transition-transform duration-150 ease-out hover:scale-y-125 cursor-pointer",
+            "h-6 flex-1 min-w-[2px] rounded-[2px] origin-center",
+            "transition-transform duration-150 ease-out motion-safe:hover:scale-y-125",
+            // Active-cell indication only while the strip (the `.group`
+            // slider container) has keyboard focus, so the default unfocused
+            // screenshot is unchanged. Ring is painted on the box-shadow
+            // layer, so it never shifts the layout.
+            active &&
+              "group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-1",
             availabilityCellClass(status),
           )}
         />
@@ -147,18 +179,154 @@ function UptimeCell({
  * `uptimebar.Classify` — so this strip, the chart availability strip and the
  * public status page all paint the same numbers the same way. The badge SVG is
  * the deliberate exception (its own four-tier scale); see `uptimebar.Classify`.
+ *
+ * Accessibility model (composite "slider"): individual cells are only a
+ * few pixels wide, so one tab stop + hit target per cell blew up axe's
+ * target-size rule and flooded the tab order. Instead:
+ *
+ * - With `onCellClick`, the whole strip is ONE focusable widget
+ *   (`role="slider"`, horizontal). Arrow keys move the selected bucket,
+ *   Home/End jump to the ends, Enter/Space activate the selection. Cells are
+ *   non-focusable `role="img"` elements with names; the screen-reader user
+ *   gets the selected hour via `aria-valuetext`.
+ * - Pointer clicks are delegated: the handler resolves the bucket from the
+ *   `data-bucket-index` attribute of whatever was hit, falling back to a
+ *   proportional mapping of the click's x position for gaps/padding. The
+ *   container is the only pointer target (≥24px tall, full width), so axe's
+ *   target-size passes.
+ * - A visually hidden instruction span sits SIBLING to the slider (slider
+ *   descendants are presentational) and is referenced via aria-describedby.
+ * - Without `onCellClick`, the strip is a plain div and cells stay inert
+ *   named images — never an unnamed clickable-looking div.
  */
-export function UptimeStrip({ buckets, bucketSeconds, className, onCellClick }: UptimeStripProps) {
+export function UptimeStrip({
+  buckets,
+  bucketSeconds,
+  className,
+  onCellClick,
+}: UptimeStripProps) {
+  const { t } = useTranslation("common");
+  const instructionsId = useId();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const lastIndex = Math.max(0, buckets.length - 1);
+  // Clamp against bucket-list changes (refetch, window shift) so valuenow
+  // never points past the end.
+  const safeActive = Math.min(Math.max(0, activeIndex), lastIndex);
+  const labelFor = (index: number) => {
+    const bucket = buckets[index];
+    return bucket ? describeBucket(t, bucket, bucketSeconds).cellAriaLabel : "";
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (buckets.length === 0) return;
+    switch (e.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        e.preventDefault();
+        setActiveIndex(Math.min(safeActive + 1, buckets.length - 1));
+        return;
+      case "ArrowLeft":
+      case "ArrowUp":
+        e.preventDefault();
+        setActiveIndex(Math.max(safeActive - 1, 0));
+        return;
+      case "Home":
+        e.preventDefault();
+        setActiveIndex(0);
+        return;
+      case "End":
+        e.preventDefault();
+        setActiveIndex(buckets.length - 1);
+        return;
+      case "Enter":
+      case " ":
+        e.preventDefault();
+        activate(buckets[safeActive]);
+        return;
+      default:
+        return;
+    }
+  };
+
+  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (buckets.length === 0) return;
+    // Glance rows place the strip OUTSIDE their stretched name link (above it
+    // via `relative z-10`), so a click here never reaches the row link; this
+    // guard stays as harmless belt-and-braces for any future caller embedding
+    // a strip inside a link.
+    e.preventDefault();
+    e.stopPropagation();
+    const hit = (e.target as HTMLElement).closest("[data-bucket-index]");
+    let index: number;
+    if (hit) {
+      index = Number(hit.getAttribute("data-bucket-index"));
+    } else {
+      // Click landed on a gap / padding / the container itself: map the x
+      // position proportionally onto the bucket range.
+      const rect = e.currentTarget.getBoundingClientRect();
+      index =
+        rect.width > 0
+          ? Math.floor(((e.clientX - rect.left) / rect.width) * buckets.length)
+          : 0;
+    }
+    index = Math.min(Math.max(0, index), buckets.length - 1);
+    setActiveIndex(index);
+    activate(buckets[index]);
+  };
+
+  if (!onCellClick) {
+    return (
+      <div className={cn("flex items-center gap-0.5", className)}>
+        {buckets.map((bucket, index) => (
+          <UptimeCell
+            key={bucket.periodStart || index}
+            bucket={bucket}
+            bucketSeconds={bucketSeconds}
+            index={index}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  // Narrowed past the guard above; the callbacks below call it directly.
+  const activate = onCellClick;
+
   return (
-    <div className={cn("flex items-center gap-0.5", className)}>
-      {buckets.map((bucket, index) => (
-        <UptimeCell
-          key={bucket.periodStart || index}
-          bucket={bucket}
-          bucketSeconds={bucketSeconds}
-          onCellClick={onCellClick}
-        />
-      ))}
-    </div>
+    <>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={t("uptimeStripAria")}
+        aria-valuemin={0}
+        aria-valuemax={lastIndex}
+        aria-valuenow={safeActive}
+        aria-valuetext={labelFor(safeActive)}
+        aria-orientation="horizontal"
+        aria-describedby={instructionsId}
+        onKeyDown={handleKeyDown}
+        onClick={handleClick}
+        data-testid="uptime-strip"
+        className={cn(
+          "group flex items-center gap-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          className,
+        )}
+      >
+        {buckets.map((bucket, index) => (
+          <UptimeCell
+            key={bucket.periodStart || index}
+            bucket={bucket}
+            bucketSeconds={bucketSeconds}
+            index={index}
+            active={index === safeActive}
+          />
+        ))}
+      </div>
+      {/* Sibling, not child: slider descendants are presentational, so the
+          instructions must live outside the role="slider" element. */}
+      <span id={instructionsId} className="sr-only">
+        {t("uptimeStripInstructions")}
+      </span>
+    </>
   );
 }

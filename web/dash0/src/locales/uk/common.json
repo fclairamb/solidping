@@ -251,6 +251,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Планове обслуговування",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Хронологія доступності",
+  "uptimeStripInstructions": "Використовуйте стрілки ліворуч і праворуч, щоб переміщатися між годинами. Натисніть Enter, щоб збільшити вибрану годину.",
   "agentSystem": {
     "column": "Система",
     "unknown": "невідомо",

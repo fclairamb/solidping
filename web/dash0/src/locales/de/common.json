@@ -251,6 +251,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Geplante Wartung",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Uptime-Verlauf",
+  "uptimeStripInstructions": "Verwenden Sie die Pfeiltasten nach links und rechts, um zwischen den Stunden zu wechseln. Drücken Sie die Eingabetaste, um in die ausgewählte Stunde hineinzuzoomen.",
   "agentSystem": {
     "column": "System",
     "unknown": "unbekannt",

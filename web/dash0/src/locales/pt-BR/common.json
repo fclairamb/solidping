@@ -251,6 +251,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Manutenção programada",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Linha do tempo de disponibilidade",
+  "uptimeStripInstructions": "Use as setas esquerda e direita para mover entre as horas. Pressione Enter para ampliar a hora selecionada.",
   "agentSystem": {
     "column": "Sistema",
     "unknown": "desconhecido",
