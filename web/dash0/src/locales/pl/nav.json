@@ -1,4 +1,5 @@
 {
+  "appSettings": "Ustawienia aplikacji",
   "dashboard": "Pulpit",
   "checks": "Kontrole",
   "dependencyTree": "Drzewo zależności",

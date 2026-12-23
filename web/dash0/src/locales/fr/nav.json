@@ -1,4 +1,5 @@
 {
+  "appSettings": "Réglages de l'app",
   "dashboard": "Tableau de bord",
   "checks": "Contrôles",
   "dependencyTree": "Arbre de dépendances",

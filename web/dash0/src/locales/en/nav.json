@@ -1,4 +1,5 @@
 {
+  "appSettings": "App settings",
   "dashboard": "Dashboard",
   "checks": "Checks",
   "dependencyTree": "Dependency tree",

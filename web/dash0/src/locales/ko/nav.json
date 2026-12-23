@@ -1,4 +1,5 @@
 {
+  "appSettings": "앱 설정",
   "dashboard": "대시보드",
   "checks": "체크",
   "dependencyTree": "의존성 트리",

@@ -1,4 +1,5 @@
 {
+  "appSettings": "Impostazioni dell'app",
   "dashboard": "Cruscotto",
   "checks": "Controlli",
   "dependencyTree": "Albero delle dipendenze",

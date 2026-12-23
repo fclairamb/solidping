@@ -57,6 +57,8 @@ import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LiveStatusDot } from "@/components/layout/live-status-dot";
 import { GitHubStarLink } from "@/components/layout/github-star-link";
+import { useNativeAppMenu } from "@/lib/native-app";
+import { AppSettingsLink } from "@/components/layout/app-settings-link";
 import { SetupGuideLink } from "@/components/layout/setup-guide-link";
 import { ServerVersionIndicator } from "@/components/layout/server-version-indicator";
 
@@ -184,6 +186,7 @@ function isOnItem(pathname: string, itemPath: string, org: string) {
 }
 
 export function AppSidebar() {
+  useNativeAppMenu();
   const { t } = useTranslation();
   const { t: tNav } = useTranslation("nav");
   const { user, logout, organizations, switchOrg } = useAuth();
@@ -354,9 +357,10 @@ export function AppSidebar() {
         )}
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="pb-[calc(0.5rem+var(--safe-bottom))]">
         <SidebarMenu>
           <SetupGuideLink org={org} />
+          <AppSettingsLink />
           <SidebarMenuItem>
             <div className="flex items-center justify-around gap-1 px-2 py-1">
               <LanguageSwitcher />

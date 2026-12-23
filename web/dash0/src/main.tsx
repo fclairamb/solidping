@@ -16,6 +16,7 @@ import {
 } from "@/lib/oauth-handoff";
 import { captureLandingAttribution } from "@/lib/attribution";
 import { registerServiceWorker } from "@/lib/service-worker";
+import { installNativeApp } from "@/lib/native-app";
 import { reactRootErrorOptions } from "@/lib/react-root-error-handling";
 import { installTranslatorDomGuard } from "@/lib/translator-dom-guard";
 import "@fontsource-variable/inter/index.css";
@@ -24,6 +25,7 @@ import { i18nReady } from "./i18n";
 import "./index.css";
 
 installErrorCollector();
+installNativeApp();
 
 // Before React mounts: a browser translator moving React-owned text nodes must
 // not crash every page (see lib/translator-dom-guard.ts).

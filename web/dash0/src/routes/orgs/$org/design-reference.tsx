@@ -134,6 +134,7 @@ import { FacetedFilter } from "@/components/shared/faceted-filter";
 import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
 import { useChecksFilters, type ChecksFiltersSearch } from "@/components/checks/use-checks-filters";
 import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";
+import { AppSettingsLinkItem } from "@/components/layout/app-settings-link";
 import { SetupGuideLinkItem } from "@/components/layout/setup-guide-link";
 import { GitHubStarPromptCard } from "@/components/dashboard/github-star-prompt";
 import { AcquisitionPromptCard } from "@/components/dashboard/acquisition-prompt";
@@ -8293,6 +8294,23 @@ import { SetupGuideLink, SetupGuideLinkItem } from "@/components/layout/setup-gu
         }
         importLine={
           'import { SetupGuideLinkItem } from "@/components/layout/setup-guide-link";\n\n<SetupGuideLinkItem done={2} total={5} onClick={reopen} />'
+        }
+      />
+      <ExampleRow
+        preview={
+          <div
+            inert
+            className="dark w-64 rounded-lg border border-sidebar-border bg-sidebar bg-sidebar-gradient p-2 text-sidebar-foreground"
+            data-testid="app-settings-link-reference"
+          >
+            <SidebarMenu>
+              <AppSettingsLinkItem isNew />
+              <AppSettingsLinkItem isNew={false} />
+            </SidebarMenu>
+          </div>
+        }
+        importLine={
+          'import { AppSettingsLinkItem } from "@/components/layout/app-settings-link";\n\n<AppSettingsLinkItem isNew onClick={open} />'
         }
       />
       <p className="text-xs text-muted-foreground">
