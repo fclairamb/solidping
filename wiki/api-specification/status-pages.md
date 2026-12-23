@@ -24,6 +24,12 @@ is a 422 validation error on `refreshIntervalSeconds`. The page, summary and pub
 send a `Cache-Control` max-age equal to the interval clamped to 15-60 s (60 s when off), so a short
 interval really shows fresher data. CLI: `--refresh-interval`; manifests: `refreshIntervalSeconds`.
 
+`language` is the page's default language (a code such as `fr` or `pt-BR`). On `PATCH` it has
+three states: a value sets it; `null` or `""` clears it (stored as `NULL`, absent from
+responses, and the public page follows the visitor's browser); an omitted key leaves it
+unchanged. On create, `""` is the same as omitting it. The code is not validated. MCP and
+config as code treat an empty or absent `language` as unchanged.
+
 ### DELETE /api/v1/orgs/:org/status-pages/:statusPageUid
 Delete a status page. Auth: required
 
