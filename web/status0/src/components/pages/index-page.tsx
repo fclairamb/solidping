@@ -31,7 +31,7 @@ function CustomDomainStatusPage({ org, slug }: { org: string; slug: string }) {
   const { page, isLoading, error, ...stages } =
     useStagedPublicStatusPage(org, slug);
 
-  useLanguageFromPage(page?.language);
+  useLanguageFromPage(org, slug, page);
 
   if (isLoading) {
     return (
