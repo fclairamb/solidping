@@ -22920,6 +22920,8 @@ components:
         language:
           type: string
           nullable: true
+          # Without it the Go client sends "language": null for an unset field.
+          x-omitempty: true
           description: >-
             The default language of the public page. A code (e.g. "fr", "pt-BR")
             sets it; null or "" clears it, and the page then follows the visitor's

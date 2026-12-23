@@ -14093,7 +14093,7 @@ type UpdateStatusPageRequest struct {
 	IsDefault     *bool   `json:"isDefault,omitempty"`
 
 	// Language The default language of the public page. A code (e.g. "fr", "pt-BR") sets it; null or "" clears it, and the page then follows the visitor's browser language; omitting the field leaves it unchanged. Messages the server writes itself (automatic incident text, subscriber emails) use this language, or English when unset.
-	Language *string `json:"language"`
+	Language *string `json:"language,omitempty"`
 
 	// MaintenancePastDays How many days back the public page lists a published maintenance window that already ended (default 7). 0 hides the past block. Outside 0-90 is a VALIDATION_ERROR.
 	MaintenancePastDays *int `json:"maintenancePastDays,omitempty"`
