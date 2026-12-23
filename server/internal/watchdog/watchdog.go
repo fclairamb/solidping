@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/db"
+	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 )
 
@@ -186,11 +187,20 @@ type RegionHealthReporter interface {
 type Service struct {
 	db           db.Service
 	regionHealth RegionHealthReporter
+	// checkRates names the per-org rate cap as the reason a check went silent.
+	// Optional: without it the stale-checks anomaly just leaves the reason out.
+	checkRates CheckRateReporter
 	// now is the injectable clock every detector and the transition state
 	// machine read time through. Wall-clock arithmetic in a detector whose
 	// window is "the last completed hour" would make its tests fail during
 	// one particular minute of the day; this makes them deterministic.
 	now func() time.Time
+}
+
+// CheckRateReporter is the slice of entitlements.Service the stale-checks
+// detector needs: an org's demand, cap and rate-limited runs of the day.
+type CheckRateReporter interface {
+	ChecksPerMinuteStatus(ctx context.Context, orgUID string) (entitlements.ChecksPerMinute, error)
 }
 
 // NewService builds a watchdog service. regionHealth may be nil, in which case
@@ -201,6 +211,11 @@ func NewService(dbService db.Service, regionHealth RegionHealthReporter) *Servic
 		regionHealth: regionHealth,
 		now:          time.Now,
 	}
+}
+
+// SetCheckRates gives the stale-checks detector the per-org check rates.
+func (s *Service) SetCheckRates(checkRates CheckRateReporter) {
+	s.checkRates = checkRates
 }
 
 // SetNow overrides the service clock. Exported because the watchdog's windows
