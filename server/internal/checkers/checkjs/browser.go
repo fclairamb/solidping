@@ -123,10 +123,9 @@ func (r *jsRuntime) openPage() (*goja.Object, error) {
 
 	// The SERVER-level activation gate, the same one sub-checks consult, with
 	// the same message. An operator who turned `browser` off does not get it
-	// back through a script. Like the sub-check gate it is not org-aware, for
-	// the reason documented on jsRuntime.check — that follow-up covers both
-	// paths and is not widened here.
-	if !typeAllowed(checkerdef.CheckTypeBrowser) {
+	// back through a script. Like the sub-check gate it reads the org from the
+	// execution context ("" when there is none).
+	if !typeAllowed(checkerdef.CheckTypeBrowser, checkerdef.OrganizationUIDFrom(r.execCtx)) {
 		return nil, errBrowserTypeDisabled
 	}
 
