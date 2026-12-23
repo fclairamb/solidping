@@ -9,6 +9,7 @@ import {
   formatTooltipText,
   formatUtcIso,
 } from "@/lib/time-ago";
+import { copyText } from "@/lib/clipboard";
 
 // --- Shared 30s ticking clock ----------------------------------------------
 //
@@ -120,16 +121,14 @@ export function TimeAgo({
     e.preventDefault();
     e.stopPropagation();
 
-    void navigator.clipboard
-      .writeText(utcIso)
+    void copyText(utcIso)
       .then(() => {
         setCopied(true);
         if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
         copiedTimeoutRef.current = setTimeout(() => setCopied(false), COPIED_RESET_MS);
       })
       .catch(() => {
-        // Clipboard API requires a secure context (HTTPS/localhost); ignore
-        // failures silently — the relative/absolute text is still visible.
+        // Ignore failures silently — the relative/absolute text is still visible.
       });
 
     if (isTouchDevice()) {

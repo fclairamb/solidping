@@ -42,6 +42,7 @@
   "email": "E-mail",
   "password": "Hasło",
   "copied": "Skopiowano!",
+  "copyFailed": "Nie udało się skopiować do schowka",
   "confirmDelete": "Czy na pewno?",
   "actionCannotBeUndone": "Tej czynności nie można cofnąć.",
   "close": "Zamknij",

@@ -25,6 +25,7 @@ import {
   regionKeyPredatesFix,
 } from "@/lib/region-key-advisory";
 import { canSealInBrowser, generateRegionKey, isAgeRecipient, type GeneratedRegionKey } from "@/lib/sealing";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 /** Error code of a region key some active agents do not report (issue #1177 part C). */
 const REGION_KEY_NOT_DISTRIBUTED = "REGION_KEY_NOT_DISTRIBUTED";
@@ -83,7 +84,7 @@ export function RegionKeyCell({ org, region }: { org: string; region: PrivateReg
 
   const copy = async () => {
     if (!generated) return;
-    await navigator.clipboard.writeText(generated.identity);
+    if (!(await copyTextOrToast(generated.identity))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
