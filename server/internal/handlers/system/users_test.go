@@ -153,6 +153,30 @@ func TestListUsersSerializedJSONNeverCarriesSecrets(t *testing.T) {
 	require.Contains(t, raw, "super@acme.com")
 }
 
+// TestListUsersShowsUsername: the sign-in username is listed and searchable,
+// and absent for a user without one.
+func TestListUsersShowsUsername(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+	setup := newUsersSetup(t)
+
+	username := "zed-handle"
+	named := models.NewUser("zed@example.com")
+	named.Username = &username
+	r.NoError(setup.dbSvc.CreateUser(ctx, named))
+
+	code, body := setup.call(t, "/api/v1/system/users?q=ZED-HAND", setup.superToken)
+	r.Equal(http.StatusOK, code, string(body))
+	r.Contains(string(body), `"username":"zed-handle"`)
+
+	code, body = setup.call(t, "/api/v1/system/users?q=SUPER@ACME", setup.superToken)
+	r.Equal(http.StatusOK, code, string(body))
+	r.Contains(string(body), "super@acme.com")
+	r.NotContains(string(body), `"username"`)
+}
+
 // TestListUsersSearch covers the `q` contract: case-insensitive substring on
 // email OR name, and a literal `%` matched literally rather than as a
 // wildcard.

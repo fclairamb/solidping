@@ -374,6 +374,20 @@
     "differentNetwork": "Diese Anfrage kam aus einem anderen Netzwerk als dem, das Sie gerade nutzen.",
     "confirmStarted": "Ich habe diese Anmeldung selbst gestartet"
   },
+  "username": {
+    "title": "Benutzername",
+    "subtitle": "Ein Name, mit dem Sie sich anstelle Ihrer E-Mail-Adresse anmelden können. Lassen Sie das Feld leer, um ihn zu entfernen.",
+    "label": "Benutzername",
+    "hint": "3 bis 32 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkte, Bindestriche und Unterstriche. Er beginnt und endet mit einem Buchstaben oder einer Ziffer.",
+    "saved": "Benutzername gespeichert. Sie können sich jetzt damit anmelden.",
+    "removed": "Benutzername entfernt. Melden Sie sich mit Ihrer E-Mail-Adresse an.",
+    "errors": {
+      "taken": "Dieser Benutzername ist bereits vergeben.",
+      "reserved": "Dieser Benutzername ist reserviert. Wählen Sie einen anderen.",
+      "invalid": "Geben Sie 3 bis 32 Buchstaben ohne Umlaute, Ziffern, Punkte, Bindestriche oder Unterstriche ein, mit einem Buchstaben oder einer Ziffer am Anfang und am Ende.",
+      "rateLimited": "Zu viele Versuche. Versuchen Sie es in einer Stunde erneut."
+    }
+  },
   "email": {
     "title": "E-Mail",
     "subtitle": "Die Adresse, mit der Sie sich anmelden und Konto-E-Mails erhalten.",

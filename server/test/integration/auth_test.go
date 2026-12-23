@@ -57,7 +57,7 @@ func TestLogin(t *testing.T) {
 			email:       "",
 			password:    TestUserPassword,
 			wantErr:     true,
-			errContains: "email",
+			errContains: "422",
 		},
 		{
 			name:        "empty password",
@@ -75,6 +75,32 @@ func TestLogin(t *testing.T) {
 			testLoginCase(ctx, t, testServer, testCase.email, testCase.password, testCase.wantErr, testCase.errContains)
 		})
 	}
+}
+
+// TestLoginWithUsername signs in through the client the CLI uses, with the
+// optional username instead of the email (issue #1751).
+func TestLoginWithUsername(t *testing.T) {
+	t.Parallel()
+
+	testServer := NewTestServer(t)
+	ctx := t.Context()
+
+	testLoginCase(ctx, t, testServer, "alice", TestUserPassword, true, "Invalid credentials")
+
+	user, err := testServer.Server.DBService().GetUserByEmail(ctx, TestUserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	username := "alice"
+	update := &models.UserUpdate{Username: &username}
+
+	if err := testServer.Server.DBService().UpdateUser(ctx, user.UID, update); err != nil {
+		t.Fatal(err)
+	}
+
+	testLoginCase(ctx, t, testServer, "Alice", TestUserPassword, false, "")
+	testLoginCase(ctx, t, testServer, TestUserEmail, TestUserPassword, false, "")
 }
 
 func testLoginCase(

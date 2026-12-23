@@ -473,7 +473,7 @@
   "users": {
     "title": "Benutzerverzeichnis",
     "description": "Durchsuchen Sie alle Benutzerkonten dieser Instanz und sehen Sie, zu welchen Organisationen jedes gehört.",
-    "search": "Nach E-Mail oder Name suchen…",
+    "search": "Nach E-Mail, Benutzername oder Name suchen…",
     "empty": "Kein Benutzer entspricht dieser Suche.",
     "loadError": "Benutzer konnten nicht geladen werden.",
     "noOrgs": "Keine Organisationen",

@@ -172,6 +172,23 @@ With the setting off, such a user lands on the "no organization" page, where the
 |----------|---------|-------------|
 | `SP_AUTH_AUTO_PERSONAL_ORG` | `true` when `SP_DEPLOYMENT_MODE=saas`, `false` otherwise | Create a personal organization for a user who signs in belonging to none. Also the `auth.auto_personal_org` system parameter, applied at startup |
 
+## Signing in with a username
+
+*Since v0.77*, an account can have a username, accepted at sign-in instead of the email address, with the same password. It is optional, and the email address keeps working.
+
+A user sets it from **Account > Profile > Username**, and removes it by saving an empty field. A super admin sees usernames in **Server > Users** but cannot change them there.
+
+- A username has 3 to 32 characters: `a-z`, `0-9`, and `.`, `_` or `-` in the middle. It starts and ends with a letter or a digit. Upper case is accepted and stored as lower case.
+- `admin`, `administrator`, `root`, `system`, `support`, `security` and `solidping` are reserved. Only a super admin can take one.
+- A username belongs to one account on the whole server. A name already used is refused, and an account can try 10 names per hour.
+- Setting, changing or removing it records `auth.username_changed` in the audit log of each organization the user belongs to.
+
+The username only replaces the email address in the sign-in form and in `sp auth login --email`. Password reset, invitations and notifications still use the email address. A passkey sign-in ignores a typed username and shows the browser's passkey picker.
+
+Over the API: `PATCH /api/v1/auth/me` with `{"username": "alice"}`, or `{"username": ""}` to remove it. Personal access tokens, impersonation sessions and the demo account cannot change it. `POST /api/v1/auth/login` takes the username in its `email` field.
+
+If the server uses LDAP, see [how usernames and directory identifiers interact](#usernames-and-directory-identifiers).
+
 ## Changing an email address
 
 A user changes their sign-in email from **Account > Profile**: enter the new address and the current password. A super admin changes anyone's email from **Server > Users**, with the pencil icon on the user's row, without the user's password.
@@ -591,10 +608,10 @@ SolidPing can check passwords against an LDAP directory: lldap, OpenLDAP, FreeIP
 
 **How it works.** There is no separate LDAP button: users type their identifier and password in the normal sign-in form.
 
-- `POST /api/v1/auth/login` checks the local password first. It falls back to LDAP only for a user who has no local password.
+- `POST /api/v1/auth/login` checks the local password first. It falls back to LDAP only for a user who has no local password, or who typed a [username](#usernames-and-directory-identifiers) rather than an email address.
 - SolidPing searches the directory with the service account (`bind_dn`; an anonymous search when it is blank), then binds as the entry it found with the submitted password. An empty password is never sent.
 - A successful bind creates the user on first sign-in. If an account with the same email already exists and has no local password (it came from OIDC, SAML or an earlier LDAP sign-in), the directory identity is linked to it.
-- An account that already has a local password can never be taken over through LDAP: it keeps signing in with its local password.
+- An account that has a local password keeps signing in with it. When it signs in with its email address, LDAP is never tried, even after a wrong password.
 - Every failure (directory unreachable, unknown user, wrong password, ambiguous filter) answers the same `401`, so the form does not reveal who exists in the directory.
 
 ### Configuring it
@@ -633,6 +650,23 @@ Credentials cross the wire in clear text over plain `ldap://`. Use `ldaps://` (u
 ```
 
 The filter has to match one entry. If it matches several, sign-in fails. Whatever it matches on is what the user types in the form: `(mail=%s)` means an email address, `(uid=%s)` a username.
+
+### Usernames and directory identifiers
+
+*Since v0.77*, a user can set a [username](#signing-in-with-a-username) in SolidPing. It is separate from the directory's `uid` or `sAMAccountName`, and both can be typed in the same field. An email address always wins over a username.
+
+| What was typed | The account it names | What happens |
+|---|---|---|
+| Its email | has a local password | Only the local password is checked |
+| Its username | has a local password | The local password is checked, then the directory with what was typed |
+| Its email | has no local password | The directory is searched with what was typed |
+| Its username | has no local password | The directory is searched with what was typed, then with the account's email if it found no entry |
+| Anything else | none | The directory is searched with what was typed |
+
+- With `(mail=%s)`, a directory user who set a username in SolidPing can sign in with it: the second search uses their email address.
+- With `(uid=%s)`, a SolidPing username never blocks the directory user who has the same `uid`: their directory password signs in their own account.
+- The directory decides which account signs in. If the entry it found belongs to another account than the username, the entry wins.
+- A user whose SolidPing username equals their `uid` and who mistypes their local password causes one failed bind in the directory, which can count towards its lockout policy.
 
 ### Example: lldap
 

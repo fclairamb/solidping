@@ -892,6 +892,23 @@ func (s *Service) GetUserByEmail(ctx context.Context, email string) (*models.Use
 	return user, nil
 }
 
+// GetUserByUsername finds a live user by sign-in name. Names are stored
+// lowercase, so the typed value is lowered and compared as is.
+func (s *Service) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
+	user := new(models.User)
+
+	err := s.db.NewSelect().
+		Model(user).
+		Where("username = ?", strings.ToLower(username)).
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
+}
+
 func (s *Service) ListUsers(ctx context.Context) ([]*models.User, error) {
 	var users []*models.User
 
@@ -902,6 +919,19 @@ func (s *Service) ListUsers(ctx context.Context) ([]*models.User, error) {
 		Scan(ctx)
 
 	return users, err
+}
+
+// setUsername applies the username half of a UserUpdate. The name is always
+// stored lowercase.
+func setUsername(query *bun.UpdateQuery, update *models.UserUpdate) *bun.UpdateQuery {
+	switch {
+	case update.ClearUsername:
+		return query.Set("username = NULL")
+	case update.Username != nil:
+		return query.Set("username = ?", strings.ToLower(*update.Username))
+	default:
+		return query
+	}
 }
 
 // setSuperAdminSource applies the super_admin_source half of a UserUpdate.
@@ -943,7 +973,8 @@ func (s *Service) SearchUsers(
 	if filter.Query != "" {
 		pattern := "%" + escapeLikePrefix(strings.ToLower(filter.Query)) + "%"
 		query = query.Where(
-			"(lower(email) LIKE ? ESCAPE '\\' OR lower(name) LIKE ? ESCAPE '\\')", pattern, pattern)
+			"(lower(email) LIKE ? ESCAPE '\\' OR lower(name) LIKE ? ESCAPE '\\' OR username LIKE ? ESCAPE '\\')",
+			pattern, pattern, pattern)
 	}
 
 	total, err := query.Count(ctx)
@@ -1005,6 +1036,7 @@ func (s *Service) UpdateUser(ctx context.Context, uid string, update *models.Use
 		query = query.Set("super_admin = ?", *update.SuperAdmin)
 	}
 
+	query = setUsername(query, update)
 	query = setSuperAdminSource(query, update)
 
 	if update.TOTPSecret != nil {

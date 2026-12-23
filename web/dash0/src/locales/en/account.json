@@ -374,6 +374,20 @@
     "differentNetwork": "This request came from a different network than the one you are using now.",
     "confirmStarted": "I started this sign-in myself"
   },
+  "username": {
+    "title": "Username",
+    "subtitle": "A name you can sign in with instead of your email address. Leave it empty to remove it.",
+    "label": "Username",
+    "hint": "3 to 32 characters: letters, digits, dots, hyphens and underscores. It starts and ends with a letter or a digit.",
+    "saved": "Username saved. You can now sign in with it.",
+    "removed": "Username removed. Sign in with your email address.",
+    "errors": {
+      "taken": "This username is already taken.",
+      "reserved": "This username is reserved. Choose another one.",
+      "invalid": "Enter 3 to 32 letters, digits, dots, hyphens or underscores, starting and ending with a letter or a digit.",
+      "rateLimited": "Too many attempts. Try again in an hour."
+    }
+  },
   "email": {
     "title": "Email",
     "subtitle": "The address you sign in with and receive account emails at.",
