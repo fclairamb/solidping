@@ -2,8 +2,7 @@ package opsnotifywire_test
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/elliptic"
+	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
 	"net/http"
@@ -145,10 +144,10 @@ func TestSendWebPushUnconfiguredIsUnavailable(t *testing.T) {
 func clientP256DH(t *testing.T) string {
 	t.Helper()
 
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, err := ecdh.P256().GenerateKey(rand.Reader)
 	require.NoError(t, err)
 
-	return base64.RawURLEncoding.EncodeToString(elliptic.Marshal(key.PublicKey, key.X, key.Y))
+	return base64.RawURLEncoding.EncodeToString(key.PublicKey().Bytes())
 }
 
 // newWebPushDB builds an in-memory SQLite service for the webpush wire tests.

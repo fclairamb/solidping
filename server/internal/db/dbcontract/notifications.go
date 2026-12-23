@@ -111,7 +111,8 @@ func runUserContacts(t *testing.T, fix *fixture) {
 	otherOrg := models.NewOrganization("contacts-other", "Contacts Other")
 	must.NoError(svc.CreateOrganization(ctx, otherOrg))
 
-	webpush := models.NewUserContact(user.UID, fix.org.UID, models.UserContactTypeWebPush, "https://push.example/abc", "wp")
+	webpush := models.NewUserContact(
+		user.UID, fix.org.UID, models.UserContactTypeWebPush, "https://push.example/abc", "wp")
 	must.NoError(svc.UpsertUserContact(ctx, webpush))
 	pushover := models.NewUserContact(user.UID, fix.org.UID, models.UserContactTypePushover, "uKeyAbCd1234", "po")
 	must.NoError(svc.UpsertUserContact(ctx, pushover))

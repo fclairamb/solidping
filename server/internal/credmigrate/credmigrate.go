@@ -35,6 +35,11 @@ type Stats struct {
 	ContactsScanned, ContactsMigrated       int
 }
 
+// Migrated reports how many rows were (or would be) encrypted.
+func (s Stats) Migrated() int {
+	return s.ChecksMigrated + s.ConnectionsMigrated + s.ContactsMigrated
+}
+
 // Options controls migration behavior.
 type Options struct {
 	// DryRun reports what would be encrypted without touching the database.

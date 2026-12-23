@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -19,17 +20,18 @@ const (
 )
 
 // writeCanaryContacts creates a webpush and a pushover contact through the
-// real write path (SealContactValue) in the given mode and returns the rows.
+// real write path (SealContactValue) in the given mode.
 func writeCanaryContacts(
 	ctx context.Context, t *testing.T, dbSvc *sqlite.Service,
 	creds credentials.Service, org *models.Organization,
-) (*models.UserContact, *models.UserContact) {
+) {
 	t.Helper()
 
 	user := models.NewUser("canary@acme.com")
 	require.NoError(t, dbSvc.CreateUser(ctx, user))
 
-	webpushJSON := `{"endpoint":"https://fcm.googleapis.com/canary","keys":{"p256dh":"p256dh-canary","auth":"` + canaryWebpushAuth + `"}}`
+	webpushJSON := `{"endpoint":"https://fcm.googleapis.com/canary",` +
+		`"keys":{"p256dh":"p256dh-canary","auth":"` + canaryWebpushAuth + `"}}`
 
 	public, envelope, err := credentials.SealContactValue(ctx, creds, models.UserContactTypeWebPush, org.UID, webpushJSON)
 	require.NoError(t, err)
@@ -38,29 +40,28 @@ func writeCanaryContacts(
 	webpush.ValuePrivate = envelope
 	require.NoError(t, dbSvc.UpsertUserContact(ctx, webpush))
 
-	public, envelope, err = credentials.SealContactValue(ctx, creds, models.UserContactTypePushover, org.UID, canaryPushoverKey)
+	public, envelope, err = credentials.SealContactValue(
+		ctx, creds, models.UserContactTypePushover, org.UID, canaryPushoverKey)
 	require.NoError(t, err)
 
 	pushover := models.NewUserContact(user.UID, org.UID, models.UserContactTypePushover, public, "po")
 	pushover.ValuePrivate = envelope
 	require.NoError(t, dbSvc.UpsertUserContact(ctx, pushover))
-
-	return webpush, pushover
 }
 
 // rawDBBytes reads the database file plus its WAL sidecars.
 func rawDBBytes(t *testing.T, dir string) string {
 	t.Helper()
 
-	var raw string
+	var raw strings.Builder
 	for _, suffix := range []string{"", "-wal", "-shm"} {
 		data, err := os.ReadFile(filepath.Join(dir, "solidping-test.db"+suffix))
 		if err == nil {
-			raw += string(data)
+			raw.Write(data)
 		}
 	}
 
-	return raw
+	return raw.String()
 }
 
 func newCanaryDB(ctx context.Context, t *testing.T) (*sqlite.Service, string) {

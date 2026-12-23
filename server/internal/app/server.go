@@ -5092,7 +5092,7 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 		return fmt.Errorf("auto-migrate credentials: %w", err)
 	}
 
-	if stats.ChecksMigrated > 0 || stats.ConnectionsMigrated > 0 || stats.ContactsMigrated > 0 {
+	if stats.Migrated() > 0 {
 		slog.InfoContext(ctx, "encrypted plaintext credentials at startup",
 			"checksMigrated", stats.ChecksMigrated,
 			"connectionsMigrated", stats.ConnectionsMigrated,

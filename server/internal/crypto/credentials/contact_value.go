@@ -54,10 +54,10 @@ func MaskSecretContactValue(value string) string {
 
 // SplitContactValue splits a contact's request value into the public form
 // stored in user_contacts.value and the private map sealed into
-// value_private. hasSecret is false when there is nothing to seal: the value
+// value_private. The last result is false when there is nothing to seal: the value
 // is then used as the public form unchanged (non-secret types, or a web push
 // subscription without an auth key).
-func SplitContactValue(contactType, value string) (public string, private map[string]any, hasSecret bool) {
+func SplitContactValue(contactType, value string) (string, map[string]any, bool) {
 	switch contactType {
 	case models.UserContactTypeWebPush:
 		// The subscription arrives as {endpoint, keys:{p256dh, auth}}. The
