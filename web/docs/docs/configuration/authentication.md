@@ -547,6 +547,9 @@ as `roleChanges` (`super_admin_granted`, `super_admin_revoked`,
 `super_admin_kept_last` / `org_admin_kept_last` when a removal was skipped to
 keep the last admin).
 
+Groups never grant `owner` on an organization that already has members. See
+[Making an SSO account owner](#making-an-sso-account-owner).
+
 ## Turning local login off
 
 Set `SP_LOCAL_LOGIN_ENABLED=false` (or the `auth.local_login.enabled` system
@@ -750,6 +753,30 @@ a webhook signing secret and pairing a Freebox answer `403 FORBIDDEN` below
 `admin`, over the REST API and the MCP `create_integration` tool alike. Members
 still see every integration (secret settings masked) and can send a test
 notification.
+
+### Making an SSO account owner
+
+Only an owner of the organization or a super admin can make someone an owner,
+and nobody can change their own role from the members page. On a self-hosted
+instance the first owner is the [first admin](#email-of-the-first-admin)
+(`admin@solidping.io`, or your `SP_ADMIN_EMAIL`), even when everybody signs in
+through SSO. An SSO account that is only `admin` therefore does not see the
+**Owner** role. To give it ownership:
+
+1. Sign in once as the first admin. Its password is in the server log, or can
+   be set with `SP_ADMIN_PASSWORD` as long as it was never changed: see
+   [Password of the first admin](#password-of-the-first-admin). If local login
+   is off, set `SP_LOCAL_LOGIN_ENABLED=true` while you do this.
+2. Choose a new password when asked.
+3. Open **Organization > Members** and set the SSO account to **Owner**. The
+   account must have signed in at least once to be listed.
+4. Sign out, then sign in again with SSO.
+
+An organization can have several owners. Keep the first admin, with its new
+password stored safely: it is the way in when the identity provider is down.
+
+An instance started [OIDC only](#oidc-only-from-the-first-start) has no such
+admin: the first member of a super admin group to sign in is the owner.
 
 ## Two-Factor Authentication (2FA)
 
