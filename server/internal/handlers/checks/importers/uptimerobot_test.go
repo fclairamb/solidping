@@ -115,6 +115,113 @@ func TestUptimeRobotConverterRejectsBadInput(t *testing.T) {
 	r.Error(err, "neither an object nor an array must be rejected")
 }
 
+// TestUptimeRobotConverterExplainsUnusableResponse covers the JSON a user can
+// save instead of a getMonitors response. Only an empty `monitors` list means
+// that the account has no monitors.
+func TestUptimeRobotConverterExplainsUnusableResponse(t *testing.T) {
+	t.Parallel()
+
+	const (
+		refused  = "UptimeRobot refused the getMonitors request"
+		guideURL = "https://docs.solidping.io/features/migrate/from-uptimerobot"
+		okPage   = `{"stat":"ok","monitors":[{"id":1,"friendly_name":"Acme","url":"https://acme.com","type":1}]}`
+	)
+
+	cases := []struct {
+		name    string
+		input   string
+		wantErr error
+		wantMsg string
+	}{
+		{
+			name: "wrong API key",
+			input: `{"stat":"fail","error":{"type":"invalid_parameter","parameter_name":"api_key",` +
+				`"passed_value":"bogus","message":"api_key is invalid."}}`,
+			wantErr: importers.ErrUptimeRobotRefused,
+			wantMsg: refused + ": api_key is invalid.",
+		},
+		{
+			name: "short rejected key echoed in the message",
+			input: `{"stat":"fail","error":{"parameter_name":"api_key","passed_value":"bogus",` +
+				`"message":"api_key bogus is invalid."}}`,
+			wantErr: importers.ErrUptimeRobotRefused,
+			wantMsg: refused + ": api_key [redacted] is invalid.",
+		},
+		{
+			name: "key echoed in the message without passed_value",
+			input: `{"stat":"fail","error":{"message":` +
+				`"ur1234-0123456789abcdef01234567 may not use custom_http_headers_and_statuses"}}`,
+			wantErr: importers.ErrUptimeRobotRefused,
+			wantMsg: refused + ": [redacted] may not use custom_http_headers_and_statuses",
+		},
+		{
+			name:    "long message is cut",
+			input:   `{"stat":"fail","error":{"message":"` + strings.Repeat("no ", 200) + `"}}`,
+			wantErr: importers.ErrUptimeRobotRefused,
+			wantMsg: refused + ": " + strings.Repeat("no ", 66) + "no…",
+		},
+		{
+			name:    "failure without an error",
+			input:   `{"stat":"fail"}`,
+			wantErr: importers.ErrUptimeRobotRefused,
+			wantMsg: refused,
+		},
+		{
+			name:    "failure with an unexpected error shape",
+			input:   `{"stat":"fail","error":"nope"}`,
+			wantErr: importers.ErrUptimeRobotRefused,
+			wantMsg: refused,
+		},
+		{
+			name:    "failed page after a good one",
+			input:   `[` + okPage + `,{"stat":"fail","error":{"message":"Rate limited."}}]`,
+			wantErr: importers.ErrUptimeRobotRefused,
+			wantMsg: "page 2: " + refused + ": Rate limited.",
+		},
+		{
+			name:    "failed page before a good one",
+			input:   `[{"stat":"fail","error":{"message":"Rate limited."}},` + okPage + `]`,
+			wantErr: importers.ErrUptimeRobotRefused,
+			wantMsg: "page 1: " + refused + ": Rate limited.",
+		},
+		{
+			name:    "API v3 list",
+			input:   `{"nextLink":null,"data":[]}`,
+			wantErr: importers.ErrUptimeRobotNotGetMonitors,
+			wantMsg: guideURL,
+		},
+		{
+			name:    "null monitors",
+			input:   `{"stat":"ok","monitors":null}`,
+			wantErr: importers.ErrUptimeRobotNotGetMonitors,
+			wantMsg: guideURL,
+		},
+		{
+			name:    "account without monitors",
+			input:   `{"stat":"ok","monitors":[]}`,
+			wantErr: importers.ErrEmptyInput,
+			wantMsg: "no importable items found in the input: the response has no monitors",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			result, err := (&importers.UptimeRobotConverter{}).Convert([]byte(tc.input))
+			r.Nil(result)
+			r.ErrorIs(err, tc.wantErr)
+
+			if tc.wantMsg == guideURL {
+				r.ErrorContains(err, guideURL)
+			} else {
+				r.EqualError(err, tc.wantMsg)
+			}
+		})
+	}
+}
+
 // TestUptimeRobotConverterAcceptsBareMonitorsArray covers the second input
 // shape: a plain `monitors` array with no wrapping response object.
 func TestUptimeRobotConverterAcceptsBareMonitorsArray(t *testing.T) {
