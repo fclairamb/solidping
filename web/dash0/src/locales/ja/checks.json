@@ -1960,7 +1960,12 @@
       "none": "グループなし（未グループ）",
       "confirm": "移動",
       "moved_other": "{{count}} 件のチェックを移動しました",
-      "failed": "チェックを移動できませんでした"
+      "failed": "チェックを移動できませんでした",
+      "createNamed": "「{{name}}」を作成",
+      "createHint": "新しいグループの名前を入力してください。これらのチェックはそのグループへ移動します。",
+      "createConfirm": "作成して移動",
+      "pickExisting": "既存のグループを選択",
+      "createdNotMoved": "グループ「{{name}}」は作成されましたが、チェックを移動できませんでした"
     },
     "period": {
       "title_other": "{{count}} 件のチェックの期間を設定",

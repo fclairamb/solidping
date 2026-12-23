@@ -2010,7 +2010,12 @@
       "confirm": "Sposta",
       "moved_one": "{{count}} controllo spostato",
       "moved_other": "{{count}} controlli spostati",
-      "failed": "Impossibile spostare i controlli"
+      "failed": "Impossibile spostare i controlli",
+      "createNamed": "Crea \"{{name}}\"",
+      "createHint": "Dai un nome al nuovo gruppo. Questi controlli verranno spostati al suo interno.",
+      "createConfirm": "Crea e sposta",
+      "pickExisting": "Scegli un gruppo esistente",
+      "createdNotMoved": "Il gruppo \"{{name}}\" è stato creato, ma non è stato possibile spostare i controlli"
     },
     "period": {
       "title_one": "Imposta il periodo di {{count}} controllo",

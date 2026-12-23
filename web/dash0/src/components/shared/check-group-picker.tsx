@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown, Plus, X } from "lucide-react";
 
 import { useCheckGroup, useCheckGroups, type CheckGroup } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,18 @@ export interface CheckGroupPickerProps {
    */
   noneOption?: { value: string; label: string };
   /**
+   * An extra entry pinned under the list that stands for "create a group", so
+   * the picker is not a dead end when the org has no group or none matches the
+   * search. It reads `label`, or `labelFor(search)` once the search matches no
+   * group. Picking it closes the list and calls `onSelect` with the trimmed
+   * search text (possibly ""): creating the group is up to the caller.
+   */
+  createOption?: {
+    label: string;
+    labelFor: (search: string) => string;
+    onSelect: (search: string) => void;
+  };
+  /**
    * Forwarded to the Radix Popover. When the picker is rendered inside a modal
    * AlertDialog/Dialog, it must be true: otherwise the dialog's RemoveScroll
    * only shards its own content and blocks wheel events over the portaled
@@ -35,7 +47,10 @@ export interface CheckGroupPickerProps {
   modal?: boolean;
 }
 
-type PickerEntry = { kind: "none"; label: string } | { kind: "group"; group: CheckGroup };
+type PickerEntry =
+  | { kind: "none"; label: string }
+  | { kind: "group"; group: CheckGroup }
+  | { kind: "create"; label: string };
 
 /**
  * Single-select picker for a check GROUP. It deliberately mirrors CheckPicker's
@@ -60,6 +75,7 @@ export function CheckGroupPicker({
   selectedLabel,
   triggerTestId,
   noneOption,
+  createOption,
   modal,
 }: CheckGroupPickerProps) {
   const { t } = useTranslation(["statusPages", "checkGroups", "common"]);
@@ -107,7 +123,8 @@ export function CheckGroupPicker({
   const pathOf = (g: CheckGroup) => `${prefixByUid.get(g.uid) ?? ""}${g.name}`;
 
   // What the list shows and the arrow keys walk: the "no group" entry (when
-  // given and matching the search) first, then the matching groups.
+  // given and matching the search) first, then the matching groups, then the
+  // "create" entry (when given), which is rendered under the scrolling list.
   const entries = useMemo<PickerEntry[]>(() => {
     const out: PickerEntry[] = [];
     const needle = query.trim().toLowerCase();
@@ -115,8 +132,17 @@ export function CheckGroupPicker({
       out.push({ kind: "none", label: noneOption.label });
     }
     for (const group of filtered) out.push({ kind: "group", group });
+    if (createOption) {
+      const search = query.trim();
+      out.push({
+        kind: "create",
+        label: search && filtered.length === 0 ? createOption.labelFor(search) : createOption.label,
+      });
+    }
     return out;
-  }, [noneOption, query, filtered]);
+  }, [noneOption, createOption, query, filtered]);
+  const createIndex = entries.findIndex((entry) => entry.kind === "create");
+  const createEntry = createIndex >= 0 ? entries[createIndex] : undefined;
 
   // The highlighted row is clamped at render rather than reset from an effect:
   // the list can shrink under the cursor (a keystroke narrows it, or the groups
@@ -168,6 +194,12 @@ export function CheckGroupPicker({
   const pick = (entry: PickerEntry) => {
     if (entry.kind === "group") {
       select(entry.group.uid, entry.group);
+      return;
+    }
+    if (entry.kind === "create") {
+      setOpen(false);
+      setQuery("");
+      createOption?.onSelect(query.trim());
       return;
     }
     if (!noneOption) return;
@@ -249,12 +281,13 @@ export function CheckGroupPicker({
           />
         </div>
         <div className="max-h-64 overflow-y-auto p-1" data-testid="check-group-picker-list">
-          {entries.length === 0 ? (
+          {entries.every((entry) => entry.kind === "create") ? (
             <p className="px-2 py-3 text-center text-xs text-muted-foreground">
               {t("statusPages:resources.noGroupMatches")}
             </p>
           ) : (
             entries.map((entry, idx) => {
+              if (entry.kind === "create") return null;
               if (entry.kind === "none") {
                 return (
                   <button
@@ -305,6 +338,23 @@ export function CheckGroupPicker({
             })
           )}
         </div>
+        {createEntry?.kind === "create" && (
+          <div className="border-t p-1">
+            <button
+              type="button"
+              onClick={() => pick(createEntry)}
+              onMouseEnter={() => setActiveIndex(createIndex)}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm",
+                createIndex === active && "bg-accent text-accent-foreground",
+              )}
+              data-testid="check-group-picker-option-create"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{createEntry.label}</span>
+            </button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );
