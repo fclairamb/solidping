@@ -63,7 +63,7 @@ workflow again.
    the Free plan's word limit is reached by the existing translations.
 3. Account settings → API → new personal access token with the Projects
    scope. Repository secrets: `CROWDIN_PROJECT_ID` (the numeric id shown in
-   the project's Tools → API) and `CROWDIN_PERSONAL_TOKEN`. `CI_PAT` already
+   the project's Tools → API; the token's owner must manage the project) and `CROWDIN_PERSONAL_TOKEN`. `CI_PAT` already
    exists for `auto-merge.yml`.
 4. Seed Crowdin with what the repository already has: run the workflow's
    upload once, by pushing a change to a locale file, or locally with the
@@ -87,6 +87,10 @@ It reaches the repository only when the code loads it:
    `locale-parity.test.ts` and `untranslated-values.test.ts`.
 3. Add its Crowdin id to `export_languages` in `crowdin.yml` (and a
    `languages_mapping` entry if its two-letter code is not the code we use).
+   Nothing to do on crowdin.com: the upload job runs
+   `scripts/crowdin-languages.mjs`, which adds to the project every language of
+   `export_languages` it lacks (it never removes one). Without that, the
+   download fails with "Language 'xx' doesn't exist in the project".
 
 Plural forms: dash0 and status0 files are `i18next_json`, so Crowdin asks
 each language for its own plural categories (ru and pl one/few/many/other,

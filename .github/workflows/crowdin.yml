@@ -6,7 +6,9 @@ name: Crowdin
 # - upload: on every push to main that touches a locale file, sends the English
 #   sources and the translations committed with them. A code PR still adds its
 #   keys in every language (the parity tests require it), so Crowdin learns
-#   those translations instead of reporting the keys as untranslated.
+#   those translations instead of reporting the keys as untranslated. Before
+#   that, scripts/crowdin-languages.mjs adds the languages of crowdin.yml that
+#   the Crowdin project lacks: the download fails on the first one missing.
 # - download: right after each upload, daily, and by hand (Actions → Crowdin →
 #   Run workflow, which uploads first), builds the translations and opens (or
 #   updates) one pull request on the `l10n_crowdin` branch. Running it after
@@ -28,6 +30,7 @@ on:
     branches: [main]
     paths:
       - crowdin.yml
+      - scripts/crowdin-languages.mjs
       - web/dash0/src/locales/*/*.json
       - web/status0/src/locales/*/*.json
       - server/internal/i18n/locales/*/*.json
@@ -61,6 +64,13 @@ jobs:
 
       - uses: actions/checkout@v7
         if: steps.secrets.outputs.ok == 'true'
+
+      - name: Add the missing languages to the Crowdin project
+        if: steps.secrets.outputs.ok == 'true'
+        run: node scripts/crowdin-languages.mjs
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
 
       - name: Upload sources and translations
         if: steps.secrets.outputs.ok == 'true'
