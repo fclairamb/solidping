@@ -46,6 +46,7 @@ import {
 } from "@/api/hooks";
 import { SecretText } from "@/components/ui/secret-text";
 import { agentImage } from "@/lib/agent-image";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 export const Route = createFileRoute(
   "/orgs/$org/organization/private-locations/register",
@@ -436,7 +437,7 @@ function StepMintToken({
 
   const onCopy = async () => {
     if (!minted) return;
-    await navigator.clipboard.writeText(minted.token);
+    if (!(await copyTextOrToast(minted.token))) return;
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   };

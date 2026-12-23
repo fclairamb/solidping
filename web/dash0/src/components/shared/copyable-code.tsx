@@ -2,16 +2,17 @@ import { useState } from "react";
 import { Check, ChevronRight, Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NO_CAPTURE_CLASS } from "@/lib/no-capture";
+import { copyText } from "@/lib/clipboard";
 
 /** Shared "copied" reset delay for the copy-to-clipboard affordance below. */
 const COPIED_RESET_MS = 1500;
 
 async function copyToClipboard(value: string, onCopied: () => void) {
   try {
-    await navigator.clipboard.writeText(value);
+    await copyText(value);
     onCopied();
   } catch {
-    // Clipboard API requires a secure context; ignore failures silently —
+    // Ignore failures silently —
     // the value stays visible on the page so it can still be copied by hand.
   }
 }
