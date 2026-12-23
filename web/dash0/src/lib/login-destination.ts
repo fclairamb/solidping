@@ -67,6 +67,10 @@ export function resolveDestination(
   if (isDeviceVerificationReturnTo(returnTo, basepath)) {
     return { href: returnTo };
   }
+  // The link shown by a small device (an ESP32 board): org-less too.
+  if (isAgentApprovalReturnTo(returnTo, basepath)) {
+    return { href: returnTo };
+  }
   // Invitation bounce (spec 2026-10-16-06): an invitation for an existing
   // account is accepted only signed in as that account, so the org-less
   // /invite/$token page sends the visitor to /login with itself as returnTo.
@@ -147,6 +151,28 @@ export function deviceVerificationReturnTo(
 }
 
 /**
+ * The org-less page that approves a small device (an ESP32 board) by its code.
+ * The firmware builds `{server}/d/agent?code=…`: never change its shape.
+ */
+const AGENT_APPROVAL_PATH = "/agent";
+
+/** True when `returnTo` is exactly the agent approval page, query allowed. */
+export function isAgentApprovalReturnTo(
+  returnTo: string | undefined | null,
+  basepath: string,
+): returnTo is string {
+  if (!returnTo) return false;
+  const path = `${basepath}${AGENT_APPROVAL_PATH}`;
+  return returnTo === path || returnTo.startsWith(`${path}?`);
+}
+
+/** The returnTo the org-less /agent route hands to /login: itself, with its code. */
+export function agentApprovalReturnTo(basepath: string, code: string | undefined): string {
+  const path = `${basepath}${AGENT_APPROVAL_PATH}`;
+  return code ? `${path}?code=${encodeURIComponent(code)}` : path;
+}
+
+/**
  * The pending flow an org-less session resumes once it has created its first
  * org, or undefined when there is none to resume.
  *
@@ -156,7 +182,8 @@ export function deviceVerificationReturnTo(
  * and resume as soon as the session is scoped to an org, so /no-org carries
  * them through org creation. Two shapes are kept:
  *
- * - the flow itself: the OAuth authorize request or the device page;
+ * - the flow itself: the OAuth authorize request, the device page or the
+ *   agent approval page;
  * - the login page wrapping it (`{basepath}/orgs/<org>/login?returnTo=<authorize>`),
  *   which is what a federated login hands back (see {@link buildOAuthLoginUrl}).
  *   The inner value is returned, so it goes through the same guards.
@@ -171,7 +198,9 @@ export function orgCreationReturnTo(
   if (typeof returnTo !== "string" || !returnTo) return undefined;
   // A plain boolean: the type guards would narrow `returnTo` to never below.
   const resumable: boolean =
-    isOAuthAuthorizeReturnTo(returnTo) || isDeviceVerificationReturnTo(returnTo, basepath);
+    isOAuthAuthorizeReturnTo(returnTo) ||
+    isDeviceVerificationReturnTo(returnTo, basepath) ||
+    isAgentApprovalReturnTo(returnTo, basepath);
   if (resumable) return returnTo;
   if (!isSafeReturnTo(returnTo, basepath)) return undefined;
 

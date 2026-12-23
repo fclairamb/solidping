@@ -782,8 +782,9 @@ func (r *CheckWorker) registerWorker(ctx context.Context) error {
 	// every lease older than this one was left by a previous process.
 	registeredAt := time.Now()
 
+	// An agent describes itself as soon as it connects: it needs its check types.
 	registeredWorker, err := retryRegister(
-		ctx, r.backend, worker, r.logger, registerRetryInitial, registerRetryMax,
+		r.claimContext(ctx), r.backend, worker, r.logger, registerRetryInitial, registerRetryMax,
 	)
 	if err != nil {
 		return err

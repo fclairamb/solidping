@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as DeviceRouteImport } from './routes/device'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
+import { Route as AgentRouteImport } from './routes/agent'
 import { Route as AddRouteImport } from './routes/add'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SupportIndexRouteImport } from './routes/support.index'
@@ -215,6 +216,11 @@ const DeviceRoute = DeviceRouteImport.update({
 const ChangePasswordRoute = ChangePasswordRouteImport.update({
   id: '/change-password',
   path: '/change-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgentRoute = AgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AddRoute = AddRouteImport.update({
@@ -1125,6 +1131,7 @@ const OrgsOrgChecksCheckUidResultsResultUidRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/add': typeof AddRoute
+  '/agent': typeof AgentRoute
   '/change-password': typeof ChangePasswordRoute
   '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1299,6 +1306,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/add': typeof AddRoute
+  '/agent': typeof AgentRoute
   '/change-password': typeof ChangePasswordRoute
   '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1449,6 +1457,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/add': typeof AddRoute
+  '/agent': typeof AgentRoute
   '/change-password': typeof ChangePasswordRoute
   '/device': typeof DeviceRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1625,6 +1634,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/add'
+    | '/agent'
     | '/change-password'
     | '/device'
     | '/forgot-password'
@@ -1799,6 +1809,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/add'
+    | '/agent'
     | '/change-password'
     | '/device'
     | '/forgot-password'
@@ -1948,6 +1959,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/add'
+    | '/agent'
     | '/change-password'
     | '/device'
     | '/forgot-password'
@@ -2123,6 +2135,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AddRoute: typeof AddRoute
+  AgentRoute: typeof AgentRoute
   ChangePasswordRoute: typeof ChangePasswordRoute
   DeviceRoute: typeof DeviceRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -2190,6 +2203,13 @@ declare module '@tanstack/react-router' {
       path: '/change-password'
       fullPath: '/change-password'
       preLoaderRoute: typeof ChangePasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agent': {
+      id: '/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AgentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/add': {
@@ -3980,6 +4000,7 @@ const OrgsOrgRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AddRoute: AddRoute,
+  AgentRoute: AgentRoute,
   ChangePasswordRoute: ChangePasswordRoute,
   DeviceRoute: DeviceRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

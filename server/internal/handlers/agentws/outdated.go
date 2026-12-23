@@ -56,6 +56,12 @@ func (h *Handler) SetOutdatedNotifier(notifier OutdatedNotifier) {
 	h.outdated = notifier
 }
 
+// followsServerVersion says whether an org should hear about the agent's
+// version: not a platform agent, nor one with its own versions.
+func followsServerVersion(agent *models.Agent) bool {
+	return agent.FollowsServerVersion() && !agent.IsSystem() && agent.OrgUID() != ""
+}
+
 // maybeNotifyOutdated runs the outdated-agent check for the connection, at most
 // once per outdatedRecheckInterval. Best effort: every failure is logged.
 func (h *Handler) maybeNotifyOutdated(ctx context.Context, state *connState, report *versionReport) {
@@ -64,7 +70,7 @@ func (h *Handler) maybeNotifyOutdated(ctx context.Context, state *connState, rep
 		return
 	}
 
-	if report.version == "" || state.agent.IsSystem() || state.agent.OrgUID() == "" {
+	if report.version == "" || !followsServerVersion(state.agent) {
 		return
 	}
 

@@ -398,7 +398,17 @@
         "mint": "Gerar token de registro",
         "onceTitle": "Copie agora — você não verá este token novamente",
         "onceDescription": "Este token expira em {{expiry}} e registra exatamente um agente. Se você o perder, gere um novo.",
-        "continue": "Continuar"
+        "continue": "Continuar",
+        "deviceTitle": "Ou configure uma placa ESP32",
+        "deviceNewTitle": "A placa é nova ou vai mudar de Wi-Fi",
+        "deviceNewDescription": "Faça isso no celular. O SolidPing fornece um código de configuração, que você cola na página de configuração da placa.",
+        "deviceSetupCode": "Obter um código de configuração",
+        "deviceKnownTitle": "A placa já está no seu Wi-Fi",
+        "deviceHasCode": "Digite o código de 12 caracteres que a página de configuração dela mostrou. Digite apenas o código de um dispositivo que seja seu.",
+        "deviceCode": "Código do dispositivo",
+        "deviceAdd": "Adicionar o dispositivo",
+        "linkedTitle": "Aprovar este dispositivo",
+        "linkedDescription": "Verifique se o seu dispositivo mostra este código. Depois de adicionado, ele se conecta sozinho. Nunca adicione um dispositivo por um link que alguém enviou a você."
       },
       "title": "Registrar um agente",
       "subtitle": "Um passo a passo guiado para registrar um agente remoto em um dos seus locais privados.",
@@ -437,7 +447,17 @@
         "consumedDescription": "Este token já foi usado ou foi cancelado em outro lugar.",
         "retry": "Gerar um novo token",
         "waitingTitle": "4. Aguardando a conexão do agente",
-        "waitingDescription": "Isto é atualizado automaticamente assim que o agente se registra — não é preciso atualizar a página."
+        "waitingDescription": "Isto é atualizado automaticamente assim que o agente se registra — não é preciso atualizar a página.",
+        "devicePress": "Se o dispositivo estiver esperando há mais de 10 minutos, pressione o botão dele uma vez: ele se conecta na hora."
+      },
+      "setupDevice": {
+        "title": "Configurar a placa",
+        "copyStep": "No celular, copie o código de configuração.",
+        "copy": "Copiar o código de configuração",
+        "copied": "Copiado",
+        "openStep": "Se a placa já foi configurada antes, segure o botão dela por 5 segundos, até a luz azul ficar acesa.",
+        "joinStep": "Nas configurações de Wi-Fi do celular, conecte-se à rede cujo nome começa com SolidPing-. A página de configuração da placa se abre.",
+        "pasteStep": "Escolha o seu Wi-Fi, digite a senha, cole o código no campo \"Setup code\" e toque em Connect. Depois volte para cá."
       }
     },
     "regions": {

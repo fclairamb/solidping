@@ -123,6 +123,17 @@ func TestAgentOutdatedSweep(t *testing.T) {
 	_, err := dbSvc.DB().NewInsert().Model(sysWorker).Exec(t.Context())
 	r.NoError(err)
 
+	// A board with its own versions.
+	board := models.NewAgent(orgUID, "paris", "board", "ed-b", "", "fp-b")
+	board.Description = &models.AgentDescription{Software: "esp32-agent"}
+	seedAgent(t, dbSvc, board, &now, time.Hour)
+
+	boardVersion := "0.1.0"
+	boardWorker := models.NewWorker(agentcrypto.WorkerSlug(board.UID), "board")
+	boardWorker.Version = &boardVersion
+	_, err = dbSvc.DB().NewInsert().Model(boardWorker).Exec(t.Context())
+	r.NoError(err)
+
 	run := outdatedSweepRun(t, "0.63.0")
 
 	// First run: clocks start, events written, no email yet (not 24 h).
@@ -132,6 +143,7 @@ func TestAgentOutdatedSweep(t *testing.T) {
 	r.NotNil(readWorker(t, dbSvc, emptyUID).OutdatedSince, "a missing version is outdated")
 	r.Nil(readWorker(t, dbSvc, okUID).OutdatedSince)
 	r.Nil(readWorker(t, dbSvc, sysWorker.UID).OutdatedSince, "system agents are badge only")
+	r.Nil(readWorker(t, dbSvc, boardWorker.UID).OutdatedSince, "its version is not a SolidPing version")
 	r.Equal(3, countOutdatedEvents(t, dbSvc, orgUID), "old, never-reported and dead; not the system agent")
 	r.Empty(countDigestEmails(t, dbSvc), "not before 24 h")
 

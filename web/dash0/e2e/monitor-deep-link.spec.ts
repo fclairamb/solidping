@@ -47,4 +47,14 @@ test.describe("Monitor deep link", () => {
     );
     expect(page.url()).toContain("/orgs/test/checks/new");
   });
+
+  test("the link of a small device survives a sign-in", async ({ page }) => {
+    await page.goto("agent?code=S7Y2-Y5FJ-4G0P");
+    await expect(page.getByTestId("login-title")).toBeVisible({ timeout: 10000 });
+    await page.getByTestId("login-email").fill("test@test.com");
+    await page.getByTestId("login-password").fill("test");
+    await page.getByTestId("login-submit").click();
+    await page.getByTestId("org-picker-test").click();
+    await expect(page).toHaveURL(/\/private-locations\/register\?deviceCode=S7Y2-Y5FJ-4G0P/);
+  });
 });

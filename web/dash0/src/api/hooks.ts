@@ -10386,6 +10386,17 @@ export interface PrivateLocationMonitor {
   status: string;
 }
 
+/** What an agent says it is, in the first message of each connection. */
+export interface AgentDescription {
+  /** Hardware model. Absent on the usual agent. */
+  device?: string;
+  /** `solidping`, or another program with its own versions. */
+  software: string;
+  checkTypes: string[];
+  /** What it can do on top of its checks. */
+  capabilities: string[];
+}
+
 export interface AgentInfo {
   uid: string;
   name: string;
@@ -10414,6 +10425,9 @@ export interface AgentInfo {
   /** Hybrid key waiting for its region's switch, at the latest at sealingSwitchAt. */
   nextRecipientFingerprint?: string;
   sealingSwitchAt?: string;
+  /** What the agent says it is. Null: an agent that predates it, the usual
+   * SolidPing agent. */
+  description?: AgentDescription | null;
   status: "active" | "revoked";
   lastSeenAt?: string;
   enrolledAt: string;
@@ -10478,7 +10492,8 @@ export interface EnrollmentToken {
 
 export interface MintedEnrollmentToken {
   uid: string;
-  /** The one-shot spe_ secret — shown exactly once, never retrievable again. */
+  /** The one-shot spe_ secret — shown exactly once, never retrievable again.
+   * Empty when a device code was approved. */
   token: string;
   region: string;
   expiresAt: string;
@@ -10704,7 +10719,7 @@ export function useMintEnrollmentToken(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (request: { regionSlug: string; expiresIn?: string }) =>
+    mutationFn: (request: { regionSlug: string; expiresIn?: string; deviceCode?: string }) =>
       apiFetch<MintedEnrollmentToken>(
         `/api/v1/orgs/${org}/agent-enrollment-tokens`,
         {

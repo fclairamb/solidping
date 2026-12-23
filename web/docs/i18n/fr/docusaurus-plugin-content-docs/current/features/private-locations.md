@@ -64,6 +64,34 @@ Sur la ligne de la localisation, générez un **jeton d'enrôlement** (`spe_…`
 **exactement une fois** (le serveur ne stocke que son haché), enrôle **exactement un
 agent**, et expire après 24 heures par défaut.
 
+### Ou ajouter un petit appareil par son code {#or-add-a-small-device-by-its-code}
+
+*Depuis la v0.78.* Une petite carte comme un ESP32 se configure depuis un téléphone, avec un code de
+configuration au lieu d'une commande de conteneur :
+
+1. Sur le téléphone, ouvrez **Emplacements privés → Inscrire un agent**, choisissez l'emplacement et
+   sélectionnez **Obtenir un code de configuration**, puis **Copier le code de configuration**.
+2. Si la carte a déjà été configurée, maintenez son bouton 5 secondes, jusqu'à ce que sa lumière bleue
+   reste allumée.
+3. Dans les réglages Wi-Fi du téléphone, rejoignez le réseau de la carte, `SolidPing-XXXX`. Sa page de
+   configuration s'ouvre.
+4. Choisissez votre Wi-Fi, saisissez son mot de passe, collez le code dans le champ **Setup code** et sélectionnez
+   **Connect**. La carte se connecte avant que son propre réseau ne se ferme.
+
+Le code de configuration contient l'adresse de votre serveur et un jeton d'inscription : il inscrit un
+appareil, une seule fois, dans les 24 heures. Configurez de nouveau une carte avec un nouveau code pour la
+changer d'emplacement, ou pour la remettre en service après l'avoir révoquée.
+
+Sans code de configuration, la carte affiche un **code d'appareil** comme `7K3M-Q9WD-2HXA` une fois connectée
+à votre Wi-Fi, et un lien à copier. Ouvrez le lien dans votre navigateur, choisissez l'emplacement, vérifiez
+que le code est bien celui de votre carte et sélectionnez **Ajouter l'appareil**. Vous pouvez aussi saisir le
+code dans **Inscrire un agent**. Une carte qui attend depuis plus de 10 minutes interroge le serveur de moins
+en moins souvent, jusqu'à une fois par jour : appuyez une fois sur son bouton pour qu'elle le fasse aussitôt.
+
+N'entrez que le code d'un appareil qui vous appartient : l'appareil derrière ce code rejoint votre
+emplacement privé. Un appareil compte comme un agent, et ne reçoit jamais de vérification qui a
+des identifiants enregistrés. Pour le retirer, révoquez-le dans la liste des agents.
+
 ## 3. Exécuter l'agent {#3-run-the-agent}
 
 L'agent est le conteneur SolidPing standard en mode agent — pas de binaire séparé, pas de base de

@@ -115,7 +115,8 @@ sequenceDiagram
     W->>S: enroll {id, name, ed25519PublicKey, x25519PublicKey, bootId, version, autoUpgrade}
     Note over S: checks the keys, the region, the quota,<br/>consumes the token, creates the agent
     S->>W: enrolled {id, agentUid, workerUid, region, fingerprint}
-    S->>W: hello {agentUid, workerUid, region, reportsOnce, parameters, sealingFingerprints, …}
+    S->>W: hello {agentUid, workerUid, region, acceptsDescription, parameters, sealingFingerprints, …}
+    W->>S: describe {software, version, checkTypes, capabilities}
     Note over W: save agentUid with both private keys
 ```
 
@@ -129,6 +130,27 @@ Enrollment refusals (`error` frame `code`):
 
 A malformed `ed25519PublicKey` or a first frame other than `enroll` closes the
 socket with code `4401` and no frame.
+
+### First connection of a device: a setup code or a device code
+
+Since v0.78. A small board is set up from a phone. It is given a setup code,
+`<server URL>#<enrollment token>`, or it shows a device code that an admin
+approves in the dashboard (**Register an agent**).
+
+1. The device generates an Ed25519 key. Its code is the first 60 bits of the
+   SHA-256 of the base64 public key, in Crockford's base32, as `XXXX-XXXX-XXXX`.
+2. It calls `POST /api/v1/agent/enroll-device` every 5 seconds, and less often
+   once it was refused for some minutes, with
+   `{"ed25519PublicKey", "name"}` and the fields of [`describe`](#describe)
+   (`device`, `software`, `version`, `checkTypes`, `capabilities`), signed like a
+   reconnect (below) over the exact body, without `X-Sp-Agent-Uid`. With a setup
+   code, it adds the token as `enrollmentToken` and is approved at once. A token
+   that is expired, used or unknown is ignored.
+3. `202` with `"status": "pending"`: not approved yet. `200` with
+   `"status": "approved"`: the body carries the `agentUid` to keep. `402`: the
+   organization reached its number of agents. `403`: the agent was revoked.
+4. It opens the WebSocket with signed headers and sends `describe`. It never
+   sends `enroll`.
 
 ### Every later connection: signed headers
 
@@ -177,8 +199,9 @@ sequenceDiagram
     Note over S: checks the agent, the clock skew,<br/>the nonce, the signature
     S-->>W: 101 Switching Protocols
     Note over S: frees the previous process's leases<br/>if the boot ID changed
-    S->>W: hello {agentUid, workerUid, region, reportsOnce, parameters, …}
-    W->>S: claim {id, maxJobs, capabilities, version, autoUpgrade}
+    S->>W: hello {agentUid, workerUid, region, acceptsDescription, parameters, …}
+    W->>S: describe {software, version, checkTypes, capabilities}
+    W->>S: claim {id, maxJobs, autoUpgrade}
 ```
 
 ### The boot ID
@@ -226,7 +249,8 @@ duration strings (`"1m0s"`, `"30s"`).
 | Type | Purpose | Answered by |
 |---|---|---|
 | `enroll` | Register the keys (first connection only, first frame) | `enrolled` or `error` |
-| `claim` | Ask for due jobs; also the worker's heartbeat and capability report | `jobs` or `error` |
+| `describe` | Say what the worker is (first frame of every connection) | nothing, or `error` |
+| `claim` | Ask for due jobs; also the worker's heartbeat | `jobs` or `error` |
 | `result` | Report the outcome of one job | `ack` or `error` |
 | `set-parameter` | Tune the connection | `parameter` or `error` |
 | `rotate-key` | Replace the sealing key | `rotate-key-challenge`, `ack` or `error` |
@@ -260,6 +284,39 @@ duration strings (`"1m0s"`, `"30s"`).
 | `selfUpdated`, `imageVersion` | Only for the standard agent's self-update. Omit. |
 | `system` | Host description shown in the dashboard: `os`, `arch`, `kernel`, `osName`, `cpus`, and `wrapper` (`{"name", "version"}`) for an app that wraps the worker. Display only. |
 
+#### `describe`
+
+Since v0.78. What the worker is: its device, its software and what it can run.
+Send it as soon as the identity `hello` arrives, on every connection, when that
+`hello` carries `acceptsDescription: true`. Send it again when something in it
+changes.
+
+```json
+{
+  "type": "describe",
+  "device": "Raspberry Pi 5",
+  "software": "acme-worker",
+  "version": "1.4.0",
+  "checkTypes": ["http", "tcp"],
+  "capabilities": ["ipv4", "stored-credentials"]
+}
+```
+
+| Field | |
+|---|---|
+| `software` | Required. The program: `solidping` for the standard agent, a name of your own for a custom worker. |
+| `version` | The version of `software`. It is compared with the server's only for `solidping`: any other program has its own versions, and is never shown as outdated. |
+| `device` | The hardware model, at most 64 characters. Display only, separate from the agent's name. Omit it when there is nothing to say. |
+| `checkTypes` | Required. The [check types](#check-types-config-and-results) it runs, with their API names (`freebox_line`) and plugin types (`x-…`) included. **It never receives a job of another type**, and no job at all with `[]`. |
+| `capabilities` | Required. What it can do on top of its checks. See [Capabilities](#capabilities). |
+| `autoUpgrade`, `runtime`, `system`, `pool`, `plugins` | Optional, as on `enroll` and `claim`. |
+
+Both lists are closed: a name that is missing is something the worker cannot do.
+The server stores the description, shows it in the dashboard, and uses it until
+the next one. An invalid one gets an `error` with the code `VALIDATION_ERROR` and
+changes nothing. An agent that never sent any is taken for a standard agent older
+than v0.78, which reports itself in its claims.
+
 #### `claim`
 
 ```json
@@ -278,15 +335,10 @@ duration strings (`"1m0s"`, `"30s"`).
 | `maxJobs` | Jobs wanted, 1 to 32 (default 5). The server may return fewer, or none. |
 | `maxSlowJobs` | Optional cap on the slow-lane jobs of this claim: the free runners left to slow checks once the fast-lane reserve and the slow checks running are set aside. The server claims slow jobs first up to it, then fast jobs in the rest of `maxJobs`, as for a server's own worker. `0` means no slow job now. Without it, slow and fast jobs come mixed, uncapped. |
 | `checkUid` | Optional: claim only this check's job (the standard agent uses it for "Run now"). |
-| `capabilities` | What the worker can do. See [Capabilities](#capabilities). |
+| `capabilities` | Only against a server older than v0.78. See [Before `describe`](#before-describe). |
 | `version`, `autoUpgrade`, `runtime`, `system` | As on `enroll`. |
 | `plugins` | Manifests of the plugin check types (`x-…`) the worker runs, sent on the first claim of a connection: `type`, `plugin`, `version`, `protocol`, `description`, `labels`, `minPeriod`, `defaultPeriod`, `maxPeriod` and the config JSON `schema`. The server stores them so the dashboard can show and validate the form while the worker is offline. See [plugins](/features/plugins). |
 | `pool` | The worker's runner pool, sent with `version` (first claim of a connection): `size` (`SP_SERVER_CHECK_WORKER_NB`), `fastLaneReserved` and, when the worker has a memory limit, `maxPoolHint`. The server stores it on the worker row; the daily scheduling review sizes the private location from it. Optional: without it the location's sizing verdict is unknown. |
-
-When the identity `hello` carries `reportsOnce: true` (every current server),
-the server keeps `capabilities` and `version` for the whole connection: send
-them on the first claim, then `capabilities` again only when they change.
-Against a server without it, send both on every claim.
 
 Every claim refreshes the agent's liveness. An idle worker still claims about
 once a minute.
@@ -359,6 +411,7 @@ uses it only to know when to claim again.
   "workerUid": "3b8e…",
   "region": "@lab",
   "reportsOnce": true,
+  "acceptsDescription": true,
   "signalsTasks": true,
   "parameters": {"maxIdleSeconds": 0},
   "sealingFingerprints": {"current": "4f1c9a0b2d3e5f60"}
@@ -374,7 +427,8 @@ uses it only to know when to claim again.
 | `agentUid`, `workerUid`, `region` | Identity (absent from the first `hello` of an enrollment). `region` is the private region, prefixed `@`. |
 | `noWorkerTasks` | `true` for a platform agent: it never polls worker tasks. Not relevant to an organization worker. |
 | `signalsTasks` | The server sends `tasks-available` when worker tasks become claimable: claim worker tasks only after one, never on a timer. Absent from older servers: poll the task claim route instead. |
-| `reportsOnce` | The server keeps the capability set and version per connection (see `claim`). |
+| `reportsOnce` | The server keeps the capability set and version per connection. For servers without `acceptsDescription`: see [Before `describe`](#before-describe). |
+| `acceptsDescription` | Since v0.78. The server knows [`describe`](#describe): send it now. |
 | `parameters` | Connection parameters the server accepts, with their stored value. |
 | `sealingFingerprints` | The worker's sealing key fingerprints as the server holds them: `current`, `previous` (while sealed data still lists it), `next` (a hybrid key waiting for its region to switch). |
 
@@ -499,29 +553,32 @@ announces `false` and never receives it.
 
 ## Capabilities
 
-`capabilities` is a list of lowercase `[a-z0-9-]` names, without duplicates (a
-set that breaks these rules is not stored). It is three-state: absent or `null`
-means "not reported", `[]` means "I have none of these".
+`capabilities` is a list of lowercase `[a-z0-9-]` names, without duplicates.
 
 | Name | Meaning | Effect |
 |---|---|---|
-| `check-type-<type>` | The worker runs this built-in check type (`_` in a type name becomes `-`: `check-type-freebox-line`). | **Claims only return jobs of the reported types.** |
-| `x-<name>` | A plugin check type the worker runs. | Plugin jobs go only to workers that report their type. |
 | `ipv4`, `ipv6` | The worker can reach the internet over that family. | Hint for the region picker and the check form. |
-| `icmp` | The worker can send pings. | When `capabilities` is reported without it, `icmp` jobs are never handed out. |
+| `icmp` | The worker can send pings. | Without it, `icmp` jobs are never handed out. |
 | `browser` | The worker can run `browser` checks (a Chrome is reachable). | Form warning only. |
+| `stored-credentials` | The worker holds a sealing key. | Without it, a check with stored credentials is never handed out. |
 | `discovery`, `crawl`, `check-discovery` | Worker tasks (network scans, crawls, listings of checks with discovery on) the worker runs. | Not covered here: they use separate signed HTTP routes. |
 | `rotate-key` | The worker can rotate its sealing key on request. | Enables the admin's "Rotate sealing key" action. |
 | `region-key-<fingerprint>` | The worker holds the region's shared sealing key with that fingerprint. | Jobs sealed to the region key are handed out. |
 
-:::warning Always report your check types
+### Before `describe`
 
-A worker that reports no `check-type-*` capability is treated as an agent older
-than `0.56.0` and handed every type those agents ran (`http`, `tcp`, `icmp`,
-`dns`, `ssl`, `smtp` and more). A custom worker must list exactly the types it
-supports.
+A server older than v0.78 does not send `acceptsDescription`, and closes the
+connection on a `describe` frame. It reads `capabilities` and `version` on the
+claims instead. There, the check types are capabilities too: `check-type-<type>`
+(`_` becomes `-`: `check-type-freebox-line`) and the plugin types as they are.
 
-:::
+When the `hello` carries `reportsOnce: true`, send both on the first claim, then
+`capabilities` again only when they change. Otherwise send both on every claim.
+A worker that reports no `check-type-*` there is treated as an agent older than
+`0.56.0` and handed every type those agents ran (`http`, `tcp`, `icmp`, `dns`,
+`ssl`, `smtp` and more). `stored-credentials` is not used there.
+
+Newer servers still accept this from an agent that never sent `describe`.
 
 Passive types (`heartbeat`, `email`, `private-location`) never reach a worker:
 the server evaluates them itself.
@@ -657,7 +714,7 @@ The attachment route is documented in the
 sequenceDiagram
     participant W as Worker
     participant S as Server
-    W->>S: claim {id: "2", maxJobs: 5, capabilities, version}
+    W->>S: claim {id: "2", maxJobs: 5}
     S->>W: jobs {id: "2", jobs: [A, B], retryInMs}
     Note over W: wait for each job's scheduledAt, run it
     W->>S: result {id: "3", jobUid: A, status: 3, duration, metrics, output}
@@ -700,11 +757,12 @@ sequenceDiagram
 | `MinSupportedAgentVersion` | `0.41.0` | Below it, the dashboard shows the agent as "Unsupported" (the server still serves it). |
 | `MinAgentVersion` | `0.62.0` | Below it, the agent is "Outdated": the dashboard flags it and the org's admins get an email. |
 
-**What a custom worker announces as `version`.** The SolidPing release whose
-protocol it implements, for example the release you tested it against
-(`0.62.0` or later). An empty version counts as outdated. Combined with
-`autoUpgrade: false`, the server never asks the worker to restart, and only
-logs that it is pinned.
+**What a custom worker announces as `version`.** Its own version, next to a
+`software` of its own in [`describe`](#describe): the server then never compares
+it with SolidPing's. Against a server older than v0.78, announce the SolidPing
+release whose protocol it implements (`0.62.0` or later), because an empty or
+older version counts as outdated there. With `autoUpgrade: false`, the server
+never asks the worker to restart.
 
 The server stays compatible with any agent released at least a month ago, and
 aims for six months: an optional field a worker relies on is not removed
@@ -720,8 +778,8 @@ A worker that does the following works with today's server:
 - [ ] Enrolls once with a `spe_` token, and saves `agentUid`.
 - [ ] Reconnects with v2 signed headers, a fresh nonce, and a boot ID per process.
 - [ ] Answers WebSocket pings, and reconnects with backoff.
-- [ ] Sends `version` and `autoUpgrade: false`.
-- [ ] Reports `check-type-*` for exactly the types it runs.
+- [ ] Sends `describe` first on every connection, with exactly the `checkTypes` it
+      runs, and `autoUpgrade: false`.
 - [ ] Waits for `scheduledAt`, sends one `result` per job with `duration` in milliseconds.
 - [ ] Reports an error result for a job it cannot run, instead of skipping it.
 - [ ] Ignores unknown frames and fields, and never sends a frame the server did not announce.
