@@ -20,7 +20,7 @@ const (
 )
 
 // writeCanaryContacts creates a webpush and a pushover contact through the
-// real write path (SealContactValue) in the given mode.
+// real write path (SealContactValue) in the given mode and returns the rows.
 func writeCanaryContacts(
 	ctx context.Context, t *testing.T, dbSvc *sqlite.Service,
 	creds credentials.Service, org *models.Organization,
@@ -30,10 +30,11 @@ func writeCanaryContacts(
 	user := models.NewUser("canary@acme.com")
 	require.NoError(t, dbSvc.CreateUser(ctx, user))
 
-	webpushJSON := `{"endpoint":"https://fcm.googleapis.com/canary",` +
-		`"keys":{"p256dh":"p256dh-canary","auth":"` + canaryWebpushAuth + `"}}`
+	webpushJSON := `{"endpoint":"https://fcm.googleapis.com/canary","keys":{"p256dh":"p256dh-canary","auth":"` +
+		canaryWebpushAuth + `"}}`
 
-	public, envelope, err := credentials.SealContactValue(ctx, creds, models.UserContactTypeWebPush, org.UID, webpushJSON)
+	public, envelope, err := credentials.SealContactValue(
+		ctx, creds, models.UserContactTypeWebPush, org.UID, webpushJSON)
 	require.NoError(t, err)
 
 	webpush := models.NewUserContact(user.UID, org.UID, models.UserContactTypeWebPush, public, "wp")
@@ -53,15 +54,15 @@ func writeCanaryContacts(
 func rawDBBytes(t *testing.T, dir string) string {
 	t.Helper()
 
-	var raw strings.Builder
+	var b strings.Builder
 	for _, suffix := range []string{"", "-wal", "-shm"} {
 		data, err := os.ReadFile(filepath.Join(dir, "solidping-test.db"+suffix))
 		if err == nil {
-			raw.Write(data)
+			b.Write(data)
 		}
 	}
 
-	return raw.String()
+	return b.String()
 }
 
 func newCanaryDB(ctx context.Context, t *testing.T) (*sqlite.Service, string) {
