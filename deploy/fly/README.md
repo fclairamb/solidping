@@ -139,7 +139,7 @@ then requires switching back to the volume model first.)
 
 There is no working way to extract that volume's `agent-keys.json` from
 outside the machine: the image ships no shell and no `base64` (`FROM
-gcr.io/distroless/base-debian13:nonroot`), and `fly ssh console` additionally
+gcr.io/distroless/static-debian13:nonroot`), and `fly ssh console` additionally
 needs `hallpass` baked into the image, which this one doesn't carry — so a
 `-C "base64 -w0 …"` one-liner fails before it even gets to the missing binary.
 If you ever genuinely need the base64 for a single-machine app, start it once
@@ -155,7 +155,7 @@ which on a fly machine is the machine ID — so the agents list lines up with
 Setting it in `fly.toml` `[env]` (or as a secret) would actively make things
 worse: both are **app-wide**, so every machine in the region would report the
 same name. And a wrapper-entrypoint trick cannot work against the published
-image — it is built `FROM gcr.io/distroless/base-debian13:nonroot`, which ships
+image — it is built `FROM gcr.io/distroless/static-debian13:nonroot`, which ships
 no `/bin/sh`.
 
 The name is cosmetic in any case: identity is the keypair, not the name.
