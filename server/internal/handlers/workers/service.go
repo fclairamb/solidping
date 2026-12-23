@@ -141,6 +141,12 @@ func (s *Service) SubmitResult(
 		return nil, fmt.Errorf("%w: %w", ErrJobNotFound, err)
 	}
 
+	// The check carries the phase the next run is aligned on. Attached here, it
+	// also serves RecordResult, which retries the read and logs its failure.
+	if check, checkErr := s.db.GetCheck(ctx, job.OrganizationUID, job.CheckUID); checkErr == nil {
+		job.Check = check
+	}
+
 	if recErr := s.RecordResult(ctx, &job, req); recErr != nil {
 		return nil, recErr
 	}
@@ -154,7 +160,7 @@ func (s *Service) SubmitResult(
 	// therefore have degraded to unweighted FIFO with every job pinned in the
 	// lane it was created in. The computation is the same scheduling.PostExec
 	// the in-process worker runs.
-	nextScheduledAt := calculateNextScheduledAt(&job)
+	nextScheduledAt := checkjobsvc.NextAgentScheduledAt(&job, job.Check, time.Now())
 
 	err = s.releaseLease(ctx, &job, req, nextScheduledAt)
 	// Count the held time and any lost lease, as the in-process worker does.
@@ -322,21 +328,4 @@ func (s *Service) releaseLease(
 		ctx, job.UID, req.WorkerUID, nextScheduledAt,
 		state.CostEWMAMs, state.DelayEWMAMs, state.EffectiveScheduledAt, state.Lane,
 	)
-}
-
-// calculateNextScheduledAt mirrors the logic from CheckWorker.
-func calculateNextScheduledAt(job *models.CheckJob) time.Time {
-	interval := time.Duration(job.Period)
-	now := time.Now()
-
-	if job.ScheduledAt == nil {
-		return now.Add(interval)
-	}
-
-	next := job.ScheduledAt.Add(interval)
-	if next.After(now) {
-		return next
-	}
-
-	return now.Add(interval)
 }

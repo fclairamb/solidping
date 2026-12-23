@@ -1,12 +1,15 @@
 package watchdog_test
 
 import (
+	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/watchdog"
 )
 
@@ -191,6 +194,70 @@ func TestStaleChecksDetector_AgentAsleepWithinItsIdleWindow(t *testing.T) {
 			if !tt.wantDark {
 				r.Nil(findAnomaly(report.Anomalies, watchdog.DetectorDarkRegion),
 					"a region with a live agent is not dark")
+			}
+		})
+	}
+}
+
+// fakeCheckRates answers the same check rate for every org.
+type fakeCheckRates struct {
+	rate entitlements.ChecksPerMinute
+	err  error
+}
+
+func (f fakeCheckRates) ChecksPerMinuteStatus(context.Context, string) (entitlements.ChecksPerMinute, error) {
+	return f.rate, f.err
+}
+
+// The anomaly names the per-org rate cap when it skipped runs of a stale
+// check's org today, and only then. A failed read never costs the anomaly.
+func TestStaleChecksDetector_NamesTheRateLimit(t *testing.T) {
+	t.Parallel()
+
+	const line = "- org acme is rate limited: 42 runs skipped today (UTC), 7.1 checks/min scheduled for a cap of 10"
+
+	tests := []struct {
+		name  string
+		rates watchdog.CheckRateReporter
+		want  bool
+	}{
+		{"skips today", fakeCheckRates{rate: entitlements.ChecksPerMinute{
+			Demand: 7.1, Limit: entitlements.Int(10), SkippedToday: 42,
+		}}, true},
+		{"no skip", fakeCheckRates{rate: entitlements.ChecksPerMinute{
+			Demand: 7.1, Limit: entitlements.Int(10),
+		}}, false},
+		{"read failure", fakeCheckRates{err: context.DeadlineExceeded}, false},
+		{"not wired", nil, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			env := newTestEnv(t)
+			env.watchdog.SetCheckRates(tt.rates)
+			env.registerLiveWorker(t, "w-healthy", "healthy")
+
+			// Two stale checks of one org: one line for the org.
+			for range 2 {
+				stuck := env.createCheck(t, []string{"healthy"})
+				env.setJobScheduledAt(t, stuck.UID, time.Now().Add(time.Hour))
+				env.markStale(t, stuck.UID)
+			}
+
+			report := env.watchdog.Evaluate(t.Context(), enabledConfig())
+			r.Empty(report.Failed)
+
+			stale := findAnomaly(report.Anomalies, watchdog.DetectorStaleChecks)
+			r.NotNil(stale)
+			r.Equal(2, stale.Count)
+
+			if tt.want {
+				r.Equal(1, strings.Count(stale.Detail, line), stale.Detail)
+			} else {
+				r.NotContains(stale.Detail, "rate limited")
 			}
 		})
 	}
