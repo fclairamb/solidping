@@ -114,6 +114,7 @@ import {
   type HeaderPolicy,
   type WebhookHeaderRow,
 } from "@/lib/webhook-headers";
+import { copyText } from "@/lib/clipboard";
 
 export interface IntegrationFormState {
   name: string;
@@ -2037,11 +2038,11 @@ function WebhookSigningPanel({ settings, org, channelUid }: WebhookSigningPanelP
   async function handleCopy() {
     if (!secret) return;
     try {
-      await navigator.clipboard.writeText(secret);
+      await copyText(secret);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Clipboard may be unavailable (insecure context) — silently ignore.
+      // Copy refused: ignore it, the "copied" state stays off.
     }
   }
 

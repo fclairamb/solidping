@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { useIsDarkTheme } from "@/hooks/use-is-dark-theme";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 type WidgetMode = "inline" | "floating";
 type WidgetTheme = "auto" | "light" | "dark";
@@ -58,7 +59,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyTextOrToast(text))) return;
     setCopied(true);
     toast.success(t("copiedToClipboard", { label }));
     setTimeout(() => setCopied(false), 2000);
