@@ -8,9 +8,13 @@ import { NO_CAPTURE_CLASS } from "@/lib/no-capture";
 const COPIED_RESET_MS = 1500;
 
 async function copyToClipboard(value: string, onCopied: () => void) {
-  // Ignore failures silently: the value stays visible on the page so it can
-  // still be copied by hand.
-  if (await copyText(value)) onCopied();
+  try {
+    await copyText(value);
+    onCopied();
+  } catch {
+    // Ignore failures silently —
+    // the value stays visible on the page so it can still be copied by hand.
+  }
 }
 
 /**

@@ -42,6 +42,7 @@
   "email": "E-mail",
   "password": "Mot de passe",
   "copied": "Copié !",
+  "copyFailed": "Impossible de copier dans le presse-papiers",
   "confirmDelete": "Êtes-vous sûr(e) ?",
   "actionCannotBeUndone": "Cette action est irréversible.",
   "close": "Fermer",

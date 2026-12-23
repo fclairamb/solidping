@@ -74,6 +74,7 @@ import { RegionKeyCell } from "@/components/shared/region-key-cell";
 import { SecretText } from "@/components/ui/secret-text";
 import { agentImage } from "@/lib/agent-image";
 import { formatDuration } from "@/lib/period-estimate";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 export const Route = createFileRoute("/orgs/$org/organization/private-locations/")({
   component: PrivateLocationsPage,
@@ -511,7 +512,7 @@ function TokenRevealDialog({
 
   const copy = async () => {
     if (!minted) return;
-    await navigator.clipboard.writeText(minted.token);
+    if (!(await copyTextOrToast(minted.token))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };

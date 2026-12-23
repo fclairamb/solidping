@@ -91,6 +91,7 @@ import { QueryErrorView } from "@/components/shared/error-views";
 import { notificationStatusVariant, sourceLabel } from "@/lib/notifications";
 import { channelTypeLabel } from "@/lib/channel-labels";
 import { localizeGenerated } from "@/lib/localized-text";
+import { copyText } from "@/lib/clipboard";
 
 export const Route = createFileRoute("/orgs/$org/incidents/$incidentUid")({
   component: IncidentDetailPage,
@@ -1263,7 +1264,7 @@ function CopyCurlButton({ org, checkUid }: { org: string; checkUid: string }) {
     const config = check.config ?? {};
     const privateKeys = check.configPrivateKeys ?? [];
     try {
-      await navigator.clipboard.writeText(buildCurlCommand(config, privateKeys));
+      await copyText(buildCurlCommand(config, privateKeys));
       toast.success(
         curlCommandHasPlaceholders(config, privateKeys)
           ? t("detail.failureDetails.copyCurlCopiedPlaceholders")
