@@ -111,6 +111,7 @@
     "auth.impersonation_started": "Impersonation Started",
     "auth.email_changed": "Email Changed",
     "auth.username_changed": "Username Changed",
+    "auth.password_reset": "Password Reset",
     "auth.super_admin_changed": "Super Admin Changed",
     "agent.connected": "Agent Connected",
     "agent.disconnected": "Agent Disconnected",

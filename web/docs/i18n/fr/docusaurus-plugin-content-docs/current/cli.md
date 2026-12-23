@@ -9,6 +9,9 @@ SolidPing est livré avec un client en ligne de commande, `sp`, pour gérer votr
 le terminal ou depuis des scripts et pipelines CI. Il dialogue avec la même API REST que le tableau
 de bord, donc tout ce que vous pouvez faire dans l'interface peut aussi être automatisé.
 
+Quand plus personne ne peut se connecter, utilisez le binaire `solidping` du serveur au lieu de `sp` : voir
+[Réinitialiser un mot de passe en ligne de commande](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 ## Installation {#installing}
 
 Chaque version publie un `sp` précompilé pour macOS, Linux, FreeBSD et Windows, sur Intel et ARM
