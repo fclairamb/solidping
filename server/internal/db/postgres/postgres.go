@@ -6833,6 +6833,20 @@ func applyStatusPageKioskColumn(
 	return query.Set("kiosk_token_hash = ?", *update.KioskTokenHash)
 }
 
+// applyStatusPageLanguage writes the default language. "" clears it: stored as
+// NULL, never as an empty string.
+func applyStatusPageLanguage(query *bun.UpdateQuery, update *models.StatusPageUpdate) *bun.UpdateQuery {
+	if update.Language == nil {
+		return query
+	}
+
+	if *update.Language == "" {
+		return query.Set("language = NULL")
+	}
+
+	return query.Set("language = ?", *update.Language)
+}
+
 // UpdateStatusPage updates a status page by UID. The optional-column branches
 // that used to make this exceed the complexity cap now live in the
 // applyStatusPage*Columns helpers below.
@@ -6885,14 +6899,7 @@ func (s *Service) UpdateStatusPage(ctx context.Context, uid string, update *mode
 		query = query.Set("history_period = ?", *update.HistoryPeriod)
 	}
 
-	if update.Language != nil {
-		// "" clears the default language: stored as NULL, never ''.
-		if *update.Language == "" {
-			query = query.Set("language = NULL")
-		} else {
-			query = query.Set("language = ?", *update.Language)
-		}
-	}
+	query = applyStatusPageLanguage(query, update)
 
 	if update.ManagedBy != nil {
 		query = query.Set("managed_by = ?", *update.ManagedBy)
