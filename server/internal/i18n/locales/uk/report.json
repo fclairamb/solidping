@@ -1,0 +1,103 @@
+{
+  "subject": "{org}, {period}: {pct} аптайму",
+  "heading": "Звіт про аптайм: {org}, {period}",
+  "preheader": {
+    "withData": "Доступність {pct} · {incidents} · {period}.",
+    "noData": "Немає даних про доступність · {incidents} · {period}."
+  },
+  "incidents_one": "{count} інцидент",
+  "incidents_other": "Інцидентів: {count}",
+  "title": "Звіт про аптайм",
+  "noData": "Немає даних",
+  "metricLabel": "Доступність · {period}",
+  "versus": "порівняно з {period} ({previous})",
+  "period": {
+    "range": "{start} – {end}",
+    "versusWeek": "{start} – {end}"
+  },
+  "scope": {
+    "all": "Усі перевірки ({count})",
+    "named_one": "{name} ({count} перевірка)",
+    "named_other": "{name} (перевірок: {count})"
+  },
+  "downAll": {
+    "check": "{check} був недоступний увесь період.",
+    "every": "Усі перевірювані перевірки були недоступні весь період."
+  },
+  "labels": {
+    "checksMonitored": "Перевірок у моніторингу",
+    "incidents": "Інциденти",
+    "totalDowntime": "Загальний простій"
+  },
+  "incidentStats": {
+    "longest": "найдовший {duration}",
+    "average": "у середньому {duration}"
+  },
+  "delta": {
+    "points": "{value} од.",
+    "percent": "{value}%",
+    "noChange": "без змін"
+  },
+  "latency": {
+    "title": "Час відповіді",
+    "average": "Середній",
+    "range": "Найшвидший / найповільніший",
+    "slowProbes": "Повільні зонди"
+  },
+  "units": {
+    "ms": "{value} мс",
+    "s": "{value} с"
+  },
+  "slow": {
+    "samples_one": "{count} зразок",
+    "samples_other": "Зразків: {count}",
+    "peaks_one": "{count} пік",
+    "peaks_other": "Піків: {count}",
+    "both": "{samples} і {peaks} вище {threshold}",
+    "some": "{counted} вище {threshold}",
+    "none": "нічого вище {threshold}",
+    "peakNote": "Піком вважається згорнутий період, найповільніше вимірювання якого перевищило {threshold}; старі дані зберігаються у вигляді згорнутих періодів, тому точну кількість вимірювань для них навести неможливо.",
+    "includesFailures": "Час відповіді включає невдалі вимірювання."
+  },
+  "checks": {
+    "title": "За кожною перевіркою · спочатку найгірші",
+    "truncated": "Показано {shown} з {total} перевірок з найнижчим аптаймом.",
+    "downAllPeriod": "недоступна весь період"
+  },
+  "strip": {
+    "label": "Добова доступність, {start} – {end} (UTC)",
+    "legend": "{label}: зелений ≥ {good}, жовтий ≥ {warn}, помаранчевий ≥ {poor}, червоний - нижче. Сірий означає, що за цей день нічого не записано, тому перевірка, створена в середині періоду, виглядає сірою, а не червоною.",
+    "maintenance": "Синій означає планове обслуговування: зонди, записані протягом вікна обслуговування, не враховуються у відсотках.",
+    "budgetNote_one": "Добові смуги показано лише для {count} перевірки, тієї, що має найнижчий аптайм; решту пропущено, щоб лист не перевищував розміру, за якого поштові клієнти обрізають лист.",
+    "budgetNote_other": "Добові смуги показано для перевірок з найнижчим аптаймом (кількість: {count}); решту пропущено, щоб лист не перевищував розміру, за якого поштові клієнти обрізають лист."
+  },
+  "slo": {
+    "title": "Цілі",
+    "vsTarget": "{value} / ціль {target}",
+    "budgetRemaining": "Залишок бюджету: {budget}",
+    "state": {
+      "healthy": "У нормі",
+      "atRisk": "Під загрозою",
+      "breached": "Порушено"
+    }
+  },
+  "cta": "Відкрити панель керування",
+  "text": {
+    "overall": "Загальна доступність",
+    "versus": "порівняно з {period}: {previous}",
+    "latencyHeading": "Час відповіді:",
+    "perCheck": "За кожною перевіркою, спочатку найгірші:",
+    "perCheckTruncated": "За кожною перевіркою, спочатку найгірші (показано {shown} з {total} перевірок з найнижчим аптаймом):",
+    "objectivesHeading": "Цілі:",
+    "budgetRemaining": "залишок бюджету {budget}"
+  },
+  "insights": {
+    "title": "Найбільше інцидентів",
+    "resolve": "Медіанний час вирішення: {duration}",
+    "acknowledge": "Медіанний час взяття до роботи: {duration}",
+    "acknowledged": "Взято до роботи: {count} з {total}",
+    "rowDetail": "{incidents}, {relapses}",
+    "relapses_one": "{count} повторний збій",
+    "relapses_other": "Повторних збоїв: {count}"
+  }
+}

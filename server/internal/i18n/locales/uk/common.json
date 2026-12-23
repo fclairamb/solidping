@@ -1,0 +1,83 @@
+{
+  "months": {
+    "short": {
+      "jan": "січ",
+      "feb": "лют",
+      "mar": "бер",
+      "apr": "кві",
+      "may": "тра",
+      "jun": "чер",
+      "jul": "лип",
+      "aug": "сер",
+      "sep": "вер",
+      "oct": "жов",
+      "nov": "лис",
+      "dec": "гру"
+    },
+    "long": {
+      "jan": "січень",
+      "feb": "лютий",
+      "mar": "березень",
+      "apr": "квітень",
+      "may": "травень",
+      "jun": "червень",
+      "jul": "липень",
+      "aug": "серпень",
+      "sep": "вересень",
+      "oct": "жовтень",
+      "nov": "листопад",
+      "dec": "грудень"
+    }
+  },
+  "date": {
+    "dateTime": "{day} {month}, {time} {zone}",
+    "dateTimeYear": "{day} {month} {year}, {time} {zone}",
+    "day": "{day} {month}",
+    "dayYear": "{day} {month} {year}",
+    "month": "{month} {year}"
+  },
+  "duration": {
+    "days": "{n} д",
+    "hours": "{n} год",
+    "minutes": "{n} хв",
+    "seconds": "{n} с"
+  },
+  "header": {
+    "sentBy": "надіслано через SolidPing",
+    "logoAlt": "Логотип"
+  },
+  "footer": {
+    "orgSentBy": "{org} · надіслано через",
+    "sentBy": "Надіслано через",
+    "dashboard": "Панель керування",
+    "stopAlerts": "Вимкнути сповіщення для перевірки {check}",
+    "unsubscribe": "Відписатися",
+    "automated": "Це автоматичне повідомлення від SolidPing."
+  },
+  "incidentActions": {
+    "ack": "Беруся за це",
+    "viewIncident": "Переглянути інцидент",
+    "ackExplain": "Кнопка «Беруся за це» повідомляє вашій команді, що ви займаєтеся інцидентом, і зупиняє ескалацію.",
+    "ackExpires": "Посилання діє до {date}."
+  },
+  "labels": {
+    "check": "Перевірка",
+    "target": "Ціль",
+    "affects": "Зачеплює",
+    "checkURL": "URL перевірки",
+    "since": "З",
+    "incident": "Інцидент",
+    "docs": "Документація"
+  },
+  "textField": "{label}: {value}",
+  "fallbackLink": "Кнопка не працює? Вставте це посилання у свій браузер:",
+  "supportReply": {
+    "notice": "Ви можете відповісти прямо на цей лист, і його прочитає людина: ми читаємо кожну відповідь."
+  },
+  "list": {
+    "and": "{head} і {last}",
+    "andBeforeVowel": "{head} і {last}",
+    "or": "{head} або {last}",
+    "orBeforeVowel": "{head} або {last}"
+  }
+}

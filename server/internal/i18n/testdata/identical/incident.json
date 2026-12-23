@@ -10,7 +10,8 @@
     "pl": "markup only, no words",
     "ja": "markup only, no words",
     "ko": "markup only, no words",
-    "it": "markup only, no words"
+    "it": "markup only, no words",
+    "uk": "markup only, no words"
   },
   "incident.channel.slack": {
     "ko": "channel brand name",
@@ -23,7 +24,8 @@
     "ru": "brand name",
     "pl": "brand name",
     "ja": "brand name",
-    "it": "brand name"
+    "it": "brand name",
+    "uk": "brand name"
   },
   "incident.channel.discord": {
     "fr": "brand name",
@@ -36,7 +38,8 @@
     "pl": "brand name",
     "ja": "brand name",
     "ko": "channel brand name",
-    "it": "brand name"
+    "it": "brand name",
+    "uk": "brand name"
   },
   "incident.channel.telegram": {
     "fr": "brand name",
@@ -49,7 +52,8 @@
     "pl": "brand name",
     "ja": "brand name",
     "ko": "channel brand name",
-    "it": "brand name"
+    "it": "brand name",
+    "uk": "brand name"
   },
   "incident.channel.mattermost": {
     "fr": "brand name",
@@ -62,7 +66,8 @@
     "pl": "brand name",
     "ja": "brand name",
     "ko": "channel brand name",
-    "it": "brand name"
+    "it": "brand name",
+    "uk": "brand name"
   },
   "incident.via.slack": {
     "fr": "French also says via before a chat tool, and Slack is a brand name",
@@ -154,5 +159,8 @@
   },
   "incident.via.email": {
     "it": "Italian says via email like English"
+  },
+  "incident.burnCreated.policyText": {
+    "uk": "placeholder only, no words"
   }
 }

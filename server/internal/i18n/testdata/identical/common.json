@@ -25,5 +25,11 @@
   },
   "common.months.long.nov": {
     "de": "same word"
+  },
+  "common.date.month": {
+    "uk": "placeholder only, no words"
+  },
+  "common.textField": {
+    "uk": "placeholder only, no words"
   }
 }
