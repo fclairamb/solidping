@@ -78,6 +78,10 @@ describe("status0 i18n", () => {
     expect(await translate("it")).toBe("Operativo");
   });
 
+  it("renders Ukrainian for uk", async () => {
+    expect(await translate("uk")).toBe("Працює");
+  });
+
   it("falls back to English for a language it does not ship", async () => {
     expect(await translate("sv-SE")).toBe("Operational");
   });

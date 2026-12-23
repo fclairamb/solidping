@@ -27,5 +27,17 @@
   "report.delta.points": {
     "pt-BR": "pts is the Portuguese abbreviation for pontos",
     "pt-PT": "pts is the Portuguese abbreviation for pontos"
+  },
+  "report.period.range": {
+    "uk": "placeholder only, no words"
+  },
+  "report.period.versusWeek": {
+    "uk": "placeholder only, no words"
+  },
+  "report.delta.percent": {
+    "uk": "placeholder only, no words"
+  },
+  "report.insights.rowDetail": {
+    "uk": "placeholder only, no words"
   }
 }
