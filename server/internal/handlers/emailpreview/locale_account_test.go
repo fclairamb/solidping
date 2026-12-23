@@ -75,8 +75,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 
 	cases := map[string]map[string]want{
 		"registration.html": {
-			i18n.LangUkrainian: {"Підтвердіть свій акаунт SolidPing",
-				"Ви майже у цілі. Підтвердіть акаунт SolidPing, щоб завершити налаштування:"},
+			i18n.LangUkrainian: {
+				"Підтвердіть свій акаунт SolidPing",
+				"Ви майже у цілі. Підтвердіть акаунт SolidPing, щоб завершити налаштування:",
+			},
 			i18n.LangEnglish: {"Confirm your SolidPing account", "This confirmation link expires in 3 days."},
 			i18n.LangFrench: {
 				"Confirmez votre compte SolidPing",
@@ -112,8 +114,11 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"welcome.html": {
-			i18n.LangUkrainian: {"Вітаємо в SolidPing",
-				"Дякуємо, що приєдналися до SolidPing. Ми допоможемо вам тримати свої сервіси в робочому стані й одразу повідомимо, коли щось піде не так."},
+			i18n.LangUkrainian: {
+				"Вітаємо в SolidPing",
+				"Дякуємо, що приєдналися до SolidPing. Ми допоможемо вам тримати свої сервіси в робочому стані й " +
+					"одразу повідомимо, коли щось піде не так.",
+			},
 			i18n.LangEnglish: {"Welcome to SolidPing", "Open your dashboard: " + fixtureDashboardURL},
 			i18n.LangFrench:  {"Bienvenue sur SolidPing", "Ouvrir mon tableau de bord : " + fixtureDashboardURL},
 			i18n.LangGerman:  {"Willkommen bei SolidPing", "Dashboard öffnen: " + fixtureDashboardURL},
@@ -149,8 +154,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"password-reset.html": {
-			i18n.LangUkrainian: {"Скиньте пароль SolidPing",
-				"Ми отримали запит на скидання пароля SolidPing. Зробіть це тут:"},
+			i18n.LangUkrainian: {
+				"Скиньте пароль SolidPing",
+				"Ми отримали запит на скидання пароля SolidPing. Зробіть це тут:",
+			},
 			i18n.LangEnglish: {"Reset your SolidPing password", "This reset link expires in 1 hour."},
 			i18n.LangFrench: {
 				"Réinitialisez votre mot de passe SolidPing",
@@ -186,8 +193,11 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"password-reset-sso.html": {
-			i18n.LangUkrainian: {"Скиньте пароль SolidPing",
-				"Зазвичай ви входите в SolidPing через GitHub або Google. Можете продовжити користуватися цим способом або встановити пароль тут:"},
+			i18n.LangUkrainian: {
+				"Скиньте пароль SolidPing",
+				"Зазвичай ви входите в SolidPing через GitHub або Google. Можете продовжити користуватися цим " +
+					"способом або встановити пароль тут:",
+			},
 			i18n.LangEnglish: {
 				"Reset your SolidPing password",
 				"You usually sign in to SolidPing with GitHub or Google.",
@@ -232,8 +242,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"password-changed.html": {
-			i18n.LangUkrainian: {"Ваш пароль SolidPing змінено",
-				"Це підтвердження того, що ваш пароль SolidPing було змінено 5 лип, 10:00 UTC."},
+			i18n.LangUkrainian: {
+				"Ваш пароль SolidPing змінено",
+				"Це підтвердження того, що ваш пароль SolidPing було змінено 5 лип, 10:00 UTC.",
+			},
 			i18n.LangEnglish: {
 				"Your SolidPing password was changed",
 				"your SolidPing password was changed on Jul 5, 10:00 UTC.",
@@ -272,8 +284,11 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"totp-disabled.html": {
-			i18n.LangUkrainian: {"У вашому акаунті SolidPing вимкнено двофакторну автентифікацію",
-				"5 лип, 10:00 UTC у вашому акаунті SolidPing вимкнено двофакторну автентифікацію. Під час входу більше не потрібен код із застосунку автентифікації."},
+			i18n.LangUkrainian: {
+				"У вашому акаунті SolidPing вимкнено двофакторну автентифікацію",
+				"5 лип, 10:00 UTC у вашому акаунті SolidPing вимкнено двофакторну автентифікацію. Під час входу " +
+					"більше не потрібен код із застосунку автентифікації.",
+			},
 			i18n.LangEnglish: {
 				"Two-factor authentication was turned off for your SolidPing account",
 				"was turned off for your SolidPing account on Jul 5, 10:00 UTC.",
@@ -321,8 +336,12 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"two-factor-required.html": {
-			i18n.LangUkrainian: {"Acme тепер вимагає двофакторну автентифікацію",
-				"Acme тепер вимагає двофакторну автентифікацію для всіх своїх учасників. Поки ви не налаштуєте застосунок автентифікації або ключ доступу (passkey), ви не зможете користуватися цією організацією на SolidPing."},
+			i18n.LangUkrainian: {
+				"Acme тепер вимагає двофакторну автентифікацію",
+				"Acme тепер вимагає двофакторну автентифікацію для всіх своїх учасників. Поки ви не налаштуєте " +
+					"застосунок автентифікації або ключ доступу (passkey), ви не зможете користуватися цією організацією " +
+					"на SolidPing.",
+			},
 			i18n.LangEnglish: {
 				"Acme now requires two-factor authentication",
 				"Acme now requires two-factor authentication for all its members.",
@@ -370,8 +389,11 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"totp-enabled.html": {
-			i18n.LangUkrainian: {"У вашому акаунті SolidPing увімкнено двофакторну автентифікацію",
-				"5 лип, 10:00 UTC у вашому акаунті SolidPing увімкнено двофакторну автентифікацію. Тепер під час входу потрібен код із того застосунку автентифікації, з яким її налаштовано."},
+			i18n.LangUkrainian: {
+				"У вашому акаунті SolidPing увімкнено двофакторну автентифікацію",
+				"5 лип, 10:00 UTC у вашому акаунті SolidPing увімкнено двофакторну автентифікацію. Тепер під час " +
+					"входу потрібен код із того застосунку автентифікації, з яким її налаштовано.",
+			},
 			i18n.LangEnglish: {
 				"Two-factor authentication was turned on for your SolidPing account",
 				"was turned on for your SolidPing account on Jul 5, 10:00 UTC.",
@@ -419,8 +441,11 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"discord-linked.html": {
-			i18n.LangUkrainian: {"До вашого акаунту SolidPing приєднано акаунт Discord",
-				"5 лип, 10:00 UTC до вашого акаунту SolidPing приєднано акаунт Discord. Тепер вхід через Discord відкриває ваш акаунт."},
+			i18n.LangUkrainian: {
+				"До вашого акаунту SolidPing приєднано акаунт Discord",
+				"5 лип, 10:00 UTC до вашого акаунту SolidPing приєднано акаунт Discord. Тепер вхід через Discord " +
+					"відкриває ваш акаунт.",
+			},
 			i18n.LangEnglish: {
 				"A Discord account was linked to your SolidPing account",
 				"was linked to your SolidPing account on Jul 5, 10:00 UTC.",
@@ -471,8 +496,11 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"telegram-linked.html": {
-			i18n.LangUkrainian: {"До вашого акаунту SolidPing приєднано акаунт Telegram",
-				"5 лип, 10:00 UTC до вашого акаунту SolidPing приєднано акаунт Telegram. Тепер вхід через Telegram відкриває ваш акаунт."},
+			i18n.LangUkrainian: {
+				"До вашого акаунту SolidPing приєднано акаунт Telegram",
+				"5 лип, 10:00 UTC до вашого акаунту SolidPing приєднано акаунт Telegram. Тепер вхід через Telegram " +
+					"відкриває ваш акаунт.",
+			},
 			i18n.LangEnglish: {
 				"A Telegram account was linked to your SolidPing account",
 				"was linked to your SolidPing account on Jul 5, 10:00 UTC.",
@@ -523,8 +551,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"contact-added.html": {
-			i18n.LangUkrainian: {"До вашого акаунту SolidPing додано спосіб сповіщення",
-				"5 лип, 10:00 UTC до ваших способів сповіщення в Acme Corp додано oncall@acme.com."},
+			i18n.LangUkrainian: {
+				"До вашого акаунту SolidPing додано спосіб сповіщення",
+				"5 лип, 10:00 UTC до ваших способів сповіщення в Acme Corp додано oncall@acme.com.",
+			},
 			i18n.LangEnglish: {
 				"A notification method was added to your SolidPing account",
 				"On Jul 5, 10:00 UTC, oncall@acme.com was added to your notification methods in Acme Corp.",
@@ -575,8 +605,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"contact-verify-code.html": {
-			i18n.LangUkrainian: {"Ваш код підтвердження SolidPing: 482913",
-				"Акаунт SolidPing alice@acme.com попросив надсилати сповіщення про інциденти Acme Corp на цю адресу."},
+			i18n.LangUkrainian: {
+				"Ваш код підтвердження SolidPing: 482913",
+				"Акаунт SolidPing alice@acme.com попросив надсилати сповіщення про інциденти Acme Corp на цю адресу.",
+			},
 			i18n.LangEnglish: {
 				"Your SolidPing verification code: 482913",
 				"The SolidPing account alice@acme.com asked to receive the incident alerts of Acme Corp at this address.",
@@ -624,8 +656,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"passkey-added.html": {
-			i18n.LangUkrainian: {"До вашого акаунту SolidPing додано ключ доступу (passkey)",
-				"до вашого акаунту SolidPing додано ключ доступу (passkey) з назвою «iCloud Keychain»"},
+			i18n.LangUkrainian: {
+				"До вашого акаунту SolidPing додано ключ доступу (passkey)",
+				"до вашого акаунту SolidPing додано ключ доступу (passkey) з назвою «iCloud Keychain»",
+			},
 			i18n.LangEnglish: {
 				"A passkey was added to your SolidPing account",
 				"It signs in to every organization of the account.",
@@ -676,8 +710,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"device-token-created.html": {
-			i18n.LangUkrainian: {"До вашого акаунту SolidPing увійшли з пристрою",
-				"Запит було відкрито з IP-адреси 203.0.113.7."},
+			i18n.LangUkrainian: {
+				"До вашого акаунту SolidPing увійшли з пристрою",
+				"Запит було відкрито з IP-адреси 203.0.113.7.",
+			},
 			i18n.LangEnglish: {
 				"A device was signed in to your SolidPing account",
 				"The request was opened from IP address 203.0.113.7.",
@@ -725,8 +761,11 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"email-changed.html": {
-			i18n.LangUkrainian: {"Адресу електронної пошти вашого акаунту SolidPing змінено",
-				"Адресу електронної пошти вашого акаунту SolidPing змінено з alice@acme.com на alice@acme.org 5 лип, 10:00 UTC."},
+			i18n.LangUkrainian: {
+				"Адресу електронної пошти вашого акаунту SolidPing змінено",
+				"Адресу електронної пошти вашого акаунту SolidPing змінено з alice@acme.com на alice@acme.org 5 лип, " +
+					"10:00 UTC.",
+			},
 			i18n.LangEnglish: {
 				"Your SolidPing email address was changed",
 				"changed from alice@acme.com to alice@acme.org on Jul 5, 10:00 UTC.",
@@ -772,8 +811,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"invitation.html": {
-			i18n.LangUkrainian: {"Вас запрошено приєднатися до Acme Corp на SolidPing",
-				"Alice Admin запросив вас приєднатися до Acme Corp на SolidPing як адміністратор."},
+			i18n.LangUkrainian: {
+				"Вас запрошено приєднатися до Acme Corp на SolidPing",
+				"Alice Admin запросив вас приєднатися до Acme Corp на SolidPing як адміністратор.",
+			},
 			i18n.LangEnglish: {
 				"You're invited to join Acme Corp on SolidPing",
 				"Alice Admin has invited you to join Acme Corp on SolidPing as admin.",
@@ -821,8 +862,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"membership-request-new.html": {
-			i18n.LangUkrainian: {"Нова заявка на вступ від Bob Builder до Acme Corp",
-				"Bob Builder (bob@example.com) попросив приєднатися до Acme Corp на SolidPing."},
+			i18n.LangUkrainian: {
+				"Нова заявка на вступ від Bob Builder до Acme Corp",
+				"Bob Builder (bob@example.com) попросив приєднатися до Acme Corp на SolidPing.",
+			},
 			i18n.LangEnglish: {
 				"New membership request from Bob Builder on Acme Corp",
 				"\"I'd like to help monitor our new services.\"",
@@ -870,8 +913,10 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			},
 		},
 		"membership-request-decision.html": {
-			i18n.LangUkrainian: {"Вашу заявку на вступ до Acme Corp схвалено",
-				"Вашу заявку на вступ до Acme Corp на SolidPing схвалено. Тепер ви учасник із роллю спостерігач."},
+			i18n.LangUkrainian: {
+				"Вашу заявку на вступ до Acme Corp схвалено",
+				"Вашу заявку на вступ до Acme Corp на SolidPing схвалено. Тепер ви учасник із роллю спостерігач.",
+			},
 			i18n.LangEnglish: {"Your request to join Acme Corp was approved", "You're now a member with role viewer."},
 			i18n.LangFrench: {
 				"Votre demande d'adhésion à Acme Corp a été approuvée",
