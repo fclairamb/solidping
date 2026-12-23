@@ -165,7 +165,7 @@ aucun état local, si bien que son pod ou son conteneur peut être replanifié, 
 reconstruit librement.
 
 La lecture est le seul passage délicat, car l'étape d'exécution de l'image de l'agent est
-distroless (`gcr.io/distroless/base-debian13:nonroot`) : pas de shell, pas de
+distroless (`gcr.io/distroless/static-debian13:nonroot`) : pas de shell, pas de
 `base64`, pas de `tar`. Cela élimine les commandes qui ressemblent au premier réflexe :
 
 - `kubectl exec … base64 …` échoue : `exec: "base64": executable file not found
