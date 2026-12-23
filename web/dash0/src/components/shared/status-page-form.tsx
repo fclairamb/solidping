@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Loader2, Wand2, X } from "lucide-react";
+import { ArrowLeft, Loader2, Wand2, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +35,8 @@ import type {
   StatusPageSubscriptionsSettings,
   StatusPageVisibility,
 } from "@/api/hooks";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { LANGUAGES, supportedLanguage } from "@/lib/languages";
 
 interface StatusPageFormData {
   name: string;
@@ -48,6 +50,9 @@ interface StatusPageFormData {
   historyPeriod: StatusPagePeriod;
   // How often the public page refreshes, in seconds (0 = off; spec 2026-12-12-01).
   refreshIntervalSeconds: number;
+  // Default language of the public page. undefined = don't send it (a new page
+  // left on "From browser", or an untouched field on edit); null = clear it.
+  language?: string | null;
   // White-label opt-in (spec 2026-08-21-07). Stored whether or not the org is
   // entitled, so an upgrade takes effect without the operator re-ticking it.
   hideBranding: boolean;
@@ -74,6 +79,17 @@ interface StatusPageFormData {
   // ever populated (and only ever sent) in create mode — editing a page's
   // resources happens on the page detail route, not here.
   checkUids: string[];
+}
+
+// Radix Select refuses an empty item value, so "From browser" (no default
+// language) travels through the select as this sentinel.
+const BROWSER_LANGUAGE = "browser";
+
+// The select value for a stored tag: its supported equivalent ("fr-FR" is
+// "fr"), else the raw tag so the form never misreports what is saved.
+function languageSelectValue(stored: string | undefined): string {
+  if (!stored) return BROWSER_LANGUAGE;
+  return supportedLanguage(stored) ?? stored;
 }
 
 // Clamps a maintenance-horizon input to the API's 0..90 range; blank or
@@ -148,6 +164,8 @@ export function StatusPageForm({
   const [refreshIntervalSeconds, setRefreshIntervalSeconds] = useState<number>(
     initialData?.refreshIntervalSeconds ?? 30
   );
+  const initialLanguage = languageSelectValue(initialData?.language);
+  const [language, setLanguage] = useState(initialLanguage);
   const [showSubscriptions, setShowSubscriptions] = useState(
     !initialData?.settings?.subscriptions?.hidden
   );
@@ -281,6 +299,13 @@ export function StatusPageForm({
     }
   };
 
+  // Only send the language when there is something to say: saving another
+  // setting must not rewrite "fr-FR" to "fr" or fill an unset page.
+  const submittedLanguage = (): string | null | undefined => {
+    if (language === initialLanguage) return undefined;
+    return language === BROWSER_LANGUAGE ? null : language;
+  };
+
   const submit = (settings: StatusPageFormData["settings"]) =>
     onSubmit({
       name,
@@ -293,6 +318,7 @@ export function StatusPageForm({
       showResponseTime,
       historyPeriod,
       refreshIntervalSeconds,
+      language: submittedLanguage(),
       hideBranding,
       // Send the password only when the operator typed one. An empty field on
       // an already-protected page means "leave it as it is", NOT "clear it" —
@@ -713,6 +739,50 @@ export function StatusPageForm({
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">{t("form.refreshIntervalHint")}</p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-1">
+              <Label htmlFor="language">{t("form.languageLabel")}</Label>
+              {/* A popover rather than a tooltip: it has to open on a tap. */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-muted-foreground"
+                    aria-label={t("form.languageInfoLabel")}
+                    data-testid="status-page-language-info"
+                  >
+                    <Info className="h-4 w-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-64 p-3 text-sm"
+                  data-testid="status-page-language-info-content"
+                >
+                  {t("form.languageInfo")}
+                </PopoverContent>
+              </Popover>
+            </div>
+            <Select value={language} onValueChange={setLanguage}>
+              <SelectTrigger id="language" data-testid="status-page-language-select">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={BROWSER_LANGUAGE}>{t("form.languageFromBrowser")}</SelectItem>
+                {LANGUAGES.map(({ code, label }) => (
+                  <SelectItem key={code} value={code}>
+                    {label}
+                  </SelectItem>
+                ))}
+                {initialLanguage !== BROWSER_LANGUAGE && !supportedLanguage(initialLanguage) && (
+                  <SelectItem value={initialLanguage}>{initialLanguage}</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">{t("form.languageHint")}</p>
           </div>
         </CardContent>
       </Card>
