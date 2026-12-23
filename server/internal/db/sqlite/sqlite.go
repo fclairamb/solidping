@@ -6826,7 +6826,12 @@ func (s *Service) UpdateStatusPage(ctx context.Context, uid string, update *mode
 	}
 
 	if update.Language != nil {
-		query = query.Set("language = ?", *update.Language)
+		// "" clears the default language: stored as NULL, never ''.
+		if *update.Language == "" {
+			query = query.Set("language = NULL")
+		} else {
+			query = query.Set("language = ?", *update.Language)
+		}
 	}
 
 	if update.ManagedBy != nil {

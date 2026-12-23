@@ -244,6 +244,36 @@ func TestStatus0PageForPath_SnapshotNoLeak(t *testing.T) {
 	}
 }
 
+// TestNoScriptLanguage_ClearedRendersEnglish: a page set to French, then
+// cleared through the update path, renders its snapshot in English.
+func TestNoScriptLanguage_ClearedRendersEnglish(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	ctx, srv := setupStatus0MetaServer(t)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://status.example.com/s/acme/public", nil)
+	r.NoError(err)
+
+	render := func(language *string) string {
+		_, updateErr := srv.statusPagesService.UpdateStatusPage(ctx, "acme", "public",
+			&statuspages.UpdateStatusPageRequest{Language: language, LanguageSet: true})
+		r.NoError(updateErr)
+
+		page, orgSlug, ok := srv.status0PageForPath(req, "/acme/public")
+		r.True(ok)
+
+		return injectStatus0NoScript(req, status0MetaGenericDoc, &page, orgSlug)
+	}
+
+	french := "fr"
+	r.Contains(render(&french), `lang="fr"`)
+
+	cleared := render(nil)
+	r.Contains(cleared, `lang="en"`)
+	r.NotContains(cleared, `lang="fr"`)
+}
+
 // TestNoScriptLocales_Complete pins that every language has every label: a
 // missing key would render an empty string in the snapshot.
 func TestNoScriptLocales_Complete(t *testing.T) {

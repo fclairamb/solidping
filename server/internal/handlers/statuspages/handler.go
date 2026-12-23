@@ -271,6 +271,8 @@ func (h *Handler) UpdateStatusPage(writer http.ResponseWriter, req *http.Request
 	var presence map[string]json.RawMessage
 	if err := json.Unmarshal(body, &presence); err == nil {
 		_, updateReq.CustomDomainSet = presence["customDomain"]
+		// Same for `language`: an explicit null clears the default language.
+		_, updateReq.LanguageSet = presence["language"]
 	}
 
 	settings, settingsPresent, settingsErr := parseSettingsField(body)
