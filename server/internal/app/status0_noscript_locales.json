@@ -334,5 +334,33 @@
     "today": "Oggi",
     "noData": "Nessun dato",
     "disabledLastStatus": "Disattivato, ultimo stato: {{status}}"
+  },
+  "uk": {
+    "operational": "Працює",
+    "degraded": "Знижена продуктивність",
+    "partial": "Частковий збій",
+    "down": "Збій",
+    "maintenance": "Обслуговування",
+    "unknown": "Невідомо",
+    "allOperational": "Усі системи працюють",
+    "someDegraded": "Частина систем працює зі зниженою продуктивністю",
+    "partialOutage": "Частковий системний збій",
+    "systemOutage": "Системний збій",
+    "underMaintenance": "На обслуговуванні",
+    "statusUnknown": "Статус невідомий",
+    "activeIncidents": "Активні інциденти",
+    "maintenanceOngoing": "Триває обслуговування",
+    "maintenanceUpcoming": "Майбутнє обслуговування",
+    "ends": "Завершиться",
+    "noJsNote": "JavaScript вимкнено: це знімок сторінки, який оновлюється щохвилини.",
+    "feed": "Підписатися через RSS",
+    "poweredBy": "Працює на SolidPing",
+    "updatedAt": "Оновлено",
+    "uptime": "аптайм",
+    "daysAgo": "{{count}} дн. тому",
+    "hoursAgo": "{{count}} год тому",
+    "today": "Сьогодні",
+    "noData": "Немає даних",
+    "disabledLastStatus": "Вимкнено, останній статус: {{status}}"
   }
 }

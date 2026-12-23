@@ -36,6 +36,8 @@ func TestAcceptedLanguage(t *testing.T) {
 		{header: "ko_KR, en;q=0.5", want: "ko"},
 		{header: "it-IT,it;q=0.9", want: "it"},
 		{header: "it_IT, en;q=0.5", want: "it"},
+		{header: "uk-UA,uk;q=0.9", want: "uk"},
+		{header: "uk_UA, en;q=0.5", want: "uk"},
 		{header: "sv-SE, nl;q=0.8", want: ""},
 		{header: "*", want: ""},
 		{header: "not a tag;;", want: ""},
