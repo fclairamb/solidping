@@ -1109,9 +1109,9 @@ func TestApplyChannelSyslog(t *testing.T) {
 
 // webhookChannel builds a generic-webhook channel entry with a credential URL
 // (its path and query carry the token).
-func webhookChannel(slug, url string) checks.ExportChannel {
+func webhookChannel(url string) checks.ExportChannel {
 	return checks.ExportChannel{
-		Slug: slug, Name: "Hooks " + slug, Type: "webhook",
+		Slug: "hooks", Name: "Hooks hooks", Type: "webhook",
 		Settings: map[string]any{"url": url},
 	}
 }
@@ -1127,7 +1127,7 @@ func TestExportMasksCredentialWebhookURL(t *testing.T) {
 	const url = "https://hooks.internal.example/api/v1/ingest?token=super_secret_token"
 
 	doc := manifest("prod")
-	doc.Channels = []checks.ExportChannel{webhookChannel("hooks", url)}
+	doc.Channels = []checks.ExportChannel{webhookChannel(url)}
 	e.mustApply(t, doc, checks.ApplyOptions{})
 
 	exported, err := e.svc.Export(ctx, orgSlug)
@@ -1172,7 +1172,7 @@ func TestExportWebhookURLRoundTrip(t *testing.T) {
 	const url = "https://hooks.internal.example/api/v1/ingest?token=super_secret_token"
 
 	doc := manifest("prod")
-	doc.Channels = []checks.ExportChannel{webhookChannel("hooks", url)}
+	doc.Channels = []checks.ExportChannel{webhookChannel(url)}
 	e.mustApply(t, doc, checks.ApplyOptions{})
 
 	exported, err := e.svc.Export(ctx, orgSlug)
@@ -1199,7 +1199,7 @@ func TestApplyWebhookURLRef(t *testing.T) {
 	t.Setenv("ACME_WEBHOOK_URL", "https://hooks.internal.example/from-env?token=abc")
 
 	doc := manifest("prod")
-	ch := webhookChannel("hooks", "${env:ACME_WEBHOOK_URL}")
+	ch := webhookChannel("${env:ACME_WEBHOOK_URL}")
 	doc.Channels = []checks.ExportChannel{ch}
 
 	// The env allow-list in setup() permits ACME_WEBHOOK_URL, so the
@@ -1225,7 +1225,7 @@ func TestApplyRejectsMaskedURLOnCreate(t *testing.T) {
 	e := setup(t)
 
 	doc := manifest("prod")
-	doc.Channels = []checks.ExportChannel{webhookChannel("hooks", "https://hooks.internal.example/…")}
+	doc.Channels = []checks.ExportChannel{webhookChannel("https://hooks.internal.example/…")}
 
 	_, err := e.apply(t, doc, checks.ApplyOptions{DryRun: true})
 	r.ErrorIs(err, manifestapply.ErrInvalidManifest)

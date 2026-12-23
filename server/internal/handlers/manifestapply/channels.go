@@ -32,8 +32,6 @@ const maskedValue = "***"
 // type declares secret (credentials.ConnectionSecretFields): any other key is
 // stored in the public `settings` column, which the integrations list and the
 // export return in clear, so a resolved value there would be readable.
-//
-//nolint:cyclop,funlen // validate → match → diff → closures
 func (s *Service) planChannels(
 	ctx context.Context, org *models.Organization, doc *checks.ExportDocument, manifest string,
 	resolve secretref.ResolveFunc,
@@ -53,6 +51,40 @@ func (s *Service) planChannels(
 		return nil, err
 	}
 
+	bySlug, byName := indexChannels(rows)
+	seen := map[string]bool{}
+
+	for i := range doc.Channels {
+		channel := doc.Channels[i]
+
+		if err := validateSlug(checks.KindChannel, channel.Slug, seen); err != nil {
+			return nil, err
+		}
+
+		upsert, err := s.planChannel(ctx, org, &channel, matchChannel(&channel, bySlug, byName),
+			streams, manifest, resolve)
+		if err != nil {
+			return nil, err
+		}
+
+		plan.upserts = append(plan.upserts, upsert)
+	}
+
+	plan.deletes = deleteOps(checks.KindChannel, "managed channel absent from manifest", manifest, bySlug, seen,
+		func(row *models.Integration) *string { return row.ManagedBy },
+		func(row *models.Integration) string { return row.UID },
+		func(ctx context.Context, uid string) error {
+			return s.integrations.DeleteIntegration(ctx, org.Slug, uid)
+		})
+
+	return plan, nil
+}
+
+// indexChannels indexes the stored channels by slug, and the slugless,
+// unmanaged ones by name.
+func indexChannels(
+	rows []*models.Integration,
+) (map[string]*models.Integration, map[string][]*models.Integration) {
 	bySlug := map[string]*models.Integration{}
 	byName := map[string][]*models.Integration{}
 
@@ -64,91 +96,88 @@ func (s *Service) planChannels(
 		}
 	}
 
-	seen := map[string]bool{}
+	return bySlug, byName
+}
 
-	for i := range doc.Channels {
-		channel := doc.Channels[i]
-
-		if err := validateSlug(checks.KindChannel, channel.Slug, seen); err != nil {
-			return nil, err
-		}
-
-		if channel.Name == "" || channel.Type == "" {
-			return nil, invalidf("channel %q needs a name and a type", channel.Slug)
-		}
-
-		refKeys, err := channelRefKeys(&channel)
-		if err != nil {
-			return nil, err
-		}
-
-		settings, _, resolveErr := secretref.ResolveConfig(ctx, channel.Settings, resolve)
-		if resolveErr != nil {
-			return nil, fmt.Errorf("channel %q: %w", channel.Slug, resolveErr)
-		}
-
-		existing := bySlug[channel.Slug]
-		if existing == nil {
-			// A bootstrap export gives a slug to a channel that has none; the
-			// first apply adopts it by its exact name (and type) when that is
-			// unambiguous, instead of creating a duplicate.
-			if cands := byName[channel.Name]; len(cands) == 1 && string(cands[0].Type) == channel.Type {
-				existing = cands[0]
-			}
-		}
-
-		entry := checks.ApplyPlanEntry{Kind: checks.KindChannel, Slug: channel.Slug}
-
-		if existing == nil {
-			entry.Action = checks.ApplyActionCreate
-			if err := rejectMaskedCredentialURLs(&channel, settings); err != nil {
-				return nil, err
-			}
-
-			plan.upserts = append(plan.upserts, op{entry: entry, do: s.createChannel(org, &channel, settings, manifest)})
-
-			continue
-		}
-
-		if string(existing.Type) != channel.Type {
-			return nil, invalidf("channel %q: type cannot change from %s to %s (use a new slug)",
-				channel.Slug, existing.Type, channel.Type)
-		}
-
-		// A masked credential URL in the manifest stands for the stored one:
-		// substitute it so both the diff and the write see the stored value and
-		// re-applying an export is a no-op (MergePatch would otherwise take the
-		// masked literal as a change — or a deletion, for a non-secret key).
-		if urlKeys := credentials.ConnectionURLCredentialFields(existing.Type); len(urlKeys) > 0 {
-			current, err := s.integrations.EffectiveSettings(ctx, existing)
-			if err != nil {
-				return nil, fmt.Errorf("channel %q: read stored settings: %w", channel.Slug, err)
-			}
-
-			settings = substituteMaskedCredentialURLs(urlKeys, settings, current)
-		}
-
-		changes, err := s.diffChannel(ctx, existing, &channel, settings, refKeys)
-		if err != nil {
-			return nil, err
-		}
-
-		changes = append(changes, diffAuditStream(streams[existing.UID], channel.AuditStream)...)
-
-		classify(&entry, existing.ManagedBy, manifest, changes)
-
-		update := s.updateChannel(org, existing.UID, &channel, settings, manifest)
-		plan.upserts = append(plan.upserts, op{entry: entry, do: update})
+// matchChannel returns the stored channel the manifest entry stands for, nil
+// when the entry creates one.
+func matchChannel(
+	channel *checks.ExportChannel, bySlug map[string]*models.Integration, byName map[string][]*models.Integration,
+) *models.Integration {
+	if existing := bySlug[channel.Slug]; existing != nil {
+		return existing
 	}
 
-	plan.deletes = deleteOps(checks.KindChannel, "managed channel absent from manifest", manifest, bySlug, seen,
-		func(row *models.Integration) *string { return row.ManagedBy },
-		func(row *models.Integration) string { return row.UID },
-		func(ctx context.Context, uid string) error {
-			return s.integrations.DeleteIntegration(ctx, org.Slug, uid)
-		})
+	// A bootstrap export gives a slug to a channel that has none; the first
+	// apply adopts it by its exact name (and type) when that is unambiguous,
+	// instead of creating a duplicate.
+	if cands := byName[channel.Name]; len(cands) == 1 && string(cands[0].Type) == channel.Type {
+		return cands[0]
+	}
 
-	return plan, nil
+	return nil
+}
+
+// planChannel plans the create or update of one manifest channel, against the
+// stored channel it matched (nil for a create).
+func (s *Service) planChannel(
+	ctx context.Context, org *models.Organization, channel *checks.ExportChannel, existing *models.Integration,
+	streams map[string]*models.AuditStream, manifest string, resolve secretref.ResolveFunc,
+) (op, error) {
+	if channel.Name == "" || channel.Type == "" {
+		return op{}, invalidf("channel %q needs a name and a type", channel.Slug)
+	}
+
+	refKeys, err := channelRefKeys(channel)
+	if err != nil {
+		return op{}, err
+	}
+
+	settings, _, err := secretref.ResolveConfig(ctx, channel.Settings, resolve)
+	if err != nil {
+		return op{}, fmt.Errorf("channel %q: %w", channel.Slug, err)
+	}
+
+	entry := checks.ApplyPlanEntry{Kind: checks.KindChannel, Slug: channel.Slug}
+
+	if existing == nil {
+		entry.Action = checks.ApplyActionCreate
+
+		if err = rejectMaskedCredentialURLs(channel, settings); err != nil {
+			return op{}, err
+		}
+
+		return op{entry: entry, do: s.createChannel(org, channel, settings, manifest)}, nil
+	}
+
+	if string(existing.Type) != channel.Type {
+		return op{}, invalidf("channel %q: type cannot change from %s to %s (use a new slug)",
+			channel.Slug, existing.Type, channel.Type)
+	}
+
+	// A masked credential URL in the manifest stands for the stored one:
+	// substitute it so both the diff and the write see the stored value and
+	// re-applying an export is a no-op (MergePatch would otherwise take the
+	// masked literal as a change — or a deletion, for a non-secret key).
+	if urlKeys := credentials.ConnectionURLCredentialFields(existing.Type); len(urlKeys) > 0 {
+		current, currentErr := s.integrations.EffectiveSettings(ctx, existing)
+		if currentErr != nil {
+			return op{}, fmt.Errorf("channel %q: read stored settings: %w", channel.Slug, currentErr)
+		}
+
+		settings = substituteMaskedCredentialURLs(urlKeys, settings, current)
+	}
+
+	changes, err := s.diffChannel(ctx, existing, channel, settings, refKeys)
+	if err != nil {
+		return op{}, err
+	}
+
+	changes = append(changes, diffAuditStream(streams[existing.UID], channel.AuditStream)...)
+
+	classify(&entry, existing.ManagedBy, manifest, changes)
+
+	return op{entry: entry, do: s.updateChannel(org, existing.UID, channel, settings, manifest)}, nil
 }
 
 func (s *Service) createChannel(
