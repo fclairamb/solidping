@@ -216,4 +216,36 @@ test.describe("Chart availability strip", () => {
     // ...and the period we left must be gone, not merely covered.
     await expect(tooltipFor(page, "20/60")).toHaveCount(0, { timeout: 5000 });
   });
+
+  test("activating a cell zooms the chart to its window, and Reset zooms back out", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await gotoCheckDetail(page);
+    await centerStrip(page);
+
+    const resetZoom = page.getByTestId("response-time-chart-reset-zoom");
+    await expect(resetZoom).toHaveCount(0);
+
+    // Hour-wide cells on the default day range.
+    const expectHourZoom = async () => {
+      await expect(page).toHaveURL(/graphFrom=\d+/);
+      const params = new URL(page.url()).searchParams;
+      expect(
+        Number(params.get("graphTo")) - Number(params.get("graphFrom")),
+      ).toBe(3_600_000);
+    };
+
+    // A healthy cell: every colour is clickable, not only the bad ones.
+    await cells(page).nth(1).click();
+    await expectHourZoom();
+    await resetZoom.click();
+    await expect(page).not.toHaveURL(/graphFrom=/);
+
+    await expect(cells(page)).toHaveCount(6);
+    await cells(page).nth(3).focus();
+    await page.keyboard.press("Enter");
+    await expectHourZoom();
+    await expect(resetZoom).toBeVisible();
+  });
 });

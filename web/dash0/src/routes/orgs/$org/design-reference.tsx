@@ -7235,13 +7235,14 @@ function AvailabilityStripSection() {
   cells={buckets.data}
   testIdPrefix="my-strip"
   height="sm" // "sm" under a chart, "md" as a standalone widget
+  onCellClick={(cell) => zoomTo(cell)} // optional: cells become buttons
 />`;
 
   return (
     <Section
       id="availability-strip"
       title="Availability strip"
-      description="The colour-banded availability strip rendered under the check-detail response-time chart. One cell per bucket, oldest → newest, sharing the chart's window, zoom and region filter. Buckets are always whole-hour multiples (day → 1h, week → 6h, month → 1d); below a 3h window no strip is drawn at all and the chart header shows a single window figure instead. A cell with no probes is a distinct gray state — never a manufactured 100%."
+      description="The colour-banded availability strip rendered under the check-detail response-time chart. One cell per bucket, oldest → newest, sharing the chart's window, zoom and region filter. Buckets are always whole-hour multiples (day → 1h, week → 6h, month → 1d); below a 3h window no strip is drawn at all and the chart header shows a single window figure instead. A cell with no probes is a distinct gray state — never a manufactured 100%. With onCellClick the cells are keyboard-accessible buttons (the check chart zooms to the clicked cell); without it they are inert."
     >
       <div className="rounded-md border bg-card p-4 space-y-4">
         <AvailabilityStrip cells={cells} height="md" />

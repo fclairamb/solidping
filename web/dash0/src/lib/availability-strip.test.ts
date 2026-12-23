@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  cellZoomWindow,
   bucketSecondsForSpan,
   shouldRenderStrip,
   stripBucketSeconds,
@@ -82,5 +83,32 @@ describe("shouldRenderStrip", () => {
   it("hides it for a nonsensical span rather than dividing by it", () => {
     expect(shouldRenderStrip(0)).toBe(false);
     expect(shouldRenderStrip(Number.NaN)).toBe(false);
+  });
+});
+
+describe("cellZoomWindow", () => {
+  const cell = {
+    periodStart: "2026-01-05T06:00:00.000Z",
+    periodEnd: "2026-01-05T12:00:00.000Z",
+  };
+  const start = Date.parse(cell.periodStart);
+  const end = Date.parse(cell.periodEnd);
+
+  it("is the cell's own span", () => {
+    expect(cellZoomWindow(cell, end + DAY_MS)).toEqual({ from: start, to: end });
+  });
+
+  it("ends the cell still being filled at now", () => {
+    expect(cellZoomWindow(cell, start + HOUR_MS)).toEqual({
+      from: start,
+      to: start + HOUR_MS,
+    });
+  });
+
+  it("is undefined when nothing has elapsed or the dates are invalid", () => {
+    expect(cellZoomWindow(cell, start)).toBeUndefined();
+    expect(
+      cellZoomWindow({ periodStart: "", periodEnd: "" }, end),
+    ).toBeUndefined();
   });
 });

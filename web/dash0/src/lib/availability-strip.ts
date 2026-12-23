@@ -65,6 +65,20 @@ export function shouldRenderStrip(spanMs: number): boolean {
 }
 
 /**
+ * The zoom window of a clicked cell: exactly the span its tooltip names, except
+ * that the newest cell, still being filled, ends at `nowMs` instead of in the
+ * future. Undefined when that leaves nothing to show.
+ */
+export function cellZoomWindow(
+  cell: { periodStart: string; periodEnd: string },
+  nowMs: number,
+): { from: number; to: number } | undefined {
+  const from = Date.parse(cell.periodStart);
+  const to = Math.min(Date.parse(cell.periodEnd), nowMs);
+  return to > from ? { from, to } : undefined;
+}
+
+/**
  * The chart's own left gutter in pixels: recharts' `<YAxis width={60}>` plus the
  * `<AreaChart>` default 5px left margin. The strip is inset by exactly this so
  * its cells sit under the plot area rather than under the y-axis labels.
