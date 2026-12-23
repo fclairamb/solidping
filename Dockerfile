@@ -120,7 +120,10 @@ RUN mkdir -p /data/files
 # Shipping it only grew the image and pulled every libc6 CVE in with it
 # (CVE-2026-146838, unfixed in trixie). static-debian13 still carries what the
 # server needs: CA certs, tzdata, /etc/passwd and the nonroot user.
-FROM gcr.io/distroless/static-debian13:nonroot
+#
+# Pinned by digest: Renovate bumps it as soon as the base image is rebuilt
+# (.github/renovate.json), as a `fix` commit so that the bump gets released.
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
 WORKDIR /app
 

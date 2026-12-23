@@ -30,6 +30,12 @@
       "groupName": "github-actions (non-major)"
     },
     {
+      "description": "Runtime base image, pinned by digest in Dockerfile and Dockerfile.sp. A new digest is how its Debian security fixes reach us: go ahead of the other updates (prConcurrentLimit is 1) and use `fix`, not the default `chore`, so that release-please releases the rebuilt image.",
+      "matchPackageNames": ["gcr.io/distroless/static-debian13"],
+      "semanticCommitType": "fix",
+      "prPriority": 10
+    },
+    {
       "description": "Major updates: no automerge",
       "matchUpdateTypes": ["major"],
       "addLabels": ["deps"],
