@@ -53,7 +53,8 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
       -X 'github.com/fclairamb/solidping/server/internal/version.GitTime=${GIT_TIME}'" \
     -o /sp ./cmd/sp
 
-FROM gcr.io/distroless/static-debian13:nonroot
+# Pinned by digest, bumped by Renovate together with the main Dockerfile.
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
 WORKDIR /w
 

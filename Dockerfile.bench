@@ -1,13 +1,14 @@
-# Bench image: the CURRENT working tree, compiled for Linux and packaged in the
-# production base image, so `make bench-memory BENCH_MEM_MODE=docker` can measure
-# a *modified* build and not just a released tag.
+# Bench image: the CURRENT working tree, compiled for Linux and packaged in a
+# Debian 13 distroless runtime (see the runtime stage note below), so
+# `make bench-memory BENCH_MEM_MODE=docker` can measure a *modified* build and
+# not just a released tag.
 #
 # Why it is not the main Dockerfile: that one rebuilds dash0 and status0
 # from source (minutes, and a build context that includes
 # every node_modules). This one takes the embedded assets already present in the
 # working tree — `server/internal/app/{res,dash0res,status0res}`,
-# produced by `make build` — and only recompiles Go. Same embedded bytes, same
-# base image, a fraction of the time.
+# produced by `make build` — and only recompiles Go. Same embedded bytes, a
+# fraction of the time.
 #
 # Consequence worth knowing before quoting a number from it: the embedded assets
 # are whatever `make build` last put in the tree. If they are stale, the binary's
@@ -36,7 +37,8 @@ RUN go mod download
 
 COPY . .
 
-# CGO on, matching the shipped Dockerfile.
+# CGO on, deliberately NOT matching the shipped Dockerfile (which is
+# CGO_ENABLED=0 and static — see the runtime stage note below).
 #
 # Note what that does NOT mean, because this file used to claim the opposite:
 # cgo does not select the mattn SQLite driver. The build tags in
@@ -46,14 +48,17 @@ COPY . .
 # visible to pprof. See wiki/runbooks/memory-profiling.md section 4.
 #
 # CGO_ENABLED=1 still matters for the measurement: it changes the linker mode
-# (dynamic against the base image's glibc rather than a static binary), which
+# (dynamic against the runtime stage's glibc rather than a static binary), which
 # moves the file-backed mappings and the thread/stack accounting this bench
-# reports. Building with CGO_ENABLED=0 would measure a differently-shaped
-# process from the one we ship — just not a differently-driven one.
+# reports. The committed memory baselines were taken with this dynamic shape, so
+# it is kept: compare bench numbers with the baselines, not with the static
+# shipped image (the production image is CGO_ENABLED=0 and has no glibc).
 RUN CGO_ENABLED=1 go build -o /solidping .
 
-# Same base as the production image, so the runtime's libc, page size and
-# file-backed mappings match.
+# Deliberately NOT the production base: the production image is on
+# distroless/static-debian13 (CGO_ENABLED=0, no glibc). This bench keeps
+# base-debian13 because its CGO_ENABLED=1 build links glibc dynamically (see
+# the build comment above), so it needs the libc in the runtime stage.
 FROM gcr.io/distroless/base-debian13:nonroot
 
 WORKDIR /app
