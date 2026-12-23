@@ -180,6 +180,8 @@ describe("supportedLanguage", () => {
     expect(supportedLanguage("ko-KR")).toBe("ko");
     expect(supportedLanguage("it")).toBe("it");
     expect(supportedLanguage("it-IT")).toBe("it");
+    expect(supportedLanguage("uk")).toBe("uk");
+    expect(supportedLanguage("uk-UA")).toBe("uk");
     expect(supportedLanguage("en-GB")).toBe("en");
     expect(supportedLanguage("es-419")).toBe("es");
     expect(supportedLanguage("")).toBeNull();

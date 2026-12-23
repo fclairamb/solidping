@@ -47,5 +47,8 @@
   },
   "notices.smsDestinationProbing.org": {
     "it": "Org abbreviation, same in every language"
+  },
+  "notices.watchdogDigest.subjectTitle": {
+    "uk": "placeholder only, no words"
   }
 }

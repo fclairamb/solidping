@@ -188,7 +188,7 @@ type SignupAttribution struct {
 // an empty one means "not set", and the reader falls back (see
 // internal/i18n/recipient).
 type UserPreferences struct {
-	// Locale is a supported language code: en, fr, de, es, zh, ru, pl, ja, ko, it, pt-BR or pt-PT.
+	// Locale is a supported language code: en, fr, de, es, zh, ru, pl, ja, ko, it, uk, pt-BR or pt-PT.
 	Locale string `json:"locale,omitempty"`
 	// Timezone is an IANA zone name, e.g. Europe/Paris.
 	Timezone string `json:"timezone,omitempty"`

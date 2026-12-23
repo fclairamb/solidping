@@ -65,31 +65,34 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			"en": "New incident", "fr": "Nouvel incident", "de": "Neue Störung",
 			"es": "Nueva incidencia", "zh": "新故障",
 			i18n.LangPortugueseBR: "Novo incidente", i18n.LangPortuguesePT: "Novo incidente",
-			i18n.LangRussian:  "Новый инцидент",
-			i18n.LangPolish:   "Nowy incydent",
-			i18n.LangJapanese: "新しいインシデント",
-			i18n.LangKorean:   "새 인시던트",
-			i18n.LangItalian:  "Nuovo incidente",
+			i18n.LangRussian:   "Новый инцидент",
+			i18n.LangPolish:    "Nowy incydent",
+			i18n.LangJapanese:  "新しいインシデント",
+			i18n.LangKorean:    "새 인시던트",
+			i18n.LangItalian:   "Nuovo incidente",
+			i18n.LangUkrainian: "Новий інцидент",
 		},
 		"update": {
 			"en": "Status update", "fr": "Mise à jour", "de": "Status-Update",
 			"es": "Actualización de estado", "zh": "状态更新",
 			i18n.LangPortugueseBR: "Atualização de status", i18n.LangPortuguesePT: "Atualização de estado",
-			i18n.LangRussian:  "Обновление статуса",
-			i18n.LangPolish:   "Aktualizacja statusu",
-			i18n.LangJapanese: "ステータス更新",
-			i18n.LangKorean:   "상태 업데이트",
-			i18n.LangItalian:  "Aggiornamento di stato",
+			i18n.LangRussian:   "Обновление статуса",
+			i18n.LangPolish:    "Aktualizacja statusu",
+			i18n.LangJapanese:  "ステータス更新",
+			i18n.LangKorean:    "상태 업데이트",
+			i18n.LangItalian:   "Aggiornamento di stato",
+			i18n.LangUkrainian: "Оновлення статусу",
 		},
 		"resolved": {
 			"en": "Resolved", "fr": "Résolu", "de": "Behoben",
 			"es": "Resuelto", "zh": "已解决",
 			i18n.LangPortugueseBR: "Resolvido", i18n.LangPortuguesePT: "Resolvido",
-			i18n.LangRussian:  "Устранено",
-			i18n.LangPolish:   "Rozwiązany",
-			i18n.LangJapanese: "解決済み",
-			i18n.LangKorean:   "해결됨",
-			i18n.LangItalian:  "Risolto",
+			i18n.LangRussian:   "Устранено",
+			i18n.LangPolish:    "Rozwiązany",
+			i18n.LangJapanese:  "解決済み",
+			i18n.LangKorean:    "해결됨",
+			i18n.LangItalian:   "Risolto",
+			i18n.LangUkrainian: "Вирішено",
 		},
 	}
 	common := map[string]subscriberCopy{
@@ -165,6 +168,13 @@ func TestSubscriberUpdateMailFollowsThePageLanguage(t *testing.T) {
 			unsubscribeLine: "Annulla l'iscrizione: " +
 				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
 			moreInfo: "Maggiori informazioni: https://status.example.com/s/acme/acme-status",
+		},
+		i18n.LangUkrainian: {
+			subject: "Acme Status: API outage",
+			reason:  "Ви отримуєте це повідомлення, тому що підписалися на Acme Status.",
+			unsubscribeLine: "Відписатися: " +
+				"https://status.example.com/api/v1/public/status-subscribers/unsubscribe?token=",
+			moreInfo: "Докладніше: https://status.example.com/s/acme/acme-status",
 		},
 	}
 	incidentUID := "incident-1"
@@ -318,6 +328,11 @@ func TestSubscriberConfirmMailFollowsThePageLanguage(t *testing.T) {
 			"Conferma la tua iscrizione",
 			"Conferma l&#39;iscrizione",
 		},
+		i18n.LangUkrainian: {
+			"Підтвердьте свою підписку на Acme Status",
+			"Підтвердьте свою підписку",
+			"Підтвердити підписку",
+		},
 	}
 
 	for _, lang := range i18n.Supported() {
@@ -434,6 +449,13 @@ func TestSubscriberLandingPagesFollowThePageLanguage(t *testing.T) {
 			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Iscrizione annullata</h1>" +
 				"<p>Non riceverai più gli aggiornamenti di Acme Status.</p>",
 			"Torna alla pagina di stato",
+		},
+		i18n.LangUkrainian: {
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Підписку підтверджено</h1>" +
+				"<p>Тепер ви підписані на оновлення сторінки Acme Status.</p>",
+			"<h1 style=\"font-size:22px;color:#1a1a2e;\">Ви відписалися</h1>" +
+				"<p>Ви більше не отримуватимете оновлення сторінки Acme Status.</p>",
+			"Повернутися на сторінку статусу",
 		},
 	}
 
@@ -577,6 +599,7 @@ func TestSubscriberLandingPageOfAnUnknownLinkFollowsTheBrowser(t *testing.T) {
 		{"malformed", "fr;q=x", "en", "Link expired"},
 		{"regional", "fr-CH, fr;q=0.9, en;q=0.8", "fr", "Lien expiré"},
 		{"first supported by weight", "it, en;q=0.3, de;q=0.5", "it", "Link scaduto"},
+		{"uk wins by weight", "uk-UA, uk;q=0.9, en;q=0.5", "uk", "Строк дії посилання минув"},
 		{"a zero weight is a refusal", "fr;q=0, es;q=0.2", "es", "Enlace caducado"},
 	}
 
