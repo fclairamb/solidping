@@ -45,6 +45,9 @@ interface AvailabilityStripProps {
   probesPerSecond?: number;
   /** The check's creation time: nothing is expected before it. */
   measuredFrom?: string;
+  /** Makes every cell a button calling this. Without it the cells are inert
+   * images with a tooltip, and must not look clickable. */
+  onCellClick?: (cell: AvailabilityStripCell) => void;
 }
 
 /** Compact "Mon 14:00 → 20:00" style span label, adapted to the bucket width. */
@@ -77,16 +80,33 @@ function StripCell({
   testId,
   height,
   coveragePct,
+  onClick,
 }: {
   cell: AvailabilityStripCell;
   testId?: string;
   height: "sm" | "md";
   coveragePct: number | null;
+  onClick?: (cell: AvailabilityStripCell) => void;
 }) {
   const { t } = useTranslation("checks");
   const pctLabel = formatAvailabilityPct(cell.availabilityPct);
   const statusLabel = t(`detail.availabilityStrip.status.${cell.status}`);
   const headline = pctLabel ?? t("detail.availabilityStrip.noData");
+  const cellProps = {
+    "aria-label": `${formatSpan(cell.periodStart, cell.periodEnd)}: ${headline}`,
+    "data-status": cell.status,
+    className: cn(
+      // rounded-[2px], not rounded-sm: at this cell width the theme radius
+      // rounds the cells into pills and the strip stops reading as a
+      // continuous timeline.
+      "flex-1 min-w-[2px] rounded-[2px] origin-center",
+      "transition-transform duration-150 ease-out hover:scale-y-125",
+      onClick &&
+        "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      height === "sm" ? "h-3" : "h-6",
+      availabilityCellClass(cell.status),
+    ),
+  };
 
   return (
     <Tooltip
@@ -107,21 +127,16 @@ function StripCell({
       disableHoverableContent
     >
       <TooltipTrigger asChild>
-        <div
-          role="img"
-          aria-label={`${formatSpan(cell.periodStart, cell.periodEnd)}: ${headline}`}
-          data-testid={testId}
-          data-status={cell.status}
-          className={cn(
-            // rounded-[2px], not rounded-sm: at this cell width the theme radius
-            // rounds the cells into pills and the strip stops reading as a
-            // continuous timeline.
-            "flex-1 min-w-[2px] rounded-[2px] origin-center cursor-pointer",
-            "transition-transform duration-150 ease-out hover:scale-y-125",
-            height === "sm" ? "h-3" : "h-6",
-            availabilityCellClass(cell.status),
-          )}
-        />
+        {onClick ? (
+          <button
+            type="button"
+            data-testid={testId}
+            onClick={() => onClick(cell)}
+            {...cellProps}
+          />
+        ) : (
+          <div role="img" data-testid={testId} {...cellProps} />
+        )}
       </TooltipTrigger>
       <TooltipContent
         data-testid="availability-strip-tooltip"
@@ -192,6 +207,7 @@ export function AvailabilityStrip({
   height = "sm",
   probesPerSecond,
   measuredFrom,
+  onCellClick,
 }: AvailabilityStripProps) {
   return (
     <div
@@ -203,6 +219,7 @@ export function AvailabilityStrip({
           key={cell.periodStart || index}
           cell={cell}
           height={height}
+          onClick={onCellClick}
           testId={testIdPrefix ? `${testIdPrefix}-cell` : undefined}
           coveragePct={bucketCoveragePct(cell, probesPerSecond, { measuredFrom })}
         />
