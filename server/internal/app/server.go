@@ -1195,7 +1195,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// This resolver answers the metadata endpoints (what the dashboard and MCP
 	// list_check_types render). ENFORCEMENT at execution time lives elsewhere:
 	// checkworker.newCheckWorker builds its own resolver from the same
-	// cfg.Checkers and installs it with checkjs.SetTypeEnabled, because this route
+	// cfg.Checkers and installs it with checkjs.SetTypeEnabled — an org-aware
+	// gate that reads the job's org off the execution context — because this route
 	// setup is never reached by a standalone agent process. Same constructor,
 	// same pure input, so the two cannot diverge — keep them in step.
 	activationResolver := checkerdef.NewLiveActivationResolver(s.config)
