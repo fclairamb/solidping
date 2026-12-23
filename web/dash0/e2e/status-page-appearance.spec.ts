@@ -839,6 +839,56 @@ test.describe("Status page appearance editor", () => {
       .not.toBe(FOREST_LIGHT);
   });
 
+  test("a theme can be copied, exported and imported as JSON", async ({ authenticatedPage }) => {
+    const page = authenticatedPage;
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const slug = await createStatusPage(page, Date.now().toString().slice(-9));
+    await openAppearance(page);
+
+    // A page without a theme has nothing to copy or export.
+    await expect(page.getByTestId("theme-copy")).toBeDisabled();
+    await expect(page.getByTestId("theme-export")).toBeDisabled();
+
+    // Copy and export carry the draft, before any save.
+    await page.getByTestId("theme-preset-forest").click();
+    await page.getByTestId("theme-copy").click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toContain(FOREST_LIGHT);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByTestId("theme-export").click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe(`${slug}-theme.json`);
+    const file = await download.path();
+
+    // Another theme, then an invalid document: every bad field is named and
+    // nothing can be applied.
+    await page.getByTestId("theme-preset-ocean").click();
+    await page.getByTestId("theme-import").click();
+    await page
+      .getByTestId("theme-import-text")
+      .fill('{"radius": 99, "dark": {"card": "navy"}}');
+    const errors = page.getByTestId("theme-import-errors").locator("li");
+    await expect(errors).toHaveCount(2);
+    await expect(errors.nth(0)).toContainText("radius");
+    await expect(errors.nth(1)).toContainText("dark.card");
+    await expect(page.getByTestId("theme-import-apply")).toBeDisabled();
+
+    // The exported file is the copied document; applying it restores Forest
+    // in the editor and the preview, and leaves it to be saved.
+    await page.getByTestId("theme-import-file").setInputFiles(file);
+    await expect(page.getByTestId("theme-import-text")).toHaveValue(copied);
+    await page.getByTestId("theme-import-apply").click();
+    await expect(page.getByTestId("theme-import-dialog")).toBeHidden();
+    await expect(page.getByTestId("color-field-light-background-hex")).toHaveValue(FOREST_LIGHT);
+    await expect
+      .poll(() => backgroundOf(previewRoot(page)), { timeout: 15000 })
+      .toBe(FOREST_LIGHT);
+    await expect(page.getByTestId("theme-save")).toBeEnabled();
+  });
+
   test("an invalid hex is flagged and not applied", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
     await createStatusPage(page, Date.now().toString().slice(-9));

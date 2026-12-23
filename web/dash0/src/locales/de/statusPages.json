@@ -358,7 +358,28 @@
       "savedToast": "Design gespeichert",
       "resetToast": "Design zurückgesetzt",
       "saveFailed": "Design konnte nicht gespeichert werden",
-      "rejected": "Das Design wurde abgelehnt: Farben müssen das Format #rrggbb haben und der Radius zwischen 0 und 24 liegen."
+      "rejected": "Das Design wurde abgelehnt: Farben müssen das Format #rrggbb haben und der Radius zwischen 0 und 24 liegen.",
+      "transfer": {
+        "copy": "Design kopieren",
+        "export": "Exportieren",
+        "import": "Importieren",
+        "copiedToast": "Design als JSON kopiert",
+        "copyFailed": "Design konnte nicht kopiert werden",
+        "importTitle": "Design importieren",
+        "importDescription": "Fügen Sie ein von einer anderen Statusseite kopiertes Design ein oder wählen Sie eine exportierte Datei. Es ersetzt die Farben im Editor; veröffentlicht wird erst beim Speichern.",
+        "jsonLabel": "Design-JSON",
+        "chooseFile": "Datei auswählen",
+        "apply": "Übernehmen",
+        "importedToast": "Design importiert. Speichern Sie es, um es zu veröffentlichen.",
+        "errors": {
+          "json": "Das ist kein Design im JSON-Format.",
+          "empty": "Dieses Design legt weder Farben noch einen Radius fest.",
+          "object": "muss eine Gruppe von Farben sein",
+          "unknown": "unbekanntes Feld",
+          "color": "muss eine Farbe wie #0077b6 sein",
+          "radius": "muss eine ganze Zahl zwischen 0 und 24 sein"
+        }
+      }
     }
   },
   "badge": {

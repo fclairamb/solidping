@@ -358,7 +358,28 @@
       "savedToast": "Tema guardado",
       "resetToast": "Tema restablecido",
       "saveFailed": "No se pudo guardar el tema",
-      "rejected": "Se rechazó el tema: los colores deben ser #rrggbb y el radio estar entre 0 y 24."
+      "rejected": "Se rechazó el tema: los colores deben ser #rrggbb y el radio estar entre 0 y 24.",
+      "transfer": {
+        "copy": "Copiar tema",
+        "export": "Exportar",
+        "import": "Importar",
+        "copiedToast": "Tema copiado como JSON",
+        "copyFailed": "No se pudo copiar el tema",
+        "importTitle": "Importar un tema",
+        "importDescription": "Pegue un tema copiado de otra página de estado o elija un archivo exportado. Reemplaza los colores del editor; no se publica nada hasta que guarde.",
+        "jsonLabel": "JSON del tema",
+        "chooseFile": "Elegir un archivo",
+        "apply": "Aplicar",
+        "importedToast": "Tema importado. Guárdelo para publicarlo.",
+        "errors": {
+          "json": "Esto no es un tema en formato JSON.",
+          "empty": "Este tema no define ningún color ni radio.",
+          "object": "debe ser un grupo de colores",
+          "unknown": "campo desconocido",
+          "color": "debe ser un color como #0077b6",
+          "radius": "debe ser un número entero entre 0 y 24"
+        }
+      }
     }
   },
   "badge": {

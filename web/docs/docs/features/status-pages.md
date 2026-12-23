@@ -887,6 +887,20 @@ The live preview on the right follows the draft as you edit (the Dark tab shows
 the dark variant) without touching your own light/dark preference. Nothing is
 published until you save.
 
+### Copy, export and import
+
+Since v0.77. The buttons under the presets move a theme to another status page,
+another organization or another SolidPing instance:
+
+- **Copy theme** puts the theme in the editor on the clipboard as JSON, and
+  **Export** downloads the same JSON as a file. Both include unsaved edits.
+- **Import** takes that JSON, pasted or from a file. It lists every invalid
+  field, and fills the editor once the theme is valid. **Save theme** then
+  publishes it.
+
+The JSON is the `settings.theme` object described in [API and CLI](#api-and-cli),
+so an exported file also works with `--theme-file`.
+
 ### Tokens
 
 Every color is a `#rrggbb` hex value, set separately for `light` and `dark`.

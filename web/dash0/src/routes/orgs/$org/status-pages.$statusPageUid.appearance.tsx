@@ -17,13 +17,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  normalizeTheme,
   StatusPageThemeEditor,
   type ThemeMode,
 } from "@/components/shared/status-page-theme-editor";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { StatusPageBadgeCard } from "@/components/shared/status-page-badge-card";
 import { StatusPageWidgetCard } from "@/components/shared/status-page-widget-card";
+import { normalizeTheme } from "@/lib/status-page-theme-json";
 import { useDebounce } from "@/lib/use-debounce";
 import { STATUS_BASE } from "@/lib/base-path";
 import { customCssHasImport, STARTER_TEMPLATE } from "@/lib/custom-css";
@@ -196,6 +196,7 @@ function StatusPageAppearancePage() {
             <StatusPageThemeEditor
               org={org}
               statusPageUid={statusPageUid}
+              pageSlug={page.slug}
               saved={page.settings?.theme}
               draft={themeDraft}
               mode={themeMode}
