@@ -26,6 +26,17 @@ curl -s -X POST https://api.uptimerobot.com/v2/getMonitors \
   > uptimerobot-monitors.json
 ```
 
+Check that the file starts with `"stat":"ok"`:
+
+```bash
+head -c 100 uptimerobot-monitors.json
+```
+
+If it starts with `"stat":"fail"`, UptimeRobot refused the request and the file
+holds its error instead of your monitors: `api_key is invalid`, for example. Fix
+the key and run the command again. The importer only reads API v2 responses, not
+those of API v3.
+
 The `alert_contacts`, `mwindows`, `custom_http_statuses` and `custom_http_headers`
 flags are optional — the importer surfaces those settings as warnings when
 present, so including them just makes the warnings more complete. If your account
