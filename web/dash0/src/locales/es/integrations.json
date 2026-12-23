@@ -120,7 +120,15 @@
     "telegramBotToken": "Token del bot",
     "telegramBotTokenHint": "Crea un bot con @BotFather en Telegram (/newbot) y pega el token que muestra.",
     "telegramChatId": "ID del chat",
-    "telegramChatIdHint": "ID numérica para un chat privado, ID negativa para un grupo o supergrupo, o @nombredecanal para un canal público. Añade primero el bot al chat.",
+    "telegramChatIdHint": "Abre el bot en Telegram y envía /start, o añádelo al grupo o canal y publica un mensaje allí; después pulsa Buscar mi chat.",
+    "telegramChatIdFormats": "ID numérica (negativa para un grupo o canal), o @nombredecanal para un canal público.",
+    "telegramFindChat": "Buscar mi chat",
+    "telegramFindChatEmpty": "Todavía no se ha encontrado ningún chat. Abre el bot y envía /start, o añádelo al grupo o canal y publica un mensaje allí, y vuelve a intentarlo.",
+    "telegramFindChatOpenBot": "Abrir @{{username}}",
+    "telegramChatTypePrivate": "Chat privado",
+    "telegramChatTypeGroup": "Grupo",
+    "telegramChatTypeSupergroup": "Supergrupo",
+    "telegramChatTypeChannel": "Canal",
     "telegramThreadId": "ID de tema / hilo",
     "telegramThreadIdHint": "Solo para temas de foro. Déjalo vacío en caso contrario.",
     "telegramFormat": "Formato del mensaje",
@@ -611,5 +619,14 @@
     },
     "badge": "Auditoría",
     "badgeTitle": "Los eventos de auditoría se envían a esta integración"
+  },
+  "telegramError": {
+    "chatIsBot": "Esta ID de chat pertenece a un bot. Introduce la ID de la persona, grupo o canal que debe recibir las alertas.",
+    "chatNotFound": "Telegram no conoce este chat. Envía /start al bot, o añádelo al grupo o canal, y vuelve a probar.",
+    "botBlocked": "El bot no puede escribir en este chat: fue bloqueado o eliminado. Desbloquéalo o vuelve a añadirlo y prueba de nuevo.",
+    "unauthorized": "Telegram rechazó el token del bot. Cópialo de nuevo desde @BotFather.",
+    "rateLimited": "Telegram está limitando este bot. Espera un minuto y vuelve a probar.",
+    "unreachable": "SolidPing no pudo conectar con Telegram. Vuelve a probar en un momento.",
+    "webhookActive": "Otro servicio está usando este bot, así que no se pueden listar sus chats. Introduce la ID a mano."
   }
 }

@@ -125,6 +125,7 @@
     "telegram_unauthorized": "Telegram ボットの資格情報が無効です。管理者にボットトークンを確認してもらってください",
     "telegram_bot_blocked": "Telegram ボットがユーザーにブロックされました。アカウント → 通知から再接続してください",
     "telegram_chat_not_found": "Telegram のチャットが存在しなくなりました。アカウント → 通知から再接続してください",
+    "telegram_chat_is_bot": "Telegram のチャット ID はボットのものです。人、グループ、またはチャンネルの ID を入力してください",
     "telegram_reply_target_missing": "元の Telegram アラートが削除されています",
     "telegram_rate_limited": "Telegram によるレート制限",
     "telegram_not_configured": "このインスタンスで Telegram が設定されていません",
