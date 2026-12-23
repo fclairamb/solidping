@@ -161,6 +161,10 @@ La mise à niveau système habituelle (`apt upgrade`, `dnf upgrade`, `zypper up`
 ensuite. N'exécutez pas `solidping service install` : le paquet embarque déjà le
 service. Supprimer le paquet arrête le service et conserve les données et le compte.
 
+Mot de passe admin perdu ? Depuis la v0.78, `solidping admin reset-password` en donne un
+nouveau, avec la commande donnée dans
+[Réinitialiser un mot de passe en ligne de commande](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 Dans un conteneur, sans systemd ni OpenRC en marche, le service ne peut pas
 démarrer. Faites tourner le serveur au premier plan, comme le ferait le service (en
 `solidping`, dans son dossier de données, avec `config.env`) :

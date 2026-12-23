@@ -109,6 +109,7 @@
     "auth.impersonation_started": "Iniciada sessão como outro utilizador",
     "auth.email_changed": "Endereço de e-mail alterado",
     "auth.username_changed": "Nome de utilizador alterado",
+    "auth.password_reset": "Palavra-passe reposta",
     "auth.super_admin_changed": "Superadministrador alterado",
     "agent.connected": "Agente ligado",
     "agent.disconnected": "Agente desligado",

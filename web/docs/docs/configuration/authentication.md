@@ -247,7 +247,52 @@ To choose the first password yourself, set `SP_ADMIN_PASSWORD` before the first 
 
 **Lost the generated password?** Restart SolidPing with `SP_ADMIN_PASSWORD` set. As long as the first admin has not changed its password yet, the boot replaces it with that value. It never touches another account, and it does nothing once the password has been changed. Remove the variable afterwards if you like: it is not read again.
 
+If the password was already changed, see [Resetting a password from the command line](#resetting-a-password-from-the-command-line).
+
 The `test` and `demo` run modes (`SP_RUN_MODE`) keep the public development password `solidpass`, so the end-to-end tests and the public demo can sign in.
+
+### Resetting a password from the command line
+
+*Since v0.78.* When nobody can sign in anymore, give the super admin a new password from the server itself. It needs no email and no restart, and it works while the server is running:
+
+```bash
+docker exec <container> /app/solidping admin reset-password
+```
+
+```
+Password reset for a super admin account.
+
+  Email:     alice@acme.com
+  Username:  alice
+  Password:  Kx7mPq2RtW9vLz4NcHb3
+
+Sign in at https://solidping.acme.com. You will be asked to choose a new password.
+```
+
+| Platform | Command |
+|----------|---------|
+| Docker | `docker exec <container> /app/solidping admin reset-password` |
+| Docker Compose | `docker compose exec solidping /app/solidping admin reset-password` |
+| Kubernetes / Helm | `kubectl exec <pod> -- /app/solidping admin reset-password` |
+| Linux package | see below |
+
+With the Linux packages, run it as the service does, as `solidping`, in its data folder and with its `config.env`:
+
+```sh
+su -s /bin/sh -c 'cd /var/lib/solidping; export HOME=/var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping admin reset-password' solidping
+```
+
+- With one super admin, the command resets that account. With several, it lists their emails and changes nothing: run it again with the one you want.
+- `admin reset-password <email or username>` resets any account, super admin or not.
+- The password is stored hashed only and shown this once. The next sign-in asks for a new one.
+- The account's open sessions end (an access token already issued lasts until it expires). Its API tokens keep working.
+- If `SP_ADMIN_PASSWORD` is set and the server restarts before you sign in, the first admin's password becomes that value again.
+- Two-factor authentication stays on: the code is still asked after the password.
+- An account that only signed in through SSO gets a password next to it. An LDAP account signs in with that password from then on, not with its LDAP one.
+- If [local login is off](#turning-local-login-off), the command warns you: the password only works once it is on again.
+- `auth.password_reset` is recorded in the audit log of each organization the user belongs to.
+
+Whoever can run this command already has access to the server and its database.
 
 ## OAuth Providers
 
@@ -601,7 +646,8 @@ services:
 the first admin (`SP_ADMIN_EMAIL`, default `admin@solidping.io`) as a super
 admin with that password, to change at first login. On an instance whose first
 admin was seeded, it resets that admin's password while it has not been
-changed yet. There is no other way in.
+changed yet. If it was changed,
+turn local login on and [reset it from the command line](#resetting-a-password-from-the-command-line).
 
 ## Session lifetime
 
@@ -763,10 +809,9 @@ instance the first owner is the [first admin](#email-of-the-first-admin)
 through SSO. An SSO account that is only `admin` therefore does not see the
 **Owner** role. To give it ownership:
 
-1. Sign in once as the first admin. Its password is in the server log, or can
-   be set with `SP_ADMIN_PASSWORD` as long as it was never changed: see
-   [Password of the first admin](#password-of-the-first-admin). If local login
-   is off, set `SP_LOCAL_LOGIN_ENABLED=true` while you do this.
+1. Sign in once as the first admin. If you do not have its password,
+   [reset it from the command line](#resetting-a-password-from-the-command-line).
+   If local login is off, set `SP_LOCAL_LOGIN_ENABLED=true` while you do this.
 2. Choose a new password when asked.
 3. Open **Organization > Members** and set the SSO account to **Owner**. The
    account must have signed in at least once to be listed.

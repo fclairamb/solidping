@@ -7,6 +7,8 @@ title: CLI Client
 
 SolidPing ships a command-line client, `sp`, for managing your monitoring from the terminal or from scripts and CI pipelines. It talks to the same REST API as the dashboard, so anything you can do in the UI you can also automate.
 
+When nobody can sign in anymore, use the server's own `solidping` binary instead of `sp`: see [Resetting a password from the command line](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 ## Installing
 
 Every release publishes a prebuilt `sp` for macOS, Linux, FreeBSD and Windows, on Intel and ARM (plus RISC-V on Linux), compressed only — `.gz` for macOS/Linux/FreeBSD, `.zip` for Windows — under version-free names (the same stable URLs the server uses), plus a checksum file:

@@ -74,6 +74,9 @@ To choose the first password yourself, or to recover a lost one, set
 `SP_ADMIN_PASSWORD` and restart. See
 [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
 
+Password already changed, then lost? Since v0.78, run `docker exec solidping /app/solidping admin reset-password` on the NAS: see
+[Resetting a password from the command line](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 :::warning First login sets a new password
 The first password buys you exactly one
 login. SolidPing lands you on a "set a new password" screen and the account can do
