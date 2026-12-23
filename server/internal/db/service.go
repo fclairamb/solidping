@@ -2008,6 +2008,14 @@ type Service interface {
 		ctx context.Context, contactType, value string,
 	) ([]*models.UserContact, error)
 
+	// ListUserContactsByTypes returns every live contact of the given types in
+	// ONE organization, oldest first. The startup credential backfill sweeps
+	// the sealed contact types (webpush, pushover_user) per org, so its read
+	// must be org-scoped — same contract as the other per-org sweeps.
+	ListUserContactsByTypes(
+		ctx context.Context, orgUID string, types []string,
+	) ([]*models.UserContact, error)
+
 	// DeleteUserContact soft-deletes a contact by UID and, in the SAME transaction,
 	// hard-deletes the user_notification_routes row pointing at it.
 	//

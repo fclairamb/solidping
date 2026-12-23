@@ -5090,10 +5090,11 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 		return fmt.Errorf("auto-migrate credentials: %w", err)
 	}
 
-	if stats.ChecksMigrated > 0 || stats.ConnectionsMigrated > 0 {
+	if stats.ChecksMigrated > 0 || stats.ConnectionsMigrated > 0 || stats.ContactsMigrated > 0 {
 		slog.InfoContext(ctx, "encrypted plaintext credentials at startup",
 			"checksMigrated", stats.ChecksMigrated,
-			"connectionsMigrated", stats.ConnectionsMigrated)
+			"connectionsMigrated", stats.ConnectionsMigrated,
+			"contactsMigrated", stats.ContactsMigrated)
 	}
 
 	// One-shot URL backfill: demote webhook url / *_webhook_url from the
@@ -5374,7 +5375,8 @@ func (s *Server) maybeSplitPlaintextSecrets(ctx context.Context) error {
 		slog.InfoContext(ctx, "split public-column plaintext secrets into private column at startup",
 			"checksMigrated", stats.ChecksMigrated,
 			"checkJobsMigrated", stats.CheckJobsMigrated,
-			"connectionsMigrated", stats.ConnectionsMigrated)
+			"connectionsMigrated", stats.ConnectionsMigrated,
+			"contactsMigrated", stats.ContactsMigrated)
 	}
 
 	return nil

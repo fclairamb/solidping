@@ -104,6 +104,40 @@ func runUserContacts(t *testing.T, fix *fixture) {
 	byValue, err = svc.ListUserContactsByTypeValue(ctx, models.UserContactTypeTelegram, "chat-42")
 	must.NoError(err)
 	must.Empty(byValue)
+
+	// ListUserContactsByTypes: org-scoped, type-filtered read — the startup
+	// credential backfill's sweep window. Seeded across two orgs to prove the
+	// scope and the filter, including a sealed contact type.
+	otherOrg := models.NewOrganization("contacts-other", "Contacts Other")
+	must.NoError(svc.CreateOrganization(ctx, otherOrg))
+
+	webpush := models.NewUserContact(user.UID, fix.org.UID, models.UserContactTypeWebPush, "https://push.example/abc", "wp")
+	must.NoError(svc.UpsertUserContact(ctx, webpush))
+	pushover := models.NewUserContact(user.UID, fix.org.UID, models.UserContactTypePushover, "uKeyAbCd1234", "po")
+	must.NoError(svc.UpsertUserContact(ctx, pushover))
+	otherTelegram := models.NewUserContact(user.UID, otherOrg.UID, models.UserContactTypeTelegram, "chat-99", "tg-other")
+	must.NoError(svc.UpsertUserContact(ctx, otherTelegram))
+
+	got2, err := svc.ListUserContactsByTypes(ctx, fix.org.UID, []string{
+		models.UserContactTypeWebPush, models.UserContactTypePushover, models.UserContactTypeTelegram,
+	})
+	must.NoError(err)
+	must.Len(got2, 2, "only the two contacts in the requested org")
+	for _, c := range got2 {
+		must.Equal(fix.org.UID, c.OrganizationUID)
+	}
+
+	got3, err := svc.ListUserContactsByTypes(ctx, fix.org.UID, []string{models.UserContactTypePushover})
+	must.NoError(err)
+	must.Len(got3, 1)
+	must.Equal(models.UserContactTypePushover, got3[0].Type)
+
+	got4, err := svc.ListUserContactsByTypes(ctx, otherOrg.UID, []string{
+		models.UserContactTypeWebPush, models.UserContactTypePushover, models.UserContactTypeTelegram,
+	})
+	must.NoError(err)
+	must.Len(got4, 1)
+	must.Equal(otherTelegram.UID, got4[0].UID)
 }
 
 // runMemberRemovalContacts: removing a membership ends the user's contacts and

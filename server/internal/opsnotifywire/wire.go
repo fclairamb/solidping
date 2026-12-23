@@ -266,9 +266,22 @@ func sendDiscordDM(
 
 // sendWebPush pushes the headline to a stored browser subscription.
 func sendWebPush(registry *services.Registry) opsnotify.SendWebPushFunc {
-	return func(ctx context.Context, subscription, title, body, url string) error {
+	return func(ctx context.Context, contact *models.UserContact, title, body, url string) error {
 		if registry == nil || registry.WebPushOptions.VAPIDPublicKey == "" {
 			return errNoWebPush
+		}
+
+		// The credential (keys.auth) lives in the sealed value_private envelope;
+		// contact.Value is only the public hint. The registry pointer is read at
+		// send time so a credentials service wired after Build is still picked up.
+		var creds credentials.Service
+		if registry != nil {
+			creds = registry.Credentials
+		}
+
+		subscription, err := credentials.OpenContactValue(ctx, creds, contact)
+		if err != nil {
+			return fmt.Errorf("open web push contact: %w", err)
 		}
 
 		if err := webpush.Send(ctx, registry.WebPushOptions, subscription, &webpush.Message{

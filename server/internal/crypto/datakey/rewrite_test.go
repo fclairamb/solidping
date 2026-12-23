@@ -117,7 +117,7 @@ func TestScope(t *testing.T) {
 	r.True(Scope{}.System())
 	r.False(Scope{OrgUID: "x"}.System())
 	r.Len(For(Scope{}), 7)
-	r.Len(For(Scope{OrgUID: "x"}), 6)
+	r.Len(For(Scope{OrgUID: "x"}), 7)
 }
 
 func TestRotateSettlesAndNamesTheScope(t *testing.T) {

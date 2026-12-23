@@ -127,8 +127,9 @@ type (
 	// on every notice.
 	SendDiscordDMFunc func(ctx context.Context, contact *models.UserContact, text string) error
 	// SendWebPushFunc pushes a title, body and click-through URL to a stored
-	// subscription.
-	SendWebPushFunc func(ctx context.Context, subscription, title, body, url string) error
+	// subscription. It takes the whole contact so the wire closure can open the
+	// sealed envelope (keys.auth) — mirroring SendDiscordDM.
+	SendWebPushFunc func(ctx context.Context, contact *models.UserContact, title, body, url string) error
 	// SendSMSFunc texts a VERIFIED number through the org's resolved sender.
 	SendSMSFunc func(ctx context.Context, orgUID, to, body string) error
 )
@@ -447,7 +448,7 @@ func sendWebPush(
 		return skipUnavailable(ctx, log, label, models.UserContactTypeWebPush, route)
 	}
 
-	err := deps.SendWebPush(ctx, route.Contact.Value, notice.Subject, ShortBody(notice), notice.URL)
+	err := deps.SendWebPush(ctx, route.Contact, notice.Subject, ShortBody(notice), notice.URL)
 	if errors.Is(err, webpush.ErrSubscriptionGone) {
 		// The push service said 404/410: this subscription will never work
 		// again, so keeping it only fails on every later notice.
