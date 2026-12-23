@@ -2010,7 +2010,12 @@
       "confirm": "Mover",
       "moved_one": "{{count}} check movido",
       "moved_other": "{{count}} checks movidos",
-      "failed": "No se pudieron mover los checks"
+      "failed": "No se pudieron mover los checks",
+      "createNamed": "Crear «{{name}}»",
+      "createHint": "Pon nombre al nuevo grupo. Estos checks se moverán a él.",
+      "createConfirm": "Crear y mover",
+      "pickExisting": "Elegir un grupo existente",
+      "createdNotMoved": "El grupo «{{name}}» se ha creado, pero no se pudieron mover los checks"
     },
     "period": {
       "title_one": "Cambiar el periodo de {{count}} check",

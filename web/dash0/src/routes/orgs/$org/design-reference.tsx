@@ -7373,12 +7373,13 @@ function CheckGroupPickerSection() {
   const { org } = Route.useParams();
   const [groupUid, setGroupUid] = useState<string | undefined>();
   const [groupLabel, setGroupLabel] = useState<string | undefined>();
+  const [createGroupUid, setCreateGroupUid] = useState<string | undefined>();
 
   return (
     <Section
       id="check-group-picker"
       title="Check group picker"
-      description='Single-select for one check GROUP — the group twin of CheckPicker, with the same popover + search + arrow-key navigation shape. Each entry is labelled with its member count ("N checks"), which is operator-only context: the public status page never says a component aggregates several probes. Used by the status page editor to publish a group as one component.'
+      description='Single-select for one check GROUP — the group twin of CheckPicker, with the same popover + search + arrow-key navigation shape. Each entry is labelled with its member count ("N checks"), which is operator-only context: the public status page never says a component aggregates several probes. Used by the status page editor to publish a group as one component. Two optional entries: noneOption ("No group") above the groups, and createOption ("New group", or the searched name when no group matches) pinned under the list, both used by the bulk Move to group dialog.'
     >
       <p className="text-xs text-muted-foreground">
         import {"{ CheckGroupPicker }"} from
@@ -7395,6 +7396,20 @@ function CheckGroupPickerSection() {
               setGroupUid(uid);
               setGroupLabel(group ? group.name : undefined);
             }}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>With a create entry</Label>
+          <CheckGroupPicker
+            org={org}
+            value={createGroupUid}
+            onChange={setCreateGroupUid}
+            createOption={{
+              label: "New group",
+              labelFor: (search) => `Create “${search}”`,
+              onSelect: (search) => toast.info(search ? `Create the group “${search}”` : "Create a group"),
+            }}
+            triggerTestId="check-group-picker-create-demo"
           />
         </div>
       </div>

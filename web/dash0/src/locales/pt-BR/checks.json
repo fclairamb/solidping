@@ -2010,7 +2010,12 @@
       "confirm": "Mover",
       "moved_one": "{{count}} monitor movido",
       "moved_other": "{{count}} monitores movidos",
-      "failed": "Não foi possível mover os monitores"
+      "failed": "Não foi possível mover os monitores",
+      "createNamed": "Criar “{{name}}”",
+      "createHint": "Dê um nome ao novo grupo. Esses monitores serão movidos para ele.",
+      "createConfirm": "Criar e mover",
+      "pickExisting": "Escolher um grupo existente",
+      "createdNotMoved": "O grupo “{{name}}” foi criado, mas não foi possível mover os monitores"
     },
     "period": {
       "title_one": "Definir o intervalo de {{count}} monitor",
