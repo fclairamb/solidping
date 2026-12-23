@@ -784,6 +784,28 @@ func TestPageMemo_SingleflightCollapsesConcurrentMisses(t *testing.T) {
 	}
 }
 
+// TestPageMemo_MissThatOutlivesTheFlightDoesNotRecompute is the other half of
+// the collapsing: a caller that missed before the answer was stored, but only
+// reaches the flight after it closed, must take the stored answer.
+func TestPageMemo_MissThatOutlivesTheFlightDoesNotRecompute(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	memo := newPageMemo()
+	key := pageViewKey("org", "page", AllViewOptions())
+	memo.missed = func() { memo.store(key, StatusPageResponse{UID: "stored meanwhile"}) }
+
+	result, err := memoDo(memo, key, func() (StatusPageResponse, error) {
+		r.Fail("the stored answer must be served, not recomputed")
+
+		return StatusPageResponse{}, nil
+	})
+
+	r.NoError(err)
+	r.Equal("stored meanwhile", result.UID)
+}
+
 // TestPageMemo_ErrorIsNotCachedOrPoisoned pins that a failed computation is
 // neither stored nor sticky. A status page that failed to render once has to be
 // retried by the next reader — caching the failure would turn one bad query
