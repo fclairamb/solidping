@@ -102,6 +102,10 @@ func (r *PlatformWatchdogJobRun) Run(ctx context.Context, jctx *jobdef.JobContex
 		svc.SetNow(jctx.Services.Clock.Now)
 	}
 
+	if jctx.Services != nil && jctx.Services.Entitlements != nil {
+		svc.SetCheckRates(jctx.Services.Entitlements)
+	}
+
 	report := svc.Evaluate(ctx, cfg)
 
 	watchdog.PublishMetrics(report)

@@ -1537,7 +1537,7 @@ func (h *Handler) handleClaim(
 	for _, job := range jobs {
 		// Per-org MaxChecksPerMinute gate — the agent-side worker loop has no
 		// in-process entitlements service, so the cap is enforced here, at
-		// dispatch. Drained buckets defer the job to its next period.
+		// dispatch. Drained buckets defer the job to its next aligned tick.
 		//
 		// DeferLeaseRateLimited, not ReleaseLease: the deferral must preserve
 		// effective_scheduled_at so this job outranks its on-time org siblings
@@ -1558,7 +1558,7 @@ func (h *Handler) handleClaim(
 					// dropped them (spec 2026-08-26-03).
 					h.entitlements.RecordRateLimitedSkip(ctx, job.OrganizationUID)
 
-					next := time.Now().Add(time.Duration(job.Period))
+					next := checkjobsvc.NextAgentScheduledAt(job, job.Check, time.Now())
 					_ = h.checkJobSvc.DeferLeaseRateLimited(ctx, job.UID, state.workerUID, next)
 
 					continue

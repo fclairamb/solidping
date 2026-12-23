@@ -154,6 +154,10 @@ the operator can fix. An any-region job counts as dark only when every cloud
 region is. Folded into **one** anomaly (subject `unexplained`) carrying the count
 and the three longest-silent checks; critical at `staleChecksCriticalCount`.
 
+When the per-org rate cap skipped runs today (UTC) in an org of these checks, the
+anomaly adds a line with the skip count, the scheduled demand and the cap (at most
+three orgs).
+
 This detector reads the dark-region detector's `RegionHealth` report, so it is
 the one detector that is **not** independent: when the dark-region pass fails,
 `stale-checks` fails too (with `ErrRegionHealthUnavailable`) rather than guess —

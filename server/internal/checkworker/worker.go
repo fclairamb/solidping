@@ -2745,7 +2745,8 @@ func waitAndDelay(sleepTime time.Duration) (time.Duration, time.Duration) {
 	}
 }
 
-// calculateNextScheduledAt calculates the next scheduled time for a check job.
+// calculateNextScheduledAt calculates the next scheduled time for a check job
+// (checkjobsvc.NextScheduledAt, shared with the agent submit path).
 //
 // Phase-locked rescheduling (spec 2026-07-05-08 D1): when the job's check is
 // attached (populated at claim time by ClaimJobs/ClaimJobsForCheck — always
@@ -2768,40 +2769,7 @@ func (r *CheckWorker) calculateNextScheduledAt(checkJob *models.CheckJob) time.T
 // arbitrary instant: a multi-step run anchors its next run on the run's
 // start, not on its last slice (spec 2026-10-03-03).
 func (r *CheckWorker) calculateNextScheduledAtFrom(checkJob *models.CheckJob, now time.Time) time.Time {
-	jobPeriod := time.Duration(checkJob.Period)
-
-	if checkJob.Check != nil {
-		basePeriod := time.Duration(checkJob.Check.Period)
-		if basePeriod > 0 && jobPeriod > 0 {
-			// Resolve the inter-region spread from the same inputs reconcile
-			// uses (check period, region count, region_spread override) so the
-			// phase this worker computes matches the one written at reconcile —
-			// reproducible across processes (spec 2026-07-20-05).
-			spread := scheduling.RegionSpread(
-				basePeriod, len(checkJob.Check.Regions), checkJob.Check.RegionSpreadDuration(),
-			)
-
-			return scheduling.NextAlignedOffset(
-				now, basePeriod, jobPeriod, checkJob.CheckUID, checkJob.Check.PhaseOffsetDuration(),
-				checkJob.Region, checkJob.Check.Regions, spread,
-			)
-		}
-	}
-
-	if checkJob.ScheduledAt == nil {
-		// No scheduled_at, schedule for now + period
-		return now.Add(jobPeriod)
-	}
-
-	nextScheduled := checkJob.ScheduledAt.Add(jobPeriod)
-
-	if nextScheduled.After(now) {
-		// We're on schedule
-		return nextScheduled
-	}
-
-	// We're behind schedule, catch up
-	return now.Add(jobPeriod)
+	return checkjobsvc.NextScheduledAt(checkJob, checkJob.Check, now)
 }
 
 // entitlementsService returns the in-process entitlements service, or nil in
