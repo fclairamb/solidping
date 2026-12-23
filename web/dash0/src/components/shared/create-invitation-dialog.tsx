@@ -216,7 +216,7 @@ export function CreateInvitationDialog({
               <div className="space-y-2">
                 <Label htmlFor="inviteRole">{t("invitations.role")}</Label>
                 <Select value={role} onValueChange={setRole}>
-                  <SelectTrigger>
+                  <SelectTrigger id="inviteRole">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

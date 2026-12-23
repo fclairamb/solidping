@@ -38,9 +38,9 @@ export function BrowserSealingCard({ org, settings }: { org: string; settings?: 
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-2">
-          <Label>{t("settings.browserSealing.mode")}</Label>
+          <Label htmlFor="browser-sealing-mode">{t("settings.browserSealing.mode")}</Label>
           <Select value={mode} onValueChange={onChange} disabled={update.isPending}>
-            <SelectTrigger className="w-full sm:w-80" data-testid="browser-sealing-mode-select">
+            <SelectTrigger id="browser-sealing-mode" className="w-full sm:w-80" data-testid="browser-sealing-mode-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

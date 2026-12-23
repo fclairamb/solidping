@@ -18,7 +18,11 @@
     "allPages": "Tutte le pagine",
     "allSections": "Tutte le sezioni",
     "allChecks": "Tutti i controlli",
-    "allKinds": "Tutti i tipi"
+    "allKinds": "Tutti i tipi",
+    "page": "Pagina di stato",
+    "section": "Sezione",
+    "check": "Controllo",
+    "kind": "Tipo di aggiornamento"
   },
   "kinds": {
     "investigating": "Indagine in corso",

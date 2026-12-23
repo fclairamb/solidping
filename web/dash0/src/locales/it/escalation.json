@@ -61,7 +61,8 @@
     "user": "Utente",
     "schedule": "Pianificazione della reperibilità",
     "connection": "Connessione di notifica",
-    "all_admins": "Tutti gli amministratori"
+    "all_admins": "Tutti gli amministratori",
+    "typeLabel": "Tipo di destinazione"
   },
   "timeline": {
     "title": "Sequenza temporale dell'escalation",

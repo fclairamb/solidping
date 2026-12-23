@@ -255,6 +255,7 @@
     "regionsHint": "Chaque région sélectionnée exécute la vérification toutes les {{period}}.",
     "regionsHintSpread": "Chaque région sélectionnée exécute la vérification toutes les {{period}}, décalée de {{spread}}.",
     "regionSpread": "Décalage entre régions",
+    "regionSpreadUnit": "Unité de décalage entre régions",
     "regionSpreadHelp": "Remplace le décalage entre les régions. Laisser vide pour conserver le décalage automatique.",
     "regionSpreadAutomatic": "Automatique : {{spread}} (période / {{count}} régions)",
     "regionSpreadRangeError": "Le décalage entre régions doit être au moins 0 et inférieur à la période de vérification ({{period}}).",
@@ -1106,6 +1107,7 @@
       "regionCount_other": "{{count}} régions",
       "perMinuteShort": "{{rate}}/min"
     },
+    "periodUnitLabel": "Unité d'intervalle",
     "periodUnit": {
       "seconds_one": "{{count}} seconde",
       "seconds_other": "{{count}} secondes",
@@ -1195,6 +1197,7 @@
   },
   "http": {
     "request": "Requête",
+    "requestMethod": "Méthode de requête",
     "expectedStatus": "Statut attendu",
     "usernameOptionalBasicAuth": "Nom d'utilisateur (optionnel, Basic Auth)",
     "encryptedEnterNewValues": "(chiffré — saisissez de nouvelles valeurs pour remplacer)",
@@ -1421,6 +1424,9 @@
     "payloadReplySummary": "Envoyer une charge utile et attendre une réponse correspondante",
     "sendOptional": "Envoyer (facultatif)",
     "expectOptional": "Attendre (facultatif)",
+    "expectModeLabel": "Mode de correspondance",
+    "sendEncoding": "Encodage du payload",
+    "expectEncoding": "Encodage de la réponse attendue",
     "expectModeContains": "Contient",
     "expectModeRegex": "Correspond à une regex",
     "encoding_text": "Texte",

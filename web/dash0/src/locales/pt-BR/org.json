@@ -312,6 +312,7 @@
       "user": "Usuário",
       "viewer": "Visualizador"
     },
+    "roleFor": "Papel de {{name}}",
     "empty": "Nenhum membro ainda — convide o seu primeiro colega de equipe.",
     "cannotEditSelf": "Use as configurações do seu perfil para alterar a sua própria participação.",
     "remove": "Remover",

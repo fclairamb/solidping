@@ -18,7 +18,11 @@
     "allPages": "Wszystkie strony",
     "allSections": "Wszystkie sekcje",
     "allChecks": "Wszystkie kontrole",
-    "allKinds": "Wszystkie rodzaje"
+    "allKinds": "Wszystkie rodzaje",
+    "page": "Strona statusu",
+    "section": "Sekcja",
+    "check": "Kontrola",
+    "kind": "Rodzaj aktualizacji"
   },
   "kinds": {
     "investigating": "Analizowanie",

@@ -251,6 +251,7 @@
     "regionsHint": "選択した各リージョンが {{period}} ごとにチェックを実行します。",
     "regionsHintSpread": "選択した各リージョンが {{period}} ごとにチェックを実行し、{{spread}} ずつずらして実行します。",
     "regionSpread": "リージョンのずらし幅",
+    "regionSpreadUnit": "リージョンずらし幅の単位",
     "regionSpreadHelp": "リージョン間のずらし幅を上書きします。空欄にすると自動ずらしを維持します。",
     "regionSpreadAutomatic": "自動: {{spread}}（期間 ÷ {{count}} リージョン）",
     "regionSpreadRangeError": "リージョンのずらし幅は 0 以上、チェック期間（{{period}}）未満である必要があります。",
@@ -1085,6 +1086,7 @@
       "regionCount_other": "{{count}} リージョン",
       "perMinuteShort": "{{rate}}/分"
     },
+    "periodUnitLabel": "間隔の単位",
     "periodUnit": {
       "seconds_other": "{{count}} 秒",
       "minutes_other": "{{count}} 分",
@@ -1168,6 +1170,7 @@
   },
   "http": {
     "request": "リクエスト",
+    "requestMethod": "リクエストメソッド",
     "expectedStatus": "期待するステータス",
     "usernameOptionalBasicAuth": "ユーザー名（任意、Basic 認証）",
     "encryptedEnterNewValues": "（暗号化済み。変更するには新しい値を入力）",
@@ -1392,6 +1395,9 @@
     "payloadReplySummary": "ペイロードを送信し、一致する応答を待ちます",
     "sendOptional": "送信（任意）",
     "expectOptional": "期待（任意）",
+    "expectModeLabel": "一致モード",
+    "sendEncoding": "ペイロードのエンコード",
+    "expectEncoding": "期待する応答のエンコード",
     "expectModeContains": "含む",
     "expectModeRegex": "正規表現に一致",
     "encoding_text": "テキスト",
