@@ -1031,6 +1031,21 @@ L'aperçu en direct à droite suit le brouillon pendant que vous éditez (l'ongl
 Dark montre la variante sombre) sans toucher votre propre préférence clair/sombre.
 Rien n'est publié tant que vous n'enregistrez pas.
 
+### Copier, exporter et importer {#copy-export-and-import}
+
+Depuis la v0.77. Les boutons sous les préréglages déplacent un thème vers une
+autre page de statut, une autre organisation ou une autre instance SolidPing :
+
+- **Copier le thème** place le thème de l'éditeur dans le presse-papiers en
+  JSON, et **Exporter** télécharge le même JSON dans un fichier. Les deux
+  incluent les modifications non enregistrées.
+- **Importer** prend ce JSON, collé ou depuis un fichier. Il liste chaque champ
+  invalide, puis remplit l'éditeur une fois le thème valide. **Enregistrer le
+  thème** le publie ensuite.
+
+Le JSON est l'objet `settings.theme` décrit dans [API et CLI](#api-and-cli) : un
+fichier exporté fonctionne donc aussi avec `--theme-file`.
+
 ### Tokens {#tokens}
 
 Chaque couleur est une valeur hexadécimale `#rrggbb`, définie séparément pour

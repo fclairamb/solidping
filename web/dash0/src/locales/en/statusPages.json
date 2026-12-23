@@ -358,7 +358,28 @@
       "savedToast": "Theme saved",
       "resetToast": "Theme reset",
       "saveFailed": "Failed to save the theme",
-      "rejected": "The theme was rejected: colors must be #rrggbb and the radius between 0 and 24."
+      "rejected": "The theme was rejected: colors must be #rrggbb and the radius between 0 and 24.",
+      "transfer": {
+        "copy": "Copy theme",
+        "export": "Export",
+        "import": "Import",
+        "copiedToast": "Theme copied as JSON",
+        "copyFailed": "Failed to copy the theme",
+        "importTitle": "Import a theme",
+        "importDescription": "Paste a theme copied from another status page, or choose an exported file. It replaces the colors in the editor; nothing is published until you save.",
+        "jsonLabel": "Theme JSON",
+        "chooseFile": "Choose a file",
+        "apply": "Apply",
+        "importedToast": "Theme imported. Save it to publish it.",
+        "errors": {
+          "json": "This is not a theme in JSON format.",
+          "empty": "This theme sets no color and no radius.",
+          "object": "must be a group of colors",
+          "unknown": "unknown field",
+          "color": "must be a color like #0077b6",
+          "radius": "must be a whole number between 0 and 24"
+        }
+      }
     }
   },
   "badge": {

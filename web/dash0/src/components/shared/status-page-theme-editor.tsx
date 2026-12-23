@@ -2,12 +2,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useUpdateStatusPage, type StatusPageTheme, type StatusPageThemeTokens } from "@/api/hooks";
+import { useUpdateStatusPage, type StatusPageTheme } from "@/api/hooks";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { ColorField } from "@/components/ui/color-field";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StatusPageThemeTransfer } from "@/components/shared/status-page-theme-transfer";
+import { MAX_THEME_RADIUS, normalizeTheme } from "@/lib/status-page-theme-json";
 import {
   resolveTokens,
   STATUS_PAGE_THEME_PRESETS,
@@ -17,28 +19,12 @@ import {
 
 export type ThemeMode = "light" | "dark";
 
-const MAX_RADIUS = 24;
 const DEFAULT_RADIUS = 10;
-
-/** Drops unset tokens and empty modes; `null` when nothing is left. */
-export function normalizeTheme(theme: StatusPageTheme | null | undefined): StatusPageTheme | null {
-  if (!theme) return null;
-  const out: StatusPageTheme = {};
-  if (typeof theme.radius === "number") out.radius = theme.radius;
-  for (const mode of ["light", "dark"] as const) {
-    const tokens: StatusPageThemeTokens = {};
-    for (const key of THEME_TOKEN_KEYS) {
-      const value = theme[mode]?.[key];
-      if (value !== undefined) tokens[key] = value;
-    }
-    if (Object.keys(tokens).length > 0) out[mode] = tokens;
-  }
-  return Object.keys(out).length > 0 ? out : null;
-}
 
 interface Props {
   org: string;
   statusPageUid: string;
+  pageSlug: string;
   /** The theme currently saved on the page. */
   saved: StatusPageTheme | undefined;
   /** The edited draft; null means "untouched" (mirrors `saved`). */
@@ -51,6 +37,7 @@ interface Props {
 export function StatusPageThemeEditor({
   org,
   statusPageUid,
+  pageSlug,
   saved,
   draft,
   mode,
@@ -120,6 +107,11 @@ export function StatusPageThemeEditor({
             );
           })}
         </div>
+        <StatusPageThemeTransfer
+          theme={normalizeTheme(theme)}
+          pageSlug={pageSlug}
+          onImport={onDraftChange}
+        />
       </div>
 
       <Tabs value={mode} onValueChange={(value) => onModeChange(value as ThemeMode)}>
@@ -161,7 +153,7 @@ export function StatusPageThemeEditor({
           id="theme-radius"
           type="range"
           min={0}
-          max={MAX_RADIUS}
+          max={MAX_THEME_RADIUS}
           step={1}
           value={radius}
           onChange={(event) => onDraftChange({ ...theme, radius: Number(event.target.value) })}
