@@ -30,7 +30,7 @@ export function AnalyticsConsentBanner({ hosted, inline = false }: AnalyticsCons
       data-testid="analytics-consent-banner"
       className={cn(
         "max-w-xl rounded-xl border bg-card p-4 text-card-foreground shadow-lg",
-        !inline && "fixed inset-x-4 bottom-4 z-50 mx-auto sm:inset-x-auto sm:right-4",
+        !inline && "fixed inset-x-4 bottom-[calc(1rem+var(--safe-bottom))] z-50 mx-auto sm:inset-x-auto sm:right-4",
       )}
     >
       <p id="analytics-consent-title" className="text-sm font-semibold">

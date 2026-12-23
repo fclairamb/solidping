@@ -381,6 +381,14 @@
   }
 }
 
+/* The phone's home indicator, when a native app draws under it (lib/native-app.ts). */
+:root {
+  --safe-bottom: 0px;
+}
+:root.in-native-app {
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -1,4 +1,5 @@
 {
+  "appSettings": "Definições da app",
   "dashboard": "Painel",
   "checks": "Monitores",
   "dependencyTree": "Árvore de dependências",
