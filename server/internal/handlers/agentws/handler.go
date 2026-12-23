@@ -807,7 +807,9 @@ type connState struct {
 	// changes), an older one on every claim; claims that omit them use these.
 	// capsDirty and versionDirty mark a report the workers row has not stored
 	// yet.
-	caps         []string
+	caps []string
+	// described is set once the agent described itself on this connection.
+	described    bool
 	version      string
 	capsDirty    bool
 	versionDirty bool
@@ -951,8 +953,9 @@ func (h *Handler) recordAgentEgress(
 
 // noteAgentReport keeps what a claim frame reported of the agent's capability
 // set and version. A field the frame omits keeps the connection's last value.
+// An agent's description wins over the capability set of its claims.
 func noteAgentReport(state *connState, frame *agentcrypto.ClientFrame) {
-	if frame.Capabilities != nil {
+	if frame.Capabilities != nil && state.agent.Description == nil {
 		state.caps, state.capsDirty = frame.Capabilities, true
 	}
 
@@ -974,6 +977,10 @@ func (h *Handler) warnOnVersionDrift(ctx context.Context, state *connState, repo
 	}
 
 	state.versionChecked = true
+
+	if !state.agent.FollowsServerVersion() {
+		return
+	}
 
 	h.warnIfVersionDrift(ctx, state.agent.UID, reportedVersion)
 }
@@ -1037,9 +1044,22 @@ func (h *Handler) identityHello(agent *models.Agent, workerUID string) agentcryp
 		ServerVersion:       version.Get().Version,
 		MinAgentVersion:     agentcrypto.MinAgentVersion,
 		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
+		AcceptsDescription:  true,                         // describe.go
 		Parameters:          connectionParameters(agent),  // parameters.go
 		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
 		SealingKinds:        credentials.SupportedSealingKinds(),
+	}
+}
+
+// newConnState is the state of a connection that starts. enrolledVersion is
+// what the enroll frame reported, "" on a reconnect: ensureWorkerRow stored it
+// already.
+func newConnState(agent *models.Agent, workerUID, enrolledVersion string, live *liveness) *connState {
+	return &connState{
+		agent: agent, workerUID: workerUID, caps: agent.Description.CapabilitySet(),
+		version: enrolledVersion, versionChecked: enrolledVersion != "",
+		keepalive: keepalive{sensor: live},
+		schedules: make(chan pingerSchedule, 1),
 	}
 }
 
@@ -1079,13 +1099,7 @@ func (h *Handler) runAgentConnection(
 	// restarted agent must find its predecessor's jobs claimable.
 	h.releaseOnNewBoot(ctx, agent, workerUID, bootID)
 
-	state := &connState{
-		agent: agent, workerUID: workerUID, versionChecked: enrollReport.version != "",
-		// ensureWorkerRow stored the enroll frame's version already.
-		version:   enrollReport.version,
-		keepalive: keepalive{sensor: live},
-		schedules: make(chan pingerSchedule, 1),
-	}
+	state := newConnState(agent, workerUID, enrollReport.version, live)
 
 	// The worker row carries the agent's parameters too (liveness of the
 	// row): a row recreated since the agent set them starts without them.
@@ -1441,6 +1455,10 @@ func (h *Handler) handleFrame(
 		h.handleClaim(ctx, conn, state, frame)
 
 		return true
+	case agentcrypto.MsgTypeDescribe:
+		h.handleDescribe(ctx, conn, state, frame)
+
+		return true
 	case agentcrypto.MsgTypeResult:
 		h.handleResult(ctx, conn, state, frame)
 
@@ -1485,6 +1503,7 @@ func claimScope(
 	// A plugin-type job only goes to an agent that reports the type among
 	// its capabilities (spec 2026-10-17-05 §17).
 	scope := agentClaimScope(state.agent)
+	scope.Described = state.agent.Description != nil
 	scope.PluginTypes = checkjobsvc.PluginTypesFromCapabilities(state.caps)
 	scope.CheckTypes = checkjobsvc.CheckTypesFromCapabilities(state.caps)
 	scope.NoICMP = checkjobsvc.NoICMPFromCapabilities(state.caps)
@@ -1503,10 +1522,9 @@ func claimScope(
 func (h *Handler) handleClaim(
 	ctx context.Context, conn *websocket.Conn, state *connState, frame *agentcrypto.ClientFrame,
 ) {
+	h.dropStaleDescription(ctx, state, frame)
 	noteAgentReport(state, frame)
-	h.recordAgentEgress(ctx, state, frame)
-	h.recordAgentPlugins(ctx, state, frame)
-	h.recordAgentPool(ctx, state, frame)
+	h.recordAgentReport(ctx, state, frame)
 
 	maxJobs := frame.MaxJobs
 	if maxJobs <= 0 {
@@ -2248,6 +2266,10 @@ func oversized(payload map[string]any) bool {
 // open: its own X25519 key or a region key it advertises (spec 2026-11-08-01
 // §7). A system agent gets a per-claim re-seal instead (sealJobForSystemAgent).
 func withAgentSealFingerprints(ctx context.Context, agent *models.Agent, capabilities []string) context.Context {
+	if !agent.Can(models.CapabilityStoredCredentials) {
+		return checkjobsvc.WithSealFingerprints(ctx, []string{})
+	}
+
 	if agent.IsSystem() || (agent.SealingPublicKey == "" && agent.PreviousSealingPublicKey == nil &&
 		agent.NextSealingKey() == "") {
 		return ctx

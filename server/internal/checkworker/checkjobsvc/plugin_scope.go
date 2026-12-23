@@ -145,16 +145,16 @@ func CheckTypesFromCapabilities(capabilities []string) []string {
 }
 
 // checkTypeScope keeps a built-in job away from an agent that cannot run its
-// type. Plugin types are left to pluginTypeScope; a NULL type stays claimable.
+// type. Plugin types are left to pluginTypeScope; a NULL type stays claimable
+// by an agent that runs built-in types at all.
 func checkTypeScope(query *bun.SelectQuery, types []string) *bun.SelectQuery {
-	if len(types) == 0 {
-		types = legacyCheckTypes
-	}
-
 	return query.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
-		return group.WhereOr("type IS NULL").
-			WhereOr("type LIKE ?", checkerdef.PluginTypePrefix+"%").
-			WhereOr("type IN (?)", bun.List(types))
+		group = group.WhereOr("type LIKE ?", checkerdef.PluginTypePrefix+"%")
+		if len(types) == 0 {
+			return group
+		}
+
+		return group.WhereOr("type IS NULL").WhereOr("type IN (?)", bun.List(types))
 	})
 }
 

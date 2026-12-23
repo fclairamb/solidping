@@ -412,7 +412,17 @@
         "mint": "Wygeneruj token rejestracji",
         "onceTitle": "Skopiuj go teraz - nie zobaczysz go ponownie",
         "onceDescription": "Ten token wygasa {{expiry}} i rejestruje dokładnie jednego agenta. Jeśli go zgubisz, wygeneruj nowy.",
-        "continue": "Kontynuuj"
+        "continue": "Kontynuuj",
+        "deviceTitle": "Lub skonfiguruj płytkę ESP32",
+        "deviceNewTitle": "Płytka jest nowa albo zmienia sieć Wi-Fi",
+        "deviceNewDescription": "Zrób to na telefonie. SolidPing podaje kod konfiguracji, który wklejasz na stronie konfiguracji płytki.",
+        "deviceSetupCode": "Pobierz kod konfiguracji",
+        "deviceKnownTitle": "Płytka jest już w Twojej sieci Wi-Fi",
+        "deviceHasCode": "Wpisz 12-znakowy kod, który pokazała jej strona konfiguracji. Wpisuj tylko kod urządzenia, które należy do Ciebie.",
+        "deviceCode": "Kod urządzenia",
+        "deviceAdd": "Dodaj urządzenie",
+        "linkedTitle": "Zatwierdź to urządzenie",
+        "linkedDescription": "Sprawdź, czy Twoje urządzenie pokazuje ten kod. Po dodaniu połączy się samo. Nigdy nie dodawaj urządzenia z linku, który ktoś Ci przysłał."
       },
       "title": "Zarejestruj agenta",
       "subtitle": "Przewodnik krok po kroku po rejestrowaniu agenta wdrożonego w jednej z Twoich lokalizacji prywatnych.",
@@ -451,7 +461,17 @@
         "consumedDescription": "Ten token został już użyty lub został anulowany w innym miejscu.",
         "retry": "Wygeneruj nowy token",
         "waitingTitle": "4. Czekanie na połączenie agenta",
-        "waitingDescription": "To zaktualizuje się automatycznie, gdy agent się zarejestruje - nie trzeba odświeżać."
+        "waitingDescription": "To zaktualizuje się automatycznie, gdy agent się zarejestruje - nie trzeba odświeżać.",
+        "devicePress": "Jeśli urządzenie czeka dłużej niż 10 minut, naciśnij raz jego przycisk: połączy się od razu."
+      },
+      "setupDevice": {
+        "title": "Skonfiguruj płytkę",
+        "copyStep": "Na telefonie skopiuj kod konfiguracji.",
+        "copy": "Kopiuj kod konfiguracji",
+        "copied": "Skopiowano",
+        "openStep": "Jeśli płytka była już skonfigurowana, przytrzymaj jej przycisk przez 5 sekund, aż niebieskie światło będzie świecić stale.",
+        "joinStep": "W ustawieniach Wi-Fi telefonu połącz się z siecią, której nazwa zaczyna się od SolidPing-. Otworzy się strona konfiguracji płytki.",
+        "pasteStep": "Wybierz swoją sieć Wi-Fi, wpisz hasło, wklej kod w polu „Setup code” i dotknij Connect. Potem wróć tutaj."
       }
     },
     "regions": {

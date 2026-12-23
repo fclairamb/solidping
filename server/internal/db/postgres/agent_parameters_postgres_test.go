@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 )
@@ -79,4 +80,57 @@ func TestSetAgentParameters_Postgres(t *testing.T) {
 	got, err = s.GetAgent(ctx, agent.UID)
 	r.NoError(err)
 	r.Nil(got.Parameters, "no parameter left is stored as NULL")
+}
+
+// TestSetAgentDescription_Postgres proves that the jsonb column keeps "never
+// described" (NULL) apart from "described, with nothing in its lists".
+func TestSetAgentDescription_Postgres(t *testing.T) {
+	t.Parallel()
+
+	if testing.Short() {
+		t.Skip("skipping embedded-postgres test in -short mode")
+	}
+
+	ctx := t.Context()
+	r := require.New(t)
+
+	s, err := New(ctx, &Config{
+		Embedded: true,
+		Port:     testsupport.FreePort(t),
+		RunMode:  runModeTest,
+	})
+	if err != nil {
+		testsupport.PostgresUnavailable(t, err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+
+	if initErr := s.Initialize(ctx); initErr != nil {
+		testsupport.PostgresInitFailed(t, initErr)
+	}
+
+	org := models.NewOrganization("agent-caps-pg", "Acme")
+	r.NoError(s.CreateOrganization(ctx, org))
+
+	agent := models.NewAgent(org.UID, "@dc1", "board", "ed", "", "fp-caps")
+	_, err = s.db.NewInsert().Model(agent).Exec(ctx)
+	r.NoError(err)
+
+	stored, err := s.GetAgent(ctx, agent.UID)
+	r.NoError(err)
+	r.Nil(stored.Description)
+
+	for _, description := range []*models.AgentDescription{
+		{Software: "esp32-agent", CheckTypes: []string{}, Capabilities: []string{}},
+		{
+			Device: "Acme Board", Software: "esp32-agent",
+			CheckTypes: []string{"http"}, Capabilities: []string{models.CapabilityIPv4},
+		},
+		nil,
+	} {
+		r.NoError(db.SetAgentDescription(ctx, s.db, agent, description))
+
+		stored, err = s.GetAgent(ctx, agent.UID)
+		r.NoError(err)
+		r.Equal(description, stored.Description)
+	}
 }
