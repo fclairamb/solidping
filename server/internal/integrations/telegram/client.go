@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -37,8 +38,9 @@ const (
 	// DefaultTimeout is the default HTTP client timeout.
 	DefaultTimeout = 30 * time.Second
 	// maxResponseBody caps how much of a Bot API response we will read. Bot API
-	// responses are tiny; this only bounds a misbehaving proxy.
-	maxResponseBody = 1 << 20
+	// responses are small (getUpdates, at up to 100 updates, is the largest);
+	// this only bounds a misbehaving proxy.
+	maxResponseBody = 4 << 20
 )
 
 // Typed delivery-failure classes. Every one of these is a *handled* outcome:
@@ -56,6 +58,10 @@ var (
 	// ErrChatNotFound means the chat id does not resolve. Permanent per contact,
 	// same handling as ErrBotBlocked.
 	ErrChatNotFound = errors.New("telegram: chat not found")
+	// ErrChatIsBot means the chat id is a bot's: Telegram never lets a bot
+	// message another bot, so such a contact can never receive anything.
+	// Permanent per contact.
+	ErrChatIsBot = errors.New("telegram: the chat id belongs to a bot")
 	// ErrReplyTargetMissing means reply_to_message_id pointed at a message that
 	// no longer exists (the user deleted it, or it aged out of the chat).
 	// Threading-only: the caller MUST degrade to a standalone message rather
@@ -67,6 +73,9 @@ var (
 	// ErrRequestFailed is the unclassified fallback for a non-2xx response or a
 	// transport error. Transient.
 	ErrRequestFailed = errors.New("telegram: request failed")
+	// ErrTransport means no answer came back (DNS, refused connection,
+	// timeout...). It matches ErrRequestFailed too, and reads like it.
+	ErrTransport error = transportError{}
 	// ErrNotConfigured is returned when the client is built from a config that
 	// cannot send (kill switch off, or missing bot token / username).
 	ErrNotConfigured = errors.New("telegram: not configured on this instance")
@@ -76,6 +85,16 @@ var (
 	// rejects those, and an empty page helps nobody.
 	ErrEmptyMessage = errors.New("telegram: message text is required")
 )
+
+// transportError is the type of ErrTransport. Its text is that of
+// ErrRequestFailed, so the error callers store and show is unchanged.
+type transportError struct{}
+
+// Error implements error.
+func (transportError) Error() string { return ErrRequestFailed.Error() }
+
+// Unwrap keeps errors.Is(err, ErrRequestFailed) true.
+func (transportError) Unwrap() error { return ErrRequestFailed }
 
 // htmlEscaper replaces exactly the three characters Telegram's HTML parse mode
 // reserves. Deliberately NOT html.EscapeString: that also rewrites quotes to
@@ -155,6 +174,7 @@ type Client struct {
 	httpClient *http.Client
 	baseURL    string
 	token      string
+	logger     *slog.Logger
 }
 
 // Options are the inputs to NewClient. Kept separate from config.TelegramConfig
@@ -162,6 +182,8 @@ type Client struct {
 type Options struct {
 	BaseURL  string
 	BotToken string
+	// Logger receives the transport failures. Nil means slog.Default().
+	Logger *slog.Logger
 }
 
 // NewClient builds a client from explicit options, defaulting the base URL.
@@ -181,6 +203,7 @@ func NewClient(opts Options) (*Client, error) {
 		httpClient: httpclientpool.NewClient(DefaultTimeout),
 		baseURL:    baseURL,
 		token:      token,
+		logger:     opts.Logger,
 	}, nil
 }
 
@@ -566,8 +589,11 @@ func (c *Client) call(ctx context.Context, method string, payload any) (json.Raw
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		// Transport failures are transient and must never leak the URL (it
-		// carries the bot token), so the endpoint is deliberately not wrapped in.
-		return nil, fmt.Errorf("%w: %s transport error", ErrRequestFailed, method)
+		// carries the bot token), so the cause is logged redacted and left out
+		// of the returned error, which is stored and shown to members.
+		c.logTransportError(ctx, method, err)
+
+		return nil, fmt.Errorf("%w: %s transport error", ErrTransport, method)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -585,6 +611,19 @@ func (c *Client) call(ctx context.Context, method string, payload any) (json.Raw
 	return parsed.Result, nil
 }
 
+// logTransportError records why a call got no answer, for the operator. The
+// URL is cut to scheme://host, and the token is scrubbed from whatever text is
+// left (a cause can quote a redirect target).
+func (c *Client) logTransportError(ctx context.Context, method string, err error) {
+	logger := c.logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+
+	cause := strings.ReplaceAll(httpclientpool.RedactURLError(err).Error(), c.token, "[redacted]")
+	logger.WarnContext(ctx, "telegram request failed", "method", method, "error", cause)
+}
+
 // permanentChatFailures maps a lowercase description fragment to the typed
 // class it implies. Telegram's error_code alone is too coarse (403 covers both
 // "blocked" and "kicked"; 400 covers everything else), so the description is
@@ -598,7 +637,12 @@ var descriptionClasses = []struct {
 	{"bot was blocked by the user", ErrBotBlocked},
 	{"user is deactivated", ErrBotBlocked},
 	{"bot was kicked", ErrBotBlocked},
+	// Both wordings Telegram uses for a chat id that is a bot's.
+	{"can't send messages to the bot", ErrChatIsBot},
+	{"can't send messages to bots", ErrChatIsBot},
 	{"chat not found", ErrChatNotFound},
+	// A bare 403 too: the person never sent /start to the bot.
+	{"can't initiate conversation with a user", ErrChatNotFound},
 	{"chat_id is empty", ErrChatNotFound},
 	// Telegram has used several wordings for a dangling reply target over the
 	// years; all of them mention the reply and a missing message.
@@ -665,6 +709,8 @@ func FailureReason(err error) string {
 		return "telegram_bot_blocked"
 	case errors.Is(err, ErrChatNotFound):
 		return "telegram_chat_not_found"
+	case errors.Is(err, ErrChatIsBot):
+		return "telegram_chat_is_bot"
 	case errors.Is(err, ErrReplyTargetMissing):
 		return "telegram_reply_target_missing"
 	case errors.Is(err, ErrRateLimited):
@@ -679,12 +725,12 @@ func FailureReason(err error) string {
 }
 
 // ContactDisabling reports whether a send error means the contact itself can no
-// longer receive anything — the user blocked the bot, deleted their account, or
-// the chat is gone. The dispatcher clears the contact's VerifiedAt on these:
+// longer receive anything — the user blocked the bot, deleted their account,
+// the chat is gone, or the chat id is a bot's. The dispatcher clears the contact's VerifiedAt on these:
 // a blocked contact that stays "verified" is a route that silently swallows
 // every future page, which is the worst failure mode a paging channel has.
 func ContactDisabling(err error) bool {
-	return errors.Is(err, ErrBotBlocked) || errors.Is(err, ErrChatNotFound)
+	return errors.Is(err, ErrBotBlocked) || errors.Is(err, ErrChatNotFound) || errors.Is(err, ErrChatIsBot)
 }
 
 // ValidChatID reports whether s is a usable Telegram chat id: a non-zero
