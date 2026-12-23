@@ -197,6 +197,8 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // A member set, changed or removed their sign-in username (issue #1751).
   // Amber like the email: another way into the account.
   "auth.username_changed": { emoji: "🪪", tone: TONE_AMBER },
+  // An operator reset the password from the server's command line.
+  "auth.password_reset": { emoji: "🔓", tone: TONE_AMBER },
   // The OIDC super-admin group claim granted or revoked instance super admin
   // (spec 2026-11-21-02). Amber: a privilege change worth noticing.
   "auth.super_admin_changed": { emoji: "👑", tone: TONE_AMBER },
@@ -471,6 +473,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "auth.signing_key_revoked": { icon: KeyRound, tone: MARK_WARNING },
   "auth.email_changed": { icon: AtSign, tone: MARK_WARNING },
   "auth.username_changed": { icon: IdCard, tone: MARK_WARNING },
+  "auth.password_reset": { icon: KeyRound, tone: MARK_WARNING },
   "auth.super_admin_changed": { icon: Crown, tone: MARK_WARNING },
   "org.two_factor_requirement.enabled": { icon: ShieldCheck, tone: MARK_QUIET },
   "org.two_factor_requirement.disabled": { icon: ShieldOff, tone: MARK_WARNING },

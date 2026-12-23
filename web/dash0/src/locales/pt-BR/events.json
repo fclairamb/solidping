@@ -111,6 +111,7 @@
     "auth.impersonation_started": "Acesso como outro usuário iniciado",
     "auth.email_changed": "E-mail alterado",
     "auth.username_changed": "Nome de usuário alterado",
+    "auth.password_reset": "Senha redefinida",
     "auth.super_admin_changed": "Superadministrador alterado",
     "agent.connected": "Agente conectado",
     "agent.disconnected": "Agente desconectado",
