@@ -79,7 +79,10 @@ func TestAuthorizeOrgAccess_TwoOrgMemberMatrix(t *testing.T) {
 		wantRole models.MemberRole
 	}{
 		// Member, token scoped to the org being accessed -> granted.
-		{"dual token=default target=default", dual, "default", "admin", "default", auth.OrgAccessGranted, models.MemberRoleAdmin},
+		{
+			"dual token=default target=default", dual, "default", "admin", "default",
+			auth.OrgAccessGranted, models.MemberRoleAdmin,
+		},
 		{"dual token=test target=test", dual, "test", "user", "test", auth.OrgAccessGranted, models.MemberRoleUser},
 		// Member, but token scoped to the OTHER org -> denied (token-scope rule),
 		// even though the user is a genuine member of the target. This is the
@@ -107,7 +110,10 @@ func TestAuthorizeOrgAccess_TwoOrgMemberMatrix(t *testing.T) {
 		{"row-only super token=default target=default", super, "default", "user", "default", auth.OrgAccessGranted, ""},
 		{"row-only super token=test target=default", super, "test", "user", "default", auth.OrgAccessDenied, ""},
 		// By claim only (right revoked since): an ordinary user again.
-		{"revoked token=default target=default", revoked, "default", auth.RoleSuperAdmin, "default", auth.OrgAccessDenied, ""},
+		{
+			"revoked token=default target=default", revoked, "default", auth.RoleSuperAdmin, "default",
+			auth.OrgAccessDenied, "",
+		},
 		{"revoked token=default target=test", revoked, "default", auth.RoleSuperAdmin, "test", auth.OrgAccessDenied, ""},
 		{
 			"revoked member token=default target=default", revokedMember, "default", auth.RoleSuperAdmin, "default",
