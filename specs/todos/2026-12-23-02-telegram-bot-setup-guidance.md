@@ -25,7 +25,7 @@ The report is right on the wrong class, the raw Go error, the thin hint and the 
 ## Why a spec
 
 - API: new `code` values on the test result and a new endpoint, both OpenAPI changes.
-- Product decision: how "Find my chat" behaves (see the open questions).
+- Product decision: how "Find my chat" behaves (see the resolved open questions).
 - Size: more than 4 source files (client, service, handler, route, OpenAPI, form, hooks, 12 locales).
 
 ## Proposal
@@ -101,10 +101,10 @@ The report is right on the wrong class, the raw Go error, the thin hint and the 
 - The exact wording Telegram returns for a bot's chat ID today, and for "can't initiate conversation", before choosing the fragments.
 - That a `getUpdates` 409 has the same shape for an active webhook and for a concurrent poller.
 
-## Open questions
+## Resolved open questions
 
-1. **Build "Find my chat" now, or only the messages and the hint?** Recommended: now. The wrong IDs are the root of the failures, and the messages alone still leave the user to find the ID in a third-party bot or a raw JSON page. Trade-off: one more endpoint, which does not work for a bot that already has a webhook.
-2. **Admins only, or every member?** Recommended: admins only. Only they can save the integration, and the list shows the names of people who wrote to the bot. Trade-off: none in practice.
+1. **Build "Find my chat" in this change**, together with the messages and the hint. It does not work for a bot that already has a webhook: the form says so (`TELEGRAM_WEBHOOK_ACTIVE`). (autopilot: recommended answer)
+2. **Admins only** can use "Find my chat" (`RequireOrgAdmin`). (autopilot: recommended answer)
 
 ## Closing the issue
 
