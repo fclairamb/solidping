@@ -68,6 +68,7 @@ function StatusPageEditPage() {
           navigate({
             to: "/orgs/$org/status-pages/$statusPageUid",
             params: { org, statusPageUid: page.uid },
+            replace: true,
           })
         }
         onSubmit={async (data) => {
@@ -95,6 +96,7 @@ function StatusPageEditPage() {
           navigate({
             to: "/orgs/$org/status-pages/$statusPageUid",
             params: { org, statusPageUid: page.uid },
+            replace: true,
           });
         }}
       />
