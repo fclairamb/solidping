@@ -45,6 +45,7 @@
   "download": "Télécharger",
   "remove": "Retirer",
   "revoke": "Révoquer",
+  "copyFailed": "Impossible de copier dans le presse-papiers",
   "confirmDelete": "Êtes-vous sûr(e) ?",
   "actionCannotBeUndone": "Cette action est irréversible.",
   "close": "Fermer",

@@ -45,6 +45,7 @@
   "download": "Скачать",
   "remove": "Удалить",
   "revoke": "Отозвать",
+  "copyFailed": "Не удалось скопировать в буфер обмена",
   "confirmDelete": "Вы уверены?",
   "actionCannotBeUndone": "Это действие нельзя отменить.",
   "close": "Закрыть",

@@ -92,6 +92,7 @@ import { ResetHistoryDialog } from "@/components/checks/reset-history-dialog";
 import { PublishOnStatusPageDialog } from "@/components/checks/publish-on-status-page-dialog";
 import { RunNowButton } from "@/components/checks/run-now-button";
 import { TemplateBadge } from "@/components/checks/templates";
+import { copyText } from "@/lib/clipboard";
 
 /**
  * The check detail page's header: name, status and type badges, the meta line
@@ -244,9 +245,7 @@ export function CheckDetailHeader({
       params: { org, checkUid: check.slug || check.uid! },
     }).href;
     try {
-      await navigator.clipboard.writeText(
-        new URL(href, window.location.origin).toString(),
-      );
+      await copyText(new URL(href, window.location.origin).toString());
       toast.success(t("checks:detail.linkCopied"));
     } catch {
       toast.error(t("checks:detail.copyLinkFailed"));
@@ -257,9 +256,7 @@ export function CheckDetailHeader({
     const config = check.config ?? {};
     const privateKeys = check.configPrivateKeys ?? [];
     try {
-      await navigator.clipboard.writeText(
-        buildCurlCommand(config, privateKeys),
-      );
+      await copyText(buildCurlCommand(config, privateKeys));
       toast.success(
         curlCommandHasPlaceholders(config, privateKeys)
           ? t("checks:detail.curlCopiedPlaceholders")

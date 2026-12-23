@@ -45,6 +45,7 @@
   "download": "下载",
   "remove": "移除",
   "revoke": "撤销",
+  "copyFailed": "无法复制到剪贴板",
   "confirmDelete": "确定吗？",
   "actionCannotBeUndone": "此操作无法撤销。",
   "close": "关闭",

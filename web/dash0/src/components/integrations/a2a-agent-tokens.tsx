@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TimeAgo } from "@/components/ui/time-ago";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 // The agent's own MCP token (spec 2026-12-11-12): an A2A integration gets a
 // service-account user, so what the agent writes reads "AI agent (A2A):
@@ -47,9 +48,8 @@ export function AgentTokensSection({
     }
   };
 
-  const copy = (text: string) => {
-    void navigator.clipboard?.writeText(text);
-    toast.success(t("a2a.agentTokens.copied"));
+  const copy = async (text: string) => {
+    if (await copyTextOrToast(text)) toast.success(t("a2a.agentTokens.copied"));
   };
 
   return (

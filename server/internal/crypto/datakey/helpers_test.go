@@ -160,6 +160,17 @@ func (w *world) seedOrg(ctx context.Context, t *testing.T, org *models.Organizat
 		uuid.New().String(), org.UID, pageUID, uuid.New().String(), uuid.New().String(),
 		w.orgEnvelope(ctx, t, org, "status_page_subscriber.endpoint_private"))
 
+	// A secret-bearing user contact: the startup write path stores the
+	// credential (keys.auth) in value_private, the public hint in value.
+	contactUserUID := uuid.New().String()
+	w.exec(ctx, t, "INSERT INTO users (uid, email) VALUES (?, ?)",
+		contactUserUID, "contact-"+org.Slug+"@acme.test")
+	w.exec(ctx, t, "INSERT INTO user_contacts (uid, user_uid, organization_uid, type, value, value_private, label)"+
+		" VALUES (?, ?, ?, 'webpush', ?, ?, 'wp')",
+		uuid.New().String(), contactUserUID, org.UID,
+		"{\"endpoint\":\"https://push.example/\"+org.Slug+\"\"}",
+		w.orgEnvelope(ctx, t, org, "user_contacts.value_private"))
+
 	jobConfig := mustJSON(t, map[string]any{
 		"template": "invite", "sealedTemplateData": w.orgEnvelope(ctx, t, org, "jobs.config"),
 	})

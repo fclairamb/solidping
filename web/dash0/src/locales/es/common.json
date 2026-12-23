@@ -45,6 +45,7 @@
   "download": "Descargar",
   "remove": "Quitar",
   "revoke": "Revocar",
+  "copyFailed": "No se pudo copiar al portapapeles",
   "confirmDelete": "¿Está seguro?",
   "actionCannotBeUndone": "Esta acción no se puede deshacer.",
   "close": "Cerrar",

@@ -2934,6 +2934,12 @@ func (m *mockDBService) ListUserContactsByTypeValue(
 	return nil, nil
 }
 
+func (m *mockDBService) ListUserContactsByTypes(
+	_ context.Context, _ string, _ []string,
+) ([]*models.UserContact, error) {
+	return nil, nil
+}
+
 func (m *mockDBService) EnsureUserNotificationRoute(_ context.Context, _, _, _ string) error {
 	return nil
 }

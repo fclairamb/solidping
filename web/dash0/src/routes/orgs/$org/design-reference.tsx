@@ -3,6 +3,7 @@
 // Only the sidebar entry (nav:designReference) is translated.
 
 import type { ContextPropertyValues } from "@/lib/knowledge";
+import { copyText } from "@/lib/clipboard";
 import { type ThemeChoice, useThemeChoice } from "@/lib/theme";
 import { ShortcutsList } from "@/components/shortcuts-help";
 import { asTranslateFn } from "@/lib/i18n-types";
@@ -744,12 +745,11 @@ function CodeSnippet({ code }: { code: string }) {
 
   const onCopy = async () => {
     try {
-      await navigator.clipboard.writeText(code);
+      await copyText(code);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Clipboard API requires a secure context; ignore failures silently
-      // — the page still shows the code so contributors can copy by hand.
+      // Ignore failures silently — the page still shows the code so contributors can copy by hand.
     }
   };
 

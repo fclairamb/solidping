@@ -45,6 +45,7 @@
   "download": "Download",
   "remove": "Remove",
   "revoke": "Revoke",
+  "copyFailed": "Could not copy to the clipboard",
   "confirmDelete": "Are you sure?",
   "actionCannotBeUndone": "This action cannot be undone.",
   "close": "Close",

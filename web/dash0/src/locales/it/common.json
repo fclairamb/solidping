@@ -45,6 +45,7 @@
   "download": "Scarica",
   "remove": "Rimuovi",
   "revoke": "Revoca",
+  "copyFailed": "Impossibile copiare negli appunti",
   "confirmDelete": "Sei sicuro?",
   "actionCannotBeUndone": "Questa azione non può essere annullata.",
   "close": "Chiudi",

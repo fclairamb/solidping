@@ -9,6 +9,9 @@ Design and decision Q7: [`2026-12-11-10-ops-knowledge-and-agent-autonomy`](2026-
 Needs phase 3 ([`2026-12-11-13-agent-autonomy-and-approvals`](2026-12-11-13-agent-autonomy-and-approvals.md)).
 Not to start before phase 3, which itself waits for the feedback on phases 1 and 2.
 
+Out of the current [vision](../../VISION.md) (Florent, 2026-12-23): SolidPing reports, and the tools
+plugged into it repair. Starting this phase requires changing the vision first.
+
 ## Problem
 
 The broker of phase 3 approves what an agent says it will do, but the agent runs it with its own

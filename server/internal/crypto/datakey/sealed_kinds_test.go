@@ -26,10 +26,13 @@ func knownSealers() map[string][]string {
 		"internal/crypto/credentials/system_sealer.go": nil,
 		// Org data key.
 		"internal/crypto/credentials/conn_settings.go": {"integrations.settings_private"},
-		"internal/credmigrate/credmigrate.go":          {"checks.config_private", "integrations.settings_private"},
-		"internal/credmigrate/pushover.go":             {"integrations.settings_private"},
-		"internal/credmigrate/reconcile.go":            {"integrations.settings_private"},
-		"internal/handlers/checks/service.go":          {"checks.config_private", "check_jobs.config_private"},
+		"internal/crypto/credentials/contact_value.go": {"user_contacts.value_private"},
+		"internal/credmigrate/credmigrate.go": {
+			"checks.config_private", "integrations.settings_private", "user_contacts.value_private",
+		},
+		"internal/credmigrate/pushover.go":    {"integrations.settings_private"},
+		"internal/credmigrate/reconcile.go":   {"integrations.settings_private"},
+		"internal/handlers/checks/service.go": {"checks.config_private", "check_jobs.config_private"},
 		"internal/handlers/statussubscribers/channels.go": {
 			"status_page_subscriber.endpoint_private",
 		},

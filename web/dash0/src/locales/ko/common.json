@@ -45,6 +45,7 @@
   "download": "다운로드",
   "remove": "제거",
   "revoke": "철회",
+  "copyFailed": "클립보드로 복사할 수 없습니다",
   "confirmDelete": "삭제하시겠습니까?",
   "actionCannotBeUndone": "이 작업은 되돌릴 수 없습니다.",
   "close": "닫기",

@@ -45,6 +45,7 @@
   "download": "Herunterladen",
   "remove": "Entfernen",
   "revoke": "Widerrufen",
+  "copyFailed": "Kopieren in die Zwischenablage fehlgeschlagen",
   "confirmDelete": "Sind Sie sicher?",
   "actionCannotBeUndone": "Diese Aktion kann nicht rückgängig gemacht werden.",
   "close": "Schließen",

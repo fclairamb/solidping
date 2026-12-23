@@ -34,6 +34,7 @@ import {
   useCreateInvitation,
   type CreateInvitationResponse,
 } from "@/api/hooks";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 interface CreateInvitationDialogProps {
   org: string;
@@ -83,7 +84,7 @@ export function CreateInvitationDialog({
   };
 
   const handleCopy = async (url: string) => {
-    await navigator.clipboard.writeText(url);
+    if (!(await copyTextOrToast(url))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

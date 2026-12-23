@@ -33,6 +33,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { DASH_BASE } from "@/lib/base-path";
 import { newCheckFromTemplateSearch } from "@/lib/new-check-search";
 import { templateShareLink, templateShareSnippets, templateSourceAddress } from "@/lib/template-share";
+import { copyText } from "@/lib/clipboard";
 
 // Check templates in the dashboard (spec 2026-12-17-30).
 
@@ -89,7 +90,7 @@ export function CheckTemplatePanel({ org, check }: { org: string; check: Check }
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(address);
+      await copyText(address);
       toast.success(t("templates.copied"));
     } catch {
       toast.error(t("templates.copyFailed"));
@@ -258,7 +259,7 @@ export function TemplateSharePanel({ org, check }: { org: string; check: Check }
 
   const copy = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       toast.success(t("templates.share.copiedText"));
     } catch {
       toast.error(t("templates.copyFailed"));

@@ -45,6 +45,7 @@
   "download": "ダウンロード",
   "remove": "削除",
   "revoke": "取り消す",
+  "copyFailed": "クリップボードにコピーできませんでした",
   "confirmDelete": "よろしいですか？",
   "actionCannotBeUndone": "この操作は元に戻せません。",
   "close": "閉じる",

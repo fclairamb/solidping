@@ -51,13 +51,12 @@ type CheckerResolver func(checkType checkerdef.CheckType) (checkerdef.Checker, c
 // Must be set before executing JS checks that use solidping.check().
 var ResolveChecker CheckerResolver //nolint:gochecknoglobals // Required to break import cycle
 
-// TypeEnabledFunc reports whether a check type is enabled at the SERVER level
+// TypeEnabledFunc reports whether a check type is enabled for orgUID
 // (`checkers.enabled` / `checkers.disabled` / `checkers.enabled_labels`).
-//
-// It deliberately takes no org: the JS runtime has no org identity (see the
-// gate in jsRuntime.check), so per-org overrides cannot be answered here and
-// the signature says so rather than pretending otherwise.
-type TypeEnabledFunc func(checkType checkerdef.CheckType) bool
+// An empty orgUID answers the SERVER-level question only: callers with no org
+// identity (the AI authoring runner, the standalone agent) pass "", and the
+// gate must treat it as "no per-org context" rather than a real org.
+type TypeEnabledFunc func(checkType checkerdef.CheckType, orgUID string) bool
 
 // typeEnabled holds the server-level activation gate consulted before a
 // sub-check runs. It mirrors the ResolveChecker indirection above — checkjs
@@ -99,11 +98,12 @@ func TypeEnabled() TypeEnabledFunc {
 	return nil
 }
 
-// typeAllowed reports whether the activation gate lets checkType run.
-func typeAllowed(checkType checkerdef.CheckType) bool {
+// typeAllowed reports whether the activation gate lets checkType run for
+// orgUID ("" = server-level only).
+func typeAllowed(checkType checkerdef.CheckType, orgUID string) bool {
 	fn := TypeEnabled()
 
-	return fn == nil || fn(checkType)
+	return fn == nil || fn(checkType, orgUID)
 }
 
 // DeploymentGateFunc returns a non-empty refusal when THIS process must not run
@@ -975,7 +975,10 @@ func jsCheckError(msg string) map[string]any {
 // subCheckGateRefusal applies the activation, deployment and tunnel gates to
 // a sub-check of checkType, returning the refusal or "" to let it run.
 func subCheckGateRefusal(execCtx context.Context, typeStr string, checkType checkerdef.CheckType) string {
-	if !typeAllowed(checkType) {
+	// The worker puts the job's org on the execution context
+	// (checkerdef.WithOrganizationUID); an empty UID means no org identity
+	// (AI authoring runner, standalone agent) and answers server-level only.
+	if !typeAllowed(checkType, checkerdef.OrganizationUIDFrom(execCtx)) {
 		return "check type \"" + typeStr + "\" is disabled on this server"
 	}
 
@@ -1096,10 +1099,6 @@ func (r *jsRuntime) check(typeStr string, configMap map[string]any) map[string]a
 	//
 	// Two things this gate deliberately is NOT:
 	//
-	//   - It is not org-aware. The JS runtime has no org identity (Execute
-	//     carries neither server config nor an org), so this answers the
-	//     SERVER-level question only; a per-org `orgDisabled` entry is NOT
-	//     honored here. Threading the org through Execute is a follow-up.
 	//   - It is not folded into ResolveChecker's ok=false below, because that
 	//     path in check() means "unknown check type" and reporting a disabled type as
 	//     nonexistent would be both false and unhelpful.
