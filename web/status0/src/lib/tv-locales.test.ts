@@ -9,6 +9,7 @@ import pl from "../locales/pl/status.json";
 import ja from "../locales/ja/status.json";
 import ko from "../locales/ko/status.json";
 import it from "../locales/it/status.json";
+import uk from "../locales/uk/status.json";
 import ptBR from "../locales/pt-BR/status.json";
 import ptPT from "../locales/pt-PT/status.json";
 import { statusStyle } from "./status-style";
@@ -23,7 +24,7 @@ import { statusStyle } from "./status-style";
  * reads for the rest of the day.
  */
 
-const LOCALES = { fr, de, es, zh, ru, pl, ja, ko, it, "pt-BR": ptBR, "pt-PT": ptPT } as const;
+const LOCALES = { fr, de, es, zh, ru, pl, ja, ko, it, uk, "pt-BR": ptBR, "pt-PT": ptPT } as const;
 
 // Plural leaves are compared by BASE key: ru and pl need four categories
 // (one/few/many/other) where en ships two (_one/_other), while zh, ja

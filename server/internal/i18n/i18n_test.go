@@ -39,6 +39,10 @@ func TestNormalize(t *testing.T) {
 		"it-IT":       "it",
 		"it_IT":       "it",
 		"IT":          "it",
+		"uk":          "uk",
+		"uk-UA":       "uk",
+		"uk_UA":       "uk",
+		"UK":          "uk",
 		"zh-Hans":     "zh",
 		"zh-Hant-TW":  "zh",
 		"zh-CN":       "zh",
@@ -305,6 +309,7 @@ func TestDate(t *testing.T) {
 		{LangJapanese, "Europe/Paris", when, "7月5日 12:00 CEST"},
 		{LangKorean, "Europe/Paris", when, "7월 5일 12:00 CEST"},
 		{LangItalian, "Europe/Paris", when, "5 lug, 12:00 CEST"},
+		{LangUkrainian, "Europe/Paris", when, "5 лип, 12:00 CEST"},
 		{LangEnglish, "Europe/Paris", lastYear, "Jul 5, 2025, 12:00 CEST"},
 		{LangFrench, "Europe/Paris", lastYear, "5 juil. 2025, 12:00 CEST"},
 		{LangGerman, "Europe/Paris", lastYear, "5. Juli 2025, 12:00 CEST"},
@@ -314,6 +319,7 @@ func TestDate(t *testing.T) {
 		{LangJapanese, "Europe/Paris", lastYear, "2025年7月5日 12:00 CEST"},
 		{LangKorean, "Europe/Paris", lastYear, "2025년 7월 5일 12:00 CEST"},
 		{LangItalian, "Europe/Paris", lastYear, "5 lug 2025, 12:00 CEST"},
+		{LangUkrainian, "Europe/Paris", lastYear, "5 лип 2025, 12:00 CEST"},
 		// French writes the first of the month as an ordinal, the others not.
 		{LangFrench, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1er nov., 10:00 CET"},
 		{LangEnglish, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "Nov 1, 10:00 CET"},
@@ -322,6 +328,7 @@ func TestDate(t *testing.T) {
 		{LangChinese, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "11月1日 10:00 CET"},
 		{LangJapanese, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "11月1日 10:00 CET"},
 		{LangItalian, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1 nov, 10:00 CET"},
+		{LangUkrainian, "Europe/Paris", time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), "1 лис, 10:00 CET"},
 		// Winter time, and a zone the tz database names by offset only.
 		{LangFrench, "Europe/Paris", time.Date(2026, 1, 15, 9, 30, 0, 0, time.UTC), "15 janv., 10:30 CET"},
 		{LangItalian, "Europe/Paris", time.Date(2026, 1, 15, 9, 30, 0, 0, time.UTC), "15 gen, 10:30 CET"},
@@ -353,15 +360,16 @@ func TestDay(t *testing.T) {
 
 	when := time.Date(2026, 7, 12, 10, 0, 0, 0, time.UTC)
 	cases := map[string][2]string{
-		LangEnglish:  {"Jul 12", "Jul 12, 2027"},
-		LangFrench:   {"12 juil.", "12 juil. 2027"},
-		LangGerman:   {"12. Juli", "12. Juli 2027"},
-		LangSpanish:  {"12 jul", "12 jul 2027"},
-		LangPolish:   {"12 lip", "12 lip 2027"},
-		LangChinese:  {"7月12日", "2027年7月12日"},
-		LangJapanese: {"7月12日", "2027年7月12日"},
-		LangKorean:   {"7월 12일", "2027년 7월 12일"},
-		LangItalian:  {"12 lug", "12 lug 2027"},
+		LangEnglish:   {"Jul 12", "Jul 12, 2027"},
+		LangFrench:    {"12 juil.", "12 juil. 2027"},
+		LangGerman:    {"12. Juli", "12. Juli 2027"},
+		LangSpanish:   {"12 jul", "12 jul 2027"},
+		LangPolish:    {"12 lip", "12 lip 2027"},
+		LangChinese:   {"7月12日", "2027年7月12日"},
+		LangJapanese:  {"7月12日", "2027年7月12日"},
+		LangKorean:    {"7월 12일", "2027년 7월 12일"},
+		LangItalian:   {"12 lug", "12 lug 2027"},
+		LangUkrainian: {"12 лип", "12 лип 2027"},
 	}
 
 	for lang, want := range cases {
@@ -396,16 +404,17 @@ func TestMonth(t *testing.T) {
 
 	when := time.Date(2026, 7, 12, 10, 0, 0, 0, time.UTC)
 	cases := map[string]string{
-		LangEnglish:  "July 2026",
-		LangFrench:   "juillet 2026",
-		LangGerman:   "Juli 2026",
-		LangSpanish:  "julio de 2026",
-		LangChinese:  "2026年7月",
-		LangRussian:  "июль 2026",
-		LangPolish:   "lipiec 2026",
-		LangJapanese: "2026年7月",
-		LangKorean:   "2026년 7월",
-		LangItalian:  "luglio 2026",
+		LangEnglish:   "July 2026",
+		LangFrench:    "juillet 2026",
+		LangGerman:    "Juli 2026",
+		LangSpanish:   "julio de 2026",
+		LangChinese:   "2026年7月",
+		LangRussian:   "июль 2026",
+		LangPolish:    "lipiec 2026",
+		LangJapanese:  "2026年7月",
+		LangKorean:    "2026년 7월",
+		LangItalian:   "luglio 2026",
+		LangUkrainian: "липень 2026",
 	}
 
 	for lang, want := range cases {
@@ -458,16 +467,17 @@ func TestDuration(t *testing.T) {
 	}
 
 	localized := map[string][2]string{
-		LangEnglish:  {"1h 5m", "1d 2h"},
-		LangFrench:   {"1 h 5 min", "1 j 2 h"},
-		LangGerman:   {"1 Std. 5 Min.", "1 Tg. 2 Std."},
-		LangSpanish:  {"1 h 5 min", "1 d 2 h"},
-		LangChinese:  {"1小时5分钟", "1天2小时"},
-		LangRussian:  {"1 ч 5 мин", "1 д 2 ч"},
-		LangPolish:   {"1 godz. 5 min", "1 d 2 godz."},
-		LangJapanese: {"1時間5分", "1日2時間"},
-		LangKorean:   {"1시간 5분", "1일 2시간"},
-		LangItalian:  {"1 h 5 min", "1 g 2 h"},
+		LangEnglish:   {"1h 5m", "1d 2h"},
+		LangFrench:    {"1 h 5 min", "1 j 2 h"},
+		LangGerman:    {"1 Std. 5 Min.", "1 Tg. 2 Std."},
+		LangSpanish:   {"1 h 5 min", "1 d 2 h"},
+		LangChinese:   {"1小时5分钟", "1天2小时"},
+		LangRussian:   {"1 ч 5 мин", "1 д 2 ч"},
+		LangPolish:    {"1 godz. 5 min", "1 d 2 godz."},
+		LangJapanese:  {"1時間5分", "1日2時間"},
+		LangKorean:    {"1시간 5분", "1일 2시간"},
+		LangItalian:   {"1 h 5 min", "1 g 2 h"},
+		LangUkrainian: {"1 год 5 хв", "1 д 2 год"},
 	}
 
 	for lang, want := range localized {
@@ -503,16 +513,17 @@ func TestNumberAndPct(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string][3]string{
-		LangEnglish:  {"1,234.5", "99.95%", "99.950"},
-		LangFrench:   {"1 234,5", "99,95 %", "99,950"},
-		LangGerman:   {"1.234,5", "99,95 %", "99,950"},
-		LangSpanish:  {"1.234,5", "99,95 %", "99,950"},
-		LangChinese:  {"1,234.5", "99.95%", "99.950"},
-		LangRussian:  {"1\u00a0234,5", "99,95\u00a0%", "99,950"},
-		LangPolish:   {"1\u00a0234,5", "99,95%", "99,950"},
-		LangJapanese: {"1,234.5", "99.95%", "99.950"},
-		LangKorean:   {"1,234.5", "99.95%", "99.950"},
-		LangItalian:  {"1.234,5", "99,95%", "99,950"},
+		LangEnglish:   {"1,234.5", "99.95%", "99.950"},
+		LangFrench:    {"1 234,5", "99,95 %", "99,950"},
+		LangGerman:    {"1.234,5", "99,95 %", "99,950"},
+		LangSpanish:   {"1.234,5", "99,95 %", "99,950"},
+		LangChinese:   {"1,234.5", "99.95%", "99.950"},
+		LangRussian:   {"1\u00a0234,5", "99,95\u00a0%", "99,950"},
+		LangPolish:    {"1\u00a0234,5", "99,95%", "99,950"},
+		LangJapanese:  {"1,234.5", "99.95%", "99.950"},
+		LangKorean:    {"1,234.5", "99.95%", "99.950"},
+		LangItalian:   {"1.234,5", "99,95%", "99,950"},
+		LangUkrainian: {"1\u00a0234,5", "99,95%", "99,950"},
 	}
 
 	for lang, want := range cases {
