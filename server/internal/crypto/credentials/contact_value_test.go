@@ -2,7 +2,6 @@ package credentials_test
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -15,6 +14,8 @@ const testAuthKey = "AABBCCDD-EEFF0011-GGHH2233-JIHH4455"
 
 // webpushSub builds a subscription JSON with the given auth key.
 func webpushSub(t *testing.T, endpoint, auth string) string {
+	t.Helper()
+
 	keys := map[string]any{"p256dh": "p256dh-value"}
 	if auth != "" {
 		keys["auth"] = auth
@@ -247,7 +248,7 @@ func TestOpenContactValueSealedWithoutServiceFails(t *testing.T) {
 	r.NoError(sealErr2)
 
 	_ = envelope
-	r.True(strings.Contains(*sealedEnvelope, "AES-256-GCM"))
+	r.Contains(*sealedEnvelope, "AES-256-GCM")
 
 	contact := &models.UserContact{
 		UID:             "contact-4",

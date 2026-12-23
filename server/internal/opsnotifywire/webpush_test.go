@@ -148,6 +148,8 @@ func clientP256DH(t *testing.T) string {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	require.NoError(t, err)
 
+	//nolint:staticcheck // SA1019: elliptic.Marshal matches the browser's
+	// uncompressed-point P-256 layout that webpush clients expect.
 	return base64.RawURLEncoding.EncodeToString(elliptic.Marshal(key.PublicKey, key.X, key.Y))
 }
 

@@ -356,7 +356,7 @@ func (s *Service) ListUserContactsByTypes(
 	err := s.db.NewSelect().
 		Model(&contacts).
 		Where("organization_uid = ?", orgUID).
-		Where("type IN (?)", bun.In(types)).
+		Where("type IN (?)", bun.List(types)).
 		Where("deleted_at IS NULL").
 		Order("created_at ASC", "uid ASC").
 		Scan(ctx)

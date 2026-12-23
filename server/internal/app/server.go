@@ -5053,20 +5053,7 @@ func logSmallHostPasswordProfile(ctx context.Context, logger *slog.Logger, pol p
 // can't be decrypted at run time and workers will skip them.
 func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 	if s.services == nil || s.services.Credentials == nil || !s.services.Credentials.Enabled() {
-		s.warnIfEncryptedRowsExist(ctx)
-
-		if err := s.maybeSplitPlaintextSecrets(ctx); err != nil {
-			return err
-		}
-
-		// Even without a master key the recovery codes can still be hashed
-		// (hashing needs no key); TOTP seeds stay plaintext until one is set.
-		// Gated on AutoMigrate like the other startup row rewrites.
-		if err := s.maybeMigrate2FAMaterial(ctx); err != nil {
-			return err
-		}
-
-		return s.maybeNormalizePushoverSettings(ctx, nil)
+		return s.maybeAutoMigrateEncryptionWithoutCredentials(ctx)
 	}
 
 	if err := s.prepareMasterKeys(ctx); err != nil {
@@ -5117,6 +5104,25 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 	}
 
 	return s.maybeNormalizePushoverSettings(ctx, s.services.Credentials)
+}
+
+// maybeAutoMigrateEncryptionWithoutCredentials handles the startup encryption
+// sweeps when credentials are disabled (or no master key is configured).
+// Even without a master key the recovery codes can still be hashed (hashing
+// needs no key); TOTP seeds stay plaintext until one is set. Gated on
+// AutoMigrate like the other startup row rewrites.
+func (s *Server) maybeAutoMigrateEncryptionWithoutCredentials(ctx context.Context) error {
+	s.warnIfEncryptedRowsExist(ctx)
+
+	if err := s.maybeSplitPlaintextSecrets(ctx); err != nil {
+		return err
+	}
+
+	if err := s.maybeMigrate2FAMaterial(ctx); err != nil {
+		return err
+	}
+
+	return s.maybeNormalizePushoverSettings(ctx, nil)
 }
 
 // maybeMigrate2FAMaterial runs the auth service's 2FA-material migration at
