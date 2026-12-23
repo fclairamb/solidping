@@ -13,13 +13,16 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 )
 
 func newFullIncidentRouter(f *ackHandlerFixture) *httpx.Router {
 	jobs := jobsvc.NewService(f.dbSvc.DB(), f.dbSvc, notifier.NewLocalEventNotifier(), nil)
 	svc := incidents.NewService(f.dbSvc, jobs, clock.Real{}, nil)
-	h := incidents.NewHandler(svc, &config.Config{Auth: config.AuthConfig{JWTSecret: ackHandlerTestSecret}})
+	h := incidents.NewHandler(svc, &config.Config{
+		Auth: config.AuthConfig{LinkKeys: signingkeys.Static([]byte(ackHandlerTestSecret))},
+	})
 
 	router := httpx.New()
 	router.GET("/orgs/:org/incidents", h.ListIncidents)

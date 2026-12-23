@@ -45,14 +45,6 @@ func (s *Set) Ring(keyType models.SigningKeyType) (*Ring, error) {
 	return nil, fmt.Errorf("%w: %q", ErrUnknownType, keyType)
 }
 
-// SetLegacySource gives both rings the pre-ring secret: it signed sessions and
-// links alike, so each ring imports it.
-func (s *Set) SetLegacySource(legacy func() string) {
-	for _, ring := range s.Rings() {
-		ring.SetLegacySource(legacy)
-	}
-}
-
 // SetClock replaces the clock of both rings (tests).
 func (s *Set) SetClock(now func() time.Time) {
 	for _, ring := range s.Rings() {
@@ -61,9 +53,9 @@ func (s *Set) SetClock(now func() time.Time) {
 }
 
 // Bootstrap bootstraps both rings.
-func (s *Set) Bootstrap(ctx context.Context, legacy string) error {
+func (s *Set) Bootstrap(ctx context.Context) error {
 	for _, ring := range s.Rings() {
-		if err := ring.Bootstrap(ctx, legacy); err != nil {
+		if err := ring.Bootstrap(ctx); err != nil {
 			return fmt.Errorf("%s keys: %w", ring.Type(), err)
 		}
 	}

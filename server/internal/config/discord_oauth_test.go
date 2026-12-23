@@ -2,8 +2,6 @@ package config
 
 import (
 	"bytes"
-	"crypto/rand"
-	"encoding/base64"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -121,50 +119,9 @@ func TestWarnIgnoredDiscordRedirectEnv(t *testing.T) {
 	require.Contains(t, buf.String(), "SP_DISCORD_REDIRECT_URL is ignored")
 }
 
-// TestIsPlaceholderJWTSecret pins the one predicate every JWT-secret guard
-// shares: empty and both publicly-known constants are placeholders, anything
-// else is a real secret. A new known-unsafe constant added to the switch must
-// be refused everywhere at once (startup generation, OVH DLR derivation).
-func TestIsPlaceholderJWTSecret(t *testing.T) {
-	t.Parallel()
-
-	for _, secret := range []string{
-		"", DefaultJWTSecret, DevJWTSecret,
-		"your-secure-random-secret", "your-secure-random-secret-at-least-32-chars",
-	} {
-		require.True(t, IsPlaceholderJWTSecret(secret), "placeholder: %q", secret)
-	}
-
-	random := make([]byte, 48)
-	_, err := rand.Read(random)
-	require.NoError(t, err)
-
-	for _, secret := range []string{
-		"a-real-secret", "change-me-in-production2", "dev-secret",
-		base64.StdEncoding.EncodeToString(random),
-	} {
-		require.False(t, IsPlaceholderJWTSecret(secret), "real secret: %q", secret)
-	}
-
-	for _, secret := range KnownPlaceholderJWTSecrets() {
-		require.True(t, IsPlaceholderJWTSecret(secret), "listed placeholder: %q", secret)
-	}
-}
-
-func TestIsShortJWTSecret(t *testing.T) {
-	t.Parallel()
-
-	require.True(t, IsShortJWTSecret("short-secret"))
-	require.False(t, IsShortJWTSecret(strings.Repeat("x", MinJWTSecretLength)))
-	// Placeholders are replaced, not warned about as short.
-	require.False(t, IsShortJWTSecret(""))
-	require.False(t, IsShortJWTSecret(DocsJWTSecret))
-}
-
-// TestDocsHaveNoPlaceholderJWTSecretExample keeps the published docs from
-// offering a known placeholder as a copy-paste JWT secret: anyone who reads
-// the docs knows it, so it must never become a signing key.
-func TestDocsHaveNoPlaceholderJWTSecretExample(t *testing.T) {
+// TestDocsNeverSetTheJWTSecret keeps the published docs from offering an
+// example of a setting the server ignores since v0.77.0.
+func TestDocsNeverSetTheJWTSecret(t *testing.T) {
 	t.Parallel()
 
 	const docsDir = "../../../web/docs/docs"
@@ -172,13 +129,7 @@ func TestDocsHaveNoPlaceholderJWTSecretExample(t *testing.T) {
 	_, err := os.Stat(docsDir)
 	require.NoError(t, err, "docs directory must exist")
 
-	assignment := regexp.MustCompile(`(?:jwt_secret:|SP_AUTH_JWT_SECRET=)\s*["']?([^\s"'#]+)`)
-	placeholders := map[string]bool{}
-
-	for _, p := range KnownPlaceholderJWTSecrets() {
-		placeholders[p] = true
-	}
-
+	assignment := regexp.MustCompile(`(?:jwt_secret:|SP_AUTH_JWT_SECRET=)`)
 	scanned := 0
 
 	err = filepath.WalkDir(docsDir, func(path string, d fs.DirEntry, walkErr error) error {
@@ -198,10 +149,7 @@ func TestDocsHaveNoPlaceholderJWTSecretExample(t *testing.T) {
 		scanned++
 
 		for i, line := range strings.Split(string(content), "\n") {
-			for _, m := range assignment.FindAllStringSubmatch(line, -1) {
-				require.False(t, placeholders[m[1]],
-					"%s:%d publishes the placeholder JWT secret %q", path, i+1, m[1])
-			}
+			require.NotRegexp(t, assignment, line, "%s:%d sets the removed JWT secret", path, i+1)
 		}
 
 		return nil

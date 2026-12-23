@@ -16,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // TestPasskeyRegistrationNotifiesOwner: registering a passkey from a session
@@ -36,8 +37,8 @@ func TestPasskeyRegistrationNotifiesOwner(t *testing.T) {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret: "test-secret-1234567890",
-			WebAuthn:  config.WebAuthnConfig{Enabled: true},
+			Keys:     signingkeys.Static([]byte("test-secret-1234567890")),
+			WebAuthn: config.WebAuthnConfig{Enabled: true},
 		},
 		Server: config.ServerConfig{BaseURL: passkeyTestOrigin},
 	}

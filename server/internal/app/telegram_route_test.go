@@ -25,7 +25,6 @@ func telegramRouteServer(t *testing.T, tg config.TelegramConfig) (*Server, *http
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "telegram-route-secret"
 	cfg.Telegram = tg
 
 	server, err := NewServer(ctx, cfg)

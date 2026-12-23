@@ -11,6 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 func mattermostBlocksOptions() *MattermostBlocksRenderOptions {
@@ -179,7 +180,7 @@ func TestMattermostBlocksOutgoingMessageHasNoAttachments(t *testing.T) {
 
 	jctx := &jobdef.JobContext{
 		AppConfig: &config.Config{
-			Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+			Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 			Server: config.ServerConfig{BaseURL: "https://sp.acme.com"},
 		},
 	}
@@ -206,7 +207,7 @@ func TestMattermostBlocksTestPayloadOutgoingMessageHasNoActions(t *testing.T) {
 
 	jctx := &jobdef.JobContext{
 		AppConfig: &config.Config{
-			Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+			Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 			Server: config.ServerConfig{BaseURL: "https://sp.acme.com"},
 		},
 	}

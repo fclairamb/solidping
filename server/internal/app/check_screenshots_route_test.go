@@ -37,7 +37,6 @@ func TestCheckScreenshotRoutesAuthorization(t *testing.T) {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "check-shots-route-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.FileStorage.Type = "local"

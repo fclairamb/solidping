@@ -18,6 +18,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/attachments"
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
 
@@ -73,7 +74,8 @@ func newEnv(t *testing.T, dbSvc db.Service) *env {
 	localfs.Register()
 
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.Keys = signingkeys.Static([]byte("test-secret"))
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 	cfg.FileStorage.Type = "local"
 	cfg.FileStorage.LocalRoot = t.TempDir()
 

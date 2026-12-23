@@ -21,7 +21,6 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sysparamseal"
 	"github.com/fclairamb/solidping/server/internal/paramkeys"
 	"github.com/fclairamb/solidping/server/internal/secretref"
-	"github.com/fclairamb/solidping/server/internal/systemconfig"
 )
 
 // TestStartupSealsPlaintextSystemSecrets covers the wiring of spec
@@ -39,7 +38,7 @@ func TestStartupSealsPlaintextSystemSecrets(t *testing.T) {
 	t.Cleanup(func() { _ = raw.Close() })
 
 	const legacy = "acme-plaintext-jwt-secret-from-a-keyless-install"
-	r.NoError(raw.SetSystemParameter(ctx, string(systemconfig.KeyJWTSecret), legacy, true))
+	r.NoError(raw.SetSystemParameter(ctx, storedJWTSecretParam, legacy, true))
 
 	// The SAML SP and VAPID private keys of spec 2026-11-26-06.
 	legacySettings := map[string]string{
@@ -78,13 +77,13 @@ func TestStartupSealsPlaintextSystemSecrets(t *testing.T) {
 	server := &Server{config: cfg, dbService: sysParams, sysParams: sysParams, services: registry}
 	r.NoError(server.MaybeAutoMigrateEncryption(ctx))
 
-	stored, err := raw.GetSystemParameter(ctx, string(systemconfig.KeyJWTSecret))
+	stored, err := raw.GetSystemParameter(ctx, storedJWTSecretParam)
 	r.NoError(err)
 
 	_, sealed := sysparamseal.SealedEnvelope(stored.Value)
 	r.True(sealed, "the startup pass must seal the plaintext JWT secret")
 
-	opened, err := sysParams.GetSystemParameter(ctx, string(systemconfig.KeyJWTSecret))
+	opened, err := sysParams.GetSystemParameter(ctx, storedJWTSecretParam)
 	r.NoError(err)
 	r.Equal(legacy, opened.Value["value"])
 
@@ -133,11 +132,11 @@ func TestBuildSystemParamSealerWithoutKey(t *testing.T) {
 	r.NoError(err)
 	r.False(sysParams.Enabled())
 
-	r.NoError(sysParams.SetSystemParameter(ctx, string(systemconfig.KeyJWTSecret), "acme-plain", true))
+	r.NoError(sysParams.SetSystemParameter(ctx, storedJWTSecretParam, "acme-plain", true))
 
 	keys, err := sysParams.PlaintextSecretKeys(ctx)
 	r.NoError(err)
-	r.Contains(keys, string(systemconfig.KeyJWTSecret))
+	r.Contains(keys, storedJWTSecretParam)
 }
 
 func newSealTestDB(t *testing.T) *sqlite.Service {
@@ -196,7 +195,7 @@ func TestSealPlaintextSystemParameters(t *testing.T) {
 	r.NoError((&Server{}).sealPlaintextSystemParameters(ctx))
 
 	raw := newSealTestDB(t)
-	r.NoError(raw.SetSystemParameter(ctx, string(systemconfig.KeyJWTSecret), "acme-plain", true))
+	r.NoError(raw.SetSystemParameter(ctx, storedJWTSecretParam, "acme-plain", true))
 
 	kek := make([]byte, 32)
 	_, err := rand.Read(kek)
@@ -273,7 +272,7 @@ func TestWarnPlaintextSystemSecrets(t *testing.T) {
 	r.Empty(logs.String())
 
 	raw := newSealTestDB(t)
-	r.NoError(raw.SetSystemParameter(ctx, string(systemconfig.KeyJWTSecret), "acme-plain", true))
+	r.NoError(raw.SetSystemParameter(ctx, storedJWTSecretParam, "acme-plain", true))
 	r.NoError(raw.SetAppSetting(ctx, sysparamseal.AppSettingVAPIDPrivateKey, "acme-plain-vapid"))
 
 	org := models.NewOrganization("acme-warn", "Acme")
@@ -286,7 +285,7 @@ func TestWarnPlaintextSystemSecrets(t *testing.T) {
 	server := &Server{sysParams: keyless}
 	server.warnPlaintextSystemSecrets(ctx)
 	r.Contains(logs.String(), "secret system parameters stored in plaintext")
-	r.Contains(logs.String(), string(systemconfig.KeyJWTSecret))
+	r.Contains(logs.String(), storedJWTSecretParam)
 	r.Contains(logs.String(), sysparamseal.AppSettingVAPIDPrivateKey)
 	r.Contains(logs.String(), "secretOrgParameters=1")
 	r.NotContains(logs.String(), "acme-private-name", "an org's own keys are counted, not named")

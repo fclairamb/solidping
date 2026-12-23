@@ -23,8 +23,8 @@ const jwtPurposeKeyInfoPrefix = "solidping-jwt:"
 var errEmptyJWTPurpose = errors.New("jwt purpose key requires a non-empty purpose")
 
 // keySource is where the signing keys come from: the ring the server
-// installed, or a static key made of auth.jwt_secret (tests, tools). It is
-// read live from fullCfg because the server installs the ring after NewService.
+// installed. It is read live from fullCfg because the server installs the ring
+// after NewService.
 func (s *Service) keySource() signingkeys.Source {
 	return s.fullCfg.Auth.KeySource()
 }

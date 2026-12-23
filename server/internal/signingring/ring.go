@@ -10,14 +10,12 @@ package signingring
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -30,23 +28,12 @@ const (
 	kidBytes    = 6
 	secretBytes = 32
 
-	// legacyMarkerPrefix starts the key of the system parameters that remember
-	// which pre-ring secrets were imported (legacyMarkerKey).
-	legacyMarkerPrefix = "auth.legacy_jwt_imported."
-	// legacyFingerprintBytes is how much of the hash names the secret there.
-	legacyFingerprintBytes = 12
-
 	// cacheTTL bounds how long a revocation or rotation done by another
 	// instance goes unnoticed.
 	cacheTTL = time.Minute
 	// missReloadInterval throttles the reloads an unknown kid triggers, so a
 	// client sending random kids cannot turn them into database reads.
 	missReloadInterval = time.Second
-
-	// LegacyRetention is how long the imported pre-ring secret keeps verifying
-	// in the link ring: the longest lifetime of a link issued before the ring.
-	// In the session ring it verifies for that ring's retention only.
-	LegacyRetention = 365 * 24 * time.Hour
 )
 
 // Errors returned by the ring.
@@ -64,10 +51,6 @@ type Store interface {
 	RotateSigningKey(ctx context.Context, next *models.SigningKey, now, verifyUntil time.Time) error
 	DeleteSigningKey(ctx context.Context, kid string) (bool, error)
 	DeleteExpiredSigningKeys(ctx context.Context, now time.Time) (int, error)
-	GetSystemParameter(ctx context.Context, key string) (*models.Parameter, error)
-	GetOrCreateSystemParameter(
-		ctx context.Context, key string, value any, secret bool,
-	) (*models.Parameter, bool, error)
 }
 
 // Info describes a key for listings. It never carries the secret.
@@ -94,13 +77,11 @@ type Ring struct {
 	retention time.Duration
 	now       func() time.Time
 
-	// legacy supplies the pre-ring secret for the lazy import (SetLegacySource).
-	legacy        func() string
-	legacyChecked atomic.Bool
-
-	mu         sync.RWMutex
-	keys       map[string]entry
-	activeKID  string
+	mu        sync.RWMutex
+	keys      map[string]entry
+	activeKID string
+	// legacyKID is the pre-ring secret a v0.73.0 to v0.76.x release imported,
+	// empty when there is none.
 	legacyKID  string
 	loadedAt   time.Time
 	missReload time.Time
@@ -141,118 +122,20 @@ func (r *Ring) SetClock(now func() time.Time) {
 	r.now = now
 }
 
-// SetLegacySource tells the ring where the pre-ring secret comes from, so that a
-// process that never runs Bootstrap (a tool, a test server) still verifies the
-// tokens and links issued before the ring: the first kid-less token imports it.
-func (r *Ring) SetLegacySource(legacy func() string) {
-	r.legacy = legacy
-}
-
 // Retention returns how long a retired key keeps verifying.
 func (r *Ring) Retention() time.Duration {
 	return r.retention
 }
 
-// Bootstrap makes the ring usable at startup: it imports the pre-ring secret
-// (legacy: SP_AUTH_JWT_SECRET or the stored auth.jwt_secret) once, as a retired
-// key, and creates the active key when there is none. Instances started
-// together on an empty database converge on one key.
-func (r *Ring) Bootstrap(ctx context.Context, legacy string) error {
+// Bootstrap makes the ring usable at startup: it creates the active key when
+// there is none. Instances started together on an empty database converge on
+// one key.
+func (r *Ring) Bootstrap(ctx context.Context) error {
 	if err := r.reload(ctx); err != nil {
 		return err
 	}
 
-	if legacy != "" {
-		if err := r.importLegacy(ctx, legacy); err != nil {
-			return err
-		}
-	}
-
 	return r.ensureActive(ctx)
-}
-
-// importLegacy imports the pre-ring secret, at most once per secret and ring: a
-// marker outlives the key, so neither its expiry nor its revocation lets a
-// later start or a kid-less token bring it back.
-func (r *Ring) importLegacy(ctx context.Context, legacy string) error {
-	marker, err := r.store.GetSystemParameter(ctx, r.legacyMarkerKey(legacy))
-	if err != nil {
-		return fmt.Errorf("read legacy jwt secret marker: %w", err)
-	}
-
-	if marker != nil {
-		return nil
-	}
-
-	infos, err := r.listOwn(ctx)
-	if err != nil {
-		return err
-	}
-
-	for _, key := range infos {
-		// Imported by a version without the marker, or by a start that stopped
-		// before writing it.
-		if key.Secret == legacy {
-			return r.markLegacyImported(ctx, legacy)
-		}
-	}
-
-	now := r.now()
-	verifyUntil := now.Add(min(LegacyRetention, r.retention))
-	source := models.SigningKeySourceImportedEnv
-
-	err = r.store.CreateSigningKey(ctx, &models.SigningKey{
-		KID:         r.legacyKeyID(legacy),
-		Type:        r.keyType,
-		Secret:      legacy,
-		CreatedAt:   now,
-		RetiredAt:   &now,
-		VerifyUntil: &verifyUntil,
-		Source:      &source,
-	})
-	// The kid derives from the secret, so an instance importing at the same
-	// moment conflicts instead of leaving a second copy to revoke.
-	imported := err == nil
-	if err != nil && !db.IsUniqueViolation(err) {
-		return fmt.Errorf("import legacy jwt secret: %w", err)
-	}
-
-	if err = r.markLegacyImported(ctx, legacy); err != nil {
-		return err
-	}
-
-	if imported {
-		slog.InfoContext(ctx, "imported the pre-ring JWT secret as a retired signing key",
-			"type", r.keyType, "verifyUntil", verifyUntil)
-	}
-
-	return r.reload(ctx)
-}
-
-// markLegacyImported records durably that the ring imported this secret.
-func (r *Ring) markLegacyImported(ctx context.Context, legacy string) error {
-	_, _, err := r.store.GetOrCreateSystemParameter(
-		ctx, r.legacyMarkerKey(legacy), r.now().UTC().Format(time.RFC3339), false)
-	if err != nil {
-		return fmt.Errorf("mark legacy jwt secret as imported: %w", err)
-	}
-
-	return nil
-}
-
-// legacyFingerprint identifies a pre-ring secret in this ring without storing it.
-func (r *Ring) legacyFingerprint(legacy string) string {
-	sum := sha256.Sum256([]byte("solidping legacy jwt import\x00" + string(r.keyType) + "\x00" + legacy))
-
-	return hex.EncodeToString(sum[:legacyFingerprintBytes])
-}
-
-func (r *Ring) legacyMarkerKey(legacy string) string {
-	return legacyMarkerPrefix + string(r.keyType) + "." + r.legacyFingerprint(legacy)
-}
-
-func (r *Ring) legacyKeyID(legacy string) string {
-	return r.legacyFingerprint(legacy)[:2*kidBytes]
 }
 
 // Active returns the key to sign with, creating one on a ring that has none.
@@ -276,7 +159,8 @@ func (r *Ring) Active(ctx context.Context) (signingkeys.Key, error) {
 	return signingkeys.Key{}, ErrNoActiveKey
 }
 
-// Lookup returns the key a token names ("" is the pre-ring key). Unknown
+// Lookup returns the key a token names ("" is the pre-ring key, which only an
+// instance that ran v0.73.0 to v0.76.x can have, until it expires). Unknown
 // keys and keys past verify_until are signingkeys.ErrUnknownKey; only the named
 // key is ever tried.
 func (r *Ring) Lookup(ctx context.Context, kid string) (signingkeys.Key, error) {
@@ -285,10 +169,6 @@ func (r *Ring) Lookup(ctx context.Context, kid string) (signingkeys.Key, error) 
 	}
 
 	found, ok := r.find(kid)
-	if !ok && kid == "" && r.importLegacyLazily(ctx) {
-		found, ok = r.find(kid)
-	}
-
 	if !ok && r.reloadOnMiss(ctx) {
 		found, ok = r.find(kid)
 	}
@@ -375,14 +255,6 @@ func (r *Ring) Revoke(ctx context.Context, kid string) error {
 		}
 	}
 
-	// Marked before the delete: a key imported by a version without the marker
-	// would otherwise come back at the next start.
-	if target.Imported() {
-		if markErr := r.markLegacyImported(ctx, target.Secret); markErr != nil {
-			return markErr
-		}
-	}
-
 	if _, delErr := r.store.DeleteSigningKey(ctx, kid); delErr != nil {
 		return fmt.Errorf("delete signing key: %w", delErr)
 	}
@@ -421,29 +293,6 @@ func (r *Ring) Maintain(ctx context.Context, interval time.Duration) (bool, int,
 	}
 
 	return rotated, deleted, nil
-}
-
-// importLegacyLazily imports the pre-ring secret on the first kid-less lookup,
-// and reports whether it did.
-func (r *Ring) importLegacyLazily(ctx context.Context) bool {
-	if r.legacy == nil || r.legacyChecked.Load() {
-		return false
-	}
-
-	secret := r.legacy()
-	if secret == "" {
-		return false
-	}
-
-	if err := r.importLegacy(ctx, secret); err != nil {
-		slog.WarnContext(ctx, "cannot import the pre-ring JWT secret", "error", err)
-
-		return false
-	}
-
-	r.legacyChecked.Store(true)
-
-	return true
 }
 
 func (r *Ring) rotationDue(ctx context.Context, interval time.Duration) (bool, error) {

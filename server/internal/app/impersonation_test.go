@@ -40,7 +40,6 @@ func newImpersonationEnv(t *testing.T, enabled bool) *impersonationEnv {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "impersonation-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.Auth.ImpersonationEnabled = enabled

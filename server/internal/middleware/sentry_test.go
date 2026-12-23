@@ -25,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 var errHandlerExploded = errors.New("handler exploded")
@@ -71,7 +72,7 @@ func newSentryAuthFixture(t *testing.T) *sentryAuthFixture {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "test-jwt-secret",
+		Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 		AccessTokenExpiry:  time.Hour,
 		RefreshTokenExpiry: 7 * 24 * time.Hour,
 	}

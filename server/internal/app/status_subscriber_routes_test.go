@@ -46,7 +46,6 @@ func newSubRouteEnv(t *testing.T) *subRouteEnv {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "status-subscriber-routes-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.FileStorage.Type = "local"

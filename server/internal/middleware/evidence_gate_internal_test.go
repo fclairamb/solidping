@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // TestEvidenceOwnerIsAdmin: an evidence token works while its creator is an
@@ -25,7 +26,7 @@ func TestEvidenceOwnerIsAdmin(t *testing.T) {
 	r.NoError(dbService.Initialize(ctx))
 	t.Cleanup(func() { _ = dbService.Close() })
 
-	cfg := &config.Config{Auth: config.AuthConfig{JWTSecret: "s", AccessTokenExpiry: time.Hour}}
+	cfg := &config.Config{Auth: config.AuthConfig{Keys: signingkeys.Static([]byte("s")), AccessTokenExpiry: time.Hour}}
 	m := NewAuthMiddleware(auth.NewService(dbService, cfg.Auth, cfg, nil, nil), dbService, cfg)
 
 	org := models.NewOrganization("acme", "Acme")

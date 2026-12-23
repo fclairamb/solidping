@@ -25,7 +25,6 @@ func bootForWebPush(t *testing.T, dbType, dir string) (*Server, string) {
 	cfg := &config.Config{}
 	cfg.Database.Type = dbType
 	cfg.Database.Dir = dir
-	cfg.Auth.JWTSecret = "webpush-boot-secret"
 
 	buf := captureLogs(t)
 

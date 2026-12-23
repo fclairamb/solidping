@@ -314,12 +314,13 @@ Si vous expédiez les logs Docker vers un collecteur, définissez `SP_LOG_FORMAT
 
 | Variable | Valeur par défaut | Description |
 |----------|---------|-------------|
-| `SP_AUTH_JWT_SECRET` | aucun | Obsolète depuis v0.73.0 : importé une fois comme clé héritée, puis ignoré — voir [Configuration JWT](/configuration/authentication#jwt-configuration) |
 | `SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL` | `720h` | Fréquence de rotation des clés de signature ; `0` la désactive (v0.73.0+) |
 | `SP_AUTH_REGISTRATION_EMAIL_PATTERN` | - | Restreindre l'inscription par regex d'e-mail |
 | `SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP` | `0` (`10` en mode SaaS) | Inscriptions non confirmées autorisées par IP cliente sur 24 heures, plus au plus une inscription par minute ; `0` pour aucune limite — voir [Limiter les inscriptions non confirmées par IP](/configuration/authentication#limiting-unconfirmed-sign-ups-per-ip) |
 | `SP_AUTH_AUTO_PERSONAL_ORG` | `true` en mode SaaS, sinon `false` | Créer une organisation personnelle pour un utilisateur qui se connecte sans en appartenir à aucune — voir [Inscription et organisations](/configuration/authentication#sign-up-and-organizations) |
 | `SP_AUTH_PASSWORD_ALGORITHM` | `argon2id` | Algorithme de hachage des mots de passe (`argon2id` ou `bcrypt`) — voir [Hachage des mots de passe](/configuration/authentication#password-hashing) pour les paramètres de coût |
+
+`SP_AUTH_JWT_SECRET` a été supprimé dans v0.77.0 : la variable est ignorée, avec un avertissement au démarrage — voir [Configuration JWT](/configuration/authentication#jwt-configuration).
 
 ### Fournisseurs OAuth {#oauth-providers}
 

@@ -26,7 +26,6 @@ func bootWithConfig(ctx context.Context, t *testing.T, mutate func(cfg *config.C
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "boot-cover-secret"
 	cfg.Server.BaseURL = "https://solidping.example"
 	mutate(cfg)
 

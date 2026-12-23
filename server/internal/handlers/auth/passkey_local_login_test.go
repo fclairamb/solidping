@@ -9,6 +9,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
 
@@ -36,7 +37,7 @@ func TestPasskeyLoginWorksWithLocalLoginDisabled(t *testing.T) {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret:         "test-secret-1234567890",
+			Keys:              signingkeys.Static([]byte("test-secret-1234567890")),
 			LocalLoginEnabled: false,
 			WebAuthn:          config.WebAuthnConfig{Enabled: true},
 		},

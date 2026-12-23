@@ -16,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // MCP credentials on REST (spec 2026-10-16-12): an OAuth access token or a
@@ -45,7 +46,7 @@ func setupMCPCredFixture(t *testing.T) *mcpCredFixture {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "https://solidping.test"},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},

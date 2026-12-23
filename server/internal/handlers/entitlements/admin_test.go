@@ -19,6 +19,7 @@ import (
 	enthandler "github.com/fclairamb/solidping/server/internal/handlers/entitlements"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 )
 
@@ -47,7 +48,7 @@ func newAdminSetup(t *testing.T) *adminSetup {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "entitlements-admin-test-secret",
+		Keys:               signingkeys.Static([]byte("entitlements-admin-test-secret")),
 		AccessTokenExpiry:  time.Hour,
 		RefreshTokenExpiry: 7 * 24 * time.Hour,
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspageassets"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // pngBytes is a one-pixel PNG. Content is irrelevant to this package (it never
@@ -80,7 +81,8 @@ func newAssetSetup(t *testing.T) *assetSetup {
 	localfs.Register()
 
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.Keys = signingkeys.Static([]byte("test-secret"))
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 	cfg.FileStorage.Type = "local"
 	cfg.FileStorage.LocalRoot = t.TempDir()
 

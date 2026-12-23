@@ -37,7 +37,6 @@ func newPATBindingEnv(t *testing.T) *patBindingEnv {
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
 	cfg.Server.BaseURL = "http://localhost"
-	cfg.Auth.JWTSecret = "pat-binding-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.Auth.WebAuthn.Enabled = true

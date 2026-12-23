@@ -60,7 +60,6 @@ func newSSOLiveEnv(t *testing.T) *ssoLiveEnv {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "sso-live-secret-sso-live-secret-0123"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.Auth.LocalLoginEnabled = true

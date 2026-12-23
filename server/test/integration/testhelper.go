@@ -66,7 +66,6 @@ func NewTestServerWithConfig(t *testing.T, mutate func(*config.Config)) *TestSer
 			Type: "sqlite-memory",
 		},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-secret-key-for-integration-tests",
 			AccessTokenExpiry:  1 * time.Hour,
 			RefreshTokenExpiry: refreshTokenExpiryHours * time.Hour,
 		},

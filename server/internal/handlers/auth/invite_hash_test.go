@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 )
 
@@ -62,7 +63,7 @@ func TestInviteTokenHashedAtRest_Postgres(t *testing.T) {
 	}
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "test-jwt-secret",
+		Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 		AccessTokenExpiry:  time.Hour,
 		RefreshTokenExpiry: 7 * 24 * time.Hour,
 	}

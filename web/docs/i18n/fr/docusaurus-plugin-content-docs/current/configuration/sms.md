@@ -117,7 +117,7 @@ avec les droits `GET`/`POST`/`PUT` sur `/sms/*`.
 | `SP_SMS_OVH_CONSUMER_KEY` | **Secret.** |
 | `SP_SMS_OVH_SERVICE_NAME` | Le compte SMS, `sms-xxxxx-1`. |
 | `SP_SMS_OVH_BASE_URL` | Surcharge la base d'API déduite de l'endpoint (proxy / tests). |
-| `SP_SMS_OVH_DLR_TOKEN` | Le secret du chemin d'accusé de livraison. Facultatif — dérivé du secret JWT s'il n'est pas défini, sans configuration nécessaire. À chaque démarrage, SolidPing enregistre `{SP_BASE_URL}/api/v1/integrations/ovhsms/dlr/{token}` comme `callBack` du compte, ce qui nécessite un `SP_BASE_URL` public (rien n'est enregistré tant qu'il vaut le défaut `localhost`). Pour définir `callBack` à la main dans le panneau OVH plutôt, définissez cette variable pour connaître le jeton. |
+| `SP_SMS_OVH_DLR_TOKEN` | Le secret du chemin d'accusé de livraison. Facultatif — généré et stocké s'il n'est pas défini, sans configuration nécessaire. À chaque démarrage, SolidPing enregistre `{SP_BASE_URL}/api/v1/integrations/ovhsms/dlr/{token}` comme `callBack` du compte, ce qui nécessite un `SP_BASE_URL` public (rien n'est enregistré tant qu'il vaut le défaut `localhost`). Pour définir `callBack` à la main dans le panneau OVH plutôt, définissez cette variable pour connaître le jeton. |
 
 Deux particularités d'OVH à connaître avant de déboguer la mauvaise chose :
 

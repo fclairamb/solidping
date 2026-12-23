@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // rotationFixture is a RequireAuth wired to real SQLite + a real auth.Service,
@@ -43,7 +44,7 @@ func setupRotationFixture(t *testing.T) *rotationFixture {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "https://solidping.test"},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},

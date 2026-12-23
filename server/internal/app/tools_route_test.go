@@ -28,7 +28,6 @@ func newToolsTestServer(t *testing.T, mutate func(cfg *config.Config)) (*Server,
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "tools-route-secret"
 	cfg.Server.BaseURL = "https://solidping.acme.com"
 	cfg.Tools.Enabled = true
 

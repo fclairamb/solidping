@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // TestRequireOrgAccess_RESTRoutesRejectForeignOrg is the REST half of the
@@ -34,7 +35,7 @@ func TestRequireOrgAccess_RESTRoutesRejectForeignOrg(t *testing.T) {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "test-jwt-secret",
+		Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 		AccessTokenExpiry:  time.Hour,
 		RefreshTokenExpiry: 7 * 24 * time.Hour,
 	}

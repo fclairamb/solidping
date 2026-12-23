@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentauth"
 	"github.com/fclairamb/solidping/server/internal/nettrace"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Signed-request headers, aliased for these tests.
@@ -133,7 +134,8 @@ func setupUploadTest(t *testing.T) *uploadFixture {
 	require.NoError(t, dbService.CreateIncident(ctx, incident))
 
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.Keys = signingkeys.Static([]byte("test-secret"))
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 
 	handler := NewHandler(svc, dbService, cfg)
 	// In-memory replay guard: the sqlite test DB has the agent_nonces table,

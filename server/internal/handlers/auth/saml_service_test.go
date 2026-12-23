@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // fakeSAMLIdP is a minimal in-repo SAML identity provider used to drive the
@@ -135,7 +136,7 @@ func setupSAMLTestService(
 			IDPMetadataXML: idp.metadataXML(t),
 		},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},
@@ -263,7 +264,7 @@ func TestSAMLMetadata_AvailableBeforeIdPConfigured(t *testing.T) {
 
 	cfg := &config.Config{
 		SAML: config.SAMLConfig{Enabled: true}, // no IDPMetadataURL/XML set
-		Auth: config.AuthConfig{JWTSecret: "test-jwt-secret"},
+		Auth: config.AuthConfig{Keys: signingkeys.Static([]byte("test-jwt-secret"))},
 		Server: config.ServerConfig{
 			BaseURL: "http://localhost:4000",
 		},
@@ -600,7 +601,7 @@ func TestSAMLGenerateAuthnRequest_NotConfigured(t *testing.T) {
 
 	cfg := &config.Config{
 		SAML: config.SAMLConfig{Enabled: false},
-		Auth: config.AuthConfig{JWTSecret: "test-jwt-secret"},
+		Auth: config.AuthConfig{Keys: signingkeys.Static([]byte("test-jwt-secret"))},
 		Server: config.ServerConfig{
 			BaseURL: "http://localhost:4000",
 		},

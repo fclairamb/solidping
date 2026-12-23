@@ -25,9 +25,11 @@ The `/data` volume stays mounted with PostgreSQL, for uploaded files. With
 `SP_FILESTORAGE_TYPE=s3` in `extraEnv` you can set `persistence.enabled=false`.
 
 The JWT signing keys live in the database and rotate on their own
-(`solidping jwt-keys list | rotate | revoke`). A `jwt-secret` Secret created by an
-earlier chart version is passed once as `SP_AUTH_JWT_SECRET` (deprecated) so the
-upgrade imports it and keeps every session; a fresh install creates none.
+(`solidping signing-keys list | rotate | revoke`). Since v0.77.0 the chart no
+longer has `auth.existingSecret` nor passes `SP_AUTH_JWT_SECRET`, and an upgrade
+deletes the `<release>-auth` Secret an earlier chart version created. If your
+release runs a version before v0.73.0, upgrade to v0.76.x first, or every session
+and link it signed is lost.
 
 Secrets (check credentials, notification tokens) are encrypted at rest: by
 default the server generates the master key in `/data/encryption.key` on first

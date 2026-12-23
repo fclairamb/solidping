@@ -113,7 +113,7 @@ les lignes chiffrées présentes mais illisibles.
 
 ### La clé de signature {#the-signing-key}
 
-Depuis v0.73.0, les clés de signature vivent dans deux trousseaux en base de données, un pour les sessions et un pour les liens (voir [Configuration JWT](/configuration/authentication#jwt-configuration)) : chiffrées avec la clé maîtresse quand elle est configurée, en clair sans elle, et ré-enveloppées par une rotation de la clé maîtresse comme toute valeur scellée. Quiconque peut lire une clé peut signer un token de session valide pour n'importe quel utilisateur. `SP_AUTH_JWT_SECRET` est obsolète et n'est importé qu'une fois comme clé héritée. Le token de rapport de livraison SMS d'OVH est une valeur scellée distincte (`sms.ovh_dlr_token`), qui n'est plus dérivée de la clé de signature.
+Depuis v0.73.0, les clés de signature vivent dans deux trousseaux en base de données, un pour les sessions et un pour les liens (voir [Configuration JWT](/configuration/authentication#jwt-configuration)) : chiffrées avec la clé maîtresse quand elle est configurée, en clair sans elle, et ré-enveloppées par une rotation de la clé maîtresse comme toute valeur scellée. Quiconque peut lire une clé peut signer un token de session valide pour n'importe quel utilisateur. `SP_AUTH_JWT_SECRET` est ignoré depuis v0.77.0. Le token de rapport de livraison SMS d'OVH est une valeur scellée distincte (`sms.ovh_dlr_token`), qui n'est plus dérivée de la clé de signature.
 
 Sans clé maîtresse, le serveur journalise un avertissement au démarrage qui
 liste les paramètres secrets stockés en clair et compte les paramètres

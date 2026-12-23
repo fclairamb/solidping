@@ -40,8 +40,21 @@ func TestPublicFileGet_SignedURL(t *testing.T) {
 
 	r := require.New(t)
 	tmpDir := t.TempDir()
-	ts := NewTestServerWithConfig(t, func(c *config.Config) { c.FileStorage.LocalRoot = tmpDir })
+
+	var cfg *config.Config
+
+	ts := NewTestServerWithConfig(t, func(c *config.Config) {
+		c.FileStorage.LocalRoot = tmpDir
+		cfg = c
+	})
 	ctx := t.Context()
+
+	sign := func(uid uuid.UUID, ttl time.Duration) (int64, string) {
+		exp, sig, err := signedurl.SignWith(ctx, cfg.Auth.LinkKeySource(), uid, ttl)
+		r.NoError(err)
+
+		return exp, sig
+	}
 
 	content := []byte("public body")
 	fileSvc := files.NewService(ts.Server.DBService(), &config.Config{
@@ -51,11 +64,10 @@ func TestPublicFileGet_SignedURL(t *testing.T) {
 		"pub.txt", "text/plain", nil, bytes.NewReader(content), int64(len(content)))
 	r.NoError(err)
 
-	secret := []byte("test-secret-key-for-integration-tests")
 	fileUID := uuid.MustParse(seeded.UID)
 	base := ts.HTTPServer.URL + "/pub/files/"
 
-	exp, sig := signedurl.Sign(secret, fileUID, time.Hour)
+	exp, sig := sign(fileUID, time.Hour)
 	expStr := strconv.FormatInt(exp, 10)
 
 	status, body := getStatus(t, base+seeded.UID+"?exp="+expStr+"&sig="+sig)
@@ -71,12 +83,12 @@ func TestPublicFileGet_SignedURL(t *testing.T) {
 	status, _ = getStatus(t, base+seeded.UID+"?exp="+expStr+"&sig=deadbeef")
 	r.Equal(http.StatusForbidden, status)
 
-	pastExp, pastSig := signedurl.Sign(secret, fileUID, -time.Hour)
+	pastExp, pastSig := sign(fileUID, -time.Hour)
 	status, _ = getStatus(t, base+seeded.UID+"?exp="+strconv.FormatInt(pastExp, 10)+"&sig="+pastSig)
 	r.Equal(http.StatusGone, status)
 
 	unknown := uuid.New()
-	uExp, uSig := signedurl.Sign(secret, unknown, time.Hour)
+	uExp, uSig := sign(unknown, time.Hour)
 	status, _ = getStatus(t, base+unknown.String()+"?exp="+strconv.FormatInt(uExp, 10)+"&sig="+uSig)
 	r.Equal(http.StatusNotFound, status)
 }

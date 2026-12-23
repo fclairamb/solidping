@@ -18,6 +18,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 	"github.com/fclairamb/solidping/server/test/testdata"
 )
@@ -76,7 +77,7 @@ func passwordsLogged(lines []map[string]any) []string {
 }
 
 func authConfig(cfg *config.Config) *config.Config {
-	cfg.Auth.JWTSecret = "test-jwt-secret"
+	cfg.Auth.Keys = signingkeys.Static([]byte("test-secret"))
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 

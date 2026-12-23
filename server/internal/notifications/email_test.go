@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // errFakeSendFailed is the static error returned by fakeEmailSender when it is
@@ -387,7 +388,7 @@ func TestEmailSender_Send_RendersIncidentTemplates(t *testing.T) {
 			jctx := &jobdef.JobContext{
 				Services: &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
 				AppConfig: &config.Config{
-					Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+					Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 					Server: config.ServerConfig{BaseURL: "https://solidping.example"},
 				},
 				Logger: slog.Default(),
@@ -523,7 +524,7 @@ func TestEmailSender_Send_SuppressionFiltering(t *testing.T) {
 
 			jctx := &jobdef.JobContext{
 				Services:  &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
-				AppConfig: &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret"}},
+				AppConfig: &config.Config{Auth: config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))}},
 				DBService: f.dbSvc,
 				Logger:    slog.Default(),
 			}
@@ -583,7 +584,7 @@ func TestEmailSender_Send_SuppressionFiltering_MixedRecipients(t *testing.T) {
 
 	jctx := &jobdef.JobContext{
 		Services:  &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
-		AppConfig: &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret"}},
+		AppConfig: &config.Config{Auth: config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))}},
 		DBService: f.dbSvc,
 		Logger:    slog.Default(),
 	}
@@ -635,7 +636,7 @@ func TestEmailSender_Send_SuppressionScopeIsolation(t *testing.T) {
 
 	jctx := &jobdef.JobContext{
 		Services:  &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
-		AppConfig: &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret"}},
+		AppConfig: &config.Config{Auth: config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))}},
 		DBService: f.dbSvc,
 		Logger:    slog.Default(),
 	}
@@ -678,7 +679,7 @@ func TestEmailSender_Send_TransactionalPathNeverConsultsSuppression(t *testing.T
 
 	jctx := &jobdef.JobContext{
 		Services:  &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
-		AppConfig: &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret"}},
+		AppConfig: &config.Config{Auth: config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))}},
 		DBService: f.dbSvc,
 		Logger:    slog.Default(),
 	}
@@ -717,7 +718,7 @@ func TestEmailSender_Send_ListUnsubscribeHeadersOnlyOnModeledEvents(t *testing.T
 	jctx := &jobdef.JobContext{
 		Services: &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
 		AppConfig: &config.Config{
-			Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+			Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 			Server: config.ServerConfig{BaseURL: "https://solidping.example"},
 		},
 		DBService: f.dbSvc,
@@ -763,7 +764,7 @@ func TestEmailSender_Send_RendersReminderTemplate(t *testing.T) {
 	jctx := &jobdef.JobContext{
 		Services: &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
 		AppConfig: &config.Config{
-			Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+			Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 			Server: config.ServerConfig{BaseURL: "https://solidping.example"},
 		},
 		Logger: slog.Default(),

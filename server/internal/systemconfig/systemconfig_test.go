@@ -714,7 +714,7 @@ func TestKnownEnvVars(t *testing.T) {
 		set[name] = struct{}{}
 	}
 
-	r.Contains(set, "SP_AUTH_JWT_SECRET")
+	r.Contains(set, "SP_AUTH_REGISTRATION_EMAIL_PATTERN")
 	r.Contains(set, "SP_BASE_URL")
 	r.Contains(set, "SP_SLACK_APP_TOKEN")
 }

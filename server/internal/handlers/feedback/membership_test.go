@@ -10,6 +10,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Spec 2026-10-30-02: an authenticated report skips the anonymous screenshot
@@ -105,7 +106,7 @@ func TestHandlerSubmitReport_NonMemberToken(t *testing.T) {
 	svc, _ := newBudgetService(t, dbSvc, 1024, 1)
 
 	cfg := &config.Config{Auth: config.AuthConfig{
-		JWTSecret: "test-jwt-secret", AccessTokenExpiry: time.Hour, RefreshTokenExpiry: time.Hour,
+		Keys: signingkeys.Static([]byte("test-jwt-secret")), AccessTokenExpiry: time.Hour, RefreshTokenExpiry: time.Hour,
 	}}
 	authSvc := auth.NewService(dbSvc, cfg.Auth, cfg, nil, nil)
 	handler := NewHandler(svc, authSvc, svc.cfg)

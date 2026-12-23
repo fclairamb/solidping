@@ -55,7 +55,7 @@ Losing the master key also loses the TLS assets: sealed certificates and private
 
 ### The signing key
 
-From v0.73.0 the signing keys live in two key rings in the database, one for sessions and one for links (see [JWT Configuration](/configuration/authentication#jwt-configuration)): encrypted with the master key when one is configured, in plaintext without one, and re-wrapped by a master key rotation like every other sealed value. Anyone who can read a key can sign a valid session token for any user. `SP_AUTH_JWT_SECRET` is deprecated and only imported once as a legacy key. The SMS delivery-report token of OVH is a separate sealed value (`sms.ovh_dlr_token`), no longer derived from the signing key.
+From v0.73.0 the signing keys live in two key rings in the database, one for sessions and one for links (see [JWT Configuration](/configuration/authentication#jwt-configuration)): encrypted with the master key when one is configured, in plaintext without one, and re-wrapped by a master key rotation like every other sealed value. Anyone who can read a key can sign a valid session token for any user. `SP_AUTH_JWT_SECRET` is ignored since v0.77.0. The SMS delivery-report token of OVH is a separate sealed value (`sms.ovh_dlr_token`), no longer derived from the signing key.
 
 Without a master key, the server logs a warning at startup that lists the secret settings stored in plaintext and counts the secret organization parameters and the TLS private keys in the same state.
 

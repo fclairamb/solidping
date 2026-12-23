@@ -13,7 +13,8 @@ import (
 )
 
 // newRingFixture is the token-purpose fixture with the key ring installed: the
-// legacy secret is imported, a generated key signs.
+// legacy key a v0.73.0 to v0.76.x release imported is there, a generated key
+// signs.
 func newRingFixture(t *testing.T) (*tokenPurposeFixture, *signingring.Ring) {
 	t.Helper()
 
@@ -26,11 +27,27 @@ func newRingFixture(t *testing.T) (*tokenPurposeFixture, *signingring.Ring) {
 	t.Cleanup(func() { _ = store.Close() })
 
 	ring := signingring.New(store, models.SigningKeyTypeSession, 365*24*time.Hour)
-	require.NoError(t, ring.Bootstrap(ctx, tokenPurposeTestSecret))
+	insertLegacyKey(t, store)
+	require.NoError(t, ring.Bootstrap(ctx))
 
 	f.svc.fullCfg.Auth.Keys = ring
 
 	return f, ring
+}
+
+// insertLegacyKey stores the pre-ring secret the way v0.73.0 to v0.76.x
+// imported it.
+func insertLegacyKey(t *testing.T, store *sqlite.Service) {
+	t.Helper()
+
+	now := time.Now()
+	until := now.Add(time.Hour)
+	source := models.SigningKeySourceImportedEnv
+
+	require.NoError(t, store.CreateSigningKey(t.Context(), &models.SigningKey{
+		KID: "legacy", Type: models.SigningKeyTypeSession, Secret: tokenPurposeTestSecret,
+		CreatedAt: now, RetiredAt: &now, VerifyUntil: &until, Source: &source,
+	}))
 }
 
 func kidOf(t *testing.T, token string) string {
@@ -137,7 +154,7 @@ func TestSigningWithoutAKeyFails(t *testing.T) {
 	t.Parallel()
 
 	f := newTokenPurposeFixture(t)
-	f.svc.fullCfg.Auth.JWTSecret = ""
+	f.svc.fullCfg.Auth.Keys = nil
 
 	_, err := f.svc.generate2FATempToken(f.user.UID, "acme", "admin", AuthMethodPassword)
 	require.Error(t, err)

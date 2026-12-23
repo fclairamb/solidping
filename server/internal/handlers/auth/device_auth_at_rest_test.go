@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Issue 1637: the device authorization code is stored hashed, and the pending
@@ -61,7 +62,7 @@ func newDeviceSealedWorld(t *testing.T) (*Service, db.Service, context.Context) 
 	fullCfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "https://ping.example.com"},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},

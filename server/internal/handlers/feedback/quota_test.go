@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // The local filestorage backend is registered explicitly by server bootstrap
@@ -38,7 +39,8 @@ func newFeedbackQuotaConfig(t *testing.T, quotaBytes int64) *config.Config {
 	// GitHub is wired (to a fake poster, see newTestService): an anonymous
 	// screenshot without an issue dispatch slot is refused (spec 2026-10-29-01).
 	cfg.App.GitHub = config.AppGitHubConfig{IssuesToken: "test-token", Repo: "acme/acme-repo"}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.Keys = signingkeys.Static([]byte("test-secret"))
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 	cfg.FileStorage.Type = "local"
 	cfg.FileStorage.LocalRoot = t.TempDir()
 

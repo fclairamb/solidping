@@ -11,7 +11,6 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
-	"github.com/fclairamb/solidping/server/internal/systemconfig"
 )
 
 var errParameterDelete = errors.New("database unavailable")
@@ -29,7 +28,10 @@ func (failingDeleteDB) DeleteSystemParameter(context.Context, string) error {
 //
 //nolint:paralleltest // Swaps the process-global slog default logger.
 func TestSigningKeyRingStartupLogs(t *testing.T) {
-	const warning = "cannot remove the imported auth.jwt_secret parameter"
+	const (
+		warning = "cannot remove the unused auth.jwt_secret parameter"
+		removed = "removed the stored auth.jwt_secret parameter, ignored since v0.77.0"
+	)
 
 	r := require.New(t)
 	ctx := t.Context()
@@ -45,18 +47,20 @@ func TestSigningKeyRingStartupLogs(t *testing.T) {
 	raw := newSealTestDB(t)
 	start := func(dbSvc db.Service) {
 		server := &Server{config: cfg, dbService: dbSvc, signingKeyRing: NewSigningKeyRing(cfg, dbSvc)}
-		_, err := server.initSigningKeyRing(ctx, cfg)
-		r.NoError(err)
+		r.NoError(server.initSigningKeyRing(ctx))
 	}
 
 	start(raw)
 	r.NotContains(logs.String(), warning, "there is nothing to remove")
+	r.NotContains(logs.String(), removed)
 
-	r.NoError(raw.SetSystemParameter(ctx, string(systemconfig.KeyJWTSecret), "acme-stored-secret", true))
+	r.NoError(raw.SetSystemParameter(ctx, storedJWTSecretParam, "acme-stored-secret", true))
 	start(raw)
 	r.NotContains(logs.String(), warning)
+	r.Contains(logs.String(), removed)
+	r.NotContains(logs.String(), "acme-stored-secret")
 
-	stored, err := raw.GetSystemParameter(ctx, string(systemconfig.KeyJWTSecret))
+	stored, err := raw.GetSystemParameter(ctx, storedJWTSecretParam)
 	r.NoError(err)
 	r.Nil(stored, "the stored secret is removed")
 

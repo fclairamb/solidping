@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // setupOrgDefaultsTest wires up an auth.Service against an in-memory sqlite
@@ -28,7 +29,7 @@ func setupOrgDefaultsTest(t *testing.T, dbService db.Service) (*auth.Service, co
 	ctx := t.Context()
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "test-jwt-secret",
+		Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 		AccessTokenExpiry:  0,
 		RefreshTokenExpiry: 0,
 	}
