@@ -509,7 +509,7 @@
       "sealingKey": "Chiave di sigillatura:",
       "regionKeys": "Chiavi di regione:",
       "edit": "Modifica l'agente",
-      "device": "Dispositivo"
+      "capabilities": "Capacità:"
     },
     "tokens": {
       "title": "Token di registrazione in attesa",

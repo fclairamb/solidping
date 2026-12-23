@@ -410,7 +410,7 @@ func (s *Service) switchRegion(
 			continue
 		}
 
-		if agent.Device || models.IsHybridSealingKey(agent.SealingPublicKey) {
+		if !agent.Can(models.CapabilityStoredCredentials) || models.IsHybridSealingKey(agent.SealingPublicKey) {
 			continue
 		}
 

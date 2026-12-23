@@ -509,7 +509,7 @@
       "sealingKey": "Sealing:",
       "regionKeys": "Region keys:",
       "edit": "Edit agent",
-      "device": "Device"
+      "capabilities": "Capabilities:"
     },
     "tokens": {
       "title": "Pending enrollment tokens",

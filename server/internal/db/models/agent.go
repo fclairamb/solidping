@@ -1,6 +1,7 @@
 package models
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -66,10 +67,15 @@ type Agent struct {
 	// (issue #1177 part C). It becomes the current key when the region
 	// switches. Empty current key + next: a new agent waiting for the switch.
 	NextSealingPublicKey *string `bun:"next_sealing_public_key"`
-	// Device marks an agent enrolled with a device code (an ESP32 board). It
-	// holds no sealing key at all, by design: it never runs a check that has
-	// stored credentials, and its firmware does not follow the server's version.
-	Device bool `bun:"device,notnull"`
+	// Capabilities is what the agent declared it can do when it enrolled. Nil:
+	// nothing declared, the usual SolidPing agent, which can do everything.
+	// Otherwise a closed set, of the names workers.capabilities uses plus
+	// CapabilityStoredCredentials and CapabilityServerVersion. Read it through
+	// Can.
+	//
+	// Not to be confused with workers.capabilities, what the usual agent finds
+	// on its host at each heartbeat.
+	Capabilities []string `bun:"capabilities,type:text[],array,nullzero"`
 	// Fingerprint is a short hash of the Ed25519 key, shown in UI/logs.
 	Fingerprint string     `bun:"fingerprint,notnull"`
 	Status      string     `bun:"status,notnull"`
@@ -82,6 +88,12 @@ type Agent struct {
 	CreatedAt  time.Time        `bun:"created_at,notnull,default:current_timestamp"`
 	UpdatedAt  time.Time        `bun:"updated_at,notnull,default:current_timestamp"`
 	DeletedAt  *time.Time       `bun:"deleted_at"`
+}
+
+// Can reports whether the agent has a capability: always, unless it declared a
+// set without it.
+func (a *Agent) Can(capability string) bool {
+	return a.Capabilities == nil || slices.Contains(a.Capabilities, capability)
 }
 
 // IsSystem reports whether this is a platform-operated agent (no owning org,
@@ -113,8 +125,7 @@ func NewSystemAgent(region, name, ed25519Pub, x25519Pub, fingerprint string) *Ag
 	return newAgent(AgentKindSystem, region, name, ed25519Pub, x25519Pub, fingerprint)
 }
 
-// newAgent is the shared constructor; callers set OrganizationUID per kind. No
-// sealing key means a device: every other enrollment is refused without one.
+// newAgent is the shared constructor; callers set OrganizationUID per kind.
 func newAgent(kind, region, name, ed25519Pub, x25519Pub, fingerprint string) *Agent {
 	now := time.Now()
 
@@ -125,7 +136,6 @@ func newAgent(kind, region, name, ed25519Pub, x25519Pub, fingerprint string) *Ag
 		Name:             name,
 		Ed25519PublicKey: ed25519Pub,
 		SealingPublicKey: x25519Pub,
-		Device:           x25519Pub == "",
 		Fingerprint:      fingerprint,
 		Status:           AgentStatusActive,
 		EnrolledAt:       now,
@@ -265,9 +275,9 @@ func IsClassicSealingKey(recipient string) bool {
 }
 
 // NeedsHybridSealingKey reports an agent that should hold a hybrid sealing key
-// and does not. A device never holds one.
+// and does not.
 func (a *Agent) NeedsHybridSealingKey() bool {
-	return !a.Device && a.HybridSealingKey() == ""
+	return a.Can(CapabilityStoredCredentials) && a.HybridSealingKey() == ""
 }
 
 // NextSealingKey returns the next sealing key, "" when none.

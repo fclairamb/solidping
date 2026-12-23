@@ -502,7 +502,7 @@
       "sealingKey": "加密密钥：",
       "regionKeys": "区域密钥：",
       "edit": "编辑代理",
-      "device": "设备"
+      "capabilities": "能力："
     },
     "tokens": {
       "title": "待处理的注册令牌",

@@ -193,7 +193,8 @@ func (s *Service) capabilitiesFor(workers []*models.Worker, extra []string, chec
 // aggregateCheckType is the region's verdict for one built-in check type
 // (`check-type-<type>`). A worker that reports at least one `check-type-*` is
 // authoritative. A worker reporting a set with none is a legacy agent, which
-// the claim treats as running exactly checkjobsvc.LegacyCheckTypes. A worker
+// the claim treats as running exactly checkjobsvc.LegacyCheckTypes, unless the
+// agent declared the set (agents.capabilities). A worker
 // reporting nothing (nil) is "unknown", as everywhere else.
 func aggregateCheckType(workers []*models.Worker, checkType string) string {
 	name := models.CheckTypeCapability(checkType)
@@ -210,7 +211,8 @@ func aggregateCheckType(workers []*models.Worker, checkType string) string {
 			return CapabilityYes
 		}
 
-		if !hasCheckTypeCapability(worker.Capabilities) && slices.Contains(checkjobsvc.LegacyCheckTypes(), checkType) {
+		legacy := !worker.Declared && !hasCheckTypeCapability(worker.Capabilities)
+		if legacy && slices.Contains(checkjobsvc.LegacyCheckTypes(), checkType) {
 			return CapabilityYes
 		}
 	}
@@ -306,6 +308,7 @@ func (s *Service) annotatePrivate(
 		return err
 	}
 
+	now := time.Now()
 	bySlug := make(map[string]*models.Worker, len(workers))
 	for _, worker := range workers {
 		bySlug[worker.Slug] = worker
@@ -322,6 +325,15 @@ func (s *Service) annotatePrivate(
 		matched := make([]*models.Worker, 0, len(orgAgents))
 
 		for _, agent := range orgAgents {
+			// An agent that declared its capabilities: they are the answer.
+			if agent.Capabilities != nil {
+				if IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
+					matched = append(matched, &models.Worker{Capabilities: agent.Capabilities, Declared: true})
+				}
+
+				continue
+			}
+
 			if worker, ok := bySlug[agents.WorkerSlug(agent.UID)]; ok {
 				matched = append(matched, worker)
 			}

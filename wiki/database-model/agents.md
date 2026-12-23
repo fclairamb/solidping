@@ -19,7 +19,7 @@ string; see [../conventions/regions.md](../conventions/regions.md)).
 | name | text | Human-readable agent name |
 | ed25519_public_key | text | Base64 Ed25519 identity public key; verifies reconnect signatures |
 | x25519_public_key | text | age X25519 recipient (`age1...`) credentials are sealed to |
-| device | boolean | True for a small board enrolled with a device code: no sealing key, no check with stored credentials, own firmware version |
+| capabilities | text[] | What the agent declared it can do when it enrolled (`POST /agent/enroll-device`). NULL: nothing declared, the usual agent, which can do everything. Otherwise a closed set (`Agent.Can`) |
 | fingerprint | text | Short display fingerprint of the identity key |
 | status | text | Lifecycle status (default `active`) |
 | last_seen_at | timestamptz | Last WebSocket activity |
@@ -27,7 +27,7 @@ string; see [../conventions/regions.md](../conventions/regions.md)).
 | revoked_at | timestamptz | When the agent was revoked (NULL if live) |
 
 **No `version` column here on purpose.** An agent's self-reported build
-version (spec 2026-08-19-07), like its capability set, lives on its
+version (spec 2026-08-19-07), like the capabilities the usual agent reports, lives on its
 `workers` row (`workers.version`, `workers.capabilities` —
 [checks.md](checks.md)) rather than being denormalized onto `agents` — every
 enrolled agent already gets a worker row via `ensureWorkerRow`, so one column

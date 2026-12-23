@@ -509,7 +509,7 @@
       "sealingKey": "Versiegelung:",
       "regionKeys": "Regionsschlüssel:",
       "edit": "Agent bearbeiten",
-      "device": "Gerät"
+      "capabilities": "Fähigkeiten:"
     },
     "tokens": {
       "title": "Ausstehende Registrierungstoken",

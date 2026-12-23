@@ -1,6 +1,7 @@
 package agentws
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -44,6 +45,9 @@ type EnrollDeviceRequest struct {
 	Ed25519PublicKey string `json:"ed25519PublicKey"`
 	Name             string `json:"name,omitempty"`
 	Version          string `json:"version,omitempty"`
+	// Capabilities is all the device can do, and required: an agent that
+	// declares nothing is taken for the usual one, which enrolls with a token.
+	Capabilities []string `json:"capabilities"`
 }
 
 // EnrollDeviceResponse tells the device whether its code was approved and, if
@@ -65,13 +69,9 @@ func (h *Handler) EnrollDevice(writer http.ResponseWriter, req *http.Request) er
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid request body")
 	}
 
-	var enroll EnrollDeviceRequest
-	if err = json.Unmarshal(body, &enroll); err != nil {
-		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid request body")
-	}
-
-	if len(enroll.Name) > maxDeviceName || len(enroll.Version) > maxDeviceVersion {
-		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "Name or version too long")
+	enroll, problem := parseEnrollDevice(body)
+	if problem != "" {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, problem)
 	}
 
 	if err = verifyDeviceSignature(req, enroll.Ed25519PublicKey, body); err != nil {
@@ -92,7 +92,7 @@ func (h *Handler) EnrollDevice(writer http.ResponseWriter, req *http.Request) er
 	}
 
 	if agent == nil {
-		agent, err = h.enrollApprovedDevice(req, &enroll, code)
+		agent, err = h.enrollApprovedDevice(req, enroll, code)
 	}
 
 	var quotaErr *entitlements.QuotaError
@@ -113,9 +113,31 @@ func (h *Handler) EnrollDevice(writer http.ResponseWriter, req *http.Request) er
 		return h.WriteError(writer, http.StatusForbidden, base.ErrorCodeForbidden, "Agent has been revoked")
 	}
 
+	if err = h.recordDevice(ctx, agent, enroll); err != nil {
+		return h.writeAuthUnavailable(ctx, writer, "device update failed", err)
+	}
+
 	return h.WriteJSON(writer, http.StatusOK, EnrollDeviceResponse{
 		Status: DeviceStatusApproved, DeviceCode: code, AgentUID: agent.UID, Region: agent.Region,
 	})
+}
+
+// parseEnrollDevice reads the body, or says what is wrong with it.
+func parseEnrollDevice(body []byte) (*EnrollDeviceRequest, string) {
+	var enroll EnrollDeviceRequest
+	if err := json.Unmarshal(body, &enroll); err != nil {
+		return nil, "Invalid request body"
+	}
+
+	if len(enroll.Name) > maxDeviceName || len(enroll.Version) > maxDeviceVersion {
+		return nil, "Name or version too long"
+	}
+
+	if enroll.Capabilities == nil || models.ValidateCapabilitySet(enroll.Capabilities) != nil {
+		return nil, "capabilities must list what the device can do"
+	}
+
+	return &enroll, ""
 }
 
 // verifyDeviceSignature checks that the caller holds the private half of the
@@ -159,19 +181,23 @@ func (h *Handler) enrollApprovedDevice(
 		name = defaultAgentName
 	}
 
-	// No sealing key: that is what makes the agent a device.
-	agent, err := h.dbService.EnrollAgent(
+	return h.dbService.EnrollAgent(
 		ctx, hash, name, enroll.Ed25519PublicKey, "", agentcrypto.KeyFingerprint(enroll.Ed25519PublicKey),
 	)
-	if err != nil {
-		return nil, err
+}
+
+// recordDevice stores what an enrolled device says about itself. It says it at
+// each start: a new firmware may do more.
+func (h *Handler) recordDevice(ctx context.Context, agent *models.Agent, enroll *EnrollDeviceRequest) error {
+	if err := db.SetAgentCapabilities(ctx, h.dbService.DB(), agent, enroll.Capabilities); err != nil {
+		return err
 	}
 
 	if _, err := h.ensureWorkerRow(ctx, agent, enroll.Version); err != nil {
-		return nil, err
+		return err
 	}
 
 	h.ensureLivenessMonitor(ctx, agent)
 
-	return agent, nil
+	return nil
 }

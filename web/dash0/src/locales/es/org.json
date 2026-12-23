@@ -509,7 +509,7 @@
       "sealingKey": "Sellado:",
       "regionKeys": "Claves de región:",
       "edit": "Editar agente",
-      "device": "Dispositivo"
+      "capabilities": "Capacidades:"
     },
     "tokens": {
       "title": "Tokens de inscripción pendientes",

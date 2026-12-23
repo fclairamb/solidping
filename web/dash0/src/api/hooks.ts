@@ -10414,9 +10414,9 @@ export interface AgentInfo {
   /** Hybrid key waiting for its region's switch, at the latest at sealingSwitchAt. */
   nextRecipientFingerprint?: string;
   sealingSwitchAt?: string;
-  /** A small board enrolled with a device code: its version is its own
-   * firmware's, and it runs no check that has stored credentials. */
-  device?: boolean;
+  /** What the agent declared it can do. Null: nothing declared, the usual
+   * agent, which can do everything. */
+  capabilities?: string[] | null;
   status: "active" | "revoked";
   lastSeenAt?: string;
   enrolledAt: string;

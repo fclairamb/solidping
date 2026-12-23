@@ -509,7 +509,7 @@
       "sealingKey": "Scellement :",
       "regionKeys": "Clés de région :",
       "edit": "Modifier l'agent",
-      "device": "Appareil"
+      "capabilities": "Capacités :"
     },
     "tokens": {
       "title": "Jetons d'inscription en attente",

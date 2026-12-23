@@ -802,9 +802,9 @@ type AgentResponse struct {
 	// liveness monitor uses (spec 2026-09-25-05). Computed server-side so the
 	// page and the monitor can never disagree.
 	Online bool `json:"online"`
-	// Device marks a small board enrolled with a device code: its version is
-	// its firmware's, and it runs no check that has stored credentials.
-	Device bool `json:"device"`
+	// Capabilities is what the agent declared it can do. Null: nothing declared,
+	// the usual agent, which can do everything.
+	Capabilities []string `json:"capabilities"`
 	// MaxIdleSeconds is the idle window the agent set with set_parameter
 	// (spec 2026-12-10-02): the longest it lets the link stay silent. Null
 	// when it never set one (the server then pings every 30 seconds).
@@ -861,6 +861,8 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			previousFP = credentials.RecipientFingerprint(*row.PreviousSealingPublicKey)
 		}
 
+		followsServer := row.Can(models.CapabilityServerVersion)
+
 		data = append(data, AgentResponse{
 			UID:                          row.UID,
 			Name:                         row.Name,
@@ -876,10 +878,10 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			RevokedAt:                    row.RevokedAt,
 			Version:                      versions[row.UID].version,
 			VersionPinned:                versions[row.UID].pinned,
-			VersionSupported:             row.Device || versionSupported(versions[row.UID].version),
-			Outdated:                     !row.Device && versionOutdated(versions[row.UID].version),
+			VersionSupported:             !followsServer || versionSupported(versions[row.UID].version),
+			Outdated:                     followsServer && versionOutdated(versions[row.UID].version),
 			MinVersion:                   agentcrypto.MinAgentVersion,
-			Device:                       row.Device,
+			Capabilities:                 row.Capabilities,
 			Runtime:                      versions[row.UID].runtime,
 			SelfUpdated:                  versions[row.UID].selfUpdated,
 			ImageVersion:                 versions[row.UID].imageVersion,
@@ -1456,7 +1458,8 @@ func hybridKeyState(out *AgentResponse, row *models.Agent, windows map[string]se
 	}
 
 	out.SealingKeyUpdateNeeded = row.SealingKeyUpdateNeeded() && !out.CanRotateKey
-	out.SealingOutOfSync = !row.Device && row.SealingPublicKey == "" && row.NextSealingKey() == ""
+	out.SealingOutOfSync = row.Can(models.CapabilityStoredCredentials) &&
+		row.SealingPublicKey == "" && row.NextSealingKey() == ""
 
 	if next := row.NextSealingKey(); next != "" {
 		out.NextRecipientFingerprint = credentials.RecipientFingerprint(next)

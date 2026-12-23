@@ -578,3 +578,29 @@ func TestOwnsPrivateRegion(t *testing.T) {
 	r.NoError(err)
 	r.False(owned, "the legacy spelling is refused")
 }
+
+// A small agent declares what it can do: the location's answer comes from that
+// alone, without a worker row.
+func TestPrivateRegionCapabilityDeclaredByAgent(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newCapEnv(t)
+	ctx := t.Context()
+	now := time.Now()
+
+	org := env.org("acme")
+	board := models.NewAgent(org.UID, regions.PrivateRegionSlug("hq"), "board", "ed", "", "fp")
+	board.Capabilities = []string{models.CapabilityIPv4, models.CheckTypeCapability("http")}
+	board.LastSeenAt = &now
+
+	_, err := env.dbSvc.DB().NewInsert().Model(board).Exec(ctx)
+	r.NoError(err)
+
+	defs := []regions.RegionDefinition{{Slug: "hq", Name: "HQ"}}
+	r.NoError(env.svc.AnnotatePrivateCapabilities(ctx, org.UID, defs))
+	r.Equal(regions.CapabilityNo, defs[0].IPv6Capability())
+	r.Equal(regions.CapabilityYes, defs[0].Capabilities[regions.CapabilityIPv4])
+	r.Equal(regions.CapabilityYes, defs[0].Capabilities[models.CheckTypeCapability("http")])
+	r.Equal(regions.CapabilityNo, defs[0].Capabilities[models.CheckTypeCapability("tcp")])
+}

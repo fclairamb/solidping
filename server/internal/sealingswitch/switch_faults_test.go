@@ -458,6 +458,9 @@ func TestSwitchWithNewcomerAndHybridAgent(t *testing.T) {
 	a := e.addAgent("a", classicA, hybridA)
 	b := e.addAgent("b", hybridB, "")
 	c := e.addAgent("c", "", hybridC)
+	// A board that declared no stored-credentials is not waited for.
+	board := e.addAgent("board", "", "")
+	require.NoError(t, db.SetAgentCapabilities(t.Context(), e.db.DB(), board, []string{models.CapabilityIPv4}))
 
 	outcome := e.evaluate()
 	r.True(outcome.Switched)

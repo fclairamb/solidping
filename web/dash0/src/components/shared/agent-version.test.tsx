@@ -239,6 +239,9 @@ describe("AgentVersionCell self-update (spec 2026-12-01-05)", () => {
 describe("isAgentOutdated", () => {
   it("flags an active, drifted, unpinned agent", () => {
     expect(isAgentOutdated({ status: "active", version: "0.49.3" }, "0.55.0")).toBe(true);
+    expect(isAgentOutdated({ status: "active", version: "0.49.3", capabilities: null }, "0.55.0")).toBe(true);
+    // Declared, without server-version: its versions are its own.
+    expect(isAgentOutdated({ status: "active", version: "0.1.0", capabilities: [] }, "0.55.0")).toBe(false);
   });
 
   it("never flags matching, unknown, pinned or revoked agents", () => {

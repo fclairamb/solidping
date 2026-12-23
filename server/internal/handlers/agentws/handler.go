@@ -951,8 +951,9 @@ func (h *Handler) recordAgentEgress(
 
 // noteAgentReport keeps what a claim frame reported of the agent's capability
 // set and version. A field the frame omits keeps the connection's last value.
+// What an agent declared at its enrollment wins over the frame.
 func noteAgentReport(state *connState, frame *agentcrypto.ClientFrame) {
-	if frame.Capabilities != nil {
+	if frame.Capabilities != nil && state.agent.Capabilities == nil {
 		state.caps, state.capsDirty = frame.Capabilities, true
 	}
 
@@ -1080,7 +1081,7 @@ func (h *Handler) runAgentConnection(
 	h.releaseOnNewBoot(ctx, agent, workerUID, bootID)
 
 	state := &connState{
-		agent: agent, workerUID: workerUID, versionChecked: enrollReport.version != "",
+		agent: agent, workerUID: workerUID, caps: agent.Capabilities, versionChecked: enrollReport.version != "",
 		// ensureWorkerRow stored the enroll frame's version already.
 		version:   enrollReport.version,
 		keepalive: keepalive{sensor: live},
@@ -1485,6 +1486,7 @@ func claimScope(
 	// A plugin-type job only goes to an agent that reports the type among
 	// its capabilities (spec 2026-10-17-05 §17).
 	scope := agentClaimScope(state.agent)
+	scope.Declared = state.agent.Capabilities != nil
 	scope.PluginTypes = checkjobsvc.PluginTypesFromCapabilities(state.caps)
 	scope.CheckTypes = checkjobsvc.CheckTypesFromCapabilities(state.caps)
 	scope.NoICMP = checkjobsvc.NoICMPFromCapabilities(state.caps)
@@ -2248,7 +2250,7 @@ func oversized(payload map[string]any) bool {
 // open: its own X25519 key or a region key it advertises (spec 2026-11-08-01
 // §7). A system agent gets a per-claim re-seal instead (sealJobForSystemAgent).
 func withAgentSealFingerprints(ctx context.Context, agent *models.Agent, capabilities []string) context.Context {
-	if agent.Device {
+	if !agent.Can(models.CapabilityStoredCredentials) {
 		return checkjobsvc.WithSealFingerprints(ctx, []string{})
 	}
 

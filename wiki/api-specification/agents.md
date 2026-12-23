@@ -36,19 +36,24 @@ admin approves the code with the `deviceCode` of an enrollment token, and the
 device calls this route every few seconds until then. Not in `openapi.yaml`:
 only firmware calls it.
 
-Body `{"ed25519PublicKey", "name", "version"}`, signed with that key: headers
+Body `{"ed25519PublicKey", "name", "version", "capabilities"}`, signed with that key: headers
 `X-Sp-Timestamp`, `X-Sp-Nonce`, `X-Sp-Signature`, `X-Sp-Signature-Version: 2`.
 
 | Response | Meaning |
 |---|---|
 | `202 {"status":"pending","deviceCode"}` | Not approved (or the approval expired). Nothing is stored. |
 | `200 {"status":"approved","deviceCode","agentUid","region"}` | Enrolled. The same key always gets the same agent. |
+| `400` | Malformed body, or no `capabilities` |
 | `401` | Bad signature, or a clock more than 5 minutes off |
 | `402 QUOTA_EXCEEDED` | `maxDeportedAgents` reached. The approval stays usable. |
 | `403` | The agent was revoked |
 
-The agent row has `device = true` and no sealing key: a claim never gives it a
-check with sealed secrets. It then connects to `/agent/ws` with signed headers.
+`capabilities` (required, may be empty) is stored in `agents.capabilities` at every
+approved call, with the version: a closed set, which decides alone what the
+agent's claims return. Without `check-type-*` it gets no check, without
+`stored-credentials` no check with sealed secrets and no place in the hybrid key
+switch, without `server-version` no outdated badge or email. `GET /agents` returns
+it as `capabilities`, `null` for the usual agent. The device then connects to `/agent/ws` with signed headers.
 
 ### POST /api/v1/agent/attachments
 The WS route's sibling, and its counterpart: the socket is a JSON control

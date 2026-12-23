@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/agents"
 )
@@ -61,12 +62,14 @@ func TestApproveDeviceCode(t *testing.T) {
 	_, err = approve("acme", code)
 	r.ErrorIs(err, agents.ErrDeviceEnrolled)
 
+	r.Nil(agent.Capabilities, "nothing declared yet")
+	r.NoError(db.SetAgentCapabilities(ctx, s.dbSvc.DB(), agent, []string{}))
 	r.NoError(s.dbSvc.UpdateAgentLastSeen(ctx, agent.UID, time.Now()))
 
 	list, err := s.svc.ListAgents(ctx, "acme")
 	r.NoError(err)
 	r.Len(list.Data, 1)
-	r.True(list.Data[0].Device)
+	r.Equal([]string{}, list.Data[0].Capabilities, "declared, and empty: not the same as nothing declared")
 	r.True(list.Data[0].Online)
 	r.False(list.Data[0].Outdated, "a firmware version is not a server version")
 	r.False(list.Data[0].SealingOutOfSync)

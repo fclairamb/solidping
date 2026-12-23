@@ -2,14 +2,16 @@
 --
 -- Frozen once tagged, like every migration: a later change goes in 067.
 --
---   SECTION: agent-devices   agents.device
+--   SECTION: agent-capabilities   agents.capabilities
 
 -- ==========================================================================
--- SECTION: agent-devices
+-- SECTION: agent-capabilities
 -- ==========================================================================
--- Small boards (ESP32) enroll with a device code and hold no sealing key.
-alter table agents add column if not exists device boolean not null default false;
+-- An agent that is not the usual SolidPing binary (an ESP32 board) declares what
+-- it can do when it enrolls.
+alter table agents add column if not exists capabilities text[];
 
 --bun:split
 
-comment on column agents.device is 'True for a small board enrolled with a device code: it holds no sealing key, runs no check that has stored credentials, and its version is its own firmware''s.';
+comment on column agents.capabilities is
+  'What the agent declared it can do. NULL = nothing declared: the usual SolidPing agent, which can do everything. Otherwise a closed set: a name that is not in it is something the agent cannot do.';

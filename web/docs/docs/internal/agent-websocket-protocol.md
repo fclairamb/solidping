@@ -138,15 +138,20 @@ admin types it in the dashboard (**Register an agent**).
 1. The device generates an Ed25519 key. Its code is the first 60 bits of the
    SHA-256 of the base64 public key, in Crockford's base32, as `XXXX-XXXX-XXXX`.
 2. It calls `POST /api/v1/agent/enroll-device` every 5 seconds with
-   `{"ed25519PublicKey", "name", "version"}`, signed like a reconnect (below)
-   over the exact body, without `X-Sp-Agent-Uid`.
+   `{"ed25519PublicKey", "name", "version", "capabilities"}`, signed like a
+   reconnect (below) over the exact body, without `X-Sp-Agent-Uid`.
+   `capabilities` is required and lists **all** the device can do, with the names
+   of [Capabilities](#capabilities). For example `["ipv4", "check-type-http"]`.
 3. `202` with `"status": "pending"`: not approved yet. `200` with
    `"status": "approved"`: the body carries the `agentUid` to keep. `402`: the
    organization reached its number of agents. `403`: the agent was revoked.
 4. It opens the WebSocket with signed headers. It never sends `enroll`.
 
-A device has no sealing key, so it never receives a check that has stored
-credentials.
+The declaration is a closed set: the device only receives checks of the types it
+lists, and none if it lists none. It makes the call again at each start, so a new
+firmware that can do more says so. An agent that enrolls with a token declares
+nothing here: it is the usual agent, which can do everything, and it reports what
+its host allows in its claims.
 
 ### Every later connection: signed headers
 
@@ -519,7 +524,9 @@ announces `false` and never receives it.
 
 `capabilities` is a list of lowercase `[a-z0-9-]` names, without duplicates (a
 set that breaks these rules is not stored). It is three-state: absent or `null`
-means "not reported", `[]` means "I have none of these".
+means "not reported", `[]` means "I have none of these". A worker reports it in
+its `claim` frames. A device declares it when it enrolls, and that declaration
+wins over its claims.
 
 | Name | Meaning | Effect |
 |---|---|---|
@@ -530,11 +537,13 @@ means "not reported", `[]` means "I have none of these".
 | `browser` | The worker can run `browser` checks (a Chrome is reachable). | Form warning only. |
 | `discovery`, `crawl`, `check-discovery` | Worker tasks (network scans, crawls, listings of checks with discovery on) the worker runs. | Not covered here: they use separate signed HTTP routes. |
 | `rotate-key` | The worker can rotate its sealing key on request. | Enables the admin's "Rotate sealing key" action. |
+| `stored-credentials` | Since v0.78, in a device's declaration only: it holds a sealing key. | Without it, a check with stored credentials is never handed out. |
+| `server-version` | Since v0.78, in a device's declaration only: its version is a SolidPing version. | Without it, the version is not compared with the server's. |
 | `region-key-<fingerprint>` | The worker holds the region's shared sealing key with that fingerprint. | Jobs sealed to the region key are handed out. |
 
 :::warning Always report your check types
 
-A worker that reports no `check-type-*` capability is treated as an agent older
+A worker that reports no `check-type-*` capability in its claims is treated as an agent older
 than `0.56.0` and handed every type those agents ran (`http`, `tcp`, `icmp`,
 `dns`, `ssl`, `smtp` and more). A custom worker must list exactly the types it
 supports.

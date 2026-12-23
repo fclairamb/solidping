@@ -502,7 +502,7 @@
       "sealingKey": "封印鍵:",
       "regionKeys": "リージョン鍵:",
       "edit": "エージェントを編集",
-      "device": "デバイス"
+      "capabilities": "機能:"
     },
     "tokens": {
       "title": "承認待ちの登録トークン",

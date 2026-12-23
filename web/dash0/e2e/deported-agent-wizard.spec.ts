@@ -314,6 +314,7 @@ test.describe.serial("Register an agent wizard", () => {
         ed25519PublicKey: publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64"),
         name: "e2e-board",
         version: "0.1.0",
+        capabilities: ["ipv4"],
       });
       const timestamp = new Date().toISOString();
       const nonce = randomUUID();
@@ -354,7 +355,7 @@ test.describe.serial("Register an agent wizard", () => {
     await expect(page.getByTestId("wizard-step-success")).toContainText("e2e-board", { timeout: 15_000 });
 
     await page.goto("orgs/test/organization/private-locations");
-    await expect(page.getByTestId(`agent-device-${agentUid}`)).toBeVisible();
+    await expect(page.getByTestId(`agent-capabilities-${agentUid}`)).toContainText("ipv4");
     await expect(page.getByTestId(`agent-version-${agentUid}`)).toHaveAttribute("data-agent-version", "match");
 
     // Twice: the first call revokes, the second one deletes the row, so that

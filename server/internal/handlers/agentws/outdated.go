@@ -57,9 +57,9 @@ func (h *Handler) SetOutdatedNotifier(notifier OutdatedNotifier) {
 }
 
 // followsServerVersion says whether an org should hear about the agent's
-// version: not a platform agent, nor a device, which runs its own firmware.
+// version: not a platform agent, nor one with its own versions.
 func followsServerVersion(agent *models.Agent) bool {
-	return !agent.Device && !agent.IsSystem() && agent.OrgUID() != ""
+	return agent.Can(models.CapabilityServerVersion) && !agent.IsSystem() && agent.OrgUID() != ""
 }
 
 // maybeNotifyOutdated runs the outdated-agent check for the connection, at most

@@ -42,6 +42,18 @@ func findAgent(ctx context.Context, idb bun.IDB, where, arg string) (*models.Age
 	return &agent, nil
 }
 
+// SetAgentCapabilities stores what an agent declares it can do.
+func SetAgentCapabilities(ctx context.Context, idb bun.IDB, agent *models.Agent, capabilities []string) error {
+	agent.Capabilities, agent.UpdatedAt = capabilities, time.Now()
+
+	_, err := idb.NewUpdate().Model(agent).Column("capabilities", "updated_at").WherePK().Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("set agent capabilities: %w", err)
+	}
+
+	return nil
+}
+
 // RetireEnrollmentTokens soft-deletes the tokens with this hash that are used,
 // expired or orgUID's own, so the hash can be stored again. A live token of
 // another organization stays, and makes the next insert fail.

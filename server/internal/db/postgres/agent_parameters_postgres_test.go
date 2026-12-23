@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 )
@@ -79,4 +80,50 @@ func TestSetAgentParameters_Postgres(t *testing.T) {
 	got, err = s.GetAgent(ctx, agent.UID)
 	r.NoError(err)
 	r.Nil(got.Parameters, "no parameter left is stored as NULL")
+}
+
+// TestSetAgentCapabilities_Postgres proves that the text[] column keeps
+// "nothing declared" (NULL) apart from "declared, and none".
+func TestSetAgentCapabilities_Postgres(t *testing.T) {
+	t.Parallel()
+
+	if testing.Short() {
+		t.Skip("skipping embedded-postgres test in -short mode")
+	}
+
+	ctx := t.Context()
+	r := require.New(t)
+
+	s, err := New(ctx, &Config{
+		Embedded: true,
+		Port:     testsupport.FreePort(t),
+		RunMode:  runModeTest,
+	})
+	if err != nil {
+		testsupport.PostgresUnavailable(t, err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+
+	if initErr := s.Initialize(ctx); initErr != nil {
+		testsupport.PostgresInitFailed(t, initErr)
+	}
+
+	org := models.NewOrganization("agent-caps-pg", "Acme")
+	r.NoError(s.CreateOrganization(ctx, org))
+
+	agent := models.NewAgent(org.UID, "@dc1", "board", "ed", "", "fp-caps")
+	_, err = s.db.NewInsert().Model(agent).Exec(ctx)
+	r.NoError(err)
+
+	stored, err := s.GetAgent(ctx, agent.UID)
+	r.NoError(err)
+	r.Nil(stored.Capabilities)
+
+	for _, capabilities := range [][]string{{}, {models.CapabilityIPv4, "check-type-http"}} {
+		r.NoError(db.SetAgentCapabilities(ctx, s.db, agent, capabilities))
+
+		stored, err = s.GetAgent(ctx, agent.UID)
+		r.NoError(err)
+		r.Equal(capabilities, stored.Capabilities)
+	}
 }

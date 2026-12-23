@@ -67,7 +67,7 @@ import {
   browserCapability,
 } from "@/components/shared/browser-capability";
 import { AgentSystemCell } from "@/components/shared/agent-system";
-import { AgentVersionCell, isAgentOutdated, isAgentUnsupported } from "@/components/shared/agent-version";
+import { agentCan, AgentVersionCell, isAgentOutdated, isAgentUnsupported } from "@/components/shared/agent-version";
 import { LiveDurationAgo } from "@/components/shared/relative-time";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { RegionKeyCell } from "@/components/shared/region-key-cell";
@@ -628,10 +628,14 @@ function AgentsCard({ org }: { org: string }) {
                   <TableRow key={agent.uid} data-testid={`agent-row-${agent.uid}`}>
                     <TableCell className="font-medium">
                       {agent.name}
-                      {agent.device && (
-                        <Badge variant="secondary" className="ml-2" data-testid={`agent-device-${agent.uid}`}>
-                          {t("privateLocations.agents.device", "Device")}
-                        </Badge>
+                      {agent.capabilities && (
+                        <div
+                          className="mt-0.5 text-xs font-normal text-muted-foreground"
+                          data-testid={`agent-capabilities-${agent.uid}`}
+                        >
+                          {t("privateLocations.agents.capabilities", "Capabilities:")}{" "}
+                          <code>{agent.capabilities.join(", ") || "-"}</code>
+                        </div>
                       )}
                     </TableCell>
                     <TableCell>
@@ -661,8 +665,8 @@ function AgentsCard({ org }: { org: string }) {
                     <TableCell>
                       <AgentVersionCell
                         agentVersion={agent.version}
-                        // A device's version is its firmware's: nothing to compare.
-                        serverVersion={agent.device ? agent.version : versionData?.version}
+                        // An agent with its own versions: nothing to compare.
+                        serverVersion={agentCan(agent, "server-version") ? versionData?.version : agent.version}
                         pinned={agent.versionPinned}
                         selfUpdated={agent.selfUpdated}
                         imageVersion={agent.imageVersion}

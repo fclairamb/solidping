@@ -45,6 +45,9 @@ type Worker struct {
 	// slice to SQL NULL; a non-nil empty slice is NOT zero for bun (its zero
 	// checker for slices is "is nil"), so it still writes `{}` / `[]`.
 	Capabilities []string `bun:"capabilities,type:text[],array,nullzero"`
+	// Declared says that Capabilities is the set an agent declared
+	// (agents.capabilities), not a self-report. Never stored.
+	Declared bool `bun:"-"`
 	// Version is the worker's self-reported build version (specs
 	// 2026-08-19-07), refreshed alongside Capabilities. UNLIKE Capabilities,
 	// this is a TWO-state field, not three: a real build version is never
@@ -155,6 +158,13 @@ const (
 	// never dispatched to an agent that does not report it: an older agent
 	// would ignore the key and run the script unrestricted.
 	CapabilityJSAllowedHosts = "js-allowed-hosts"
+	// CapabilityStoredCredentials means the agent holds a sealing key, so it can
+	// run the checks that have stored credentials. Only meaningful in a declared
+	// set (agents.capabilities): the usual agent has it without saying so.
+	CapabilityStoredCredentials = "stored-credentials"
+	// CapabilityServerVersion means the agent's version is a SolidPing version,
+	// to compare with the server's. Only meaningful in a declared set, as above.
+	CapabilityServerVersion = "server-version"
 )
 
 // CheckTypeCapability is the capability name reporting that a worker can run

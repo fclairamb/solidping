@@ -35,19 +35,27 @@ export function agentVersionState(
 }
 
 /**
+ * Whether an agent has a capability: always, unless it declared a set without
+ * it.
+ */
+export function agentCan(agent: { capabilities?: string[] | null }, capability: string): boolean {
+  return !agent.capabilities || agent.capabilities.includes(capability);
+}
+
+/**
  * Whether an agent needs a hand-made upgrade notice (spec 2026-11-26-03): live
  * (active), reporting a version that differs from the server's, and not
- * pinned on purpose. Unknown is never outdated, and neither is a device: its
- * version is its own firmware's.
+ * pinned on purpose. Unknown is never outdated, and neither is an agent
+ * with its own versions (an ESP32 board).
  */
 export function isAgentOutdated(
-  agent: { status: string; version?: string | null; versionPinned?: boolean; device?: boolean },
+  agent: { status: string; version?: string | null; versionPinned?: boolean; capabilities?: string[] | null },
   serverVersion?: string | null
 ): boolean {
   return (
     agent.status === "active" &&
     !agent.versionPinned &&
-    !agent.device &&
+    agentCan(agent, "server-version") &&
     agentVersionState(agent.version, serverVersion) === "drifted"
   );
 }

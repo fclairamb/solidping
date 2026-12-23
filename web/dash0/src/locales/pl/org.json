@@ -523,7 +523,7 @@
       "sealingKey": "Pieczęć:",
       "regionKeys": "Klucze regionu:",
       "edit": "Edytuj agenta",
-      "device": "Urządzenie"
+      "capabilities": "Możliwości:"
     },
     "tokens": {
       "title": "Oczekujące tokeny rejestracji",

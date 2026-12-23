@@ -502,7 +502,7 @@
       "sealingKey": "봉인 키:",
       "regionKeys": "리전 키:",
       "edit": "에이전트 편집",
-      "device": "기기"
+      "capabilities": "기능:"
     },
     "tokens": {
       "title": "대기 중인 등록 토큰",
