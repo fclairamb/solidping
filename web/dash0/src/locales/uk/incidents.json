@@ -110,6 +110,7 @@
     "relapseCount": "Кількість повторних збоїв",
     "descriptionLabel": "Опис",
     "checkLabel": "Перевірка",
+    "deletedCheck": "Видалена перевірка",
     "state": "Стан",
     "checkTypeLabel": "Тип перевірки",
     "totalDuration": "Загальна тривалість",

@@ -46,6 +46,7 @@ import {
 } from "@/lib/incident-communication";
 import { publicationStateLabel } from "@/lib/publication-labels";
 import { STATUS_BASE } from "@/lib/base-path";
+import { liveCheckUid } from "@/lib/incident-check";
 
 /** What the public page does when the page has no value (status0's default). */
 export const DEFAULT_PUBLIC_REFRESH_SECONDS = 30;
@@ -181,7 +182,7 @@ export function IncidentCommunicateBlock({
     incidentUid,
   );
   const { data: statusPages } = useStatusPages(org);
-  const { data: check } = useCheck(org, incident.checkUid ?? "");
+  const { data: check } = useCheck(org, liveCheckUid(incident) ?? "");
   const { data: updates } = useStatusUpdates(org, {
     incident: incidentUid,
     limit: 50,

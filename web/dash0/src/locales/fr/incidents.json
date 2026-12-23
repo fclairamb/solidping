@@ -110,6 +110,7 @@
     "relapseCount": "Nombre de rechutes",
     "descriptionLabel": "Description",
     "checkLabel": "Contrôle",
+    "deletedCheck": "Contrôle supprimé",
     "state": "État",
     "checkTypeLabel": "Type de contrôle",
     "totalDuration": "Durée totale",
