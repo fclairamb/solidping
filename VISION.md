@@ -8,9 +8,14 @@ It is a dedicated checking tool, open to everyone, from a hobbyist's home server
 
 A check looks at a service from the outside, the way its users or its clients do, and gives a verdict. Everything else in SolidPing serves that verdict:
 
+- **Knowing what to check**: discovery suggests checks, the user picks. A forgotten service is an outage nobody sees.
 - **Reaching it**: many check types, several regions, private agents.
 - **Trusting it**: confirmations and retries, so that an alert means something.
 - **Acting on it**: incidents, on-call, notifications, status pages.
+
+Dependencies between services help to act: one alert instead of twenty when a shared database goes down, and a view of what is affected. The links are declared or confirmed by the user; SolidPing does not guess the cause of an outage.
+
+Discovery and dependencies are both optional.
 
 "Does it work?" includes "does it work well enough?". A service that answers too slowly, or one time out of three, does not really work for its users: that is why a check can also report a warning or a degraded state. The rule stays explicit and set by the user, never a score to interpret.
 
