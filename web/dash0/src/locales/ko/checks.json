@@ -1960,7 +1960,12 @@
       "none": "그룹 없음 (그룹 미지정)",
       "confirm": "이동",
       "moved_other": "{{count}}개 체크가 이동되었습니다",
-      "failed": "체크를 이동할 수 없습니다"
+      "failed": "체크를 이동할 수 없습니다",
+      "createNamed": "\"{{name}}\" 만들기",
+      "createHint": "새 그룹의 이름을 입력하세요. 이 체크들이 해당 그룹으로 이동합니다.",
+      "createConfirm": "만들고 이동",
+      "pickExisting": "기존 그룹 선택",
+      "createdNotMoved": "\"{{name}}\" 그룹은 생성되었지만 체크를 이동할 수 없습니다"
     },
     "period": {
       "title_other": "{{count}}개 체크의 주기 설정",
