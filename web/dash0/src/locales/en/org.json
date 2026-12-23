@@ -402,7 +402,9 @@
         "deviceTitle": "Or add a small device by its code",
         "deviceDescription": "An ESP32 board shows a code once it is on your Wi-Fi. Type it here and the board connects on its own: there is no token to copy. Only enter the code of a device you own.",
         "deviceCode": "Device code",
-        "deviceAdd": "Add the device"
+        "deviceAdd": "Add the device",
+        "linkedTitle": "Approve this device",
+        "linkedDescription": "Check that your device shows this code. Once added, it connects on its own. Never add a device from a link somebody sent you."
       },
       "title": "Register an agent",
       "subtitle": "A guided walkthrough for enrolling a deported agent into one of your private locations.",

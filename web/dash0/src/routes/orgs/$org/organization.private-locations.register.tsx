@@ -50,14 +50,17 @@ import { agentImage } from "@/lib/agent-image";
 export const Route = createFileRoute(
   "/orgs/$org/organization/private-locations/register",
 )({
-  // Only the chosen location is a URL search param — it's the one piece of
-  // wizard state worth deep-linking/bookmarking. The step index and the
+  // Of the wizard's own state, only the chosen location is a URL search param:
+  // it's the one piece worth deep-linking/bookmarking. The step index and the
   // minted secret stay in component state: a reload always loses the
   // one-shot secret anyway (it can never be redisplayed), so encoding "step"
   // in the URL would only produce a broken deep link, and the secret must
   // never be serialized into the URL/history regardless.
   validateSearch: z.object({
     regionSlug: z.string().optional(),
+    // From the link a device shows (/agent): its public code, not a secret of
+    // ours.
+    deviceCode: z.string().optional(),
   }),
   component: RegisterAgentPage,
 });
@@ -97,7 +100,7 @@ function RegisterAgentPage() {
     { label: t("privateLocations.wizard.steps.waitForConnection", "Wait for connection") },
   ];
   const { org } = Route.useParams();
-  const { regionSlug } = Route.useSearch();
+  const { regionSlug, deviceCode } = Route.useSearch();
   const navigate = useNavigate();
 
   const { data: regions, isLoading: regionsLoading } = usePrivateRegions(org);
@@ -186,16 +189,19 @@ function RegisterAgentPage() {
 
           {effectiveStep === 2 && (
             <>
-              <StepMintToken
-                org={org}
-                region={selectedRegion}
-                minted={minted}
-                onMinted={setMinted}
-                onContinue={() => setStep(3)}
-              />
+              {!deviceCode && (
+                <StepMintToken
+                  org={org}
+                  region={selectedRegion}
+                  minted={minted}
+                  onMinted={setMinted}
+                  onContinue={() => setStep(3)}
+                />
+              )}
               {!minted && (
                 <DeviceCodeCard
                   org={org}
+                  linkedCode={deviceCode}
                   region={selectedRegion}
                   onApproved={(approval) => {
                     setMinted(approval);
@@ -527,15 +533,18 @@ function StepMintToken({
 function DeviceCodeCard({
   org,
   region,
+  linkedCode,
   onApproved,
 }: {
   org: string;
   region: PrivateRegion;
+  /** The code of the link that opened the page: nothing to type. */
+  linkedCode?: string;
   onApproved: (approval: MintedEnrollmentToken) => void;
 }) {
   const { t } = useTranslation(["org"]);
   const approve = useMintEnrollmentToken(org);
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(linkedCode ?? "");
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -546,13 +555,20 @@ function DeviceCodeCard({
     <Card data-testid="wizard-device-code">
       <CardHeader>
         <CardTitle>
-          {t("privateLocations.wizard.step2.deviceTitle", "Or add a small device by its code")}
+          {linkedCode
+            ? t("privateLocations.wizard.step2.linkedTitle", "Approve this device")
+            : t("privateLocations.wizard.step2.deviceTitle", "Or add a small device by its code")}
         </CardTitle>
         <CardDescription>
-          {t(
-            "privateLocations.wizard.step2.deviceDescription",
-            "An ESP32 board shows a code once it is on your Wi-Fi. Type it here and the board connects on its own: there is no token to copy. Only enter the code of a device you own.",
-          )}
+          {linkedCode
+            ? t(
+                "privateLocations.wizard.step2.linkedDescription",
+                "Check that your device shows this code. Once added, it connects on its own. Never add a device from a link somebody sent you.",
+              )
+            : t(
+                "privateLocations.wizard.step2.deviceDescription",
+                "An ESP32 board shows a code once it is on your Wi-Fi. Type it here and the board connects on its own: there is no token to copy. Only enter the code of a device you own.",
+              )}
         </CardDescription>
       </CardHeader>
       <CardContent>

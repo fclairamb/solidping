@@ -339,6 +339,14 @@ test.describe.serial("Register an agent wizard", () => {
     expect(pending.status()).toBe(202);
     const code: string = (await pending.json()).deviceCode;
 
+    // The link the board shows fills the code in, and offers no token. It
+    // approves nothing by itself.
+    await page.goto(`agent?code=${code}`);
+    await page.getByTestId(`wizard-region-${REGION_SLUG}`).click();
+    await expect(page.getByTestId("wizard-device-code-input")).toHaveValue(code);
+    await expect(page.getByTestId("wizard-step-mint-token")).toHaveCount(0);
+    expect((await callHome()).status()).toBe(202);
+
     await page.goto(`orgs/test/organization/private-locations/register?regionSlug=${REGION_SLUG}`);
     const input = page.getByTestId("wizard-device-code-input");
 

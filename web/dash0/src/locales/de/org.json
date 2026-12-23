@@ -402,7 +402,9 @@
         "deviceTitle": "Oder ein kleines Gerät über seinen Code hinzufügen",
         "deviceDescription": "Ein ESP32-Board zeigt einen Code an, sobald es in Ihrem WLAN ist. Geben Sie ihn hier ein, und das Board verbindet sich von selbst: Es muss kein Token kopiert werden. Geben Sie nur den Code eines Geräts ein, das Ihnen gehört.",
         "deviceCode": "Gerätecode",
-        "deviceAdd": "Gerät hinzufügen"
+        "deviceAdd": "Gerät hinzufügen",
+        "linkedTitle": "Dieses Gerät genehmigen",
+        "linkedDescription": "Prüfen Sie, ob Ihr Gerät diesen Code anzeigt. Nach dem Hinzufügen verbindet es sich von selbst. Fügen Sie nie ein Gerät über einen Link hinzu, den Ihnen jemand geschickt hat."
       },
       "title": "Agent registrieren",
       "subtitle": "Eine geführte Anleitung zur Registrierung eines privaten Agenten in einem Ihrer privaten Standorte.",

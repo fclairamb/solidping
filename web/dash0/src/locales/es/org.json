@@ -402,7 +402,9 @@
         "deviceTitle": "O añadir un dispositivo pequeño con su código",
         "deviceDescription": "Una placa ESP32 muestra un código cuando está en su Wi-Fi. Escríbalo aquí y la placa se conecta sola: no hay ningún token que copiar. Introduzca solo el código de un dispositivo que le pertenezca.",
         "deviceCode": "Código del dispositivo",
-        "deviceAdd": "Añadir el dispositivo"
+        "deviceAdd": "Añadir el dispositivo",
+        "linkedTitle": "Aprobar este dispositivo",
+        "linkedDescription": "Compruebe que su dispositivo muestra este código. Una vez añadido, se conecta solo. No añada nunca un dispositivo desde un enlace que le haya enviado otra persona."
       },
       "title": "Inscribir un agente",
       "subtitle": "Una guía paso a paso para inscribir un agente privado en una de tus ubicaciones privadas.",

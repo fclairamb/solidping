@@ -402,7 +402,9 @@
         "deviceTitle": "Oppure aggiungi un piccolo dispositivo con il suo codice",
         "deviceDescription": "Una scheda ESP32 mostra un codice quando è connessa al tuo Wi-Fi. Digitalo qui e la scheda si connette da sola: non c'è alcun token da copiare. Inserisci solo il codice di un dispositivo che possiedi.",
         "deviceCode": "Codice del dispositivo",
-        "deviceAdd": "Aggiungi il dispositivo"
+        "deviceAdd": "Aggiungi il dispositivo",
+        "linkedTitle": "Approva questo dispositivo",
+        "linkedDescription": "Verifica che il tuo dispositivo mostri questo codice. Una volta aggiunto, si connette da solo. Non aggiungere mai un dispositivo da un link che ti ha inviato qualcuno."
       },
       "title": "Registra un agente",
       "subtitle": "Una procedura guidata per registrare un agente remoto in una delle tue posizioni private.",

@@ -416,7 +416,9 @@
         "deviceTitle": "Lub dodaj małe urządzenie za pomocą jego kodu",
         "deviceDescription": "Płytka ESP32 pokazuje kod po połączeniu z siecią Wi-Fi. Wpisz go tutaj, a płytka połączy się sama: nie trzeba kopiować żadnego tokenu. Wpisuj tylko kod urządzenia, które należy do Ciebie.",
         "deviceCode": "Kod urządzenia",
-        "deviceAdd": "Dodaj urządzenie"
+        "deviceAdd": "Dodaj urządzenie",
+        "linkedTitle": "Zatwierdź to urządzenie",
+        "linkedDescription": "Sprawdź, czy Twoje urządzenie pokazuje ten kod. Po dodaniu połączy się samo. Nigdy nie dodawaj urządzenia z linku, który ktoś Ci przysłał."
       },
       "title": "Zarejestruj agenta",
       "subtitle": "Przewodnik krok po kroku po rejestrowaniu agenta wdrożonego w jednej z Twoich lokalizacji prywatnych.",

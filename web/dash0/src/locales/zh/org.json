@@ -395,7 +395,9 @@
         "deviceTitle": "或者通过代码添加小型设备",
         "deviceDescription": "ESP32 开发板连上你的 Wi-Fi 后会显示一个代码。在此输入后，开发板会自行连接，无需复制令牌。请只输入你自己设备的代码。",
         "deviceCode": "设备代码",
-        "deviceAdd": "添加设备"
+        "deviceAdd": "添加设备",
+        "linkedTitle": "批准此设备",
+        "linkedDescription": "请确认你的设备显示的是这个代码。添加后，设备会自行连接。切勿通过他人发来的链接添加设备。"
       },
       "title": "注册代理",
       "subtitle": "分步引导你把自托管代理注册到私有位置",
