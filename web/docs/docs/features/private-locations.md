@@ -64,8 +64,11 @@ agent**, and expires after 24 hours by default.
 *Since v0.78.* A small board such as an ESP32 is not given a token. Once it is on
 your Wi-Fi it shows a **device code** like `7K3M-Q9WD-2HXA`:
 
-1. Open **Private locations → Register an agent** and pick the location.
-2. Type the code under **Or add a small device by its code**.
+1. Open the link the board shows (a button, a link to copy or a QR code), then
+   pick the location. The code is filled in: check that it is the one of your
+   board. Without the link, open **Private locations → Register an agent**, pick
+   the location and type the code under **Or add a small device by its code**.
+2. Select **Add the device**.
 3. The board connects on its own within a few seconds.
 
 Only enter the code of a device you own: the device behind the code joins your

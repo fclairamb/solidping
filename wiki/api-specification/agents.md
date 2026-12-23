@@ -178,6 +178,10 @@ With `deviceCode` (as typed: any case, dashes optional), no token is minted
 malformed code, `409 CONFLICT` when the device is already added, revoked, or
 approved in another organization.
 
+A device links to `{server}/d/agent?code=XXXX-XXXX-XXXX`: the dashboard signs the
+visitor in if needed and opens the wizard with the code filled in. The link
+approves nothing by itself.
+
 ### DELETE /api/v1/orgs/:org/agent-enrollment-tokens/:uid
 Revoke an unused enrollment token.
 

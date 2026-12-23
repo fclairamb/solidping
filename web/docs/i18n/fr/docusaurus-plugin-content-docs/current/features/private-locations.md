@@ -69,8 +69,11 @@ agent**, et expire après 24 heures par défaut.
 *Depuis la v0.78.* Une petite carte comme un ESP32 ne reçoit pas de jeton. Une fois connectée à
 votre Wi-Fi, elle affiche un **code d'appareil** comme `7K3M-Q9WD-2HXA` :
 
-1. Ouvrez **Emplacements privés → Inscrire un agent** et choisissez l'emplacement.
-2. Saisissez le code sous **Ou ajouter un petit appareil par son code**.
+1. Ouvrez le lien que la carte affiche (un bouton, un lien à copier ou un QR code), puis
+   choisissez l'emplacement. Le code est déjà rempli : vérifiez que c'est bien celui de votre
+   carte. Sans le lien, ouvrez **Emplacements privés → Inscrire un agent**, choisissez
+   l'emplacement et saisissez le code sous **Ou ajouter un petit appareil par son code**.
+2. Sélectionnez **Ajouter l'appareil**.
 3. La carte se connecte toute seule en quelques secondes.
 
 N'entrez que le code d'un appareil qui vous appartient : l'appareil derrière ce code rejoint votre
