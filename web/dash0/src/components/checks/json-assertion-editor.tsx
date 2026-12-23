@@ -305,6 +305,7 @@ function NodeEditor({
           size="icon"
           onClick={onRemove}
           className="h-8 w-8"
+          aria-label={t("common:remove")}
           data-testid={`${testIdPrefix}-remove`}
         >
           <Trash2 className="h-4 w-4" />
@@ -349,6 +350,7 @@ function NodeEditor({
           size="icon"
           onClick={onRemove}
           className="ml-auto h-8 w-8"
+          aria-label={t("common:remove")}
           data-testid={`${testIdPrefix}-remove-group`}
         >
           <Trash2 className="h-4 w-4" />

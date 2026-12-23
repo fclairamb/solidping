@@ -34,6 +34,8 @@
   "resultCountFiltered_many": "{{shown}} из {{count}} проверок",
   "resultCountFiltered_other": "{{shown}} из {{count}} проверок",
   "edit": "Изменить",
+  "rowActionsFor": "Действия для {{name}}",
+  "editSlug": "Изменить слаг",
   "userChecks": "Пользовательские проверки",
   "internalOnly": "Только внутренние",
   "allChecks": "Все проверки",

@@ -44,6 +44,20 @@ function renderEdit(onSubmit: () => Promise<void>) {
   fireEvent.submit(screen.getByTestId("status-page-slug-input").closest("form")!);
 }
 
+describe("StatusPageForm toggles", () => {
+  it("resolves every switch by its visible label", () => {
+    // Each toggle's Label htmlFor-links its Switch, so the accessible name
+    // matches the visible label exactly (e2e does the same by role + name).
+    render(
+      <StatusPageForm mode="edit" initialData={page} isPending={false} onSubmit={vi.fn()} onCancel={() => {}} />
+    );
+    expect(screen.getByRole("switch", { name: "Default Status Page" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Enabled" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Show Availability" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Show Response Time" })).toBeTruthy();
+  });
+});
+
 describe("StatusPageForm submit errors", () => {
   it("shows the server's slug message inline and toasts, without rethrowing", async () => {
     const msg = "Slug must start with a lowercase letter";

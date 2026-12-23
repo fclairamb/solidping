@@ -258,6 +258,7 @@ function GrpcMetadataEditor({
             variant="ghost"
             size="icon"
             className="text-destructive shrink-0"
+            aria-label={t("common:remove")}
             onClick={() => onRowsChange(rows.filter((_, i) => i !== idx))}
             data-testid={`${testIdPrefix}-remove-${idx}`}
           >

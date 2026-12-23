@@ -726,6 +726,7 @@ function KeyValueRows({
   addLabel: string;
   testIdPrefix: string;
 }) {
+  const { t } = useTranslation("checks");
   return (
     <div className="space-y-2">
       {rows.map((row, idx) => (
@@ -759,6 +760,7 @@ function KeyValueRows({
             variant="ghost"
             size="icon"
             className="text-destructive shrink-0"
+            aria-label={t("common:remove")}
             onClick={() => onRowsChange(rows.filter((_, i) => i !== idx))}
             data-testid={`${testIdPrefix}-remove-${idx}`}
           >

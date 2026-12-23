@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -23,6 +23,12 @@ import {
   type Check,
 } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
+
+// The delete-confirmation dialog returns focus to the row button that opened
+// it (radix's own focus return points at the dialog's trigger, which does not
+// exist here). After a confirmed delete the row is gone, so focus falls back
+// to the page heading instead.
+const deleteTriggerHolder: { current: HTMLElement | null } = { current: null };
 import { DemoReadOnlyNote } from "@/components/shared/demo-read-only-note";
 import { useIsDemoSession } from "@/hooks/use-is-demo-session";
 import { buildStatusPageWandAutoCreatePayload } from "@/lib/onboarding-wand";
@@ -153,7 +159,12 @@ function StatusPageRow({
             className="h-8 w-8 text-destructive hover:text-destructive"
             aria-label={t("delete")}
             title={t("delete")}
-            onClick={() => onDelete(page.uid)}
+            onClick={(e) => {
+              // Remembered so the delete confirmation can give focus back to
+              // this button when it closes.
+              deleteTriggerHolder.current = e.currentTarget;
+              onDelete(page.uid);
+            }}
             data-testid={`status-page-row-delete-${page.slug}`}
           >
             <Trash2 className="h-4 w-4" />
@@ -193,6 +204,8 @@ function StatusPagesIndexPage() {
     });
   }, [debouncedSearch, qParam, navigate]);
   const [deleteUid, setDeleteUid] = useState<string | null>(null);
+  // Focus restoration for the delete dialog (see deleteTriggerHolder).
+  const deleteConfirmedRef = useRef(false);
 
   const {
     data: pages,
@@ -407,8 +420,28 @@ function StatusPagesIndexPage() {
         </div>
       )}
 
-      <AlertDialog open={!!deleteUid} onOpenChange={() => setDeleteUid(null)}>
-        <AlertDialogContent>
+      <AlertDialog
+        open={!!deleteUid}
+        onOpenChange={(open) => {
+          if (!open) setDeleteUid(null);
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            const confirmed = deleteConfirmedRef.current;
+            deleteConfirmedRef.current = false;
+            if (!confirmed && deleteTriggerHolder.current?.isConnected) {
+              deleteTriggerHolder.current.focus();
+              return;
+            }
+            const heading = document.querySelector<HTMLElement>("main h1, h1");
+            if (heading) {
+              heading.tabIndex = -1;
+              heading.focus();
+            }
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{t("statusPages:deleteDialog.title")}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -418,7 +451,10 @@ function StatusPagesIndexPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
+              onClick={() => {
+                deleteConfirmedRef.current = true;
+                void handleDelete();
+              }}
               variant="destructive"
             >
               {t("statusPages:delete")}

@@ -294,4 +294,22 @@ describe("OnboardingChecklist first row on an org holding only samples", () => {
     await act(async () => {});
     expect(screen.queryByTestId("onboarding-checklist")).toBeNull();
   });
+
+  it("announces step state as text, not an aria-label on a plain span", async () => {
+    // A bare <span> cannot carry aria-label; the done/todo text is sr-only
+    // next to the decorative glyph so screen readers announce the state.
+    renderCard();
+    const todo = await screen.findByTestId("onboarding-step-check-status");
+    expect(todo.hasAttribute("aria-label")).toBe(false);
+    expect(todo.getAttribute("data-done")).toBe("false");
+    expect(todo.textContent).toContain("onboarding.todoLabel");
+
+    doneIds = ["check"];
+    cleanup();
+    renderCard();
+    const done = await screen.findByTestId("onboarding-step-check-status");
+    expect(done.hasAttribute("aria-label")).toBe(false);
+    expect(done.getAttribute("data-done")).toBe("true");
+    expect(done.textContent).toContain("onboarding.doneLabel");
+  });
 });
