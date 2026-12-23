@@ -1732,6 +1732,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	s.services.SealingSwitch = sealingSwitch
 	agentWSHandler.SetOutdatedNotifier(agentws.OutdatedNotifier{Jobs: s.services.Jobs, BaseURL: s.config.Server.BaseURL})
 	api.GET("/agent/ws", agentWSHandler.Serve)
+	// A device asks whether its code was approved, signed with its own key.
+	api.POST("/agent/enroll-device", agentWSHandler.EnrollDevice)
 	s.agentWS = agentWSHandler
 
 	// Agent attachment upload (spec 2026-08-21-01) — the WS route's sibling,

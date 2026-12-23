@@ -58,13 +58,14 @@ func TestWebhookJob_SendsConfiguredHeaders(t *testing.T) {
 func TestWebhookJob_TransportFailures(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.NotFoundHandler())
-	server.Close()
+	// Port 1 is never handed out as an ephemeral port. The port of a closed
+	// httptest server is: a parallel test can bind it again and answer.
+	const unreachableURL = "http://127.0.0.1:1/hook"
 
 	t.Run("receiver unreachable", func(t *testing.T) {
 		t.Parallel()
 
-		err := runWebhookConfig(t, &WebhookJobConfig{URL: server.URL})
+		err := runWebhookConfig(t, &WebhookJobConfig{URL: unreachableURL})
 		require.ErrorContains(t, err, "sending webhook")
 		require.True(t, jobdef.IsRetryable(err))
 	})
@@ -72,7 +73,7 @@ func TestWebhookJob_TransportFailures(t *testing.T) {
 	t.Run("invalid method", func(t *testing.T) {
 		t.Parallel()
 
-		err := runWebhookConfig(t, &WebhookJobConfig{URL: server.URL, Method: "NOT A METHOD"})
+		err := runWebhookConfig(t, &WebhookJobConfig{URL: unreachableURL, Method: "NOT A METHOD"})
 		require.ErrorContains(t, err, "creating webhook request")
 		require.False(t, jobdef.IsRetryable(err))
 	})

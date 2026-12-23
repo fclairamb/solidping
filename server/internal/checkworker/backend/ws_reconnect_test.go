@@ -30,6 +30,9 @@ type fakeAgentServer struct {
 	noWorkerTasks bool
 	// signalsTasks is the identity hellos' signalsTasks flag.
 	signalsTasks bool
+	// acceptsDescription makes the identity hellos announce the describe frame,
+	// and reportsOnce with it, as every server that knows it does.
+	acceptsDescription bool
 	// legacySealing makes the hellos omit sealingKinds (a server predating
 	// hybrid keys, issue #1177 part C).
 	legacySealing bool
@@ -176,6 +179,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 			AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 			NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
 			Parameters: f.helloParameters(), SignalsTasks: f.signalsTasks,
+			AcceptsDescription: f.acceptsDescription, ReportsOnce: f.acceptsDescription,
 		}) == nil
 	}
 
@@ -210,6 +214,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 		AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 		NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
 		Parameters: f.helloParameters(), SignalsTasks: f.signalsTasks,
+		AcceptsDescription: f.acceptsDescription, ReportsOnce: f.acceptsDescription,
 	}) == nil
 }
 

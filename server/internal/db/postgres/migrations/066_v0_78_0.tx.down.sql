@@ -2,3 +2,8 @@
 
 -- SECTION: user-contact-value-private
 alter table user_contacts drop column if exists value_private;
+
+--bun:split
+
+-- SECTION: agent-description
+alter table agents drop column description;

@@ -166,7 +166,7 @@ func TestProtocolDocCoversFrames(t *testing.T) {
 	var names []string
 
 	names = append(names,
-		agents.MsgTypeEnroll, agents.MsgTypeClaim, agents.MsgTypeResult, agents.MsgTypeRotateKey,
+		agents.MsgTypeEnroll, agents.MsgTypeDescribe, agents.MsgTypeClaim, agents.MsgTypeResult, agents.MsgTypeRotateKey,
 		agents.MsgTypeRotateKeyProof, agents.MsgTypeSetParameter,
 		agents.MsgTypeHello, agents.MsgTypeEnrolled, agents.MsgTypeJobs, agents.MsgTypeAck, agents.MsgTypeError,
 		agents.MsgTypeJobsAvailable, agents.MsgTypeUploadRequest, agents.MsgTypeTraceRequest, agents.MsgTypeUpgrade,

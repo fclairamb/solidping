@@ -48,6 +48,13 @@ const (
 	MsgTypeEnroll = "enroll"
 	MsgTypeClaim  = "claim"
 	MsgTypeResult = "result"
+	// MsgTypeDescribe says what the agent is (Device, Software, Version,
+	// CheckTypes, Capabilities), and carries the other reports of a first claim
+	// (Runtime, System, Pool). It is the first frame an agent sends on every
+	// connection, and it is sent again when something in it changes. Only to a
+	// server whose identity hello carries AcceptsDescription. No answer, unless
+	// it is an `error`.
+	MsgTypeDescribe = "describe"
 	// MsgTypeRotateKey asks the server to replace the agent's sealing key by
 	// NewSealingPublicKey (issue #1177 part B). The server answers `ack` when
 	// it already is the current key, a rotate-key-challenge, or an `error`
@@ -237,6 +244,12 @@ type ClientFrame struct {
 	// ignores it. Detection only: this never gates execution, throttles, or
 	// disconnects an agent on a stale version.
 	Version string `json:"version,omitempty"`
+	// describe, with Version and Capabilities, which then does not hold the
+	// check types: see models.AgentDescription. DELIBERATELY NOT `omitempty` on
+	// CheckTypes, for the reason given at Capabilities.
+	Device     string   `json:"device,omitempty"`
+	Software   string   `json:"software,omitempty"`
+	CheckTypes []string `json:"checkTypes"`
 	// AutoUpgrade is the agent's answer to the rolling upgrade (spec
 	// 2026-11-22-04), sent on the enroll frame and every claim. `false` means
 	// the agent is pinned (SP_AGENT_IGNORE_VERSION_DRIFT=true): it ignores any
@@ -423,6 +436,10 @@ type ServerFrame struct {
 	// them on its first claim, then the set again only when it changes.
 	// Absent from old servers, so the agent keeps sending both on every claim.
 	ReportsOnce bool `json:"reportsOnce,omitempty"`
+	// AcceptsDescription, on the identity hello, tells the agent the server
+	// knows the describe frame. Older servers omit it, and would close the
+	// connection on that frame.
+	AcceptsDescription bool `json:"acceptsDescription,omitempty"`
 	// Parameters, on the identity hello, are the connection parameters the
 	// server accepts (parameters.go) with their stored values (0: none set).
 	// Older servers omit it: the agent then never sends set-parameter.

@@ -6,6 +6,8 @@
 POST /api/mgmt/report
 OPTIONS /api/v1/*
 POST /api/v1/agent/attachments
+# Agent protocol: called by a device's firmware, never by an API client.
+POST /api/v1/agent/enroll-device
 POST /api/v1/agent/tasks/claim
 POST /api/v1/agent/tasks/{uid}/fail
 POST /api/v1/agent/tasks/{uid}/finish

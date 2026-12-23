@@ -1,6 +1,7 @@
 package models
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -66,6 +67,10 @@ type Agent struct {
 	// (issue #1177 part C). It becomes the current key when the region
 	// switches. Empty current key + next: a new agent waiting for the switch.
 	NextSealingPublicKey *string `bun:"next_sealing_public_key"`
+	// Description is what the agent says it is, in the first message of each
+	// connection. Nil: an agent that predates it, the usual SolidPing agent,
+	// which can do everything. Read it through Can and FollowsServerVersion.
+	Description *AgentDescription `bun:"description,type:jsonb,nullzero"`
 	// Fingerprint is a short hash of the Ed25519 key, shown in UI/logs.
 	Fingerprint string     `bun:"fingerprint,notnull"`
 	Status      string     `bun:"status,notnull"`
@@ -78,6 +83,18 @@ type Agent struct {
 	CreatedAt  time.Time        `bun:"created_at,notnull,default:current_timestamp"`
 	UpdatedAt  time.Time        `bun:"updated_at,notnull,default:current_timestamp"`
 	DeletedAt  *time.Time       `bun:"deleted_at"`
+}
+
+// Can reports whether the agent has a capability: always, unless its
+// description lacks it.
+func (a *Agent) Can(capability string) bool {
+	return a.Description == nil || slices.Contains(a.Description.Capabilities, capability)
+}
+
+// FollowsServerVersion reports whether the agent's version is a SolidPing
+// version, to compare with the server's.
+func (a *Agent) FollowsServerVersion() bool {
+	return a.Description == nil || a.Description.Software == SoftwareSolidPing
 }
 
 // IsSystem reports whether this is a platform-operated agent (no owning org,
@@ -256,6 +273,12 @@ func IsHybridSealingKey(recipient string) bool {
 // IsClassicSealingKey reports whether a stored sealing key is classic.
 func IsClassicSealingKey(recipient string) bool {
 	return recipient != "" && !IsHybridSealingKey(recipient)
+}
+
+// NeedsHybridSealingKey reports an agent that should hold a hybrid sealing key
+// and does not.
+func (a *Agent) NeedsHybridSealingKey() bool {
+	return a.Can(CapabilityStoredCredentials) && a.HybridSealingKey() == ""
 }
 
 // NextSealingKey returns the next sealing key, "" when none.

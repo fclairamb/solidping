@@ -58,6 +58,18 @@
         "version": {
           "type": "string"
         },
+        "device": {
+          "type": "string"
+        },
+        "software": {
+          "type": "string"
+        },
+        "checkTypes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "autoUpgrade": {
           "type": "boolean"
         },
