@@ -6,9 +6,9 @@ It is a dedicated checking tool, open to everyone, from a hobbyist's home server
 
 ## Checks, and nothing more sophisticated
 
-A check looks at a service from the outside, the way its users or its clients do, and gives a verdict. Everything else in SolidPing serves that verdict:
+A check looks at a service, from the outside whenever possible, the way its users or its clients do, and gives a verdict. Some checks look from the inside (the disk of a host, a systemd unit) or wait for a signal (a heartbeat). Everything else in SolidPing serves that verdict:
 
-- **Knowing what to check**: discovery suggests checks, the user picks. A forgotten service is an outage nobody sees.
+- **Knowing what to check**: discovery suggests checks, the user picks. It creates checks by itself only where the user asked for it. A forgotten service is an outage nobody sees.
 - **Reaching it**: many check types, several regions, private agents.
 - **Trusting it**: confirmations and retries, so that an alert means something.
 - **Acting on it**: incidents, on-call, notifications, status pages.
@@ -26,6 +26,7 @@ A failed check should also show what it saw: the status code, the error, the tim
 - A log, trace or metrics platform.
 - An APM that instruments the code of an application.
 - A root-cause or anomaly-detection engine.
+- A remediation tool. SolidPing does not repair anything today: it hands the incident, with its evidence and context, to the tools and AI agents you plug into it, and they do the repair.
 
 Good tools exist for these. SolidPing tells you that something is broken, then lets you open them.
 
@@ -36,7 +37,7 @@ Good tools exist for these. SolidPing tells you that something is broken, then l
 - **Medium companies**
 - **Large and very large companies**
 
-They all ask the same question, so they get the same product: same code and every feature, on the hosted service or on their own server, where every feature is free. What changes is the scale: the number of checks, of people, of regions.
+They all ask the same question, so they get the same product: same code and every feature, on the hosted service or on their own server, where every feature is free. What changes is the scale: the number of checks, of people, of regions. The hosted service has quotas, and checks that look inside a machine (`docker`, `host`, `systemd`) need a private agent there.
 
 Very large, highly regulated companies are a long-term target, not a top priority today.
 
