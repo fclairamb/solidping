@@ -31,16 +31,20 @@ Good tools exist for these. SolidPing tells you that something is broken, then l
 - **Medium companies**
 - **Large and very large companies**
 
-They all ask the same question, so they get the same product. What changes is the scale: the number of checks, of people, of regions.
+They all ask the same question, so they get the same product: same code and every feature, on the hosted service or on their own server, where it is free. What changes is the scale: the number of checks, of people, of regions.
+
+Very large, highly regulated companies are a long-term target, not a top priority today.
 
 Serving everyone has a cost, and one rule keeps it under control: **the needs of the largest must never complicate the life of the smallest.**
 
 - The first check runs within minutes, with one binary and no external dependency.
-- Advanced features stay out of the way until they are needed.
+- The architecture stays simple on purpose. Any extra component is optional.
+- Advanced features are opt-in: whoever does not use them sees no change.
 - The defaults suit someone who will never open the settings.
 
 ## Deciding on a feature
 
 1. Does it help to know whether something works, to trust that answer, or to act on it? If not, it does not belong in SolidPing.
 2. Can a hobbyist ignore it entirely? If not, it needs another design.
-3. Does it hold with thousands of checks? If not, it is not finished.
+3. Do people actually need it? Every addition slows down the rest, so an idea without demand stays a discussion until there is some.
+4. Does it hold with thousands of checks? If not, it is not finished.

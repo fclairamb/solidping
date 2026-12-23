@@ -69,7 +69,7 @@ The `server/saas/` package (containing SSO, quotas, billing) carries a separate 
 - Self-hosters get **the same binary** as the SaaS, full featured, except SSO is not present and no quota-enforcement code runs.
 - No license keys. No paid features for self-host. No commercial-use clauses to worry about.
 - Optional, opt-out telemetry for product analytics — anonymous version, OS, rough volume bucket. Documented clearly with a single env var to disable. The point is to learn what users do, not to gate.
-- Upgrade path to SSO is "use the SaaS." For organisations with strict on-premise constraints that block SaaS use, SSO is genuinely unavailable. We accept that this excludes some enterprise segments (defence, certain healthcare, high-regulation finance). They are not our target.
+- Upgrade path to SSO is "use the SaaS." For organisations with strict on-premise constraints that block SaaS use, SSO is genuinely unavailable. We accept that this excludes some enterprise segments (defence, certain healthcare, high-regulation finance) for now. *Updated 2026-12-23: they are a long-term target, not a top priority.*
 
 ## What this implies for SaaS
 
@@ -104,7 +104,7 @@ The revised model is much cleaner than the original. Dropping the "heavy self-ho
 
 1. **Revenue depends entirely on SaaS conversion.** With self-hosting being free forever and only SSO + SaaS hosting being paid, every dollar of revenue must come from someone choosing the SaaS. There is no enterprise self-host tier as a fallback. That is a *clean* bet, but a *single* bet — if SaaS conversion is weaker than projected, there is nowhere else to extract revenue without violating the principles. Validate SaaS conversion early.
 
-2. **SSO-only-on-SaaS excludes a real segment.** Hardcore on-premise enterprise customers — defence, certain healthcare, regulated finance — cannot legally or compliance-ly use SaaS, and so cannot have SSO from us. The trade-off is acceptable *only if* those segments aren't our target. Be explicit internally that we're not pursuing them; otherwise the pressure to add a self-hosted SSO key will appear within the first year.
+2. **SSO-only-on-SaaS excludes a real segment.** Hardcore on-premise enterprise customers — defence, certain healthcare, regulated finance — cannot legally or compliance-ly use SaaS, and so cannot have SSO from us. The trade-off is acceptable *only while* those segments aren't a priority. *Updated 2026-12-23: they are a long-term target, not a top priority.* Be explicit internally about that; otherwise the pressure to add a self-hosted SSO key will appear within the first year.
 
 3. **The viral / bottom-up adoption bet is real but slower for monitoring than for collaboration tools.** Slack, Notion, Figma spread bottom-up because every additional user multiplies the value. Monitoring spreads more slowly: an engineer adds a check for their service, but the check doesn't gain value when their colleague also adds one — the network effect is weaker. Bottom-up still works for monitoring (PagerDuty, Datadog, New Relic all have stories) but the timeline is "quarters" not "weeks." Plan funding accordingly.
 
