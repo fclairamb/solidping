@@ -398,7 +398,17 @@
         "mint": "Mint enrollment token",
         "onceTitle": "Copy it now — you won't see this again",
         "onceDescription": "This token expires {{expiry}} and enrolls exactly one agent. If you lose it, mint a new one.",
-        "continue": "Continue"
+        "continue": "Continue",
+        "deviceTitle": "Or set up an ESP32 board",
+        "deviceNewTitle": "The board is new, or changes Wi-Fi",
+        "deviceNewDescription": "Do this on your phone. SolidPing gives you a setup code, and you paste it on the board's own setup page.",
+        "deviceSetupCode": "Get a setup code",
+        "deviceKnownTitle": "The board is already on your Wi-Fi",
+        "deviceHasCode": "Type the 12-character code its setup page showed. Only enter the code of a device you own.",
+        "deviceCode": "Device code",
+        "deviceAdd": "Add the device",
+        "linkedTitle": "Approve this device",
+        "linkedDescription": "Check that your device shows this code. Once added, it connects on its own. Never add a device from a link somebody sent you."
       },
       "title": "Register an agent",
       "subtitle": "A guided walkthrough for enrolling a deported agent into one of your private locations.",
@@ -437,7 +447,17 @@
         "consumedDescription": "This token was already used or was cancelled elsewhere.",
         "retry": "Mint a new token",
         "waitingTitle": "4. Waiting for the agent to connect",
-        "waitingDescription": "This updates automatically once the agent enrolls — no need to refresh."
+        "waitingDescription": "This updates automatically once the agent enrolls — no need to refresh.",
+        "devicePress": "If the device has been waiting for more than 10 minutes, press its button once: it then connects at once."
+      },
+      "setupDevice": {
+        "title": "Set up the board",
+        "copyStep": "On your phone, copy the setup code.",
+        "copy": "Copy the setup code",
+        "copied": "Copied",
+        "openStep": "If the board was set up before, hold its button for 5 seconds, until its blue light stays on.",
+        "joinStep": "In your phone's Wi-Fi settings, join the network whose name starts with SolidPing-. The board's setup page opens.",
+        "pasteStep": "Choose your Wi-Fi, type its password, paste the code in the \"Setup code\" field and tap Connect. Then come back here."
       }
     },
     "regions": {

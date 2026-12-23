@@ -1,5 +1,5 @@
 import type { TranslateFn } from "@/lib/i18n-types";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Copy,
   KeyRound,
   Loader2,
   Plus,
@@ -51,14 +52,17 @@ import { copyTextOrToast } from "@/lib/clipboard";
 export const Route = createFileRoute(
   "/orgs/$org/organization/private-locations/register",
 )({
-  // Only the chosen location is a URL search param — it's the one piece of
-  // wizard state worth deep-linking/bookmarking. The step index and the
+  // Of the wizard's own state, only the chosen location is a URL search param:
+  // it's the one piece worth deep-linking/bookmarking. The step index and the
   // minted secret stay in component state: a reload always loses the
   // one-shot secret anyway (it can never be redisplayed), so encoding "step"
   // in the URL would only produce a broken deep link, and the secret must
   // never be serialized into the URL/history regardless.
   validateSearch: z.object({
     regionSlug: z.string().optional(),
+    // From the link a device shows (/agent): its public code, not a secret of
+    // ours.
+    deviceCode: z.string().optional(),
   }),
   component: RegisterAgentPage,
 });
@@ -98,7 +102,7 @@ function RegisterAgentPage() {
     { label: t("privateLocations.wizard.steps.waitForConnection", "Wait for connection") },
   ];
   const { org } = Route.useParams();
-  const { regionSlug } = Route.useSearch();
+  const { regionSlug, deviceCode } = Route.useSearch();
   const navigate = useNavigate();
 
   const { data: regions, isLoading: regionsLoading } = usePrivateRegions(org);
@@ -110,6 +114,8 @@ function RegisterAgentPage() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(regionSlug ? 2 : 1);
   const [minted, setMinted] = useState<MintedEnrollmentToken | null>(null);
   const [waitBaseline, setWaitBaseline] = useState<Set<string> | null>(null);
+  // The token goes to a board, in a setup code, instead of a container.
+  const [setupDevice, setSetupDevice] = useState(false);
 
   // Derived, not stored: if we arrived (or landed after a mint reset) on
   // step >= 2 without a resolvable region — an invalid ?regionSlug=, or the
@@ -186,13 +192,35 @@ function RegisterAgentPage() {
           <LocationBanner region={selectedRegion} onChange={backToPickLocation} />
 
           {effectiveStep === 2 && (
-            <StepMintToken
-              org={org}
-              region={selectedRegion}
-              minted={minted}
-              onMinted={setMinted}
-              onContinue={() => setStep(3)}
-            />
+            <>
+              {!deviceCode && (
+                <StepMintToken
+                  org={org}
+                  region={selectedRegion}
+                  minted={minted}
+                  onMinted={setMinted}
+                  onContinue={() => setStep(3)}
+                />
+              )}
+              {!minted && (
+                <DeviceCard
+                  org={org}
+                  linkedCode={deviceCode}
+                  region={selectedRegion}
+                  // There is no agent to run on a device.
+                  onMinted={(token) => {
+                    setMinted(token);
+                    setSetupDevice(true);
+                    setStep(4);
+                  }}
+                  onApproved={(approval) => {
+                    setMinted(approval);
+                    setSetupDevice(false);
+                    setStep(4);
+                  }}
+                />
+              )}
+            </>
           )}
 
           {effectiveStep === 3 && minted && (
@@ -217,10 +245,12 @@ function RegisterAgentPage() {
               org={org}
               region={selectedRegion}
               minted={minted}
+              setupDevice={setupDevice}
               agents={agents}
               tokens={tokens}
               baseline={waitBaseline}
               onRetry={() => {
+                setSetupDevice(false);
                 setMinted(null);
                 setWaitBaseline(null);
                 setStep(2);
@@ -511,6 +541,187 @@ function StepMintToken({
   );
 }
 
+/**
+ * The other way in: a small board, set up from a phone. It is given the token in
+ * a setup code or, when it is already on the network, shows a code to approve.
+ */
+function DeviceCard({
+  org,
+  region,
+  linkedCode,
+  onMinted,
+  onApproved,
+}: {
+  org: string;
+  region: PrivateRegion;
+  /** The code of the link that opened the page: nothing to type. */
+  linkedCode?: string;
+  onMinted: (token: MintedEnrollmentToken) => void;
+  onApproved: (approval: MintedEnrollmentToken) => void;
+}) {
+  const { t } = useTranslation(["org"]);
+  const mint = useMintEnrollmentToken(org);
+  const approve = useMintEnrollmentToken(org);
+  const [code, setCode] = useState(linkedCode ?? "");
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    approve.mutate({ regionSlug: region.slug, deviceCode: code }, { onSuccess: onApproved });
+  };
+
+  return (
+    <Card data-testid="wizard-device-code">
+      <CardHeader>
+        <CardTitle>
+          {linkedCode
+            ? t("privateLocations.wizard.step2.linkedTitle", "Approve this device")
+            : t("privateLocations.wizard.step2.deviceTitle", "Or set up an ESP32 board")}
+        </CardTitle>
+        {linkedCode && (
+          <CardDescription>
+            {t(
+              "privateLocations.wizard.step2.linkedDescription",
+              "Check that your device shows this code. Once added, it connects on its own. Never add a device from a link somebody sent you.",
+            )}
+          </CardDescription>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {!linkedCode && (
+          <div className="space-y-2">
+            <h3 className="text-sm font-medium">
+              {t("privateLocations.wizard.step2.deviceNewTitle", "The board is new, or changes Wi-Fi")}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "privateLocations.wizard.step2.deviceNewDescription",
+                "Do this on your phone. SolidPing gives you a setup code, and you paste it on the board's own setup page.",
+              )}
+            </p>
+            <Button
+              className="w-full sm:w-auto"
+              onClick={() => mint.mutate({ regionSlug: region.slug }, { onSuccess: onMinted })}
+              disabled={mint.isPending}
+              data-testid="wizard-setup-code"
+            >
+              <KeyRound className="mr-2 h-4 w-4" />
+              {t("privateLocations.wizard.step2.deviceSetupCode", "Get a setup code")}
+            </Button>
+            {mint.error && (
+              <p className="text-sm text-destructive" data-testid="wizard-setup-code-error">
+                {mint.error.message}
+              </p>
+            )}
+          </div>
+        )}
+        <form onSubmit={onSubmit} className="space-y-2" data-testid="wizard-device-code-form">
+          {!linkedCode && (
+            <>
+              <h3 className="text-sm font-medium">
+                {t("privateLocations.wizard.step2.deviceKnownTitle", "The board is already on your Wi-Fi")}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  "privateLocations.wizard.step2.deviceHasCode",
+                  "Type the 12-character code its setup page showed. Only enter the code of a device you own.",
+                )}
+              </p>
+            </>
+          )}
+          <Label htmlFor="wizard-device-code-input">
+            {t("privateLocations.wizard.step2.deviceCode", "Device code")}
+          </Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              id="wizard-device-code-input"
+              data-testid="wizard-device-code-input"
+              className="font-mono uppercase"
+              placeholder="7K3M-Q9WD-2HXA"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+            <Button
+              type="submit"
+              variant={linkedCode ? "default" : "outline"}
+              className="shrink-0"
+              disabled={!code.trim() || approve.isPending}
+              data-testid="wizard-device-code-add"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {t("privateLocations.wizard.step2.deviceAdd", "Add the device")}
+            </Button>
+          </div>
+          {approve.error && (
+            <p className="text-sm text-destructive" data-testid="wizard-device-code-error">
+              {approve.error.message}
+            </p>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** What to do with the setup code of a board. The page then waits for the board. */
+function SetupDeviceCard({ token }: { token: string }) {
+  const { t } = useTranslation(["org"]);
+  const [copied, setCopied] = useState(false);
+  // The format the firmware's setup page reads (solidping/esp32-agent, main/index.html).
+  const setupCode = `${window.location.origin}#${token}`;
+
+  return (
+    <Card data-testid="wizard-setup-device">
+      <CardHeader>
+        <CardTitle>{t("privateLocations.wizard.setupDevice.title", "Set up the board")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ol className="list-decimal space-y-4 pl-5">
+          <li>
+            <p>{t("privateLocations.wizard.setupDevice.copyStep", "On your phone, copy the setup code.")}</p>
+            <SecretText
+              className="mt-2 block break-all rounded bg-muted px-2 py-1.5 text-xs"
+              data-testid="wizard-setup-code-value"
+            >
+              {setupCode}
+            </SecretText>
+            <Button
+              className="mt-2 w-full sm:w-auto"
+              onClick={() => void copyTextOrToast(setupCode).then(setCopied)}
+              data-testid="wizard-setup-code-copy"
+            >
+              {copied ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
+              {copied
+                ? t("privateLocations.wizard.setupDevice.copied", "Copied")
+                : t("privateLocations.wizard.setupDevice.copy", "Copy the setup code")}
+            </Button>
+          </li>
+          <li>
+            {t(
+              "privateLocations.wizard.setupDevice.openStep",
+              "If the board was set up before, hold its button for 5 seconds, until its blue light stays on.",
+            )}
+          </li>
+          <li>
+            {t(
+              "privateLocations.wizard.setupDevice.joinStep",
+              "In your phone's Wi-Fi settings, join the network whose name starts with SolidPing-. The board's setup page opens.",
+            )}
+          </li>
+          <li>
+            {t(
+              "privateLocations.wizard.setupDevice.pasteStep",
+              'Choose your Wi-Fi, type its password, paste the code in the "Setup code" field and tap Connect. Then come back here.',
+            )}
+          </li>
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
 function formatExpiry(
   expiresAt: string,
   t: TranslateFn,
@@ -772,6 +983,7 @@ function StepWaitForAgent({
   org,
   region,
   minted,
+  setupDevice,
   agents,
   tokens,
   baseline,
@@ -780,6 +992,8 @@ function StepWaitForAgent({
   org: string;
   region: PrivateRegion;
   minted: MintedEnrollmentToken;
+  /** The token is for a board: say how to give it. */
+  setupDevice: boolean;
   agents: AgentInfo[] | undefined;
   tokens: EnrollmentToken[] | undefined;
   /** Agent uids already enrolled in this region, snapshotted when step 3 was
@@ -889,19 +1103,31 @@ function StepWaitForAgent({
   }
 
   return (
-    <Card data-testid="wizard-step-waiting">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {t("privateLocations.wizard.step4.waitingTitle", "4. Waiting for the agent to connect")}
-        </CardTitle>
-        <CardDescription>
-          {t(
-            "privateLocations.wizard.step4.waitingDescription",
-            "This updates automatically once the agent enrolls — no need to refresh.",
-          )}
-        </CardDescription>
-      </CardHeader>
-    </Card>
+    <>
+      {setupDevice && <SetupDeviceCard token={minted.token} />}
+      <Card data-testid="wizard-step-waiting">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t("privateLocations.wizard.step4.waitingTitle", "4. Waiting for the agent to connect")}
+          </CardTitle>
+          <CardDescription>
+            {t(
+              "privateLocations.wizard.step4.waitingDescription",
+              "This updates automatically once the agent enrolls — no need to refresh.",
+            )}
+            {/* An approved device code comes without a token. */}
+            {!minted.token && (
+              <span className="mt-2 block">
+                {t(
+                  "privateLocations.wizard.step4.devicePress",
+                  "If the device has been waiting for more than 10 minutes, press its button once: it then connects at once.",
+                )}
+              </span>
+            )}
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    </>
   );
 }

@@ -50,13 +50,17 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 WS_PATH = "/api/v1/agent/ws"
-# The SolidPing release whose protocol this worker implements. Announced as
-# its version: an empty version counts as "outdated" on the server.
-WORKER_VERSION = "0.62.0"
-# What the worker can do. `check-type-tcp` scopes the claims to tcp jobs: a
-# worker that reports no `check-type-*` capability is handed the frozen list
-# of types of old agents, which this worker cannot run.
-CAPABILITIES = ["ipv4", "check-type-tcp"]
+# What this worker is, sent as the first frame of every connection. It has its
+# own versions: only the software "solidping" follows the server's.
+WORKER_VERSION = "1.0.0"
+DESCRIPTION = {
+    "software": "python-worker-example",
+    "version": WORKER_VERSION,
+    # The server hands it jobs of these types only.
+    "checkTypes": ["tcp"],
+    # No "stored-credentials": it never gets a check with sealed secrets.
+    "capabilities": ["ipv4"],
+}
 MAX_JOBS = 5
 FALLBACK_POLL_S = 60.0
 REQUEST_TIMEOUT_S = 30.0
@@ -186,6 +190,14 @@ async def recv_json(ws: Any) -> dict[str, Any]:
     return json.loads(await asyncio.wait_for(ws.recv(), REQUEST_TIMEOUT_S))
 
 
+async def describe(ws: Any, hello: dict[str, Any]) -> None:
+    """Say what this worker is, as soon as the identity hello arrived."""
+    if not hello.get("acceptsDescription"):
+        raise RuntimeError("this server is older than v0.78, which this worker needs")
+
+    await ws.send(json.dumps({"type": "describe", "autoUpgrade": False, **DESCRIPTION}))
+
+
 async def enroll(server_url: str, token: str, identity: dict[str, Any], path: Path, boot_id: str) -> Any:
     """First connection: present the token, send enroll, keep the identity."""
     ws = await websockets.connect(ws_url(server_url), additional_headers={"Authorization": f"Bearer {token}"})
@@ -217,7 +229,7 @@ async def enroll(server_url: str, token: str, identity: dict[str, Any], path: Pa
     save_identity(path, identity)
     log.info("enrolled as %s in region %s", enrolled["agentUid"], enrolled["region"])
 
-    await recv_json(ws)  # the identity hello that follows `enrolled`
+    await describe(ws, await recv_json(ws))  # the identity hello that follows `enrolled`
 
     return ws
 
@@ -227,6 +239,7 @@ async def reconnect(server_url: str, identity: dict[str, Any], boot_id: str) -> 
     ws = await websockets.connect(ws_url(server_url), additional_headers=signed_headers(identity, boot_id))
     hello = await recv_json(ws)
     log.info("connected as %s in region %s (server %s)", hello["agentUid"], hello["region"], hello.get("serverVersion"))
+    await describe(ws, hello)
 
     return ws
 
@@ -306,17 +319,8 @@ async def run_job(conn: Connection, job: dict[str, Any]) -> None:
 
 async def serve(conn: Connection) -> None:
     """Claim, run, report, until the connection drops."""
-    first = True
-
     while True:
-        claim: dict[str, Any] = {"type": "claim", "maxJobs": MAX_JOBS, "autoUpgrade": False}
-        if first:
-            # The identity hello says `reportsOnce`: the server keeps the
-            # capability set and version for the connection's lifetime.
-            claim.update(capabilities=CAPABILITIES, version=WORKER_VERSION)
-            first = False
-
-        jobs = await conn.request(claim)
+        jobs = await conn.request({"type": "claim", "maxJobs": MAX_JOBS, "autoUpgrade": False})
 
         for job in jobs.get("jobs", []):
             asyncio.create_task(run_job(conn, job))

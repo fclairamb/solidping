@@ -67,7 +67,7 @@ import {
   browserCapability,
 } from "@/components/shared/browser-capability";
 import { AgentSystemCell } from "@/components/shared/agent-system";
-import { AgentVersionCell, isAgentOutdated, isAgentUnsupported } from "@/components/shared/agent-version";
+import { AgentVersionCell, followsServerVersion, isAgentOutdated, isAgentUnsupported } from "@/components/shared/agent-version";
 import { LiveDurationAgo } from "@/components/shared/relative-time";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { RegionKeyCell } from "@/components/shared/region-key-cell";
@@ -653,9 +653,15 @@ function AgentsCard({ org }: { org: string }) {
                       </div>
                     </TableCell>
                     <TableCell>
+                      {agent.description && !followsServerVersion(agent) && (
+                        <div className="text-xs text-muted-foreground" data-testid={`agent-software-${agent.uid}`}>
+                          {agent.description.software}
+                        </div>
+                      )}
                       <AgentVersionCell
                         agentVersion={agent.version}
-                        serverVersion={versionData?.version}
+                        // An agent with its own versions: nothing to compare.
+                        serverVersion={followsServerVersion(agent) ? versionData?.version : agent.version}
                         pinned={agent.versionPinned}
                         selfUpdated={agent.selfUpdated}
                         imageVersion={agent.imageVersion}
@@ -668,10 +674,17 @@ function AgentsCard({ org }: { org: string }) {
                       />
                     </TableCell>
                     <TableCell>
-                      <AgentSystemCell
-                        system={agent.system}
-                        data-testid={`agent-system-${agent.uid}`}
-                      />
+                      {agent.description?.device && (
+                        <div className="text-xs" data-testid={`agent-device-${agent.uid}`}>
+                          {agent.description.device}
+                        </div>
+                      )}
+                      {(agent.system || !agent.description?.device) && (
+                        <AgentSystemCell
+                          system={agent.system}
+                          data-testid={`agent-system-${agent.uid}`}
+                        />
+                      )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       <div className="flex flex-wrap items-center gap-2">

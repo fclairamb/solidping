@@ -391,7 +391,17 @@
         "mint": "签发注册令牌",
         "onceTitle": "立即复制：你不会再看到它",
         "onceDescription": "此令牌的过期时间为 {{expiry}}，且只能注册一个代理。如果丢失，请重新签发。",
-        "continue": "继续"
+        "continue": "继续",
+        "deviceTitle": "或者设置 ESP32 开发板",
+        "deviceNewTitle": "新开发板，或需要更换 Wi-Fi",
+        "deviceNewDescription": "请在手机上操作。SolidPing 会给你一个设置码，将它粘贴到开发板的设置页面。",
+        "deviceSetupCode": "获取设置码",
+        "deviceKnownTitle": "开发板已连上你的 Wi-Fi",
+        "deviceHasCode": "输入其设置页面显示的 12 位代码。请只输入你自己设备的代码。",
+        "deviceCode": "设备代码",
+        "deviceAdd": "添加设备",
+        "linkedTitle": "批准此设备",
+        "linkedDescription": "请确认你的设备显示的是这个代码。添加后，设备会自行连接。切勿通过他人发来的链接添加设备。"
       },
       "title": "注册代理",
       "subtitle": "分步引导你把自托管代理注册到私有位置",
@@ -430,7 +440,17 @@
         "consumedDescription": "此令牌已被使用，或在其他地方被取消。",
         "retry": "签发新令牌",
         "waitingTitle": "4. 等待代理连接",
-        "waitingDescription": "代理注册后会自动更新，无需刷新。"
+        "waitingDescription": "代理注册后会自动更新，无需刷新。",
+        "devicePress": "如果设备已等待超过 10 分钟，请按一下它的按钮，它会立即连接。"
+      },
+      "setupDevice": {
+        "title": "设置开发板",
+        "copyStep": "在手机上复制设置码。",
+        "copy": "复制设置码",
+        "copied": "已复制",
+        "openStep": "如果开发板之前设置过，请按住它的按钮 5 秒，直到蓝灯常亮。",
+        "joinStep": "在手机的 Wi-Fi 设置中，加入名称以 SolidPing- 开头的网络。开发板的设置页面会打开。",
+        "pasteStep": "选择你的 Wi-Fi，输入密码，将代码粘贴到“Setup code”字段，然后点按 Connect。完成后回到这里。"
       }
     },
     "regions": {

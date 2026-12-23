@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Check, ChevronRight, Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { NO_CAPTURE_CLASS } from "@/lib/no-capture";
 import { copyText } from "@/lib/clipboard";
+import { NO_CAPTURE_CLASS } from "@/lib/no-capture";
 
 /** Shared "copied" reset delay for the copy-to-clipboard affordance below. */
 const COPIED_RESET_MS = 1500;

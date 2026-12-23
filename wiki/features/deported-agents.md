@@ -472,7 +472,18 @@ upgrade below.
 **`serverVersion` in `hello`.** Every hello frame carries the server's
 version (`ServerFrame.ServerVersion`, `omitempty`); older agents ignore it.
 
-**`reportsOnce` in the identity `hello`.** A server that sets it keeps the
+**`describe`, the agent's first frame (v0.78).** An identity `hello` with
+`acceptsDescription` gets it on every connection, and again when the set changes:
+`device`, `software`, `version`, `checkTypes`, `capabilities`
+(`backend/ws_describe.go`, `agentws/describe.go`). It is stored in
+`agents.description`, and claims then carry neither the set nor the version. Only
+`software: "solidping"` follows the server's version
+(`Agent.FollowsServerVersion`): any other program, such as `esp32-agent`, is never
+outdated. When a described `solidping` agent comes back without describing itself
+(a downgrade), its stored description is dropped at its first claim.
+
+**`reportsOnce` in the identity `hello`** (agents and servers before
+`describe`). A server that sets it keeps the
 agent's capability set and version for the whole connection (`connState`). The
 agent then sends them on the first claim of each connection, and the set again
 only when it changes (`WSBackend.capabilityReport`); later claims omit both,
