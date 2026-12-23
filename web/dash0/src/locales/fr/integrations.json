@@ -120,7 +120,15 @@
     "telegramBotToken": "Jeton du bot",
     "telegramBotTokenHint": "Créez un bot avec @BotFather dans Telegram (/newbot) puis collez le jeton qu'il affiche.",
     "telegramChatId": "ID du chat",
-    "telegramChatIdHint": "Identifiant numérique pour un chat privé, identifiant négatif pour un groupe ou supergroupe, ou @nomducanal pour un canal public. Ajoutez d'abord le bot au chat.",
+    "telegramChatIdHint": "Ouvrez le bot dans Telegram et envoyez /start, ou ajoutez-le au groupe ou au canal et publiez-y un message, puis cliquez sur Trouver ma conversation.",
+    "telegramChatIdFormats": "Identifiant numérique (négatif pour un groupe ou un canal), ou @nomducanal pour un canal public.",
+    "telegramFindChat": "Trouver ma conversation",
+    "telegramFindChatEmpty": "Aucune conversation trouvée pour l'instant. Ouvrez le bot et envoyez /start, ou ajoutez-le au groupe ou au canal et publiez-y un message, puis réessayez.",
+    "telegramFindChatOpenBot": "Ouvrir @{{username}}",
+    "telegramChatTypePrivate": "Conversation privée",
+    "telegramChatTypeGroup": "Groupe",
+    "telegramChatTypeSupergroup": "Supergroupe",
+    "telegramChatTypeChannel": "Canal",
     "telegramThreadId": "ID du sujet / fil",
     "telegramThreadIdHint": "Uniquement pour les sujets de forum. Laissez vide sinon.",
     "telegramFormat": "Format du message",
@@ -611,5 +619,14 @@
     },
     "badge": "Flux d'audit",
     "badgeTitle": "Les événements d'audit sont envoyés à cette intégration"
+  },
+  "telegramError": {
+    "chatIsBot": "Cet identifiant de conversation appartient à un bot. Saisissez celui de la personne, du groupe ou du canal qui doit recevoir les alertes.",
+    "chatNotFound": "Telegram ne connaît pas cette conversation. Envoyez /start au bot, ou ajoutez-le au groupe ou au canal, puis relancez le test.",
+    "botBlocked": "Le bot ne peut pas écrire dans cette conversation : il a été bloqué ou retiré. Débloquez-le ou ajoutez-le à nouveau, puis relancez le test.",
+    "unauthorized": "Telegram a refusé le jeton du bot. Copiez-le à nouveau depuis @BotFather.",
+    "rateLimited": "Telegram limite ce bot. Attendez une minute, puis relancez le test.",
+    "unreachable": "SolidPing n'a pas pu joindre Telegram. Relancez le test dans un instant.",
+    "webhookActive": "Ce bot est utilisé par un autre service, ses conversations ne peuvent donc pas être listées. Saisissez l'identifiant à la main."
   }
 }

@@ -7887,6 +7887,84 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/orgs/{org}/integrations/telegram-bot/find-chats:
+    post:
+      tags: [Channels]
+      summary: List the chats a Telegram bot recently heard from
+      description: >-
+        Admin only. Reads the bot's pending updates (`getUpdates`, without
+        consuming them or changing any bot setting) so the chat ID does not
+        have to be found by hand. The settings may not be saved yet. With
+        `integrationUid` (a `telegram-bot` integration of this organization),
+        an empty `bot_token` means the stored one. Always returns 200 for a
+        Bot API failure; inspect `success`. A bot that has a webhook, or is
+        polled by another program, answers `TELEGRAM_WEBHOOK_ACTIVE`.
+      operationId: findTelegramChats
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                settings:
+                  type: object
+                  additionalProperties: true
+                  description: Only `bot_token` is read.
+                integrationUid:
+                  type: string
+      responses:
+        "200":
+          description: Lookup outcome
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
+                  botUsername:
+                    type: string
+                  chats:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, type, title]
+                      properties:
+                        id:
+                          type: string
+                          description: Value for the `chat_id` setting
+                        type:
+                          type: string
+                          description: private, group, supergroup or channel
+                        title:
+                          type: string
+                  code:
+                    type: string
+                    enum:
+                      - TELEGRAM_CHAT_IS_BOT
+                      - TELEGRAM_CHAT_NOT_FOUND
+                      - TELEGRAM_BOT_BLOCKED
+                      - TELEGRAM_UNAUTHORIZED
+                      - TELEGRAM_RATE_LIMITED
+                      - TELEGRAM_UNREACHABLE
+                      - TELEGRAM_WEBHOOK_ACTIVE
+                  error:
+                    type: string
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/integrations/a2a/resolve-card:
     post:
       tags: [Channels]
@@ -21483,10 +21561,19 @@ components:
           description: Optional human-readable success note
         code:
           type: string
-          enum: [INTEGRATION_MISCONFIGURED]
+          enum:
+            - INTEGRATION_MISCONFIGURED
+            - TELEGRAM_CHAT_IS_BOT
+            - TELEGRAM_CHAT_NOT_FOUND
+            - TELEGRAM_BOT_BLOCKED
+            - TELEGRAM_UNAUTHORIZED
+            - TELEGRAM_RATE_LIMITED
+            - TELEGRAM_UNREACHABLE
           description: >-
-            Set when nothing was sent because a required setting is missing
-            (a configuration error, not a delivery failure).
+            INTEGRATION_MISCONFIGURED when nothing was sent because a required
+            setting is missing (a configuration error, not a delivery
+            failure). The TELEGRAM_* values name why a `telegram-bot` test
+            was refused. Absent for any other failure.
         missingSetting:
           type: string
           description: Human name of the missing setting (e.g. "API token") when code is INTEGRATION_MISCONFIGURED

@@ -338,6 +338,7 @@ il ne fait jamais échouer l'étape d'escalade.
 | Symptôme dans l'historique de livraison | Signification | Correction |
 |---|---|---|
 | *The Telegram bot was blocked by the user* | L'utilisateur a bloqué le bot ou supprimé le chat | Le contact est automatiquement marqué **Reconnect needed** ; l'utilisateur se reconnecte depuis Account → Notifications |
+| *The Telegram chat ID belongs to a bot: enter the ID of a person, group or channel* (`telegram_chat_is_bot`, depuis la v0.78) | Le chat id est celui d'un bot, à qui Telegram ne laisse jamais un bot écrire | Utilisez l'id d'une personne, d'un groupe ou d'un canal |
 | *The Telegram chat no longer exists* | Le chat id ne résout plus | Comme ci-dessus — le contact doit être reconnecté |
 | *Telegram bot credentials are invalid* | Le jeton du bot est faux ou a été révoqué | Ré-émettez-le avec `/revoke` puis `/token` chez @BotFather et mettez à jour `SP_TELEGRAM_BOT_TOKEN` |
 | *Rate limited by Telegram* | Telegram a throtté l'envoi | Transitoire ; la répétition suivante de l'escalade honore le propre `retry_after` de Telegram |

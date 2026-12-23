@@ -2392,6 +2392,13 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// show the agent name, skills and protocol version (spec 2026-10-18-02).
 	orgGroup("/orgs/:org/integrations/a2a").POST("/resolve-card", integrationsHandler.ResolveA2ACard)
 
+	// Telegram bot: "Find my chat" returns the names of private chats the bot
+	// heard from, so it is admin-only like the writes.
+	api.NewGroup("/orgs/:org/integrations/telegram-bot").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin).
+		POST("/find-chats", integrationsHandler.FindTelegramChats)
+
 	orgFreebox := orgGroup("/orgs/:org/integrations/freebox")
 	// Pairing creates the integration row: admin-only, like every other
 	// integration write (GHSA-jccr-gw48-wq9m).

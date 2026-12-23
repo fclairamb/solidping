@@ -125,6 +125,7 @@
     "telegram_unauthorized": "Telegram bot credentials are invalid — ask an admin to check the bot token",
     "telegram_bot_blocked": "The Telegram bot was blocked by the user — reconnect from Account → Notifications",
     "telegram_chat_not_found": "The Telegram chat no longer exists — reconnect from Account → Notifications",
+    "telegram_chat_is_bot": "The Telegram chat ID belongs to a bot: enter the ID of a person, group or channel",
     "telegram_reply_target_missing": "The original Telegram alert was deleted",
     "telegram_rate_limited": "Rate limited by Telegram",
     "telegram_not_configured": "Telegram is not configured on this instance",

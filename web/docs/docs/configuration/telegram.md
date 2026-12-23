@@ -339,6 +339,7 @@ it never fails the escalation step.
 | Symptom in the delivery history | Meaning | Fix |
 |---|---|---|
 | *The Telegram bot was blocked by the user* | The user blocked the bot or deleted the chat | The contact is automatically marked **Reconnect needed**; the user reconnects from Account → Notifications |
+| *The Telegram chat ID belongs to a bot: enter the ID of a person, group or channel* (`telegram_chat_is_bot`, since v0.78) | The chat id is a bot's, which Telegram never lets a bot message | Use the id of a person, group or channel |
 | *The Telegram chat no longer exists* | The chat id no longer resolves | Same as above — the contact needs reconnecting |
 | *Telegram bot credentials are invalid* | The bot token is wrong or was revoked | Re-issue it with `/revoke` then `/token` in @BotFather and update `SP_TELEGRAM_BOT_TOKEN` |
 | *Rate limited by Telegram* | Telegram throttled the send | Transient; the next escalation repeat honors Telegram's own `retry_after` |
