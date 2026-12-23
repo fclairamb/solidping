@@ -114,7 +114,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin \
 RUN mkdir -p /data/files
 
 # Stage 3: Final Runtime Image
-FROM gcr.io/distroless/base-debian13:nonroot
+#
+# distroless/static, not base: the server is built CGO_ENABLED=0 (static binary,
+# pure-Go DNS and SQLite), so base-debian13's glibc is never loaded at runtime.
+# Shipping it only grew the image and pulled every libc6 CVE in with it
+# (CVE-2026-146838, unfixed in trixie). static-debian13 still carries what the
+# server needs: CA certs, tzdata, /etc/passwd and the nonroot user.
+FROM gcr.io/distroless/static-debian13:nonroot
 
 WORKDIR /app
 

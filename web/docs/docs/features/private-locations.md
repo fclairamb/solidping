@@ -132,7 +132,7 @@ then holds no local state, so its pod or container can be rescheduled,
 restarted or rebuilt freely.
 
 Reading it out is the only fiddly part, because the agent image's runtime stage
-is distroless (`gcr.io/distroless/base-debian13:nonroot`): no shell, no
+is distroless (`gcr.io/distroless/static-debian13:nonroot`): no shell, no
 `base64`, no `tar`. That rules out the commands that look like the obvious
 first move:
 
