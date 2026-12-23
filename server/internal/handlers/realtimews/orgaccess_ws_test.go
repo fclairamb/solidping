@@ -135,3 +135,47 @@ func TestServe_OrgNotFoundCloses4410(t *testing.T) {
 	r.Error(readErr)
 	r.Equal(realtimews.CloseNotFound, websocket.CloseStatus(readErr))
 }
+
+// TestServe_RevokedSuperAdminClosesForbidden: a token minted for a super admin
+// stops opening the live socket of organizations they are not a member of as
+// soon as the right is revoked, not when the token expires.
+func TestServe_RevokedSuperAdminClosesForbidden(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	fx := newWSFixture(t, wsFixtureOpts{})
+
+	home := models.NewOrganization("home", "Home Org")
+	r.NoError(fx.dbSvc.CreateOrganization(ctx, home))
+	r.NoError(fx.dbSvc.CreateOrganization(ctx, models.NewOrganization("other", "Other Org")))
+
+	super := models.NewUser("super@example.com")
+	super.SuperAdmin = true
+	r.NoError(fx.dbSvc.CreateUser(ctx, super))
+
+	resp, err := fx.authService.GenerateTokensForOAuth(ctx, super, home, auth.RoleSuperAdmin, "", auth.Context{})
+	r.NoError(err)
+
+	// Positive control: the same token opens both sockets before the change.
+	for _, org := range []string{"home", "other"} {
+		conn, dialErr := fx.dialOrg(t, org, resp.AccessToken)
+		r.NoError(dialErr)
+		r.Equal("hello", readJSON[helloFrame](t, conn).Type)
+	}
+
+	revoked := false
+	r.NoError(fx.dbSvc.UpdateUser(ctx, super.UID, &models.UserUpdate{SuperAdmin: &revoked}))
+
+	for _, org := range []string{"home", "other"} {
+		conn, dialErr := fx.dialOrg(t, org, resp.AccessToken)
+		r.NoError(dialErr)
+
+		readCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		_, _, readErr := conn.Read(readCtx)
+
+		cancel()
+		r.Error(readErr)
+		r.Equal(realtimews.CloseForbidden, websocket.CloseStatus(readErr), org)
+	}
+}

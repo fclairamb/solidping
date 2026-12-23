@@ -505,6 +505,8 @@ func (m *AuthMiddleware) writeMCPChallenge(
 }
 
 // RequireOrgAccess is a middleware that verifies the user has access to the organization.
+// It also refreshes the role on the claims of the context from the membership
+// row, so the handlers behind it never see the role of a stale token.
 // Must be used after RequireAuth.
 func (m *AuthMiddleware) RequireOrgAccess(next httpx.HandlerFunc) httpx.HandlerFunc {
 	return func(writer http.ResponseWriter, req *http.Request) error {
@@ -536,7 +538,7 @@ func (m *AuthMiddleware) RequireOrgAccess(next httpx.HandlerFunc) httpx.HandlerF
 
 		// Delegate the actual rule to the shared authorizer so REST and the
 		// realtime WS handshake can never diverge (spec 2026-07-15-01).
-		org, denial := auth.AuthorizeOrgAccess(req.Context(), m.dbService, claims, user, orgSlug)
+		org, member, denial := auth.AuthorizeOrgMember(req.Context(), m.dbService, claims, user, orgSlug)
 		switch denial {
 		case auth.OrgAccessGranted:
 			// fall through
@@ -553,6 +555,16 @@ func (m *AuthMiddleware) RequireOrgAccess(next httpx.HandlerFunc) httpx.HandlerF
 
 		// Add organization to context
 		ctx := context.WithValue(req.Context(), base.ContextKeyOrganization, org)
+
+		// The role in the token is the one it was minted with. Handlers gate on
+		// it (Claims.HasOrgRole), so give them the live one: a demotion or a
+		// promotion applies on the next request. On a copy, never in place. A
+		// super admin has no membership here and keeps their claims.
+		if member != nil {
+			live := *claims
+			live.Role = string(member.Role)
+			ctx = context.WithValue(ctx, base.ContextKeyClaims, &live)
+		}
 
 		slog.DebugContext(req.Context(), "RequireOrgAccess: Access granted", "orgSlug", org.Slug, "userUID", user.UID)
 
