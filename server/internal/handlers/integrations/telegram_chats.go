@@ -136,31 +136,8 @@ func (s *Service) telegramBotToken(ctx context.Context, orgSlug string, req *Tel
 	typed, _ := req.Settings[settingsKeyTelegramBotToken].(string)
 	typed = strings.TrimSpace(typed)
 
-	stored := ""
-
-	if req.IntegrationUID != "" {
-		conn, err := s.loadChannel(ctx, orgSlug, req.IntegrationUID)
-		if err != nil {
-			return "", err
-		}
-
-		if conn.Type != models.ConnectionTypeTelegramBot {
-			return "", ErrInvalidConnectionType
-		}
-
-		if typed == "" {
-			settings, err := s.loadDecryptedSettings(ctx, conn)
-			if err != nil {
-				return "", err
-			}
-
-			stored, _ = settings[settingsKeyTelegramBotToken].(string)
-		}
-	} else if _, err := s.db.GetOrganizationBySlug(ctx, orgSlug); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", ErrOrganizationNotFound
-		}
-
+	stored, err := s.storedTelegramBotToken(ctx, orgSlug, req.IntegrationUID, typed == "")
+	if err != nil {
 		return "", err
 	}
 
@@ -174,6 +151,44 @@ func (s *Service) telegramBotToken(ctx context.Context, orgSlug string, req *Tel
 	}
 
 	return token, nil
+}
+
+// storedTelegramBotToken checks that the organization, and the integration
+// when one is named, are the right ones, and returns the integration's token
+// when it is wanted.
+func (s *Service) storedTelegramBotToken(
+	ctx context.Context, orgSlug, integrationUID string, wanted bool,
+) (string, error) {
+	if integrationUID == "" {
+		_, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", ErrOrganizationNotFound
+		}
+
+		return "", err
+	}
+
+	conn, err := s.loadChannel(ctx, orgSlug, integrationUID)
+	if err != nil {
+		return "", err
+	}
+
+	if conn.Type != models.ConnectionTypeTelegramBot {
+		return "", ErrInvalidConnectionType
+	}
+
+	if !wanted {
+		return "", nil
+	}
+
+	settings, err := s.loadDecryptedSettings(ctx, conn)
+	if err != nil {
+		return "", err
+	}
+
+	stored, _ := settings[settingsKeyTelegramBotToken].(string)
+
+	return stored, nil
 }
 
 // FindTelegramChats handles POST /orgs/:org/integrations/telegram-bot/find-chats.

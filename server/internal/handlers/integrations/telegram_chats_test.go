@@ -265,13 +265,15 @@ func TestFindTelegramChats_BotAPIFailures(t *testing.T) {
 		code    string
 	}{
 		{
-			"bad token", map[string]fakeAnswer{
+			"bad token",
+			map[string]fakeAnswer{
 				"getMe": {http.StatusUnauthorized, `{"ok":false,"error_code":401,"description":"Unauthorized"}`},
 			},
 			integrations.TestResultCodeTelegramUnauthorized,
 		},
 		{
-			"webhook set", map[string]fakeAnswer{
+			"webhook set",
+			map[string]fakeAnswer{
 				"getMe": {http.StatusOK, chatsGetMe},
 				"getUpdates": {
 					http.StatusConflict,
@@ -361,5 +363,4 @@ func TestFindTelegramChats_Handler(t *testing.T) {
 	status, body = post(`{"settings":{"bot_token":"nope"}}`)
 	r.Equal(http.StatusOK, status, body)
 	r.Contains(body, integrations.TestResultCodeTelegramUnauthorized)
-
 }
