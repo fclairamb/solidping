@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/registry"
@@ -31,6 +32,7 @@ var ErrDisabled = errors.New("credentials service disabled — set SP_ENCRYPTION
 type Stats struct {
 	ChecksScanned, ChecksMigrated           int
 	ConnectionsScanned, ConnectionsMigrated int
+	ContactsScanned, ContactsMigrated       int
 }
 
 // Options controls migration behavior.
@@ -61,6 +63,11 @@ func Run(ctx context.Context, dbSvc db.Service, creds credentials.Service, opts 
 		return stats, fmt.Errorf("list organizations: %w", err)
 	}
 
+	// Public values written (or already present) during this sweep, so two
+	// rows that would collapse onto the same (user, org, type, value) unique
+	// tuple are skipped instead of violating the index.
+	seenContacts := map[string]bool{}
+
 	for _, org := range orgs {
 		checkStats, err := migrateChecks(ctx, dbSvc, creds, org, opts, logger)
 		if err != nil {
@@ -77,6 +84,14 @@ func Run(ctx context.Context, dbSvc db.Service, creds credentials.Service, opts 
 
 		stats.ConnectionsScanned += connStats.scanned
 		stats.ConnectionsMigrated += connStats.migrated
+
+		contactStats, err := migrateContacts(ctx, dbSvc, creds, org, opts, logger, seenContacts)
+		if err != nil {
+			return stats, err
+		}
+
+		stats.ContactsScanned += contactStats.scanned
+		stats.ContactsMigrated += contactStats.migrated
 	}
 
 	return stats, nil
@@ -215,4 +230,111 @@ func migrateConnections(
 	}
 
 	return stats, nil
+}
+
+// migrateContacts splits the credential part of the secret-bearing user
+// contacts (web push keys.auth, pushover_user keys) out of the public value
+// column and seals it under the org data key. Same sweep shape as the checks
+// and connections sweeps: skip already-split rows, per-row UPDATE.
+func migrateContacts(
+	ctx context.Context, dbSvc db.Service, creds credentials.Service,
+	org *models.Organization, opts Options, logger *slog.Logger, seen map[string]bool,
+) (rowStats, error) {
+	return sweepContacts(ctx, dbSvc, org, opts, logger, seen, func(private map[string]any) (string, error) {
+		return creds.EncryptForOrg(ctx, org.UID, private)
+	})
+}
+
+// sweepContacts walks the org's secret-bearing contacts and rewrites each
+// unsplit row through the given sealer. A contact whose public form would
+// collide with one already written in this sweep is logged and SKIPPED, never
+// boot-fatal: the (user_uid, organization_uid, type, value) unique index must
+// not be violated, and one unreadable row must not fail the whole startup.
+// A unique-constraint violation that still slips through (a pre-existing row
+// written before this sweep started) is likewise logged and skipped.
+func sweepContacts(
+	ctx context.Context, dbSvc db.Service,
+	org *models.Organization, opts Options, logger *slog.Logger,
+	seen map[string]bool,
+	seal func(private map[string]any) (string, error),
+) (rowStats, error) {
+	stats := rowStats{}
+
+	contacts, err := dbSvc.ListUserContactsByTypes(ctx, org.UID, []string{
+		models.UserContactTypeWebPush, models.UserContactTypePushover,
+	})
+	if err != nil {
+		return stats, fmt.Errorf("list contacts for org %s: %w", org.UID, err)
+	}
+
+	for _, contact := range contacts {
+		stats.scanned++
+
+		// Already split — by the write path, an earlier run, or the plaintext
+		// reconcile. A plaintext envelope still counts as sealed here.
+		if contact.ValuePrivate != nil && *contact.ValuePrivate != "" {
+			continue
+		}
+
+		public, private, hasSecret := credentials.SplitContactValue(contact.Type, contact.Value)
+		if !hasSecret {
+			continue
+		}
+
+		key := contact.UserUID + "|" + contact.OrganizationUID + "|" + contact.Type + "|" + public
+		if seen[key] {
+			logger.WarnContext(ctx,
+				"contact credential hint collides with a row already written; skipping contact",
+				"orgUid", org.UID, "contactUid", contact.UID, "type", contact.Type)
+			continue
+		}
+
+		stats.migrated++
+		logger.InfoContext(ctx, "encrypt-credentials: contact has plaintext credential",
+			"orgUid", org.UID, "contactUid", contact.UID, "type", contact.Type, "dryRun", opts.DryRun)
+
+		if opts.DryRun {
+			continue
+		}
+
+		envelope, sealErr := seal(private)
+		if sealErr != nil {
+			return stats, fmt.Errorf("seal contact %s: %w", contact.UID, sealErr)
+		}
+
+		if updErr := updateContactSealed(ctx, dbSvc, contact.UID, public, envelope); updErr != nil {
+			if db.IsUniqueViolation(updErr) {
+				logger.WarnContext(ctx,
+					"contact credential update hit a unique constraint; skipping contact",
+					"orgUid", org.UID, "contactUid", contact.UID, "type", contact.Type)
+				continue
+			}
+
+			return stats, fmt.Errorf("update contact %s: %w", contact.UID, updErr)
+		}
+
+		seen[key] = true
+	}
+
+	return stats, nil
+}
+
+// updateContactSealed writes the split public value plus the sealed envelope
+// onto a user_contacts row. user_contacts has no db.Service update helper for
+// these columns, so it goes through the shared bun handle (identical on
+// SQLite and Postgres).
+func updateContactSealed(
+	ctx context.Context, dbSvc db.Service, uid, public, envelope string,
+) error {
+	if _, err := dbSvc.DB().NewUpdate().
+		Model((*models.UserContact)(nil)).
+		Set("value = ?", public).
+		Set("value_private = ?", envelope).
+		Set("updated_at = ?", time.Now()).
+		Where("uid = ?", uid).
+		Exec(ctx); err != nil {
+		return fmt.Errorf("update user contact %s: %w", uid, err)
+	}
+
+	return nil
 }
