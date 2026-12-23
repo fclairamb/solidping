@@ -53,6 +53,10 @@ var statusSubscriberUpdateSample = map[string]struct{ title, body string }{
 		"오류율 상승",
 		"API의 오류율 상승을 조사하고 있습니다.",
 	},
+	i18n.LangUkrainian: {
+		"Підвищена частка помилок",
+		"Ми розслідуємо підвищену частку помилок в API.",
+	},
 }
 
 // statusSubscriberUpdateFixture covers the incident-opened/update/resolved
