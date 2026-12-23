@@ -2,10 +2,14 @@
   // This file is not used in compilation. It is here just for a nice editor experience.
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
-    "baseUrl": ".",
-    // @docusaurus/tsconfig still sets baseUrl, which TypeScript 6 reports as a
-    // hard error (TS5101). Silence it here rather than fighting the preset.
-    "ignoreDeprecations": "6.0"
+    // @docusaurus/tsconfig still sets baseUrl, which TypeScript 7 removed
+    // (TS5102). null unsets the inherited value. Without baseUrl, paths resolve
+    // against the file that declares them, so the preset's `@site/*` alias has
+    // to be declared again here.
+    "baseUrl": null,
+    "paths": {
+      "@site/*": ["./*"]
+    }
   },
   // src/**/*.test.ts runs under `bun test` (see the test:unit script) and relies
   // on bun's ambient globals, which this project's libs do not carry.
