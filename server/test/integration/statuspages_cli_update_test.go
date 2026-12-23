@@ -47,6 +47,12 @@ func TestCLI_StatusPageUpdateKeepsUntouchedFields(t *testing.T) {
 	r.Equal(201, created.StatusCode())
 	uid := created.JSON201.Uid.String()
 
+	domain := "status.acme.example"
+	set, err := apiClient.UpdateStatusPageWithResponse(ctx, TestOrgSlug, uid,
+		client.UpdateStatusPageJSONRequestBody{CustomDomain: &domain})
+	r.NoError(err)
+	r.Equal(200, set.StatusCode(), string(set.Body))
+
 	update := func(args ...string) {
 		t.Helper()
 
@@ -75,6 +81,8 @@ func TestCLI_StatusPageUpdateKeepsUntouchedFields(t *testing.T) {
 		r.Equal(name, got.Name)
 		r.NotNil(got.Language, "language was cleared")
 		r.Equal("fr", *got.Language)
+		r.NotNil(got.CustomDomain, "custom domain was cleared")
+		r.Equal(domain, *got.CustomDomain)
 	}
 
 	assertKept("Acme status")
@@ -101,4 +109,11 @@ func TestCLI_StatusPageUpdateKeepsUntouchedFields(t *testing.T) {
 	// Clearing stays possible with an explicit empty value.
 	update("--language", "")
 	r.Nil(page().Language)
+
+	empty := ""
+	resp, err = apiClient.UpdateStatusPageWithResponse(ctx, TestOrgSlug, uid,
+		client.UpdateStatusPageJSONRequestBody{CustomDomain: &empty})
+	r.NoError(err)
+	r.Equal(200, resp.StatusCode())
+	r.Nil(page().CustomDomain)
 }

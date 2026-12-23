@@ -22988,6 +22988,7 @@ components:
         customDomain:
           type: string
           nullable: true
+          x-omitempty: true
           description: >-
             Set/change the custom domain (non-empty), or clear it (null or "").
             Omit the field to leave the domain unchanged. Setting a new domain

@@ -14082,7 +14082,7 @@ type UpdateStatusPageRequest struct {
 	CustomCss *string `json:"customCss,omitempty"`
 
 	// CustomDomain Set/change the custom domain (non-empty), or clear it (null or ""). Omit the field to leave the domain unchanged. Setting a new domain generates a fresh verification token and resets verification.
-	CustomDomain *string `json:"customDomain"`
+	CustomDomain *string `json:"customDomain,omitempty"`
 	Description  *string `json:"description,omitempty"`
 	Enabled      *bool   `json:"enabled,omitempty"`
 	HideBranding *bool   `json:"hideBranding,omitempty"`
