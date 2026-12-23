@@ -5,23 +5,21 @@
 
 ### Features
 
-* **apps:** the app's settings in the dashboard menu ([#1762](https://github.com/solidping/solidping/issues/1762)) ([9657484](https://github.com/solidping/solidping/commit/965748412948fab3ba6097b8addc351de68b1271))
-* **auth:** sign in with a username ([#1755](https://github.com/solidping/solidping/issues/1755)) ([a389326](https://github.com/solidping/solidping/commit/a38932688760947b1e550eafc576bd41b896773a))
-* **checks:** disable and enable checks from the selection bar ([#1753](https://github.com/solidping/solidping/issues/1753)) ([64ee773](https://github.com/solidping/solidping/commit/64ee773835d922efea1b386a834770d189557dca))
-* **i18n:** add Italian (it) support ([#1749](https://github.com/solidping/solidping/issues/1749)) ([d9e0866](https://github.com/solidping/solidping/commit/d9e086605ba746123e27013338a62c2c710d3fcf))
-* **i18n:** add Japanese (ja) support ([#1747](https://github.com/solidping/solidping/issues/1747)) ([3c01a58](https://github.com/solidping/solidping/commit/3c01a587bb1701f115f5b71df03919770f38d940))
-* **i18n:** add Korean (ko) support ([#1748](https://github.com/solidping/solidping/issues/1748)) ([413150f](https://github.com/solidping/solidping/commit/413150f96ef36319e749707060f080399d787b20))
-* **security:** ignore SP_AUTH_JWT_SECRET from v0.77.0 ([#1763](https://github.com/solidping/solidping/issues/1763)) ([c530bba](https://github.com/solidping/solidping/commit/c530bbaced5508ec59caf703110835bee930e58e))
-* **status-pages:** copy, export and import a theme ([#1760](https://github.com/solidping/solidping/issues/1760)) ([3b22798](https://github.com/solidping/solidping/commit/3b22798680cd8297080847bfa7f3d9cf95dfea71))
+* **security:** `SP_AUTH_JWT_SECRET` is no longer read, and a startup warning names it if it is still set: remove it. Before upgrading from a version older than v0.73.0, start v0.76.x once, otherwise everyone has to sign in again and the links already sent stop working. The Helm chart drops `auth.existingSecret` and deletes the `<release>-auth` Secret that older charts created ([#1763](https://github.com/solidping/solidping/issues/1763)) ([c530bba](https://github.com/solidping/solidping/commit/c530bbaced5508ec59caf703110835bee930e58e))
+* **auth:** sign in with a username or the email address, with the same password. The username is optional and set in Account → Profile. In the Go client, `LoginRequest.Email` is now a plain `string` ([#1755](https://github.com/solidping/solidping/issues/1755)) ([a389326](https://github.com/solidping/solidping/commit/a38932688760947b1e550eafc576bd41b896773a))
+* **i18n:** Japanese, Korean and Italian are available in the dashboard, the status pages and the emails, contributed and requested by [@matheusfenolio](https://github.com/matheusfenolio) ([#1747](https://github.com/solidping/solidping/issues/1747), [#1748](https://github.com/solidping/solidping/issues/1748), [#1749](https://github.com/solidping/solidping/issues/1749)) ([3c01a58](https://github.com/solidping/solidping/commit/3c01a587bb1701f115f5b71df03919770f38d940), [413150f](https://github.com/solidping/solidping/commit/413150f96ef36319e749707060f080399d787b20), [d9e0866](https://github.com/solidping/solidping/commit/d9e086605ba746123e27013338a62c2c710d3fcf))
+* **checks:** the selected checks can be disabled and enabled together from the selection bar, with the option to resolve their open incidents ([#1753](https://github.com/solidping/solidping/issues/1753)) ([64ee773](https://github.com/solidping/solidping/commit/64ee773835d922efea1b386a834770d189557dca))
+* **status-pages:** a status page theme can be copied, exported and imported as JSON, to reuse it on another page, organization or instance, requested by [@matheusfenolio](https://github.com/matheusfenolio) ([#1760](https://github.com/solidping/solidping/issues/1760)) ([3b22798](https://github.com/solidping/solidping/commit/3b22798680cd8297080847bfa7f3d9cf95dfea71))
+* **apps:** inside a SolidPing app, the dashboard menu opens the app's own settings ([#1762](https://github.com/solidping/solidping/issues/1762)) ([9657484](https://github.com/solidping/solidping/commit/965748412948fab3ba6097b8addc351de68b1271))
 
 
 ### Bug Fixes
 
-* **checks:** clicking an availability cell zooms the chart to its window ([#1764](https://github.com/solidping/solidping/issues/1764)) ([bbcce4e](https://github.com/solidping/solidping/commit/bbcce4ec6e76e9e6f520ec81ed53aaea12a1b890))
-* **ci:** add missing languages to the Crowdin project before syncing ([#1759](https://github.com/solidping/solidping/issues/1759)) ([2a6d468](https://github.com/solidping/solidping/commit/2a6d468b33c2e0473f82b4934035362fdfc59642))
-* **deps:** update go dependencies (non-major) ([#1761](https://github.com/solidping/solidping/issues/1761)) ([c864ceb](https://github.com/solidping/solidping/commit/c864cebc7c92a1d3a61662a19035df10c5973287))
-* **i18n:** complete the Polish strings, and document the Pingdom JSON export ([#1752](https://github.com/solidping/solidping/issues/1752)) ([9e7b2e4](https://github.com/solidping/solidping/commit/9e7b2e4763fb21215aea49d05b83b3657ca4be8d))
-* **security:** apply the live organization role on every org route ([#1766](https://github.com/solidping/solidping/issues/1766)) ([805357b](https://github.com/solidping/solidping/commit/805357b7ab60ff155bfe042a2dc214759d16d653))
+* **security:** a change of organization role, or the loss of the super admin right, applies on the next request instead of when the access token expires ([#1766](https://github.com/solidping/solidping/issues/1766)) ([805357b](https://github.com/solidping/solidping/commit/805357b7ab60ff155bfe042a2dc214759d16d653))
+* **checks:** clicking a cell of the availability strip zooms the response time chart to its time window ([#1764](https://github.com/solidping/solidping/issues/1764)) ([bbcce4e](https://github.com/solidping/solidping/commit/bbcce4ec6e76e9e6f520ec81ed53aaea12a1b890))
+* **i18n:** the missing Polish strings are translated, and the docs explain how to export the JSON from Pingdom ([#1752](https://github.com/solidping/solidping/issues/1752)) ([9e7b2e4](https://github.com/solidping/solidping/commit/9e7b2e4763fb21215aea49d05b83b3657ca4be8d))
+* **ci:** languages missing from the Crowdin project are added before the translations are synced ([#1759](https://github.com/solidping/solidping/issues/1759)) ([2a6d468](https://github.com/solidping/solidping/commit/2a6d468b33c2e0473f82b4934035362fdfc59642))
+* **deps:** Go dependencies updated (non-major) ([#1761](https://github.com/solidping/solidping/issues/1761)) ([c864ceb](https://github.com/solidping/solidping/commit/c864cebc7c92a1d3a61662a19035df10c5973287))
 
 ## [0.76.0](https://github.com/solidping/solidping/compare/v0.75.0...v0.76.0) (2026-12-22)
 
