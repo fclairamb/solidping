@@ -78,6 +78,7 @@ function EditOnCallSchedulePage() {
       navigate({
         to: "/orgs/$org/on-call/$uid",
         params: { org, uid },
+        replace: true,
       });
     } catch (err) {
       setSubmitError(
@@ -98,7 +99,7 @@ function EditOnCallSchedulePage() {
           size="icon"
           aria-label={t("oncall:detail.back")}
         >
-          <Link to="/orgs/$org/on-call/$uid" params={{ org, uid }}>
+          <Link to="/orgs/$org/on-call/$uid" params={{ org, uid }} replace>
             <ArrowLeft />
           </Link>
         </Button>
@@ -119,6 +120,7 @@ function EditOnCallSchedulePage() {
               navigate({
                 to: "/orgs/$org/on-call/$uid",
                 params: { org, uid },
+                replace: true,
               })
             }
             submitting={update.isPending}

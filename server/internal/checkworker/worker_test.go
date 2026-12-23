@@ -71,13 +71,9 @@ func setupTestRunner(t *testing.T) (*CheckWorker, *sqlite.Service, context.Conte
 }
 
 // TestCalculateNextScheduledAt_NoAttachedCheck exercises the defensive
-// fallback path (spec 2026-07-05-08 D1): when checkJob.Check is nil (should
-// not happen via the regular claim path, but backend/direct.go and
-// handlers/workers/service.go — the remote-worker submit-result paths — have
-// their own calculateNextScheduledAt copies operating on a bare job with no
-// attached check, so this fallback documents/preserves their exact
-// pre-existing "on schedule keep phase / behind schedule catch up to now"
-// semantics for any caller in the same situation).
+// fallback path (spec 2026-07-05-08 D1): when checkJob.Check is nil (the check
+// was deleted since the claim), the job keeps its phase when on schedule and
+// catches up to now + period when behind.
 //
 //nolint:paralleltest // Subtests share runner and time reference
 func TestCalculateNextScheduledAt_NoAttachedCheck(t *testing.T) {

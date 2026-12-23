@@ -110,6 +110,7 @@
     "relapseCount": "Anzahl Rückfälle",
     "descriptionLabel": "Beschreibung",
     "checkLabel": "Check",
+    "deletedCheck": "Gelöschter Check",
     "state": "Status",
     "checkTypeLabel": "Check-Typ",
     "totalDuration": "Gesamtdauer",

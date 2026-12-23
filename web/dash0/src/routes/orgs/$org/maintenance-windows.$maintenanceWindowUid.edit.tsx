@@ -100,6 +100,7 @@ function MaintenanceWindowEditPage() {
           navigate({
             to: "/orgs/$org/maintenance-windows/$maintenanceWindowUid",
             params: { org, maintenanceWindowUid: window.uid },
+            replace: true,
           })
         }
         onSubmit={async ({ window: payload, checkUids, checkGroupUids }) => {
@@ -110,6 +111,7 @@ function MaintenanceWindowEditPage() {
             navigate({
               to: "/orgs/$org/maintenance-windows/$maintenanceWindowUid",
               params: { org, maintenanceWindowUid: window.uid },
+              replace: true,
             });
           } catch (err) {
             toast.error(

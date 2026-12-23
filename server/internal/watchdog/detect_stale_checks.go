@@ -3,6 +3,7 @@ package watchdog
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sort"
 	"strings"
 	"time"
@@ -22,6 +23,8 @@ const staleChecksReported = 3
 // staleCheck is one stale check the dark-region detector does not explain.
 type staleCheck struct {
 	ref      string
+	orgUID   string
+	orgSlug  string
 	regions  []string
 	silentAt time.Time
 	silence  time.Duration
@@ -63,7 +66,56 @@ func (s *Service) detectStaleChecks(
 		return nil, nil
 	}
 
-	return []Anomaly{staleChecksAnomaly(unexplained, cfg)}, nil
+	anomaly := staleChecksAnomaly(unexplained, cfg)
+	if limited := s.rateLimitedOrgs(ctx, unexplained); len(limited) > 0 {
+		anomaly.Detail += "\n" + strings.Join(limited, "\n")
+	}
+
+	return []Anomaly{anomaly}, nil
+}
+
+// rateLimitedOrgs has one line per org of the stale checks whose runs the
+// per-org rate cap skipped today: a likely reason for the silence. It covers
+// the first staleChecksReported such orgs, longest-silent check first, like the
+// checks the digest names. Best-effort: a failed read only loses the reason.
+func (s *Service) rateLimitedOrgs(ctx context.Context, stale []staleCheck) []string {
+	if s.checkRates == nil {
+		return nil
+	}
+
+	seen := make(map[string]struct{}, len(stale))
+	lines := make([]string, 0, staleChecksReported)
+
+	for i := range stale {
+		check := &stale[i]
+		if _, ok := seen[check.orgUID]; ok {
+			continue
+		}
+
+		seen[check.orgUID] = struct{}{}
+
+		rate, err := s.checkRates.ChecksPerMinuteStatus(ctx, check.orgUID)
+		if err != nil {
+			slog.WarnContext(ctx, "Failed to read the check rate of an org with stale checks",
+				"org_uid", check.orgUID, "error", err)
+
+			continue
+		}
+
+		if rate.SkippedToday == 0 || rate.Limit == nil {
+			continue
+		}
+
+		lines = append(lines, fmt.Sprintf(
+			"- org %s is rate limited: %d runs skipped today (UTC), %.1f checks/min scheduled for a cap of %d",
+			check.orgSlug, rate.SkippedToday, rate.Demand, *rate.Limit))
+
+		if len(lines) == staleChecksReported {
+			break
+		}
+	}
+
+	return lines
 }
 
 // awakeRegions indexes a RegionHealth report: for every region with an awake
@@ -143,6 +195,8 @@ func unexplainedStaleChecks(
 			current = &entry{
 				check: staleCheck{
 					ref:      placementReference(placement),
+					orgUID:   placement.OrganizationUID,
+					orgSlug:  placement.OrganizationSlug,
 					silentAt: silentAt,
 					silence:  now.Sub(silentAt),
 				},

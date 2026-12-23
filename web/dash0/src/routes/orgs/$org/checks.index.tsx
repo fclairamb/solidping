@@ -778,6 +778,7 @@ function CheckRow({
                 <Link
                   to="/orgs/$org/checks/$checkUid/edit"
                   params={{ org, checkUid: check.uid }}
+                  data-testid="check-row-edit-action"
                 >
                   <Pencil className="mr-2 h-4 w-4" />
                   {t("menu.edit")}
