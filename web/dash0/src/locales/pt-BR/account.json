@@ -374,6 +374,20 @@
     "differentNetwork": "Esta solicitação veio de uma rede diferente da que você está usando agora.",
     "confirmStarted": "Eu iniciei esta entrada eu mesmo"
   },
+  "username": {
+    "title": "Nome de usuário",
+    "subtitle": "Um nome com o qual você pode entrar no lugar do seu endereço de e-mail. Deixe em branco para removê-lo.",
+    "label": "Nome de usuário",
+    "hint": "De 3 a 32 caracteres: letras sem acento, dígitos, pontos, hifens e sublinhados. Começa e termina com uma letra ou um dígito.",
+    "saved": "Nome de usuário salvo. Agora você pode entrar com ele.",
+    "removed": "Nome de usuário removido. Entre com seu endereço de e-mail.",
+    "errors": {
+      "taken": "Este nome de usuário já está em uso.",
+      "reserved": "Este nome de usuário é reservado. Escolha outro.",
+      "invalid": "Insira de 3 a 32 letras sem acento, dígitos, pontos, hifens ou sublinhados, começando e terminando com uma letra ou um dígito.",
+      "rateLimited": "Muitas tentativas. Tente novamente em uma hora."
+    }
+  },
   "email": {
     "title": "E-mail",
     "subtitle": "O endereço com o qual você entra e no qual recebe e-mails da conta.",

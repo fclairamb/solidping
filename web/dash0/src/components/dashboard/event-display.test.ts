@@ -300,6 +300,8 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["auth.impersonation_started", "🎭"],
     // Sign-in email change (spec 2026-09-30-08).
     ["auth.email_changed", "📧"],
+    // Sign-in username change (issue #1751).
+    ["auth.username_changed", "🪪"],
     // OIDC super-admin group sync (spec 2026-11-21-02).
     ["auth.super_admin_changed", "👑"],
     // Org-wide two-factor requirement (spec 2026-12-13-10).

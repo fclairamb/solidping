@@ -60,8 +60,12 @@ const SuperAdminSourceOIDC = "oidc"
 
 // User represents a global user account.
 type User struct {
-	UID             string     `bun:"uid,pk,type:varchar(36)"`
-	Email           string     `bun:"email,notnull"`
+	UID   string `bun:"uid,pk,type:varchar(36)"`
+	Email string `bun:"email,notnull"`
+	// Username is an optional handle accepted at password sign-in next to the
+	// email (issue #1751), stored lowercase and unique among live users. Nil
+	// means the user has none. Never an address: it cannot contain "@".
+	Username        *string    `bun:"username"`
 	Name            string     `bun:"name"`
 	AvatarURL       string     `bun:"avatar_url"`
 	PasswordHash    *string    `bun:"password_hash"`
@@ -140,6 +144,15 @@ type User struct {
 // IsAgent reports whether the user is the service account of an AI agent.
 func (u *User) IsAgent() bool {
 	return u != nil && u.AgentIntegrationUID != nil
+}
+
+// UsernameOrEmpty returns the sign-in username, "" when the user has none.
+func (u *User) UsernameOrEmpty() string {
+	if u == nil || u.Username == nil {
+		return ""
+	}
+
+	return *u.Username
 }
 
 // SignupAttribution is the campaign context of a signup, as forwarded by the
@@ -245,7 +258,11 @@ func NewUser(email string) *User {
 
 // UserUpdate represents fields that can be updated.
 type UserUpdate struct {
-	Email           *string
+	Email *string
+	// Username sets the sign-in name; ClearUsername sets it to NULL and wins
+	// over Username.
+	Username        *string
+	ClearUsername   bool
 	Name            *string
 	AvatarURL       *string
 	PasswordHash    *string
@@ -275,7 +292,7 @@ type UserUpdate struct {
 
 // UserSearchFilter narrows SearchUsers to a page of the global user
 // directory. Query, when non-empty, matches a case-insensitive substring on
-// either email or name; a literal `%` or `_` in Query is matched literally,
+// email, username or name; a literal `%` or `_` in Query is matched literally,
 // never as a wildcard. Limit/Offset page the (already-filtered) result set;
 // a zero Limit means "no limit" at the DB layer — callers (the HTTP handler)
 // are expected to clamp it before calling in.

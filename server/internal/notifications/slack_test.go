@@ -210,6 +210,10 @@ func (m *mockDBService) GetUser(_ context.Context, _ string) (*models.User, erro
 	panic("not implemented")
 }
 
+func (m *mockDBService) GetUserByUsername(_ context.Context, _ string) (*models.User, error) {
+	return nil, nil //nolint:nilnil // unused by these tests
+}
+
 func (m *mockDBService) GetUserByEmail(_ context.Context, _ string) (*models.User, error) {
 	panic("not implemented")
 }

@@ -477,7 +477,7 @@
   "users": {
     "title": "Katalog użytkowników",
     "description": "Przeszukaj wszystkie konta użytkowników w tej instancji i sprawdź, do których organizacji należy każde z nich.",
-    "search": "Szukaj po adresie e-mail lub nazwie…",
+    "search": "Szukaj po adresie e-mail, nazwie użytkownika lub nazwie…",
     "empty": "Żaden użytkownik nie pasuje do wyszukiwania.",
     "loadError": "Nie udało się wczytać użytkowników.",
     "noOrgs": "Brak organizacji",

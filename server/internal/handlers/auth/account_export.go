@@ -32,6 +32,7 @@ type AccountExport struct {
 type AccountExportProfile struct {
 	UID             string     `json:"uid"`
 	Email           string     `json:"email"`
+	Username        string     `json:"username,omitempty"`
 	Name            string     `json:"name,omitempty"`
 	AvatarURL       string     `json:"avatarUrl,omitempty"`
 	EmailVerifiedAt *time.Time `json:"emailVerifiedAt,omitempty"`
@@ -97,6 +98,7 @@ func (s *Service) ExportAccount(ctx context.Context, userUID string) (*AccountEx
 		Profile: AccountExportProfile{
 			UID:             user.UID,
 			Email:           user.Email,
+			Username:        user.UsernameOrEmpty(),
 			Name:            user.Name,
 			AvatarURL:       user.AvatarURL,
 			EmailVerifiedAt: user.EmailVerifiedAt,

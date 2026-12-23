@@ -110,6 +110,7 @@
     "auth.token_misuse": "Tentative d'usage abusif de jeton",
     "auth.impersonation_started": "Session « voir en tant que » démarrée",
     "auth.email_changed": "Adresse e-mail modifiée",
+    "auth.username_changed": "Nom d'utilisateur modifié",
     "auth.super_admin_changed": "Super admin modifié",
     "agent.connected": "Agent connecté",
     "agent.disconnected": "Agent déconnecté",

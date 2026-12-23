@@ -252,6 +252,11 @@ const (
 	// user belongs to; the payload carries the old and new address and who
 	// made the change.
 	EventTypeAuthEmailChanged EventType = "auth.email_changed"
+	// EventTypeAuthUsernameChanged records a user setting, changing or clearing
+	// their sign-in username (issue #1751). Recorded in every organization the
+	// user belongs to; the payload carries the old and new name, empty when
+	// unset.
+	EventTypeAuthUsernameChanged EventType = "auth.username_changed"
 	// EventTypeAuthSuperAdminChanged records the OIDC super-admin group claim
 	// granting or revoking instance super admin at login (spec 2026-11-21-02).
 	// Recorded in the organization the user logged into; the payload carries
