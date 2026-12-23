@@ -146,11 +146,14 @@ export function TimeAgo({
           role="button"
           tabIndex={0}
           data-testid={testId ?? "time-ago"}
-          aria-label={
+          /* The name starts with the visible relative text so what a
+             speech-input user sees matches what is announced; the copy
+             affordance follows it. */
+          aria-label={`${displayText} — ${
             copied
               ? t("timeAgo.copiedAria", { utcIso })
               : t("timeAgo.copyAria", { utcIso })
-          }
+          }`}
           className={cn(
             "cursor-pointer underline decoration-dotted decoration-muted-foreground/60 underline-offset-2",
             className,

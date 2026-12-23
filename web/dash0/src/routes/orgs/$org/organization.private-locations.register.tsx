@@ -524,7 +524,13 @@ function StepMintToken({
               >
                 {minted.token}
               </SecretText>
-              <Button variant="outline" size="icon" onClick={() => void onCopy()} data-testid="wizard-copy-token">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => void onCopy()}
+                data-testid="wizard-copy-token"
+                aria-label={copied ? t("common:copied") : t("common:copyToClipboard")}
+              >
                 {copied ? <Check className="h-4 w-4" /> : <KeyRound className="h-4 w-4" />}
               </Button>
             </div>

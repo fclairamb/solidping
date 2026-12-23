@@ -402,17 +402,20 @@ function OnboardingStepRow({
         className="shrink-0"
         data-testid={`onboarding-step-${step.id}-status`}
         data-done={step.done ? "true" : "false"}
-        aria-label={step.done ? t("onboarding.doneLabel") : t("onboarding.todoLabel")}
       >
         {/* Keyed on the state so React remounts the well when a step flips —
             that is what replays the tick's zoom-in, making the transition
-            something the user sees rather than something that just happened. */}
+            something the user sees rather than something that just happened.
+            The state text is screen-reader text next to a decorative glyph —
+            a bare span cannot carry an aria-label, and the visible mark alone
+            (tick / number) does not say whether the step is done. */}
         {step.done ? (
           <span
             key="done"
             className="flex h-6 w-6 items-center justify-center rounded-full bg-status-ok text-white motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-300"
           >
             <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+            <span className="sr-only">{t("onboarding.doneLabel")}</span>
           </span>
         ) : (
           <span
@@ -423,7 +426,8 @@ function OnboardingStepRow({
                 : "border-border bg-muted/60 text-muted-foreground"
             }`}
           >
-            {index + 1}
+            <span aria-hidden="true">{index + 1}</span>
+            <span className="sr-only">{t("onboarding.todoLabel")}</span>
           </span>
         )}
       </span>

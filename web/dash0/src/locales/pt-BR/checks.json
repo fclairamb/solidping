@@ -28,6 +28,8 @@
   "resultCountFiltered_one": "{{shown}} de {{count}} monitor",
   "resultCountFiltered_other": "{{shown}} de {{count}} monitores",
   "edit": "Editar",
+  "rowActionsFor": "Ações para {{name}}",
+  "editSlug": "Editar slug",
   "userChecks": "Monitores do usuário",
   "internalOnly": "Somente internos",
   "allChecks": "Todos os monitores",

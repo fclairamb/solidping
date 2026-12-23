@@ -25,6 +25,8 @@
   "resultCount_other": "{{count}} 件のチェック",
   "resultCountFiltered_other": "{{count}} 件中 {{shown}} 件のチェック",
   "edit": "編集",
+  "rowActionsFor": "{{name}}の操作",
+  "editSlug": "スラッグを編集",
   "userChecks": "ユーザーのチェック",
   "internalOnly": "内部のみ",
   "allChecks": "すべてのチェック",

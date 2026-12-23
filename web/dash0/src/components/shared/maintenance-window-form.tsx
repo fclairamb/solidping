@@ -388,7 +388,7 @@ export function MaintenanceWindowForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
       <div className="flex items-center gap-4">
-        <Button type="button" variant="ghost" size="icon" onClick={onCancel}>
+        <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label={t("common:back")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
