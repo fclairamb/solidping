@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { SecretText } from "@/components/ui/secret-text";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 interface RecoveryCodesDialogProps {
   open: boolean;
@@ -26,9 +27,8 @@ export function RecoveryCodesDialog({ open, codes, onClose }: RecoveryCodesDialo
   const { t } = useTranslation(["account", "common"]);
   const [saved, setSaved] = useState(false);
 
-  const copyAll = () => {
-    navigator.clipboard.writeText(codes.join("\n"));
-    toast.success(t("common:copied"));
+  const copyAll = async () => {
+    if (await copyTextOrToast(codes.join("\n"))) toast.success(t("common:copied"));
   };
 
   return (
