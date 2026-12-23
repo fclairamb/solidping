@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { parseThemeJson, serializeTheme } from "@/lib/status-page-theme-json";
+import { copyText } from "@/lib/clipboard";
 
 const PLACEHOLDER = `{
   "radius": 12,
@@ -48,7 +49,7 @@ export function StatusPageThemeTransfer({ theme, pageSlug, onImport }: Props) {
   const copy = async () => {
     if (!theme) return;
     try {
-      await navigator.clipboard.writeText(serializeTheme(theme));
+      await copyText(serializeTheme(theme));
       toast.success(t("appearance.theme.transfer.copiedToast"));
     } catch {
       toast.error(t("appearance.theme.transfer.copyFailed"));

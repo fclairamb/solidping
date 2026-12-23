@@ -21,6 +21,7 @@ import { RecoveryCodesDialog } from "./RecoveryCodesDialog";
 import { ReauthPasswordForm, SignInAgainAlert } from "./reauth";
 import { isReauthRequired } from "./reauth-errors";
 import { NO_CAPTURE_CLASS } from "@/lib/no-capture";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 interface TOTPSetupDialogProps {
   open: boolean;
@@ -141,9 +142,8 @@ export function TOTPSetupDialog({ open, hasPassword, onClose, onComplete }: TOTP
     }
   };
 
-  const copySecret = () => {
-    navigator.clipboard.writeText(secret);
-    toast.success(t("common:copied"));
+  const copySecret = async () => {
+    if (await copyTextOrToast(secret)) toast.success(t("common:copied"));
   };
 
   if (step === "recovery") {

@@ -142,7 +142,7 @@ Keep the `/data` volume: uploaded files are still stored there.
 
 Run `fly deploy`. Fly pulls the image only on a deploy, never on a restart, so `latest` stays
 on the version of your last deploy until you run it again. To choose when a new minor version
-lands, pin one instead (`ghcr.io/fclairamb/solidping:0.76` follows the patch releases of that minor version)
+lands, pin one instead (`ghcr.io/fclairamb/solidping:0.77` follows the patch releases of that minor version)
 and change it when you upgrade. Database migrations run on startup.
 
 ## Next Steps
