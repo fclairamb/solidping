@@ -3,7 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Moon, Sun } from "lucide-react";
 
 function getInitialTheme(): "light" | "dark" {
-  const stored = localStorage.getItem("theme");
+  // Blocked storage (sandboxed embeds) throws on access: follow the system.
+  let stored: string | null;
+  try {
+    stored = localStorage.getItem("theme");
+  } catch {
+    stored = null;
+  }
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   return stored === "dark" || (!stored && prefersDark) ? "dark" : "light";
 }
@@ -32,7 +38,11 @@ export function ThemeToggle({ className }: { className?: string }) {
   const toggleTheme = () => {
     const newTheme = theme === "light" ? "dark" : "light";
     setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
+    try {
+      localStorage.setItem("theme", newTheme);
+    } catch {
+      // The toggle still applies to this load.
+    }
   };
 
   return (
