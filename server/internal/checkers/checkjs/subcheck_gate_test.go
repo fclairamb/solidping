@@ -437,7 +437,9 @@ func TestSubCheckValidatesConfig(t *testing.T) {
 // TypeEnabledFunc receives, together with the requested check type.
 //
 // White-box and deliberately NOT parallel: the gate is a package-global
-// atomic, so parallel tests would race each other's installations.
+// atomic, so parallel tests would overwrite each other's installations.
+//
+//nolint:paralleltest // mutates the package-level TypeEnabled global
 func TestSubCheckGateReceivesOrgUID(t *testing.T) {
 	var (
 		capturedType atomic.Pointer[checkerdef.CheckType]
@@ -452,7 +454,7 @@ func TestSubCheckGateReceivesOrgUID(t *testing.T) {
 
 		return true
 	})
-	defer SetTypeEnabled(prev)
+	t.Cleanup(func() { SetTypeEnabled(prev) })
 
 	ctx := checkerdef.WithOrganizationUID(context.Background(), "org-123")
 
@@ -467,9 +469,11 @@ func TestSubCheckGateReceivesOrgUID(t *testing.T) {
 
 // TestSubCheckGateRefusesOnFalse is the negative half: a gate that answers
 // false produces the server-level refusal, unchanged in shape.
+//
+//nolint:paralleltest // mutates the package-level TypeEnabled global
 func TestSubCheckGateRefusesOnFalse(t *testing.T) {
 	prev := SetTypeEnabled(func(_ checkerdef.CheckType, _ string) bool { return false })
-	defer SetTypeEnabled(prev)
+	t.Cleanup(func() { SetTypeEnabled(prev) })
 
 	ctx := checkerdef.WithOrganizationUID(context.Background(), "org-123")
 
@@ -480,6 +484,8 @@ func TestSubCheckGateRefusesOnFalse(t *testing.T) {
 // TestSubCheckGateEmptyOrg pins the empty-org fallback: a context with no org
 // (AI authoring runner, standalone agent) passes "" to the gate, which answers
 // server-level only.
+//
+//nolint:paralleltest // mutates the package-level TypeEnabled global
 func TestSubCheckGateEmptyOrg(t *testing.T) {
 	var capturedOrg atomic.Pointer[string]
 
@@ -489,9 +495,9 @@ func TestSubCheckGateEmptyOrg(t *testing.T) {
 
 		return true
 	})
-	defer SetTypeEnabled(prev)
+	t.Cleanup(func() { SetTypeEnabled(prev) })
 
 	require.Empty(t, subCheckGateRefusal(context.Background(), "http", checkerdef.CheckTypeHTTP))
 	require.NotNil(t, capturedOrg.Load())
-	require.Equal(t, "", *capturedOrg.Load())
+	require.Empty(t, *capturedOrg.Load())
 }
