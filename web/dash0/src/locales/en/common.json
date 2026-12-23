@@ -250,6 +250,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Scheduled maintenance",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Uptime timeline",
+  "uptimeStripInstructions": "Use the left and right arrow keys to move between hours. Press Enter to zoom into the selected hour.",
   "agentSystem": {
     "column": "System",
     "unknown": "unknown",

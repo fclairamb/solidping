@@ -250,6 +250,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "计划维护",
+  "uptimeCellAria": "{{time}}：{{value}}",
+  "uptimeStripAria": "运行时间时间线",
+  "uptimeStripInstructions": "使用左右方向键在不同小时之间移动，按 Enter 放大所选小时。",
   "agentSystem": {
     "column": "系统",
     "unknown": "未知",

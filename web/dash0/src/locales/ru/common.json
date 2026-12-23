@@ -250,6 +250,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Плановое обслуживание",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Хронология доступности",
+  "uptimeStripInstructions": "Используйте стрелки влево и вправо для перемещения между часами. Нажмите Enter, чтобы увеличить выбранный час.",
   "agentSystem": {
     "column": "Система",
     "unknown": "неизвестно",
