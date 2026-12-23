@@ -1,0 +1,46 @@
+# Vision
+
+**SolidPing answers one question: does it work, or not?**
+
+It is a dedicated checking tool, open to everyone, from a hobbyist's home server to a very large company.
+
+## Checks, and nothing more sophisticated
+
+A check looks at a service from the outside, the way its users or its clients do, and gives a verdict. Everything else in SolidPing serves that verdict:
+
+- **Reaching it**: many check types, several regions, private agents.
+- **Trusting it**: confirmations and retries, so that an alert means something.
+- **Acting on it**: incidents, on-call, notifications, status pages.
+
+"Does it work?" includes "does it work well enough?". A service that answers too slowly, or one time out of three, does not really work for its users: that is why a check can also report a warning or a degraded state. The rule stays explicit and set by the user, never a score to interpret.
+
+A failed check should also show what it saw: the status code, the error, the timing, a screenshot. That is the evidence behind the verdict, not an analysis of the cause.
+
+### What SolidPing is not
+
+- A log, trace or metrics platform.
+- An APM that instruments the code of an application.
+- A root-cause or anomaly-detection engine.
+
+Good tools exist for these. SolidPing tells you that something is broken, then lets you open them.
+
+## For everyone
+
+- **Hobbyists** and people trying things at home
+- **Small companies**
+- **Medium companies**
+- **Large and very large companies**
+
+They all ask the same question, so they get the same product. What changes is the scale: the number of checks, of people, of regions.
+
+Serving everyone has a cost, and one rule keeps it under control: **the needs of the largest must never complicate the life of the smallest.**
+
+- The first check runs within minutes, with one binary and no external dependency.
+- Advanced features stay out of the way until they are needed.
+- The defaults suit someone who will never open the settings.
+
+## Deciding on a feature
+
+1. Does it help to know whether something works, to trust that answer, or to act on it? If not, it does not belong in SolidPing.
+2. Can a hobbyist ignore it entirely? If not, it needs another design.
+3. Does it hold with thousands of checks? If not, it is not finished.

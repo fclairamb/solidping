@@ -234,6 +234,7 @@ choco install solidping
 - **[Terraform](https://docs.solidping.io/terraform), [Ansible](https://docs.solidping.io/ansible), [SDKs](https://docs.solidping.io/sdks)** — config as code
 - **[AI agents](https://docs.solidping.io/features/mcp)** — built-in MCP server: create checks, read incidents, diagnose failures
 - **[Migration guides](https://docs.solidping.io/features/migrate/)** — Uptime Kuma, Gatus, UptimeRobot, Better Stack
+- **[Vision](VISION.md)** — what SolidPing is, what it is not, and who it is for
 
 ## 🖥️ Screenshots
 
