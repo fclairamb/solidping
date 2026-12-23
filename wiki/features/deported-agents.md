@@ -254,6 +254,19 @@ check served only by agents with a window is reported once it has been silent fo
 longer than that. Measured on an idle agent: from about 290 sends an hour to about 15 at
 `4m`.
 
+**Reading an outage in the agent's log.** `agent connection lost` carries the
+`uptime` of the connection; `agent reconnect attempt failed` and
+`agent reconnected` carry `offline_for`, the time since the loss. All three add
+`suspended` when the host slept through at least 5 s of that time
+([`ws_suspend.go`](../../server/internal/checkworker/backend/ws_suspend.go)): the
+wall clock moved on while Go's monotonic clock, and with it every timer, stood
+still, which is why a retry can come minutes after its `retry_in`. A wall clock
+stepped forward reads the same, and on Windows the monotonic clock keeps
+counting, so nothing is reported. `suspended` with `no such host` on a phone
+points at the phone (power saving, Wi-Fi off), not at the server. A dial that
+gets no answer is the same outage as a dropped connection: the check worker logs
+it once, then `Agent connection restored` with the number of failed claims.
+
 ### 4. Worker tasks (discovery and crawl)
 
 Beyond check jobs, an agent can pull **worker tasks** (spec

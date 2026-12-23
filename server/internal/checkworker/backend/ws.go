@@ -139,6 +139,9 @@ type WSBackend struct {
 	identity    *Identity
 	conn        *websocket.Conn
 	connectedAt time.Time
+	// upSince and downSince are when the current connection, or the current
+	// outage, began. Only for the logs (elapsedAttrs).
+	upSince, downSince moment
 	// pluginsReportedFor is the connection (and loaded-types generation)
 	// that already received this agent's plugin manifests (spec 2026-10-17-05
 	// §18).
@@ -169,6 +172,8 @@ type WSBackend struct {
 	// drop that races an in-progress reconnect is coalesced, never lost).
 	reconnectSignal chan struct{}
 
+	// now reads both clocks (overridable in tests, to simulate a suspension).
+	now func() moment
 	// pingInterval is the keepalive cadence (overridable in tests).
 	pingInterval time.Duration
 	// requestTimeout bounds one request round-trip (overridable in tests).
@@ -363,6 +368,7 @@ func NewWSBackend(
 		reconnectSignal:  make(chan struct{}, 1),
 		idleChanged:      make(chan struct{}, 1),
 		upgradeRequested: make(chan struct{}),
+		now:              currentMoment,
 		pingInterval:     defaultPingInterval,
 		requestTimeout:   requestTimeout,
 		onIdentityChange: onIdentityChange,
@@ -969,11 +975,12 @@ func (b *WSBackend) reconnectUntilConnected(ctx context.Context) {
 		}
 
 		delay = nextReconnectDelay(delay)
-		b.logger.WarnContext(ctx, "agent reconnect attempt failed",
+		b.logger.WarnContext(ctx, "agent reconnect attempt failed", append([]any{
 			"error", err,
 			"retry_in", delay,
 			"last_received", formatActivity(b.lastInbound.Load()),
-			"last_sent", formatActivity(b.lastOutbound.Load()))
+			"last_sent", formatActivity(b.lastOutbound.Load()),
+		}, b.elapsedAttrs("offline_for", b.disconnectedSince())...)...)
 	}
 }
 
@@ -1172,6 +1179,7 @@ func (b *WSBackend) activateConn(
 		b.capsReportedAt, b.capsReported = b.connectedAt, described
 	}
 
+	b.upSince, b.downSince = b.now(), moment{}
 	b.sealingFingerprints = hello.SealingFingerprints
 	b.serverSealsHybrid = slices.Contains(hello.SealingKinds, agents.SealingKindHybrid)
 	b.mu.Unlock()
@@ -1250,11 +1258,16 @@ func (b *WSBackend) dialReconnect(ctx context.Context) error {
 		return fmt.Errorf("read hello: %w", err)
 	}
 
+	// Read before activateConn, which ends the outage.
+	outage := b.elapsedAttrs("offline_for", b.disconnectedSince())
+
 	if err := b.activateConn(ctx, conn, hello.WorkerUID, &hello); err != nil {
 		return err
 	}
 
-	b.logger.InfoContext(ctx, "agent reconnected", "agent_uid", identity.AgentUID, "region", hello.Region)
+	b.logger.InfoContext(ctx, "agent reconnected", append([]any{
+		"agent_uid", identity.AgentUID, "region", hello.Region,
+	}, outage...)...)
 
 	return nil
 }
@@ -1285,10 +1298,12 @@ func (b *WSBackend) dial(ctx context.Context, headers http.Header) (*websocket.C
 			status = resp.StatusCode
 		}
 
-		// A 5xx is a server-side blip (its database is unreachable, say), not
-		// a refused identity: report it as a lost connection, which the
-		// worker logs once at WARN and recovers from.
-		if status >= http.StatusInternalServerError {
+		// No answer at all (no network, no DNS, the server is down) or a 5xx
+		// (a server-side blip: its database is unreachable, say) is not a
+		// refused identity: report it as a lost connection, which the worker
+		// logs once at WARN and recovers from. The reconnect supervisor logs
+		// every attempt with its error.
+		if resp == nil || status >= http.StatusInternalServerError {
 			return nil, fmt.Errorf("dial %s (status %d): %w: %w", wsPath, status, ErrConnLost, err)
 		}
 
@@ -1541,7 +1556,8 @@ func (b *WSBackend) retire(ctx context.Context, conn *websocket.Conn, reason str
 	}
 
 	b.conn = nil
-	uptime := time.Since(b.connectedAt)
+	upSince := b.upSince
+	b.downSince = b.now()
 
 	waiters := make([]chan agents.ServerFrame, 0, len(b.pending))
 	for _, waiter := range b.pending {
@@ -1552,12 +1568,12 @@ func (b *WSBackend) retire(ctx context.Context, conn *websocket.Conn, reason str
 	signal := b.reconnectSignal
 	b.mu.Unlock()
 
-	b.logger.WarnContext(ctx, "agent connection lost",
+	b.logger.WarnContext(ctx, "agent connection lost", append([]any{
 		"reason", reason,
 		"error", cause,
-		"uptime", uptime.Round(time.Millisecond).String(),
 		"last_received", formatActivity(b.lastInbound.Load()),
-		"last_sent", formatActivity(b.lastOutbound.Load()))
+		"last_sent", formatActivity(b.lastOutbound.Load()),
+	}, b.elapsedAttrs("uptime", upSince)...)...)
 
 	for _, waiter := range waiters {
 		select {
