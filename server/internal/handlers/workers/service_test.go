@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
+	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 )
 
 // submitEnv is the fixture for the shared server-side submit path: a real
@@ -271,4 +272,69 @@ func TestSubmitResultCountsLostLease(t *testing.T) {
 	})
 	r.ErrorIs(err, checkjobsvc.ErrJobClaimedByAnother)
 	r.InDelta(1.0, testutil.ToFloat64(counter)-before, 0)
+}
+
+// pinPhase pins the phase of a leased job's check, on a 10 min period, and sets
+// when the job was due.
+func (e *submitEnv) pinPhase(job *models.CheckJob, offsetSeconds int, scheduledAt time.Time) {
+	e.t.Helper()
+	r := require.New(e.t)
+	period := timeutils.Duration(10 * time.Minute)
+
+	_, err := e.dbSvc.DB().NewUpdate().Model((*models.Check)(nil)).
+		Set("period = ?", period).
+		Set("phase_offset_seconds = ?", offsetSeconds).
+		Where("uid = ?", job.CheckUID).
+		Exec(e.t.Context())
+	r.NoError(err)
+
+	_, err = e.dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+		Set("period = ?", period).
+		Set("scheduled_at = ?", scheduledAt).
+		Where("uid = ?", job.UID).
+		Exec(e.t.Context())
+	r.NoError(err)
+}
+
+// A late result of an agent puts the job back on its check's own phase, not on
+// the instant it was handled plus a period: the latter bunches every late job
+// of an org on the same second.
+func TestSubmitResultLateJobGoesBackToItsPhase(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newSubmitEnv(t)
+	job := e.leasedJob(0, 0, 0)
+
+	// Half a period away from now, so now + period cannot match by accident.
+	now := time.Now()
+	offset := int((now.Unix() + 300) % 600)
+	e.pinPhase(job, offset, now.Add(-time.Hour))
+
+	resp, err := e.svc.SubmitResult(t.Context(), &workers.SubmitResultRequest{
+		JobUID: job.UID, WorkerUID: e.workerUID, Status: int(models.ResultStatusUp), FromProbe: true,
+	})
+	r.NoError(err)
+	r.Equal(int64(offset), resp.NextScheduledAt.Unix()%600)
+	r.WithinDuration(now.Add(5*time.Minute), resp.NextScheduledAt, 2*time.Second)
+	r.WithinDuration(resp.NextScheduledAt, *e.reload(job.UID).ScheduledAt, time.Second)
+}
+
+// A job is claimed ahead of its tick, and a dispatch error is recorded right
+// then: the job must not be due again at the tick it just consumed.
+func TestSubmitResultBeforeTheTickSkipsToTheNextOne(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newSubmitEnv(t)
+	job := e.leasedJob(0, 0, 0)
+
+	tick := time.Now().Add(20 * time.Second).Truncate(time.Second)
+	e.pinPhase(job, int(tick.Unix()%600), tick)
+
+	resp, err := e.svc.SubmitResult(t.Context(), &workers.SubmitResultRequest{
+		JobUID: job.UID, WorkerUID: e.workerUID, Status: int(models.ResultStatusError),
+	})
+	r.NoError(err)
+	r.WithinDuration(tick.Add(10*time.Minute), resp.NextScheduledAt, time.Second)
 }
