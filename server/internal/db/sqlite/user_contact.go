@@ -131,6 +131,12 @@ func (s *Service) UpsertUserContact(ctx context.Context, c *models.UserContact) 
 		// contact, and clearing the cache would cost one extra round trip on the
 		// next page for no reason at all.
 		Set("dm_channel_id = coalesce(EXCLUDED.dm_channel_id, \"user_contact\".dm_channel_id)").
+		// A re-subscribe with a rotated web push auth key (same endpoint, new
+		// secret) lands on the same public value and therefore on this conflict:
+		// without these sets the stored envelope would keep the dead key and the
+		// subscription would page a browser that no longer accepts it.
+		Set("value = EXCLUDED.value").
+		Set("value_private = EXCLUDED.value_private").
 		// Re-linking or editing a contact is the user's fix for an unreachable
 		// recipient: forget the recorded delivery failure.
 		Set("delivery_failed_at = NULL").
@@ -331,6 +337,31 @@ func (s *Service) ListUserContactsByTypeValue(
 		Scan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list user contacts by type/value: %w", err)
+	}
+
+	return contacts, nil
+}
+
+// ListUserContactsByTypes returns every live contact of the given types in ONE
+// organization, oldest first with UID as the tiebreaker (same order as
+// ListUserContactsByTypeValue). It is the startup credential-backfill sweep's
+// read: sealing writes back contact.Value/ValuePrivate scoped to the contact's
+// own org, so the scan must be org-scoped too. Kept identical in the SQLite
+// mirror.
+func (s *Service) ListUserContactsByTypes(
+	ctx context.Context, orgUID string, types []string,
+) ([]*models.UserContact, error) {
+	var contacts []*models.UserContact
+
+	err := s.db.NewSelect().
+		Model(&contacts).
+		Where("organization_uid = ?", orgUID).
+		Where("type IN (?)", bun.List(types)).
+		Where("deleted_at IS NULL").
+		Order("created_at ASC", "uid ASC").
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list user contacts by types: %w", err)
 	}
 
 	return contacts, nil

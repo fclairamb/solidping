@@ -76,6 +76,12 @@ type UserContact struct {
 	OrganizationUID string `bun:"organization_uid,notnull,type:varchar(36)"`
 	Type            string `bun:"type,notnull"`
 	Value           string `bun:"value,notnull"`
+	// ValuePrivate holds the sealed envelope of the credential part of Value
+	// for the secret-bearing contact types: `webpush` (the subscription's
+	// keys.auth) and `pushover_user` (the whole user key). NULL for every other
+	// type and for rows written before the column existed — those are split by
+	// the startup backfill. See credentials.SealContactValue for the split.
+	ValuePrivate *string `bun:"value_private"`
 	// TeamID names the provider workspace Value is scoped to (a Slack team id
 	// for a `slack_user` contact). NULL means "unknown workspace" — every
 	// contact created before the column existed, deliberately not backfilled.
