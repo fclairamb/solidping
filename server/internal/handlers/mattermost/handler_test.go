@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/notifications"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 type fakeStore struct {
@@ -67,7 +68,7 @@ func newActionTest(t *testing.T, incident *models.Incident) (*Handler, *fakeStor
 
 	name := "API health"
 	cfg := &config.Config{
-		Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+		Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 		Server: config.ServerConfig{BaseURL: "https://sp.acme.com"},
 	}
 	store := &fakeStore{
@@ -85,11 +86,20 @@ func newActionTest(t *testing.T, incident *models.Incident) (*Handler, *fakeStor
 	return NewHandler(store, svc, cfg), store, svc, cfg
 }
 
+func linkSecret(t *testing.T, cfg *config.Config) []byte {
+	t.Helper()
+
+	key, err := cfg.Auth.LinkKeySource().Active(t.Context())
+	require.NoError(t, err)
+
+	return key.Secret
+}
+
 func mattermostActionToken(t *testing.T, cfg *config.Config) string {
 	t.Helper()
 
 	return incidentlinks.SignMattermostAction(
-		[]byte(cfg.Auth.JWTSecret), "org-1", "inc-1", "conn-1",
+		linkSecret(t, cfg), "org-1", "inc-1", "conn-1",
 		notifications.MattermostActionAcknowledge, time.Now().Add(time.Hour),
 	)
 }

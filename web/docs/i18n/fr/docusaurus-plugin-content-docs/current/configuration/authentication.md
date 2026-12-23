@@ -63,8 +63,12 @@ solidping signing-keys revoke <kid> --yes   # cesse d'accepter une clé immédia
 
 Les mêmes opérations sont disponibles pour les super-admins sur `GET /api/v1/system/signing-keys`, `POST /api/v1/system/signing-keys/rotate` (`?type=session` ou `?type=link` pour un seul trousseau) et `DELETE /api/v1/system/signing-keys/{kid}` ; la rotation et la révocation sont consignées dans le journal d'audit (`auth.signing_key_rotated`, `auth.signing_key_revoked`). Après une fuite présumée de la clé de signature, lancez `rotate`, puis `revoke` sur l'ancien kid.
 
-:::warning
-`SP_AUTH_JWT_SECRET` est obsolète. Au premier démarrage de v0.73.0 ou plus, une valeur trouvée là (ou le secret précédemment stocké en base) est importée une fois comme clé héritée dans les deux trousseaux : sessions et liens existants continuent de fonctionner jusqu'à leur expiration (jusqu'à un an pour les liens de notification). La variable n'est plus lue ensuite et peut être retirée de votre environnement. Elle sera ignorée, avec un avertissement au démarrage la nommant, à partir de v0.76.0.
+:::warning Supprimé dans v0.77.0
+`SP_AUTH_JWT_SECRET` (et `auth.jwt_secret`) n'est plus lu. Si la variable est définie, le serveur l'ignore et journalise au démarrage un avertissement qui la nomme : retirez-la de votre environnement.
+
+Les versions v0.73.0 à v0.76.x importaient l'ancien secret une fois, comme clé héritée dans les deux trousseaux. Une instance qui a exécuté l'une de ces versions garde cette clé : elle vérifie ce que l'ancien secret a signé jusqu'à son expiration, jusqu'à un an pour les liens de notification.
+
+**Vous venez d'une version antérieure à v0.73.0 ?** Démarrez v0.76.x une fois avant v0.77.0. Si vous passez directement à v0.77.0, rien n'importe l'ancien secret : tout le monde doit se reconnecter, et les liens déjà envoyés (acquittement, désinscription, URL de fichiers signées) cessent de fonctionner. Avec les SMS OVHcloud et sans `SP_SMS_OVH_DLR_TOKEN`, l'URL des accusés de réception change aussi : SolidPing enregistre la nouvelle au démarrage quand `SP_BASE_URL` est publique ; si vous avez défini le callback à la main, mettez-le à jour.
 :::
 
 Les liens de désinscription des abonnés de pages de statut expirent désormais après 365 jours. En ouvrir un expiré affiche une page proposant d'envoyer un nouveau lien à l'adresse.

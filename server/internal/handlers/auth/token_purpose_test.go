@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 const tokenPurposeTestSecret = "token-purpose-test-secret"
@@ -38,7 +39,7 @@ func newTokenPurposeFixture(t *testing.T) *tokenPurposeFixture {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret:         tokenPurposeTestSecret,
+			Keys:              signingkeys.Static([]byte(tokenPurposeTestSecret)),
 			AccessTokenExpiry: time.Hour,
 			WebAuthn:          config.WebAuthnConfig{Enabled: true},
 		},
@@ -247,7 +248,7 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 
 	// A passkey session signed with HS512 under the right derived key is
 	// refused: unsealPasskeySession pins HS256.
-	key, err := purposeKey([]byte(f.svc.fullCfg.Auth.JWTSecret), string(passkeySessionPurposeLogin))
+	key, err := purposeKey([]byte(tokenPurposeTestSecret), string(passkeySessionPurposeLogin))
 	r.NoError(err)
 
 	hs512, err := jwt.NewWithClaims(jwt.SigningMethodHS512, &passkeySessionClaims{
@@ -263,7 +264,7 @@ func TestNonBearerTokensStayWithinTheirPurpose(t *testing.T) {
 }
 
 // TestPurposeKeyFollowsLiveSecret pins that keys are derived from fullCfg at
-// call time: the system-config overlay rewrites the secret after NewService.
+// call time: the server installs the key ring after NewService.
 func TestPurposeKeyFollowsLiveSecret(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
@@ -273,7 +274,7 @@ func TestPurposeKeyFollowsLiveSecret(t *testing.T) {
 	tok, err := f.svc.generate2FATempToken(f.user.UID, "acme", string(models.MemberRoleAdmin), AuthMethodPassword)
 	r.NoError(err)
 
-	f.svc.fullCfg.Auth.JWTSecret = "rotated-secret"
+	f.svc.fullCfg.Auth.Keys = signingkeys.Static([]byte("rotated-secret"))
 
 	_, err = f.svc.validate2FATempToken(tok)
 	r.ErrorIs(err, ErrInvalidToken)

@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // mattermostFake captures every request body posted by the sender and
@@ -263,7 +264,7 @@ func TestMattermostSender_BlocksPostsExpectedPayload(t *testing.T) {
 	payload.EventKey = "job-1"
 
 	jctx := &jobdef.JobContext{AppConfig: &config.Config{
-		Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+		Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 		Server: config.ServerConfig{BaseURL: "https://sp.acme.com"},
 	}}
 

@@ -536,7 +536,7 @@ server:
 db:
   url: "postgres://..."
 auth:
-  jwt_secret: "..."
+  registration_email_pattern: "..."
 notifications:
   slack:
     webhook_url: "..."

@@ -16,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 )
 
@@ -59,7 +60,7 @@ func newAckTestRouter(f *ackHandlerFixture) *httpx.Router {
 	jobs := jobsvc.NewService(f.dbSvc.DB(), f.dbSvc, notifier.NewLocalEventNotifier(), nil)
 	svc := incidents.NewService(f.dbSvc, jobs, clock.Real{}, nil)
 
-	cfg := &config.Config{Auth: config.AuthConfig{JWTSecret: ackHandlerTestSecret}}
+	cfg := &config.Config{Auth: config.AuthConfig{LinkKeys: signingkeys.Static([]byte(ackHandlerTestSecret))}}
 	handler := incidents.NewHandler(svc, cfg)
 
 	router := httpx.New()

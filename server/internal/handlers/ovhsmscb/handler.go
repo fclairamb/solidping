@@ -11,8 +11,6 @@ package ovhsmscb
 
 import (
 	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"net/http"
 	"strings"
 
@@ -51,21 +49,6 @@ func NewHandler(dbSvc db.Service, token string) *Handler {
 // which disables the endpoint rather than serving a guessable one.
 func ResolveToken(cfg *config.Config) string {
 	return strings.TrimSpace(cfg.SMS.OVH.DLRToken)
-}
-
-// DerivedTokenFromSecret is the token pre-ring versions derived from the JWT
-// secret. The server computes it once, on upgrade, to keep the URL registered at
-// OVH. Public placeholders are computable by anyone: they yield "".
-func DerivedTokenFromSecret(secret string) string {
-	secret = strings.TrimSpace(secret)
-	if config.IsPlaceholderJWTSecret(secret) {
-		return ""
-	}
-
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte("solidping:ovhsms:dlr"))
-
-	return hex.EncodeToString(mac.Sum(nil))
 }
 
 // CallbackURL builds the absolute URL to register as the OVH SMS account's

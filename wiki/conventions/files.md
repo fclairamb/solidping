@@ -53,7 +53,7 @@ bug-report service.
 The `signedurl` package produces and verifies short-lived HMAC signatures:
 
 ```go
-exp, sig := signedurl.Sign([]byte(cfg.Auth.JWTSecret), fileUID, 24*time.Hour)
+exp, sig, err := signedurl.SignWith(ctx, cfg.Auth.LinkKeySource(), fileUID, 24*time.Hour)
 url := signedurl.BuildURL(cfg.Server.BaseURL, fileUID, exp, sig)
 ```
 

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/audit"
@@ -23,14 +22,14 @@ import (
 	"github.com/fclairamb/solidping/server/internal/notifications"
 	"github.com/fclairamb/solidping/server/internal/oauth"
 	"github.com/fclairamb/solidping/server/internal/signingring"
-	"github.com/fclairamb/solidping/server/internal/systemconfig"
 	"github.com/fclairamb/solidping/server/internal/uptimereport"
 )
 
 // The signing key ring (spec 2026-12-20-02).
 
-// envJWTSecret is the deprecated variable the ring imports once.
-const envJWTSecret = "SP_AUTH_JWT_SECRET"
+// storedJWTSecretParam is the system parameter versions before v0.73.0 kept
+// their JWT secret in. Nothing reads it any more.
+const storedJWTSecretParam = "auth.jwt_secret"
 
 // jwtSessionKeyRetention is how long a retired session key keeps verifying: the
 // longest lifetime of a bearer token (session access, impersonation, MCP access)
@@ -60,10 +59,7 @@ func jwtLinkKeyRetention() time.Duration {
 // NewSigningKeyRing builds the session and link rings over db (the sealing decorator
 // in production, so the secrets are sealed under the system data key).
 func NewSigningKeyRing(cfg *config.Config, dbSvc db.Service) *signingring.Set {
-	rings := signingring.NewSet(dbSvc, jwtSessionKeyRetention(cfg), jwtLinkKeyRetention())
-	rings.SetLegacySource(func() string { return legacyJWTSecret(cfg) })
-
-	return rings
+	return signingring.NewSet(dbSvc, jwtSessionKeyRetention(cfg), jwtLinkKeyRetention())
 }
 
 // installSigningKeyRings makes the rings the key sources of the configuration.
@@ -72,43 +68,26 @@ func installSigningKeyRings(cfg *config.Config, rings *signingring.Set) {
 	cfg.Auth.LinkKeys = rings.Link
 }
 
-// legacyJWTSecret is the pre-ring secret of the configuration: empty for a
-// known public placeholder, which is never imported.
-func legacyJWTSecret(cfg *config.Config) string {
-	if config.IsPlaceholderJWTSecret(cfg.Auth.JWTSecret) {
-		return ""
+// initSigningKeyRing is the startup of the ring: it creates the active keys when
+// there are none, and drops the auth.jwt_secret parameter an older version
+// stored, so a dead secret does not stay in the database.
+func (s *Server) initSigningKeyRing(ctx context.Context) error {
+	if err := s.signingKeyRing.Bootstrap(ctx); err != nil {
+		return fmt.Errorf("init signing keys: %w", err)
 	}
 
-	return cfg.Auth.JWTSecret
-}
+	// Most starts have none: ErrNoRows is the normal case, not a failure.
+	err := s.dbService.DeleteSystemParameter(ctx, storedJWTSecretParam)
 
-// initSigningKeyRing is the startup of the ring, after the system configuration is
-// overlaid: it imports SP_AUTH_JWT_SECRET (or the secret older versions stored)
-// once as a retired key, creates the active key when there is none, and drops
-// the stored auth.jwt_secret parameter. It returns the imported secret, which
-// the OVH delivery-receipt token of an upgrading instance is derived from.
-func (s *Server) initSigningKeyRing(ctx context.Context, cfg *config.Config) (string, error) {
-	legacy := legacyJWTSecret(cfg)
-
-	if legacy != "" && cfg.Auth.JWTSecret == os.Getenv(envJWTSecret) {
-		slog.WarnContext(ctx, envJWTSecret+" is deprecated: the server now signs with a key ring in the database "+
-			"(rotate it with `solidping signing-keys rotate`). The value is imported once as a key that only verifies "+
-			"what was signed before; remove the variable.")
+	switch {
+	case err == nil:
+		slog.WarnContext(ctx, "removed the stored "+storedJWTSecretParam+" parameter, ignored since v0.77.0: "+
+			"sessions and links it signed are no longer valid unless v0.73.0 to v0.76.x imported it")
+	case !errors.Is(err, sql.ErrNoRows):
+		slog.WarnContext(ctx, "cannot remove the unused "+storedJWTSecretParam+" parameter", "error", err)
 	}
 
-	if err := s.signingKeyRing.Bootstrap(ctx, legacy); err != nil {
-		return "", fmt.Errorf("init signing keys: %w", err)
-	}
-
-	// The stored secret is imported: it must not stay, or a plaintext copy of a
-	// retired key would outlive the ring's own sealing. Most starts have none:
-	// ErrNoRows is the normal case, not a failure.
-	err := s.dbService.DeleteSystemParameter(ctx, string(systemconfig.KeyJWTSecret))
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		slog.WarnContext(ctx, "cannot remove the imported auth.jwt_secret parameter", "error", err)
-	}
-
-	return legacy, nil
+	return nil
 }
 
 // signingKeyInfo is one key in the API and CLI listing. It never carries the secret.

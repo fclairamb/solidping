@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 func setupSlackTestService(t *testing.T) (*SlackOAuthService, context.Context) {
@@ -32,7 +33,7 @@ func newSlackTestService(t *testing.T, dbService db.Service) *SlackOAuthService 
 			ClientSecret: "test-client-secret",
 		},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},

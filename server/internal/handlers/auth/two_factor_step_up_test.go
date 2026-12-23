@@ -22,6 +22,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
 
@@ -50,7 +51,7 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret:          "step-up-test-secret-1234567890",
+			Keys:               signingkeys.Static([]byte("step-up-test-secret-1234567890")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 24 * time.Hour,
 			WebAuthn:           config.WebAuthnConfig{Enabled: true},

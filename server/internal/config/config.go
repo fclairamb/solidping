@@ -1989,20 +1989,15 @@ type AuditSyslogConfig struct {
 
 // AuthConfig contains authentication configuration.
 type AuthConfig struct {
-	// JWTSecret is the deprecated SP_AUTH_JWT_SECRET. Since the key ring (spec
-	// 2026-12-20-02) it is only imported once, as a retired key that verifies
-	// the sessions and links issued before the ring; nothing signs with it.
-	// Code outside the ring never reads it (see KeySource).
-	JWTSecret string `koanf:"jwt_secret"`
 	// SigningKeyRotationInterval is how often the signing key is replaced; 0 turns the
 	// automatic rotation off. SP_AUTH_SIGNING_KEY_ROTATION_INTERVAL.
 	SigningKeyRotationInterval time.Duration `koanf:"signing_key_rotation_interval"`
 	// Keys is the session signing key ring, installed by the server at
-	// startup. Nil in tools and tests: KeySource then falls back to JWTSecret.
+	// startup. While nil, KeySource has no key: nothing signs or verifies.
 	Keys signingkeys.Source `koanf:"-"`
 	// LinkKeys is the ring of the keys that sign the links sent in mails and
-	// messages, installed by the server at startup. Nil in tools and tests:
-	// LinkKeySource then falls back to JWTSecret.
+	// messages, installed by the server at startup. While nil, LinkKeySource
+	// has no key.
 	LinkKeys                 signingkeys.Source `koanf:"-"`
 	AccessTokenExpiry        time.Duration      `koanf:"access_token_expiry"`
 	RefreshTokenExpiry       time.Duration      `koanf:"refresh_token_expiry"`
@@ -2871,7 +2866,6 @@ func Load() (*Config, error) {
 			SlowQueryThreshold: 500 * time.Millisecond,
 		},
 		Auth: AuthConfig{
-			JWTSecret:                  DefaultJWTSecret,
 			SigningKeyRotationInterval: DefaultSigningKeyRotationInterval,
 			AccessTokenExpiry:          time.Hour,
 			RefreshTokenExpiry:         7 * 24 * time.Hour,

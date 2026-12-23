@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Consent accepts dashboard sessions only (spec 2026-10-16-12): a PAT, an MCP
@@ -39,7 +40,7 @@ func setupConsentFixture(t *testing.T) *consentFixture {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: oauthTestIssuer},
 		Auth: config.AuthConfig{
-			JWTSecret:            "test-jwt-secret",
+			Keys:                 signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:    time.Hour,
 			RefreshTokenExpiry:   7 * 24 * time.Hour,
 			ImpersonationEnabled: true,

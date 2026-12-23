@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 func newPasskeyCoverHandler(t *testing.T, f *coverFixture, enabled bool) *PasskeyHandler {
@@ -25,8 +26,8 @@ func newPasskeyCoverHandler(t *testing.T, f *coverFixture, enabled bool) *Passke
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret: "test-jwt-secret",
-			WebAuthn:  config.WebAuthnConfig{Enabled: true},
+			Keys:     signingkeys.Static([]byte("test-jwt-secret")),
+			WebAuthn: config.WebAuthnConfig{Enabled: true},
 		},
 		Server: config.ServerConfig{BaseURL: baseURL},
 	}

@@ -32,7 +32,7 @@ func TestSetRingsAreIndependent(t *testing.T) {
 	ctx := t.Context()
 	set, _ := newSet(t)
 
-	r.NoError(set.Bootstrap(ctx, ""))
+	r.NoError(set.Bootstrap(ctx))
 
 	infos, err := set.List(ctx)
 	r.NoError(err)
@@ -81,7 +81,7 @@ func TestSetRetentionPerType(t *testing.T) {
 	ctx := t.Context()
 	set, clock := newSet(t)
 
-	r.NoError(set.Bootstrap(ctx, ""))
+	r.NoError(set.Bootstrap(ctx))
 
 	session, err := set.Session.Active(ctx)
 	r.NoError(err)
@@ -112,39 +112,6 @@ func TestSetRetentionPerType(t *testing.T) {
 	r.Equal(1, deleted)
 }
 
-// TestSetImportsLegacyInBothRings: the pre-ring secret signed sessions and links,
-// so both rings import it, each with its own retention.
-func TestSetImportsLegacyInBothRings(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	ctx := t.Context()
-	set, clock := newSet(t)
-
-	r.NoError(set.Bootstrap(ctx, "legacy-secret"))
-
-	for _, ring := range set.Rings() {
-		key, err := ring.Lookup(ctx, "")
-		r.NoError(err, ring.Type())
-		r.Equal([]byte("legacy-secret"), key.Secret)
-	}
-
-	infos, err := set.List(ctx)
-	r.NoError(err)
-
-	imported := map[string]*time.Time{}
-
-	for _, info := range infos {
-		if info.Source != nil && *info.Source == models.SigningKeySourceImportedEnv {
-			imported[info.Type] = info.VerifyUntil
-		}
-	}
-
-	r.Len(imported, 2)
-	r.WithinDuration(clock.Now().Add(sessionRetention), *imported["session"], time.Second)
-	r.WithinDuration(clock.Now().Add(signingring.LegacyRetention), *imported["link"], time.Second)
-}
-
 // TestSetRevokeFindsTheRing: a kid is revoked in whichever ring holds it.
 func TestSetRevokeFindsTheRing(t *testing.T) {
 	t.Parallel()
@@ -153,7 +120,7 @@ func TestSetRevokeFindsTheRing(t *testing.T) {
 	ctx := t.Context()
 	set, _ := newSet(t)
 
-	r.NoError(set.Bootstrap(ctx, ""))
+	r.NoError(set.Bootstrap(ctx))
 
 	link, err := set.Link.Active(ctx)
 	r.NoError(err)

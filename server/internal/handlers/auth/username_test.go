@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/postgres"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 )
 
@@ -767,7 +768,7 @@ func TestConcurrentUsername_Postgres(t *testing.T) {
 		testsupport.PostgresInitFailed(t, initErr)
 	}
 
-	cfg := &config.Config{Auth: config.AuthConfig{JWTSecret: "test-jwt-secret"}}
+	cfg := &config.Config{Auth: config.AuthConfig{Keys: signingkeys.Static([]byte("test-jwt-secret"))}}
 	testConcurrentUsername(t, NewService(dbSvc, cfg.Auth, cfg, nil, nil), dbSvc)
 }
 

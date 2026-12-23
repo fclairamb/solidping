@@ -38,7 +38,6 @@ func newRenameEnv(t *testing.T, orgSlug string) *renameEnv {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "org-rename-redirect-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 

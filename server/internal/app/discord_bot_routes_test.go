@@ -41,7 +41,6 @@ func bootWithDiscord(t *testing.T, discord config.DiscordOAuthConfig) *httptest.
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "discord-routes-secret"
 	cfg.Server.BaseURL = "https://solidping.example"
 	cfg.Discord = discord
 

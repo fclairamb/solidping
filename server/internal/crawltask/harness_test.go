@@ -31,6 +31,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/workers"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
@@ -65,7 +66,8 @@ func newHarness(t *testing.T, dbSvc db.Service, ent *entitlements.Service) *harn
 	localfs.Register()
 
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.Keys = signingkeys.Static([]byte("test-secret"))
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 	cfg.FileStorage.Type = "local"
 	cfg.FileStorage.LocalRoot = t.TempDir()
 

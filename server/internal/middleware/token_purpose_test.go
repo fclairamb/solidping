@@ -16,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
 
@@ -45,7 +46,7 @@ func setupTokenPurposeFixture(t *testing.T) *tokenPurposeFixture {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "https://solidping.test"},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 			WebAuthn:           config.WebAuthnConfig{Enabled: true},

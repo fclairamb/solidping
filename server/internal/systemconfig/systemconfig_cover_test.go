@@ -1,10 +1,7 @@
 package systemconfig
 
 import (
-	"bytes"
 	"context"
-	"log/slog"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -158,49 +155,4 @@ func TestServiceTypedGetters(t *testing.T) {
 	s, err = svc.GetString(ctx, key, "SP_COVER_TEST_ENV", "dflt")
 	require.NoError(t, err)
 	require.Equal(t, "77", s)
-}
-
-// TestResolveLegacyJWTSecret covers the pre-ring secret the key ring imports
-// (spec 2026-12-20-02): nothing is generated or stored any more, and the public
-// placeholders are never kept.
-func TestResolveLegacyJWTSecret(t *testing.T) {
-	var buf bytes.Buffer
-
-	prev := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
-	t.Cleanup(func() { slog.SetDefault(prev) })
-
-	svc, ctx, _ := newCoverService(t)
-
-	// No secret anywhere: nothing is generated and nothing is stored.
-	svc.resolveLegacyJWTSecret(ctx)
-	require.True(t, config.IsPlaceholderJWTSecret(svc.config.Auth.JWTSecret))
-
-	param, err := svc.db.GetSystemParameter(ctx, string(KeyJWTSecret))
-	require.NoError(t, err)
-	require.Nil(t, param)
-
-	// A placeholder env var is refused with a warning.
-	t.Setenv("SP_AUTH_JWT_SECRET", config.DevJWTSecret)
-	svc.resolveLegacyJWTSecret(ctx)
-	require.Contains(t, buf.String(), "known public placeholder")
-
-	// A short real secret is kept (refusing it would lock the operator out) but
-	// logged as a warning.
-	buf.Reset()
-	t.Setenv("SP_AUTH_JWT_SECRET", "short-real-secret")
-	svc.resolveLegacyJWTSecret(ctx)
-	require.Contains(t, buf.String(), "shorter than the recommended minimum")
-	require.Contains(t, buf.String(), "source=SP_AUTH_JWT_SECRET")
-
-	buf.Reset()
-	t.Setenv("SP_AUTH_JWT_SECRET", "")
-	svc.config.Auth.JWTSecret = "also-short"
-	svc.resolveLegacyJWTSecret(ctx)
-	require.Contains(t, buf.String(), "source=auth.jwt_secret")
-
-	buf.Reset()
-	svc.config.Auth.JWTSecret = strings.Repeat("k", config.MinJWTSecretLength)
-	svc.resolveLegacyJWTSecret(ctx)
-	require.NotContains(t, buf.String(), "shorter than the recommended minimum")
 }

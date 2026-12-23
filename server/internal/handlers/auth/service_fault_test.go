@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
@@ -40,7 +41,7 @@ func newFaultWorld(t *testing.T) *faultWorld {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "http://127.0.0.1:4000"},
 		Auth: config.AuthConfig{
-			JWTSecret:                "fault-jwt-secret",
+			Keys:                     signingkeys.Static([]byte("fault-jwt-secret")),
 			AccessTokenExpiry:        time.Hour,
 			RefreshTokenExpiry:       7 * 24 * time.Hour,
 			RegistrationEmailPattern: ".*@acme.com",

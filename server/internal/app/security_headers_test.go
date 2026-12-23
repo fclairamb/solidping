@@ -368,7 +368,6 @@ func TestSecurityHeadersThroughTheRealRouter(t *testing.T) {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "security-headers-secret"
 	cfg.Headers.CSPExtraSources = "img-src https://cdn.acme.com; sandbox allow-scripts"
 	cfg.Server.DocsHost = "docs.acme.com"
 

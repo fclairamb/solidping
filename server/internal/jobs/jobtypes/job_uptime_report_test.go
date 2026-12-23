@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/uptimereport"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 )
@@ -104,7 +105,8 @@ func newReportEnvAt(
 	registry.Clock = clock.NewFake(now)
 
 	appConfig := &config.Config{}
-	appConfig.Auth.JWTSecret = "test-secret"
+	appConfig.Auth.Keys = signingkeys.Static([]byte("test-secret"))
+	appConfig.Auth.LinkKeys = signingkeys.Static([]byte("test-secret"))
 	appConfig.Server.BaseURL = "https://acme.example"
 
 	jctx := &jobdef.JobContext{

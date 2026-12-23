@@ -20,6 +20,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 func appSignInFixture(client string) (string, string) {
@@ -39,7 +40,8 @@ func startAppSignIn(t *testing.T, client string) (callbackRun, *Service, string)
 	run := runGoogleCallback(t, callbackOpts{redirectURI: returnTo, viaLogin: true})
 
 	authCfg := config.AuthConfig{
-		JWTSecret: "app-sign-in-test", AccessTokenExpiry: time.Hour, RefreshTokenExpiry: 24 * time.Hour,
+		Keys:              signingkeys.Static([]byte("app-sign-in-test")),
+		AccessTokenExpiry: time.Hour, RefreshTokenExpiry: 24 * time.Hour,
 	}
 
 	return run, NewService(run.db, authCfg, &config.Config{Auth: authCfg}, nil, nil), verifier

@@ -41,7 +41,6 @@ func newJobsRouteEnv(t *testing.T) *jobsRouteEnv {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "jobs-create-routes-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	cfg.FileStorage.Type = "local"

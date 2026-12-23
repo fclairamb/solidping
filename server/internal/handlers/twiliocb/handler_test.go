@@ -19,9 +19,13 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
-const testAuthToken = "twilio-auth-token"
+const (
+	testAuthToken  = "twilio-auth-token"
+	testLinkSecret = "test-secret"
+)
 
 // mockAcker records AcknowledgeIncidentFromPhone calls.
 type mockAcker struct {
@@ -84,7 +88,7 @@ func setupCallbackEnv(t *testing.T) *cbEnv {
 	require.NoError(t, dbSvc.CreateChannel(ctx, integration))
 
 	cfg := &config.Config{}
-	cfg.Auth.JWTSecret = "test-secret"
+	cfg.Auth.LinkKeys = signingkeys.Static([]byte(testLinkSecret))
 	cfg.Server.BaseURL = "https://app.example.com"
 
 	acker := &mockAcker{}
@@ -100,7 +104,7 @@ func setupCallbackEnv(t *testing.T) *cbEnv {
 }
 
 func (e *cbEnv) ackToken(exp time.Time) string {
-	return incidentlinks.Sign([]byte(e.cfg.Auth.JWTSecret), e.incident.UID, "+15551230000", exp)
+	return incidentlinks.Sign([]byte(testLinkSecret), e.incident.UID, "+15551230000", exp)
 }
 
 // signTwilio reproduces Twilio's webhook-signature algorithm.

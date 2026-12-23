@@ -21,7 +21,3 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "solidping.cnpgCluster" -}}
 {{- printf "%s-db" (include "solidping.fullname" .) | trunc 50 | trimSuffix "-" -}}
 {{- end -}}
-
-{{- define "solidping.authSecret" -}}
-{{- default (printf "%s-auth" (include "solidping.fullname" .)) .Values.auth.existingSecret -}}
-{{- end -}}

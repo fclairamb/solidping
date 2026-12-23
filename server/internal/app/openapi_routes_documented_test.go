@@ -47,7 +47,6 @@ func TestOpenAPI_EveryAPIRouteIsDocumented(t *testing.T) {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "openapi-routes-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = time.Hour
 
@@ -142,7 +141,6 @@ func TestSystemAgentsRouteRemoved(t *testing.T) {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "openapi-routes-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = time.Hour
 

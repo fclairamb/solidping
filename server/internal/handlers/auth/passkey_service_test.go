@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
 
@@ -57,7 +58,7 @@ func passkeyTestUser(t *testing.T) (
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret: "test-secret-1234567890",
+			Keys: signingkeys.Static([]byte("test-secret-1234567890")),
 			WebAuthn: config.WebAuthnConfig{
 				Enabled: true,
 			},
@@ -89,8 +90,8 @@ func TestPasskeyService_DisabledWhenBaseURLPlainHTTP(t *testing.T) {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret: "test-secret-1234567890",
-			WebAuthn:  config.WebAuthnConfig{Enabled: true},
+			Keys:     signingkeys.Static([]byte("test-secret-1234567890")),
+			WebAuthn: config.WebAuthnConfig{Enabled: true},
 		},
 		Server: config.ServerConfig{BaseURL: "http://public.example.com"},
 	}
@@ -116,8 +117,8 @@ func TestPasskeyService_EnabledOnLocalhostHTTP(t *testing.T) {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret: "test-secret-1234567890",
-			WebAuthn:  config.WebAuthnConfig{Enabled: true},
+			Keys:     signingkeys.Static([]byte("test-secret-1234567890")),
+			WebAuthn: config.WebAuthnConfig{Enabled: true},
 		},
 		Server: config.ServerConfig{BaseURL: "http://localhost:4000"},
 	}
@@ -151,8 +152,8 @@ func TestPasskeyService_UsesOverlaidBaseURL(t *testing.T) {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret: "test-secret-1234567890",
-			WebAuthn:  config.WebAuthnConfig{Enabled: true},
+			Keys:     signingkeys.Static([]byte("test-secret-1234567890")),
+			WebAuthn: config.WebAuthnConfig{Enabled: true},
 		},
 		Server: config.ServerConfig{BaseURL: "https://wrong.example.com"},
 	}
@@ -187,8 +188,8 @@ func TestPasskeyService_BeginRegistrationWhenDisabled(t *testing.T) {
 
 	cfg := &config.Config{
 		Auth: config.AuthConfig{
-			JWTSecret: "test-secret-1234567890",
-			WebAuthn:  config.WebAuthnConfig{Enabled: false},
+			Keys:     signingkeys.Static([]byte("test-secret-1234567890")),
+			WebAuthn: config.WebAuthnConfig{Enabled: false},
 		},
 		Server: config.ServerConfig{BaseURL: "https://example.com"},
 	}

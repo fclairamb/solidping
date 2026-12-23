@@ -28,10 +28,11 @@ func SigningKeyTypes() []SigningKeyType {
 	return []SigningKeyType{SigningKeyTypeSession, SigningKeyTypeLink}
 }
 
-// SigningKeySourceImportedEnv marks a key an operator configured as
-// SP_AUTH_JWT_SECRET (or the auth.jwt_secret parameter the server stored before
-// the ring existed). It verifies the tokens and links issued before the ring
-// and never signs. A key the server generated has no source (NULL).
+// SigningKeySourceImportedEnv marks the pre-ring secret a v0.73.0 to v0.76.x
+// release imported from SP_AUTH_JWT_SECRET (or from the auth.jwt_secret parameter
+// older versions stored). It verifies the tokens and links issued before the
+// ring until it expires, and never signs. Nothing imports it any more. A key the
+// server generated has no source (NULL).
 const SigningKeySourceImportedEnv = "imported_env"
 
 // SigningKey is one key of a signing key ring. Exactly one key per type is

@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // Region line in every sender (spec 2026-10-12-15). Each sender renders the
@@ -69,7 +70,7 @@ func regionsTestEmail(t *testing.T, payload *Payload) string {
 	jctx := &jobdef.JobContext{
 		Services: &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
 		AppConfig: &config.Config{
-			Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+			Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 			Server: config.ServerConfig{BaseURL: "https://sp.acme.com"},
 		},
 		Logger: slog.Default(),

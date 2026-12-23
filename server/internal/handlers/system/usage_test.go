@@ -20,6 +20,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/notifier"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/usage"
 	"github.com/fclairamb/solidping/server/internal/version"
 )
@@ -49,7 +50,7 @@ func newUsageSetup(t *testing.T, optOut bool) *usageSetup {
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	authCfg := config.AuthConfig{
-		JWTSecret:          "system-usage-test-secret",
+		Keys:               signingkeys.Static([]byte("system-usage-test-secret")),
 		AccessTokenExpiry:  time.Hour,
 		RefreshTokenExpiry: 7 * 24 * time.Hour,
 	}

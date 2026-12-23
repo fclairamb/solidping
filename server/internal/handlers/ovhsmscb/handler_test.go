@@ -2,9 +2,6 @@ package ovhsmscb
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -230,8 +227,8 @@ func TestPttMapping(t *testing.T) {
 }
 
 // TestResolveToken pins the two ways a token comes to exist, and the case
-// where it must not: no explicit token and no JWT secret disables the endpoint
-// rather than serving a guessable URL.
+// where it must not: no token at all disables the endpoint rather
+// than serving a guessable URL.
 func TestResolveToken(t *testing.T) {
 	t.Parallel()
 
@@ -239,39 +236,9 @@ func TestResolveToken(t *testing.T) {
 
 	explicit := &config.Config{}
 	explicit.SMS.OVH.DLRToken = "  explicit-token  "
-	explicit.Auth.JWTSecret = "jwt"
 	r.Equal("explicit-token", ResolveToken(explicit))
 
-	// The token no longer derives from the JWT secret (spec 2026-12-20-02).
-	jwtOnly := &config.Config{}
-	jwtOnly.Auth.JWTSecret = "jwt-secret"
-	r.Empty(ResolveToken(jwtOnly))
 	r.Empty(ResolveToken(&config.Config{}))
-}
-
-func TestDerivedTokenFromSecret(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-
-	first := DerivedTokenFromSecret("jwt-secret")
-	r.Len(first, 64, "a derived token must be a full SHA-256 hex digest")
-	r.Equal(first, DerivedTokenFromSecret(" jwt-secret "), "derivation must be deterministic")
-	r.Equal(hmacToken("jwt-secret"), first, "the upgrade keeps the token registered at OVH")
-	r.NotEqual(first, DerivedTokenFromSecret("jwt-secret-2"))
-
-	for _, secret := range []string{
-		"", config.DefaultJWTSecret, "  " + config.DefaultJWTSecret + " ", config.DevJWTSecret,
-	} {
-		r.Empty(DerivedTokenFromSecret(secret), "a public placeholder secret must never derive a token")
-	}
-}
-
-func hmacToken(secret string) string {
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte("solidping:ovhsms:dlr"))
-
-	return hex.EncodeToString(mac.Sum(nil))
 }
 
 func TestHandleDLRTokenSources(t *testing.T) {
@@ -284,8 +251,8 @@ func TestHandleDLRTokenSources(t *testing.T) {
 		wantCode  int
 	}{
 		{"explicit token", testToken, func(string) string { return testToken }, http.StatusNoContent},
-		{"derived token is refused", testToken, func(string) string { return hmacToken("jwt-1") }, http.StatusNotFound},
-		{"no token configured", "", func(string) string { return hmacToken("jwt-1") }, http.StatusNotFound},
+		{"another token is refused", testToken, func(string) string { return "another-token" }, http.StatusNotFound},
+		{"no token configured", "", func(string) string { return testToken }, http.StatusNotFound},
 		{
 			"explicit token trimmed", "  " + testToken + " ",
 			func(string) string { return testToken }, http.StatusNoContent,

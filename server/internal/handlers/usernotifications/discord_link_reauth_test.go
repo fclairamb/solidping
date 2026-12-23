@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 	"github.com/fclairamb/solidping/server/internal/webpush"
 )
@@ -41,7 +42,7 @@ func linkReauthEnv(t *testing.T, withPassword bool, opts ...Option) (context.Con
 		env.user.PasswordHash = &hash
 	}
 
-	cfg := &config.Config{Auth: config.AuthConfig{JWTSecret: "test-secret-1234567890"}}
+	cfg := &config.Config{Auth: config.AuthConfig{Keys: signingkeys.Static([]byte("test-secret-1234567890"))}}
 	env.svc.reauth = auth.NewService(env.db, cfg.Auth, cfg, nil, nil)
 
 	return ctx, env, NewHandler(env.svc, cfg, nil, nil, webpush.Options{})

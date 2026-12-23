@@ -23,7 +23,6 @@ func testModeGateServer(t *testing.T, runMode string) *httptest.Server {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "testapi-gate-secret"
 	cfg.RunMode = runMode
 
 	server, err := NewServer(ctx, cfg)

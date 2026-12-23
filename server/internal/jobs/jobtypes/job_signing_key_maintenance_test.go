@@ -31,11 +31,11 @@ func TestSigningKeyMaintenanceRotatesAndCleansUp(t *testing.T) {
 	now := time.Now()
 	ring := signingring.New(store, models.SigningKeyTypeSession, time.Hour)
 	ring.SetClock(func() time.Time { return now })
-	r.NoError(ring.Bootstrap(ctx, ""))
+	r.NoError(ring.Bootstrap(ctx))
 
 	linkRing := signingring.New(store, models.SigningKeyTypeLink, 48*time.Hour)
 	linkRing.SetClock(func() time.Time { return now })
-	r.NoError(linkRing.Bootstrap(ctx, ""))
+	r.NoError(linkRing.Bootstrap(ctx))
 
 	first, err := ring.Active(ctx)
 	r.NoError(err)
@@ -109,7 +109,7 @@ func TestSigningKeyMaintenanceRetriesOnStoreFailure(t *testing.T) {
 	r.NoError(store.Initialize(ctx))
 
 	ring := signingring.New(store, models.SigningKeyTypeSession, time.Hour)
-	r.NoError(ring.Bootstrap(ctx, ""))
+	r.NoError(ring.Bootstrap(ctx))
 	r.NoError(store.Close())
 
 	cfg := &config.Config{}

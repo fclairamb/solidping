@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 // nbsp is the no-break space fr, de and es put between a number and its unit.
@@ -371,7 +372,7 @@ func TestEmailIsWrittenInEachRecipientsLanguage(t *testing.T) {
 	jctx := &jobdef.JobContext{
 		Services: &services.Registry{EmailSender: sender, EmailFormatter: newTestFormatter(t)},
 		AppConfig: &config.Config{
-			Auth:   config.AuthConfig{JWTSecret: "test-secret"},
+			Auth:   config.AuthConfig{LinkKeys: signingkeys.Static([]byte("test-secret"))},
 			Server: config.ServerConfig{BaseURL: "https://solidping.example"},
 		},
 		DBService: f.dbSvc,

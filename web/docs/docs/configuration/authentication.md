@@ -63,8 +63,12 @@ solidping signing-keys revoke <kid> --yes   # stop accepting a key now (ends the
 
 The same operations are available to super-admins at `GET /api/v1/system/signing-keys`, `POST /api/v1/system/signing-keys/rotate` (`?type=session` or `?type=link` for one ring) and `DELETE /api/v1/system/signing-keys/{kid}`; rotation and revocation are recorded in the audit log (`auth.signing_key_rotated`, `auth.signing_key_revoked`). After a suspected leak of the signing key, run `rotate`, then `revoke` on the old kid.
 
-:::warning
-`SP_AUTH_JWT_SECRET` is deprecated. At the first start of v0.73.0 or later, a value found there (or the secret previously stored in the database) is imported once as a legacy key in both rings, so existing sessions and links keep working until they expire (up to a year for notification links). The variable is no longer read after that and can be removed from your environment. It will be ignored, with a startup warning naming it, from v0.76.0.
+:::warning Removed in v0.77.0
+`SP_AUTH_JWT_SECRET` (and `auth.jwt_secret`) is no longer read. When the variable is set, the server ignores it and logs a warning at startup that names it: remove it from your environment.
+
+v0.73.0 to v0.76.x imported the old secret once, as a legacy key in both rings. An instance that ran one of these versions keeps that key: it verifies what the old secret signed until it expires, up to a year for notification links.
+
+**Upgrading from a version before v0.73.0?** Start v0.76.x once before v0.77.0. If you go straight to v0.77.0, nothing imports the old secret: everyone has to sign in again, and the links already sent (acknowledge, unsubscribe, signed file URLs) stop working. With OVHcloud SMS and no `SP_SMS_OVH_DLR_TOKEN`, the delivery-receipt URL changes too: SolidPing registers the new one at startup when `SP_BASE_URL` is public; if you set the callback by hand, update it.
 :::
 
 Unsubscribe links of status-page subscribers now expire after 365 days. Opening an expired one shows a page offering to send a fresh link to the address.

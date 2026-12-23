@@ -43,38 +43,31 @@ type Source interface {
 }
 
 type staticSource struct {
-	secret func() []byte
+	secret []byte
 }
 
 // Static is a Source that holds a single key with an empty kid, so the tokens
-// it signs have the pre-ring shape. It is the fallback of a configuration with
-// no ring (tests, tools) and the legacy behavior.
+// it signs have the pre-ring shape (tests). With an empty secret it has no key:
+// signing fails and every token is refused, which is what a configuration with
+// no ring gets.
 func Static(secret []byte) Source {
-	return staticSource{secret: func() []byte { return secret }}
-}
-
-// StaticFunc is Static with a secret read at each call, for a configuration
-// that is still being overlaid when the Source is built.
-func StaticFunc(secret func() string) Source {
-	return staticSource{secret: func() []byte { return []byte(secret()) }}
+	return staticSource{secret: secret}
 }
 
 func (s staticSource) Active(_ context.Context) (Key, error) {
-	secret := s.secret()
-	if len(secret) == 0 {
+	if len(s.secret) == 0 {
 		return Key{}, ErrNoKey
 	}
 
-	return Key{Secret: secret}, nil
+	return Key{Secret: s.secret}, nil
 }
 
 func (s staticSource) Lookup(_ context.Context, kid string) (Key, error) {
-	secret := s.secret()
-	if kid != "" || len(secret) == 0 {
+	if kid != "" || len(s.secret) == 0 {
 		return Key{}, ErrUnknownKey
 	}
 
-	return Key{Secret: secret}, nil
+	return Key{Secret: s.secret}, nil
 }
 
 // SignLink builds an HMAC link token with the active key: sign gets the secret

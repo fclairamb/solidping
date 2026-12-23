@@ -16,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/signingkeys"
 )
 
 func setupGitLabTestService(t *testing.T) (*GitLabOAuthService, context.Context) {
@@ -38,7 +39,7 @@ func setupGitLabTestService(t *testing.T) (*GitLabOAuthService, context.Context)
 			ClientSecret: "test-client-secret",
 		},
 		Auth: config.AuthConfig{
-			JWTSecret:          "test-jwt-secret",
+			Keys:               signingkeys.Static([]byte("test-jwt-secret")),
 			AccessTokenExpiry:  time.Hour,
 			RefreshTokenExpiry: 7 * 24 * time.Hour,
 		},

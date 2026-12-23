@@ -46,7 +46,6 @@ func newProfileEnv(t *testing.T) *profileEnv {
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "org-profile-route-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour
 	// Keep uploaded blobs inside the test's temp dir instead of ./data/files.

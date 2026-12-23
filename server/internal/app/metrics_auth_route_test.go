@@ -34,7 +34,6 @@ func metricsRouteServer(t *testing.T, enabled bool, dbToken string) (*httptest.S
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
-	cfg.Auth.JWTSecret = "metrics-route-secret"
 	cfg.Prometheus.Enabled = enabled
 
 	server, err := NewServer(ctx, cfg)
