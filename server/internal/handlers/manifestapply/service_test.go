@@ -51,7 +51,7 @@ func setup(t *testing.T) *env {
 	cfg := &config.Config{}
 	ent := entcore.NewService(dbSvc, entcore.DefaultsFor(config.DeploymentModeSelfHosted), 0)
 	checksSvc := checks.NewService(dbSvc, notifier.NewLocalEventNotifier(), creds, ent)
-	checksSvc.SetEnvRefAllow(secretref.AllowEnvNames("ACME_NTFY_TOKEN"))
+	checksSvc.SetEnvRefAllow(secretref.AllowEnvNames("ACME_NTFY_TOKEN", "ACME_WEBHOOK_URL"))
 
 	svc := manifestapply.NewService(dbSvc, checksSvc,
 		integrations.NewService(dbSvc, creds, nil, cfg),
@@ -1105,4 +1105,134 @@ func TestApplyChannelSyslog(t *testing.T) {
 	r.Len(exported.Channels, 1)
 	r.Equal("syslog", exported.Channels[0].Type)
 	r.Equal("local4", exported.Channels[0].Settings["facility"])
+}
+
+// webhookChannel builds a generic-webhook channel entry with a credential URL
+// (its path and query carry the token).
+func webhookChannel(slug, url string) checks.ExportChannel {
+	return checks.ExportChannel{
+		Slug: slug, Name: "Hooks " + slug, Type: "webhook",
+		Settings: map[string]any{"url": url},
+	}
+}
+
+// TestExportMasksCredentialWebhookURL: the export shows only the scheme and
+// host of a credential webhook URL, never its token-bearing path or query.
+func TestExportMasksCredentialWebhookURL(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	const url = "https://hooks.internal.example/api/v1/ingest?token=super_secret_token"
+
+	doc := manifest("prod")
+	doc.Channels = []checks.ExportChannel{webhookChannel("hooks", url)}
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.Channels, 1)
+	r.Equal("https://hooks.internal.example/…", exported.Channels[0].Settings["url"])
+
+	raw, err := json.Marshal(exported)
+	r.NoError(err)
+	r.NotContains(string(raw), "super_secret_token")
+}
+
+// TestExportMasksDiscordWebhookURL: the same masking applies to the
+// webhook_url key of the chat types.
+func TestExportMasksDiscordWebhookURL(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	// Insert the channel directly: a Discord URL is validated against the
+	// Discord host at apply time, which is not what is under test here.
+	conn := models.NewIntegration(e.org.UID, models.ConnectionTypeDiscord, "Pings")
+	conn.Settings = models.JSONMap{"webhook_url": "https://discord.com/api/webhooks/12345/abc_secret_suffix"}
+	r.NoError(e.db.CreateChannel(ctx, conn))
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.Channels, 1)
+	r.Equal("https://discord.com/…", exported.Channels[0].Settings["webhook_url"])
+	r.NotContains(exported.Channels[0].Settings["webhook_url"], "abc_secret_suffix")
+}
+
+// TestExportWebhookURLRoundTrip: applying the exported manifest back is a
+// no-op — the masked URL stands for the stored one, it is not a change.
+func TestExportWebhookURLRoundTrip(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	const url = "https://hooks.internal.example/api/v1/ingest?token=super_secret_token"
+
+	doc := manifest("prod")
+	doc.Channels = []checks.ExportChannel{webhookChannel("hooks", url)}
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	exported.Organization = "prod"
+
+	res := e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Equal(map[string]string{"hooks": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+	r.Zero(res.Created)
+	r.Zero(res.Updated)
+
+	rows := e.channels(t)
+	r.Len(rows, 1)
+	r.Equal(url, rows[0].Settings["url"], "the stored URL keeps its token")
+}
+
+// TestApplyWebhookURLRef: a ${env:} reference under the credential URL key is
+// accepted and stores the resolved URL; a later export masks it again.
+func TestApplyWebhookURLRef(t *testing.T) {
+	r := require.New(t)
+	e := setup(t)
+
+	// setup allows ACME_NTFY_TOKEN; a webhook URL key needs its own allow.
+	t.Setenv("ACME_WEBHOOK_URL", "https://hooks.internal.example/from-env?token=abc")
+
+	doc := manifest("prod")
+	ch := webhookChannel("hooks", "${env:ACME_WEBHOOK_URL}")
+	doc.Channels = []checks.ExportChannel{ch}
+
+	// The env allow-list in setup() permits ACME_WEBHOOK_URL, so the
+	// reference resolves and the create succeeds.
+	res, err := e.apply(t, doc, checks.ApplyOptions{})
+	r.NoError(err)
+	r.Equal(1, res.Created)
+
+	rows := e.channels(t)
+	r.Len(rows, 1)
+	r.Equal("https://hooks.internal.example/from-env?token=abc", rows[0].Settings["url"])
+
+	exported, err := e.svc.Export(t.Context(), orgSlug)
+	r.NoError(err)
+	r.Equal("https://hooks.internal.example/…", exported.Channels[0].Settings["url"])
+}
+
+// TestApplyRejectsMaskedURLOnCreate: a fresh org cannot bootstrap a channel
+// from the masked literal; the error names the key and points at references.
+func TestApplyRejectsMaskedURLOnCreate(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+
+	doc := manifest("prod")
+	doc.Channels = []checks.ExportChannel{webhookChannel("hooks", "https://hooks.internal.example/…")}
+
+	_, err := e.apply(t, doc, checks.ApplyOptions{DryRun: true})
+	r.ErrorIs(err, manifestapply.ErrInvalidManifest)
+	r.Contains(err.Error(), "settings.url")
+	r.Contains(err.Error(), "${env:}")
+
+	_, err = e.apply(t, doc, checks.ApplyOptions{})
+	r.ErrorIs(err, manifestapply.ErrInvalidManifest)
+	r.Empty(e.channels(t))
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 	"github.com/fclairamb/solidping/server/internal/secretref"
 )
 
@@ -100,6 +101,10 @@ func (s *Service) planChannels(
 
 		if existing == nil {
 			entry.Action = checks.ApplyActionCreate
+			if err := rejectMaskedCredentialURLs(&channel, settings); err != nil {
+				return nil, err
+			}
+
 			plan.upserts = append(plan.upserts, op{entry: entry, do: s.createChannel(org, &channel, settings, manifest)})
 
 			continue
@@ -108,6 +113,19 @@ func (s *Service) planChannels(
 		if string(existing.Type) != channel.Type {
 			return nil, invalidf("channel %q: type cannot change from %s to %s (use a new slug)",
 				channel.Slug, existing.Type, channel.Type)
+		}
+
+		// A masked credential URL in the manifest stands for the stored one:
+		// substitute it so both the diff and the write see the stored value and
+		// re-applying an export is a no-op (MergePatch would otherwise take the
+		// masked literal as a change — or a deletion, for a non-secret key).
+		if urlKeys := credentials.ConnectionURLCredentialFields(existing.Type); len(urlKeys) > 0 {
+			current, err := s.integrations.EffectiveSettings(ctx, existing)
+			if err != nil {
+				return nil, fmt.Errorf("channel %q: read stored settings: %w", channel.Slug, err)
+			}
+
+			settings = substituteMaskedCredentialURLs(urlKeys, settings, current)
 		}
 
 		changes, err := s.diffChannel(ctx, existing, &channel, settings, refKeys)
@@ -224,12 +242,18 @@ func (s *Service) diffChannel(
 }
 
 // maskedKeys returns the settings keys whose values a plan diff never prints:
-// the type's declared secret keys, the keys the manifest fed from a reference,
-// and any key of the effective settings that is not in the public column (it
-// comes from the encrypted private one, e.g. a key no longer in the registry).
+// the type's declared secret keys, the credential URL keys (a webhook URL is a
+// bearer credential even though it lives in the public column), the keys the
+// manifest fed from a reference, and any key of the effective settings that is
+// not in the public column (it comes from the encrypted private one, e.g. a
+// key no longer in the registry).
 func maskedKeys(existing *models.Integration, current map[string]any, refKeys map[string]bool) map[string]bool {
 	secrets := map[string]bool{}
 	for _, key := range credentials.ConnectionSecretFields(existing.Type) {
+		secrets[key] = true
+	}
+
+	for _, key := range credentials.ConnectionURLCredentialFields(existing.Type) {
 		secrets[key] = true
 	}
 
@@ -249,8 +273,9 @@ func maskedKeys(existing *models.Integration, current map[string]any, refKeys ma
 // channelRefKeys returns the top-level settings keys whose value carries a
 // `${param:}` / `${env:}` reference (`${var:}` carries no secret and stays
 // visible, as in the checks differ). It refuses a reference under a key the
-// channel type does not declare secret: only declared keys reach the encrypted
-// private column, any other one would land in clear in the public settings.
+// channel type does not declare secret or credential-URL: only those reach
+// the encrypted private column or are treated as secrets on read, any other
+// one would land in clear in the public settings.
 func channelRefKeys(channel *checks.ExportChannel) (map[string]bool, error) {
 	refKeys := map[string]bool{}
 
@@ -264,10 +289,15 @@ func channelRefKeys(channel *checks.ExportChannel) (map[string]bool, error) {
 		return refKeys, nil
 	}
 
-	declared := credentials.ConnectionSecretFields(models.ConnectionType(channel.Type))
+	connType := models.ConnectionType(channel.Type)
+	declared := sortedCopy(credentials.ConnectionSecretFields(connType))
 	allowed := map[string]bool{}
 
 	for _, key := range declared {
+		allowed[key] = true
+	}
+
+	for _, key := range credentials.ConnectionURLCredentialFields(connType) {
 		allowed[key] = true
 	}
 
@@ -285,18 +315,66 @@ func channelRefKeys(channel *checks.ExportChannel) (map[string]bool, error) {
 
 	sort.Strings(refused)
 
-	if len(declared) == 0 {
+	if len(declared) == 0 && len(credentials.ConnectionURLCredentialFields(connType)) == 0 {
 		return nil, invalidf("channel %q: settings %v hold a ${param:} / ${env:} reference, "+
 			"but a %s channel has no secret setting to take one", channel.Slug, refused, channel.Type)
 	}
 
 	return nil, invalidf("channel %q: settings %v hold a ${param:} / ${env:} reference, "+
-		"which a %s channel only accepts in its secret settings %v", channel.Slug, refused, channel.Type,
-		sortedCopy(declared))
+		"which a %s channel only accepts in its secret settings %v", channel.Slug, refused, channel.Type, declared)
 }
 
 func boolChange(field string, from, to bool) checks.CheckFieldChange {
 	return checks.CheckFieldChange{Field: field, From: strconv.FormatBool(from), To: strconv.FormatBool(to)}
+}
+
+// isMaskedCredentialURL reports whether the value has the exact shape of a
+// notifications.MaskCredentialURL output: the mask alone (a value that did
+// not parse as an absolute URL) or "scheme://host/" followed by the mask.
+func isMaskedCredentialURL(value any) bool {
+	str, ok := value.(string)
+	if !ok {
+		return false
+	}
+
+	return str == notifications.CredentialURLMask || strings.HasSuffix(str, "/"+notifications.CredentialURLMask)
+}
+
+// substituteMaskedCredentialURLs replaces every masked credential URL in the
+// manifest settings with the stored value, so re-applying an export neither
+// changes the channel nor erases the URL. A key the stored settings lack is
+// skipped untouched: the masked literal is never written back.
+func substituteMaskedCredentialURLs(urlKeys []string, settings, current map[string]any) map[string]any {
+	out := make(map[string]any, len(settings))
+	for key, value := range settings {
+		out[key] = value
+	}
+
+	for _, key := range urlKeys {
+		if !isMaskedCredentialURL(out[key]) {
+			continue
+		}
+
+		if stored, ok := current[key].(string); ok && stored != "" {
+			out[key] = stored
+		}
+	}
+
+	return out
+}
+
+// rejectMaskedCredentialURLs refuses a manifest that would create a channel
+// whose credential URL is the masked literal: the export never carries the
+// real URL, so a create needs a real URL or a ${env:} / ${param:} reference.
+func rejectMaskedCredentialURLs(channel *checks.ExportChannel, settings map[string]any) error {
+	for _, key := range credentials.ConnectionURLCredentialFields(models.ConnectionType(channel.Type)) {
+		if isMaskedCredentialURL(settings[key]) {
+			return invalidf("channel %q: settings.%s is a masked webhook URL; "+
+				"supply a real URL or a ${env:} / ${param:} reference", channel.Slug, key)
+		}
+	}
+
+	return nil
 }
 
 func jsonEqual(a, b any) bool {
