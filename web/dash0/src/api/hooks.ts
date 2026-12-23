@@ -1851,6 +1851,9 @@ export function useBulkUpdateChecks(org: string) {
       // A bulk move to group "none" changes the rail's Ungrouped counter
       // (issue 1617).
       queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+      // ... and any move changes the groups' check counts, which the list shows
+      // (a group just created for the move would stay at 0).
+      queryClient.invalidateQueries({ queryKey: ["checkGroups", org] });
     },
   });
 }

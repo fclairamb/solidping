@@ -1,4 +1,4 @@
-import { test, expect, API_BASE, stubSavedPreferences, type Page } from "./fixtures";
+import { test, expect, API_BASE, stubSavedPreferences, uniqueStamp, type Page } from "./fixtures";
 
 // Bulk selection bar: a bottom overlay that leaves the rows where they are, a
 // checkbox in each table header, and bulk "move to group" / "set period".
@@ -206,6 +206,77 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
       }
     } finally {
       await cleanup(page, token, checks, [groupA, groupB]);
+    }
+  });
+
+  // solidping-business#227: the dialog could only pick an existing group.
+  test("the move dialog creates a group and a failed move does not create it twice", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const marker = `BulkNew${uniqueStamp()}`;
+    // One group at least, so the dialog opens on the picker. The org without
+    // any (the dialog opens on the name) is covered by move-group-bulk.test.tsx.
+    const otherGroup = await createGroup(page, token, `Other ${uniqueStamp()}`);
+    const checks = await createChecks(page, token, marker, 2);
+    const groupsNamed = async (name: string) => {
+      const resp = await page.request.get(`${API_BASE}/api/v1/orgs/test/check-groups`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const { data } = (await resp.json()) as { data: { uid: string; name: string }[] };
+      return data.filter((g) => g.name === name).map((g) => g.uid);
+    };
+
+    try {
+      await english(page);
+      await page.goto(`orgs/test/checks?q=${marker}`);
+      await expect(page.getByTestId("check-row")).toHaveCount(2);
+      for (const uid of checks) {
+        await page
+          .locator(`[data-testid="check-row"][data-check-uid="${uid}"]`)
+          .getByTestId("check-row-checkbox")
+          .click();
+      }
+      await page.getByTestId("checks-bulk-move-group-button").click();
+
+      const name = page.getByTestId("move-group-new-name-input");
+      const select = page.getByTestId("move-group-select");
+      await select.click();
+      await page.getByTestId("check-group-picker-search").fill(marker);
+      await expect(page.getByTestId("check-group-picker-option-create")).toHaveText(`Create “${marker}”`);
+      await page.keyboard.press("Enter");
+      await expect(name).toHaveValue(marker);
+      await expect(name).toBeFocused();
+
+      // The first move fails, after the group was created.
+      await page.route("**/api/v1/orgs/test/checks", async (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        await route.fulfill({ status: 500, json: { title: "Internal error", code: "INTERNAL_ERROR" } });
+      });
+      await page.getByTestId("move-group-confirm").click();
+      await expect(select).toContainText(marker);
+      await expect.poll(() => groupsNamed(marker)).toHaveLength(1);
+
+      await page.unroute("**/api/v1/orgs/test/checks");
+      await page.getByTestId("move-group-confirm").click();
+      await expect(page.getByTestId("move-group-dialog")).toBeHidden();
+      await expect(page.getByTestId("checks-bulk-bar")).toBeHidden();
+
+      const created = await groupsNamed(marker);
+      expect(created).toHaveLength(1);
+      for (const uid of checks) {
+        await expect.poll(async () => (await getCheck(page, token, uid)).checkGroupUid).toBe(created[0]);
+      }
+
+      // The group list caught up with the move, not only with the creation.
+      await page.getByTestId("check-row-checkbox").first().click();
+      await page.getByTestId("checks-bulk-move-group-button").click();
+      await select.click();
+      await page.getByTestId("check-group-picker-search").fill(marker);
+      await expect(page.getByTestId("check-group-picker-list")).toContainText("2 checks");
+    } finally {
+      await cleanup(page, token, checks, [otherGroup, ...(await groupsNamed(marker))]);
     }
   });
 
