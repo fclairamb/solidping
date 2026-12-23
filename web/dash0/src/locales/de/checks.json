@@ -2010,7 +2010,12 @@
       "confirm": "Verschieben",
       "moved_one": "{{count}} Check verschoben",
       "moved_other": "{{count}} Checks verschoben",
-      "failed": "Die Checks konnten nicht verschoben werden"
+      "failed": "Die Checks konnten nicht verschoben werden",
+      "createNamed": "„{{name}}“ erstellen",
+      "createHint": "Benennen Sie die neue Gruppe. Diese Checks werden in sie verschoben.",
+      "createConfirm": "Erstellen und verschieben",
+      "pickExisting": "Vorhandene Gruppe wählen",
+      "createdNotMoved": "Die Gruppe „{{name}}“ wurde erstellt, aber die Checks konnten nicht verschoben werden"
     },
     "period": {
       "title_one": "Intervall von {{count}} Check ändern",

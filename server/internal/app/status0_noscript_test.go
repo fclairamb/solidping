@@ -190,6 +190,9 @@ func TestNoScriptLanguage_RegionAware(t *testing.T) {
 		"pt_PT": "pt-PT",
 		"pt-AO": "pt-PT",
 		"fr-FR": "fr",
+		"uk":    "uk",
+		"uk-UA": "uk",
+		"UK":    "uk",
 	}
 
 	for in, want := range cases {

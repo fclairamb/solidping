@@ -201,8 +201,15 @@ fetch here, unlike Better Stack. Three input shapes are accepted so users can
 paste whatever their export produced: the raw response object
 (`{"stat":"ok","pagination":{...},"monitors":[...]}`), a bare `monitors`
 array, or an array of page objects (concatenated paginated responses,
-disambiguated from a bare monitors array by checking whether the first
-element carries a `monitors` key).
+disambiguated from a bare monitors array by checking whether an element carries
+a `monitors` or `stat` key).
+
+A response, or any page, with `stat: "fail"` is rejected with UptimeRobot's own
+message, stripped of any API key (`error.passed_value` holds the rejected key and
+is never repeated). An object without a `monitors` list is rejected as not being
+a getMonitors response. The API v3 list (`{"nextLink":...,"data":[...]}`) is one
+of those: UptimeRobot's OpenAPI file documents that envelope but leaves the
+values of `type`, `status`, `keywordType` and `authType` undefined in it.
 
 ### Monitor types
 
