@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 )
 
@@ -21,6 +23,16 @@ const jsonNull = "null"
 // JSON object nor a JSON array.
 var errNotJSONObjectOrArray = errors.New("uptimerobot payload is neither a JSON object nor an array")
 
+// ErrUptimeRobotRefused is returned when the input is the error UptimeRobot
+// answered instead of the monitors, typically for a wrong API key.
+var ErrUptimeRobotRefused = errors.New("UptimeRobot refused the getMonitors request")
+
+// ErrUptimeRobotNotGetMonitors is returned when the input is valid JSON but not
+// an API v2 getMonitors response.
+var ErrUptimeRobotNotGetMonitors = errors.New(
+	`this is not an UptimeRobot API v2 getMonitors response: it has no "monitors" list ` +
+		"(API v3 responses are not supported). See " + config.DocsSiteURL + "features/migrate/from-uptimerobot")
+
 // UptimeRobotConverter turns an UptimeRobot API v2 `getMonitors` response into
 // an ExportDocument. Users fetch the JSON themselves with a read-only API key
 // (documented in the migration guide) and paste or upload it — there is no
@@ -30,10 +42,27 @@ type UptimeRobotConverter struct{}
 // Source implements Converter.
 func (c *UptimeRobotConverter) Source() string { return SourceUptimeRobot }
 
+// robotStatFail is the `stat` value of an error response. UptimeRobot sends it
+// with an HTTP 200, so a saved error looks like a successful download.
+const robotStatFail = "fail"
+
 // robotResponse is the raw shape of one `getMonitors` page.
 type robotResponse struct {
-	Stat     string         `json:"stat"`
+	Stat string `json:"stat"`
+	// Error is kept raw so that an unexpected shape never hides the refusal.
+	Error json.RawMessage `json:"error"`
+	// Monitors is nil when the key is absent or null, and empty for `[]`.
 	Monitors []robotMonitor `json:"monitors"`
+}
+
+// robotError is the `error` object of a failed response.
+//
+//nolint:tagliatelle // field names are UptimeRobot's, not ours
+type robotError struct {
+	Message       string `json:"message"`
+	ParameterName string `json:"parameter_name"`
+	// PassedValue is the rejected value: the API key itself when the key is wrong.
+	PassedValue string `json:"passed_value"`
 }
 
 // robotMonitor mirrors one entry of a getMonitors response.
@@ -180,12 +209,7 @@ func decodeRobotMonitors(input []byte) ([]robotMonitor, error) {
 
 	switch trimmed[0] {
 	case '{':
-		var resp robotResponse
-		if err := json.Unmarshal(trimmed, &resp); err != nil {
-			return nil, fmt.Errorf("parse uptimerobot response: %w", err)
-		}
-
-		return resp.Monitors, nil
+		return decodeRobotPage(trimmed)
 	case '[':
 		return decodeRobotMonitorArray(trimmed)
 	default:
@@ -193,42 +217,114 @@ func decodeRobotMonitors(input []byte) ([]robotMonitor, error) {
 	}
 }
 
+// decodeRobotPage decodes one getMonitors response object. An error response
+// and an object without a `monitors` list are both rejected: neither means
+// that the account has no monitors.
+func decodeRobotPage(raw []byte) ([]robotMonitor, error) {
+	var page robotResponse
+	if err := json.Unmarshal(raw, &page); err != nil {
+		return nil, fmt.Errorf("parse uptimerobot response: %w", err)
+	}
+
+	if page.Stat == robotStatFail {
+		if message := robotErrorMessage(page.Error); message != "" {
+			return nil, fmt.Errorf("%w: %s", ErrUptimeRobotRefused, message)
+		}
+
+		return nil, ErrUptimeRobotRefused
+	}
+
+	if page.Monitors == nil {
+		return nil, ErrUptimeRobotNotGetMonitors
+	}
+
+	return page.Monitors, nil
+}
+
+const (
+	// robotRedacted replaces a credential in a repeated UptimeRobot message.
+	robotRedacted = "[redacted]"
+	// robotMaxErrorRunes bounds the UptimeRobot message repeated to the user.
+	robotMaxErrorRunes = 200
+	// robotAPIKeyParameter is the `parameter_name` of a rejected API key.
+	robotAPIKeyParameter = "api_key"
+)
+
+// robotLongToken matches any run long enough to be an API key (`u123-…`,
+// `ur123-…`, `m123-…`) or a segment of a bearer token.
+var robotLongToken = regexp.MustCompile(`[A-Za-z0-9_-]{16,}`)
+
+// robotErrorMessage returns the message of an UptimeRobot error, without any
+// API key it may echo. It returns "" when there is no readable message.
+func robotErrorMessage(raw json.RawMessage) string {
+	var robotErr robotError
+	// A field of an unexpected type leaves the others decoded, and an unreadable
+	// error is still reported as a refusal by the caller.
+	_ = json.Unmarshal(raw, &robotErr)
+
+	message := robotErr.Message
+	if robotErr.ParameterName == robotAPIKeyParameter && robotErr.PassedValue != "" {
+		message = strings.ReplaceAll(message, robotErr.PassedValue, robotRedacted)
+	}
+
+	// Parameter names can be as long as a key, but only a key holds digits.
+	message = robotLongToken.ReplaceAllStringFunc(message, func(token string) string {
+		if strings.ContainsAny(token, "0123456789") {
+			return robotRedacted
+		}
+
+		return token
+	})
+
+	message = strings.Join(strings.Fields(message), " ")
+	if runes := []rune(message); len(runes) > robotMaxErrorRunes {
+		message = string(runes[:robotMaxErrorRunes]) + "…"
+	}
+
+	return message
+}
+
 // decodeRobotMonitorArray decodes a top-level JSON array, disambiguating a
-// bare monitors array from an array of paginated response pages by peeking at
-// whether the first element carries a "monitors" key.
+// bare monitors array from an array of paginated response pages: only a page
+// carries a "monitors" or "stat" key. Every element is looked at, because a
+// failed page has no "monitors" and may be the first one.
 func decodeRobotMonitorArray(trimmed []byte) ([]robotMonitor, error) {
-	var probe []json.RawMessage
-	if err := json.Unmarshal(trimmed, &probe); err != nil {
+	var elements []json.RawMessage
+	if err := json.Unmarshal(trimmed, &elements); err != nil {
 		return nil, fmt.Errorf("parse uptimerobot response: %w", err)
 	}
 
-	if len(probe) == 0 {
-		return nil, nil
+	paginated := false
+
+	for _, raw := range elements {
+		var keys map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &keys); err != nil {
+			return nil, fmt.Errorf("parse uptimerobot response: %w", err)
+		}
+
+		_, hasMonitors := keys["monitors"]
+		_, hasStat := keys["stat"]
+		paginated = paginated || hasMonitors || hasStat
 	}
 
-	var firstKeys map[string]json.RawMessage
-	if err := json.Unmarshal(probe[0], &firstKeys); err != nil {
-		return nil, fmt.Errorf("parse uptimerobot response: %w", err)
-	}
-
-	if _, isPage := firstKeys["monitors"]; isPage {
-		monitors := make([]robotMonitor, 0, len(probe))
-
-		for _, raw := range probe {
-			var page robotResponse
-			if err := json.Unmarshal(raw, &page); err != nil {
-				return nil, fmt.Errorf("parse uptimerobot paginated response: %w", err)
-			}
-
-			monitors = append(monitors, page.Monitors...)
+	if !paginated {
+		var monitors []robotMonitor
+		if err := json.Unmarshal(trimmed, &monitors); err != nil {
+			return nil, fmt.Errorf("parse uptimerobot monitors array: %w", err)
 		}
 
 		return monitors, nil
 	}
 
-	var monitors []robotMonitor
-	if err := json.Unmarshal(trimmed, &monitors); err != nil {
-		return nil, fmt.Errorf("parse uptimerobot monitors array: %w", err)
+	monitors := make([]robotMonitor, 0, len(elements))
+
+	for idx, raw := range elements {
+		page, err := decodeRobotPage(raw)
+		if err != nil {
+			return nil, fmt.Errorf("page %d: %w", idx+1, err)
+		}
+
+		monitors = append(monitors, page...)
 	}
 
 	return monitors, nil
