@@ -55,10 +55,10 @@ Les jetons de session, et les liens signés que SolidPing place dans les e-mails
 - Chaque jeton porte l'identifiant de sa clé (`kid`) : plusieurs instances partageant une base s'accordent toujours sur la clé en cours.
 
 ```bash
-solidping signing-keys list            # kid, type, état, création, retrait, valide jusqu'à
-solidping signing-keys rotate          # retire la clé active des deux trousseaux et en génère de nouvelles
-solidping signing-keys rotate --type session   # un seul trousseau (session ou link)
-solidping signing-keys revoke <kid> --yes   # cesse d'accepter une clé immédiatement
+solidping signing-keys list            # kid, type, state, created, retired, verify until
+solidping signing-keys rotate          # retire the active key of both rings and generate new ones
+solidping signing-keys rotate --type session   # only one ring (session or link)
+solidping signing-keys revoke <kid> --yes   # stop accepting a key now (ends the sessions and links it signed)
 ```
 
 Les mêmes opérations sont disponibles pour les super-admins sur `GET /api/v1/system/signing-keys`, `POST /api/v1/system/signing-keys/rotate` (`?type=session` ou `?type=link` pour un seul trousseau) et `DELETE /api/v1/system/signing-keys/{kid}` ; la rotation et la révocation sont consignées dans le journal d'audit (`auth.signing_key_rotated`, `auth.signing_key_revoked`). Après une fuite présumée de la clé de signature, lancez `rotate`, puis `revoke` sur l'ancien kid.
@@ -248,7 +248,52 @@ Pour choisir vous-même le premier mot de passe, définissez `SP_ADMIN_PASSWORD`
 
 **Mot de passe généré perdu ?** Redémarrez SolidPing avec `SP_ADMIN_PASSWORD` défini. Tant que le premier admin n'a pas encore changé son mot de passe, le démarrage le remplace par cette valeur. Il ne touche jamais un autre compte, et il ne fait plus rien une fois le mot de passe changé. Retirez ensuite la variable si vous voulez : elle n'est plus lue.
 
+Si le mot de passe a déjà été changé, voir [Réinitialiser un mot de passe en ligne de commande](#resetting-a-password-from-the-command-line).
+
 Les modes d'exécution `test` et `demo` (`SP_RUN_MODE`) conservent le mot de passe de développement public `solidpass`, afin que les tests de bout en bout et la démo publique puissent se connecter.
+
+### Réinitialiser un mot de passe en ligne de commande {#resetting-a-password-from-the-command-line}
+
+*Depuis la v0.78.* Quand plus personne ne peut se connecter, donnez un nouveau mot de passe au super admin depuis le serveur lui-même. Il ne faut ni e-mail ni redémarrage, et la commande fonctionne pendant que le serveur tourne :
+
+```bash
+docker exec <container> /app/solidping admin reset-password
+```
+
+```
+Password reset for a super admin account.
+
+  Email:     alice@acme.com
+  Username:  alice
+  Password:  Kx7mPq2RtW9vLz4NcHb3
+
+Sign in at https://solidping.acme.com. You will be asked to choose a new password.
+```
+
+| Plateforme | Commande |
+|----------|---------|
+| Docker | `docker exec <container> /app/solidping admin reset-password` |
+| Docker Compose | `docker compose exec solidping /app/solidping admin reset-password` |
+| Kubernetes / Helm | `kubectl exec <pod> -- /app/solidping admin reset-password` |
+| Paquet Linux | voir ci-dessous |
+
+Avec les paquets Linux, lancez-la comme le fait le service : en tant que `solidping`, dans son dossier de données et avec son `config.env` :
+
+```sh
+su -s /bin/sh -c 'cd /var/lib/solidping; export HOME=/var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping admin reset-password' solidping
+```
+
+- S'il y a un seul super admin, la commande réinitialise ce compte. S'il y en a plusieurs, elle liste leurs e-mails et ne change rien : relancez-la avec celui que vous voulez.
+- `admin reset-password <e-mail ou nom d'utilisateur>` réinitialise n'importe quel compte, super admin ou non.
+- Le mot de passe n'est stocké que haché et n'est affiché que cette fois-là. La connexion suivante en demande un nouveau.
+- Les sessions ouvertes du compte prennent fin (un access token déjà émis reste valable jusqu'à son expiration). Ses tokens d'API continuent de fonctionner.
+- Si `SP_ADMIN_PASSWORD` est défini et que le serveur redémarre avant votre connexion, le mot de passe du premier admin redevient cette valeur.
+- L'authentification à deux facteurs reste active : le code est toujours demandé après le mot de passe.
+- Un compte qui ne se connectait que par SSO obtient un mot de passe en plus. Un compte LDAP se connecte désormais avec ce mot de passe, et non avec celui du LDAP.
+- Si la [connexion locale est désactivée](#turning-local-login-off), la commande vous avertit : le mot de passe ne fonctionnera qu'une fois celle-ci réactivée.
+- `auth.password_reset` est enregistré dans le journal d'audit de chaque organisation à laquelle l'utilisateur appartient.
+
+Quiconque peut lancer cette commande a déjà accès au serveur et à sa base de données.
 
 ## Fournisseurs OAuth {#oauth-providers}
 
@@ -568,6 +613,9 @@ dans la réponse de connexion comme `roleChanges` (`super_admin_granted`,
 `org_owner_granted`, et `super_admin_kept_last` / `org_admin_kept_last` quand
 un retrait a été ignoré pour conserver le dernier admin).
 
+Les groupes ne donnent jamais le rôle `owner` sur une organisation qui a déjà des
+membres. Voir [Rendre un compte SSO owner](#making-an-sso-account-owner).
+
 ## Désactiver la connexion locale {#turning-local-login-off}
 
 Définissez `SP_LOCAL_LOGIN_ENABLED=false` (ou le paramètre système
@@ -622,8 +670,9 @@ services:
 démarrage crée le premier admin (`SP_ADMIN_EMAIL`, défaut `admin@solidping.io`)
 comme super admin avec ce mot de passe, à changer à la première connexion. Sur
 une instance dont le premier admin a été amorcé, cela réinitialise le mot de
-passe de cet admin tant qu'il n'a pas été changé. Il n'y a aucun autre moyen
-d'entrer.
+passe de cet admin tant qu'il n'a pas été changé. S'il a été changé, réactivez
+la connexion locale et
+[réinitialisez-le en ligne de commande](#resetting-a-password-from-the-command-line).
 
 ## Durée de vie des sessions {#session-lifetime}
 
@@ -779,6 +828,34 @@ l'API REST comme via l'outil MCP `create_integration`. Les membres voient
 toujours chaque intégration (réglages secrets masqués) et peuvent envoyer une
 notification de test.
 
+### Rendre un compte SSO owner {#making-an-sso-account-owner}
+
+Seul un owner de l'organisation ou un super admin peut rendre quelqu'un owner,
+et personne ne peut changer son propre rôle depuis la page des membres. Sur une
+instance auto-hébergée, le premier owner est le
+[premier admin](#email-of-the-first-admin) (`admin@solidping.io`, ou votre
+`SP_ADMIN_EMAIL`), même quand tout le monde se connecte en SSO. Un compte SSO
+qui n'est qu'`admin` ne voit donc pas le rôle **Propriétaire**. Pour lui donner
+la propriété de l'organisation :
+
+1. Connectez-vous une fois en tant que premier admin. Si vous n'avez pas son mot
+   de passe, [réinitialisez-le en ligne de commande](#resetting-a-password-from-the-command-line).
+   Si la connexion locale est désactivée, mettez `SP_LOCAL_LOGIN_ENABLED=true` le
+   temps de l'opération.
+2. Choisissez un nouveau mot de passe quand il vous est demandé.
+3. Ouvrez **Organisation > Membres** et passez le compte SSO à
+   **Propriétaire**. Le compte doit s'être connecté au moins une fois pour
+   apparaître dans la liste.
+4. Déconnectez-vous, puis reconnectez-vous en SSO.
+
+Une organisation peut avoir plusieurs owners. Gardez le premier admin, avec son
+nouveau mot de passe en lieu sûr : c'est votre accès quand le fournisseur
+d'identité est en panne.
+
+Une instance démarrée en [OIDC uniquement](#oidc-only-from-the-first-start) n'a
+pas cet admin : le premier membre d'un groupe super admin à se connecter est
+l'owner.
+
 ## Authentification à deux facteurs (2FA) {#two-factor-authentication-2fa}
 
 Les utilisateurs peuvent sécuriser leurs comptes avec l'authentification à deux facteurs **TOTP** (compatible avec Google Authenticator, Authy, 1Password, etc.). La 2FA s'active par utilisateur depuis les paramètres du compte — aucune configuration de serveur n'est requise.
@@ -786,6 +863,8 @@ Les utilisateurs peuvent sécuriser leurs comptes avec l'authentification à deu
 - L'enrôlement génère un secret TOTP (montré sous forme de QR code) que l'utilisateur confirme avec un code à usage unique.
 - À la confirmation, SolidPing émet des **codes de récupération** à utiliser si l'appareil authenticateur est perdu.
 - À la connexion, les utilisateurs avec la 2FA activée fournissent un code de leur application authenticateur (ou un code de récupération).
+- Les codes de récupération sont des valeurs de 128 bits (32 caractères hexadécimaux), utilisables une fois chacune, et ne sont stockés que sous forme de **hachages de mot de passe** (Argon2id par défaut) : les codes en clair sont montrés une seule fois, à la confirmation de la 2FA, et jamais stockés sur le serveur.
+- Quand une [clé maîtresse](/configuration/security) est configurée, le secret TOTP lui-même est **chiffré au repos** avec la clé de données du système. Sans elle, il est stocké en clair, comme les autres secrets couverts par la clé maîtresse.
 - Le code est demandé à chaque connexion : mot de passe, LDAP, et chaque connecteur SSO / OAuth (Google, GitHub, GitLab, Microsoft, Discord, Slack, OIDC, SAML, et l'installation de l'application Slack). Après le retour du fournisseur d'identité, le tableau de bord affiche l'étape du code, et aucune session n'existe tant que le code n'est pas accepté.
 - Les clés d'accès (passkeys) sont la seule connexion qui l'évite, car une passkey est déjà un second facteur.
 - SolidPing ne s'appuie pas sur la MFA propre du fournisseur d'identité (OIDC `amr`, SAML `AuthnContextClassRef`) : un utilisateur qui a activé la 2FA est toujours interrogé.
@@ -807,6 +886,14 @@ Ce que voit un membre sans second facteur :
 - Le bloc est par organisation : le même membre conserve un accès complet à ses autres organisations qui ne l'exigent pas.
 - Les tokens d'accès personnels et les tokens OAuth (MCP) d'un tel membre sont refusés sur cette organisation aussi. Les tokens d'agent, de heartbeat et de page de statut ne sont pas des identifiants d'utilisateur et continuent de fonctionner.
 - Une connexion via un fournisseur d'identité (OIDC, SAML, LDAP, OAuth) exige quand même un second facteur SolidPing : la MFA propre du fournisseur d'identité n'est pas encore considérée comme fiable pour cela.
+
+Ce que voit un membre dont le seul second facteur est une passkey (depuis la v0.73.0) :
+
+- Avoir une passkey ne suffit pas : la session doit la prouver. Une connexion avec la passkey le fait. Une connexion par mot de passe, LDAP ou fournisseur d'identité ne le fait pas : la passkey est donc demandée au membre avant d'accéder à l'organisation. Le tableau de bord ouvre la page de sécurité du compte avec un bouton **Confirmer avec ma passkey**, puis le ramène là où il était.
+- D'ici là, les points de terminaison de l'organisation répondent `403` avec le code `TWO_FACTOR_STEP_UP_REQUIRED`, et `GET /auth/me` porte `twoFactorStepUpRequired: true`. `POST /auth/passkeys/step-up/begin` et `/finish` vérifient la passkey de l'utilisateur connecté et répondent une nouvelle session qui l'a prouvée ; la précédente est déconnectée. Chaque défi ne fonctionne qu'une fois.
+- Rafraîchir une session ou changer d'organisation conserve ce que la connexion a prouvé : une session par mot de passe ne devient jamais une session qui a prouvé un second facteur.
+- Les membres qui ont une application authenticateur doivent donner son code à chaque connexion : leurs sessions le prouvent donc toujours.
+- Les tokens d'accès personnels et les tokens OAuth (MCP) ne sont pas des connexions interactives : ils continuent de fonctionner pour un membre qui a une passkey, comme avant.
 
 Les auto-hébergeurs peuvent l'exiger dans chaque organisation de l'instance :
 

@@ -108,6 +108,7 @@ function DeclareIncidentPage() {
           type="button"
           variant="ghost"
           size="icon"
+          aria-label={t("common:back")}
           onClick={() =>
             navigate({
               to: "/orgs/$org/incidents",

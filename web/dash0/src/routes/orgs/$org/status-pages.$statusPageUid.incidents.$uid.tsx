@@ -183,7 +183,13 @@ function PublicationEditorPage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <div className="flex items-center gap-4">
-        <Button type="button" variant="ghost" size="icon" onClick={backToPage}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t("common:back")}
+          onClick={backToPage}
+        >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="min-w-0">

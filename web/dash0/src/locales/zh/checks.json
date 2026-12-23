@@ -25,6 +25,8 @@
   "resultCount_other": "{{count}} 个监控项",
   "resultCountFiltered_other": "{{count}} 个监控项中的 {{shown}} 个",
   "edit": "编辑",
+  "rowActionsFor": "{{name}} 的操作",
+  "editSlug": "编辑 slug",
   "userChecks": "用户监控项",
   "internalOnly": "仅内部",
   "allChecks": "所有监控项",

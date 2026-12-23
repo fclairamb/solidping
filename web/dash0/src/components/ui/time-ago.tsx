@@ -9,6 +9,7 @@ import {
   formatTooltipText,
   formatUtcIso,
 } from "@/lib/time-ago";
+import { copyText } from "@/lib/clipboard";
 
 // --- Shared 30s ticking clock ----------------------------------------------
 //
@@ -120,16 +121,14 @@ export function TimeAgo({
     e.preventDefault();
     e.stopPropagation();
 
-    void navigator.clipboard
-      .writeText(utcIso)
+    void copyText(utcIso)
       .then(() => {
         setCopied(true);
         if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
         copiedTimeoutRef.current = setTimeout(() => setCopied(false), COPIED_RESET_MS);
       })
       .catch(() => {
-        // Clipboard API requires a secure context (HTTPS/localhost); ignore
-        // failures silently — the relative/absolute text is still visible.
+        // Ignore failures silently — the relative/absolute text is still visible.
       });
 
     if (isTouchDevice()) {
@@ -146,11 +145,14 @@ export function TimeAgo({
           role="button"
           tabIndex={0}
           data-testid={testId ?? "time-ago"}
-          aria-label={
+          /* The name starts with the visible relative text so what a
+             speech-input user sees matches what is announced; the copy
+             affordance follows it. */
+          aria-label={`${displayText} — ${
             copied
               ? t("timeAgo.copiedAria", { utcIso })
               : t("timeAgo.copyAria", { utcIso })
-          }
+          }`}
           className={cn(
             "cursor-pointer underline decoration-dotted decoration-muted-foreground/60 underline-offset-2",
             className,

@@ -31,6 +31,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 // The endpoint cards of the heartbeat and email checks, shown on the check
 // detail page. Both render the check's token on every visit (the heartbeat
@@ -52,9 +53,8 @@ export function HeartbeatEndpoint({
   const curlCommand = `curl "${heartbeatUrl}"`;
   const rotateToken = useRotateHeartbeatToken(org, check.uid);
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success(t("detail.toast.copied"));
+  const copyToClipboard = async (text: string) => {
+    if (await copyTextOrToast(text)) toast.success(t("detail.toast.copied"));
   };
 
   const handleRegenerate = async () => {
@@ -316,9 +316,8 @@ export function EmailEndpoint({
   const { data: domain } = useEmailAddressDomain();
   const [showHelp, setShowHelp] = useState(false);
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success(t("detail.toast.copied"));
+  const copyToClipboard = async (text: string) => {
+    if (await copyTextOrToast(text)) toast.success(t("detail.toast.copied"));
   };
 
   if (!domain) {

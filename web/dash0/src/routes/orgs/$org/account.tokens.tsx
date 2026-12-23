@@ -66,6 +66,7 @@ import { QueryErrorView } from "@/components/shared/error-views";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DocsLink } from "@/components/shared/docs-link";
 import { SecretText } from "@/components/ui/secret-text";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 export const Route = createFileRoute("/orgs/$org/account/tokens")({
   component: TokensPage,
@@ -129,6 +130,7 @@ function TokenRow({
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-destructive hover:text-destructive"
+          aria-label={tCommon("revoke")}
           onClick={() => onRevoke(token.uid)}
         >
           <Trash2 className="h-4 w-4" />
@@ -211,7 +213,7 @@ function TokensPage() {
   };
 
   const handleCopy = async (text: string) => {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyTextOrToast(text))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -346,6 +348,8 @@ function TokensPage() {
                     size="icon"
                     className="shrink-0"
                     onClick={() => handleCopy(createdToken.token)}
+                    aria-label={copied ? tc("copied") : tc("copyToClipboard")}
+                    data-testid="token-created-copy"
                   >
                     {copied ? (
                       <Check className="h-4 w-4" />

@@ -25,6 +25,8 @@
   "resultCount_other": "체크 {{count}}개",
   "resultCountFiltered_other": "{{count}}개 중 {{shown}}개",
   "edit": "편집",
+  "rowActionsFor": "{{name}} 작업",
+  "editSlug": "슬러그 편집",
   "userChecks": "사용자 체크",
   "internalOnly": "내부만",
   "allChecks": "모든 체크",

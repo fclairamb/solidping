@@ -8,15 +8,15 @@
     },
     "cli.md": {
       "sourceHash": "sha256:1c9fdb0c314769ab6533f767976dafbe4f4ab7ee08d537c810dd6bfe339e9056",
-      "translatedHash": "sha256:3dc783b63070aeaca089242640088b0172ddf0d73865b7a9d4c4108d0f881f96"
+      "translatedHash": "sha256:a0ed39d869725dc68375a3c1ca31860bd3d757a37a9d6841b5abc897737750f5"
     },
     "configuration/analytics.md": {
       "sourceHash": "sha256:b26e646de963a1cf6b30c172080c4d6eac65b05616964f44d3b6044a24a29f6f",
       "translatedHash": "sha256:56c67542fbf10372bc477590ef646cabee840e783a3a6d03b28edd64d41e77a0"
     },
     "configuration/authentication.md": {
-      "sourceHash": "sha256:aceb8ce9fefadf6150e10b3f9d8cfda8432782aee59eeab26a6228589c4060aa",
-      "translatedHash": "sha256:66eb87f1bc4ce1955e4a0daf397b6d57af3bc676e68100eb1b2c10a84e46a1e8"
+      "sourceHash": "sha256:af80efdc8e7a89cbb7e7705e8d05403d6f5ecf3a916878eaaa30d08638e48fd6",
+      "translatedHash": "sha256:79125a6a701c56009a912853163017502686541555c924ac24a04c82f3f13532"
     },
     "configuration/data-retention.md": {
       "sourceHash": "sha256:5322362a045d267d65732700bb3180fe8393df14b4912a33e44e9b0deb309e62",
@@ -323,28 +323,28 @@
       "translatedHash": "sha256:38edaf66968d0c1e72664b2f6b74603b8d00420fdaae6871fe0e319bdc952b51"
     },
     "installation/casaos.md": {
-      "sourceHash": "sha256:8e31c7df9377584e2d0a33cecfae16c7223016f309374826d591ae5863e8b322",
-      "translatedHash": "sha256:5a83a7b3841b06db8f8de33c8e4ca04107d119d1d4faf28e0986a03e2b76358b"
+      "sourceHash": "sha256:28c196b32ed91d053eab25f9fa308739c95b03f23ab441f7aa12e208a8b867d0",
+      "translatedHash": "sha256:9f5523444418ca5be9ce4cc6da1d98c546c34ce4edb963238547e7ab77763305"
     },
     "installation/coolify.md": {
       "sourceHash": "sha256:d0458f287d360fe69f988d0047aaf39ae549f662f302dd294f9d1f43e9440a39",
-      "translatedHash": "sha256:583b39f3c7c115f99e18d0e90125a7b60212e66d20eb070ee16f3c662c351a19"
+      "translatedHash": "sha256:7ddc7f7bbbf995daa203067a4764d943f824a3cf3277c3312f569fb17b32a9d8"
     },
     "installation/digitalocean.md": {
       "sourceHash": "sha256:55358d2fd03ac0839fe9620da0edadc45d71868ce4edde5adf77108fd241650f",
       "translatedHash": "sha256:0cdb1c55656137100d2a8d8ce85bba8449a143698d3c3555b0d26ed32e8f2e06"
     },
     "installation/docker-compose.md": {
-      "sourceHash": "sha256:f8c6a37d60c88e633bdea135461c8d2f6773b838f36089a38459367365f55012",
-      "translatedHash": "sha256:50bed7b32850c79ba284662fc7cb53cfb19e4179260e315f0b4779c43c9fe9bd"
+      "sourceHash": "sha256:0d692592c5b9b040b2484b517aac5770ce774f4ccafa8b42ad0718ba1f149060",
+      "translatedHash": "sha256:187fae380144eaaf8287f2355aebb4d67b0b5ccf021aceb53bbcfd11958c5f58"
     },
     "installation/docker.md": {
       "sourceHash": "sha256:e6b50ad12e15b30972c944fd06a229fe717baa30304d2fd46cac3aa98f14ff2a",
-      "translatedHash": "sha256:c3a86f370dd23c755e08d5b8968a988a2715d933d03863883a34f3450b204b18"
+      "translatedHash": "sha256:78c904f66ce7c1249eb56bb735464937285ae1fa2a57b22166222671c43e470b"
     },
     "installation/fly-io.md": {
-      "sourceHash": "sha256:a1875553f58fa8a489e7ec929f948181e61e131ba0083f35c0a6ba2578a7dcc5",
-      "translatedHash": "sha256:8588d981e5554d7459842ebe09b88670ed42a396b3c798d2c486a66b49ef778f"
+      "sourceHash": "sha256:73fdbd4b8da944766c52a17f431d5458d96ee486d1d93e39b3de375fbaa5b53b",
+      "translatedHash": "sha256:c007bef18cbba2ff707441d915ad1bb619dda4166f5a64acd0214475f73a7f36"
     },
     "installation/freebsd.md": {
       "sourceHash": "sha256:e6a94c907fa9cf5104ab1518f927830a5c6a9022a5a7449371c7d194360736e1",
@@ -355,8 +355,8 @@
       "translatedHash": "sha256:b3d1148dab82be8cc53a94f24c61b277e345da18bf466c26d5ecbc283f3e4eec"
     },
     "installation/linux.md": {
-      "sourceHash": "sha256:83dd43591e981b1c8b504be98702d4577769b960f9581bcfbd7e116c950ffe4b",
-      "translatedHash": "sha256:61e2f31ab6c7636d274fdd18d67792937d61d2781a06fafb09b2770c3865541b"
+      "sourceHash": "sha256:72583b5ab5f66f030633aff13c513d1a6431365b4b75b80322836746aaf419e9",
+      "translatedHash": "sha256:f0263e6e2df6e5d9469f730639e555ab11b69e93a8d5633e4f6fa464c3c61738"
     },
     "installation/macos.md": {
       "sourceHash": "sha256:1eca94f62198ff56c558471d287d9a4c047eb17ec6ab403c6504ce30ddfa4f12",

@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { buildStatusPageBadgeEmbedSnippets } from "@/lib/status-page-badge-embed";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 type BadgeStyle = "flat" | "flat-square";
 
@@ -28,7 +29,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyTextOrToast(text))) return;
     setCopied(true);
     toast.success(t("copiedToClipboard", { label }));
     setTimeout(() => setCopied(false), 2000);

@@ -28,6 +28,8 @@
   "resultCountFiltered_one": "{{shown}} de {{count}} comprobación",
   "resultCountFiltered_other": "{{shown}} de {{count}} comprobaciones",
   "edit": "Editar",
+  "rowActionsFor": "Acciones para {{name}}",
+  "editSlug": "Editar slug",
   "userChecks": "Comprobaciones del usuario",
   "internalOnly": "Solo internas",
   "allChecks": "Todas las comprobaciones",

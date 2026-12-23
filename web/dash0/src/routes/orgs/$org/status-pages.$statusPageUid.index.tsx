@@ -1170,7 +1170,12 @@ function ResourceRow({
             region: undefined,
           }}
         >
-          <Button variant="ghost" size="icon" className="h-7 w-7">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            aria-label={t("statusPages:detail.view")}
+          >
             <Eye className="h-3 w-3" />
           </Button>
         </Link>
@@ -1180,7 +1185,12 @@ function ResourceRow({
             to="/orgs/$org/check-groups/$uid/edit"
             params={{ org, uid: resource.checkGroupUid }}
           >
-            <Button variant="ghost" size="icon" className="h-7 w-7">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              aria-label={t("statusPages:detail.view")}
+            >
               <Eye className="h-3 w-3" />
             </Button>
           </Link>
@@ -1202,6 +1212,7 @@ function ResourceRow({
             variant="ghost"
             size="icon"
             className="h-7 w-7 text-destructive"
+            aria-label={t("statusPages:resources.remove")}
             onClick={() => setDeleteOpen(true)}
           >
             <Trash2 className="h-3 w-3" />

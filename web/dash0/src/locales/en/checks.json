@@ -28,6 +28,8 @@
   "resultCountFiltered_one": "{{shown}} of {{count}} check",
   "resultCountFiltered_other": "{{shown}} of {{count}} checks",
   "edit": "Edit",
+  "rowActionsFor": "Actions for {{name}}",
+  "editSlug": "Edit slug",
   "userChecks": "User checks",
   "internalOnly": "Internal only",
   "allChecks": "All checks",

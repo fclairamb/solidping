@@ -42,6 +42,10 @@
   "email": "邮箱",
   "password": "密码",
   "copied": "已复制！",
+  "download": "下载",
+  "remove": "移除",
+  "revoke": "撤销",
+  "copyFailed": "无法复制到剪贴板",
   "confirmDelete": "确定吗？",
   "actionCannotBeUndone": "此操作无法撤销。",
   "close": "关闭",
@@ -250,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "计划维护",
+  "uptimeCellAria": "{{time}}：{{value}}",
+  "uptimeStripAria": "运行时间时间线",
+  "uptimeStripInstructions": "使用左右方向键在不同小时之间移动，按 Enter 放大所选小时。",
   "agentSystem": {
     "column": "系统",
     "unknown": "未知",

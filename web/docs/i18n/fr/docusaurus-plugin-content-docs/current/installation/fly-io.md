@@ -159,7 +159,7 @@ Conservez le volume `/data` : les fichiers téléversés y sont toujours stocké
 Lancez `fly deploy`. Fly ne récupère l'image qu'au déploiement, jamais lors
 d'un redémarrage : `latest` reste donc sur la version de votre dernier
 déploiement jusqu'au suivant. Pour choisir quand arrive une nouvelle version
-mineure, fixez-en une (`ghcr.io/fclairamb/solidping:0.76` suit les versions
+mineure, fixez-en une (`ghcr.io/fclairamb/solidping:0.77` suit les versions
 correctives de cette version mineure) et changez-la lors de la mise à niveau. Les migrations de base de données s'exécutent au
 démarrage.
 

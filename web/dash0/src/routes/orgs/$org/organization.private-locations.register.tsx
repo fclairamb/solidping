@@ -32,7 +32,6 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { Stepper } from "@/components/ui/stepper";
 import { CopyableCode } from "@/components/shared/copyable-code";
 import { DocsLink } from "@/components/shared/docs-link";
-import { copyText } from "@/lib/clipboard";
 import { slugify } from "@/lib/utils";
 import {
   useAgents,
@@ -48,6 +47,7 @@ import {
 } from "@/api/hooks";
 import { SecretText } from "@/components/ui/secret-text";
 import { agentImage } from "@/lib/agent-image";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 export const Route = createFileRoute(
   "/orgs/$org/organization/private-locations/register",
@@ -467,7 +467,7 @@ function StepMintToken({
 
   const onCopy = async () => {
     if (!minted) return;
-    await navigator.clipboard.writeText(minted.token);
+    if (!(await copyTextOrToast(minted.token))) return;
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   };
@@ -524,7 +524,13 @@ function StepMintToken({
               >
                 {minted.token}
               </SecretText>
-              <Button variant="outline" size="icon" onClick={() => void onCopy()} data-testid="wizard-copy-token">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => void onCopy()}
+                data-testid="wizard-copy-token"
+                aria-label={copied ? t("common:copied") : t("common:copyToClipboard")}
+              >
                 {copied ? <Check className="h-4 w-4" /> : <KeyRound className="h-4 w-4" />}
               </Button>
             </div>
@@ -689,7 +695,7 @@ function SetupDeviceCard({ token }: { token: string }) {
             </SecretText>
             <Button
               className="mt-2 w-full sm:w-auto"
-              onClick={() => void copyText(setupCode).then(setCopied)}
+              onClick={() => void copyTextOrToast(setupCode).then(setCopied)}
               data-testid="wizard-setup-code-copy"
             >
               {copied ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}

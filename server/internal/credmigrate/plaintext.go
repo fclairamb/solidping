@@ -20,11 +20,12 @@ type PlaintextStats struct {
 	ChecksScanned, ChecksMigrated           int
 	CheckJobsScanned, CheckJobsMigrated     int
 	ConnectionsScanned, ConnectionsMigrated int
+	ContactsScanned, ContactsMigrated       int
 }
 
 // Migrated reports whether any row was (or would be) split.
 func (s PlaintextStats) Migrated() int {
-	return s.ChecksMigrated + s.CheckJobsMigrated + s.ConnectionsMigrated
+	return s.ChecksMigrated + s.CheckJobsMigrated + s.ConnectionsMigrated + s.ContactsMigrated
 }
 
 // RunPlaintext is the no-master-key counterpart to Run: it moves secrets that
@@ -55,6 +56,10 @@ func RunPlaintext(ctx context.Context, dbSvc db.Service, opts Options) (Plaintex
 		return stats, fmt.Errorf("list organizations: %w", err)
 	}
 
+	// Same collision guard as the encrypted sweep: two rows that would land on
+	// the same public value tuple are skipped, not crashed on.
+	seenContacts := map[string]bool{}
+
 	for _, org := range orgs {
 		checkStats, jobStats, err := migrateChecksPlaintext(ctx, dbSvc, org, opts, logger)
 		if err != nil {
@@ -73,9 +78,38 @@ func RunPlaintext(ctx context.Context, dbSvc db.Service, opts Options) (Plaintex
 
 		stats.ConnectionsScanned += connStats.scanned
 		stats.ConnectionsMigrated += connStats.migrated
+
+		contactStats, err := migrateContactsPlaintext(ctx, dbSvc, org, opts, logger, seenContacts)
+		if err != nil {
+			return stats, err
+		}
+
+		stats.ContactsScanned += contactStats.scanned
+		stats.ContactsMigrated += contactStats.migrated
 	}
 
 	return stats, nil
+}
+
+// migrateContactsPlaintext is the no-master-key counterpart of
+// migrateContacts: the same sweep over the secret-bearing user contacts
+// (web push keys.auth, pushover_user keys), sealing the credential part into
+// a plaintext envelope so the public value column stops carrying it. The
+// invariant "the public column never carries a secret value" holds in both
+// modes; no encryption and no master key is involved here.
+func migrateContactsPlaintext(
+	ctx context.Context, dbSvc db.Service,
+	org *models.Organization, opts Options, logger *slog.Logger, seen map[string]bool,
+) (rowStats, error) {
+	return sweepContacts(ctx, dbSvc, org, opts, logger, seen, sealAndKeysEnvelope)
+}
+
+// sealAndKeysEnvelope seals a private map into a plaintext envelope, reusing
+// sealAndKeys' envelope construction (the sorted-key JSON list it also builds
+// has no column on user_contacts, so only the envelope is kept).
+func sealAndKeysEnvelope(private map[string]any) (string, error) {
+	envelope, _, err := sealAndKeys(private)
+	return envelope, err
 }
 
 // splitPublicSecrets returns (public, private) for a config map given the

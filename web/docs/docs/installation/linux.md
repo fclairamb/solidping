@@ -146,6 +146,8 @@ the foreground instead, as shown below.
 
 SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`) moves it to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
 
+Admin password lost? Since v0.78, `solidping admin reset-password` gives a new one, with the command given in [Resetting a password from the command line](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 In a container, with no systemd or OpenRC running, the service can't start. Run the server in the
 foreground, as the service would (as `solidping`, in its data folder, with `config.env`):
 

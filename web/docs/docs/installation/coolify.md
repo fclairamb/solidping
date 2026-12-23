@@ -35,7 +35,7 @@ manage — see [Switch to Postgres](#switch-to-postgres) below if you outgrow it
 
    services:
      solidping:
-       image: ghcr.io/fclairamb/solidping:0.76
+       image: ghcr.io/fclairamb/solidping:0.77
        environment:
          - SERVICE_URL_SOLIDPING_4000
        volumes:
@@ -79,6 +79,9 @@ The password is generated at the first start and printed once in the logs: open 
 and look for the line starting with `First login`. To choose it yourself, or to
 recover a lost one, set the `SP_ADMIN_PASSWORD` variable and restart. See
 [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
+
+Password already changed, then lost? Since v0.78, run `docker exec <container> /app/solidping admin reset-password` on the server: see
+[Resetting a password from the command line](/configuration/authentication#resetting-a-password-from-the-command-line).
 
 The first successful login forces a password change — SolidPing redirects you to a
 change-password screen before anything else in the dashboard is reachable. Pick a new

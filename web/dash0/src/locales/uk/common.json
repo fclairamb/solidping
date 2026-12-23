@@ -42,6 +42,10 @@
   "email": "Ел. пошта",
   "password": "Пароль",
   "copied": "Скопійовано!",
+  "download": "Завантажити",
+  "remove": "Видалити",
+  "revoke": "Відкликати",
+  "copyFailed": "Не вдалося скопіювати в буфер обміну",
   "confirmDelete": "Ви впевнені?",
   "actionCannotBeUndone": "Цю дію неможливо скасувати.",
   "close": "Закрити",
@@ -250,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Планове обслуговування",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Хронологія доступності",
+  "uptimeStripInstructions": "Використовуйте стрілки ліворуч і праворуч, щоб переміщатися між годинами. Натисніть Enter, щоб збільшити вибрану годину.",
   "agentSystem": {
     "column": "Система",
     "unknown": "невідомо",

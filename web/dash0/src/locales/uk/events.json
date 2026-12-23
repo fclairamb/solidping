@@ -111,6 +111,7 @@
     "auth.impersonation_started": "Розпочато перегляд від імені іншого користувача",
     "auth.email_changed": "Email змінено",
     "auth.username_changed": "Ім'я користувача змінено",
+    "auth.password_reset": "Пароль скинуто",
     "auth.super_admin_changed": "Суперадміністратора змінено",
     "agent.connected": "Агент під'єднано",
     "agent.disconnected": "Агент від'єднано",

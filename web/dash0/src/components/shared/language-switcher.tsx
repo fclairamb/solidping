@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,6 +26,9 @@ export function LanguageSwitcher() {
       toast.error(t("languageSaveFailed"));
     });
   };
+  // The visible code (e.g. EN) leads the accessible name so speech-input
+  // users can say what they see, not just the generic "Language".
+  const triggerName = `${currentLang.toUpperCase()} — ${t("language")}`;
 
   return (
     <DropdownMenu>
@@ -32,7 +36,7 @@ export function LanguageSwitcher() {
         <button
           className="inline-flex items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold leading-none ring-offset-background transition-colors hover:bg-accent h-9"
           title={t("language")}
-          aria-label={t("language")}
+          aria-label={triggerName}
           data-testid="language-switcher"
         >
           <Languages className="h-4 w-4" aria-hidden="true" />
@@ -40,20 +44,23 @@ export function LanguageSwitcher() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {LANGUAGES.map(({ code, label }) => (
-          <DropdownMenuItem
-            key={code}
-            onClick={() => pick(code)}
-            data-testid={`language-switcher-option-${code}`}
-          >
-            {/* w-10 fits a regional code ("PT-BR"), not just a two-letter one. */}
-            <span className="w-10 shrink-0 font-mono text-xs tracking-tight text-muted-foreground">
-              {code.toUpperCase()}
-            </span>
-            {label}
-            {currentLang === code && <span className="ml-auto">&#10003;</span>}
-          </DropdownMenuItem>
-        ))}
+        {/* Radio semantics so the current selection is conveyed by role and
+            aria-checked, not by a bare ✓ character. */}
+        <DropdownMenuRadioGroup value={currentLang}>
+          {LANGUAGES.map(({ code, label }) => (
+            <DropdownMenuRadioItem
+              key={code}
+              value={code}
+              onClick={() => pick(code)}
+              data-testid={`language-switcher-option-${code}`}
+            >
+              <span className="w-10 shrink-0 font-mono text-xs tracking-tight text-muted-foreground">
+                {code.toUpperCase()}
+              </span>
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

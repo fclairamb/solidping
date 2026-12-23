@@ -28,6 +28,8 @@
   "resultCountFiltered_one": "{{shown}} di {{count}} controllo",
   "resultCountFiltered_other": "{{shown}} di {{count}} controlli",
   "edit": "Modifica",
+  "rowActionsFor": "Azioni per {{name}}",
+  "editSlug": "Modifica slug",
   "userChecks": "Controlli utente",
   "internalOnly": "Solo interni",
   "allChecks": "Tutti i controlli",

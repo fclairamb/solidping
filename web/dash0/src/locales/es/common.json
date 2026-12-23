@@ -42,6 +42,10 @@
   "email": "Correo electrónico",
   "password": "Contraseña",
   "copied": "¡Copiado!",
+  "download": "Descargar",
+  "remove": "Quitar",
+  "revoke": "Revocar",
+  "copyFailed": "No se pudo copiar al portapapeles",
   "confirmDelete": "¿Está seguro?",
   "actionCannotBeUndone": "Esta acción no se puede deshacer.",
   "close": "Cerrar",
@@ -250,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Mantenimiento programado",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Cronología de disponibilidad",
+  "uptimeStripInstructions": "Use las flechas izquierda y derecha para moverse entre las horas. Pulse Intro para ampliar la hora seleccionada.",
   "agentSystem": {
     "column": "Sistema",
     "unknown": "desconocido",

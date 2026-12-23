@@ -42,6 +42,10 @@
   "email": "E-Mail",
   "password": "Passwort",
   "copied": "Kopiert!",
+  "download": "Herunterladen",
+  "remove": "Entfernen",
+  "revoke": "Widerrufen",
+  "copyFailed": "Kopieren in die Zwischenablage fehlgeschlagen",
   "confirmDelete": "Sind Sie sicher?",
   "actionCannotBeUndone": "Diese Aktion kann nicht rückgängig gemacht werden.",
   "close": "Schließen",
@@ -250,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Geplante Wartung",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Uptime-Verlauf",
+  "uptimeStripInstructions": "Verwenden Sie die Pfeiltasten nach links und rechts, um zwischen den Stunden zu wechseln. Drücken Sie die Eingabetaste, um in die ausgewählte Stunde hineinzuzoomen.",
   "agentSystem": {
     "column": "System",
     "unknown": "unbekannt",

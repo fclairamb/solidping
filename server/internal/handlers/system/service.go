@@ -247,6 +247,7 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeAuthTokenCreated, models.EventTypeAuthTokenRevoked,
 		models.EventTypeAuthTokenMisuse, models.EventTypeAuthImpersonationStarted,
 		models.EventTypeAuthEmailChanged, models.EventTypeAuthUsernameChanged,
+		models.EventTypeAuthPasswordReset,
 		models.EventTypeAuthSuperAdminChanged,
 		models.EventTypeMemberInvited, models.EventTypeMemberJoined,
 		models.EventTypeMemberRemoved, models.EventTypeMemberRoleChanged,

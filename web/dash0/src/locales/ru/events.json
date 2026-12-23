@@ -111,6 +111,7 @@
     "auth.impersonation_started": "Начат вход от имени другого пользователя",
     "auth.email_changed": "Email изменён",
     "auth.username_changed": "Имя пользователя изменено",
+    "auth.password_reset": "Пароль сброшен",
     "auth.super_admin_changed": "Изменён супер-администратор",
     "agent.connected": "Агент подключился",
     "agent.disconnected": "Агент отключился",

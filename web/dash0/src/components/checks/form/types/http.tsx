@@ -669,6 +669,7 @@ export function HttpAuthFields({
               variant="ghost"
               size="icon"
               className="text-destructive shrink-0"
+              aria-label={t("common:remove")}
               onClick={() =>
                 onChange({
                   ...state,

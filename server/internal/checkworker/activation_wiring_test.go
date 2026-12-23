@@ -42,8 +42,8 @@ func TestAgentCheckWorkerInstallsJSActivationGate(t *testing.T) {
 	r.NotNil(worker)
 
 	r.NotNil(checkjs.TypeEnabled(), "agent construction must install the JS sub-check activation gate")
-	r.False(checkjs.TypeEnabled()(checkerdef.CheckTypeBrowser), "disabled type must be refused")
-	r.True(checkjs.TypeEnabled()(checkerdef.CheckTypeHTTP), "untouched type must stay enabled")
+	r.False(checkjs.TypeEnabled()(checkerdef.CheckTypeBrowser, "org-1"), "disabled type must be refused")
+	r.True(checkjs.TypeEnabled()(checkerdef.CheckTypeHTTP, "org-1"), "untouched type must stay enabled")
 }
 
 // TestCheckWorkerInstallsJSActivationGate covers the other public constructor,
@@ -64,9 +64,9 @@ func TestCheckWorkerInstallsJSActivationGate(t *testing.T) {
 	r.NotNil(worker)
 
 	r.NotNil(checkjs.TypeEnabled(), "in-process construction must install the JS sub-check activation gate")
-	r.True(checkjs.TypeEnabled()(checkerdef.CheckTypeHTTP), "allowlisted type must be enabled")
-	r.False(checkjs.TypeEnabled()(checkerdef.CheckTypeICMP), "type outside the allowlist must be refused")
-	r.False(checkjs.TypeEnabled()(checkerdef.CheckTypeBrowser))
+	r.True(checkjs.TypeEnabled()(checkerdef.CheckTypeHTTP, "org-1"), "allowlisted type must be enabled")
+	r.False(checkjs.TypeEnabled()(checkerdef.CheckTypeICMP, "org-1"), "type outside the allowlist must be refused")
+	r.False(checkjs.TypeEnabled()(checkerdef.CheckTypeBrowser, "org-1"))
 }
 
 // TestCheckWorkerJSGateDefaultsToEverythingEnabled pins the zero-config
@@ -87,6 +87,6 @@ func TestCheckWorkerJSGateDefaultsToEverythingEnabled(t *testing.T) {
 	r.NotNil(checkjs.TypeEnabled())
 
 	for _, meta := range checkerdef.ListCheckTypeMetas() {
-		r.True(checkjs.TypeEnabled()(meta.Type), "default config must enable %s", meta.Type)
+		r.True(checkjs.TypeEnabled()(meta.Type, "org-1"), "default config must enable %s", meta.Type)
 	}
 }

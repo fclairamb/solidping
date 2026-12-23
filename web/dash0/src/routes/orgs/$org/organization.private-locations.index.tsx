@@ -74,6 +74,7 @@ import { RegionKeyCell } from "@/components/shared/region-key-cell";
 import { SecretText } from "@/components/ui/secret-text";
 import { agentImage } from "@/lib/agent-image";
 import { formatDuration } from "@/lib/period-estimate";
+import { copyTextOrToast } from "@/lib/clipboard";
 
 export const Route = createFileRoute("/orgs/$org/organization/private-locations/")({
   component: PrivateLocationsPage,
@@ -511,7 +512,7 @@ function TokenRevealDialog({
 
   const copy = async () => {
     if (!minted) return;
-    await navigator.clipboard.writeText(minted.token);
+    if (!(await copyTextOrToast(minted.token))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -537,7 +538,13 @@ function TokenRevealDialog({
               >
                 {minted.token}
               </SecretText>
-              <Button variant="outline" size="icon" onClick={copy} data-testid="copy-token">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={copy}
+                data-testid="copy-token"
+                aria-label={copied ? t("common:copied") : t("common:copyToClipboard")}
+              >
                 {copied ? <CheckIcon className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>

@@ -42,6 +42,10 @@
   "email": "メール",
   "password": "パスワード",
   "copied": "コピーしました",
+  "download": "ダウンロード",
+  "remove": "削除",
+  "revoke": "取り消す",
+  "copyFailed": "クリップボードにコピーできませんでした",
   "confirmDelete": "よろしいですか？",
   "actionCannotBeUndone": "この操作は元に戻せません。",
   "close": "閉じる",
@@ -250,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "メンテナンス予定",
+  "uptimeCellAria": "{{time}}：{{value}}",
+  "uptimeStripAria": "稼働時間のタイムライン",
+  "uptimeStripInstructions": "左右の矢印キーで時間を移動し、Enter キーで選択した時間にズームします。",
   "agentSystem": {
     "column": "システム",
     "unknown": "不明",

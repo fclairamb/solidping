@@ -34,6 +34,8 @@
   "resultCountFiltered_many": "{{shown}} z {{count}} kontroli",
   "resultCountFiltered_other": "{{shown}} z {{count}} kontroli",
   "edit": "Edytuj",
+  "rowActionsFor": "Akcje dla {{name}}",
+  "editSlug": "Edytuj slug",
   "userChecks": "Kontrole użytkownika",
   "internalOnly": "Tylko wewnętrzne",
   "allChecks": "Wszystkie kontrole",

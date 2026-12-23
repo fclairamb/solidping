@@ -91,6 +91,7 @@ import {
   type EscalationPolicy,
 } from "@/api/hooks";
 import { useEmailAddressDomain } from "@/api/email-inbox";
+
 import { EmailCheckTarget } from "@/components/checks/check-endpoints";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -187,6 +188,21 @@ import { canDemoEditCheck } from "@/lib/demo";
 import { statusStyle } from "@/lib/status-style";
 import { rollupSectionStatus } from "@/lib/status-rollup";
 import { CHECKS_LIST_POLL_MS, useLiveSubscription } from "@/contexts/LiveEventsContext";
+
+// The delete-confirmation dialog gives focus back to the row's ⋮ button when
+// it closes, instead of leaving focus on <body>. Radix's own focus return
+// points at the dialog's trigger — which here lives inside the just-unmounted
+// dropdown content — so the invoking button is remembered per check uid.
+// After a confirmed delete the row is gone, so focus falls back to the page
+// heading (see the restore call below).
+const rowMenuTriggerRegistry = new Map<string, HTMLElement>();
+
+function focusPageHeading(): void {
+  const heading = document.querySelector<HTMLElement>("main h1, h1");
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus();
+}
 
 // The checks index can bucket its rows by check group (server-side entity,
 // the default) or by the derived targetHost (spec 2026-08-01-04) — no
@@ -745,7 +761,19 @@ function CheckRow({
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="check-row-menu">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              data-testid="check-row-menu"
+              aria-label={t("rowActionsFor", { name: check.name ?? check.slug })}
+              ref={(el) => {
+                // Remembered so the delete confirmation can give focus back
+                // to this button when it closes (see rowMenuTriggerRegistry).
+                if (el) rowMenuTriggerRegistry.set(check.uid, el);
+                else rowMenuTriggerRegistry.delete(check.uid);
+              }}
+            >
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -1426,6 +1454,13 @@ function ChecksIndexPage() {
 
   const [internalFilter, setInternalFilter] = useState<string>("false");
   const [deleteCheckUid, setDeleteCheckUid] = useState<string | null>(null);
+  // Set when the delete dialog closes because Confirm was clicked: the row is
+  // about to unmount, so focus goes to the page heading rather than the
+  // (soon-removed) row's ⋮ button.
+  const deleteConfirmedRef = useRef(false);
+  // Remember which row opened the dialog so onCloseAutoFocus can return focus
+  // to that row's menu button after the dialog state is cleared.
+  const deleteDialogUidRef = useRef<string | null>(null);
   const [showNewGroup, setShowNewGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupSlug, setNewGroupSlug] = useState("");
@@ -1870,6 +1905,12 @@ function ChecksIndexPage() {
   const importChecks = useImportChecks(org);
   const convertChecks = useConvertChecks(org);
 
+  const openDeleteDialog = (uid: string) => {
+    deleteDialogUidRef.current = uid;
+    deleteConfirmedRef.current = false;
+    setDeleteCheckUid(uid);
+  };
+
   const handleDeleteCheck = async () => {
     if (!deleteCheckUid) return;
     try {
@@ -1974,7 +2015,7 @@ function ChecksIndexPage() {
         isLast={idx === siblings.length - 1}
         onMoveUp={() => handleMoveGroup(group, "up", siblings)}
         onMoveDown={() => handleMoveGroup(group, "down", siblings)}
-        onDeleteCheck={setDeleteCheckUid}
+        onDeleteCheck={openDeleteDialog}
         onChangeGroup={setChangeGroupCheck}
         groups={groups || []}
         checksByUid={checksByUid}
@@ -2525,7 +2566,7 @@ function ChecksIndexPage() {
               checks={ungroupedChecks}
               isLoading={checksStreaming}
               error={checksError}
-              onDeleteCheck={setDeleteCheckUid}
+              onDeleteCheck={openDeleteDialog}
               onChangeGroup={setChangeGroupCheck}
               groups={groups || []}
               checksByUid={checksByUid}
@@ -2582,7 +2623,7 @@ function ChecksIndexPage() {
               hostKey={hostKey}
               checks={checks}
               org={org}
-              onDeleteCheck={setDeleteCheckUid}
+              onDeleteCheck={openDeleteDialog}
               onChangeGroup={setChangeGroupCheck}
               groups={groups || []}
               checksByUid={checksByUid}
@@ -2613,8 +2654,27 @@ function ChecksIndexPage() {
       </div>
 
       {/* Delete Check Dialog */}
-      <AlertDialog open={!!deleteCheckUid} onOpenChange={() => setDeleteCheckUid(null)}>
-        <AlertDialogContent>
+      <AlertDialog
+        open={!!deleteCheckUid}
+        onOpenChange={(open) => {
+          if (!open) setDeleteCheckUid(null);
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            const uid = deleteDialogUidRef.current;
+            deleteDialogUidRef.current = null;
+            if (deleteConfirmedRef.current) {
+              deleteConfirmedRef.current = false;
+              focusPageHeading();
+              return;
+            }
+            const trigger = uid ? rowMenuTriggerRegistry.get(uid) : null;
+            if (trigger?.isConnected) trigger.focus();
+            else focusPageHeading();
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{t("dialog.deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -2624,7 +2684,10 @@ function ChecksIndexPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDeleteCheck}
+              onClick={() => {
+                deleteConfirmedRef.current = true;
+                void handleDeleteCheck();
+              }}
               variant="destructive"
             >
               {tc("delete")}

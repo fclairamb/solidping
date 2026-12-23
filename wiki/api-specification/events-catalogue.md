@@ -63,6 +63,7 @@ These are contract, not implementation detail:
 | `auth.token_misuse` | `token_kind`, `reason`, `client_id` (the grant's owner), `presented_client_id` (who tried) |
 | `auth.email_changed` | `old_email`, `new_email`, `changed_by` (`self` or `super_admin`); actor = the user or the super admin, target = the user, recorded in every org the user belongs to |
 | `auth.username_changed` | `old_username`, `new_username` (empty when unset); actor = target = the user, recorded in every org the user belongs to |
+| `auth.password_reset` | `email`, `trigger` (`cli`); system actor, target = the user, recorded in every org the user belongs to. Emitted by `solidping admin reset-password` |
 | `auth.super_admin_changed` | `email`, `granted` (bool), `source` (`oidc`), `groups` (the matching IdP groups on a grant); actor = target = the user, recorded in the org the user logged into. Emitted by the OIDC super-admin group sync (spec 2026-11-21-02) |
 | `auth.impersonation_started` | `auth_method` (`impersonate`), `email` / `role` (the target), `impersonator_email`, `expires_at`; actor = the super admin, target = the impersonated user, recorded in the target's org |
 

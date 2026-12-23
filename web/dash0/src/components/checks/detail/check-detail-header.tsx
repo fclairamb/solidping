@@ -92,6 +92,7 @@ import { ResetHistoryDialog } from "@/components/checks/reset-history-dialog";
 import { PublishOnStatusPageDialog } from "@/components/checks/publish-on-status-page-dialog";
 import { RunNowButton } from "@/components/checks/run-now-button";
 import { TemplateBadge } from "@/components/checks/templates";
+import { copyText } from "@/lib/clipboard";
 
 /**
  * The check detail page's header: name, status and type badges, the meta line
@@ -133,6 +134,16 @@ export function CheckDetailHeader({
   const [editingSlug, setEditingSlug] = useState(false);
   const [slugValue, setSlugValue] = useState("");
   const slugInputRef = useRef<HTMLInputElement>(null);
+  // The ⋮ menu lives in the header; dialogs opened from its items (and from
+  // the sample/gone alerts) return focus to the element that opened them —
+  // the menu item itself unmounts, so fall back to the ⋮ trigger.
+  const actionsTriggerRef = useRef<HTMLButtonElement>(null);
+  const deleteOpenerRef = useRef<HTMLElement | null>(null);
+  const openDeleteDialog = () => {
+    deleteOpenerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDeleteOpen(true);
+  };
   const setPublishOpen = onPublishOpenChange;
 
   // Absent on old servers and on caller-independent answers: editable.
@@ -234,9 +245,7 @@ export function CheckDetailHeader({
       params: { org, checkUid: check.slug || check.uid! },
     }).href;
     try {
-      await navigator.clipboard.writeText(
-        new URL(href, window.location.origin).toString(),
-      );
+      await copyText(new URL(href, window.location.origin).toString());
       toast.success(t("checks:detail.linkCopied"));
     } catch {
       toast.error(t("checks:detail.copyLinkFailed"));
@@ -247,9 +256,7 @@ export function CheckDetailHeader({
     const config = check.config ?? {};
     const privateKeys = check.configPrivateKeys ?? [];
     try {
-      await navigator.clipboard.writeText(
-        buildCurlCommand(config, privateKeys),
-      );
+      await copyText(buildCurlCommand(config, privateKeys));
       toast.success(
         curlCommandHasPlaceholders(config, privateKeys)
           ? t("checks:detail.curlCopiedPlaceholders")
@@ -319,7 +326,7 @@ export function CheckDetailHeader({
         canEdit={editable}
         busy={updateCheck.isPending}
         onTryAgain={handleTryAgain}
-        onDelete={() => setDeleteOpen(true)}
+        onDelete={openDeleteDialog}
       />
       <GoneFromSourceAlert
         org={org}
@@ -327,7 +334,7 @@ export function CheckDetailHeader({
         canEdit={editable}
         busy={updateCheck.isPending || disableAwaitsIncidents}
         onPause={handleDisableClick}
-        onDelete={() => setDeleteOpen(true)}
+        onDelete={openDeleteDialog}
       />
       <div className="flex flex-wrap items-start gap-3">
         {/* basis-76: the tile, its gap and a 64-unit text column, the width
@@ -475,6 +482,7 @@ export function CheckDetailHeader({
                     type="button"
                     onClick={startEditingSlug}
                     data-testid="check-slug-edit-button"
+                    aria-label={t("editSlug")}
                     className="text-muted-foreground hover:text-foreground p-0.5 rounded"
                   >
                     <Pencil className="h-3 w-3" />
@@ -640,6 +648,7 @@ export function CheckDetailHeader({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
+                ref={actionsTriggerRef}
                 variant="outline"
                 size="icon"
                 aria-label={t("checks:detail.moreActions")}
@@ -762,7 +771,7 @@ export function CheckDetailHeader({
               {editable && (
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
-                onSelect={() => setDeleteOpen(true)}
+                onSelect={openDeleteDialog}
                 data-testid="check-delete-item"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
@@ -777,11 +786,28 @@ export function CheckDetailHeader({
             checkUid={checkUid}
             open={resetHistoryOpen}
             onOpenChange={setResetHistoryOpen}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              if (actionsTriggerRef.current?.isConnected) {
+                actionsTriggerRef.current.focus();
+              }
+            }}
           />
 
           {/* Triggerless, controlled delete dialog */}
           <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-            <AlertDialogContent data-testid="delete-check-dialog">
+            <AlertDialogContent
+              data-testid="delete-check-dialog"
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                const opener = deleteOpenerRef.current;
+                deleteOpenerRef.current = null;
+                if (opener?.isConnected) opener.focus();
+                else if (actionsTriggerRef.current?.isConnected) {
+                  actionsTriggerRef.current.focus();
+                }
+              }}
+            >
               <AlertDialogHeader>
                 <AlertDialogTitle data-testid="delete-check-dialog-title">
                   {t("checks:detail.deleteTitle")}

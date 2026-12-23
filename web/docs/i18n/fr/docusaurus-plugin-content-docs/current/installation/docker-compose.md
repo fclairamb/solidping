@@ -83,6 +83,9 @@ demande un nouveau mot de passe. Sans `SP_ADMIN_PASSWORD` dans `.env`, le mot de
 passe est généré et affiché une seule fois :
 `docker compose logs solidping | grep "First login"`.
 
+Mot de passe déjà changé, puis perdu ? Depuis la v0.78, lancez `docker compose exec solidping /app/solidping admin reset-password` : voir
+[Réinitialiser un mot de passe en ligne de commande](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 `docker compose up` refuse de démarrer tant que `.env` ne définit pas le mot de
 passe. Chaque secret que SolidPing stocke (identifiants de contrôles, jetons
 d'intégration, clé de signature JWT) est chiffré avec une clé maîtresse qui n'entre

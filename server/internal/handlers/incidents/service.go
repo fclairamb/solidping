@@ -2137,6 +2137,7 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeAuthTokenCreated, models.EventTypeAuthTokenRevoked, models.EventTypeKnowledgeReverted,
 		models.EventTypeAuthTokenMisuse, models.EventTypeAuthImpersonationStarted,
 		models.EventTypeAuthEmailChanged, models.EventTypeAuthUsernameChanged,
+		models.EventTypeAuthPasswordReset,
 		models.EventTypeAuthSuperAdminChanged, models.EventTypeKnowledgeValidated,
 		models.EventTypeMemberInvited, models.EventTypeMemberJoined, models.EventTypeKnowledgeDeleted,
 		models.EventTypeMemberRemoved, models.EventTypeMemberRoleChanged,

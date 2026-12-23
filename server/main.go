@@ -168,6 +168,7 @@ func buildRootCommand() *cli.Command {
 			},
 			rotateDataKeysCommand(),
 			signingKeysCommand(),
+			adminCommand(),
 			serviceCommand(),
 			devCommand(),
 			spCli.BinaryVersionCommand(),
