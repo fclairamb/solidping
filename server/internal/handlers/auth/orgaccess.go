@@ -26,29 +26,34 @@ const (
 	OrgAccessDenied
 )
 
-// AuthorizeOrgAccess is the single source of truth for whether an authenticated
-// user may access an organization's resources. Both the REST middleware
-// (middleware.RequireOrgAccess) and the realtime WebSocket handshake
-// (realtimews.authorizeOrg) call it, so the two surfaces cannot drift — the
+// AuthorizeOrgMember is the single source of truth for whether an authenticated
+// user may access an organization's resources. The REST middleware
+// (middleware.RequireOrgAccess) calls it directly; the realtime WebSocket
+// handshake (realtimews.authorizeOrg) and middleware.StatusPageMemberGrant call
+// it through AuthorizeOrgAccess, so the surfaces cannot drift — the
 // cross-tenant leak fixed by spec 2026-07-15-01 existed precisely because REST
 // had no such check while the WS had its own hand-maintained copy.
 //
 // The rule is token-scope equality PLUS membership:
 //
-//   - A claims super-admin may access any org.
-//   - A non-super-admin's access token must be scoped to the org it is
-//     accessing (claims.OrgSlug == orgSlug). This is deliberate and
-//     load-bearing: downstream handlers trust claims.Role / claims.OrgSlug as
-//     the caller's role FOR THE ORG BEING ACCESSED (see the many
-//     `claims.Role == "admin"` admin gates). Allowing membership-only cross-org
-//     access with a token minted for a different org would let a stale
-//     claims.Role grant elevated privileges in an org where the user has a
-//     lower role. The dashboard therefore re-mints the token (switch-org) when
-//     navigating between orgs so claims.OrgSlug tracks the URL.
+//   - A super admin may access any org. Both the claims and the loaded user row
+//     must say so: a right revoked after the token was minted stops counting on
+//     the next request, and the caller is then judged as an ordinary user.
+//   - Anyone else's access token must be scoped to the org it is accessing
+//     (claims.OrgSlug == orgSlug). The dashboard therefore re-mints the token
+//     (switch-org) when navigating between orgs so claims.OrgSlug tracks the
+//     URL.
 //   - A DB-only super-admin (user.SuperAdmin) skips the membership check but
 //     NOT the token-scope check — a DB super-admin whose token is scoped
 //     elsewhere is still denied, matching the historical REST behavior.
 //   - Everyone else must be a member of the org.
+//
+// The membership that granted the access is returned, nil for a super admin.
+// claims.Role is only the role at the time the token was minted (or the PAT
+// cached): a caller that lets handlers gate on it (Claims.HasOrgRole) must
+// first replace it with the role of this membership, as RequireOrgAccess does,
+// or a demoted admin keeps the admin surfaces until the token expires
+// (GHSA-99px-gffg-hq45).
 //
 // The org is loaded first, so a slug that resolves to nothing is not-found for
 // everyone, whatever the token is scoped to. Org existence is deliberately not
@@ -57,6 +62,44 @@ const (
 // the distinction to send a user away from a missing org but offer a
 // membership request for an existing one. Only the org's DATA is protected,
 // by the token-scope and membership checks that follow.
+func AuthorizeOrgMember(
+	ctx context.Context,
+	dbService db.Service,
+	claims *Claims,
+	user *models.User,
+	orgSlug string,
+) (*models.Organization, *models.OrganizationMember, OrgAccessDenial) {
+	org := ResolvedOrgFromContext(ctx, orgSlug)
+	if org == nil {
+		loaded, err := dbService.GetOrganizationBySlug(ctx, orgSlug)
+		if err != nil {
+			return nil, nil, OrgAccessOrgNotFound
+		}
+
+		org = loaded
+	}
+
+	// Token-scope gate (only a super admin by claim AND by row crosses orgs).
+	crossesOrgs := claims.IsSuperAdmin() && user.SuperAdmin
+	if !crossesOrgs && claims.OrgSlug != orgSlug {
+		return nil, nil, OrgAccessDenied
+	}
+
+	// Super admins skip the membership check.
+	if user.SuperAdmin {
+		return org, nil, OrgAccessGranted
+	}
+
+	member, err := dbService.GetMemberByUserAndOrg(ctx, user.UID, org.UID)
+	if err != nil {
+		return nil, nil, OrgAccessDenied
+	}
+
+	return org, member, OrgAccessGranted
+}
+
+// AuthorizeOrgAccess is AuthorizeOrgMember for the callers that only need to
+// know whether the user may access the organization, not with which role.
 func AuthorizeOrgAccess(
 	ctx context.Context,
 	dbService db.Service,
@@ -64,31 +107,9 @@ func AuthorizeOrgAccess(
 	user *models.User,
 	orgSlug string,
 ) (*models.Organization, OrgAccessDenial) {
-	org := ResolvedOrgFromContext(ctx, orgSlug)
-	if org == nil {
-		loaded, err := dbService.GetOrganizationBySlug(ctx, orgSlug)
-		if err != nil {
-			return nil, OrgAccessOrgNotFound
-		}
+	org, _, denial := AuthorizeOrgMember(ctx, dbService, claims, user, orgSlug)
 
-		org = loaded
-	}
-
-	// Token-scope gate (super-admins by claim cross orgs freely).
-	if !claims.IsSuperAdmin() && claims.OrgSlug != orgSlug {
-		return nil, OrgAccessDenied
-	}
-
-	// Claims and DB super-admins skip the membership check.
-	if claims.IsSuperAdmin() || user.SuperAdmin {
-		return org, OrgAccessGranted
-	}
-
-	if _, err := dbService.GetMemberByUserAndOrg(ctx, user.UID, org.UID); err != nil {
-		return nil, OrgAccessDenied
-	}
-
-	return org, OrgAccessGranted
+	return org, denial
 }
 
 // resolvedOrgContextKey memoizes an organization already loaded by slug earlier
