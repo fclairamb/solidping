@@ -381,7 +381,7 @@
   },
   "src/routes/orgs/$org/account.tokens.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 7
+      "count": 6
     }
   },
   "src/routes/orgs/$org/check-groups.$uid.edit.tsx": {

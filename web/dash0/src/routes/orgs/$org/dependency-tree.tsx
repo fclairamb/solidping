@@ -50,6 +50,7 @@ import {
   collapseToDepth,
   focusNeighborhood,
 } from "@/lib/dependency-tree-layout";
+import { copyText } from "@/lib/clipboard";
 
 // Dependency tree page (spec specs/done/2026/12/2026-12-06-01-dependency-tree.md,
 // steps 4-5). Read-only, org-wide, health-overlaid. Editing stays on the
@@ -153,7 +154,7 @@ function DependencyTreePage() {
       const text = await fetchDependencyGraphMermaid(org, {
         includeIsolated: search.disconnected === "1",
       });
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       toast.success(t("actions.copyMermaidDone"));
     } catch {
       toast.error(t("actions.copyMermaidFailed"));

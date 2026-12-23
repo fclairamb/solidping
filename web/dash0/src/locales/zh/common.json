@@ -42,6 +42,7 @@
   "email": "邮箱",
   "password": "密码",
   "copied": "已复制！",
+  "copyFailed": "无法复制到剪贴板",
   "confirmDelete": "确定吗？",
   "actionCannotBeUndone": "此操作无法撤销。",
   "close": "关闭",

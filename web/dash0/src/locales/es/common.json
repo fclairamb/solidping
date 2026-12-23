@@ -42,6 +42,7 @@
   "email": "Correo electrónico",
   "password": "Contraseña",
   "copied": "¡Copiado!",
+  "copyFailed": "No se pudo copiar al portapapeles",
   "confirmDelete": "¿Está seguro?",
   "actionCannotBeUndone": "Esta acción no se puede deshacer.",
   "close": "Cerrar",
