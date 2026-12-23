@@ -110,6 +110,7 @@
     "relapseCount": "Numero di recidive",
     "descriptionLabel": "Descrizione",
     "checkLabel": "Controllo",
+    "deletedCheck": "Controllo eliminato",
     "state": "Stato",
     "checkTypeLabel": "Tipo di controllo",
     "totalDuration": "Durata totale",

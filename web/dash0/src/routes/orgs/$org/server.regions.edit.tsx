@@ -31,7 +31,7 @@ function RegionsEditPage() {
   return (
     <div className="space-y-4">
       <Button variant="ghost" size="sm" asChild className="-ml-2" data-testid="server-regions-back-button">
-        <Link to="/orgs/$org/server/regions" params={{ org }} data-testid="server-regions-back">
+        <Link to="/orgs/$org/server/regions" params={{ org }} replace data-testid="server-regions-back">
           <ArrowLeft className="mr-2 h-4 w-4" />
           {t("regions.edit.back")}
         </Link>
@@ -91,7 +91,7 @@ function RegionsForm({ org, config }: { org: string; config: SystemRegionConfig 
     try {
       await save.mutateAsync(regionConfigFromDrafts(drafts));
       toast.success(t("regions.edit.saved"));
-      navigate({ to: "/orgs/$org/server/regions", params: { org } });
+      navigate({ to: "/orgs/$org/server/regions", params: { org }, replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("unexpectedError"));
     }
@@ -198,7 +198,7 @@ function RegionsForm({ org, config }: { org: string; config: SystemRegionConfig 
           )}
         </Button>
         <Button variant="outline" asChild data-testid="server-regions-cancel-button">
-          <Link to="/orgs/$org/server/regions" params={{ org }} data-testid="server-regions-cancel">
+          <Link to="/orgs/$org/server/regions" params={{ org }} replace data-testid="server-regions-cancel">
             {tc("cancel")}
           </Link>
         </Button>

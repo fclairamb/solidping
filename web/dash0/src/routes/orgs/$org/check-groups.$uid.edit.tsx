@@ -66,7 +66,9 @@ function CheckGroupEditPage() {
 
   const waitingForFreshData = !error && !isFetchedAfterMount;
 
-  const goBack = () => navigate({ to: "/orgs/$org/checks", params: { org } });
+  // Replaces the form in the history: Back must not reopen it.
+  const goBack = () =>
+    navigate({ to: "/orgs/$org/checks", params: { org }, replace: true });
 
   const handleDelete = async () => {
     try {

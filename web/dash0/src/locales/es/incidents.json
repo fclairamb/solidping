@@ -110,6 +110,7 @@
     "relapseCount": "Número de recaídas",
     "descriptionLabel": "Descripción",
     "checkLabel": "Comprobación",
+    "deletedCheck": "Comprobación eliminada",
     "state": "Estado",
     "checkTypeLabel": "Tipo de comprobación",
     "totalDuration": "Duración total",

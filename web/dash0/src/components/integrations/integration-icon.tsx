@@ -96,6 +96,8 @@ export function integrationLabel(type: ConnectionType): string {
       return "Teams (webhook)";
     case "msteams-bot":
       return "Teams (bot)";
+    case "telegram-bot":
+      return i18n.t("common:channels.telegram-bot");
     case "ntfy":
       return "ntfy";
     case "gotify":
@@ -129,7 +131,9 @@ export function integrationLabel(type: ConnectionType): string {
     case "syslog":
       return "Syslog (TCP / TLS)";
     default:
-      return type;
+      // A ConnectionType without a case above fails the build here. At runtime,
+      // a type newer than this bundle still shows its raw name.
+      return type satisfies never;
   }
 }
 

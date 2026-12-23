@@ -44,7 +44,7 @@ function EditStatusUpdatePage() {
       translations: cleanTranslations(data.translations),
     });
     toast.success(t("statusUpdates:toast.updated"));
-    navigate({ to: "/orgs/$org/status-updates", params: { org } });
+    navigate({ to: "/orgs/$org/status-updates", params: { org }, replace: true });
   };
 
   if (error) {
@@ -77,7 +77,7 @@ function EditStatusUpdatePage() {
           {t("statusUpdates:editStatusUpdate")}
         </h1>
         <Button asChild variant="ghost" size="icon" aria-label={t("common:back")}>
-          <Link to="/orgs/$org/status-updates" params={{ org }}>
+          <Link to="/orgs/$org/status-updates" params={{ org }} replace>
             <ArrowLeft />
           </Link>
         </Button>
@@ -88,7 +88,7 @@ function EditStatusUpdatePage() {
         initialData={update}
         isPending={updateMutation.isPending}
         onCancel={() =>
-          navigate({ to: "/orgs/$org/status-updates", params: { org } })
+          navigate({ to: "/orgs/$org/status-updates", params: { org }, replace: true })
         }
         onSubmit={handleSubmit}
       />

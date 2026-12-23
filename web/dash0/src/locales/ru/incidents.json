@@ -110,6 +110,7 @@
     "relapseCount": "Число повторных сбоев",
     "descriptionLabel": "Описание",
     "checkLabel": "Проверка",
+    "deletedCheck": "Удалённая проверка",
     "state": "Состояние",
     "checkTypeLabel": "Тип проверки",
     "totalDuration": "Общая длительность",
