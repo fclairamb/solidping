@@ -398,7 +398,11 @@
         "mint": "Registrierungstoken erstellen",
         "onceTitle": "Kopieren Sie ihn jetzt — Sie werden ihn nicht wiedersehen",
         "onceDescription": "Dieser Token läuft {{expiry}} ab und registriert genau einen Agenten. Wenn Sie ihn verlieren, erstellen Sie einen neuen.",
-        "continue": "Weiter"
+        "continue": "Weiter",
+        "deviceTitle": "Oder ein kleines Gerät über seinen Code hinzufügen",
+        "deviceDescription": "Ein ESP32-Board zeigt einen Code an, sobald es in Ihrem WLAN ist. Geben Sie ihn hier ein, und das Board verbindet sich von selbst: Es muss kein Token kopiert werden. Geben Sie nur den Code eines Geräts ein, das Ihnen gehört.",
+        "deviceCode": "Gerätecode",
+        "deviceAdd": "Gerät hinzufügen"
       },
       "title": "Agent registrieren",
       "subtitle": "Eine geführte Anleitung zur Registrierung eines privaten Agenten in einem Ihrer privaten Standorte.",
@@ -504,7 +508,8 @@
       "identityKey": "Identität:",
       "sealingKey": "Versiegelung:",
       "regionKeys": "Regionsschlüssel:",
-      "edit": "Agent bearbeiten"
+      "edit": "Agent bearbeiten",
+      "device": "Gerät"
     },
     "tokens": {
       "title": "Ausstehende Registrierungstoken",

@@ -398,7 +398,11 @@
         "mint": "Gerar token de registo",
         "onceTitle": "Copie agora — não o verá novamente",
         "onceDescription": "Este token expira em {{expiry}} e regista exatamente um agente. Se o perder, gere um novo.",
-        "continue": "Continuar"
+        "continue": "Continuar",
+        "deviceTitle": "Ou adicione um dispositivo pequeno pelo código",
+        "deviceDescription": "Uma placa ESP32 mostra um código quando está na sua rede Wi-Fi. Introduza-o aqui e a placa liga-se sozinha: não há token para copiar. Introduza apenas o código de um dispositivo que lhe pertença.",
+        "deviceCode": "Código do dispositivo",
+        "deviceAdd": "Adicionar o dispositivo"
       },
       "title": "Registar um agente",
       "subtitle": "Um guia passo a passo para registar um agente remoto num dos seus locais privados.",
@@ -504,7 +508,8 @@
       "identityKey": "Identidade:",
       "sealingKey": "Selagem:",
       "regionKeys": "Chaves de região:",
-      "edit": "Editar agente"
+      "edit": "Editar agente",
+      "device": "Dispositivo"
     },
     "tokens": {
       "title": "Tokens de registo pendentes",

@@ -558,32 +558,33 @@ type sealFingerprintsKey struct{}
 // blobs sealed to these fingerprints: its own key and the region keys it
 // advertises (spec 2026-11-08-01 §7). A sealed job is then only handed out if
 // its blob lists one of them, so an agent never claims a job it cannot open.
-// Without it, no filter applies.
+// An empty list keeps every sealed job away; without it, no filter applies.
 func WithSealFingerprints(ctx context.Context, fingerprints []string) context.Context {
 	return context.WithValue(ctx, sealFingerprintsKey{}, fingerprints)
 }
 
-func sealFingerprintsFromContext(ctx context.Context) []string {
-	fingerprints, _ := ctx.Value(sealFingerprintsKey{}).([]string)
+func sealFingerprintsFromContext(ctx context.Context) ([]string, bool) {
+	fingerprints, ok := ctx.Value(sealFingerprintsKey{}).([]string)
 
-	return fingerprints
+	return fingerprints, ok
 }
 
 // sealScope keeps a sealed job away from an agent that is not one of its
 // recipients. The fingerprints are matched as quoted strings inside the
 // stored envelope's `fingerprints` array; only hex fingerprints are used, so
 // no LIKE wildcard can widen the match.
-func sealScope(query *bun.SelectQuery, fingerprints []string) *bun.SelectQuery {
+func sealScope(ctx context.Context, query *bun.SelectQuery) *bun.SelectQuery {
+	fingerprints, filtered := sealFingerprintsFromContext(ctx)
+	if !filtered {
+		return query
+	}
+
 	var valid []string
 
 	for _, fp := range fingerprints {
 		if isHexFingerprint(fp) {
 			valid = append(valid, fp)
 		}
-	}
-
-	if len(valid) == 0 {
-		return query
 	}
 
 	return query.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
@@ -903,7 +904,7 @@ func selectAvailableJobsForAgent(
 ) ([]*models.CheckJob, error) {
 	var jobs []*models.CheckJob
 
-	query := sealScope(scope.apply(tx.NewSelect().Model(&jobs)), sealFingerprintsFromContext(ctx)).
+	query := sealScope(ctx, scope.apply(tx.NewSelect().Model(&jobs))).
 		// Multi-step slices never reach an agent (spec 2026-10-03-03): the
 		// state is stored and read in-process only.
 		Where("lane <> ?", scheduling.LaneBulk).

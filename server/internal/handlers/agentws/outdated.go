@@ -64,7 +64,7 @@ func (h *Handler) maybeNotifyOutdated(ctx context.Context, state *connState, rep
 		return
 	}
 
-	if report.version == "" || state.agent.IsSystem() || state.agent.OrgUID() == "" {
+	if report.version == "" || state.agent.Device || state.agent.IsSystem() || state.agent.OrgUID() == "" {
 		return
 	}
 

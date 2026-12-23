@@ -398,7 +398,11 @@
         "mint": "Émettre le jeton d'inscription",
         "onceTitle": "Copiez-le maintenant — vous ne le reverrez plus",
         "onceDescription": "Ce jeton expire {{expiry}} et permet d'inscrire exactement un agent. Si vous le perdez, émettez-en un nouveau.",
-        "continue": "Continuer"
+        "continue": "Continuer",
+        "deviceTitle": "Ou ajouter un petit appareil par son code",
+        "deviceDescription": "Une carte ESP32 affiche un code une fois connectée à votre Wi-Fi. Saisissez-le ici et la carte se connecte toute seule : il n'y a aucun jeton à copier. N'entrez que le code d'un appareil qui vous appartient.",
+        "deviceCode": "Code de l'appareil",
+        "deviceAdd": "Ajouter l'appareil"
       },
       "title": "Inscrire un agent",
       "subtitle": "Un guide pas à pas pour inscrire un agent privé dans l'un de vos emplacements privés.",
@@ -504,7 +508,8 @@
       "identityKey": "Identité :",
       "sealingKey": "Scellement :",
       "regionKeys": "Clés de région :",
-      "edit": "Modifier l'agent"
+      "edit": "Modifier l'agent",
+      "device": "Appareil"
     },
     "tokens": {
       "title": "Jetons d'inscription en attente",

@@ -412,7 +412,11 @@
         "mint": "Wygeneruj token rejestracji",
         "onceTitle": "Skopiuj go teraz - nie zobaczysz go ponownie",
         "onceDescription": "Ten token wygasa {{expiry}} i rejestruje dokładnie jednego agenta. Jeśli go zgubisz, wygeneruj nowy.",
-        "continue": "Kontynuuj"
+        "continue": "Kontynuuj",
+        "deviceTitle": "Lub dodaj małe urządzenie za pomocą jego kodu",
+        "deviceDescription": "Płytka ESP32 pokazuje kod po połączeniu z siecią Wi-Fi. Wpisz go tutaj, a płytka połączy się sama: nie trzeba kopiować żadnego tokenu. Wpisuj tylko kod urządzenia, które należy do Ciebie.",
+        "deviceCode": "Kod urządzenia",
+        "deviceAdd": "Dodaj urządzenie"
       },
       "title": "Zarejestruj agenta",
       "subtitle": "Przewodnik krok po kroku po rejestrowaniu agenta wdrożonego w jednej z Twoich lokalizacji prywatnych.",
@@ -518,7 +522,8 @@
       "identityKey": "Tożsamość:",
       "sealingKey": "Pieczęć:",
       "regionKeys": "Klucze regionu:",
-      "edit": "Edytuj agenta"
+      "edit": "Edytuj agenta",
+      "device": "Urządzenie"
     },
     "tokens": {
       "title": "Oczekujące tokeny rejestracji",

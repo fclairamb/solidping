@@ -1,5 +1,5 @@
 import type { TranslateFn } from "@/lib/i18n-types";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
@@ -185,13 +185,26 @@ function RegisterAgentPage() {
           <LocationBanner region={selectedRegion} onChange={backToPickLocation} />
 
           {effectiveStep === 2 && (
-            <StepMintToken
-              org={org}
-              region={selectedRegion}
-              minted={minted}
-              onMinted={setMinted}
-              onContinue={() => setStep(3)}
-            />
+            <>
+              <StepMintToken
+                org={org}
+                region={selectedRegion}
+                minted={minted}
+                onMinted={setMinted}
+                onContinue={() => setStep(3)}
+              />
+              {!minted && (
+                <DeviceCodeCard
+                  org={org}
+                  region={selectedRegion}
+                  onApproved={(approval) => {
+                    setMinted(approval);
+                    // Nothing to run on a device: it is already asking.
+                    setStep(4);
+                  }}
+                />
+              )}
+            </>
           )}
 
           {effectiveStep === 3 && minted && (
@@ -505,6 +518,76 @@ function StepMintToken({
             </div>
           </>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The other way in: a board that cannot be given a token shows a code. */
+function DeviceCodeCard({
+  org,
+  region,
+  onApproved,
+}: {
+  org: string;
+  region: PrivateRegion;
+  onApproved: (approval: MintedEnrollmentToken) => void;
+}) {
+  const { t } = useTranslation(["org"]);
+  const approve = useMintEnrollmentToken(org);
+  const [code, setCode] = useState("");
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    approve.mutate({ regionSlug: region.slug, deviceCode: code }, { onSuccess: onApproved });
+  };
+
+  return (
+    <Card data-testid="wizard-device-code">
+      <CardHeader>
+        <CardTitle>
+          {t("privateLocations.wizard.step2.deviceTitle", "Or add a small device by its code")}
+        </CardTitle>
+        <CardDescription>
+          {t(
+            "privateLocations.wizard.step2.deviceDescription",
+            "An ESP32 board shows a code once it is on your Wi-Fi. Type it here and the board connects on its own: there is no token to copy. Only enter the code of a device you own.",
+          )}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} className="space-y-2" data-testid="wizard-device-code-form">
+          <Label htmlFor="wizard-device-code-input">
+            {t("privateLocations.wizard.step2.deviceCode", "Device code")}
+          </Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              id="wizard-device-code-input"
+              data-testid="wizard-device-code-input"
+              className="font-mono uppercase"
+              placeholder="7K3M-Q9WD-2HXA"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+            <Button
+              type="submit"
+              className="shrink-0"
+              disabled={!code.trim() || approve.isPending}
+              data-testid="wizard-device-code-add"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {t("privateLocations.wizard.step2.deviceAdd", "Add the device")}
+            </Button>
+          </div>
+          {approve.error && (
+            <p className="text-sm text-destructive" data-testid="wizard-device-code-error">
+              {approve.error.message}
+            </p>
+          )}
+        </form>
       </CardContent>
     </Card>
   );

@@ -66,6 +66,10 @@ type Agent struct {
 	// (issue #1177 part C). It becomes the current key when the region
 	// switches. Empty current key + next: a new agent waiting for the switch.
 	NextSealingPublicKey *string `bun:"next_sealing_public_key"`
+	// Device marks an agent enrolled with a device code (an ESP32 board). It
+	// holds no sealing key at all, by design: it never runs a check that has
+	// stored credentials, and its firmware does not follow the server's version.
+	Device bool `bun:"device,notnull"`
 	// Fingerprint is a short hash of the Ed25519 key, shown in UI/logs.
 	Fingerprint string     `bun:"fingerprint,notnull"`
 	Status      string     `bun:"status,notnull"`
@@ -109,7 +113,8 @@ func NewSystemAgent(region, name, ed25519Pub, x25519Pub, fingerprint string) *Ag
 	return newAgent(AgentKindSystem, region, name, ed25519Pub, x25519Pub, fingerprint)
 }
 
-// newAgent is the shared constructor; callers set OrganizationUID per kind.
+// newAgent is the shared constructor; callers set OrganizationUID per kind. No
+// sealing key means a device: every other enrollment is refused without one.
 func newAgent(kind, region, name, ed25519Pub, x25519Pub, fingerprint string) *Agent {
 	now := time.Now()
 
@@ -120,6 +125,7 @@ func newAgent(kind, region, name, ed25519Pub, x25519Pub, fingerprint string) *Ag
 		Name:             name,
 		Ed25519PublicKey: ed25519Pub,
 		SealingPublicKey: x25519Pub,
+		Device:           x25519Pub == "",
 		Fingerprint:      fingerprint,
 		Status:           AgentStatusActive,
 		EnrolledAt:       now,
@@ -256,6 +262,12 @@ func IsHybridSealingKey(recipient string) bool {
 // IsClassicSealingKey reports whether a stored sealing key is classic.
 func IsClassicSealingKey(recipient string) bool {
 	return recipient != "" && !IsHybridSealingKey(recipient)
+}
+
+// NeedsHybridSealingKey reports an agent that should hold a hybrid sealing key
+// and does not. A device never holds one.
+func (a *Agent) NeedsHybridSealingKey() bool {
+	return !a.Device && a.HybridSealingKey() == ""
 }
 
 // NextSealingKey returns the next sealing key, "" when none.

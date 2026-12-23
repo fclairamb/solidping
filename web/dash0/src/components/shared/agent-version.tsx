@@ -37,15 +37,17 @@ export function agentVersionState(
 /**
  * Whether an agent needs a hand-made upgrade notice (spec 2026-11-26-03): live
  * (active), reporting a version that differs from the server's, and not
- * pinned on purpose. Unknown is never outdated.
+ * pinned on purpose. Unknown is never outdated, and neither is a device: its
+ * version is its own firmware's.
  */
 export function isAgentOutdated(
-  agent: { status: string; version?: string | null; versionPinned?: boolean },
+  agent: { status: string; version?: string | null; versionPinned?: boolean; device?: boolean },
   serverVersion?: string | null
 ): boolean {
   return (
     agent.status === "active" &&
     !agent.versionPinned &&
+    !agent.device &&
     agentVersionState(agent.version, serverVersion) === "drifted"
   );
 }

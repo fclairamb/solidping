@@ -204,7 +204,7 @@ func (s *Service) agentsWithoutHybridKey(ctx context.Context, orgUID, region str
 	var out []AgentRow
 
 	for _, agent := range agents {
-		if agent.HybridSealingKey() == "" {
+		if agent.NeedsHybridSealingKey() {
 			out = append(out, AgentRow{Name: agent.Name, Region: agent.Region})
 		}
 	}

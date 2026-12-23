@@ -130,6 +130,24 @@ Enrollment refusals (`error` frame `code`):
 A malformed `ed25519PublicKey` or a first frame other than `enroll` closes the
 socket with code `4401` and no frame.
 
+### First connection of a device: a code instead of a token
+
+Since v0.78. A board too small to be given a token shows a code instead, and an
+admin types it in the dashboard (**Register an agent**).
+
+1. The device generates an Ed25519 key. Its code is the first 60 bits of the
+   SHA-256 of the base64 public key, in Crockford's base32, as `XXXX-XXXX-XXXX`.
+2. It calls `POST /api/v1/agent/enroll-device` every 5 seconds with
+   `{"ed25519PublicKey", "name", "version"}`, signed like a reconnect (below)
+   over the exact body, without `X-Sp-Agent-Uid`.
+3. `202` with `"status": "pending"`: not approved yet. `200` with
+   `"status": "approved"`: the body carries the `agentUid` to keep. `402`: the
+   organization reached its number of agents. `403`: the agent was revoked.
+4. It opens the WebSocket with signed headers. It never sends `enroll`.
+
+A device has no sealing key, so it never receives a check that has stored
+credentials.
+
 ### Every later connection: signed headers
 
 The worker keeps its `agentUid` and both private keys. Every reconnect signs

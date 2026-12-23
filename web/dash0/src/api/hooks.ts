@@ -10411,6 +10411,9 @@ export interface AgentInfo {
   /** Hybrid key waiting for its region's switch, at the latest at sealingSwitchAt. */
   nextRecipientFingerprint?: string;
   sealingSwitchAt?: string;
+  /** A small board enrolled with a device code: its version is its own
+   * firmware's, and it runs no check that has stored credentials. */
+  device?: boolean;
   status: "active" | "revoked";
   lastSeenAt?: string;
   enrolledAt: string;
@@ -10475,7 +10478,8 @@ export interface EnrollmentToken {
 
 export interface MintedEnrollmentToken {
   uid: string;
-  /** The one-shot spe_ secret — shown exactly once, never retrievable again. */
+  /** The one-shot spe_ secret — shown exactly once, never retrievable again.
+   * Empty when a device code was approved. */
   token: string;
   region: string;
   expiresAt: string;
@@ -10701,7 +10705,7 @@ export function useMintEnrollmentToken(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (request: { regionSlug: string; expiresIn?: string }) =>
+    mutationFn: (request: { regionSlug: string; expiresIn?: string; deviceCode?: string }) =>
       apiFetch<MintedEnrollmentToken>(
         `/api/v1/orgs/${org}/agent-enrollment-tokens`,
         {

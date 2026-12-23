@@ -59,6 +59,19 @@ On the location's row, mint an **enrollment token** (`spe_…`). It is shown
 **exactly once** (the server stores only its hash), enrolls **exactly one
 agent**, and expires after 24 hours by default.
 
+### Or add a small device by its code
+
+*Since v0.78.* A small board such as an ESP32 is not given a token. Once it is on
+your Wi-Fi it shows a **device code** like `7K3M-Q9WD-2HXA`:
+
+1. Open **Private locations → Register an agent** and pick the location.
+2. Type the code under **Or add a small device by its code**.
+3. The board connects on its own within a few seconds.
+
+Only enter the code of a device you own: the device behind the code joins your
+private location. A device counts as one agent, and never receives a check that
+has stored credentials. To remove it, revoke it in the agent list.
+
 ## 3. Run the agent
 
 The agent is the standard SolidPing container in agent mode — no separate

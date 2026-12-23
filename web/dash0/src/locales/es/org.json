@@ -398,7 +398,11 @@
         "mint": "Emitir token de inscripción",
         "onceTitle": "Cópialo ahora — no volverás a verlo",
         "onceDescription": "Este token caduca {{expiry}} y permite inscribir exactamente un agente. Si lo pierde, emita uno nuevo.",
-        "continue": "Continuar"
+        "continue": "Continuar",
+        "deviceTitle": "O añadir un dispositivo pequeño con su código",
+        "deviceDescription": "Una placa ESP32 muestra un código cuando está en su Wi-Fi. Escríbalo aquí y la placa se conecta sola: no hay ningún token que copiar. Introduzca solo el código de un dispositivo que le pertenezca.",
+        "deviceCode": "Código del dispositivo",
+        "deviceAdd": "Añadir el dispositivo"
       },
       "title": "Inscribir un agente",
       "subtitle": "Una guía paso a paso para inscribir un agente privado en una de tus ubicaciones privadas.",
@@ -504,7 +508,8 @@
       "identityKey": "Identidad:",
       "sealingKey": "Sellado:",
       "regionKeys": "Claves de región:",
-      "edit": "Editar agente"
+      "edit": "Editar agente",
+      "device": "Dispositivo"
     },
     "tokens": {
       "title": "Tokens de inscripción pendientes",

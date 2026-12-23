@@ -64,6 +64,19 @@ Sur la ligne de la localisation, générez un **jeton d'enrôlement** (`spe_…`
 **exactement une fois** (le serveur ne stocke que son haché), enrôle **exactement un
 agent**, et expire après 24 heures par défaut.
 
+### Ou ajouter un petit appareil par son code {#or-add-a-small-device-by-its-code}
+
+*Depuis la v0.78.* Une petite carte comme un ESP32 ne reçoit pas de jeton. Une fois connectée à
+votre Wi-Fi, elle affiche un **code d'appareil** comme `7K3M-Q9WD-2HXA` :
+
+1. Ouvrez **Emplacements privés → Inscrire un agent** et choisissez l'emplacement.
+2. Saisissez le code sous **Ou ajouter un petit appareil par son code**.
+3. La carte se connecte toute seule en quelques secondes.
+
+N'entrez que le code d'un appareil qui vous appartient : l'appareil derrière ce code rejoint votre
+emplacement privé. Un appareil compte comme un agent, et ne reçoit jamais de vérification qui a
+des identifiants enregistrés. Pour le retirer, révoquez-le dans la liste des agents.
+
 ## 3. Exécuter l'agent {#3-run-the-agent}
 
 L'agent est le conteneur SolidPing standard en mode agent — pas de binaire séparé, pas de base de

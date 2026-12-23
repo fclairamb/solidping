@@ -398,7 +398,11 @@
         "mint": "Genera il token di registrazione",
         "onceTitle": "Copialo ora: non lo vedrai più",
         "onceDescription": "Questo token scade {{expiry}} e registra esattamente un agente. Se lo perdi, generane uno nuovo.",
-        "continue": "Continua"
+        "continue": "Continua",
+        "deviceTitle": "Oppure aggiungi un piccolo dispositivo con il suo codice",
+        "deviceDescription": "Una scheda ESP32 mostra un codice quando è connessa al tuo Wi-Fi. Digitalo qui e la scheda si connette da sola: non c'è alcun token da copiare. Inserisci solo il codice di un dispositivo che possiedi.",
+        "deviceCode": "Codice del dispositivo",
+        "deviceAdd": "Aggiungi il dispositivo"
       },
       "title": "Registra un agente",
       "subtitle": "Una procedura guidata per registrare un agente remoto in una delle tue posizioni private.",
@@ -504,7 +508,8 @@
       "identityKey": "Identità:",
       "sealingKey": "Chiave di sigillatura:",
       "regionKeys": "Chiavi di regione:",
-      "edit": "Modifica l'agente"
+      "edit": "Modifica l'agente",
+      "device": "Dispositivo"
     },
     "tokens": {
       "title": "Token di registrazione in attesa",

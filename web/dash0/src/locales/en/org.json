@@ -398,7 +398,11 @@
         "mint": "Mint enrollment token",
         "onceTitle": "Copy it now — you won't see this again",
         "onceDescription": "This token expires {{expiry}} and enrolls exactly one agent. If you lose it, mint a new one.",
-        "continue": "Continue"
+        "continue": "Continue",
+        "deviceTitle": "Or add a small device by its code",
+        "deviceDescription": "An ESP32 board shows a code once it is on your Wi-Fi. Type it here and the board connects on its own: there is no token to copy. Only enter the code of a device you own.",
+        "deviceCode": "Device code",
+        "deviceAdd": "Add the device"
       },
       "title": "Register an agent",
       "subtitle": "A guided walkthrough for enrolling a deported agent into one of your private locations.",
@@ -504,7 +508,8 @@
       "identityKey": "Identity:",
       "sealingKey": "Sealing:",
       "regionKeys": "Region keys:",
-      "edit": "Edit agent"
+      "edit": "Edit agent",
+      "device": "Device"
     },
     "tokens": {
       "title": "Pending enrollment tokens",

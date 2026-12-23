@@ -43,6 +43,9 @@ var (
 	ErrRegionHasAgents  = errors.New("private region still has enrolled agents; revoke them first")
 	ErrAgentNotFound    = errors.New("agent not found")
 	ErrInvalidExpiresIn = errors.New("expiresIn must be a positive duration no greater than 30 days")
+	ErrDeviceApproved   = errors.New("this device code is already approved in another organization")
+	ErrDeviceEnrolled   = errors.New("this device is already added")
+	ErrDeviceRevoked    = errors.New("this device was revoked: delete it from the list, or reset it to get a new code")
 )
 
 // Service provides business logic for the private-locations admin API.
@@ -479,11 +482,14 @@ type MintEnrollmentTokenRequest struct {
 	RegionSlug string `json:"regionSlug"`
 	// ExpiresIn is an optional Go duration string (default 24h, max 30d).
 	ExpiresIn string `json:"expiresIn,omitempty"`
+	// DeviceCode approves the device that shows this code instead of minting
+	// a token: nothing has to be copied to the device.
+	DeviceCode string `json:"deviceCode,omitempty"`
 }
 
 // MintEnrollmentTokenResponse carries the freshly-minted token. The `Token`
 // field is the ONLY time the secret is ever readable — the server stores just
-// its SHA-256 hash.
+// its SHA-256 hash. Empty when a device code was approved.
 type MintEnrollmentTokenResponse struct {
 	UID       string    `json:"uid"`
 	Token     string    `json:"token"`
@@ -536,7 +542,7 @@ func (s *Service) MintEnrollmentToken(
 		return nil, err
 	}
 
-	token, hash, err := agentcrypto.GenerateEnrollmentToken()
+	token, hash, err := s.enrollmentSecret(ctx, org.UID, req.DeviceCode)
 	if err != nil {
 		return nil, err
 	}
@@ -546,6 +552,11 @@ func (s *Service) MintEnrollmentToken(
 
 	row := models.NewAgentEnrollmentToken(org.UID, full, hash, expiresAt, createdByUserUID)
 	if err := s.db.CreateAgentEnrollmentToken(ctx, row); err != nil {
+		// The hash is unique: another organization approved the code first.
+		if req.DeviceCode != "" && db.IsUniqueViolation(err) {
+			return nil, ErrDeviceApproved
+		}
+
 		return nil, err
 	}
 
@@ -567,6 +578,45 @@ func (s *Service) MintEnrollmentToken(
 		Region:    full,
 		ExpiresAt: expiresAt,
 	}, nil
+}
+
+// enrollmentSecret returns a fresh token and its hash or, for a device code,
+// no token and the hash the device is looked up by.
+func (s *Service) enrollmentSecret(ctx context.Context, orgUID, deviceCode string) (string, string, error) {
+	if deviceCode == "" {
+		return agentcrypto.GenerateEnrollmentToken()
+	}
+
+	code, err := agentcrypto.NormalizeDeviceCode(deviceCode)
+	if err != nil {
+		return "", "", err
+	}
+
+	prefix, err := agentcrypto.DeviceFingerprintPrefix(code)
+	if err != nil {
+		return "", "", err
+	}
+
+	known, err := db.AgentByFingerprintPrefix(ctx, s.db.DB(), prefix)
+	if err != nil {
+		return "", "", err
+	}
+
+	if known != nil {
+		if known.Status == models.AgentStatusActive {
+			return "", "", ErrDeviceEnrolled
+		}
+
+		return "", "", ErrDeviceRevoked
+	}
+
+	// Approving again replaces this organization's earlier approval.
+	hash := agentcrypto.HashDeviceCode(code)
+	if err := db.RetireEnrollmentTokens(ctx, s.db.DB(), hash, orgUID, time.Now()); err != nil {
+		return "", "", err
+	}
+
+	return "", hash, nil
 }
 
 // resolveTTL parses the optional ExpiresIn duration, applying the default and cap.
@@ -752,6 +802,9 @@ type AgentResponse struct {
 	// liveness monitor uses (spec 2026-09-25-05). Computed server-side so the
 	// page and the monitor can never disagree.
 	Online bool `json:"online"`
+	// Device marks a small board enrolled with a device code: its version is
+	// its firmware's, and it runs no check that has stored credentials.
+	Device bool `json:"device"`
 	// MaxIdleSeconds is the idle window the agent set with set_parameter
 	// (spec 2026-12-10-02): the longest it lets the link stay silent. Null
 	// when it never set one (the server then pings every 30 seconds).
@@ -823,9 +876,10 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			RevokedAt:                    row.RevokedAt,
 			Version:                      versions[row.UID].version,
 			VersionPinned:                versions[row.UID].pinned,
-			VersionSupported:             versionSupported(versions[row.UID].version),
-			Outdated:                     versionOutdated(versions[row.UID].version),
+			VersionSupported:             row.Device || versionSupported(versions[row.UID].version),
+			Outdated:                     !row.Device && versionOutdated(versions[row.UID].version),
 			MinVersion:                   agentcrypto.MinAgentVersion,
+			Device:                       row.Device,
 			Runtime:                      versions[row.UID].runtime,
 			SelfUpdated:                  versions[row.UID].selfUpdated,
 			ImageVersion:                 versions[row.UID].imageVersion,
@@ -1402,7 +1456,7 @@ func hybridKeyState(out *AgentResponse, row *models.Agent, windows map[string]se
 	}
 
 	out.SealingKeyUpdateNeeded = row.SealingKeyUpdateNeeded() && !out.CanRotateKey
-	out.SealingOutOfSync = row.SealingPublicKey == "" && row.NextSealingKey() == ""
+	out.SealingOutOfSync = !row.Device && row.SealingPublicKey == "" && row.NextSealingKey() == ""
 
 	if next := row.NextSealingKey(); next != "" {
 		out.NextRecipientFingerprint = credentials.RecipientFingerprint(next)

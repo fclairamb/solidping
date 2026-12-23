@@ -29,6 +29,27 @@ Auth (agent credentials, two phases):
   frame, `X-Sp-Agent-Boot-Id` on reconnect, optional). A changed boot ID frees
   the leases of the agent's previous process (spec 2026-11-14-03).
 
+### POST /api/v1/agent/enroll-device
+Enrollment of a device: a board (ESP32) too small to be given a token. It shows
+the code of its Ed25519 key (`agents.DeviceCode`, 12 characters, 60 bits), an
+admin approves the code with the `deviceCode` of an enrollment token, and the
+device calls this route every few seconds until then. Not in `openapi.yaml`:
+only firmware calls it.
+
+Body `{"ed25519PublicKey", "name", "version"}`, signed with that key: headers
+`X-Sp-Timestamp`, `X-Sp-Nonce`, `X-Sp-Signature`, `X-Sp-Signature-Version: 2`.
+
+| Response | Meaning |
+|---|---|
+| `202 {"status":"pending","deviceCode"}` | Not approved (or the approval expired). Nothing is stored. |
+| `200 {"status":"approved","deviceCode","agentUid","region"}` | Enrolled. The same key always gets the same agent. |
+| `401` | Bad signature, or a clock more than 5 minutes off |
+| `402 QUOTA_EXCEEDED` | `maxDeportedAgents` reached. The approval stays usable. |
+| `403` | The agent was revoked |
+
+The agent row has `device = true` and no sealing key: a claim never gives it a
+check with sealed secrets. It then connects to `/agent/ws` with signed headers.
+
 ### POST /api/v1/agent/attachments
 The WS route's sibling, and its counterpart: the socket is a JSON control
 channel, this is the only way an agent gets **binary bytes** into storage
@@ -148,6 +169,11 @@ mint time).
 ### POST /api/v1/orgs/:org/agent-enrollment-tokens
 Mint an enrollment token. The response carries the plaintext token — this is
 the only time it is available.
+
+With `deviceCode` (as typed: any case, dashes optional), no token is minted
+(`token` is empty): the device that shows this code may enroll. `400` for a
+malformed code, `409 CONFLICT` when the device is already added, revoked, or
+approved in another organization.
 
 ### DELETE /api/v1/orgs/:org/agent-enrollment-tokens/:uid
 Revoke an unused enrollment token.

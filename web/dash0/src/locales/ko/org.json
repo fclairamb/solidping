@@ -391,7 +391,11 @@
         "mint": "등록 토큰 발급",
         "onceTitle": "지금 복사하세요. 다시 볼 수 없습니다",
         "onceDescription": "이 토큰은 {{expiry}}에 만료되며 정확히 한 에이전트를 등록합니다. 분실하면 새 토큰을 발급하세요.",
-        "continue": "계속"
+        "continue": "계속",
+        "deviceTitle": "또는 코드로 소형 기기 추가",
+        "deviceDescription": "ESP32 보드는 Wi-Fi에 연결되면 코드를 표시합니다. 여기에 입력하면 보드가 스스로 연결되며, 복사할 토큰이 없습니다. 본인이 소유한 기기의 코드만 입력하세요.",
+        "deviceCode": "기기 코드",
+        "deviceAdd": "기기 추가"
       },
       "title": "에이전트 등록",
       "subtitle": "외부에 배치한 에이전트를 프라이빗 위치에 등록하는 안내 워크스루입니다.",
@@ -497,7 +501,8 @@
       "identityKey": "신원:",
       "sealingKey": "봉인 키:",
       "regionKeys": "리전 키:",
-      "edit": "에이전트 편집"
+      "edit": "에이전트 편집",
+      "device": "기기"
     },
     "tokens": {
       "title": "대기 중인 등록 토큰",

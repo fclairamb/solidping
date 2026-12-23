@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/config"
 	entcore "github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -201,6 +202,10 @@ func (h *Handler) writeServiceError(writer http.ResponseWriter, request *http.Re
 		return h.WriteErrorErr(writer, request, http.StatusNotFound, base.ErrorCodeNotFound, "Private region not found", err)
 	case errors.Is(err, ErrAgentNotFound):
 		return h.WriteErrorErr(writer, request, http.StatusNotFound, base.ErrorCodeNotFound, "Agent not found", err)
+	case errors.Is(err, agentcrypto.ErrInvalidDeviceCode):
+		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	case errors.Is(err, ErrDeviceApproved), errors.Is(err, ErrDeviceEnrolled), errors.Is(err, ErrDeviceRevoked):
+		return h.WriteErrorErr(writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrInvalidRegionKey):
 		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	case errors.Is(err, ErrRegionKeyNotDistributed):

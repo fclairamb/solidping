@@ -19,6 +19,7 @@ string; see [../conventions/regions.md](../conventions/regions.md)).
 | name | text | Human-readable agent name |
 | ed25519_public_key | text | Base64 Ed25519 identity public key; verifies reconnect signatures |
 | x25519_public_key | text | age X25519 recipient (`age1...`) credentials are sealed to |
+| device | boolean | True for a small board enrolled with a device code: no sealing key, no check with stored credentials, own firmware version |
 | fingerprint | text | Short display fingerprint of the identity key |
 | status | text | Lifecycle status (default `active`) |
 | last_seen_at | timestamptz | Last WebSocket activity |

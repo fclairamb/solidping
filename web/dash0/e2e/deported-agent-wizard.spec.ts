@@ -1,3 +1,4 @@
+import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { test, expect, API_BASE, type Page } from "./fixtures";
 
 // E2E for the guided "Register an agent" wizard (spec 2026-07-18-02): pick an
@@ -290,5 +291,78 @@ test.describe.serial("Register an agent wizard", () => {
     // "Token no longer available" card. The used-token signal must win.
     await expect(page.getByTestId("wizard-step-success")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("wizard-step-success")).toContainText("race-agent");
+  });
+
+  // A small board (ESP32) gets no token: it shows the code of its key, the
+  // admin types it, and the board's next call enrolls it. The board is played
+  // here by the same signed HTTP call its firmware makes.
+  test("adds a device by its code", async ({ authenticatedPage }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+
+    const resp = await page.request.post(`${API_BASE}/api/v1/orgs/test/private-regions`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { slug: REGION_SLUG, name: "E2E Wizard DC" },
+    });
+    expect(resp.ok()).toBeTruthy();
+
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const callHome = async () => {
+      const path = "/api/v1/agent/enroll-device";
+      const body = JSON.stringify({
+        // The last 32 bytes of the DER form are the raw key.
+        ed25519PublicKey: publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64"),
+        name: "e2e-board",
+        version: "0.1.0",
+      });
+      const timestamp = new Date().toISOString();
+      const nonce = randomUUID();
+      const hash = createHash("sha256").update(body).digest("hex");
+      const signature = sign(null, Buffer.from(`v2|POST|${path}|${timestamp}|${nonce}|${hash}`), privateKey);
+      return page.request.post(`${API_BASE}${path}`, {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Sp-Timestamp": timestamp,
+          "X-Sp-Nonce": nonce,
+          "X-Sp-Signature": signature.toString("base64"),
+          "X-Sp-Signature-Version": "2",
+        },
+        data: Buffer.from(body),
+      });
+    };
+
+    const pending = await callHome();
+    expect(pending.status()).toBe(202);
+    const code: string = (await pending.json()).deviceCode;
+
+    await page.goto(`orgs/test/organization/private-locations/register?regionSlug=${REGION_SLUG}`);
+    const input = page.getByTestId("wizard-device-code-input");
+
+    await input.fill("not a code");
+    await page.getByTestId("wizard-device-code-add").click();
+    await expect(page.getByTestId("wizard-device-code-error")).toBeVisible();
+
+    // Typed the way a person does: lower case, without the dashes.
+    await input.fill(code.toLowerCase().replaceAll("-", ""));
+    await page.getByTestId("wizard-device-code-add").click();
+    await expect(page.getByTestId("wizard-step-waiting")).toBeVisible();
+
+    const approved = await callHome();
+    expect(approved.status()).toBe(200);
+    const { agentUid } = await approved.json();
+
+    await expect(page.getByTestId("wizard-step-success")).toContainText("e2e-board", { timeout: 15_000 });
+
+    await page.goto("orgs/test/organization/private-locations");
+    await expect(page.getByTestId(`agent-device-${agentUid}`)).toBeVisible();
+    await expect(page.getByTestId(`agent-version-${agentUid}`)).toHaveAttribute("data-agent-version", "match");
+
+    // Twice: the first call revokes, the second one deletes the row, so that
+    // the location can be deleted.
+    for (let i = 0; i < 2; i++) {
+      await page.request.delete(`${API_BASE}/api/v1/orgs/test/agents/${agentUid}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    }
   });
 });

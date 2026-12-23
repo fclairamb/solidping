@@ -2248,6 +2248,10 @@ func oversized(payload map[string]any) bool {
 // open: its own X25519 key or a region key it advertises (spec 2026-11-08-01
 // §7). A system agent gets a per-claim re-seal instead (sealJobForSystemAgent).
 func withAgentSealFingerprints(ctx context.Context, agent *models.Agent, capabilities []string) context.Context {
+	if agent.Device {
+		return checkjobsvc.WithSealFingerprints(ctx, []string{})
+	}
+
 	if agent.IsSystem() || (agent.SealingPublicKey == "" && agent.PreviousSealingPublicKey == nil &&
 		agent.NextSealingKey() == "") {
 		return ctx

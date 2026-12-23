@@ -124,7 +124,7 @@ func decide(agents []*models.Agent, window *sealing.RegionWindow, now time.Time,
 			hasNext = true
 		}
 
-		if agent.HybridSealingKey() == "" {
+		if agent.NeedsHybridSealingKey() {
 			allHybrid = false
 		}
 
@@ -410,7 +410,7 @@ func (s *Service) switchRegion(
 			continue
 		}
 
-		if models.IsHybridSealingKey(agent.SealingPublicKey) {
+		if agent.Device || models.IsHybridSealingKey(agent.SealingPublicKey) {
 			continue
 		}
 

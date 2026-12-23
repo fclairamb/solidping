@@ -626,7 +626,14 @@ function AgentsCard({ org }: { org: string }) {
               <TableBody>
                 {agents?.map((agent) => (
                   <TableRow key={agent.uid} data-testid={`agent-row-${agent.uid}`}>
-                    <TableCell className="font-medium">{agent.name}</TableCell>
+                    <TableCell className="font-medium">
+                      {agent.name}
+                      {agent.device && (
+                        <Badge variant="secondary" className="ml-2" data-testid={`agent-device-${agent.uid}`}>
+                          {t("privateLocations.agents.device", "Device")}
+                        </Badge>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{agent.region}</code>
                     </TableCell>
@@ -654,7 +661,8 @@ function AgentsCard({ org }: { org: string }) {
                     <TableCell>
                       <AgentVersionCell
                         agentVersion={agent.version}
-                        serverVersion={versionData?.version}
+                        // A device's version is its firmware's: nothing to compare.
+                        serverVersion={agent.device ? agent.version : versionData?.version}
                         pinned={agent.versionPinned}
                         selfUpdated={agent.selfUpdated}
                         imageVersion={agent.imageVersion}
