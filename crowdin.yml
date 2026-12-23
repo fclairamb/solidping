@@ -15,7 +15,8 @@ preserve_hierarchy: true
 
 # Only the languages the code loads are written to the repository. A language
 # being translated on Crowdin stays there until it is wired in (the steps are
-# in wiki/conventions/crowdin.md): then add its Crowdin id here.
+# in wiki/conventions/crowdin.md): then add its Crowdin id here. The workflow
+# adds it to the Crowdin project (scripts/crowdin-languages.mjs).
 export_languages:
   - fr
   - de
