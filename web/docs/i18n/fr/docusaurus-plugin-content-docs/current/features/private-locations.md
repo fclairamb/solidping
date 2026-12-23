@@ -66,15 +66,25 @@ agent**, et expire après 24 heures par défaut.
 
 ### Ou ajouter un petit appareil par son code {#or-add-a-small-device-by-its-code}
 
-*Depuis la v0.78.* Une petite carte comme un ESP32 ne reçoit pas de jeton. Une fois connectée à
-votre Wi-Fi, elle affiche un **code d'appareil** comme `7K3M-Q9WD-2HXA` :
+*Depuis la v0.78.* Une petite carte comme un ESP32 se configure depuis un téléphone, avec un code de
+configuration au lieu d'une commande de conteneur :
 
-1. Ouvrez le lien que la carte affiche (un bouton, ou un lien à copier), puis
-   choisissez l'emplacement. Le code est déjà rempli : vérifiez que c'est bien celui de votre
-   carte. Sans le lien, ouvrez **Emplacements privés → Inscrire un agent**, choisissez
-   l'emplacement et saisissez le code sous **Ou ajouter un petit appareil par son code**.
-2. Sélectionnez **Ajouter l'appareil**.
-3. La carte se connecte toute seule en quelques secondes.
+1. Sur le téléphone, ouvrez **Emplacements privés → Inscrire un agent**, choisissez l'emplacement et
+   sélectionnez **Obtenir un code de configuration**, puis **Copier le code de configuration**.
+2. Dans les réglages Wi-Fi du téléphone, rejoignez le réseau de la carte, `SolidPing-XXXX`. Sa page de
+   configuration s'ouvre.
+3. Choisissez votre Wi-Fi, saisissez son mot de passe, collez le code de configuration et sélectionnez
+   **Connect**. La carte se connecte avant que son propre réseau ne se ferme.
+
+Le code de configuration contient l'adresse de votre serveur et un jeton d'inscription : il inscrit un
+appareil, une seule fois, dans les 24 heures. Configurez de nouveau une carte avec un nouveau code pour la
+changer d'emplacement, ou pour la remettre en service après l'avoir révoquée.
+
+Sans code de configuration, la carte affiche un **code d'appareil** comme `7K3M-Q9WD-2HXA` une fois connectée
+à votre Wi-Fi, et un lien à copier. Ouvrez le lien dans votre navigateur, choisissez l'emplacement, vérifiez
+que le code est bien celui de votre carte et sélectionnez **Ajouter l'appareil**. Vous pouvez aussi saisir le
+code dans **Inscrire un agent**. Une carte qui attend depuis plus de 10 minutes interroge le serveur de moins
+en moins souvent, jusqu'à une fois par jour : appuyez une fois sur son bouton pour qu'elle le fasse aussitôt.
 
 N'entrez que le code d'un appareil qui vous appartient : l'appareil derrière ce code rejoint votre
 emplacement privé. Un appareil compte comme un agent, et ne reçoit jamais de vérification qui a

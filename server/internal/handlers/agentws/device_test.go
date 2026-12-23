@@ -14,6 +14,7 @@ import (
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentws"
 )
@@ -26,6 +27,8 @@ type device struct {
 	keys *agentcrypto.AgentKeys
 	// description is what the board says it is.
 	description models.AgentDescription
+	// token is the one of the setup code it was given.
+	token string
 }
 
 func (e *env) newDevice() *device {
@@ -89,7 +92,7 @@ func (d *device) body() []byte {
 
 	body, err := json.Marshal(agentws.EnrollDeviceRequest{
 		Ed25519PublicKey: d.keys.Ed25519PublicKey, Name: "esp32-7f3a", Version: "0.1.0",
-		AgentDescription: d.description,
+		EnrollmentToken: d.token, AgentDescription: d.description,
 	})
 	require.NoError(d.e.t, err)
 
@@ -286,4 +289,72 @@ func TestEnrollDeviceAtAgentCap(t *testing.T) {
 
 	status, _ = second.enroll()
 	r.Equal(http.StatusOK, status)
+}
+
+func TestEnrollDeviceWithToken(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newEnvWithAgentCap(t, 1)
+	board := e.newDevice()
+
+	mint := func(region string, expiresAt time.Time) string {
+		token, hash, err := agentcrypto.GenerateEnrollmentToken()
+		r.NoError(err)
+		r.NoError(e.dbSvc.CreateAgentEnrollmentToken(
+			t.Context(), models.NewAgentEnrollmentToken(e.org.UID, region, hash, expiresAt, nil)))
+
+		return token
+	}
+
+	enrolled := func(region string) string {
+		status, resp := board.enroll()
+		r.Equal(http.StatusOK, status)
+		r.Equal(region, resp.Region)
+
+		_, err := e.dbSvc.GetAgentEnrollmentTokenByHash(t.Context(), agentcrypto.HashEnrollmentToken(board.token))
+		r.ErrorIs(err, db.ErrEnrollmentTokenInvalid, "the token is used")
+
+		return resp.AgentUID
+	}
+
+	board.token = "spe_unknown"
+	status, resp := board.enroll()
+	r.Equal(http.StatusAccepted, status, "its code can still be approved")
+	r.NotEmpty(resp.DeviceCode)
+
+	board.token = mint(testRegion, time.Now().Add(-time.Minute))
+	status, _ = board.enroll()
+	r.Equal(http.StatusAccepted, status, "an expired token")
+
+	board.token = mint(testRegion, time.Now().Add(time.Hour))
+	first := enrolled(testRegion)
+	r.Equal(first, enrolled(testRegion), "the answer was lost: the same token gives the same agent")
+
+	thief := e.newDevice()
+	thief.token = board.token
+	status, _ = thief.enroll()
+	r.Equal(http.StatusAccepted, status, "a used token enrolls nobody else")
+
+	board.token = mint(testRegion, time.Now().Add(time.Hour))
+	r.Equal(first, enrolled(testRegion), "set up again for the same location")
+
+	const otherRegion = "@attic"
+
+	board.token = mint(otherRegion, time.Now().Add(time.Hour))
+	second := enrolled(otherRegion)
+	r.NotEqual(first, second, "moved to another location, with a plan of one agent")
+
+	r.NoError(e.dbSvc.RevokeAgent(t.Context(), e.org.UID, second))
+
+	status, _ = board.enroll()
+	r.Equal(http.StatusForbidden, status)
+
+	board.token = mint(otherRegion, time.Now().Add(time.Hour))
+	third := enrolled(otherRegion)
+	r.NotEqual(second, third, "a new token brings a revoked device back")
+
+	rows, err := e.dbSvc.ListAgents(t.Context(), e.org.UID)
+	r.NoError(err)
+	r.Len(rows, 1)
 }

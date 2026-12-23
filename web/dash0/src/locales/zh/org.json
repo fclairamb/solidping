@@ -392,8 +392,10 @@
         "onceTitle": "立即复制：你不会再看到它",
         "onceDescription": "此令牌的过期时间为 {{expiry}}，且只能注册一个代理。如果丢失，请重新签发。",
         "continue": "继续",
-        "deviceTitle": "或者通过代码添加小型设备",
-        "deviceDescription": "ESP32 开发板连上你的 Wi-Fi 后会显示一个代码。在此输入后，开发板会自行连接，无需复制令牌。请只输入你自己设备的代码。",
+        "deviceTitle": "或者设置 ESP32 开发板",
+        "deviceDescription": "在此获取设置码，然后将它与 Wi-Fi 密码一起填入开发板的设置页面。只用手机即可完成。",
+        "deviceSetupCode": "获取设置码",
+        "deviceHasCode": "开发板已连上你的 Wi-Fi？请输入它显示的代码。请只输入你自己设备的代码。",
         "deviceCode": "设备代码",
         "deviceAdd": "添加设备",
         "linkedTitle": "批准此设备",
@@ -436,7 +438,16 @@
         "consumedDescription": "此令牌已被使用，或在其他地方被取消。",
         "retry": "签发新令牌",
         "waitingTitle": "4. 等待代理连接",
-        "waitingDescription": "代理注册后会自动更新，无需刷新。"
+        "waitingDescription": "代理注册后会自动更新，无需刷新。",
+        "devicePress": "如果设备已等待超过 10 分钟，请按一下它的按钮，它会立即连接。"
+      },
+      "setupDevice": {
+        "title": "设置开发板",
+        "copyStep": "复制设置码。",
+        "copy": "复制设置码",
+        "copied": "已复制",
+        "joinStep": "在手机的 Wi-Fi 设置中，加入名称以 SolidPing- 开头的网络。开发板的设置页面会打开。",
+        "pasteStep": "选择你的 Wi-Fi，粘贴设置码，然后点按 Connect。完成后回到这里。"
       }
     },
     "regions": {

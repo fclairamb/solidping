@@ -77,3 +77,30 @@ func RetireEnrollmentTokens(ctx context.Context, idb bun.IDB, hash, orgUID strin
 
 	return nil
 }
+
+// UseEnrollmentToken marks a single-use token as used by an agent that already
+// exists. ErrEnrollmentTokenInvalid when it was used meanwhile.
+func UseEnrollmentToken(ctx context.Context, idb bun.IDB, tokenUID, agentUID string, now time.Time) error {
+	res, err := idb.NewUpdate().
+		Model((*models.AgentEnrollmentToken)(nil)).
+		Set("used_at = ?", now).
+		Set("used_by_agent_uid = ?", agentUID).
+		Set("use_count = use_count + 1").
+		Where("uid = ?", tokenUID).
+		Where("used_at IS NULL").
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("use enrollment token: %w", err)
+	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("use enrollment token: %w", err)
+	}
+
+	if affected != 1 {
+		return ErrEnrollmentTokenInvalid
+	}
+
+	return nil
+}

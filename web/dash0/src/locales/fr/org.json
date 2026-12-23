@@ -399,8 +399,10 @@
         "onceTitle": "Copiez-le maintenant — vous ne le reverrez plus",
         "onceDescription": "Ce jeton expire {{expiry}} et permet d'inscrire exactement un agent. Si vous le perdez, émettez-en un nouveau.",
         "continue": "Continuer",
-        "deviceTitle": "Ou ajouter un petit appareil par son code",
-        "deviceDescription": "Une carte ESP32 affiche un code une fois connectée à votre Wi-Fi. Saisissez-le ici et la carte se connecte toute seule : il n'y a aucun jeton à copier. N'entrez que le code d'un appareil qui vous appartient.",
+        "deviceTitle": "Ou configurer une carte ESP32",
+        "deviceDescription": "Obtenez ici un code de configuration, puis collez-le sur la page de configuration de la carte avec le mot de passe de votre Wi-Fi. Votre téléphone suffit pour les deux.",
+        "deviceSetupCode": "Obtenir un code de configuration",
+        "deviceHasCode": "La carte est déjà sur votre Wi-Fi ? Saisissez le code qu'elle affiche. N'entrez que le code d'un appareil qui vous appartient.",
         "deviceCode": "Code de l'appareil",
         "deviceAdd": "Ajouter l'appareil",
         "linkedTitle": "Approuver cet appareil",
@@ -443,7 +445,16 @@
         "consumedDescription": "Ce jeton a déjà été utilisé ou a été annulé ailleurs.",
         "retry": "Émettre un nouveau jeton",
         "waitingTitle": "4. En attente de la connexion de l'agent",
-        "waitingDescription": "Cette page se met à jour automatiquement dès que l'agent s'inscrit — inutile de rafraîchir."
+        "waitingDescription": "Cette page se met à jour automatiquement dès que l'agent s'inscrit — inutile de rafraîchir.",
+        "devicePress": "Si l'appareil attend depuis plus de 10 minutes, appuyez une fois sur son bouton : il se connecte aussitôt."
+      },
+      "setupDevice": {
+        "title": "Configurer la carte",
+        "copyStep": "Copiez le code de configuration.",
+        "copy": "Copier le code de configuration",
+        "copied": "Copié",
+        "joinStep": "Dans les réglages Wi-Fi de votre téléphone, rejoignez le réseau dont le nom commence par SolidPing-. La page de configuration de la carte s'ouvre.",
+        "pasteStep": "Choisissez votre Wi-Fi, collez le code de configuration et touchez Connect. Revenez ensuite ici."
       }
     },
     "regions": {

@@ -399,8 +399,10 @@
         "onceTitle": "Kopieren Sie ihn jetzt — Sie werden ihn nicht wiedersehen",
         "onceDescription": "Dieser Token läuft {{expiry}} ab und registriert genau einen Agenten. Wenn Sie ihn verlieren, erstellen Sie einen neuen.",
         "continue": "Weiter",
-        "deviceTitle": "Oder ein kleines Gerät über seinen Code hinzufügen",
-        "deviceDescription": "Ein ESP32-Board zeigt einen Code an, sobald es in Ihrem WLAN ist. Geben Sie ihn hier ein, und das Board verbindet sich von selbst: Es muss kein Token kopiert werden. Geben Sie nur den Code eines Geräts ein, das Ihnen gehört.",
+        "deviceTitle": "Oder ein ESP32-Board einrichten",
+        "deviceDescription": "Holen Sie sich hier einen Einrichtungscode und fügen Sie ihn zusammen mit Ihrem WLAN-Passwort auf der Einrichtungsseite des Boards ein. Ihr Smartphone genügt für beides.",
+        "deviceSetupCode": "Einrichtungscode holen",
+        "deviceHasCode": "Ist das Board bereits in Ihrem WLAN? Geben Sie den angezeigten Code ein. Geben Sie nur den Code eines Geräts ein, das Ihnen gehört.",
         "deviceCode": "Gerätecode",
         "deviceAdd": "Gerät hinzufügen",
         "linkedTitle": "Dieses Gerät genehmigen",
@@ -443,7 +445,16 @@
         "consumedDescription": "Dieser Token wurde bereits verwendet oder wurde anderswo abgebrochen.",
         "retry": "Neues Token erstellen",
         "waitingTitle": "4. Warten auf die Verbindung des Agenten",
-        "waitingDescription": "Dies wird automatisch aktualisiert, sobald sich der Agent registriert — kein Neuladen nötig."
+        "waitingDescription": "Dies wird automatisch aktualisiert, sobald sich der Agent registriert — kein Neuladen nötig.",
+        "devicePress": "Wenn das Gerät seit mehr als 10 Minuten wartet, drücken Sie einmal seine Taste: Es verbindet sich dann sofort."
+      },
+      "setupDevice": {
+        "title": "Board einrichten",
+        "copyStep": "Kopieren Sie den Einrichtungscode.",
+        "copy": "Einrichtungscode kopieren",
+        "copied": "Kopiert",
+        "joinStep": "Verbinden Sie sich in den WLAN-Einstellungen Ihres Smartphones mit dem Netzwerk, dessen Name mit SolidPing- beginnt. Die Einrichtungsseite des Boards öffnet sich.",
+        "pasteStep": "Wählen Sie Ihr WLAN, fügen Sie den Einrichtungscode ein und tippen Sie auf Connect. Kehren Sie dann hierher zurück."
       }
     },
     "regions": {

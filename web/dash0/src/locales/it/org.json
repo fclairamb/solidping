@@ -399,8 +399,10 @@
         "onceTitle": "Copialo ora: non lo vedrai più",
         "onceDescription": "Questo token scade {{expiry}} e registra esattamente un agente. Se lo perdi, generane uno nuovo.",
         "continue": "Continua",
-        "deviceTitle": "Oppure aggiungi un piccolo dispositivo con il suo codice",
-        "deviceDescription": "Una scheda ESP32 mostra un codice quando è connessa al tuo Wi-Fi. Digitalo qui e la scheda si connette da sola: non c'è alcun token da copiare. Inserisci solo il codice di un dispositivo che possiedi.",
+        "deviceTitle": "Oppure configura una scheda ESP32",
+        "deviceDescription": "Ottieni qui un codice di configurazione, poi incollalo nella pagina di configurazione della scheda con la password del tuo Wi-Fi. Il telefono basta per entrambe le cose.",
+        "deviceSetupCode": "Ottieni un codice di configurazione",
+        "deviceHasCode": "La scheda è già sul tuo Wi-Fi? Digita il codice che mostra. Inserisci solo il codice di un dispositivo che possiedi.",
         "deviceCode": "Codice del dispositivo",
         "deviceAdd": "Aggiungi il dispositivo",
         "linkedTitle": "Approva questo dispositivo",
@@ -443,7 +445,16 @@
         "consumedDescription": "Questo token era già stato usato o è stato annullato altrove.",
         "retry": "Genera un nuovo token",
         "waitingTitle": "4. In attesa che l'agente si connetta",
-        "waitingDescription": "Si aggiorna automaticamente appena l'agente si registra: nessun bisogno di ricaricare."
+        "waitingDescription": "Si aggiorna automaticamente appena l'agente si registra: nessun bisogno di ricaricare.",
+        "devicePress": "Se il dispositivo attende da più di 10 minuti, premi una volta il suo pulsante: si connette subito."
+      },
+      "setupDevice": {
+        "title": "Configura la scheda",
+        "copyStep": "Copia il codice di configurazione.",
+        "copy": "Copia il codice di configurazione",
+        "copied": "Copiato",
+        "joinStep": "Nelle impostazioni Wi-Fi del telefono, connettiti alla rete il cui nome inizia con SolidPing-. Si apre la pagina di configurazione della scheda.",
+        "pasteStep": "Scegli il tuo Wi-Fi, incolla il codice di configurazione e tocca Connect. Poi torna qui."
       }
     },
     "regions": {

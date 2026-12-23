@@ -413,8 +413,10 @@
         "onceTitle": "Skopiuj go teraz - nie zobaczysz go ponownie",
         "onceDescription": "Ten token wygasa {{expiry}} i rejestruje dokładnie jednego agenta. Jeśli go zgubisz, wygeneruj nowy.",
         "continue": "Kontynuuj",
-        "deviceTitle": "Lub dodaj małe urządzenie za pomocą jego kodu",
-        "deviceDescription": "Płytka ESP32 pokazuje kod po połączeniu z siecią Wi-Fi. Wpisz go tutaj, a płytka połączy się sama: nie trzeba kopiować żadnego tokenu. Wpisuj tylko kod urządzenia, które należy do Ciebie.",
+        "deviceTitle": "Lub skonfiguruj płytkę ESP32",
+        "deviceDescription": "Pobierz tutaj kod konfiguracji, a następnie wklej go na stronie konfiguracji płytki razem z hasłem do Wi-Fi. Do obu rzeczy wystarczy telefon.",
+        "deviceSetupCode": "Pobierz kod konfiguracji",
+        "deviceHasCode": "Płytka jest już w Twojej sieci Wi-Fi? Wpisz kod, który pokazuje. Wpisuj tylko kod urządzenia, które należy do Ciebie.",
         "deviceCode": "Kod urządzenia",
         "deviceAdd": "Dodaj urządzenie",
         "linkedTitle": "Zatwierdź to urządzenie",
@@ -457,7 +459,16 @@
         "consumedDescription": "Ten token został już użyty lub został anulowany w innym miejscu.",
         "retry": "Wygeneruj nowy token",
         "waitingTitle": "4. Czekanie na połączenie agenta",
-        "waitingDescription": "To zaktualizuje się automatycznie, gdy agent się zarejestruje - nie trzeba odświeżać."
+        "waitingDescription": "To zaktualizuje się automatycznie, gdy agent się zarejestruje - nie trzeba odświeżać.",
+        "devicePress": "Jeśli urządzenie czeka dłużej niż 10 minut, naciśnij raz jego przycisk: połączy się od razu."
+      },
+      "setupDevice": {
+        "title": "Skonfiguruj płytkę",
+        "copyStep": "Skopiuj kod konfiguracji.",
+        "copy": "Kopiuj kod konfiguracji",
+        "copied": "Skopiowano",
+        "joinStep": "W ustawieniach Wi-Fi telefonu połącz się z siecią, której nazwa zaczyna się od SolidPing-. Otworzy się strona konfiguracji płytki.",
+        "pasteStep": "Wybierz swoją sieć Wi-Fi, wklej kod konfiguracji i dotknij Connect. Potem wróć tutaj."
       }
     },
     "regions": {

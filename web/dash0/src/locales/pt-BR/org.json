@@ -399,8 +399,10 @@
         "onceTitle": "Copie agora — você não verá este token novamente",
         "onceDescription": "Este token expira em {{expiry}} e registra exatamente um agente. Se você o perder, gere um novo.",
         "continue": "Continuar",
-        "deviceTitle": "Ou adicione um dispositivo pequeno pelo código",
-        "deviceDescription": "Uma placa ESP32 mostra um código quando está no seu Wi-Fi. Digite-o aqui e a placa se conecta sozinha: não há token para copiar. Digite apenas o código de um dispositivo que seja seu.",
+        "deviceTitle": "Ou configure uma placa ESP32",
+        "deviceDescription": "Obtenha aqui um código de configuração e cole-o na página de configuração da placa com a senha do seu Wi-Fi. O celular basta para as duas coisas.",
+        "deviceSetupCode": "Obter um código de configuração",
+        "deviceHasCode": "A placa já está no seu Wi-Fi? Digite o código que ela mostra. Digite apenas o código de um dispositivo que seja seu.",
         "deviceCode": "Código do dispositivo",
         "deviceAdd": "Adicionar o dispositivo",
         "linkedTitle": "Aprovar este dispositivo",
@@ -443,7 +445,16 @@
         "consumedDescription": "Este token já foi usado ou foi cancelado em outro lugar.",
         "retry": "Gerar um novo token",
         "waitingTitle": "4. Aguardando a conexão do agente",
-        "waitingDescription": "Isto é atualizado automaticamente assim que o agente se registra — não é preciso atualizar a página."
+        "waitingDescription": "Isto é atualizado automaticamente assim que o agente se registra — não é preciso atualizar a página.",
+        "devicePress": "Se o dispositivo estiver esperando há mais de 10 minutos, pressione o botão dele uma vez: ele se conecta na hora."
+      },
+      "setupDevice": {
+        "title": "Configurar a placa",
+        "copyStep": "Copie o código de configuração.",
+        "copy": "Copiar o código de configuração",
+        "copied": "Copiado",
+        "joinStep": "Nas configurações de Wi-Fi do celular, conecte-se à rede cujo nome começa com SolidPing-. A página de configuração da placa se abre.",
+        "pasteStep": "Escolha o seu Wi-Fi, cole o código de configuração e toque em Connect. Depois volte para cá."
       }
     },
     "regions": {

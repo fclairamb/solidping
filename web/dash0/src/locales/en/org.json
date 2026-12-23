@@ -399,8 +399,10 @@
         "onceTitle": "Copy it now — you won't see this again",
         "onceDescription": "This token expires {{expiry}} and enrolls exactly one agent. If you lose it, mint a new one.",
         "continue": "Continue",
-        "deviceTitle": "Or add a small device by its code",
-        "deviceDescription": "An ESP32 board shows a code once it is on your Wi-Fi. Type it here and the board connects on its own: there is no token to copy. Only enter the code of a device you own.",
+        "deviceTitle": "Or set up an ESP32 board",
+        "deviceDescription": "Get a setup code here, then paste it on the board's setup page with your Wi-Fi password. Your phone is enough for both.",
+        "deviceSetupCode": "Get a setup code",
+        "deviceHasCode": "Is the board already on your Wi-Fi? Type the code it shows. Only enter the code of a device you own.",
         "deviceCode": "Device code",
         "deviceAdd": "Add the device",
         "linkedTitle": "Approve this device",
@@ -443,7 +445,16 @@
         "consumedDescription": "This token was already used or was cancelled elsewhere.",
         "retry": "Mint a new token",
         "waitingTitle": "4. Waiting for the agent to connect",
-        "waitingDescription": "This updates automatically once the agent enrolls — no need to refresh."
+        "waitingDescription": "This updates automatically once the agent enrolls — no need to refresh.",
+        "devicePress": "If the device has been waiting for more than 10 minutes, press its button once: it then connects at once."
+      },
+      "setupDevice": {
+        "title": "Set up the board",
+        "copyStep": "Copy the setup code.",
+        "copy": "Copy the setup code",
+        "copied": "Copied",
+        "joinStep": "In your phone's Wi-Fi settings, join the network whose name starts with SolidPing-. The board's setup page opens.",
+        "pasteStep": "Choose your Wi-Fi, paste the setup code and tap Connect. Then come back here."
       }
     },
     "regions": {

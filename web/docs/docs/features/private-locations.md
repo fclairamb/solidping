@@ -61,15 +61,26 @@ agent**, and expires after 24 hours by default.
 
 ### Or add a small device by its code
 
-*Since v0.78.* A small board such as an ESP32 is not given a token. Once it is on
-your Wi-Fi it shows a **device code** like `7K3M-Q9WD-2HXA`:
+*Since v0.78.* A small board such as an ESP32 is set up from a phone, with a
+setup code instead of a container command:
 
-1. Open the link the board shows (a button, or a link to copy), then
-   pick the location. The code is filled in: check that it is the one of your
-   board. Without the link, open **Private locations → Register an agent**, pick
-   the location and type the code under **Or add a small device by its code**.
-2. Select **Add the device**.
-3. The board connects on its own within a few seconds.
+1. On the phone, open **Private locations → Register an agent**, pick the
+   location and select **Get a setup code**, then **Copy the setup code**.
+2. In the phone's Wi-Fi settings, join the board's network, `SolidPing-XXXX`. Its
+   setup page opens.
+3. Choose your Wi-Fi, type its password, paste the setup code and select
+   **Connect**. The board connects before its own network closes.
+
+The setup code holds the address of your server and an enrollment token: it
+enrolls one device, once, within 24 hours. Set a board up again with a new setup
+code to move it to another location, or to bring it back after you revoked it.
+
+Without a setup code, the board shows a **device code** like `7K3M-Q9WD-2HXA`
+once it is on your Wi-Fi, and a link to copy. Open the link in your browser, pick
+the location, check that the code is the one of your board and select **Add the
+device**. You can also type the code in **Register an agent**. A board that waits
+for more than 10 minutes asks less and less often, up to once a day: press its
+button once to make it ask at once.
 
 Only enter the code of a device you own: the device behind the code joins your
 private location. A device counts as one agent, and never receives a check that

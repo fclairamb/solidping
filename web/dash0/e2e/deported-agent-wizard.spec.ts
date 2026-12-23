@@ -26,6 +26,51 @@ async function deleteRegionIfExists(page: Page, token: string, slug: string): Pr
   });
 }
 
+// A small board (ESP32), played by the same signed HTTP call its firmware makes.
+function newBoard(page: Page) {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+
+  return (enrollmentToken = "") => {
+    const path = "/api/v1/agent/enroll-device";
+    const body = JSON.stringify({
+      // The last 32 bytes of the DER form are the raw key.
+      ed25519PublicKey: publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64"),
+      name: "e2e-board",
+      enrollmentToken,
+      version: "0.1.0",
+      device: "Acme Board",
+      software: "esp32-agent",
+      checkTypes: [],
+      capabilities: ["ipv4"],
+    });
+    const timestamp = new Date().toISOString();
+    const nonce = randomUUID();
+    const hash = createHash("sha256").update(body).digest("hex");
+    const signature = sign(null, Buffer.from(`v2|POST|${path}|${timestamp}|${nonce}|${hash}`), privateKey);
+
+    return page.request.post(`${API_BASE}${path}`, {
+      headers: {
+        "Content-Type": "application/json",
+        "X-Sp-Timestamp": timestamp,
+        "X-Sp-Nonce": nonce,
+        "X-Sp-Signature": signature.toString("base64"),
+        "X-Sp-Signature-Version": "2",
+      },
+      data: Buffer.from(body),
+    });
+  };
+}
+
+// The first call revokes the agent, the second one deletes the row, so that
+// the location can be deleted.
+async function deleteAgent(page: Page, token: string, agentUid: string): Promise<void> {
+  for (let i = 0; i < 2; i++) {
+    await page.request.delete(`${API_BASE}/api/v1/orgs/test/agents/${agentUid}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+}
+
 // Serial: the empty-state assertion only holds before this file's own region
 // exists, and is best-effort even then (another spec file's region in the
 // shared "test" org can make the list non-empty regardless — guarded below).
@@ -293,9 +338,8 @@ test.describe.serial("Register an agent wizard", () => {
     await expect(page.getByTestId("wizard-step-success")).toContainText("race-agent");
   });
 
-  // A small board (ESP32) gets no token: it shows the code of its key, the
-  // admin types it, and the board's next call enrolls it. The board is played
-  // here by the same signed HTTP call its firmware makes.
+  // A board that was given no token shows the code of its key, the admin types
+  // it, and the board's next call enrolls it.
   test("adds a device by its code", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
     const token = await getAuthToken(page);
@@ -306,34 +350,7 @@ test.describe.serial("Register an agent wizard", () => {
     });
     expect(resp.ok()).toBeTruthy();
 
-    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-    const callHome = async () => {
-      const path = "/api/v1/agent/enroll-device";
-      const body = JSON.stringify({
-        // The last 32 bytes of the DER form are the raw key.
-        ed25519PublicKey: publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64"),
-        name: "e2e-board",
-        version: "0.1.0",
-        device: "Acme Board",
-        software: "esp32-agent",
-        checkTypes: [],
-        capabilities: ["ipv4"],
-      });
-      const timestamp = new Date().toISOString();
-      const nonce = randomUUID();
-      const hash = createHash("sha256").update(body).digest("hex");
-      const signature = sign(null, Buffer.from(`v2|POST|${path}|${timestamp}|${nonce}|${hash}`), privateKey);
-      return page.request.post(`${API_BASE}${path}`, {
-        headers: {
-          "Content-Type": "application/json",
-          "X-Sp-Timestamp": timestamp,
-          "X-Sp-Nonce": nonce,
-          "X-Sp-Signature": signature.toString("base64"),
-          "X-Sp-Signature-Version": "2",
-        },
-        data: Buffer.from(body),
-      });
-    };
+    const callHome = newBoard(page);
 
     const pending = await callHome();
     expect(pending.status()).toBe(202);
@@ -370,12 +387,47 @@ test.describe.serial("Register an agent wizard", () => {
     await expect(page.getByTestId(`agent-software-${agentUid}`)).toHaveText("esp32-agent");
     await expect(page.getByTestId(`agent-version-${agentUid}`)).toHaveAttribute("data-agent-version", "match");
 
-    // Twice: the first call revokes, the second one deletes the row, so that
-    // the location can be deleted.
-    for (let i = 0; i < 2; i++) {
-      await page.request.delete(`${API_BASE}/api/v1/orgs/test/agents/${agentUid}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    }
+    await deleteAgent(page, token, agentUid);
+  });
+
+  // The other way: the board is given the token during its setup, on the phone
+  // that shows this page, and nobody has to approve it.
+  test("sets a device up with a setup code", async ({ authenticatedPage }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+
+    const resp = await page.request.post(`${API_BASE}/api/v1/orgs/test/private-regions`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { slug: REGION_SLUG, name: "E2E Wizard DC" },
+    });
+    expect(resp.ok()).toBeTruthy();
+
+    await page.setViewportSize({ width: 375, height: 760 });
+    await page.goto(`orgs/test/organization/private-locations/register?regionSlug=${REGION_SLUG}`);
+    await page.getByTestId("wizard-setup-code").click();
+
+    const setupCode = await page.getByTestId("wizard-setup-code-value").innerText();
+    expect(setupCode).toMatch(new RegExp(`^${new URL(page.url()).origin}#spe_[0-9a-f]{64}$`));
+    await expect(page.getByTestId("wizard-step-waiting")).toBeVisible();
+
+    // A self-hosted server on plain HTTP has no clipboard API.
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+    await page.evaluate(() =>
+      document.addEventListener("copy", () => {
+        document.body.dataset.copied = (document.activeElement as HTMLTextAreaElement).value;
+      }),
+    );
+    await page.getByTestId("wizard-setup-code-copy").click();
+    await expect(page.getByTestId("wizard-setup-code-copy")).toHaveText("Copied");
+    await expect(page.locator("body")).toHaveAttribute("data-copied", setupCode);
+
+    const enrolled = await newBoard(page)(setupCode.split("#")[1]);
+    expect(enrolled.status()).toBe(200);
+    const { agentUid } = await enrolled.json();
+
+    await expect(page.getByTestId("wizard-step-success")).toContainText("e2e-board", { timeout: 15_000 });
+    await expect(page.getByTestId("wizard-setup-device")).toHaveCount(0);
+
+    await deleteAgent(page, token, agentUid);
   });
 });

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
@@ -16,10 +17,11 @@ import (
 	entitlementshandler "github.com/fclairamb/solidping/server/internal/handlers/entitlements"
 )
 
-// Enrollment of a device, an agent too small to be given an enrollment token
+// Enrollment of a device, an agent too small to be configured like the others
 // (an ESP32 board). The device shows the code of its key and calls EnrollDevice
 // every few seconds. Once an admin approved the code, the call creates the
-// agent, and the device opens the WebSocket like any returning agent.
+// agent, and the device opens the WebSocket like any returning agent. A device
+// that was given a token during its setup sends it and skips the approval.
 //
 // Nothing is stored for a device nobody approved: the call is anonymous.
 
@@ -45,6 +47,9 @@ type EnrollDeviceRequest struct {
 	Ed25519PublicKey string `json:"ed25519PublicKey"`
 	Name             string `json:"name,omitempty"`
 	Version          string `json:"version,omitempty"`
+	// EnrollmentToken is the token of the setup code the device was given, if
+	// any: it is enrolled at once, nobody has to approve its code.
+	EnrollmentToken string `json:"enrollmentToken,omitempty"`
 	// The description the device also sends on each connection (describe.go).
 	models.AgentDescription
 }
@@ -90,9 +95,7 @@ func (h *Handler) EnrollDevice(writer http.ResponseWriter, req *http.Request) er
 		return h.writeAuthUnavailable(ctx, writer, "device lookup failed", err)
 	}
 
-	if agent == nil {
-		agent, err = h.enrollApprovedDevice(req, enroll, code)
-	}
+	agent, err = h.resolveDevice(ctx, agent, enroll, code)
 
 	var quotaErr *entitlements.QuotaError
 
@@ -155,12 +158,30 @@ func verifyDeviceSignature(req *http.Request, publicKey string, body []byte) err
 	)
 }
 
-// enrollApprovedDevice creates the agent of a device whose code was approved.
-// Without an approval it returns db.ErrEnrollmentTokenInvalid.
-func (h *Handler) enrollApprovedDevice(
-	req *http.Request, enroll *EnrollDeviceRequest, code string,
+// resolveDevice returns the agent of a device, created when the device brings a
+// usable token or when its code was approved. known is the agent it already has.
+// Without any of them it returns db.ErrEnrollmentTokenInvalid.
+func (h *Handler) resolveDevice(
+	ctx context.Context, known *models.Agent, enroll *EnrollDeviceRequest, code string,
 ) (*models.Agent, error) {
-	ctx := req.Context()
+	if strings.HasPrefix(enroll.EnrollmentToken, agentcrypto.EnrollmentTokenPrefix) {
+		hash := agentcrypto.HashEnrollmentToken(enroll.EnrollmentToken)
+
+		token, err := h.dbService.GetAgentEnrollmentTokenByHash(ctx, hash)
+		if err == nil && !token.IsSystem() {
+			return h.enrollDevice(ctx, known, enroll, token, hash)
+		}
+
+		// A used token is normal: the device did not get the answer.
+		if err != nil && !errors.Is(err, db.ErrEnrollmentTokenInvalid) {
+			return nil, err
+		}
+	}
+
+	if known != nil {
+		return known, nil
+	}
+
 	hash := agentcrypto.HashDeviceCode(code)
 
 	token, err := h.dbService.GetAgentEnrollmentTokenByHash(ctx, hash)
@@ -168,10 +189,41 @@ func (h *Handler) enrollApprovedDevice(
 		return nil, err
 	}
 
-	// The approval stays usable: the quota may be raised.
-	if h.entitlements != nil {
+	return h.enrollDevice(ctx, nil, enroll, token, hash)
+}
+
+// enrollDevice creates the agent of a device where the token says. A device set
+// up again for the location it is in keeps its agent. For another location, or
+// after it was revoked, the new agent replaces the known one: the device signed
+// the request, and an admin of the new place gave it the token.
+func (h *Handler) enrollDevice(
+	ctx context.Context, known *models.Agent, enroll *EnrollDeviceRequest,
+	token *models.AgentEnrollmentToken, hash string,
+) (*models.Agent, error) {
+	active := known != nil && known.Status == models.AgentStatusActive
+	sameOrg := known != nil && known.OrgUID() == token.OrgUID()
+
+	if active && sameOrg && known.Region == token.Region {
+		return known, db.UseEnrollmentToken(ctx, h.dbService.DB(), token.UID, known.UID, time.Now())
+	}
+
+	// The token stays usable: the quota may be raised. A device that only
+	// changes location takes no more room.
+	if h.entitlements != nil && (!active || !sameOrg) {
 		if quotaErr := h.entitlements.AgentCreateAllowed(ctx, token.OrgUID()); quotaErr != nil {
 			return nil, quotaErr
+		}
+	}
+
+	if active {
+		if err := h.dbService.RevokeAgent(ctx, known.OrgUID(), known.UID); err != nil {
+			return nil, err
+		}
+	}
+
+	if known != nil {
+		if err := h.dbService.PurgeAgent(ctx, known.UID); err != nil {
+			return nil, err
 		}
 	}
 
