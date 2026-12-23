@@ -1960,7 +1960,12 @@
       "none": "无分组（未分组）",
       "confirm": "移动",
       "moved_other": "已移动 {{count}} 个监控项",
-      "failed": "无法移动监控项"
+      "failed": "无法移动监控项",
+      "createNamed": "创建“{{name}}”",
+      "createHint": "为新分组命名。这些监控项将移动到该分组。",
+      "createConfirm": "创建并移动",
+      "pickExisting": "选择已有分组",
+      "createdNotMoved": "分组“{{name}}”已创建，但无法移动监控项"
     },
     "period": {
       "title_other": "设置 {{count}} 个监控项的周期",
