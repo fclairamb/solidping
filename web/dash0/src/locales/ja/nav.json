@@ -1,4 +1,5 @@
 {
+  "appSettings": "アプリの設定",
   "dashboard": "ダッシュボード",
   "checks": "チェック",
   "dependencyTree": "依存ツリー",

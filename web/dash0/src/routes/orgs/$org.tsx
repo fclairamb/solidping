@@ -37,6 +37,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { AppSettingsHint } from "@/components/layout/app-settings-link";
 import { CredentialsEncryptionBanner } from "@/components/shared/credentials-encryption-banner";
 import { CapacityBanner } from "@/components/shared/capacity-banner";
 import { DemoBanner } from "@/components/shared/demo-banner";
@@ -1309,7 +1310,10 @@ function OrgLayout() {
             lost content height. Translucent with a blur so content scrolling
             under it stays legible behind the breadcrumbs. */}
         <header className="relative flex h-12 shrink-0 items-center gap-2 border-b bg-background/60 px-4 backdrop-blur">
-          <SidebarTrigger className="-ml-1" data-testid="sidebar-trigger" />
+          <div className="relative -ml-1">
+            <SidebarTrigger data-testid="sidebar-trigger" />
+            <AppSettingsHint />
+          </div>
           <Separator orientation="vertical" className="mr-2 h-4" />
           <div className={trailClass} data-testid="breadcrumbs">
             <Breadcrumbs org={org} />
@@ -1340,7 +1344,7 @@ function OrgLayout() {
             it (the check form's and the status page form's sticky action
             rows, spec 2026-11-27-01). Wide content still never widens the
             page; tables scroll in their own wrapper. */}
-        <div className="relative flex-1 overflow-x-clip px-4 py-4 sm:px-6 sm:py-6">
+        <div className="relative flex-1 overflow-x-clip px-4 pb-[calc(1rem+var(--safe-bottom))] pt-4 sm:px-6 sm:pb-[calc(1.5rem+var(--safe-bottom))] sm:pt-6">
           <div className="mx-auto w-full max-w-[1400px]">
             {/* Above the content on EVERY page of the org, not just the
                 dashboard: a visitor who deep-links into a check detail must
