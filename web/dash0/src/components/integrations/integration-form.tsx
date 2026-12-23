@@ -29,6 +29,7 @@ import { isDiscordDestinationSaved } from "@/lib/discord-destination";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { integrationErrorMessage } from "@/lib/integration-test-message";
 import { IntegrationMaskedNote } from "@/components/integrations/admin-only-note";
 import {
   Select,
@@ -75,6 +76,9 @@ import {
   useDeleteIntegrationIdentity,
   useResolveA2ACard,
   type A2ACardResult,
+  useFindTelegramChats,
+  type TelegramChat,
+  type TelegramChatsResult,
   canNotify,
 } from "@/api/hooks";
 import { useDiscordBotEnabled } from "@/api/public-config";
@@ -424,21 +428,24 @@ function TestNotificationSection({ org, channelUid, canTest = true }: TestNotifi
                 "This integration is missing a required setting",
               )}
         </Badge>
+      ) : testResult && testResult.success ? (
+        <Badge variant="success" data-testid="webhook-test-result">
+          {testResult.error
+            ? `${testResult.durationMs} ms — ${testResult.error}`
+            : testResult.statusCode
+              ? `${testResult.statusCode} OK · ${testResult.durationMs} ms`
+              : `${t("form.testDelivered", "Delivered")} · ${testResult.durationMs} ms`}
+        </Badge>
       ) : testResult && (
-        <Badge
-          variant={testResult.success ? "success" : "destructive"}
-          data-testid="webhook-test-result"
-        >
-          {testResult.success
-            ? testResult.error
-              ? `${testResult.durationMs} ms — ${testResult.error}`
-              : testResult.statusCode
-                ? `${testResult.statusCode} OK · ${testResult.durationMs} ms`
-                : `${t("form.testDelivered", "Delivered")} · ${testResult.durationMs} ms`
-            : `${testResult.statusCode || "—"} · ${testResult.durationMs} ms${
+        <Alert variant="destructive" data-testid="webhook-test-result">
+          <AlertTriangle />
+          <AlertDescription className="break-words">
+            {integrationErrorMessage(testResult.code, t) ??
+              `${testResult.statusCode || "—"} · ${testResult.durationMs} ms${
                 testResult.error ? ` — ${testResult.error}` : ""
               }`}
-        </Badge>
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );
@@ -989,6 +996,7 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
         <div className="space-y-3">
           <SecretPanel
             id="ch-telegram-bot-token"
+            testId="ch-telegram-bot-token"
             label={t("form.telegramBotToken", "Bot token")}
             value={(settings.bot_token as string) || ""}
             onChange={(v) => update("bot_token", v)}
@@ -1013,9 +1021,22 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
             <p className="text-xs text-muted-foreground">
               {t(
                 "form.telegramChatIdHint",
-                "Numeric id for a private chat, negative id for a group or supergroup, or @channelname for a public channel. Add the bot to the chat first.",
+                "Open the bot in Telegram and send /start, or add it to the group or channel and post a message there, then click Find my chat.",
               )}
             </p>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.telegramChatIdFormats",
+                "Numeric id (negative for a group or channel), or @channelname for a public channel.",
+              )}
+            </p>
+            <TelegramFindChat
+              settings={settings}
+              onPick={(id) => update("chat_id", id)}
+              org={org}
+              channelUid={channelUid}
+              privateKeys={privateKeys}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="ch-telegram-thread-id">
@@ -3649,6 +3670,141 @@ function SecretPanel({
 // Agent Card URL, how SolidPing authenticates, and free-text instructions
 // added to every message. Its Test button resolves the card from the current,
 // possibly unsaved, values and shows the agent SolidPing would talk to.
+const TELEGRAM_CHAT_TYPE_KEYS: Record<TelegramChat["type"], string> = {
+  private: "form.telegramChatTypePrivate",
+  group: "form.telegramChatTypeGroup",
+  supergroup: "form.telegramChatTypeSupergroup",
+  channel: "form.telegramChatTypeChannel",
+};
+
+// TelegramFindChat lists the chats the bot recently heard from, so the chat ID
+// does not have to be found by hand. It works before the first save.
+function TelegramFindChat({
+  settings,
+  onPick,
+  org,
+  channelUid,
+  privateKeys,
+}: {
+  settings: Record<string, unknown>;
+  onPick: (chatId: string) => void;
+  org?: string;
+  channelUid?: string;
+  privateKeys?: string[];
+}) {
+  const { t } = useTranslation("integrations");
+  // The create page does not pass org down; read it from the route then.
+  const routeOrg = (useParams({ strict: false }) as { org?: string }).org;
+  const find = useFindTelegramChats(org ?? routeOrg ?? "");
+  const token = ((settings.bot_token as string) || "").trim();
+  const hasStoredToken = Boolean(channelUid && privateKeys?.includes("bot_token"));
+  // A result belongs to the token it was found with: hidden once it changes.
+  const [found, setFound] = useState<{
+    token: string;
+    result: TelegramChatsResult;
+  } | null>(null);
+  const result = found?.token === token ? found.result : null;
+
+  function handleFind() {
+    find.mutate(
+      { settings: { bot_token: token }, integrationUid: channelUid },
+      {
+        onSuccess: (res) => setFound({ token, result: res }),
+        onError: (err) =>
+          setFound({
+            token,
+            result: {
+              success: false,
+              error: err instanceof Error ? err.message : String(err),
+            },
+          }),
+      },
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={(!token && !hasStoredToken) || find.isPending}
+        onClick={handleFind}
+        data-testid="telegram-find-chat"
+      >
+        {find.isPending ? (
+          <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+        ) : (
+          <Search className="mr-1 h-4 w-4" />
+        )}
+        {t("form.telegramFindChat", "Find my chat")}
+      </Button>
+
+      {result && !result.success && (
+        <Alert variant="destructive" data-testid="telegram-find-chat-error">
+          <AlertTriangle />
+          <AlertDescription className="break-words">
+            {integrationErrorMessage(result.code, t) ?? result.error}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {result?.success && !result.chats?.length && (
+        <Alert data-testid="telegram-find-chat-empty">
+          <Info />
+          <AlertDescription>
+            <p>
+              {t(
+                "form.telegramFindChatEmpty",
+                "No chat found yet. Open the bot and send /start, or add it to the group or channel and post a message there, then try again.",
+              )}
+            </p>
+            {result.botUsername && (
+              <a
+                href={`https://t.me/${result.botUsername}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline"
+                data-testid="telegram-open-bot"
+              >
+                {t("form.telegramFindChatOpenBot", "Open @{{username}}", {
+                  username: result.botUsername,
+                })}
+              </a>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {result?.success && Boolean(result.chats?.length) && (
+        <ul className="space-y-1" data-testid="telegram-chat-list">
+          {result.chats?.map((chat) => (
+            <li key={chat.id}>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-auto w-full flex-wrap justify-start gap-x-2 py-2 text-left whitespace-normal"
+                onClick={() => onPick(chat.id)}
+                data-testid="telegram-chat-option"
+              >
+                <span className="font-medium break-all">{chat.title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {TELEGRAM_CHAT_TYPE_KEYS[chat.type]
+                    ? t(TELEGRAM_CHAT_TYPE_KEYS[chat.type])
+                    : chat.type}
+                </span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {chat.id}
+                </span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function A2APanel({
   settings,
   update,
