@@ -1,0 +1,80 @@
+{
+  "list": {
+    "title": "Політики ескалації",
+    "subtitle": "Багаторазове керування кроками оповіщення чергового з затримками та скасуванням при підтвердженні, відкладенні чи вирішенні.",
+    "create": "Нова політика",
+    "empty": "Створіть одну, щоб почати оповіщати чергових про інциденти.",
+    "repeats": "Повторюється {{count}}× кожні {{duration}}",
+    "editToSeeSteps": "Відкрийте, щоб побачити кроки.",
+    "searchPlaceholder": "Пошук за назвою…",
+    "noMatches": "Жодна політика не відповідає вашому пошуку.",
+    "silentBadge": "0 кроків - без оповіщення",
+    "deleteUsage": "Використовується: {{checks}} перевірок і {{groups}} груп - вони перейдуть на успадковану ескалацію.",
+    "col": {
+      "name": "Назва",
+      "description": "Опис",
+      "repeats": "Повторення",
+      "steps": "Кроки",
+      "usedBy": "Використовують"
+    },
+    "usedChecks_one": "{{count}} перевірка",
+    "usedChecks_few": "{{count}} перевірки",
+    "usedChecks_many": "{{count}} перевірок",
+    "usedChecks_other": "{{count}} перевірки",
+    "usedGroups_one": "{{count}} група",
+    "usedGroups_few": "{{count}} групи",
+    "usedGroups_many": "{{count}} груп",
+    "usedGroups_other": "{{count}} групи",
+    "unused": "Не використовується",
+    "emptyTitle": "Політик ескалації ще немає",
+    "stepsLabel_one": "крок",
+    "stepsLabel_few": "кроки",
+    "stepsLabel_many": "кроків",
+    "stepsLabel_other": "кроки",
+    "silentBadgeTooltip": "Політика без кроків - нікого не оповіщає"
+  },
+  "new": {
+    "title": "Нова політика ескалації"
+  },
+  "editor": {
+    "basics": "Основне",
+    "name": "Назва",
+    "description": "Опис",
+    "steps": "Кроки",
+    "step": "Крок",
+    "delaySeconds": "Затримка (с)",
+    "addStep": "Додати крок",
+    "repeat": "Повторення",
+    "repeatMax": "Максимум повторень (0 = без повторень)",
+    "repeatAfterSeconds": "Повторити через (с)",
+    "create": "Створити політику",
+    "deleteConfirm": "Видалити цю політику ескалації? Спочатку буде перевірено відкриті інциденти, що її використовують.",
+    "targetUidPlaceholder": "UID цілі",
+    "loadingTargets": "Завантаження…",
+    "pickSchedule": "Виберіть графік",
+    "pickUser": "Виберіть користувача",
+    "pickConnection": "Виберіть канал",
+    "noSchedules": "Графіків чергувань ще немає -",
+    "noMembers": "У цій організації немає учасників.",
+    "noConnections": "Каналів ще немає -",
+    "createSchedule": "створити",
+    "createConnection": "створити",
+    "targetMissing": "Раніше обраної цілі «{{kind}}» більше не існує. Виберіть іншу або видаліть цю ціль.",
+    "targetMissingShort": "відсутнє",
+    "namePlaceholder": "Оповіщення чергових для продакшену"
+  },
+  "targets": {
+    "user": "Користувач",
+    "schedule": "Графік чергувань",
+    "connection": "З'єднання сповіщень",
+    "all_admins": "Усі адміністратори"
+  },
+  "timeline": {
+    "title": "Хронологія ескалації",
+    "fired": "Спрацювало",
+    "pending": "Очікує",
+    "failed": "Помилка ескалації",
+    "stepSuffix": "· крок {{step}}",
+    "cycleSuffix": "· цикл {{cycle}}"
+  }
+}

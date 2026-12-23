@@ -31,6 +31,8 @@ func TestFromAcceptLanguage(t *testing.T) {
 	r.Empty(i18n.FromAcceptLanguage("sv"))
 	r.Equal("it", i18n.FromAcceptLanguage("it-IT,it;q=0.9,en;q=0.8"))
 	r.Equal("it", i18n.FromAcceptLanguage("it"))
+	r.Equal("uk", i18n.FromAcceptLanguage("uk-UA,uk;q=0.9,en;q=0.8"))
+	r.Equal("uk", i18n.FromAcceptLanguage("uk"))
 	r.Empty(i18n.FromAcceptLanguage(""))
 	r.Empty(i18n.FromAcceptLanguage(";;;=="))
 }
