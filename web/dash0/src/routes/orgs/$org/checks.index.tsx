@@ -2986,7 +2986,7 @@ function ChecksIndexPage() {
       {/* Fixed, not in the flow: selecting never shifts the rows. */}
       {selectedList.length > 0 && (
         <div
-          className="fixed inset-x-3 bottom-3 z-40 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2 shadow-lg"
+          className="fixed inset-x-3 bottom-[calc(0.75rem+var(--safe-bottom))] z-40 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2 shadow-lg"
           style={barEdges ? { left: barEdges.left, width: barEdges.width } : undefined}
           data-testid="checks-bulk-bar"
         >

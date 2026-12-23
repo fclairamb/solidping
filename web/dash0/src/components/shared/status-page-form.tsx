@@ -839,7 +839,7 @@ export function StatusPageForm({
         is on screen, it stays reachable whatever is added below.
       */}
       <div
-        className="sticky bottom-0 z-10 flex gap-3 border-t bg-background py-3"
+        className="sticky bottom-(--safe-bottom) z-10 flex gap-3 border-t bg-background py-3"
         data-testid="status-page-form-actions"
       >
         <Button
