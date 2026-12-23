@@ -40,7 +40,7 @@
     },
     "configuration/notifications.md": {
       "sourceHash": "sha256:17196c7a81c4317275dc49ae3f9a95e0b66313d20bef9becf77d3491a7ff1308",
-      "translatedHash": "sha256:4c4bbef17c48248646afcc0d0a324b24c63a7e00df23dc864fc13186f78511fb"
+      "translatedHash": "sha256:3cab007334153de79c6c685d9f353802badd9fefb76e8b74e3db2411df5df0ec"
     },
     "configuration/operator-notifications.md": {
       "sourceHash": "sha256:120b53c7b1e3a9c7d052bdaeb3f65ea2c2fbb7b68839330b6c9a8d12be54fbbd",
@@ -67,8 +67,8 @@
       "translatedHash": "sha256:0ef397e6f2f0ecb4ae277af2311e683877690b839584c76c4b15e91a6b078c2d"
     },
     "configuration/telegram.md": {
-      "sourceHash": "sha256:814a4e177ab525a9fd179a3e9882626cf2cf443a3eca5cf7f959b9f675f4c76e",
-      "translatedHash": "sha256:493db52f5994990c78c46d7fe550e4d70f1a12e7b306a8763e8c49d8b424acc4"
+      "sourceHash": "sha256:2e90bc23c3b51e824eabd44fe485c068d7b999f709a7d9e0d374e1188e8f3fdf",
+      "translatedHash": "sha256:d6c6ab0f4c7d10fa5528e6c69a22e93499302a331b9b9098eff1ea538758b665"
     },
     "configuration/usage-ping.md": {
       "sourceHash": "sha256:1c19fa1a579e165f73ec1e8e47e4d195a87cc47a526c6ad213b2c100c1c77528",

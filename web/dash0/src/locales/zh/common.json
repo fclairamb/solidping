@@ -125,6 +125,7 @@
     "telegram_unauthorized": "Telegram 机器人凭据无效，请让管理员检查机器人令牌",
     "telegram_bot_blocked": "用户已屏蔽 Telegram 机器人，请从“账户 → 通知”重新连接",
     "telegram_chat_not_found": "Telegram 会话已不存在，请从“账户 → 通知”重新连接",
+    "telegram_chat_is_bot": "Telegram 会话 ID 属于机器人：请填写个人、群组或频道的 ID",
     "telegram_reply_target_missing": "原始 Telegram 告警已被删除",
     "telegram_rate_limited": "已被 Telegram 限流",
     "telegram_not_configured": "此实例未配置 Telegram",

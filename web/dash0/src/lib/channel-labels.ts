@@ -63,6 +63,7 @@ const TRANSLATED_REASONS = new Set([
   "telegram_unauthorized",
   "telegram_bot_blocked",
   "telegram_chat_not_found",
+  "telegram_chat_is_bot",
   "telegram_reply_target_missing",
   "telegram_rate_limited",
   "telegram_not_configured",

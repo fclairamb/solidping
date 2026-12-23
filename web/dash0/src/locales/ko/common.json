@@ -125,6 +125,7 @@
     "telegram_unauthorized": "Telegram 봇 자격 증명이 유효하지 않음: 관리자에게 봇 토큰 확인을 요청하세요",
     "telegram_bot_blocked": "사용자가 Telegram 봇을 차단함: 계정 → 알림에서 다시 연결하세요",
     "telegram_chat_not_found": "Telegram 채팅이 더 이상 존재하지 않음: 계정 → 알림에서 다시 연결하세요",
+    "telegram_chat_is_bot": "Telegram 채팅 ID가 봇의 것입니다. 사람, 그룹 또는 채널의 ID를 입력하세요",
     "telegram_reply_target_missing": "원본 Telegram 경고가 삭제되었습니다",
     "telegram_rate_limited": "Telegram에서 요청 제한",
     "telegram_not_configured": "이 인스턴스에서 Telegram이 구성되지 않았습니다",

@@ -125,6 +125,7 @@
     "telegram_unauthorized": "Учётные данные бота Telegram недействительны - попросите администратора проверить токен бота",
     "telegram_bot_blocked": "Бот Telegram заблокирован пользователем - выполните повторное подключение в разделе «Аккаунт» → «Уведомления»",
     "telegram_chat_not_found": "Чат Telegram больше не существует - выполните повторное подключение в разделе «Аккаунт» → «Уведомления»",
+    "telegram_chat_is_bot": "ID чата Telegram принадлежит боту: укажите id человека, группы или канала",
     "telegram_reply_target_missing": "Исходное оповещение Telegram было удалено",
     "telegram_rate_limited": "Ограничение частоты со стороны Telegram",
     "telegram_not_configured": "Telegram не настроен на этом экземпляре",

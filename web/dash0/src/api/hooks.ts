@@ -8030,6 +8030,14 @@ export function useDeleteIntegration(org: string) {
 // Per-integration signing-secret rotation (webhook-only) and the
 // test-notification delivery (available for every notifiable integration).
 
+export type TelegramErrorCode =
+  | "TELEGRAM_CHAT_IS_BOT"
+  | "TELEGRAM_CHAT_NOT_FOUND"
+  | "TELEGRAM_BOT_BLOCKED"
+  | "TELEGRAM_UNAUTHORIZED"
+  | "TELEGRAM_RATE_LIMITED"
+  | "TELEGRAM_UNREACHABLE";
+
 /** Result of a POST /integrations/:uid/test sample delivery. statusCode is the
  *  HTTP status for HTTP-based integrations (webhooks); 0 otherwise. */
 export interface IntegrationTestResult {
@@ -8040,8 +8048,9 @@ export interface IntegrationTestResult {
   /** Optional human-readable success note (e.g. the Kubernetes server version). */
   detail?: string;
   /** INTEGRATION_MISCONFIGURED when nothing was sent because a required
-   *  setting is missing: a configuration error, not a delivery failure. */
-  code?: "INTEGRATION_MISCONFIGURED";
+   *  setting is missing: a configuration error, not a delivery failure. The
+   *  TELEGRAM_* values name why a telegram-bot delivery was refused. */
+  code?: "INTEGRATION_MISCONFIGURED" | TelegramErrorCode;
   /** Human name of the missing setting (e.g. "API token"). */
   missingSetting?: string;
 }
@@ -8175,6 +8184,32 @@ export function useResolveA2ACard(org: string) {
         method: "POST",
         body: JSON.stringify(body),
       }),
+  });
+}
+
+export interface TelegramChat {
+  /** Value for the chat_id setting. */
+  id: string;
+  type: "private" | "group" | "supergroup" | "channel";
+  title: string;
+}
+
+export interface TelegramChatsResult {
+  success: boolean;
+  botUsername?: string;
+  chats?: TelegramChat[];
+  code?: TelegramErrorCode | "TELEGRAM_WEBHOOK_ACTIVE";
+  error?: string;
+}
+
+/** Lists the chats a Telegram bot recently heard from (admin only). */
+export function useFindTelegramChats(org: string) {
+  return useMutation({
+    mutationFn: (body: { settings: Record<string, unknown>; integrationUid?: string }) =>
+      apiFetch<TelegramChatsResult>(
+        `/api/v1/orgs/${org}/integrations/telegram-bot/find-chats`,
+        { method: "POST", body: JSON.stringify(body) },
+      ),
   });
 }
 
