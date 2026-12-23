@@ -374,6 +374,20 @@
     "differentNetwork": "Este pedido veio de uma rede diferente da que está a utilizar agora.",
     "confirmStarted": "Fui eu que iniciei este início de sessão"
   },
+  "username": {
+    "title": "Nome de utilizador",
+    "subtitle": "Um nome com que pode iniciar sessão em vez do seu endereço de e-mail. Deixe o campo vazio para o remover.",
+    "label": "Nome de utilizador",
+    "hint": "De 3 a 32 caracteres: letras sem acento, dígitos, pontos, hífenes e sublinhados. Começa e termina com uma letra ou um dígito.",
+    "saved": "Nome de utilizador guardado. Já pode iniciar sessão com ele.",
+    "removed": "Nome de utilizador removido. Inicie sessão com o seu endereço de e-mail.",
+    "errors": {
+      "taken": "Este nome de utilizador já está a ser utilizado.",
+      "reserved": "Este nome de utilizador está reservado. Escolha outro.",
+      "invalid": "Introduza de 3 a 32 letras sem acento, dígitos, pontos, hífenes ou sublinhados, a começar e a terminar com uma letra ou um dígito.",
+      "rateLimited": "Demasiadas tentativas. Tente novamente dentro de uma hora."
+    }
+  },
   "email": {
     "title": "E-mail",
     "subtitle": "O endereço com que inicia sessão e no qual recebe os e-mails da conta.",

@@ -22,8 +22,8 @@ func AnonymizedUserEmail(userUID string) string {
 // In one transaction it hard-deletes the user's notification contacts (phone
 // numbers, addresses, chat ids; their routes cascade), identity-provider links,
 // passkeys and tokens, soft-deletes the memberships, and rewrites the user row:
-// email replaced by {@link AnonymizedUserEmail}, name, avatar, password hash,
-// 2FA material, preferences and signup attribution cleared, deleted_at set.
+// email replaced by {@link AnonymizedUserEmail}, username, name, avatar, password
+// hash, 2FA material, preferences and signup attribution cleared, deleted_at set.
 //
 // The row itself stays so that incidents, comments and audit events that name
 // the user keep a valid foreign key: they now point at an anonymous account.
@@ -70,6 +70,7 @@ func AnonymizeUser(ctx context.Context, idb bun.IDB, userUID string, now time.Ti
 			Model((*models.User)(nil)).
 			Where("uid = ?", userUID).
 			Set("email = ?", AnonymizedUserEmail(userUID)).
+			Set("username = NULL").
 			Set("name = ''").
 			Set("avatar_url = ''").
 			Set("password_hash = NULL").

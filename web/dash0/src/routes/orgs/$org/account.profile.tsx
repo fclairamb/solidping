@@ -27,6 +27,7 @@ import {
   onboardingUiStateKey,
   type OnboardingProgress,
   useChangeEmail,
+  useChangeUsername,
   useDeleteUiState,
   useUpdateProfile,
 } from "@/api/hooks";
@@ -59,6 +60,7 @@ function ProfilePage() {
   return (
     <div className="space-y-6">
       <ProfileCard />
+      <UsernameCard />
       <EmailCard />
       <EmailLanguageCard />
       <OnboardingChecklistPreference />
@@ -154,6 +156,141 @@ function ProfileCard() {
               tc("save")
             )}
           </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+// The server's grammar (handlers/auth/username.go), applied after trimming. A
+// name that matches and still gets a 400 is a reserved one.
+const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$/i;
+
+/**
+ * The optional name accepted at sign-in instead of the email (issue #1751).
+ * Saving an empty field removes it.
+ */
+function UsernameCard() {
+  const { t } = useTranslation("account");
+  const { t: tc } = useTranslation("common");
+  const { user, refreshUser } = useAuth();
+  const changeUsername = useChangeUsername();
+
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<"set" | "removed" | null>(null);
+
+  const readOnly = Boolean(user?.isDemo || user?.impersonation);
+
+  // Keyed on the saved value, like ProfileCard: saving another card must not
+  // wipe what is being typed.
+  const savedUsername = user?.username ?? "";
+  const [shownUsername, setShownUsername] = useState(savedUsername);
+  if (user && shownUsername !== savedUsername) {
+    setShownUsername(savedUsername);
+    setUsername(savedUsername);
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSaved(null);
+
+    const wanted = username.trim();
+    if (wanted && !USERNAME_PATTERN.test(wanted)) {
+      setError(t("username.errors.invalid"));
+      return;
+    }
+
+    try {
+      const { user: updated } = await changeUsername.mutateAsync({ username: wanted });
+      await refreshUser();
+      // The server lowercases it: show that even when the saved value did not
+      // change.
+      setUsername(updated.username ?? "");
+      setSaved(wanted ? "set" : "removed");
+    } catch (err) {
+      if (!(err instanceof ApiError)) {
+        setError(tc("unexpectedError"));
+      } else if (err.status === 409) {
+        setError(t("username.errors.taken"));
+      } else if (err.status === 400) {
+        setError(t("username.errors.reserved"));
+      } else if (err.status === 429) {
+        setError(t("username.errors.rateLimited"));
+      } else {
+        setError(err.message);
+      }
+    }
+  };
+
+  return (
+    <Card data-testid="profile-username-card">
+      <CardHeader>
+        <CardTitle>{t("username.title")}</CardTitle>
+        <CardDescription>{t("username.subtitle")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          onSubmit={handleSave}
+          className="space-y-4"
+          data-testid="profile-username-form"
+        >
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription data-testid="profile-username-error">
+                {error}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {saved && (
+            <Alert>
+              <Check className="h-4 w-4" />
+              <AlertDescription data-testid="profile-username-saved">
+                {saved === "set" ? t("username.saved") : t("username.removed")}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="username">{t("username.label")}</Label>
+            <Input
+              id="username"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-describedby="username-hint"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              readOnly={readOnly}
+              disabled={changeUsername.isPending}
+              data-testid="profile-username"
+            />
+            <p id="username-hint" className="text-sm text-muted-foreground">
+              {t("username.hint")}
+            </p>
+          </div>
+
+          {!readOnly && (
+            <Button
+              type="submit"
+              disabled={changeUsername.isPending}
+              data-testid="profile-username-save"
+            >
+              {changeUsername.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {tc("saving")}
+                </>
+              ) : (
+                tc("save")
+              )}
+            </Button>
+          )}
         </form>
       </CardContent>
     </Card>

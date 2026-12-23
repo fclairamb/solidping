@@ -6841,6 +6841,9 @@ type AdminUserRow struct {
 	SuperAdmin         bool                 `json:"superAdmin"`
 	TotpEnabled        bool                 `json:"totpEnabled"`
 	Uid                string               `json:"uid"`
+
+	// Username Optional sign-in name. Omitted when unset.
+	Username *string `json:"username,omitempty"`
 }
 
 // AdminUsersListResponse defines model for AdminUsersListResponse.
@@ -10657,7 +10660,8 @@ type LocalizedText struct {
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
-	Email openapi_types.Email `json:"email"`
+	// Email Email address or username. An email address always wins over a username when both match.
+	Email string `json:"email"`
 
 	// Org Organization slug (optional, defaults to user's most recent org)
 	Org      *string `json:"org,omitempty"`
@@ -13972,6 +13976,9 @@ type UpdateProfileRequest struct {
 
 	// Preferences Partial update. An absent field is left alone; an empty string clears it.
 	Preferences *UpdatePreferencesRequest `json:"preferences,omitempty"`
+
+	// Username New sign-in username: 3 to 32 characters among a-z, 0-9, dot, underscore and hyphen, starting and ending with a letter or a digit. Trimmed and lowercased. Absent or null leaves it alone, an empty string clears it.
+	Username *string `json:"username"`
 }
 
 // UpdateReportScheduleRequest Partial update; every field is optional.
@@ -14273,6 +14280,9 @@ type UserSummary struct {
 	// TwoFactorStepUpRequired True when the organization of this session requires two-factor authentication, the account's only second factor is a passkey, and the session was opened without it (a password, LDAP or identity provider sign-in). The organization's endpoints answer 403 with code TWO_FACTOR_STEP_UP_REQUIRED until the session is replaced through POST /auth/passkeys/step-up/begin and /finish. Omitted when false.
 	TwoFactorStepUpRequired *bool               `json:"twoFactorStepUpRequired,omitempty"`
 	Uid                     *openapi_types.UUID `json:"uid,omitempty"`
+
+	// Username Optional sign-in name, accepted instead of the email. Omitted when unset.
+	Username *string `json:"username,omitempty"`
 }
 
 // UserSummaryRole defines model for UserSummary.Role.
@@ -15839,7 +15849,7 @@ type RotateSigningKeyParamsType string
 
 // ListAdminUsersParams defines parameters for ListAdminUsers.
 type ListAdminUsersParams struct {
-	// Q Case-insensitive substring match on email or name. A literal `%` or `_` is matched literally, never as a wildcard.
+	// Q Case-insensitive substring match on email, username or name. A literal `%` or `_` is matched literally, never as a wildcard.
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
 	// Limit Page size (1-200, default 50)
@@ -17226,14 +17236,14 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/auth/invite/{token} (the `GetInvite` operationId).
 	GetInvite(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// LoginWithBody Login with email/password
+	// LoginWithBody Login with an email address or username, and a password
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /api/v1/auth/login (the `Login` operationId).
 	LoginWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Login Login with email/password
+	// Login Login with an email address or username, and a password
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -17303,7 +17313,7 @@ type ClientInterface interface {
 
 	// UpdateMeWithBody Update the authenticated user's profile
 	//
-	// Updates the display name and, optionally, the sign-in email.
+	// Updates the display name and, optionally, the sign-in email and username.
 	//
 	// Changing `email` requires `currentPassword`. The address is trimmed
 	// and lowercased, the account's email verification is cleared, every
@@ -17317,6 +17327,19 @@ type ClientInterface interface {
 	// account, `403 IMPERSONATION_FORBIDDEN` for an impersonation token, and
 	// `409 CONFLICT` when another account already uses the address. Records
 	// `auth.email_changed` in each of the user's organizations.
+	//
+	// `username` sets an optional name accepted at sign-in instead of the
+	// email: 3 to 32 characters among a-z, 0-9, `.`, `_` and `-`, starting
+	// and ending with a letter or a digit, trimmed and lowercased. An empty
+	// string clears it, absent or null leaves it alone, and the current value
+	// is a no-op. It needs no password. Refusals: `400 VALIDATION_ERROR` for
+	// a name outside that grammar or a reserved one (`admin`, `root`,
+	// `support`..., open to super admins only), `409 CONFLICT` when another
+	// account uses it, `429 RATE_LIMITED` after 10 attempts to set one within
+	// an hour, `403 PAT_FORBIDDEN` for a personal access token,
+	// `403 IMPERSONATION_FORBIDDEN` for an impersonation token and
+	// `403 DEMO_READ_ONLY` for the shared demo account. Records
+	// `auth.username_changed` in each of the user's organizations.
 	//
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
@@ -17334,7 +17357,7 @@ type ClientInterface interface {
 
 	// UpdateMe Update the authenticated user's profile
 	//
-	// Updates the display name and, optionally, the sign-in email.
+	// Updates the display name and, optionally, the sign-in email and username.
 	//
 	// Changing `email` requires `currentPassword`. The address is trimmed
 	// and lowercased, the account's email verification is cleared, every
@@ -17348,6 +17371,19 @@ type ClientInterface interface {
 	// account, `403 IMPERSONATION_FORBIDDEN` for an impersonation token, and
 	// `409 CONFLICT` when another account already uses the address. Records
 	// `auth.email_changed` in each of the user's organizations.
+	//
+	// `username` sets an optional name accepted at sign-in instead of the
+	// email: 3 to 32 characters among a-z, 0-9, `.`, `_` and `-`, starting
+	// and ending with a letter or a digit, trimmed and lowercased. An empty
+	// string clears it, absent or null leaves it alone, and the current value
+	// is a no-op. It needs no password. Refusals: `400 VALIDATION_ERROR` for
+	// a name outside that grammar or a reserved one (`admin`, `root`,
+	// `support`..., open to super admins only), `409 CONFLICT` when another
+	// account uses it, `429 RATE_LIMITED` after 10 attempts to set one within
+	// an hour, `403 PAT_FORBIDDEN` for a personal access token,
+	// `403 IMPERSONATION_FORBIDDEN` for an impersonation token and
+	// `403 DEMO_READ_ONLY` for the shared demo account. Records
+	// `auth.username_changed` in each of the user's organizations.
 	//
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
@@ -17366,7 +17402,8 @@ type ClientInterface interface {
 	// ExportMe Download the authenticated user's personal data
 	//
 	// Returns the personal data held about the caller as JSON, served as a
-	// file download (GDPR rights of access and portability): profile,
+	// file download (GDPR rights of access and portability): profile
+	// (email, username, name, sign-in settings),
 	// organizations and roles, notification contacts, linked identity
 	// providers, passkeys, tokens and their dates, preferences and signup
 	// attribution. Never includes a secret: no password hash, 2FA seed,
@@ -22109,7 +22146,7 @@ func (c *Client) GetInvite(ctx context.Context, token string, reqEditors ...Requ
 	return c.Client.Do(req)
 }
 
-// LoginWithBody Login with email/password
+// LoginWithBody Login with an email address or username, and a password
 //
 // Takes any type of body and a specified content type.
 //
@@ -22126,7 +22163,7 @@ func (c *Client) LoginWithBody(ctx context.Context, contentType string, body io.
 	return c.Client.Do(req)
 }
 
-// Login Login with email/password
+// Login Login with an email address or username, and a password
 //
 // Takes a body of the `application/json` content type.
 //
@@ -22256,7 +22293,7 @@ func (c *Client) GetCurrentUser(ctx context.Context, reqEditors ...RequestEditor
 
 // UpdateMeWithBody Update the authenticated user's profile
 //
-// Updates the display name and, optionally, the sign-in email.
+// Updates the display name and, optionally, the sign-in email and username.
 //
 // Changing `email` requires `currentPassword`. The address is trimmed
 // and lowercased, the account's email verification is cleared, every
@@ -22270,6 +22307,19 @@ func (c *Client) GetCurrentUser(ctx context.Context, reqEditors ...RequestEditor
 // account, `403 IMPERSONATION_FORBIDDEN` for an impersonation token, and
 // `409 CONFLICT` when another account already uses the address. Records
 // `auth.email_changed` in each of the user's organizations.
+//
+// `username` sets an optional name accepted at sign-in instead of the
+// email: 3 to 32 characters among a-z, 0-9, `.`, `_` and `-`, starting
+// and ending with a letter or a digit, trimmed and lowercased. An empty
+// string clears it, absent or null leaves it alone, and the current value
+// is a no-op. It needs no password. Refusals: `400 VALIDATION_ERROR` for
+// a name outside that grammar or a reserved one (`admin`, `root`,
+// `support`..., open to super admins only), `409 CONFLICT` when another
+// account uses it, `429 RATE_LIMITED` after 10 attempts to set one within
+// an hour, `403 PAT_FORBIDDEN` for a personal access token,
+// `403 IMPERSONATION_FORBIDDEN` for an impersonation token and
+// `403 DEMO_READ_ONLY` for the shared demo account. Records
+// `auth.username_changed` in each of the user's organizations.
 //
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
@@ -22297,7 +22347,7 @@ func (c *Client) UpdateMeWithBody(ctx context.Context, contentType string, body 
 
 // UpdateMe Update the authenticated user's profile
 //
-// Updates the display name and, optionally, the sign-in email.
+// Updates the display name and, optionally, the sign-in email and username.
 //
 // Changing `email` requires `currentPassword`. The address is trimmed
 // and lowercased, the account's email verification is cleared, every
@@ -22311,6 +22361,19 @@ func (c *Client) UpdateMeWithBody(ctx context.Context, contentType string, body 
 // account, `403 IMPERSONATION_FORBIDDEN` for an impersonation token, and
 // `409 CONFLICT` when another account already uses the address. Records
 // `auth.email_changed` in each of the user's organizations.
+//
+// `username` sets an optional name accepted at sign-in instead of the
+// email: 3 to 32 characters among a-z, 0-9, `.`, `_` and `-`, starting
+// and ending with a letter or a digit, trimmed and lowercased. An empty
+// string clears it, absent or null leaves it alone, and the current value
+// is a no-op. It needs no password. Refusals: `400 VALIDATION_ERROR` for
+// a name outside that grammar or a reserved one (`admin`, `root`,
+// `support`..., open to super admins only), `409 CONFLICT` when another
+// account uses it, `429 RATE_LIMITED` after 10 attempts to set one within
+// an hour, `403 PAT_FORBIDDEN` for a personal access token,
+// `403 IMPERSONATION_FORBIDDEN` for an impersonation token and
+// `403 DEMO_READ_ONLY` for the shared demo account. Records
+// `auth.username_changed` in each of the user's organizations.
 //
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
@@ -22339,7 +22402,8 @@ func (c *Client) UpdateMe(ctx context.Context, body UpdateMeJSONRequestBody, req
 // ExportMe Download the authenticated user's personal data
 //
 // Returns the personal data held about the caller as JSON, served as a
-// file download (GDPR rights of access and portability): profile,
+// file download (GDPR rights of access and portability): profile
+// (email, username, name, sign-in settings),
 // organizations and roles, notification contacts, linked identity
 // providers, passkeys, tokens and their dates, preferences and signup
 // attribution. Never includes a secret: no password hash, 2FA seed,
@@ -53066,14 +53130,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/auth/invite/{token} (the `GetInvite` operationId).
 	GetInviteWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*GetInviteResult, error)
 
-	// LoginWithBodyWithResponse Login with email/password
+	// LoginWithBodyWithResponse Login with an email address or username, and a password
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/auth/login (the `Login` operationId).
 	LoginWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LoginResult, error)
 
-	// LoginWithResponse Login with email/password
+	// LoginWithResponse Login with an email address or username, and a password
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -53145,7 +53209,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMeWithBodyWithResponse Update the authenticated user's profile
 	//
-	// Updates the display name and, optionally, the sign-in email.
+	// Updates the display name and, optionally, the sign-in email and username.
 	//
 	// Changing `email` requires `currentPassword`. The address is trimmed
 	// and lowercased, the account's email verification is cleared, every
@@ -53159,6 +53223,19 @@ type ClientWithResponsesInterface interface {
 	// account, `403 IMPERSONATION_FORBIDDEN` for an impersonation token, and
 	// `409 CONFLICT` when another account already uses the address. Records
 	// `auth.email_changed` in each of the user's organizations.
+	//
+	// `username` sets an optional name accepted at sign-in instead of the
+	// email: 3 to 32 characters among a-z, 0-9, `.`, `_` and `-`, starting
+	// and ending with a letter or a digit, trimmed and lowercased. An empty
+	// string clears it, absent or null leaves it alone, and the current value
+	// is a no-op. It needs no password. Refusals: `400 VALIDATION_ERROR` for
+	// a name outside that grammar or a reserved one (`admin`, `root`,
+	// `support`..., open to super admins only), `409 CONFLICT` when another
+	// account uses it, `429 RATE_LIMITED` after 10 attempts to set one within
+	// an hour, `403 PAT_FORBIDDEN` for a personal access token,
+	// `403 IMPERSONATION_FORBIDDEN` for an impersonation token and
+	// `403 DEMO_READ_ONLY` for the shared demo account. Records
+	// `auth.username_changed` in each of the user's organizations.
 	//
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
@@ -53176,7 +53253,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMeWithResponse Update the authenticated user's profile
 	//
-	// Updates the display name and, optionally, the sign-in email.
+	// Updates the display name and, optionally, the sign-in email and username.
 	//
 	// Changing `email` requires `currentPassword`. The address is trimmed
 	// and lowercased, the account's email verification is cleared, every
@@ -53190,6 +53267,19 @@ type ClientWithResponsesInterface interface {
 	// account, `403 IMPERSONATION_FORBIDDEN` for an impersonation token, and
 	// `409 CONFLICT` when another account already uses the address. Records
 	// `auth.email_changed` in each of the user's organizations.
+	//
+	// `username` sets an optional name accepted at sign-in instead of the
+	// email: 3 to 32 characters among a-z, 0-9, `.`, `_` and `-`, starting
+	// and ending with a letter or a digit, trimmed and lowercased. An empty
+	// string clears it, absent or null leaves it alone, and the current value
+	// is a no-op. It needs no password. Refusals: `400 VALIDATION_ERROR` for
+	// a name outside that grammar or a reserved one (`admin`, `root`,
+	// `support`..., open to super admins only), `409 CONFLICT` when another
+	// account uses it, `429 RATE_LIMITED` after 10 attempts to set one within
+	// an hour, `403 PAT_FORBIDDEN` for a personal access token,
+	// `403 IMPERSONATION_FORBIDDEN` for an impersonation token and
+	// `403 DEMO_READ_ONLY` for the shared demo account. Records
+	// `auth.username_changed` in each of the user's organizations.
 	//
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
@@ -53208,7 +53298,8 @@ type ClientWithResponsesInterface interface {
 	// ExportMeWithResponse Download the authenticated user's personal data
 	//
 	// Returns the personal data held about the caller as JSON, served as a
-	// file download (GDPR rights of access and portability): profile,
+	// file download (GDPR rights of access and portability): profile
+	// (email, username, name, sign-in settings),
 	// organizations and roles, notification contacts, linked identity
 	// providers, passkeys, tokens and their dates, preferences and signup
 	// attribution. Never includes a secret: no password hash, 2FA seed,
@@ -59286,6 +59377,8 @@ type UpdateMeResult struct {
 	JSON403 *Forbidden
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Conflict
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *TooManyRequests
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -59311,6 +59404,11 @@ func (r UpdateMeResult) GetJSON403() *Forbidden {
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
 func (r UpdateMeResult) GetJSON409() *Conflict {
 	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r UpdateMeResult) GetJSON429() *TooManyRequests {
+	return r.JSON429
 }
 
 // GetBody returns the raw response body bytes
@@ -83008,7 +83106,7 @@ func (c *ClientWithResponses) GetInviteWithResponse(ctx context.Context, token s
 	return ParseGetInviteResult(rsp)
 }
 
-// LoginWithBodyWithResponse Login with email/password
+// LoginWithBodyWithResponse Login with an email address or username, and a password
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -83021,7 +83119,7 @@ func (c *ClientWithResponses) LoginWithBodyWithResponse(ctx context.Context, con
 	return ParseLoginResult(rsp)
 }
 
-// LoginWithResponse Login with email/password
+// LoginWithResponse Login with an email address or username, and a password
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -83129,7 +83227,7 @@ func (c *ClientWithResponses) GetCurrentUserWithResponse(ctx context.Context, re
 
 // UpdateMeWithBodyWithResponse Update the authenticated user's profile
 //
-// Updates the display name and, optionally, the sign-in email.
+// Updates the display name and, optionally, the sign-in email and username.
 //
 // Changing `email` requires `currentPassword`. The address is trimmed
 // and lowercased, the account's email verification is cleared, every
@@ -83143,6 +83241,19 @@ func (c *ClientWithResponses) GetCurrentUserWithResponse(ctx context.Context, re
 // account, `403 IMPERSONATION_FORBIDDEN` for an impersonation token, and
 // `409 CONFLICT` when another account already uses the address. Records
 // `auth.email_changed` in each of the user's organizations.
+//
+// `username` sets an optional name accepted at sign-in instead of the
+// email: 3 to 32 characters among a-z, 0-9, `.`, `_` and `-`, starting
+// and ending with a letter or a digit, trimmed and lowercased. An empty
+// string clears it, absent or null leaves it alone, and the current value
+// is a no-op. It needs no password. Refusals: `400 VALIDATION_ERROR` for
+// a name outside that grammar or a reserved one (`admin`, `root`,
+// `support`..., open to super admins only), `409 CONFLICT` when another
+// account uses it, `429 RATE_LIMITED` after 10 attempts to set one within
+// an hour, `403 PAT_FORBIDDEN` for a personal access token,
+// `403 IMPERSONATION_FORBIDDEN` for an impersonation token and
+// `403 DEMO_READ_ONLY` for the shared demo account. Records
+// `auth.username_changed` in each of the user's organizations.
 //
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
@@ -83166,7 +83277,7 @@ func (c *ClientWithResponses) UpdateMeWithBodyWithResponse(ctx context.Context, 
 
 // UpdateMeWithResponse Update the authenticated user's profile
 //
-// Updates the display name and, optionally, the sign-in email.
+// Updates the display name and, optionally, the sign-in email and username.
 //
 // Changing `email` requires `currentPassword`. The address is trimmed
 // and lowercased, the account's email verification is cleared, every
@@ -83180,6 +83291,19 @@ func (c *ClientWithResponses) UpdateMeWithBodyWithResponse(ctx context.Context, 
 // account, `403 IMPERSONATION_FORBIDDEN` for an impersonation token, and
 // `409 CONFLICT` when another account already uses the address. Records
 // `auth.email_changed` in each of the user's organizations.
+//
+// `username` sets an optional name accepted at sign-in instead of the
+// email: 3 to 32 characters among a-z, 0-9, `.`, `_` and `-`, starting
+// and ending with a letter or a digit, trimmed and lowercased. An empty
+// string clears it, absent or null leaves it alone, and the current value
+// is a no-op. It needs no password. Refusals: `400 VALIDATION_ERROR` for
+// a name outside that grammar or a reserved one (`admin`, `root`,
+// `support`..., open to super admins only), `409 CONFLICT` when another
+// account uses it, `429 RATE_LIMITED` after 10 attempts to set one within
+// an hour, `403 PAT_FORBIDDEN` for a personal access token,
+// `403 IMPERSONATION_FORBIDDEN` for an impersonation token and
+// `403 DEMO_READ_ONLY` for the shared demo account. Records
+// `auth.username_changed` in each of the user's organizations.
 //
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
@@ -83204,7 +83328,8 @@ func (c *ClientWithResponses) UpdateMeWithResponse(ctx context.Context, body Upd
 // ExportMeWithResponse Download the authenticated user's personal data
 //
 // Returns the personal data held about the caller as JSON, served as a
-// file download (GDPR rights of access and portability): profile,
+// file download (GDPR rights of access and portability): profile
+// (email, username, name, sign-in settings),
 // organizations and roles, notification contacts, linked identity
 // providers, passkeys, tokens and their dates, preferences and signup
 // attribution. Never includes a secret: no password hash, 2FA seed,
@@ -92009,6 +92134,13 @@ func ParseUpdateMeResult(rsp *http.Response) (*UpdateMeResult, error) {
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 

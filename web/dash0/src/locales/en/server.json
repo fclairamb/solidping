@@ -473,7 +473,7 @@
   "users": {
     "title": "User directory",
     "description": "Search every user account on this instance and see which organizations each one belongs to.",
-    "search": "Search by email or name…",
+    "search": "Search by email, username or name…",
     "empty": "No user matches this search.",
     "loadError": "Failed to load users.",
     "noOrgs": "No organizations",

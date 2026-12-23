@@ -343,9 +343,10 @@ func (s *Service) ldapEnabled() bool {
 	return s.fullCfg != nil && s.fullCfg.LDAP.Enabled
 }
 
-// authenticateViaLDAP is the LDAP fallback branch of Login, reached only
-// when the submitted user has no usable local password hash (see the
-// switch in Login). It performs a search-then-bind against the configured
+// authenticateViaLDAP is the LDAP fallback branch of Login, reached when the
+// identifier names nobody, an account with no usable local password hash, or
+// an account matched by username whose local password did not match (see
+// checkLoginCredentials). It performs a search-then-bind against the configured
 // directory and, on success, finds or auto-provisions the matching local
 // User plus its org membership (best-effort — see below).
 //
@@ -357,20 +358,28 @@ func (s *Service) ldapEnabled() bool {
 // exact directory entry our (escaped) search matched against it — the
 // directory itself is the trust anchor the admin configured, the same
 // reasoning saml_service.go documents for its own email-linking step.
-// Structurally, this path can only ever run for a user with NO local
-// PasswordHash (see Login's switch): a user who already has a local
-// password is authenticated by verifyLocalPassword and never reaches this
-// function, so a successful LDAP bind can never be used to hijack an
-// existing locally-secured account. It can only create a brand-new user, or
-// attach an LDAP identity to an existing passwordless (OIDC/SAML/LDAP)
-// account whose email matches the directory's authoritative email
-// attribute for the entry just proven to belong to the caller.
-func (s *Service) authenticateViaLDAP(ctx context.Context, orgSlug, identifier, password string) (*models.User, error) {
+// The account signed in is always the one of the directory entry that was
+// bound (its LDAP link, else the email attribute the directory gives it),
+// never the account a username resolved to: typing someone else's username
+// with one's own directory password can only sign in one's own account.
+//
+// fallbackEmail, when set, is searched only if the directory has no entry for
+// identifier (a "(mail=%s)" filter given a username). An entry that was found
+// and refused the bind is final: one attempt must not cost two failed binds.
+func (s *Service) authenticateViaLDAP(
+	ctx context.Context, orgSlug, identifier, fallbackEmail, password string,
+) (*models.User, error) {
 	if !s.ldapEnabled() {
 		return nil, ErrInvalidCredentials
 	}
 
-	info, err := NewLDAPService(s.fullCfg).Authenticate(ctx, identifier, password)
+	directory := NewLDAPService(s.fullCfg)
+
+	info, err := directory.Authenticate(ctx, identifier, password)
+	if fallbackEmail != "" && errors.Is(err, ErrLDAPUserNotFound) {
+		info, err = directory.Authenticate(ctx, fallbackEmail, password)
+	}
+
 	if err != nil {
 		// Every Authenticate failure (LDAP not configured, empty password,
 		// directory unreachable, user not found/ambiguous, wrong password)

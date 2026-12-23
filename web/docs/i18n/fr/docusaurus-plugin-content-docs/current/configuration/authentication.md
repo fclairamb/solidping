@@ -173,6 +173,23 @@ Avec le réglage désactivé, un tel utilisateur arrive sur la page « sans orga
 |----------|---------|-------------|
 | `SP_AUTH_AUTO_PERSONAL_ORG` | `true` quand `SP_DEPLOYMENT_MODE=saas`, `false` sinon | Créer une organisation personnelle pour un utilisateur qui se connecte sans en avoir. Également le paramètre système `auth.auto_personal_org`, appliqué au démarrage |
 
+## Se connecter avec un nom d'utilisateur {#signing-in-with-a-username}
+
+*Depuis la v0.77*, un compte peut avoir un nom d'utilisateur, accepté à la connexion à la place de l'adresse email, avec le même mot de passe. Il est facultatif, et l'adresse email continue de fonctionner.
+
+Un utilisateur le définit depuis **Compte > Profil > Nom d'utilisateur**, et le supprime en enregistrant un champ vide. Un super admin voit les noms d'utilisateur dans **Serveur > Utilisateurs** mais ne peut pas les y modifier.
+
+- Un nom d'utilisateur compte de 3 à 32 caractères : `a-z`, `0-9`, et `.`, `_` ou `-` au milieu. Il commence et se termine par une lettre ou un chiffre. Les majuscules sont acceptées et enregistrées en minuscules.
+- `admin`, `administrator`, `root`, `system`, `support`, `security` et `solidping` sont réservés. Seul un super admin peut en prendre un.
+- Un nom d'utilisateur appartient à un seul compte sur tout le serveur. Un nom déjà pris est refusé, et un compte peut essayer 10 noms par heure.
+- Le définir, le changer ou le supprimer enregistre `auth.username_changed` dans le journal d'audit de chaque organisation à laquelle l'utilisateur appartient.
+
+Le nom d'utilisateur remplace seulement l'adresse email dans le formulaire de connexion et dans `sp auth login --email`. La réinitialisation du mot de passe, les invitations et les notifications utilisent toujours l'adresse email. Une connexion par clé d'accès ignore un nom d'utilisateur saisi et affiche le sélecteur de clés d'accès du navigateur.
+
+Via l'API : `PATCH /api/v1/auth/me` avec `{"username": "alice"}`, ou `{"username": ""}` pour le supprimer. Les jetons d'accès personnels, les sessions d'usurpation et le compte de démonstration ne peuvent pas le changer. `POST /api/v1/auth/login` prend le nom d'utilisateur dans son champ `email`.
+
+Si le serveur utilise LDAP, voir [comment interagissent les noms d'utilisateur et les identifiants de l'annuaire](#usernames-and-directory-identifiers).
+
 ## Changer une adresse email {#changing-an-email-address}
 
 Un utilisateur change son email de connexion depuis **Compte > Profil** : saisissez la nouvelle adresse et le mot de passe actuel. Un super admin change l'email de n'importe qui depuis **Serveur > Utilisateurs**, avec l'icône crayon sur la ligne de l'utilisateur, sans le mot de passe de l'utilisateur.
@@ -616,10 +633,10 @@ SolidPing peut vérifier les mots de passe contre un annuaire LDAP : lldap, Open
 
 **Fonctionnement.** Il n'y a pas de bouton LDAP séparé : les utilisateurs saisissent leur identifiant et leur mot de passe dans le formulaire de connexion normal.
 
-- `POST /api/v1/auth/login` vérifie d'abord le mot de passe local. Il ne retombe sur LDAP que pour un utilisateur qui n'a pas de mot de passe local.
+- `POST /api/v1/auth/login` vérifie d'abord le mot de passe local. Il ne retombe sur LDAP que pour un utilisateur qui n'a pas de mot de passe local, ou qui a saisi un [nom d'utilisateur](#usernames-and-directory-identifiers) plutôt qu'une adresse email.
 - SolidPing recherche dans l'annuaire avec le compte de service (`bind_dn` ; une recherche anonyme quand il est vide), puis se lie comme l'entrée trouvée avec le mot de passe soumis. Un mot de passe vide n'est jamais envoyé.
 - Une liaison réussie crée l'utilisateur à la première connexion. Si un compte avec le même email existe déjà et n'a pas de mot de passe local (il venait d'OIDC, de SAML ou d'une connexion LDAP antérieure), l'identité de l'annuaire lui est liée.
-- Un compte qui a déjà un mot de passe local ne peut jamais être pris en charge via LDAP : il continue de se connecter avec son mot de passe local.
+- Un compte qui a un mot de passe local continue de se connecter avec. Quand il se connecte avec son adresse email, LDAP n'est jamais essayé, même après un mauvais mot de passe.
 - Chaque échec (annuaire injoignable, utilisateur inconnu, mauvais mot de passe, filtre ambigu) répond le même `401`, si bien que le formulaire ne révèle pas qui existe dans l'annuaire.
 
 ### Configuration {#configuring-it}
@@ -658,6 +675,23 @@ Les identifiants traversent le réseau en clair sur `ldap://` simple. Utilisez `
 ```
 
 Le filtre doit correspondre à une entrée. S'il en correspond plusieurs, la connexion échoue. Ce sur quoi il correspond est ce que l'utilisateur saisit dans le formulaire : `(mail=%s)` signifie une adresse email, `(uid=%s)` un nom d'utilisateur.
+
+### Noms d'utilisateur et identifiants de l'annuaire {#usernames-and-directory-identifiers}
+
+*Depuis la v0.77*, un utilisateur peut définir un [nom d'utilisateur](#signing-in-with-a-username) dans SolidPing. Il est distinct du `uid` ou du `sAMAccountName` de l'annuaire, et les deux se saisissent dans le même champ. Une adresse email l'emporte toujours sur un nom d'utilisateur.
+
+| Ce qui a été saisi | Le compte désigné | Ce qui se passe |
+|---|---|---|
+| Son email | a un mot de passe local | Seul le mot de passe local est vérifié |
+| Son nom d'utilisateur | a un mot de passe local | Le mot de passe local est vérifié, puis l'annuaire avec ce qui a été saisi |
+| Son email | n'a pas de mot de passe local | L'annuaire est interrogé avec ce qui a été saisi |
+| Son nom d'utilisateur | n'a pas de mot de passe local | L'annuaire est interrogé avec ce qui a été saisi, puis avec l'email du compte s'il n'a trouvé aucune entrée |
+| Autre chose | aucun | L'annuaire est interrogé avec ce qui a été saisi |
+
+- Avec `(mail=%s)`, un utilisateur de l'annuaire qui a défini un nom d'utilisateur dans SolidPing peut se connecter avec : la seconde recherche utilise son adresse email.
+- Avec `(uid=%s)`, un nom d'utilisateur SolidPing ne bloque jamais l'utilisateur de l'annuaire qui a le même `uid` : son mot de passe d'annuaire connecte son propre compte.
+- L'annuaire décide quel compte se connecte. Si l'entrée trouvée appartient à un autre compte que le nom d'utilisateur, l'entrée l'emporte.
+- Un utilisateur dont le nom d'utilisateur SolidPing est égal à son `uid` et qui se trompe de mot de passe local provoque une liaison refusée dans l'annuaire, qui peut compter dans sa politique de verrouillage.
 
 ### Exemple : lldap {#example-lldap}
 

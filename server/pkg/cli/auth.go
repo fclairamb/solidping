@@ -46,13 +46,13 @@ func authLoginAction(ctx context.Context, cmd *cli.Command) error {
 	}
 }
 
-// authLoginWithPassword performs the classic email/password login, prompting for
-// whatever flag was omitted.
+// authLoginWithPassword performs the classic password login, prompting for
+// whatever flag was omitted. email is an address or a username.
 func authLoginWithPassword(ctx context.Context, cliCtx *Context, email, password string) error {
 	var err error
 
 	if email == "" {
-		if email, err = promptForInput("Email: "); err != nil {
+		if email, err = promptForInput("Email or username: "); err != nil {
 			return err
 		}
 	}

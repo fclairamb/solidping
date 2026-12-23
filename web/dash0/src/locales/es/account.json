@@ -374,6 +374,20 @@
     "differentNetwork": "Esta solicitud llegó desde una red distinta de la que estás usando ahora.",
     "confirmStarted": "He iniciado yo mismo este inicio de sesión"
   },
+  "username": {
+    "title": "Nombre de usuario",
+    "subtitle": "Un nombre con el que puedes iniciar sesión en lugar de tu dirección de correo. Déjalo vacío para eliminarlo.",
+    "label": "Nombre de usuario",
+    "hint": "De 3 a 32 caracteres: letras sin tilde, dígitos, puntos, guiones y guiones bajos. Empieza y termina con una letra o un dígito.",
+    "saved": "Nombre de usuario guardado. Ya puedes iniciar sesión con él.",
+    "removed": "Nombre de usuario eliminado. Inicia sesión con tu dirección de correo.",
+    "errors": {
+      "taken": "Este nombre de usuario ya está en uso.",
+      "reserved": "Este nombre de usuario está reservado. Elige otro.",
+      "invalid": "Introduce de 3 a 32 letras sin tilde, dígitos, puntos, guiones o guiones bajos, empezando y terminando con una letra o un dígito.",
+      "rateLimited": "Demasiados intentos. Vuelve a intentarlo en una hora."
+    }
+  },
   "email": {
     "title": "Correo electrónico",
     "subtitle": "La dirección con la que inicias sesión y recibes los correos de la cuenta.",

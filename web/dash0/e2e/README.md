@@ -98,6 +98,7 @@ test("should see dashboard", async ({ authenticatedPage }) => {
 ### Test ID Conventions
 
 - Login form: `login-logo`, `login-title`, `login-email`, `login-password`, `login-submit`, `login-error`
+- Account profile, username card: `profile-username-card`, `profile-username`, `profile-username-save`, `profile-username-saved`, `profile-username-error`
 - Sidebar: `app-sidebar`, `sidebar-trigger`
 
 ## Configuration

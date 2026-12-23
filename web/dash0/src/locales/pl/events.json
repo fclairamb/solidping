@@ -110,6 +110,7 @@
     "auth.token_misuse": "Próba nadużycia tokena",
     "auth.impersonation_started": "Rozpoczęto impersonację",
     "auth.email_changed": "Zmieniono e-mail",
+    "auth.username_changed": "Zmieniono nazwę użytkownika",
     "auth.super_admin_changed": "Zmieniono superadministratora",
     "agent.connected": "Agent połączony",
     "agent.disconnected": "Agent rozłączony",

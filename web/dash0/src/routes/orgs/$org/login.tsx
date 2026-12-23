@@ -131,6 +131,13 @@ export const Route = createFileRoute("/orgs/$org/login")({
   component: LoginPage,
 });
 
+// The sign-in field also takes a username, which the forgot-password form and
+// the passkey ceremony do not: they work on the email address only.
+function emailOnly(identifier: string): string | undefined {
+  const value = identifier.trim();
+  return value.includes("@") ? value : undefined;
+}
+
 function LoginPage() {
   const { t } = useTranslation("auth");
   const { t: tc } = useTranslation("common");
@@ -528,7 +535,7 @@ function LoginPage() {
     setIsLoading(true);
 
     try {
-      const result = await login(org, email, password);
+      const result = await login(org, email.trim(), password);
       // login() resolved without throwing — the password was correct (a 2FA
       // step may still follow). Record the choice as the last-used method.
       setLastAuthMethod("password");
@@ -545,7 +552,7 @@ function LoginPage() {
     setError(null);
     setIsLoading(true);
     try {
-      const begin = await beginPasskeyLogin(email || undefined);
+      const begin = await beginPasskeyLogin(emailOnly(email));
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const optionsJSON = (begin.options as any).publicKey ?? begin.options;
       const credential = await startAuthentication({ optionsJSON });
@@ -824,11 +831,16 @@ function LoginPage() {
               {localLogin ? (
                 <form onSubmit={handleSubmit} className="space-y-4" data-testid="login-form">
                   <div className="space-y-2">
-                    <Label htmlFor="email">{tc("email")}</Label>
+                    <Label htmlFor="email">{t("emailOrUsername")}</Label>
                     <Input
                       id="email"
-                      type="email"
-                      placeholder="you@acme.com"
+                      // Not type="email": the browser would refuse a username.
+                      type="text"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      placeholder={t("emailOrUsernamePlaceholder")}
                       autoComplete={passkeysEnabled ? "username webauthn" : "username"}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -846,7 +858,7 @@ function LoginPage() {
                       <Label htmlFor="password">{tc("password")}</Label>
                       <Link
                         to="/forgot-password"
-                        search={{ email: email || undefined, returnTo, org }}
+                        search={{ email: emailOnly(email), returnTo, org }}
                         reloadDocument
                         className="text-sm text-muted-foreground hover:underline"
                         data-testid="login-forgot-password"
