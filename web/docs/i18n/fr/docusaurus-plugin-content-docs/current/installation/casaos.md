@@ -80,6 +80,9 @@ Pour choisir vous-même le premier mot de passe, ou pour en retrouver un perdu,
 définissez `SP_ADMIN_PASSWORD` et redémarrez. Voir
 [Mot de passe du premier admin](/configuration/authentication#password-of-the-first-admin).
 
+Mot de passe déjà changé, puis perdu ? Depuis la v0.78, lancez `docker exec solidping /app/solidping admin reset-password` sur le NAS : voir
+[Réinitialiser un mot de passe en ligne de commande](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 :::warning La première connexion impose un nouveau mot de passe
 Le premier mot de passe ne vous achète qu'exactement une
 connexion. SolidPing vous amène sur un écran « définir un nouveau mot de passe » et

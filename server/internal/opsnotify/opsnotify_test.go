@@ -143,8 +143,8 @@ func (e *env) deps() opsnotify.Deps {
 	}
 
 	if !e.missing["webpush"] {
-		deps.SendWebPush = func(_ context.Context, sub, title, body, url string) error {
-			return e.record("webpush", "", sub, title, body+"|"+url)
+		deps.SendWebPush = func(_ context.Context, contact *models.UserContact, title, body, url string) error {
+			return e.record("webpush", "", contact.Value, title, body+"|"+url)
 		}
 	}
 
@@ -865,7 +865,7 @@ func TestGoneWebPushSubscriptionIsPruned(t *testing.T) {
 	contactUID := routes[0].Contact.UID
 
 	deps := e.deps()
-	deps.SendWebPush = func(context.Context, string, string, string, string) error {
+	deps.SendWebPush = func(context.Context, *models.UserContact, string, string, string) error {
 		return fmt.Errorf("send: %w", webpush.ErrSubscriptionGone)
 	}
 

@@ -257,6 +257,10 @@ const (
 	// user belongs to; the payload carries the old and new name, empty when
 	// unset.
 	EventTypeAuthUsernameChanged EventType = "auth.username_changed"
+	// EventTypeAuthPasswordReset records `solidping admin reset-password`: an
+	// operator with access to the server gave the account a new password.
+	// Recorded in every organization the user belongs to, with a system actor.
+	EventTypeAuthPasswordReset EventType = "auth.password_reset"
 	// EventTypeAuthSuperAdminChanged records the OIDC super-admin group claim
 	// granting or revoking instance super admin at login (spec 2026-11-21-02).
 	// Recorded in the organization the user logged into; the payload carries

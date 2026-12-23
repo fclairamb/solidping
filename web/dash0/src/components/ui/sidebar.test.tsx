@@ -125,7 +125,9 @@ describe("LiveStatusDot on the navy", () => {
       </SidebarProvider>,
     );
     expect(dot).toContain('data-status="connecting"');
-    const c = classesAt(dot, 'data-testid="live-status-dot"');
+    // The color moved to the inner decorative dot when the outer element
+    // became a role="status" live region carrying sr-only text.
+    const c = classesAt(dot, 'aria-hidden="true"');
     expect(c).toContain("bg-muted-foreground");
     expect(c).not.toContain("bg-gray-300");
   });

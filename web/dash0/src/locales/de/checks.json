@@ -28,6 +28,8 @@
   "resultCountFiltered_one": "{{shown}} von {{count}} Check",
   "resultCountFiltered_other": "{{shown}} von {{count}} Checks",
   "edit": "Bearbeiten",
+  "rowActionsFor": "Aktionen für {{name}}",
+  "editSlug": "Slug bearbeiten",
   "userChecks": "Benutzerprüfungen",
   "internalOnly": "Nur intern",
   "allChecks": "Alle Checks",

@@ -199,6 +199,9 @@ Sans lui, SolidPing génère un mot de passe et l'affiche une fois dans les logs
 `SP_ADMIN_PASSWORD` défini : voir
 [Mot de passe du premier administrateur](/configuration/authentication#password-of-the-first-admin).
 
+Mot de passe déjà changé, puis perdu ? Depuis la v0.78, lancez `docker exec <container> /app/solidping admin reset-password` : voir
+[Réinitialiser un mot de passe en ligne de commande](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 :::warning La première connexion impose un nouveau mot de passe
 Le premier mot de passe ne vaut qu'une seule connexion. SolidPing vous amène sur un écran « set a
 new password » et le compte ne peut rien faire d'autre tant que vous ne l'avez pas complété — via

@@ -80,6 +80,7 @@ function InvitationsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label={tc("revoke")}
                         onClick={() => handleRevoke(inv.uid)}
                         disabled={revokeInvitation.isPending}
                       >

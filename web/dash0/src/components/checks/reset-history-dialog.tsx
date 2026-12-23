@@ -38,6 +38,7 @@ interface ResetHistoryDialogProps {
   checkUid: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -50,6 +51,7 @@ export function ResetHistoryDialog({
   checkUid,
   open,
   onOpenChange,
+  onCloseAutoFocus,
 }: ResetHistoryDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -60,6 +62,7 @@ export function ResetHistoryDialog({
           org={org}
           checkUid={checkUid}
           onOpenChange={onOpenChange}
+          onCloseAutoFocus={onCloseAutoFocus}
         />
       )}
     </AlertDialog>
@@ -70,6 +73,7 @@ function ResetHistoryContent({
   org,
   checkUid,
   onOpenChange,
+  onCloseAutoFocus,
 }: Omit<ResetHistoryDialogProps, "open">) {
   const { t } = useTranslation("checks");
   const [value, setValue] = useState(() => toLocalInput(new Date()));
@@ -102,7 +106,10 @@ function ResetHistoryContent({
   };
 
   return (
-    <AlertDialogContent data-testid="reset-history-dialog">
+    <AlertDialogContent
+      data-testid="reset-history-dialog"
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
       <AlertDialogHeader>
         <AlertDialogTitle data-testid="reset-history-dialog-title">
           {t("resetHistory.title")}

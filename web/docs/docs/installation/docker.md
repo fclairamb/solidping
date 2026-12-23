@@ -199,6 +199,9 @@ Without it, SolidPing generates a password and prints it once in the logs:
 `SP_ADMIN_PASSWORD` set: see
 [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
 
+Password already changed, then lost? Since v0.78, run `docker exec <container> /app/solidping admin reset-password`: see
+[Resetting a password from the command line](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 :::warning First login sets a new password
 The first password buys you exactly one login. SolidPing lands you on a "set a new password" screen and the account
 can do nothing else until you complete it — over the API, every endpoint except

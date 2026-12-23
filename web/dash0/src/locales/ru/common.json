@@ -42,6 +42,9 @@
   "email": "Эл. почта",
   "password": "Пароль",
   "copied": "Скопировано!",
+  "download": "Скачать",
+  "remove": "Удалить",
+  "revoke": "Отозвать",
   "copyFailed": "Не удалось скопировать в буфер обмена",
   "confirmDelete": "Вы уверены?",
   "actionCannotBeUndone": "Это действие нельзя отменить.",
@@ -251,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Плановое обслуживание",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Хронология доступности",
+  "uptimeStripInstructions": "Используйте стрелки влево и вправо для перемещения между часами. Нажмите Enter, чтобы увеличить выбранный час.",
   "agentSystem": {
     "column": "Система",
     "unknown": "неизвестно",

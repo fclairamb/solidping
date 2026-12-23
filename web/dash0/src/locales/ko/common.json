@@ -42,6 +42,9 @@
   "email": "이메일",
   "password": "비밀번호",
   "copied": "복사했습니다!",
+  "download": "다운로드",
+  "remove": "제거",
+  "revoke": "철회",
   "copyFailed": "클립보드로 복사할 수 없습니다",
   "confirmDelete": "삭제하시겠습니까?",
   "actionCannotBeUndone": "이 작업은 되돌릴 수 없습니다.",
@@ -251,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "예정된 유지보수",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "가동 시간 타임라인",
+  "uptimeStripInstructions": "왼쪽 및 오른쪽 화살표 키로 시간 사이를 이동합니다. Enter 키를 누르면 선택한 시간으로 확대됩니다.",
   "agentSystem": {
     "column": "시스템",
     "unknown": "알 수 없음",

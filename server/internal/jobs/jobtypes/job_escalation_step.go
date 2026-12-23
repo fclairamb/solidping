@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/entitlements"
@@ -774,7 +775,19 @@ func (r *EscalationStepJobRun) sendWebPush(
 	orgSlug := orgSlugForOrg(ctx, jctx, log, incident.OrganizationUID)
 	msg := escalationWebPushMessage(incident, checkName, orgSlug)
 
-	err := webpush.Send(ctx, jctx.Services.WebPushOptions, route.Contact.Value, msg)
+	// value carries only the public hint once keys.auth is sealed; open the
+	// envelope to push against the real subscription. A contact that cannot be
+	// opened is logged and skipped, same as an undecryptable Slack token: one
+	// unreadable row must not fail the step.
+	value, openErr := credentials.OpenContactValue(ctx, jctx.Services.Credentials, route.Contact)
+	if openErr != nil {
+		log.WarnContext(ctx, "failed to open web push contact; skipping route",
+			"contactUID", route.Contact.UID, "error", openErr)
+
+		return 0
+	}
+
+	err := webpush.Send(ctx, jctx.Services.WebPushOptions, value, msg)
 	if errors.Is(err, webpush.ErrSubscriptionGone) {
 		log.InfoContext(ctx, "web push subscription gone; pruning contact",
 			"contactUID", route.Contact.UID)

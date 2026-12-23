@@ -34,6 +34,8 @@
   "resultCountFiltered_many": "{{shown}} з {{count}} перевірок",
   "resultCountFiltered_other": "{{shown}} з {{count}} перевірки",
   "edit": "Редагувати",
+  "rowActionsFor": "Дії для {{name}}",
+  "editSlug": "Змінити слаг",
   "userChecks": "Перевірки користувача",
   "internalOnly": "Лише внутрішні",
   "allChecks": "Усі перевірки",

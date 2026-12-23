@@ -80,6 +80,9 @@ Then open [http://localhost:4000](http://localhost:4000) and sign in as
 for a new password. Without `SP_ADMIN_PASSWORD` in `.env`, the password is
 generated and printed once: `docker compose logs solidping | grep "First login"`.
 
+Password already changed, then lost? Since v0.78, run `docker compose exec solidping /app/solidping admin reset-password`: see
+[Resetting a password from the command line](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 `docker compose up` refuses to start until `.env` sets the password. Every
 secret SolidPing stores (check credentials, integration tokens, the JWT signing
 key) is encrypted with a master key that never enters the database. On first

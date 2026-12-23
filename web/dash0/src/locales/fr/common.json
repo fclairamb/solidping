@@ -42,6 +42,9 @@
   "email": "E-mail",
   "password": "Mot de passe",
   "copied": "Copié !",
+  "download": "Télécharger",
+  "remove": "Retirer",
+  "revoke": "Révoquer",
   "copyFailed": "Impossible de copier dans le presse-papiers",
   "confirmDelete": "Êtes-vous sûr(e) ?",
   "actionCannotBeUndone": "Cette action est irréversible.",
@@ -251,6 +254,9 @@
     "esc": "Échap"
   },
   "scheduledMaintenance": "Maintenance planifiée",
+  "uptimeCellAria": "{{time}} : {{value}}",
+  "uptimeStripAria": "Chronologie de disponibilité",
+  "uptimeStripInstructions": "Utilisez les flèches gauche et droite pour vous déplacer entre les heures. Appuyez sur Entrée pour zoomer sur l'heure sélectionnée.",
   "agentSystem": {
     "column": "Système",
     "unknown": "inconnu",

@@ -83,6 +83,9 @@ ouvrez l'onglet **Logs** du service dans Coolify et cherchez la ligne commençan
 la variable `SP_ADMIN_PASSWORD` et redémarrez. Voir
 [Mot de passe du premier admin](/configuration/authentication#password-of-the-first-admin).
 
+Mot de passe déjà changé, puis perdu ? Depuis la v0.78, lancez `docker exec <container> /app/solidping admin reset-password` sur le serveur : voir
+[Réinitialiser un mot de passe en ligne de commande](/configuration/authentication#resetting-a-password-from-the-command-line).
+
 La première connexion réussie impose un changement de mot de passe — SolidPing vous redirige
 vers un écran de changement de mot de passe avant que quoi que ce soit d'autre soit
 accessible dans le tableau de bord. Choisissez-y un nouveau mot de passe avant toute autre

@@ -42,6 +42,9 @@
   "email": "Email",
   "password": "Password",
   "copied": "Copiato!",
+  "download": "Scarica",
+  "remove": "Rimuovi",
+  "revoke": "Revoca",
   "copyFailed": "Impossibile copiare negli appunti",
   "confirmDelete": "Sei sicuro?",
   "actionCannotBeUndone": "Questa azione non può essere annullata.",
@@ -251,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Manutenzione pianificata",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Sequenza di disponibilità",
+  "uptimeStripInstructions": "Usa le frecce sinistra e destra per spostarti tra le ore. Premi Invio per ingrandire l'ora selezionata.",
   "agentSystem": {
     "column": "Sistema",
     "unknown": "sconosciuto",

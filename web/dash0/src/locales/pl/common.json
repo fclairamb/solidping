@@ -42,6 +42,9 @@
   "email": "E-mail",
   "password": "Hasło",
   "copied": "Skopiowano!",
+  "download": "Pobierz",
+  "remove": "Usuń",
+  "revoke": "Odwołaj",
   "copyFailed": "Nie udało się skopiować do schowka",
   "confirmDelete": "Czy na pewno?",
   "actionCannotBeUndone": "Tej czynności nie można cofnąć.",
@@ -251,6 +254,9 @@
     "esc": "Esc"
   },
   "scheduledMaintenance": "Zaplanowana konserwacja",
+  "uptimeCellAria": "{{time}}: {{value}}",
+  "uptimeStripAria": "Oś czasu dostępności",
+  "uptimeStripInstructions": "Użyj strzałek w lewo i w prawo, aby przechodzić między godzinami. Naciśnij Enter, aby przybliżyć wybraną godzinę.",
   "agentSystem": {
     "column": "System",
     "unknown": "nieznany",

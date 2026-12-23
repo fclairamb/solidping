@@ -5056,20 +5056,7 @@ func logSmallHostPasswordProfile(ctx context.Context, logger *slog.Logger, pol p
 // can't be decrypted at run time and workers will skip them.
 func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 	if s.services == nil || s.services.Credentials == nil || !s.services.Credentials.Enabled() {
-		s.warnIfEncryptedRowsExist(ctx)
-
-		if err := s.maybeSplitPlaintextSecrets(ctx); err != nil {
-			return err
-		}
-
-		// Even without a master key the recovery codes can still be hashed
-		// (hashing needs no key); TOTP seeds stay plaintext until one is set.
-		// Gated on AutoMigrate like the other startup row rewrites.
-		if err := s.maybeMigrate2FAMaterial(ctx); err != nil {
-			return err
-		}
-
-		return s.maybeNormalizePushoverSettings(ctx, nil)
+		return s.maybeAutoMigrateEncryptionWithoutCredentials(ctx)
 	}
 
 	if err := s.prepareMasterKeys(ctx); err != nil {
@@ -5093,10 +5080,11 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 		return fmt.Errorf("auto-migrate credentials: %w", err)
 	}
 
-	if stats.ChecksMigrated > 0 || stats.ConnectionsMigrated > 0 {
+	if stats.ChecksMigrated > 0 || stats.ConnectionsMigrated > 0 || stats.ContactsMigrated > 0 {
 		slog.InfoContext(ctx, "encrypted plaintext credentials at startup",
 			"checksMigrated", stats.ChecksMigrated,
-			"connectionsMigrated", stats.ConnectionsMigrated)
+			"connectionsMigrated", stats.ConnectionsMigrated,
+			"contactsMigrated", stats.ContactsMigrated)
 	}
 
 	// One-shot URL backfill: demote webhook url / *_webhook_url from the
@@ -5119,6 +5107,25 @@ func (s *Server) MaybeAutoMigrateEncryption(ctx context.Context) error {
 	}
 
 	return s.maybeNormalizePushoverSettings(ctx, s.services.Credentials)
+}
+
+// maybeAutoMigrateEncryptionWithoutCredentials handles the startup encryption
+// sweeps when credentials are disabled (or no master key is configured).
+// Even without a master key the recovery codes can still be hashed (hashing
+// needs no key); TOTP seeds stay plaintext until one is set. Gated on
+// AutoMigrate like the other startup row rewrites.
+func (s *Server) maybeAutoMigrateEncryptionWithoutCredentials(ctx context.Context) error {
+	s.warnIfEncryptedRowsExist(ctx)
+
+	if err := s.maybeSplitPlaintextSecrets(ctx); err != nil {
+		return err
+	}
+
+	if err := s.maybeMigrate2FAMaterial(ctx); err != nil {
+		return err
+	}
+
+	return s.maybeNormalizePushoverSettings(ctx, nil)
 }
 
 // maybeMigrate2FAMaterial runs the auth service's 2FA-material migration at
@@ -5377,7 +5384,8 @@ func (s *Server) maybeSplitPlaintextSecrets(ctx context.Context) error {
 		slog.InfoContext(ctx, "split public-column plaintext secrets into private column at startup",
 			"checksMigrated", stats.ChecksMigrated,
 			"checkJobsMigrated", stats.CheckJobsMigrated,
-			"connectionsMigrated", stats.ConnectionsMigrated)
+			"connectionsMigrated", stats.ConnectionsMigrated,
+			"contactsMigrated", stats.ContactsMigrated)
 	}
 
 	return nil

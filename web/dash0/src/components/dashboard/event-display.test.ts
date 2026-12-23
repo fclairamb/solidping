@@ -302,6 +302,8 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["auth.email_changed", "📧"],
     // Sign-in username change (issue #1751).
     ["auth.username_changed", "🪪"],
+    // Password reset from the command line.
+    ["auth.password_reset", "🔓"],
     // OIDC super-admin group sync (spec 2026-11-21-02).
     ["auth.super_admin_changed", "👑"],
     // Org-wide two-factor requirement (spec 2026-12-13-10).

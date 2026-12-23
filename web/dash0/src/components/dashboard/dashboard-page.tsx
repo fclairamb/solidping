@@ -1082,12 +1082,28 @@ function ChecksGlanceList({
                   key={check.uid}
                   data-testid="glance-row"
                   data-check-name={check.name || check.slug || check.uid}
-                  className="group"
+                  className="group relative"
                   style={{
                     contentVisibility: "auto",
                     containIntrinsicSize: `auto ${GLANCE_ROW_HEIGHT_PX}px`,
                   }}
                 >
+                  {/* The row is one click target without nesting interactive
+                      content: the Link stretches over the whole row via its
+                      `after` pseudo-element (positioned against the row's
+                      `relative` box — the onboarding-checklist pattern), so
+                      the right-side latency/badge stay clickable into the
+                      link, while the strip's cells sit ABOVE that overlay
+                      (`relative z-10`) and keep their own clicks/tooltips.
+                      Wrapping the cells in the link instead would put real
+                      <button>s inside an <a> — invalid nested interactive
+                      content that axe (nested-interactive) and screen
+                      readers both reject. */}
+                  <div
+                    className={`flex items-center gap-3 px-4 py-2.5 transition-colors group-hover:bg-muted/50 sm:px-6 ${
+                      isDisabled ? "opacity-60" : ""
+                    }`}
+                  >
                   <Link
                     to="/orgs/$org/checks/$checkUid"
                     params={{ org, checkUid: check.uid }}
@@ -1096,9 +1112,7 @@ function ChecksGlanceList({
                       graphFull: undefined,
                       region: undefined,
                     }}
-                    className={`flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50 sm:px-6 ${
-                      isDisabled ? "opacity-60" : ""
-                    }`}
+                    className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-offset-2 sm:max-w-[34%]"
                   >
                     {/* One dot carries the status for the eye; the badge on
                         the right carries it in words. */}
@@ -1109,7 +1123,7 @@ function ChecksGlanceList({
                       }`}
                     />
 
-                    <div className="min-w-0 flex-1 sm:max-w-[34%]">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium text-foreground">
                           {check.name || check.slug || check.uid}
@@ -1119,8 +1133,9 @@ function ChecksGlanceList({
                         </span>
                       </div>
                     </div>
+                  </Link>
 
-                    <div className="hidden min-w-0 flex-1 items-center px-2 sm:flex">
+                    <div className="relative z-10 hidden min-w-0 flex-1 items-center px-2 sm:flex">
                       {uptime?.buckets && uptime.buckets.length > 0 ? (
                         <UptimeStrip
                           buckets={uptime.buckets}
@@ -1164,7 +1179,7 @@ function ChecksGlanceList({
                       </span>
                       <StatusBadge status={status} className="shrink-0" />
                     </div>
-                  </Link>
+                  </div>
                 </div>
               );
             })}
