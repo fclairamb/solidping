@@ -41,12 +41,12 @@ function SloEditPage() {
         mode="edit"
         initial={slo}
         isPending={updateSlo.isPending}
-        onCancel={() => navigate({ to: "/orgs/$org/slos/$uid", params: { org, uid } })}
+        onCancel={() => navigate({ to: "/orgs/$org/slos/$uid", params: { org, uid }, replace: true })}
         onSubmit={async (request) => {
           try {
             await updateSlo.mutateAsync(request);
             toast.success(t("form.updated"));
-            navigate({ to: "/orgs/$org/slos/$uid", params: { org, uid } });
+            navigate({ to: "/orgs/$org/slos/$uid", params: { org, uid }, replace: true });
           } catch (err) {
             toast.error(err instanceof ApiError ? err.message : t("form.saveFailed"));
           }

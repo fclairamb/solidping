@@ -110,6 +110,7 @@
     "relapseCount": "Contagem de reincidências",
     "descriptionLabel": "Descrição",
     "checkLabel": "Monitor",
+    "deletedCheck": "Monitor eliminado",
     "state": "Estado",
     "checkTypeLabel": "Tipo de monitor",
     "totalDuration": "Duração total",

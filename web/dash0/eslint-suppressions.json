@@ -161,7 +161,7 @@
   },
   "src/components/shared/check-form.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 7
+      "count": 6
     }
   },
   "src/components/shared/check-multi-picker.tsx": {
@@ -416,7 +416,7 @@
   },
   "src/routes/orgs/$org/checks.index.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 15
+      "count": 14
     }
   },
   "src/routes/orgs/$org/checks.scheduling.tsx": {

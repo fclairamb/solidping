@@ -167,7 +167,8 @@ function CheckEditPage() {
     );
   }
 
-  // Always redirect to UID-based URL after edit
+  // Always redirect to UID-based URL after edit. Both exits replace the form in
+  // the history: Back must not reopen it.
   const redirectToUid = check.uid;
 
   return (
@@ -186,6 +187,7 @@ function CheckEditPage() {
         navigate({
           to: "/orgs/$org/checks/$checkUid",
           params: { org, checkUid: redirectToUid },
+          replace: true,
           search: {
             graphPeriod: undefined,
             graphFull: undefined,
@@ -287,6 +289,7 @@ function CheckEditPage() {
         navigate({
           to: "/orgs/$org/checks/$checkUid",
           params: { org, checkUid: redirectToUid },
+          replace: true,
           search: {
             graphPeriod: undefined,
             graphFull: undefined,
