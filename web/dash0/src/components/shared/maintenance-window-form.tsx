@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { useParams } from "@tanstack/react-router";
@@ -31,6 +31,9 @@ import {
 } from "@/components/ui/select";
 import { CheckMultiPicker } from "@/components/shared/check-multi-picker";
 import { MaintenanceScheduleSummary } from "@/components/shared/maintenance-schedule-summary";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { LeaveConfirmDialog } from "@/components/shared/leave-confirm-dialog";
+import { snapshotsEqual } from "@/lib/form-snapshot";
 
 export interface MaintenanceWindowFormChecks {
   checkUids: string[];
@@ -258,6 +261,54 @@ export function MaintenanceWindowForm({
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // ── Unsaved-changes guard ─────────────────────────────────────────────────
+  // Snapshot of every persisted field, compared against the state the form was
+  // seeded with (captured once at first render, before any edit — the seed is
+  // synchronous, so there is no hydration window). Covered fields: title,
+  // description, recurrence; one-time schedule inputs (startAt/endAt);
+  // recurring schedule inputs (startTime, durationValue, durationUnit,
+  // weekday, dayOfMonth, firstDay, recurrence "until"); the affected
+  // checkUids and checkGroupUids; and publication (statusPageUids,
+  // notifySubscribers). The validation `errors` map and the live draft summary
+  // are ephemeral and excluded.
+  const buildFormSnapshot = (): Record<string, unknown> => ({
+    title,
+    description,
+    recurrence,
+    startAt,
+    endAt,
+    startTime,
+    durationValue,
+    durationUnit,
+    weekday,
+    dayOfMonth,
+    firstDay,
+    until,
+    checkUids: [...checkUids],
+    checkGroupUids: [...checkGroupUids],
+    statusPageUids: [...statusPageUids],
+    notifySubscribers,
+  });
+  const baselineSnapshot = useState(buildFormSnapshot)[0];
+  const snapshotDirty = !snapshotsEqual(
+    buildFormSnapshot(),
+    baselineSnapshot,
+  );
+  // Flipped around a submit so the guard stays silent for the post-save
+  // navigation (which happens before this component re-renders). The edit
+  // route swallows save errors (toast only), so reset whenever the submit
+  // settles and the operator is still on the form.
+  const [savedBypass, setSavedBypass] = useState(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  const dirty = snapshotDirty && !savedBypass;
+  const { blocker } = useUnsavedChanges(dirty);
+
   const durationMs = durationToMs(Number(durationValue), durationUnit);
 
   // Encode the current form state into the API contract. Returns null when the
@@ -368,7 +419,12 @@ export function MaintenanceWindowForm({
     if (!validate()) return;
     const window = encode();
     if (!window) return;
-    await onSubmit({ window, checkUids, checkGroupUids });
+    setSavedBypass(true);
+    try {
+      await onSubmit({ window, checkUids, checkGroupUids });
+    } finally {
+      if (mountedRef.current) setSavedBypass(false);
+    }
   };
 
   const canSubmit =
@@ -390,6 +446,7 @@ export function MaintenanceWindowForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
+      <LeaveConfirmDialog blocker={blocker} />
       <div className="flex items-center gap-4">
         <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label={t("common:back")}>
           <ArrowLeft className="h-4 w-4" />

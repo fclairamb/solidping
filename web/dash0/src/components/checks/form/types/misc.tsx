@@ -40,6 +40,7 @@ import {
   contractLines,
   type AIBlockState,
 } from "@/components/checks/ai-block";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 const hostRequired = (host: string): FieldErrors =>
   host ? [] : [{ name: "host", message: validationMessage("hostRequired") }];
@@ -97,7 +98,7 @@ function SslFields({ state, onChange, errors }: CheckTypeFieldsProps<SslState>) 
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="example.com"
@@ -118,14 +119,10 @@ function SslFields({ state, onChange, errors }: CheckTypeFieldsProps<SslState>) 
         </div>
         <PortRangeError value={state.port} />
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         {getFieldError(errors, "port") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "port")}
-          </p>
+          <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -244,7 +241,7 @@ function NtpFields({ state, onChange, errors }: CheckTypeFieldsProps<NtpState>) 
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="pool.ntp.org"
@@ -256,7 +253,7 @@ function NtpFields({ state, onChange, errors }: CheckTypeFieldsProps<NtpState>) 
             )}
             data-testid="check-host-input"
           />
-          <Input
+          <Input {...fieldErrorProps(errors, "port")}
             id="port"
             type="number"
             placeholder="123"
@@ -270,14 +267,10 @@ function NtpFields({ state, onChange, errors }: CheckTypeFieldsProps<NtpState>) 
           />
         </div>
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         {getFieldError(errors, "port") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "port")}
-          </p>
+          <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
         )}
       </div>
       <div className="space-y-2 w-40">
@@ -431,7 +424,7 @@ function RdpFields({ state, onChange, errors }: CheckTypeFieldsProps<RdpState>) 
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="rdp.example.internal"
@@ -443,7 +436,7 @@ function RdpFields({ state, onChange, errors }: CheckTypeFieldsProps<RdpState>) 
             )}
             data-testid="check-host-input"
           />
-          <Input
+          <Input {...fieldErrorProps(errors, "port")}
             id="port"
             type="number"
             placeholder="3389"
@@ -457,14 +450,10 @@ function RdpFields({ state, onChange, errors }: CheckTypeFieldsProps<RdpState>) 
           />
         </div>
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         {getFieldError(errors, "port") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "port")}
-          </p>
+          <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -518,7 +507,7 @@ function RdpFields({ state, onChange, errors }: CheckTypeFieldsProps<RdpState>) 
         <div className="flex gap-4">
           <div className="flex-1 space-y-2">
             <Label htmlFor="rdp-username">{t("form.usernameOptional")}</Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "username")}
               id="rdp-username"
               type="text"
               placeholder="svc-monitor"
@@ -544,7 +533,7 @@ function RdpFields({ state, onChange, errors }: CheckTypeFieldsProps<RdpState>) 
         </div>
         <div className="space-y-2">
           <Label htmlFor="rdp-password">{t("form.passwordOptional")}</Label>
-          <Input
+          <Input {...fieldErrorProps(errors, "password")}
             id="rdp-password"
             type="password"
             value={state.password}
@@ -555,14 +544,10 @@ function RdpFields({ state, onChange, errors }: CheckTypeFieldsProps<RdpState>) 
             data-testid="check-rdp-password-input"
           />
           {getFieldError(errors, "username") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "username")}
-            </p>
+            <p id={fieldErrorId("username")} className="text-xs text-destructive">{getFieldError(errors, "username")}</p>
           )}
           {getFieldError(errors, "password") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "password")}
-            </p>
+            <p id={fieldErrorId("password")} className="text-xs text-destructive">{getFieldError(errors, "password")}</p>
           )}
         </div>
         <p className="text-xs text-muted-foreground">
@@ -579,9 +564,7 @@ function RdpFields({ state, onChange, errors }: CheckTypeFieldsProps<RdpState>) 
           <span className="text-sm">{t("misc.rdpScreenshot")}</span>
         </label>
         {getFieldError(errors, "screenshot") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "screenshot")}
-          </p>
+          <p id={fieldErrorId("screenshot")} className="text-xs text-destructive">{getFieldError(errors, "screenshot")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -682,7 +665,7 @@ function VncFields({ state, onChange, errors }: CheckTypeFieldsProps<VncState>) 
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="vnc.example.internal"
@@ -694,7 +677,7 @@ function VncFields({ state, onChange, errors }: CheckTypeFieldsProps<VncState>) 
             )}
             data-testid="check-host-input"
           />
-          <Input
+          <Input {...fieldErrorProps(errors, "port")}
             id="port"
             type="number"
             placeholder="5900"
@@ -708,14 +691,10 @@ function VncFields({ state, onChange, errors }: CheckTypeFieldsProps<VncState>) 
           />
         </div>
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         {getFieldError(errors, "port") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "port")}
-          </p>
+          <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -733,7 +712,7 @@ function VncFields({ state, onChange, errors }: CheckTypeFieldsProps<VncState>) 
       </div>
       <div className="space-y-2">
         <Label htmlFor="vnc-username">{t("misc.vncUsername")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "username")}
           id="vnc-username"
           type="text"
           autoComplete="off"
@@ -743,9 +722,7 @@ function VncFields({ state, onChange, errors }: CheckTypeFieldsProps<VncState>) 
           data-testid="check-vnc-username-input"
         />
         {getFieldError(errors, "username") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "username")}
-          </p>
+          <p id={fieldErrorId("username")} className="text-xs text-destructive">{getFieldError(errors, "username")}</p>
         )}
         <p className="text-xs text-muted-foreground">
           {t("misc.vncUsernameHelp")}
@@ -753,7 +730,7 @@ function VncFields({ state, onChange, errors }: CheckTypeFieldsProps<VncState>) 
       </div>
       <div className="space-y-2">
         <Label htmlFor="vnc-password">{t("form.passwordOptional")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "password")}
           id="vnc-password"
           type="password"
           value={state.password}
@@ -770,9 +747,7 @@ function VncFields({ state, onChange, errors }: CheckTypeFieldsProps<VncState>) 
           </p>
         )}
         {getFieldError(errors, "password") && !passwordStored && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "password")}
-          </p>
+          <p id={fieldErrorId("password")} className="text-xs text-destructive">{getFieldError(errors, "password")}</p>
         )}
         <p className="text-xs text-muted-foreground">
           {t("misc.vncPasswordHelp")}
@@ -1105,7 +1080,7 @@ function JsFields({ state, onChange, errors }: CheckTypeFieldsProps<JsState>) {
             onRegenerated={(script, ai) => onChange({ ...state, script, ai })}
           />
           {getFieldError(errors, "aiContract") && (
-            <p className="text-xs text-destructive">{getFieldError(errors, "aiContract")}</p>
+            <p id={fieldErrorId("aiContract")} className="text-xs text-destructive">{getFieldError(errors, "aiContract")}</p>
           )}
         </div>
       )}
@@ -1126,9 +1101,7 @@ function JsFields({ state, onChange, errors }: CheckTypeFieldsProps<JsState>) {
           data-testid="check-script"
         />
         {getFieldError(errors, "script") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "script")}
-          </p>
+          <p id={fieldErrorId("script")} className="text-xs text-destructive">{getFieldError(errors, "script")}</p>
         )}
         <p className="text-xs text-muted-foreground">
           {t("misc.scriptHelp")}
@@ -1231,7 +1204,7 @@ function SleepFields({ state, onChange, errors }: CheckTypeFieldsProps<SleepStat
       <div className="flex gap-4">
         <div className="space-y-2 w-40">
           <Label htmlFor="sleepMs">{t("misc.sleepDurationMs")}</Label>
-          <Input
+          <Input {...fieldErrorProps(errors, "sleep_ms")}
             id="sleepMs"
             type="number"
             min={1}
@@ -1242,14 +1215,12 @@ function SleepFields({ state, onChange, errors }: CheckTypeFieldsProps<SleepStat
             data-testid="check-sleep-ms-input"
           />
           {getFieldError(errors, "sleep_ms") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "sleep_ms")}
-            </p>
+            <p id={fieldErrorId("sleep_ms")} className="text-xs text-destructive">{getFieldError(errors, "sleep_ms")}</p>
           )}
         </div>
         <div className="space-y-2 w-40">
           <Label htmlFor="jitterMs">{t("misc.jitterMsOptional")}</Label>
-          <Input
+          <Input {...fieldErrorProps(errors, "jitter_ms")}
             id="jitterMs"
             type="number"
             min={0}
@@ -1260,9 +1231,7 @@ function SleepFields({ state, onChange, errors }: CheckTypeFieldsProps<SleepStat
             data-testid="check-jitter-ms-input"
           />
           {getFieldError(errors, "jitter_ms") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "jitter_ms")}
-            </p>
+            <p id={fieldErrorId("jitter_ms")} className="text-xs text-destructive">{getFieldError(errors, "jitter_ms")}</p>
           )}
         </div>
       </div>
@@ -1286,9 +1255,7 @@ function SleepFields({ state, onChange, errors }: CheckTypeFieldsProps<SleepStat
           </SelectContent>
         </Select>
         {getFieldError(errors, "status") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "status")}
-          </p>
+          <p id={fieldErrorId("status")} className="text-xs text-destructive">{getFieldError(errors, "status")}</p>
         )}
       </div>
     </>

@@ -30,6 +30,18 @@
   "disabledLastStatus": "Disabled, last status: {{status}}",
   "measuredCoverage": "Measured {{pct}}% of the period",
   "responseTime": "Response Time",
+  "responseTimeSummary": "Response time for {{period}}: average {{avg}}, peak {{max}}.",
+  "responseTimeHistoryCaption": "Response time history",
+  "responseTimeTableTimestamp": "Time",
+  "responseTimeTableAvg": "Average",
+  "responseTimeTableMax": "Peak",
+  "responseTimeAvailabilityCaption": "Availability history",
+  "availabilityTableStatus": "Status",
+  "availabilityTablePct": "Availability",
+  "availabilityTableProbes": "Probes",
+  "availabilityStripSummary": "Availability for {{period}}: {{pct}} of probes up.",
+  "hoursShort": "{{count}} h",
+  "daysShort": "{{count}} d",
   "unknownRegion": "Unknown region",
   "switchToDarkMode": "Switch to dark mode",
   "switchToLightMode": "Switch to light mode",
@@ -57,7 +69,8 @@
     "checkInbox": "Almost there! Check your inbox to confirm your subscription.",
     "error": "Something went wrong. Please try again.",
     "feedLink": "Subscribe via RSS",
-    "emailOnlyNote": "Webhook and Slack notifications are set up by this page's operator — ask them if you need one."
+    "emailOnlyNote": "Webhook and Slack notifications are set up by this page's operator — ask them if you need one.",
+    "errorInvalid": "That email address doesn't look right. Please check it and try again."
   },
   "servicesOperational": "{{ok}} of {{total}} services operational",
   "activeIncidents": "Active incidents",
@@ -159,5 +172,9 @@
     "degraded_performance": "Degraded performance",
     "partial_outage": "Partial outage",
     "major_outage": "Major outage"
-  }
+  },
+  "temporarilyUnavailable": "Status Page Temporarily Unavailable",
+  "temporarilyUnavailableDescription": "We couldn't reach the status page. This is usually temporary — please try again.",
+  "retry": "Retry",
+  "historyLoadError": "Couldn't load the incident history. Please try again."
 }

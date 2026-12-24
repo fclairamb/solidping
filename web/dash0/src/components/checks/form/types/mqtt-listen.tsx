@@ -2,6 +2,7 @@
 // topic stays silent. It has no broker settings of its own: it listens on the
 // connection of an `mqtt` check that has `shareConnection` on, its broker
 // check.
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -154,6 +155,10 @@ function MqttListenFields({
             <SelectTrigger
               id="mqtt-listen-broker"
               className={cn(brokerError && "border-destructive")}
+              aria-invalid={brokerError ? true : undefined}
+              aria-describedby={
+                brokerError ? fieldErrorId(BROKER_CHECK_UID_KEY) : undefined
+              }
               data-testid="check-mqtt-listen-broker-select"
             >
               <SelectValue placeholder={t("mqttListen.brokerCheckPlaceholder")} />
@@ -181,7 +186,7 @@ function MqttListenFields({
           </Select>
         )}
         {brokerError && (
-          <p className="text-xs text-destructive">{brokerError}</p>
+          <p id={fieldErrorId(BROKER_CHECK_UID_KEY)} className="text-xs text-destructive">{brokerError}</p>
         )}
         <p className="text-xs text-muted-foreground">
           {t("mqttListen.brokerCheckHelp")}
@@ -190,6 +195,7 @@ function MqttListenFields({
       <div className="space-y-2">
         <Label htmlFor="topic">{t("mqttListen.topic")}</Label>
         <Input
+          {...fieldErrorProps(errors, "topic")}
           id="topic"
           type="text"
           placeholder="sensors/+/temperature"
@@ -198,7 +204,7 @@ function MqttListenFields({
           className={cn(topicError && "border-destructive")}
           data-testid="check-topic-input"
         />
-        {topicError && <p className="text-xs text-destructive">{topicError}</p>}
+        {topicError && <p id={fieldErrorId("topic")} className="text-xs text-destructive">{topicError}</p>}
         <p className="text-xs text-muted-foreground">
           {t("mqttListen.topicHelp")}
         </p>

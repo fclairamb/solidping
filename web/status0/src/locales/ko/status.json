@@ -30,6 +30,18 @@
   "disabledLastStatus": "비활성, 마지막 상태: {{status}}",
   "measuredCoverage": "기간의 {{pct}}%를 측정했습니다",
   "responseTime": "응답 시간",
+  "responseTimeSummary": "응답 시간({{period}}): 평균 {{avg}}, 최대 {{max}}.",
+  "responseTimeHistoryCaption": "응답 시간 기록",
+  "responseTimeTableTimestamp": "시각",
+  "responseTimeTableAvg": "평균",
+  "responseTimeTableMax": "최대",
+  "responseTimeAvailabilityCaption": "가동률 기록",
+  "availabilityTableStatus": "상태",
+  "availabilityTablePct": "가동률",
+  "availabilityTableProbes": "프로브 수",
+  "availabilityStripSummary": "가동률({{period}}): 프로브의 {{pct}}가 정상.",
+  "hoursShort": "{{count}}시간",
+  "daysShort": "{{count}}일",
   "unknownRegion": "알 수 없는 리전",
   "switchToDarkMode": "다크 모드로 전환",
   "switchToLightMode": "라이트 모드로 전환",
@@ -57,7 +69,8 @@
     "checkInbox": "거의 완료되었습니다! 구독을 확인하려면 받은 편지함을 확인하세요.",
     "error": "문제가 발생했습니다. 다시 시도해 주세요.",
     "feedLink": "RSS로 구독",
-    "emailOnlyNote": "웹훅과 Slack 알림은 이 페이지의 운영자가 설정합니다. 필요하시면 운영자에게 문의하세요."
+    "emailOnlyNote": "웹훅과 Slack 알림은 이 페이지의 운영자가 설정합니다. 필요하시면 운영자에게 문의하세요.",
+    "errorInvalid": "이메일 주소가 올바르지 않은 것 같습니다. 확인 후 다시 시도해 주세요."
   },
   "servicesOperational": "{{total}}개 서비스 중 {{ok}}개 정상",
   "activeIncidents": "활성 인시던트",
@@ -156,5 +169,9 @@
     "degraded_performance": "성능 저하",
     "partial_outage": "부분 장애",
     "major_outage": "주요 장애"
-  }
+  },
+  "temporarilyUnavailable": "상태 페이지를 일시적으로 사용할 수 없음",
+  "temporarilyUnavailableDescription": "상태 페이지에 연결하지 못했습니다. 대개 일시적인 문제입니다. 다시 시도해 주세요.",
+  "retry": "다시 시도",
+  "historyLoadError": "장애 기록을 불러오지 못했습니다. 다시 시도해 주세요."
 }

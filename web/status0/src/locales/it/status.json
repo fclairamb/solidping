@@ -30,6 +30,18 @@
   "disabledLastStatus": "Disattivato, ultimo stato: {{status}}",
   "measuredCoverage": "Misurato il {{pct}}% del periodo",
   "responseTime": "Tempo di risposta",
+  "responseTimeSummary": "Tempo di risposta per {{period}}: media {{avg}}, massimo {{max}}.",
+  "responseTimeHistoryCaption": "Cronologia tempo di risposta",
+  "responseTimeTableTimestamp": "Ora",
+  "responseTimeTableAvg": "Media",
+  "responseTimeTableMax": "Massimo",
+  "responseTimeAvailabilityCaption": "Cronologia disponibilità",
+  "availabilityTableStatus": "Stato",
+  "availabilityTablePct": "Disponibilità",
+  "availabilityTableProbes": "Sonde",
+  "availabilityStripSummary": "Disponibilità per {{period}}: {{pct}} delle sonde attive.",
+  "hoursShort": "{{count}} h",
+  "daysShort": "{{count}} g",
   "unknownRegion": "Regione sconosciuta",
   "switchToDarkMode": "Passa alla modalità scura",
   "switchToLightMode": "Passa alla modalità chiara",
@@ -57,7 +69,8 @@
     "checkInbox": "Ci siamo quasi! Controlla la tua casella di posta per confermare l'iscrizione.",
     "error": "Qualcosa è andato storto. Riprova.",
     "feedLink": "Iscriviti via RSS",
-    "emailOnlyNote": "Le notifiche webhook e Slack sono configurate dall'operatore di questa pagina: contattalo se ti servono."
+    "emailOnlyNote": "Le notifiche webhook e Slack sono configurate dall'operatore di questa pagina: contattalo se ti servono.",
+    "errorInvalid": "Questo indirizzo email non sembra corretto. Controllalo e riprova."
   },
   "servicesOperational": "{{ok}} di {{total}} servizi operativi",
   "activeIncidents": "Incidenti attivi",
@@ -159,5 +172,9 @@
     "degraded_performance": "Prestazioni degradate",
     "partial_outage": "Interruzione parziale",
     "major_outage": "Interruzione grave"
-  }
+  },
+  "temporarilyUnavailable": "Pagina di stato temporaneamente non disponibile",
+  "temporarilyUnavailableDescription": "Non siamo riusciti a raggiungere la pagina di stato. Di solito è temporaneo: riprova.",
+  "retry": "Riprova",
+  "historyLoadError": "Impossibile caricare la cronologia degli incidenti. Riprova."
 }

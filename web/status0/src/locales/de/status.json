@@ -30,6 +30,18 @@
   "disabledLastStatus": "Deaktiviert, letzter Status: {{status}}",
   "measuredCoverage": "{{pct}} % des Zeitraums gemessen",
   "responseTime": "Antwortzeit",
+  "responseTimeSummary": "Antwortzeit für {{period}}: Durchschnitt {{avg}}, Spitze {{max}}.",
+  "responseTimeHistoryCaption": "Antwortzeit-Verlauf",
+  "responseTimeTableTimestamp": "Zeit",
+  "responseTimeTableAvg": "Durchschnitt",
+  "responseTimeTableMax": "Spitze",
+  "responseTimeAvailabilityCaption": "Verfügbarkeitsverlauf",
+  "availabilityTableStatus": "Status",
+  "availabilityTablePct": "Verfügbarkeit",
+  "availabilityTableProbes": "Prüfungen",
+  "availabilityStripSummary": "Verfügbarkeit für {{period}}: {{pct}} der Prüfungen verfügbar.",
+  "hoursShort": "{{count}} Std.",
+  "daysShort": "{{count}} T.",
   "unknownRegion": "Unbekannte Region",
   "switchToDarkMode": "Zum dunklen Modus wechseln",
   "switchToLightMode": "Zum hellen Modus wechseln",
@@ -57,7 +69,8 @@
     "checkInbox": "Fast geschafft! Überprüfen Sie Ihren Posteingang, um Ihr Abonnement zu bestätigen.",
     "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "feedLink": "Per RSS abonnieren",
-    "emailOnlyNote": "Webhook- und Slack-Benachrichtigungen richtet der Betreiber dieser Seite ein — fragen Sie ihn, wenn Sie eine brauchen."
+    "emailOnlyNote": "Webhook- und Slack-Benachrichtigungen richtet der Betreiber dieser Seite ein — fragen Sie ihn, wenn Sie eine brauchen.",
+    "errorInvalid": "Diese E-Mail-Adresse scheint nicht zu stimmen. Bitte überprüfen Sie sie und versuchen Sie es erneut."
   },
   "servicesOperational": "{{ok}} von {{total}} Diensten betriebsbereit",
   "activeIncidents": "Laufende Störungen",
@@ -159,5 +172,9 @@
     "degraded_performance": "Eingeschränkte Leistung",
     "partial_outage": "Teilausfall",
     "major_outage": "Schwerer Ausfall"
-  }
+  },
+  "temporarilyUnavailable": "Statusseite vorübergehend nicht verfügbar",
+  "temporarilyUnavailableDescription": "Wir konnten die Statusseite nicht erreichen. Dies ist meist vorübergehend — bitte versuchen Sie es erneut.",
+  "retry": "Erneut versuchen",
+  "historyLoadError": "Der Vorfallverlauf konnte nicht geladen werden. Bitte versuchen Sie es erneut."
 }

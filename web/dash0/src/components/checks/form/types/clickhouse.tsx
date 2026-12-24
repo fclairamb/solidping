@@ -7,6 +7,7 @@ import { getFieldError } from "@/hooks/use-check-validation";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, validationMessage } from "./common";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 // ── ClickHouse (native protocol) ──
 //
@@ -71,7 +72,7 @@ function ClickhouseFields({
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="clickhouse.example.com"
@@ -94,9 +95,7 @@ function ClickhouseFields({
           />
         </div>
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
       </div>
       <div className="space-y-2">

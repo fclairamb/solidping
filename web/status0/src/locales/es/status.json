@@ -30,6 +30,18 @@
   "disabledLastStatus": "Desactivado, último estado: {{status}}",
   "measuredCoverage": "Medido en el {{pct}} % del periodo",
   "responseTime": "Tiempo de respuesta",
+  "responseTimeSummary": "Tiempo de respuesta para {{period}}: media {{avg}}, máximo {{max}}.",
+  "responseTimeHistoryCaption": "Historial de tiempo de respuesta",
+  "responseTimeTableTimestamp": "Hora",
+  "responseTimeTableAvg": "Media",
+  "responseTimeTableMax": "Máximo",
+  "responseTimeAvailabilityCaption": "Historial de disponibilidad",
+  "availabilityTableStatus": "Estado",
+  "availabilityTablePct": "Disponibilidad",
+  "availabilityTableProbes": "Comprobaciones",
+  "availabilityStripSummary": "Disponibilidad para {{period}}: {{pct}} de comprobaciones correctas.",
+  "hoursShort": "{{count}} h",
+  "daysShort": "{{count}} d",
   "unknownRegion": "Región desconocida",
   "switchToDarkMode": "Cambiar a modo oscuro",
   "switchToLightMode": "Cambiar a modo claro",
@@ -57,7 +69,8 @@
     "checkInbox": "¡Casi listo! Revisa tu bandeja de entrada para confirmar tu suscripción.",
     "error": "Algo salió mal. Inténtalo de nuevo.",
     "feedLink": "Suscribirse por RSS",
-    "emailOnlyNote": "Las notificaciones por webhook y Slack las configura quien gestiona esta página: pídeselas si las necesitas."
+    "emailOnlyNote": "Las notificaciones por webhook y Slack las configura quien gestiona esta página: pídeselas si las necesitas.",
+    "errorInvalid": "Esa dirección de correo no parece correcta. Revísala e inténtalo de nuevo."
   },
   "servicesOperational": "{{ok}} de {{total}} servicios operativos",
   "activeIncidents": "Incidencias activas",
@@ -159,5 +172,9 @@
     "degraded_performance": "Rendimiento degradado",
     "partial_outage": "Interrupción parcial",
     "major_outage": "Interrupción grave"
-  }
+  },
+  "temporarilyUnavailable": "Página de estado temporalmente no disponible",
+  "temporarilyUnavailableDescription": "No pudimos acceder a la página de estado. Suele ser temporal; inténtalo de nuevo.",
+  "retry": "Reintentar",
+  "historyLoadError": "No se pudo cargar el historial de incidentes. Inténtalo de nuevo."
 }
