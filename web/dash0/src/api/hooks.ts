@@ -11004,6 +11004,38 @@ export function useStalePublications(org: string): StalePublication[] {
   return out;
 }
 
+/** One entry still open on a public page, with the page it sits on. */
+export type OpenPublication = StalePublication;
+
+/**
+ * Every publication open on a public page of the org, stale or not. One
+ * request per status page, for the reason given on useStalePublications.
+ */
+export function useOpenPublications(
+  org: string,
+  options?: { refetchInterval?: number },
+): OpenPublication[] {
+  const { data: pages } = useStatusPages(org, { staleTime: 60_000 });
+
+  const results = useQueries({
+    queries: (pages ?? []).map((page) => ({
+      queryKey: ["incidentPublications", org, page.uid, true, "open"],
+      queryFn: async () => {
+        const response = await apiFetch<{ data?: IncidentPublication[] }>(
+          `/api/v1/orgs/${org}/status-pages/${page.uid}/incidents?active=true&limit=200`,
+        );
+        return response.data || [];
+      },
+      enabled: !!org,
+      refetchInterval: options?.refetchInterval,
+    })),
+  });
+
+  return (pages ?? []).flatMap((page, index) =>
+    (results[index]?.data ?? []).map((publication) => ({ page, publication })),
+  );
+}
+
 export function useIncidentPublication(
   org: string,
   statusPageUid: string,

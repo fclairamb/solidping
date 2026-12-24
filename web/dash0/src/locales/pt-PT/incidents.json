@@ -529,7 +529,9 @@
       "button": "Resolver na página de estado",
       "hint": "Publica uma mensagem padrão de “resolvido” para os seus clientes. Para escrever a sua, use “Publicar uma atualização”.",
       "done": "Resolvido em {{page}}. Os seus clientes veem uma mensagem de “resolvido”.",
-      "failed": "Não foi possível resolver a publicação em {{page}}."
+      "failed": "Não foi possível resolver a publicação em {{page}}.",
+      "confirmTitle": "Resolver em {{page}}?",
+      "confirmDescription": "Os seus clientes recebem uma mensagem padrão de “resolvido”, que não pode ser retirada."
     },
     "standalone": {
       "title": "Avisos independentes",

@@ -16,6 +16,7 @@ import {
   ArrowRight,
   CheckCircle,
   Clock,
+  Globe,
   Layers,
   LayoutDashboard,
   ListChecks,
@@ -31,6 +32,7 @@ import {
   useCheckStatsCounts,
   useRecentFailures,
   useIncidents,
+  useOpenPublications,
   useInfiniteChecks,
   useOrgAvailabilityBucketsPages,
   type Check,
@@ -38,6 +40,7 @@ import {
   type CheckStatsCounts,
   type CheckStatsFilter,
   type IncidentDetail,
+  type OpenPublication,
   type OrgAvailabilityBucketsResponse,
 } from "@/api/hooks";
 import {
@@ -83,6 +86,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UptimeStrip, type UptimeBucket } from "@/components/ui/uptime-strip";
 import { MyOnCallWidget } from "@/components/dashboard/my-on-call";
 import { RecentFailuresCard } from "@/components/dashboard/recent-failures-card";
+import { PublicOnlyIssueRow } from "@/components/dashboard/public-only-issue-row";
 import { SectionError } from "@/components/dashboard/section-error";
 import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
 import {
@@ -102,6 +106,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { localizeGenerated } from "@/lib/localized-text";
+import { publicationsByIncident, publicOnlyIssues } from "@/lib/current-issues";
+import { publicationStateLabel } from "@/lib/publication-labels";
 
 const CHECK_POLL_MS = 30_000;
 const INCIDENT_POLL_MS = 30_000;
@@ -308,6 +314,12 @@ export function OrgDashboardPage({
     hideSuppressed: true,
     refetchInterval: stretchWhileLive(INCIDENT_POLL_MS, incidentsLive),
   });
+  // What the public pages still announce: the state of the incidents above,
+  // and the entries no active incident stands for.
+  const openPublications = useOpenPublications(org, {
+    refetchInterval: stretchWhileLive(INCIDENT_POLL_MS, incidentsLive),
+  });
+  const publicOnly = publicOnlyIssues(openPublications);
 
   // Manual polling for checks: a tick + refetch(), which reloads the loaded
   // pages in order. Deliberately NOT stretched while live: a `results`
@@ -668,10 +680,12 @@ export function OrgDashboardPage({
             onboardingVisible={onboardingVisible || acquisitionVisible}
           />
 
-          {incidentsCount > 0 ? (
-            <ActiveIncidentsList
+          {incidentsCount > 0 || publicOnly.length > 0 ? (
+            <CurrentIssuesCard
               org={org}
               incidents={incidents}
+              openPublications={openPublications}
+              publicOnly={publicOnly}
               checks={checks}
               isError={!!incidentsQuery.error}
               onRetry={() => incidentsQuery.refetch()}
@@ -1268,9 +1282,11 @@ function groupHeaderLabel(
     : t("group.headerWithTotal", { name: row.group!.name, down, total });
 }
 
-interface ActiveIncidentsListProps {
+interface CurrentIssuesCardProps {
   org: string;
   incidents: IncidentDetail[];
+  openPublications: OpenPublication[];
+  publicOnly: OpenPublication[];
   /** Reused from the page's own query purely to map checkUid → check group. */
   checks: Check[];
   isError: boolean;
@@ -1280,15 +1296,19 @@ interface ActiveIncidentsListProps {
   orgWide?: boolean;
 }
 
-function ActiveIncidentsList({
+/** Everything wrong right now: the active incidents, with what the public pages
+ * say about each, then the public entries left open without one. */
+function CurrentIssuesCard({
   org,
   incidents,
+  openPublications,
+  publicOnly,
   checks,
   isError,
   onRetry,
   tickNow,
   orgWide,
-}: ActiveIncidentsListProps) {
+}: CurrentIssuesCardProps) {
   const { t } = useTranslation("dashboard");
   const { t: tIncidents } = useTranslation("incidents");
 
@@ -1296,6 +1316,7 @@ function ActiveIncidentsList({
   // the "RabbitMQ — 2/6 down" consolidation is rebuilt here rather than baked
   // into the row. Same grouping helper the incidents list uses, so the two
   // surfaces cannot drift.
+  const publicByIncident = publicationsByIncident(openPublications);
   const { data: checkGroups } = useCheckGroups(org);
   const rows = groupIncidentsByCheckGroup(incidents, checks, checkGroups);
 
@@ -1330,7 +1351,7 @@ function ActiveIncidentsList({
           <div className="p-6">
             <SectionError onRetry={onRetry} />
           </div>
-        ) : incidents.length === 0 ? (
+        ) : incidents.length === 0 && publicOnly.length === 0 ? (
           <div className="flex items-center justify-center gap-2 border-t py-6 text-sm text-muted-foreground">
             <CheckCircle className="h-5 w-5 text-status-ok" />
             <span>{t("activeIncidents.empty")}</span>
@@ -1377,6 +1398,27 @@ function ActiveIncidentsList({
                               {incident.checkName}
                             </div>
                           ) : null}
+                          {(publicByIncident.get(incident.uid ?? "") ?? []).map(
+                            ({ page, publication }) => (
+                              <div
+                                key={publication.uid}
+                                className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+                                data-testid="active-incident-public-state"
+                                data-state={publication.state}
+                              >
+                                <Globe className="h-3 w-3 shrink-0" />
+                                <span className="truncate">
+                                  {t("activeIncidents.publicState", {
+                                    page: page.name,
+                                    state: publicationStateLabel(
+                                      tIncidents,
+                                      publication.state,
+                                    ),
+                                  })}
+                                </span>
+                              </div>
+                            ),
+                          )}
                         </div>
                       </div>
                       {incident.startedAt ? (
@@ -1392,6 +1434,17 @@ function ActiveIncidentsList({
                   </li>
                 ))}
               </Fragment>
+            ))}
+            {publicOnly.map((issue) => (
+              <PublicOnlyIssueRow
+                key={issue.publication.uid}
+                org={org}
+                issue={issue}
+                openedAgo={formatRelative(
+                  new Date(issue.publication.publishedAt),
+                  tickNow,
+                )}
+              />
             ))}
           </ul>
         )}

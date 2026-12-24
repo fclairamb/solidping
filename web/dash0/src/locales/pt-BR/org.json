@@ -292,8 +292,7 @@
     "pendingDescription": "Convites que ainda não foram aceitos",
     "noPending": "Nenhum convite pendente",
     "emailPlaceholder": "colleague@example.com",
-    "expires": "Expira",
-    "unexpectedError": "Ocorreu um erro inesperado"
+    "expires": "Expira"
   },
   "members": {
     "title": "Membros",

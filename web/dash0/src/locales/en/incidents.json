@@ -529,7 +529,9 @@
       "button": "Resolve on the status page",
       "hint": "Posts a standard “resolved” message to your customers. To write your own, use “Post an update”.",
       "done": "Resolved on {{page}}. Your customers see a “resolved” message.",
-      "failed": "Could not resolve the publication on {{page}}."
+      "failed": "Could not resolve the publication on {{page}}.",
+      "confirmTitle": "Resolve on {{page}}?",
+      "confirmDescription": "Your customers get a standard “resolved” message, and it cannot be taken back."
     },
     "standalone": {
       "title": "Standalone notices",

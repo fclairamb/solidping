@@ -529,7 +529,9 @@
       "button": "Auf der Statusseite lösen",
       "hint": "Postet Ihren Kunden eine Standardmeldung „gelöst“. Für einen eigenen Text nutzen Sie „Update posten“.",
       "done": "Auf {{page}} gelöst. Ihre Kunden sehen eine Meldung „gelöst“.",
-      "failed": "Die Veröffentlichung auf {{page}} konnte nicht gelöst werden."
+      "failed": "Die Veröffentlichung auf {{page}} konnte nicht gelöst werden.",
+      "confirmTitle": "Auf {{page}} lösen?",
+      "confirmDescription": "Ihre Kunden erhalten eine Standardmeldung „gelöst“, die nicht zurückgenommen werden kann."
     },
     "standalone": {
       "title": "Eigenständige Hinweise",

@@ -304,8 +304,7 @@
     "pendingDescription": "Запрошення, які ще не прийнято",
     "noPending": "Немає запрошень, що очікують",
     "emailPlaceholder": "colleague@example.com",
-    "expires": "Дійсне до",
-    "unexpectedError": "Сталася неочікувана помилка"
+    "expires": "Дійсне до"
   },
   "members": {
     "title": "Учасники",

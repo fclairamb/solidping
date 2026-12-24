@@ -304,8 +304,7 @@
     "pendingDescription": "Приглашения, которые ещё не приняты",
     "noPending": "Нет ожидающих приглашений",
     "emailPlaceholder": "colleague@example.com",
-    "expires": "Истекает",
-    "unexpectedError": "Произошла непредвиденная ошибка"
+    "expires": "Истекает"
   },
   "members": {
     "title": "Участники",
