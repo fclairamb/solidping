@@ -225,8 +225,11 @@ func runSLOAndStatusPageUpdates(t *testing.T, fix *fixture) {
 	// The empty string clears the three-state columns.
 	must.NoError(svc.UpdateStatusPage(ctx, page.UID, &models.StatusPageUpdate{
 		CustomCSS: ptr(""), PasswordHash: ptr(""), KioskTokenHash: ptr(""),
-		Settings: &models.StatusPageSettings{},
+		Language: ptr(""), Settings: &models.StatusPageSettings{},
 	}))
+	cleared, err := svc.GetStatusPage(ctx, fix.org.UID, page.UID)
+	must.NoError(err)
+	must.Nil(cleared.Language)
 }
 
 // runStateEntries covers the state storage helpers.

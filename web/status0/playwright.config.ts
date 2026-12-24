@@ -12,7 +12,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [["list"], ["html"]],
   use: {
-    baseURL: "http://localhost:4000",
+    // E2E_BASE_URL targets a side-car test server, as e2e/fixtures.ts does.
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:4000",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },
