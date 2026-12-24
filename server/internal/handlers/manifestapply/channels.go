@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strconv"
@@ -147,6 +148,11 @@ func (s *Service) planChannel(
 			return op{}, err
 		}
 
+		// Nothing is stored yet, so any masked header is refused.
+		if settings, err = substituteMaskedHeaders(channel, settings, nil); err != nil {
+			return op{}, err
+		}
+
 		return op{entry: entry, do: s.createChannel(org, channel, settings, manifest)}, nil
 	}
 
@@ -155,17 +161,22 @@ func (s *Service) planChannel(
 			channel.Slug, existing.Type, channel.Type)
 	}
 
-	// A masked credential URL in the manifest stands for the stored one:
-	// substitute it so both the diff and the write see the stored value and
-	// re-applying an export is a no-op (MergePatch would otherwise take the
+	// A masked credential URL or header in the manifest stands for the stored
+	// one: substitute it so both the diff and the write see the stored value
+	// and re-applying an export is a no-op (MergePatch would otherwise take the
 	// masked literal as a change — or a deletion, for a non-secret key).
-	if urlKeys := credentials.ConnectionURLCredentialFields(existing.Type); len(urlKeys) > 0 {
+	urlKeys := credentials.ConnectionURLCredentialFields(existing.Type)
+	if len(urlKeys)+len(credentials.ConnectionCredentialHeaderFields(existing.Type)) > 0 {
 		current, currentErr := s.integrations.EffectiveSettings(ctx, existing)
 		if currentErr != nil {
 			return op{}, fmt.Errorf("channel %q: read stored settings: %w", channel.Slug, currentErr)
 		}
 
 		settings = substituteMaskedCredentialURLs(urlKeys, settings, current)
+
+		if settings, err = substituteMaskedHeaders(channel, settings, current); err != nil {
+			return op{}, err
+		}
 	}
 
 	changes, err := s.diffChannel(ctx, existing, channel, settings, refKeys)
@@ -272,10 +283,11 @@ func (s *Service) diffChannel(
 
 // maskedKeys returns the settings keys whose values a plan diff never prints:
 // the type's declared secret keys, the credential URL keys (a webhook URL is a
-// bearer credential even though it lives in the public column), the keys the
-// manifest fed from a reference, and any key of the effective settings that is
-// not in the public column (it comes from the encrypted private one, e.g. a
-// key no longer in the registry).
+// bearer credential even though it lives in the public column), the plain header
+// maps (one can carry an Authorization), the keys the manifest fed from a
+// reference, and any key of the effective settings that is not in the public
+// column (it comes from the encrypted private one, e.g. a key no longer in the
+// registry).
 func maskedKeys(existing *models.Integration, current map[string]any, refKeys map[string]bool) map[string]bool {
 	secrets := map[string]bool{}
 	for _, key := range credentials.ConnectionSecretFields(existing.Type) {
@@ -283,6 +295,10 @@ func maskedKeys(existing *models.Integration, current map[string]any, refKeys ma
 	}
 
 	for _, key := range credentials.ConnectionURLCredentialFields(existing.Type) {
+		secrets[key] = true
+	}
+
+	for _, key := range credentials.ConnectionCredentialHeaderFields(existing.Type) {
 		secrets[key] = true
 	}
 
@@ -349,8 +365,18 @@ func channelRefKeys(channel *checks.ExportChannel) (map[string]bool, error) {
 			"but a %s channel has no secret setting to take one", channel.Slug, refused, channel.Type)
 	}
 
+	hint := ""
+
+	for _, key := range credentials.ConnectionCredentialHeaderFields(connType) {
+		if slices.Contains(refused, key) {
+			hint = fmt.Sprintf("; move a header that takes a reference from %s to %s",
+				key, notifications.SettingsKeySecretHeaders)
+		}
+	}
+
 	return nil, invalidf("channel %q: settings %v hold a ${param:} / ${env:} reference, "+
-		"which a %s channel only accepts in its secret settings %v", channel.Slug, refused, channel.Type, declared)
+		"which a %s channel only accepts in its secret settings %v%s",
+		channel.Slug, refused, channel.Type, declared, hint)
 }
 
 func boolChange(field string, from, to bool) checks.CheckFieldChange {
@@ -404,6 +430,75 @@ func rejectMaskedCredentialURLs(channel *checks.ExportChannel, settings map[stri
 	}
 
 	return nil
+}
+
+// substituteMaskedHeaders replaces, in the header maps of the manifest settings,
+// every value that is exactly the mask with the stored value of the header of
+// the same name. It works per header, so a manifest can change one and leave the
+// others masked. A masked header with nothing stored behind it (always the case
+// on a create, where current is nil) is refused: the mask is never written. So
+// is one under secretHeaders, which an export never carries: it comes from a
+// masked line moved there by hand, and would seal the mask as the credential.
+func substituteMaskedHeaders(
+	channel *checks.ExportChannel, settings, current map[string]any,
+) (map[string]any, error) {
+	fields := credentials.ConnectionCredentialHeaderFields(models.ConnectionType(channel.Type))
+	if len(fields) == 0 {
+		return settings, nil
+	}
+
+	out := maps.Clone(settings)
+
+	for _, key := range append(fields, notifications.SettingsKeySecretHeaders) {
+		headers, ok := out[key].(map[string]any)
+		if !ok {
+			continue
+		}
+
+		var stored map[string]any
+		if key != notifications.SettingsKeySecretHeaders {
+			stored, _ = current[key].(map[string]any)
+		}
+
+		resolved := maps.Clone(headers)
+
+		for _, name := range slices.Sorted(maps.Keys(headers)) {
+			if headers[name] != notifications.CredentialURLMask {
+				continue
+			}
+
+			value, found := storedHeader(stored, name)
+			if !found {
+				return nil, invalidf("channel %q: settings.%s.%s is a masked header value with no stored value "+
+					"behind it; give a real value, or a ${env:} / ${param:} reference under %s",
+					channel.Slug, key, name, notifications.SettingsKeySecretHeaders)
+			}
+
+			resolved[name] = value
+		}
+
+		out[key] = resolved
+	}
+
+	return out, nil
+}
+
+// storedHeader returns the stored value of a header: the exact name first, then
+// the first one that matches without regard to case. A stored mask is no value.
+func storedHeader(stored map[string]any, name string) (any, bool) {
+	value, found := stored[name]
+
+	if !found {
+		for _, candidate := range slices.Sorted(maps.Keys(stored)) {
+			if strings.EqualFold(candidate, name) {
+				value, found = stored[candidate], true
+
+				break
+			}
+		}
+	}
+
+	return value, found && value != notifications.CredentialURLMask
 }
 
 func jsonEqual(a, b any) bool {

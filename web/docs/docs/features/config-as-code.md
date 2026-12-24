@@ -315,9 +315,17 @@ statusPages:
   value is stored encrypted like any channel secret; rotating the secret means
   applying again. The plan masks secret settings. A reference is only
   accepted under a setting the channel type keeps encrypted (for example
-  `auth_token` for ntfy, `access_token` for Slack): under any other setting,
-  such as a webhook URL, the apply is refused, because that setting is stored
-  and exported in clear.
+  `auth_token` for ntfy, `access_token` for Slack) or under its webhook URL:
+  under any other setting, such as the plain `headers` of a webhook, the apply
+  is refused, because that setting is stored in clear.
+- **Webhook URLs and headers.** An export keeps the scheme and host of a webhook
+  URL and the names of a webhook's plain `headers`, and replaces the rest with
+  `…` (header values are masked since the release after v0.77.0). On apply, `…`
+  means "keep the stored value", per header, so you can change one header and
+  leave the others masked. A masked header with no stored value is refused:
+  give it a real value. A header that carries a credential, such as
+  `Authorization`, belongs in `secretHeaders`, which is stored encrypted, is
+  never exported and takes a `${env:NAME}` or `${param:key}` reference.
 
 `sp checks export --all-kinds` (API: `GET /orgs/:org/export`) writes all four
 kinds from a live organization. Secrets are left out (`secrets: stripped`); a
