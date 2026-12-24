@@ -146,6 +146,7 @@ describe("status0 locale key parity", () => {
       "retry",
       "historyLoadError",
       "subscribe.errorInvalid",
+      "opensInNewTab",
       "skipToContent",
       "statusChangedTo",
       "incidentCountChanged",

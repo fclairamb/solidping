@@ -201,5 +201,6 @@
   "temporarilyUnavailable": "Strona statusu tymczasowo niedostępna",
   "temporarilyUnavailableDescription": "Nie udało się połączyć ze stroną statusu. Zwykle jest to tymczasowe — spróbuj ponownie.",
   "retry": "Ponów próbę",
-  "historyLoadError": "Nie udało się wczytać historii incydentów. Spróbuj ponownie."
+  "historyLoadError": "Nie udało się wczytać historii incydentów. Spróbuj ponownie.",
+  "opensInNewTab": "otwiera się w nowej karcie"
 }

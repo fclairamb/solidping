@@ -192,5 +192,6 @@
   "temporarilyUnavailable": "상태 페이지를 일시적으로 사용할 수 없음",
   "temporarilyUnavailableDescription": "상태 페이지에 연결하지 못했습니다. 대개 일시적인 문제입니다. 다시 시도해 주세요.",
   "retry": "다시 시도",
-  "historyLoadError": "장애 기록을 불러오지 못했습니다. 다시 시도해 주세요."
+  "historyLoadError": "장애 기록을 불러오지 못했습니다. 다시 시도해 주세요.",
+  "opensInNewTab": "새 탭에서 열립니다"
 }

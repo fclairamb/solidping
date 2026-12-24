@@ -192,5 +192,6 @@
   "temporarilyUnavailable": "状态页暂时不可用",
   "temporarilyUnavailableDescription": "无法连接到状态页。这通常是暂时性的，请重试。",
   "retry": "重试",
-  "historyLoadError": "无法加载事件历史记录，请重试。"
+  "historyLoadError": "无法加载事件历史记录，请重试。",
+  "opensInNewTab": "在新标签页中打开"
 }

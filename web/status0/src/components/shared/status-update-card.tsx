@@ -1,16 +1,19 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTranslation } from "react-i18next";
+import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { BadgeProps } from "@/components/ui/badge";
 import type { StatusUpdatePublicResponse } from "@/api/hooks";
 import { localizeGenerated } from "@/lib/localized-text";
 import { displayLocale } from "@/lib/display-locale";
+import { useNow } from "@/hooks/use-now";
 
 // ALLOWED_SCHEMES defines URL schemes that are safe to render as links.
 const ALLOWED_SCHEMES = ["http", "https", "mailto"];
 
 function SafeMarkdown({ content }: { content: string }) {
+  const { t } = useTranslation();
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
@@ -19,9 +22,19 @@ function SafeMarkdown({ content }: { content: string }) {
         a: ({ href, children, ...props }) => {
           const scheme = href?.split(":")[0] ?? "";
           if (!ALLOWED_SCHEMES.includes(scheme)) return <>{children}</>;
+          // Underlined at rest (Tailwind preflight resets links to inherit,
+          // so the prose styles alone don't underline) and an sr-only hint so
+          // screen readers announce that the link leaves this page.
           return (
-            <a href={href} rel="noopener noreferrer" target="_blank" {...props}>
+            <a
+              href={href}
+              rel="noopener noreferrer"
+              target="_blank"
+              className="underline underline-offset-2"
+              {...props}
+            >
               {children}
+              <span className="sr-only">{t("opensInNewTab")}</span>
             </a>
           );
         },
@@ -77,6 +90,23 @@ function formatRelativeTime(dateStr: string, lang: string): string {
 }
 
 /**
+ * Absolute timestamp for the <time> element's title: page language, with a
+ * timezone abbreviation so visitors can tell when "in 2 hours" actually is.
+ */
+function formatAbsoluteTime(dateStr: string, lang: string): string {
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return date.toLocaleString(lang, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
+/**
  * "card" (default): full chrome — rounded border, surface background, own
  * padding. "plain": no chrome/padding, for embedding inside a container that
  * already provides them (e.g. StatusUpdateThreadList's own `p-4` row nested
@@ -96,6 +126,9 @@ export function StatusUpdateCard({
   variant = "card",
 }: StatusUpdateCardProps) {
   const { t, i18n } = useTranslation();
+  // Re-render at least every 30 s so the relative timestamp stays fresh even
+  // when the page's own polling is off (refreshIntervalSeconds: 0).
+  useNow();
   const exists = (key: string) => i18n.exists(key);
   const lang = displayLocale(i18n);
   const body = localizeGenerated(t, exists, update.bodyI18n, update.bodyMarkdown, {
@@ -145,6 +178,7 @@ export function StatusUpdateCard({
           </Badge>
           <time
             dateTime={update.publishedAt}
+            title={formatAbsoluteTime(update.publishedAt, lang)}
             className="text-xs text-muted-foreground"
             data-testid="status-update-time"
             translate="no"
@@ -194,9 +228,11 @@ export function StatusUpdateCard({
           href={update.linkUrl}
           rel="noopener noreferrer"
           target="_blank"
-          className="text-xs text-primary hover:underline"
+          className="inline-flex min-h-6 items-center gap-1.5 text-xs text-primary hover:underline"
         >
           {t("status.readMore")}
+          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          <span className="sr-only">{t("opensInNewTab")}</span>
         </a>
       )}
     </div>

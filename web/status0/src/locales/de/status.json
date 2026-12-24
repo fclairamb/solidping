@@ -195,5 +195,6 @@
   "temporarilyUnavailable": "Statusseite vorübergehend nicht verfügbar",
   "temporarilyUnavailableDescription": "Wir konnten die Statusseite nicht erreichen. Dies ist meist vorübergehend — bitte versuchen Sie es erneut.",
   "retry": "Erneut versuchen",
-  "historyLoadError": "Der Vorfallverlauf konnte nicht geladen werden. Bitte versuchen Sie es erneut."
+  "historyLoadError": "Der Vorfallverlauf konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+  "opensInNewTab": "öffnet sich in einem neuen Tab"
 }

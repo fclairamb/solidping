@@ -14,6 +14,7 @@ import {
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { PublicIncident, StatusPage } from "@/api/hooks";
 import { severityStyle, statusStyle } from "@/lib/status-style";
+import { displayLocale } from "@/lib/display-locale";
 import {
   activeIncidents,
   cycleWindow,
@@ -533,7 +534,7 @@ export function TvBoard({
               time:
                 lastUpdatedAt === undefined
                   ? "—"
-                  : new Date(lastUpdatedAt).toLocaleTimeString(),
+                  : new Date(lastUpdatedAt).toLocaleTimeString(displayLocale(i18n)),
             })}
           </p>
         ) : visibleActive.length > 0 ? (
@@ -663,7 +664,7 @@ export function TvBoard({
               time:
                 lastUpdatedAt === undefined
                   ? "—"
-                  : new Date(lastUpdatedAt).toLocaleTimeString(),
+                  : new Date(lastUpdatedAt).toLocaleTimeString(displayLocale(i18n)),
             })}
           </span>
         </span>

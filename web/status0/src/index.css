@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Typography plugin: gives the status-update markdown body (already authored
+   with `prose prose-sm max-w-none`) real list/heading/code styles — Tailwind's
+   preflight otherwise strips them down to plain paragraphs. */
+@plugin "@tailwindcss/typography";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

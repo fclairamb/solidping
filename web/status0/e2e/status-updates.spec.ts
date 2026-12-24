@@ -168,4 +168,125 @@ test.describe("Status updates public timeline", () => {
     await expect(readMoreLink).toHaveAttribute("rel", "noopener noreferrer");
     await expect(readMoreLink).toHaveAttribute("target", "_blank");
   });
+
+  test("markdown body renders lists and underlined links with a new-tab hint", async ({
+    page,
+  }) => {
+    const token = await getToken();
+    const pageUID = await getDefaultStatusPageUID(token, "test");
+
+    const createRes = await fetch(
+      `${BASE}/api/v1/orgs/test/status-updates`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          statusPageUid: pageUID,
+          kind: "info",
+          title: "Markdown rendering test",
+          bodyMarkdown:
+            "What we are doing:\n\n- First item\n- Second item\n\n[Read the docs](https://example.com/docs)",
+          publishedAt: new Date().toISOString(),
+        }),
+      },
+    );
+
+    if (createRes.status === 404 || createRes.status === 405) {
+      test.skip(true, "Status updates API not available yet");
+      return;
+    }
+    expect(createRes.ok).toBe(true);
+    const created = (await createRes.json()) as { uid: string };
+
+    await page.goto(`${BASE}${STATUS_BASE}/test`);
+    await page.waitForLoadState("networkidle");
+
+    const card = page.locator(`#update-${created.uid}`);
+    await expect(card).toBeVisible({ timeout: 10_000 });
+    const body = card.getByTestId("status-update-body");
+
+    // Markdown lists actually render as a list (preflight would flatten
+    // them into paragraphs without typography styles).
+    const listItems = body.locator("li");
+    await expect(listItems.filter({ hasText: "First item" })).toBeVisible();
+    await expect(listItems.filter({ hasText: "Second item" })).toBeVisible();
+    const listType = await listItems
+      .locator("xpath=parent::ul | parent::ol")
+      .first()
+      .evaluate((el) => el.tagName);
+    expect(["UL", "OL"]).toContain(listType);
+
+    // The link inside the markdown body: underlined at rest (preflight
+    // resets links to `text-decoration: inherit`), opens in a new tab, and
+    // announces that to screen readers.
+    const mdLink = body.locator("a[href='https://example.com/docs']");
+    await expect(mdLink).toBeVisible();
+    await expect(mdLink).toHaveAttribute("target", "_blank");
+    await expect(mdLink).toHaveAttribute("rel", "noopener noreferrer");
+    const decoration = await mdLink.evaluate(
+      (el) => getComputedStyle(el).textDecorationLine,
+    );
+    expect(decoration).toContain("underline");
+    await expect(
+      mdLink.locator(".sr-only", { hasText: "opens in a new tab" }),
+    ).toBeAttached();
+
+    // The relative <time> carries an absolute timestamp (title) with a
+    // timezone abbreviation, and a machine-readable datetime.
+    const timeEl = card.locator("time").first();
+    const title = await timeEl.getAttribute("title");
+    expect(title).toBeTruthy();
+    expect(title).toMatch(/UTC|GMT|[-+]\d{2}:?\d{2}|\b[A-Z]{2,5}$/);
+    expect(await timeEl.getAttribute("datetime")).toBeTruthy();
+  });
+
+  test("read-more link is a 24px touch target with a new-tab hint", async ({
+    page,
+  }) => {
+    const token = await getToken();
+    const pageUID = await getDefaultStatusPageUID(token, "test");
+
+    const createRes = await fetch(
+      `${BASE}/api/v1/orgs/test/status-updates`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          statusPageUid: pageUID,
+          kind: "info",
+          title: "Read more touch target test",
+          bodyMarkdown: "Body only.",
+          linkUrl: "https://example.com/more",
+          publishedAt: new Date().toISOString(),
+        }),
+      },
+    );
+
+    if (createRes.status === 404 || createRes.status === 405) {
+      test.skip(true, "Status updates API not available yet");
+      return;
+    }
+    expect(createRes.ok).toBe(true);
+
+    await page.goto(`${BASE}${STATUS_BASE}/test`);
+    await page.waitForLoadState("networkidle");
+
+    const readMoreLink = page
+      .getByRole("link", { name: /Read more/ })
+      .first();
+    await expect(readMoreLink).toBeVisible({ timeout: 10_000 });
+    const height = await readMoreLink.evaluate(
+      (el) => el.getBoundingClientRect().height,
+    );
+    expect(height).toBeGreaterThanOrEqual(24);
+    await expect(
+      readMoreLink.locator(".sr-only", { hasText: "opens in a new tab" }),
+    ).toBeAttached();
+  });
 });

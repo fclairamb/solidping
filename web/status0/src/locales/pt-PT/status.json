@@ -195,5 +195,6 @@
   "temporarilyUnavailable": "Página de estado temporariamente indisponível",
   "temporarilyUnavailableDescription": "Não conseguimos aceder à página de estado. Isto é normalmente temporário — tente novamente.",
   "retry": "Tentar novamente",
-  "historyLoadError": "Não foi possível carregar o histórico de incidentes. Tente novamente."
+  "historyLoadError": "Não foi possível carregar o histórico de incidentes. Tente novamente.",
+  "opensInNewTab": "abre num novo separador"
 }

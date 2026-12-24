@@ -26,6 +26,32 @@ test.describe("Status page subscribe widget", () => {
     const feedLink = page.getByRole("link", { name: /RSS/i });
     await expect(feedLink).toBeVisible();
     await expect(feedLink).toHaveAttribute("href", /feed\.xml$/);
+    // Outbound-link hygiene: 24px touch target (D-M7) and an sr-only hint
+    // announcing the new tab to screen readers.
+    const feedHeight = await feedLink.evaluate(
+      (el) => el.getBoundingClientRect().height,
+    );
+    expect(feedHeight).toBeGreaterThanOrEqual(24);
+    await expect(
+      feedLink.locator(".sr-only", { hasText: "opens in a new tab" }),
+    ).toBeAttached();
+
+    // The footer "Powered by SolidPing" outbound link gets the same hint
+    // and touch target. It is hidden on white-labelled pages, so only assert
+    // when it exists.
+    const poweredBy = page.getByRole("link", { name: /Powered by/i });
+    if ((await poweredBy.count()) > 0) {
+      await expect(poweredBy.first()).toBeVisible();
+      const poweredHeight = await poweredBy
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().height);
+      expect(poweredHeight).toBeGreaterThanOrEqual(24);
+      await expect(
+        poweredBy.first().locator(".sr-only", {
+          hasText: "opens in a new tab",
+        }),
+      ).toBeAttached();
+    }
 
     // Fill the email and submit.
     const email = `e2e-${Date.now()}@example.com`;

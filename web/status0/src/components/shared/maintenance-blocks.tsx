@@ -2,26 +2,33 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import type { PublicMaintenance, PublicMaintenanceBlocks } from "@/api/hooks";
 import { maintenanceHint } from "@/lib/upcoming-maintenance";
+import { displayLocale } from "@/lib/display-locale";
 
+// timeZoneName cannot be combined with dateStyle/timeStyle (Intl throws).
 const RANGE_OPTS: Intl.DateTimeFormatOptions = {
-  dateStyle: "medium",
-  timeStyle: "short",
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZoneName: "short",
 };
 
-function formatRange(startsAt: string, endsAt: string): string {
+function formatRange(startsAt: string, endsAt: string, lang: string): string {
   const start = new Date(startsAt);
   const end = new Date(endsAt);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     return `${startsAt} - ${endsAt}`;
   }
-  return `${start.toLocaleString(undefined, RANGE_OPTS)} - ${end.toLocaleString(undefined, RANGE_OPTS)}`;
+  // Page language + timezone abbreviation, matching the incident timestamps.
+  return `${start.toLocaleString(lang, RANGE_OPTS)} - ${end.toLocaleString(lang, RANGE_OPTS)}`;
 }
 
-function formatEnd(endsAt: string): string {
+function formatEnd(endsAt: string, lang: string): string {
   const end = new Date(endsAt);
   return Number.isNaN(end.getTime())
     ? endsAt
-    : end.toLocaleString(undefined, RANGE_OPTS);
+    : end.toLocaleString(lang, RANGE_OPTS);
 }
 
 type Kind = "ongoing" | "upcoming" | "past";
@@ -38,7 +45,8 @@ function MaintenanceBlock({
   kind: Kind;
   items: PublicMaintenance[] | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = displayLocale(i18n);
 
   if (!items || items.length === 0) return null;
 
@@ -81,10 +89,10 @@ function MaintenanceBlock({
               <p className="text-sm text-muted-foreground">
                 {kind === "ongoing" ? (
                   <>
-                    {t("maintenanceEndsAt", { when: formatEnd(item.endsAt) })}
+                    {t("maintenanceEndsAt", { when: formatEnd(item.endsAt, lang) })}
                   </>
                 ) : (
-                  formatRange(item.startsAt, item.endsAt)
+                  formatRange(item.startsAt, item.endsAt, lang)
                 )}
                 {kind === "upcoming" && (
                   <> ({t(hint.key, { count: hint.count })})</>

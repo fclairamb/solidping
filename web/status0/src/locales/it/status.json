@@ -195,5 +195,6 @@
   "temporarilyUnavailable": "Pagina di stato temporaneamente non disponibile",
   "temporarilyUnavailableDescription": "Non siamo riusciti a raggiungere la pagina di stato. Di solito è temporaneo: riprova.",
   "retry": "Riprova",
-  "historyLoadError": "Impossibile caricare la cronologia degli incidenti. Riprova."
+  "historyLoadError": "Impossibile caricare la cronologia degli incidenti. Riprova.",
+  "opensInNewTab": "si apre in una nuova scheda"
 }
