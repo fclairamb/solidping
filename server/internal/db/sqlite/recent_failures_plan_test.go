@@ -1,11 +1,14 @@
 package sqlite
 
 import (
+	"context"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
@@ -50,5 +53,46 @@ func TestListRecentFailuresUsesFailedIndex_SQLite(t *testing.T) {
 			r.True(strings.Contains(sql, "status IN (4, 5, 6)"), sql)
 			r.Contains(plan, "results_raw_failed_idx", "plan:\n%s", plan)
 		}
+	}
+}
+
+// cancelAfter cancels the context of every statement after the first allowed
+// ones, to reach the error path of each query.
+type cancelAfter struct {
+	allowed atomic.Int32
+}
+
+func (c *cancelAfter) BeforeQuery(ctx context.Context, _ *bun.QueryEvent) context.Context {
+	if c.allowed.Add(-1) >= 0 {
+		return ctx
+	}
+
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+
+	return canceled
+}
+
+func (c *cancelAfter) AfterQuery(context.Context, *bun.QueryEvent) {}
+
+func TestListRecentFailuresQueryErrors(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := require.New(t)
+
+	s, org, check := newResultsPlanService(t)
+	r.NoError(s.CreateResult(ctx, models.NewResult(org.UID, check.UID, models.ResultStatusDown, 42)))
+
+	hook := &cancelAfter{}
+	s.DB().AddQueryHook(hook)
+
+	for allowed, want := range []string{"rank recent failures", "pick recent failed runs", "load recent failed runs"} {
+		hook.allowed.Store(int32(allowed))
+
+		_, _, err := s.ListRecentFailures(ctx, org.UID, nil, &models.RecentFailuresOptions{
+			Since: time.Now().UTC().Add(-24 * time.Hour), Limit: 10, PerCheck: 5,
+		})
+		r.ErrorContains(err, want)
 	}
 }
