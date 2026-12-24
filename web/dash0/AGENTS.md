@@ -115,7 +115,7 @@ client are:
 - Operator-facing welcome page composed from list endpoints
 - Overall status banner (green / yellow / red) keyed off check + incident counts
 - 4 KPI tiles (`KpiTile`): monitored checks, 24h availability, currently down, active incidents, each with a `tone` from its state
-- Two-column body: Needs attention + Active incidents
+- Two-column body: Needs attention + Current issues
 - Recent activity feed (last 8 events)
 - Per-card error boundaries — one failed query does not blank the page
 - Polls at 30s (checks/incidents) and 60s (results/events)

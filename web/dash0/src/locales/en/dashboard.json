@@ -160,10 +160,13 @@
     "allShown_other": "All {{count}} checks shown"
   },
   "activeIncidents": {
-    "title": "Active incidents",
+    "title": "Current issues",
     "footer": "View all incidents →",
-    "empty": "No active incidents",
-    "untitled": "Untitled incident"
+    "empty": "No current issues",
+    "untitled": "Untitled incident",
+    "publicState": "{{page}}: {{state}}",
+    "stillPublic": "Still open on {{page}}, the incident is resolved",
+    "publicOnly": "Declared on {{page}}, without an incident"
   },
   "errors": {
     "section": "Failed to load.",

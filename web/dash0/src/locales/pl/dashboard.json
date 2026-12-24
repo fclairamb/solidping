@@ -176,10 +176,13 @@
     "allShown_other": "Wszystkich {{count}} kontroli wyświetlonych"
   },
   "activeIncidents": {
-    "title": "Aktywne incydenty",
+    "title": "Bieżące problemy",
     "footer": "Zobacz wszystkie incydenty →",
-    "empty": "Brak aktywnych incydentów",
-    "untitled": "Incydent bez tytułu"
+    "empty": "Brak bieżących problemów",
+    "untitled": "Incydent bez tytułu",
+    "publicState": "{{page}}: {{state}}",
+    "stillPublic": "Nadal otwarte na {{page}}, incydent jest rozwiązany",
+    "publicOnly": "Zgłoszone na {{page}}, bez incydentu"
   },
   "errors": {
     "section": "Nie udało się wczytać.",

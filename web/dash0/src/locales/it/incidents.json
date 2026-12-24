@@ -529,7 +529,9 @@
       "button": "Risolvi sulla pagina di stato",
       "hint": "Pubblica un messaggio standard di risoluzione per i tuoi clienti. Per scriverne uno tuo, usa «Pubblica un aggiornamento».",
       "done": "Risolto su {{page}}. I tuoi clienti vedono un messaggio di risoluzione.",
-      "failed": "Impossibile risolvere la pubblicazione su {{page}}."
+      "failed": "Impossibile risolvere la pubblicazione su {{page}}.",
+      "confirmTitle": "Risolvere su {{page}}?",
+      "confirmDescription": "I tuoi clienti ricevono un messaggio standard di risoluzione, che non può essere ritirato."
     },
     "standalone": {
       "title": "Avvisi autonomi",

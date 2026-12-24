@@ -529,7 +529,9 @@
       "button": "Rozwiąż na stronie statusu",
       "hint": "Zamieszcza standardowy komunikat o rozwiązaniu dla klientów. Aby napisać własny, użyj „Zamieść aktualizację”.",
       "done": "Rozwiązano na {{page}}. Klienci widzą komunikat o rozwiązaniu.",
-      "failed": "Nie udało się rozwiązać publikacji na {{page}}."
+      "failed": "Nie udało się rozwiązać publikacji na {{page}}.",
+      "confirmTitle": "Rozwiązać na {{page}}?",
+      "confirmDescription": "Klienci otrzymają standardowy komunikat o rozwiązaniu, którego nie można cofnąć."
     },
     "standalone": {
       "title": "Samodzielne komunikaty",
