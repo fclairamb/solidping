@@ -32,8 +32,8 @@ Les sondes enregistrées pendant une [fenêtre de maintenance](./maintenance-win
 La barre sous l'en-tête de la page est la barre de filtres de la page des
 contrôles : une recherche sur le nom et le slug des contrôles, puis les filtres
 de statut, de type, de groupe et de labels. Elle s'applique à tout ce qui est
-en dessous, comme la fenêtre de disponibilité : la carte **Contrôles** ne liste
-que les contrôles retenus, et le bandeau et les compteurs (nombre de contrôles,
+en dessous, comme la fenêtre de disponibilité : les cartes **Contrôles** et
+[Échecs récents](#recent-failures) ne listent que les contrôles retenus, et le bandeau et les compteurs (nombre de contrôles,
 contrôles en panne, disponibilité) sont calculés sur eux par le serveur, si
 bien que le nombre de contrôles est toujours celui des lignes. Un badge
 **Filtré** à côté du nom de l'organisation rappelle que la page n'en montre
@@ -59,6 +59,42 @@ Les compteurs viennent de
 `GET /api/v1/orgs/{org}/checks/stats`, qui prend les
 mêmes paramètres `q`, `status`, `type`, `checkGroupUid` et `labels` que la
 liste des contrôles.
+
+## Échecs récents {#recent-failures}
+
+*Depuis la v0.78.*
+
+La carte **Échecs récents** liste les contrôles qui ont échoué au cours des 24
+dernières heures, une ligne par contrôle, qu'un incident se soit ouvert ou non.
+Un échec bref, rétabli avant la fin de la
+[période de confirmation](./incidents.md), y apparaît avec sa raison.
+
+Une exécution en échec est un résultat **down**, **timeout** ou **error**. Les
+avertissements, les exécutions dégradées ou abandonnées n'en sont pas.
+
+Chaque ligne montre l'heure du dernier échec, le contrôle, son type, la raison,
+le nombre d'exécutions en échec, l'incident (`#42`) s'il y en a eu un d'ouvert
+sur la période, et le statut actuel : « up » signifie que le contrôle s'est
+rétabli. Dépliez une ligne pour voir ses 5 derniers échecs, et cliquez sur l'un
+d'eux pour ouvrir son résultat.
+
+Les contrôles sans incident actif viennent en premier, puis les autres, chaque
+partie par échec le plus récent : une grosse panne ne masque donc pas les échecs
+brefs. La carte montre 10 contrôles et indique quand il y en a d'autres.
+
+La période est toujours de 24 heures, quel que soit le sélecteur de
+disponibilité. Si votre serveur garde les résultats bruts moins longtemps (voir
+la [rétention des données](../configuration/data-retention.md)), la période est
+cette durée.
+
+Les exécutions enregistrées pendant une
+[fenêtre de maintenance](./maintenance-windows.md#dashboard-availability) sont
+exclues quand l'organisation exclut la maintenance de la disponibilité (par
+défaut) : le compte peut donc être inférieur au nombre d'échecs visible sur la
+page du contrôle.
+
+La carte suit les [filtres](#filters). Elle est lue avec
+`GET /api/v1/orgs/{org}/checks/recent-failures`.
 
 ## Contrôles {#checks}
 

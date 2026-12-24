@@ -1680,6 +1680,12 @@ func (m *mockDBService) GetChecksAvailability(
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListRecentFailures(
+	_ context.Context, _ string, _ *models.ListChecksFilter, _ *models.RecentFailuresOptions,
+) ([]models.CheckRecentFailures, int, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) GetMatchingChecksAvailability(
 	_ context.Context, _ string, _ *models.ListChecksFilter, _ time.Time, _ []time.Duration,
 ) ([]models.AvailabilityCounts, error) {

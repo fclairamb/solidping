@@ -18,6 +18,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sloghook"
+	"github.com/fclairamb/solidping/server/internal/failurereason"
 	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
 	"github.com/fclairamb/solidping/server/internal/uptimebar"
@@ -546,7 +547,7 @@ func (s *Service) applyDetailFields(resp *ResultResponse, result *models.Result,
 	}
 
 	if withSet[withFailureReason] {
-		if reason, ok := failureReasonFor(result); ok {
+		if reason, ok := failurereason.ForResult(result); ok {
 			resp.FailureReason = &reason
 		}
 	}

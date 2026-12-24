@@ -82,6 +82,8 @@ vi.mock("@/api/hooks", () => ({
     ),
   useCheckStatsAvailability: (_org: string, opts?: { enabled?: boolean }) =>
     query(opts?.enabled === false ? undefined : {}),
+  useRecentFailures: () =>
+    query({ data: [], total: 0, window: { periodStartAfter: "", hours: 24 } }),
   useIncidents: () =>
     query({ data: [], total: 0 }, { error: null }),
   useInfiniteChecks: (_org: string, opts?: { enabled?: boolean }) =>

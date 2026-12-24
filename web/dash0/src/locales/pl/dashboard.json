@@ -232,5 +232,28 @@
     "noMatchTitle": "Żadna kontrola nie pasuje do tych filtrów",
     "noMatchDescription": "Zresetuj filtry, aby zobaczyć wszystkie kontrole organizacji.",
     "allChecks": "wszystkie kontrole"
+  },
+  "recentFailures": {
+    "title": "Ostatnie błędy",
+    "description_one": "Ostatnia {{count}} godzina, jeden wiersz na test",
+    "description_few": "Ostatnie {{count}} godziny, jeden wiersz na test",
+    "description_many": "Ostatnie {{count}} godzin, jeden wiersz na test",
+    "description_other": "Ostatnie {{count}} godziny, jeden wiersz na test",
+    "failedRuns_one": "{{count}} nieudane uruchomienie",
+    "failedRuns_few": "{{count}} nieudane uruchomienia",
+    "failedRuns_many": "{{count}} nieudanych uruchomień",
+    "failedRuns_other": "{{count}} nieudanego uruchomienia",
+    "shortCount": "{{count}}×",
+    "empty_one": "Brak nieudanych uruchomień w ostatniej {{count}} godzinie",
+    "empty_few": "Brak nieudanych uruchomień w ostatnich {{count}} godzinach",
+    "empty_many": "Brak nieudanych uruchomień w ostatnich {{count}} godzinach",
+    "empty_other": "Brak nieudanych uruchomień w ostatnich {{count}} godziny",
+    "shown": "Pokazano testów: {{shown}} z {{total}}",
+    "openCheck": "Otwórz test",
+    "openCheckAll_one": "Otwórz test, aby zobaczyć {{count}} nieudane uruchomienie",
+    "openCheckAll_few": "Otwórz test, aby zobaczyć wszystkie {{count}} nieudane uruchomienia",
+    "openCheckAll_many": "Otwórz test, aby zobaczyć wszystkie {{count}} nieudanych uruchomień",
+    "openCheckAll_other": "Otwórz test, aby zobaczyć wszystkie {{count}} nieudanego uruchomienia",
+    "disabled": "Wyłączony"
   }
 }

@@ -3870,6 +3870,45 @@ func (e PublishIncidentRequestSeverity) Valid() bool {
 	}
 }
 
+// Defines values for RecentFailuresIncidentState.
+const (
+	RecentFailuresIncidentStateActive   RecentFailuresIncidentState = "active"
+	RecentFailuresIncidentStateResolved RecentFailuresIncidentState = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the RecentFailuresIncidentState enum.
+func (e RecentFailuresIncidentState) Valid() bool {
+	switch e {
+	case RecentFailuresIncidentStateActive:
+		return true
+	case RecentFailuresIncidentStateResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RecentFailuresRunStatus.
+const (
+	RecentFailuresRunStatusDown    RecentFailuresRunStatus = "down"
+	RecentFailuresRunStatusError   RecentFailuresRunStatus = "error"
+	RecentFailuresRunStatusTimeout RecentFailuresRunStatus = "timeout"
+)
+
+// Valid indicates whether the value is a known member of the RecentFailuresRunStatus enum.
+func (e RecentFailuresRunStatus) Valid() bool {
+	switch e {
+	case RecentFailuresRunStatusDown:
+		return true
+	case RecentFailuresRunStatusError:
+		return true
+	case RecentFailuresRunStatusTimeout:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RegionStatus.
 const (
 	RegionStatusOffline RegionStatus = "offline"
@@ -12079,6 +12118,62 @@ type PublishIncidentRequest struct {
 // PublishIncidentRequestSeverity defines model for PublishIncidentRequest.Severity.
 type PublishIncidentRequestSeverity string
 
+// RecentFailuresCheck defines model for RecentFailuresCheck.
+type RecentFailuresCheck struct {
+	CheckEnabled bool   `json:"checkEnabled"`
+	CheckName    string `json:"checkName"`
+	CheckSlug    string `json:"checkSlug"`
+
+	// CheckStatus The check's current status.
+	CheckStatus string `json:"checkStatus"`
+	CheckType   string `json:"checkType"`
+	CheckUid    string `json:"checkUid"`
+
+	// FailureCount All the failed runs of the window; one run in one region counts for one.
+	FailureCount int `json:"failureCount"`
+
+	// Failures The last 5 failed runs, newest first.
+	Failures []RecentFailuresRun `json:"failures"`
+
+	// Incident The most recent incident of the check open at some point in the window, null for a failure that opened none.
+	Incident *RecentFailuresIncident `json:"incident"`
+}
+
+// RecentFailuresIncident defines model for RecentFailuresIncident.
+type RecentFailuresIncident struct {
+	Number int64                       `json:"number"`
+	State  RecentFailuresIncidentState `json:"state"`
+	Uid    string                      `json:"uid"`
+}
+
+// RecentFailuresIncidentState defines model for RecentFailuresIncident.State.
+type RecentFailuresIncidentState string
+
+// RecentFailuresResponse defines model for RecentFailuresResponse.
+type RecentFailuresResponse struct {
+	Data []RecentFailuresCheck `json:"data"`
+
+	// Total Number of checks with a failed run, before `limit`.
+	Total  int `json:"total"`
+	Window struct {
+		Hours            int       `json:"hours"`
+		PeriodStartAfter time.Time `json:"periodStartAfter"`
+	} `json:"window"`
+}
+
+// RecentFailuresRun defines model for RecentFailuresRun.
+type RecentFailuresRun struct {
+	DurationMs    *float32                `json:"durationMs,omitempty"`
+	FailureReason *string                 `json:"failureReason,omitempty"`
+	PeriodStart   time.Time               `json:"periodStart"`
+	Region        *string                 `json:"region,omitempty"`
+	Status        RecentFailuresRunStatus `json:"status"`
+	Uid           string                  `json:"uid"`
+}
+
+// RecentFailuresRunStatus defines model for RecentFailuresRun.Status.
+type RecentFailuresRunStatus string
+
 // RecentUpdatesSettings Recent updates timeline of a status page (including its "Show older updates" control). Replaced as a whole on update; null resets it.
 type RecentUpdatesSettings struct {
 	// Hidden Hide the timeline on the public page and omit recentUpdates from the public payload (even with include=updates). RSS/Atom feeds and subscriber digests keep delivering updates. Default false.
@@ -14954,6 +15049,27 @@ type SwitchChecksToAutoPlacement200JSONResponseBodySkippedReason string
 type SuggestJSAllowedHostsJSONBody struct {
 	Env    *map[string]string `json:"env,omitempty"`
 	Script string             `json:"script"`
+}
+
+// ListRecentFailuresParams defines parameters for ListRecentFailures.
+type ListRecentFailuresParams struct {
+	// Q Search on the check name and slug, as on the list endpoint.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Status Filter by the current check status, as on the list endpoint (comma-separated). An unknown token is a 400 validation error.
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
+
+	// Type Filter by check types (comma-separated), as on the list endpoint.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// CheckGroupUid Keep the checks of this group and of its sub-groups; `none` keeps the ungrouped checks.
+	CheckGroupUid *string `form:"checkGroupUid,omitempty" json:"checkGroupUid,omitempty"`
+
+	// Labels Filter by labels (format key1:value1,key2:value2 for AND logic).
+	Labels *string `form:"labels,omitempty" json:"labels,omitempty"`
+
+	// Limit Number of checks returned. Above 50 is clamped to 50.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // GetCheckStatsParams defines parameters for GetCheckStats.
@@ -18350,6 +18466,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
 	SuggestJSAllowedHosts(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListRecentFailures Checks with a failed run lately, one row per check
+	//
+	// One entry per check that had a failed run (a raw result in `down`, `timeout` or `error`) in the last 24 hours, or in the raw results retention when it is shorter (`window.hours`), whether or not an incident opened. Checks without an active incident come first, then the others, each part by latest failure first. Runs recorded during a maintenance window are left out when the organization excludes maintenance from availability (the default), so `failureCount` can be lower than the number of failed runs on the check page. Non-deleted, non-internal checks matching the list filters; check templates and samples that never worked are left out.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/recent-failures (the `ListRecentFailures` operationId).
+	ListRecentFailures(ctx context.Context, org OrgPath, params *ListRecentFailuresParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCheckStats Aggregate check counters for an organization
 	//
@@ -24377,6 +24500,23 @@ func (c *Client) SuggestJSAllowedHostsWithBody(ctx context.Context, org OrgPath,
 // Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
 func (c *Client) SuggestJSAllowedHosts(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSuggestJSAllowedHostsRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListRecentFailures Checks with a failed run lately, one row per check
+//
+// One entry per check that had a failed run (a raw result in `down`, `timeout` or `error`) in the last 24 hours, or in the raw results retention when it is shorter (`window.hours`), whether or not an incident opened. Checks without an active incident come first, then the others, each part by latest failure first. Runs recorded during a maintenance window are left out when the organization excludes maintenance from availability (the default), so `failureCount` can be lower than the number of failed runs on the check page. Non-deleted, non-internal checks matching the list filters; check templates and samples that never worked are left out.
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/recent-failures (the `ListRecentFailures` operationId).
+func (c *Client) ListRecentFailures(ctx context.Context, org OrgPath, params *ListRecentFailuresParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRecentFailuresRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -36268,6 +36408,127 @@ func NewSuggestJSAllowedHostsRequestWithBody(server string, org OrgPath, content
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListRecentFailuresRequest constructs an http.Request for the ListRecentFailures method
+func NewListRecentFailuresRequest(server string, org OrgPath, params *ListRecentFailuresParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/recent-failures"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CheckGroupUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "checkGroupUid", *params.CheckGroupUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Labels != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "labels", *params.Labels, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -54438,6 +54699,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/orgs/{org}/checks/js/allowed-hosts (the `SuggestJSAllowedHosts` operationId).
 	SuggestJSAllowedHostsWithResponse(ctx context.Context, org OrgPath, body SuggestJSAllowedHostsJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestJSAllowedHostsResult, error)
 
+	// ListRecentFailuresWithResponse Checks with a failed run lately, one row per check
+	//
+	// One entry per check that had a failed run (a raw result in `down`, `timeout` or `error`) in the last 24 hours, or in the raw results retention when it is shorter (`window.hours`), whether or not an incident opened. Checks without an active incident come first, then the others, each part by latest failure first. Runs recorded during a maintenance window are left out when the organization excludes maintenance from availability (the default), so `failureCount` can be lower than the number of failed runs on the check page. Non-deleted, non-internal checks matching the list filters; check templates and samples that never worked are left out.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/checks/recent-failures (the `ListRecentFailures` operationId).
+	ListRecentFailuresWithResponse(ctx context.Context, org OrgPath, params *ListRecentFailuresParams, reqEditors ...RequestEditorFn) (*ListRecentFailuresResult, error)
+
 	// GetCheckStatsWithResponse Aggregate check counters for an organization
 	//
 	// Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
@@ -63898,6 +64168,61 @@ func (r SuggestJSAllowedHostsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SuggestJSAllowedHostsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListRecentFailuresResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RecentFailuresResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRecentFailuresResult) GetJSON200() *RecentFailuresResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListRecentFailuresResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListRecentFailuresResult) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRecentFailuresResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRecentFailuresResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRecentFailuresResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRecentFailuresResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -85192,6 +85517,21 @@ func (c *ClientWithResponses) SuggestJSAllowedHostsWithResponse(ctx context.Cont
 	return ParseSuggestJSAllowedHostsResult(rsp)
 }
 
+// ListRecentFailuresWithResponse Checks with a failed run lately, one row per check
+//
+// One entry per check that had a failed run (a raw result in `down`, `timeout` or `error`) in the last 24 hours, or in the raw results retention when it is shorter (`window.hours`), whether or not an incident opened. Checks without an active incident come first, then the others, each part by latest failure first. Runs recorded during a maintenance window are left out when the organization excludes maintenance from availability (the default), so `failureCount` can be lower than the number of failed runs on the check page. Non-deleted, non-internal checks matching the list filters; check templates and samples that never worked are left out.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/checks/recent-failures (the `ListRecentFailures` operationId).
+func (c *ClientWithResponses) ListRecentFailuresWithResponse(ctx context.Context, org OrgPath, params *ListRecentFailuresParams, reqEditors ...RequestEditorFn) (*ListRecentFailuresResult, error) {
+	rsp, err := c.ListRecentFailures(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRecentFailuresResult(rsp)
+}
+
 // GetCheckStatsWithResponse Aggregate check counters for an organization
 //
 // Check counters of the organization, or of the checks matching the list filters (`q`, `status`, `type`, `checkGroupUid`, `labels`), computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint returns for the same filters: non-deleted, non-internal checks, so `total` equals the list's `pagination.total` for the same parameters. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set. The availability fields are restricted to the matching checks too; a filter that matches nothing answers `null`, never 100.
@@ -95580,6 +95920,46 @@ func ParseSuggestJSAllowedHostsResult(rsp *http.Response) (*SuggestJSAllowedHost
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListRecentFailuresResult parses an HTTP response from a ListRecentFailuresWithResponse call
+func ParseListRecentFailuresResult(rsp *http.Response) (*ListRecentFailuresResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRecentFailuresResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RecentFailuresResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 

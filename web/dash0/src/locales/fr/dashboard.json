@@ -212,5 +212,20 @@
     "noMatchTitle": "Aucune sonde ne correspond à ces filtres",
     "noMatchDescription": "Réinitialisez les filtres pour voir toutes les sondes de l'organisation.",
     "allChecks": "toutes les sondes"
+  },
+  "recentFailures": {
+    "title": "Échecs récents",
+    "description_one": "{{count}} dernière heure, une ligne par contrôle",
+    "description_other": "{{count}} dernières heures, une ligne par contrôle",
+    "failedRuns_one": "{{count}} exécution en échec",
+    "failedRuns_other": "{{count}} exécutions en échec",
+    "shortCount": "{{count}}×",
+    "empty_one": "Aucune exécution en échec depuis {{count}} heure",
+    "empty_other": "Aucune exécution en échec depuis {{count}} heures",
+    "shown": "{{shown}} contrôles affichés sur {{total}}",
+    "openCheck": "Ouvrir le contrôle",
+    "openCheckAll_one": "Ouvrir le contrôle pour voir {{count}} exécution en échec",
+    "openCheckAll_other": "Ouvrir le contrôle pour voir les {{count}} exécutions en échec",
+    "disabled": "Désactivé"
   }
 }
