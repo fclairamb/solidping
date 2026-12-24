@@ -1960,7 +1960,7 @@ function ButtonsBadgesSection() {
               </span>
             </div>
           }
-          importLine={`// Solid: the fill token, white label, same contrast in both themes.\n<span className="bg-primary-fill text-primary-fill-foreground" />\n// The gradient goes OVER the fill (background-image only; cn() drops it\n// when a later class sets another background color).\n<span className="bg-primary-fill bg-primary-gradient text-primary-fill-foreground" />\n// Soft tint: the default Badge, a "next up" pill.\n<span className="border border-primary/15 bg-primary/10 text-primary-strong-strong" />`}
+          importLine={`// Solid: the fill token, white label, same contrast in both themes.\n<span className="bg-primary-fill text-primary-fill-foreground" />\n// The gradient goes OVER the fill (background-image only; cn() drops it\n// when a later class sets another background color).\n<span className="bg-primary-fill bg-primary-gradient text-primary-fill-foreground" />\n// Soft tint: the default Badge, a "next up" pill.\n<span className="border border-primary/15 bg-primary/10 text-primary-strong" />`}
         />
 
         <h3 className="text-sm font-medium">On states (primary fill)</h3>

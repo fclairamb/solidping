@@ -63,7 +63,6 @@
   "description": "Description",
   "actions": "Actions",
   "selectColumn": "Select",
-  "disable": "Disable",
   "scrollableRegion": "Scrollable content",
   "viewDetails": "View Details",
   "searchPlaceholder": "Search...",

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
-// D6 — axe-core smoke gate over the key routes, light and dark, with a
+// Axe-core smoke gate over the key routes, light and dark, with a
 // version-controlled allowlist (e2e/a11y-allowlist.json). The gate is the
 // automated guard so common violation classes (button-name, target-size,
 // color-contrast, aria-prohibited-attr, empty-table-header, heading-order,

@@ -1025,7 +1025,7 @@ function ChecksGlanceList({
       {/* On a phone the title and the link stack. */}
       <CardHeader className="flex flex-col gap-3 space-y-0 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold font-semibold leading-none tracking-tight"
+          <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight"
             data-testid="checks-glance-title">
             {t("glance.title")}
             <Badge variant="secondary" className="font-mono tabular-nums" data-testid="checks-glance-count">
