@@ -123,7 +123,7 @@ confirmation, avant que le contrôle soit **down** et qu'un incident s'ouvre.
 | `failQuorum` | Signification |
 |---|---|
 | `default` | toutes les régions pour 1 ou 2 régions, la majorité pour 3 ou plus |
-| `all` | chaque région. Toute région qui réussit relance la confirmation, comme avant |
+| `all` | chaque région. Toute région qui réussit relance la confirmation |
 | `majority` | plus de la moitié : 2 sur 3, 3 sur 4, 3 sur 5 |
 | un nombre | autant de régions (plafonné au nombre de régions du contrôle) |
 
@@ -143,8 +143,18 @@ est ignoré, et la nouvelle région compte dès qu'elle rapporte. Une région
 silencieuse plus longtemps que le seuil « Aucune donnée » (3 périodes, au moins
 5 minutes) ne compte pas non plus.
 
-Les contrôles avec 1 ou 2 régions conservent exactement le comportement qu'ils
-ont toujours eu. Sur la page de statut publique, un problème régional
+Depuis la v0.78, un contrôle qui exige l'échec de toutes ses régions (2 régions
+avec le défaut, ou `all`) suit la même règle quand ses régions se contredisent :
+
+- une région reste en échec pendant qu'une autre réussit : le contrôle est
+  **validating** pendant la période de confirmation, puis affiche **Problème
+  régional** jusqu'à ce que les régions s'accordent. Aucun incident ne s'ouvre.
+- un incident déjà ouvert se résout dès qu'une région a réussi pendant la
+  période de rétablissement, même si une autre région est toujours en échec.
+
+Avec une période de confirmation de 0, l'incident s'ouvre quand la dernière
+région confirme l'échec, et non dès la première région en échec. Pour ouvrir un
+incident dès une région en échec, réglez `failQuorum` sur `1`. Sur la page de statut publique, un problème régional
 s'affiche comme un avertissement, comme tout autre.
 
 ## API et config-as-code {#api-and-config-as-code}

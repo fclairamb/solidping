@@ -110,7 +110,7 @@ and an incident opens.
 | `failQuorum` | Meaning |
 |---|---|
 | `default` | all regions for 1 or 2 regions, a majority for 3 or more |
-| `all` | every region. Any passing region restarts the confirmation, as before |
+| `all` | every region. Any passing region restarts the confirmation |
 | `majority` | more than half: 2 of 3, 3 of 4, 3 of 5 |
 | a number | that many regions (capped at the check's region count) |
 
@@ -129,8 +129,18 @@ region, what the old region last reported is ignored, and the new region counts
 once it reports. A region silent for longer than the "No data" threshold
 (3 periods, at least 5 minutes) does not count either.
 
-Checks with 1 or 2 regions keep the exact behavior they always had. On the
-public status page a regional issue shows as a warning, like any other.
+Since v0.78, a check that needs all its regions to fail (2 regions with the
+default, or `all`) follows the same rule when its regions disagree:
+
+- one region keeps failing while another passes: the check is **validating**
+  for the confirmation period, then shows **Regional issue** until the regions
+  agree again. No incident opens.
+- an incident already open resolves once a region has passed for the recovery
+  period, even if another region still fails.
+
+With a confirmation period of 0, such a check opens its incident when the last
+region confirms the failure, not on the first failing region. To open on one
+failing region, set `failQuorum` to `1`. On the public status page a regional issue shows as a warning, like any other.
 
 ## API and config-as-code
 

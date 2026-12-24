@@ -469,12 +469,12 @@ func timeOrNil(value *time.Time) string {
 	return value.UTC().Format(time.RFC3339)
 }
 
-// scenarioLegacyEquivalence proves the N <= 2 default (and an explicit "all")
-// keeps today's per-result behavior exactly: the same scripted timeline,
-// replayed on a regionless check (which never had a region to consider) and
-// on regional checks, yields identical status, streak, clocks and incident
-// after every single step. It also pins the absolute behavior of today's
-// rule, so the reference itself cannot drift.
+// scenarioLegacyEquivalence replays one scripted timeline on a regionless
+// check, the per-result reference, and on regional ones. A one-region check
+// matches it on everything after every step. A check that needs all of its
+// regions shows a disagreement differently (scenarioSplit*), but its incident
+// opens at the same step with the same start. It also pins the absolute
+// behavior of the rule, so the reference itself cannot drift.
 func scenarioLegacyEquivalence(t *testing.T, w *quorumWorld) {
 	t.Helper()
 
@@ -485,9 +485,10 @@ func scenarioLegacyEquivalence(t *testing.T, w *quorumWorld) {
 		"two regions, default":   w.newCheck(t, "two-default", []string{"a", "b"}, nil),
 		"two regions, majority":  w.newCheck(t, "two-majority", []string{"a", "b"}, strPtr("majority")),
 		"three regions, all":     w.newCheck(t, "three-all", []string{"a", "b", "c"}, strPtr("all")),
-		"one region":             w.newCheck(t, "one-region", []string{"a"}, nil),
 		"two regions, quorum 99": w.newCheck(t, "two-ninety-nine", []string{"a", "b"}, strPtr("99")),
 	}
+
+	oneRegion := w.newCheck(t, "one-region", []string{"a"}, nil)
 
 	openedAt := -1
 
@@ -498,14 +499,22 @@ func scenarioLegacyEquivalence(t *testing.T, w *quorumWorld) {
 			twin.submit(t, step.region, step.status)
 		}
 
-		want := reference.equivalenceState(t)
-		for name, twin := range twins {
-			r.Equal(want, twin.equivalenceState(t), "step %d (%s %s): %s diverged", i, step.region,
-				models.StatusToString(int(step.status)), name)
-		}
+		oneRegion.submit(t, step.region, step.status)
 
-		if openedAt < 0 && want.Incident != "none" {
-			openedAt = i
+		want := reference.equivalenceState(t)
+		r.Equal(want, oneRegion.equivalenceState(t), "step %d: one region diverged", i)
+
+		if openedAt < 0 {
+			for name, twin := range twins {
+				got := twin.equivalenceState(t)
+				r.Equal(want.Incident, got.Incident, "step %d (%s %s): %s diverged", i, step.region,
+					models.StatusToString(int(step.status)), name)
+				r.Equal(want.FirstFailure, got.FirstFailure, "step %d: %s confirmation clock", i, name)
+			}
+
+			if want.Incident != "none" {
+				openedAt = i
+			}
 		}
 
 		w.clk.Advance(step.advance)
@@ -519,12 +528,17 @@ func scenarioLegacyEquivalence(t *testing.T, w *quorumWorld) {
 	r.Equal(1, reference.incidentCount(t))
 	r.Nil(reference.incident(t), "the clean recovery resolved it")
 
+	for name, twin := range twins {
+		r.Equal(1, twin.incidentCount(t), name)
+		r.Nil(twin.incident(t), "%s: the clean recovery resolved it", name)
+	}
+
 	// Region readings are kept for the 2+ region checks, not for one region.
 	states, err := w.dbSvc.ListCheckRegionStates(t.Context(), twins["two regions, default"].snapshot.UID)
 	r.NoError(err)
 	r.Len(states, 2)
 
-	states, err = w.dbSvc.ListCheckRegionStates(t.Context(), twins["one region"].snapshot.UID)
+	states, err = w.dbSvc.ListCheckRegionStates(t.Context(), oneRegion.snapshot.UID)
 	r.NoError(err)
 	r.Empty(states)
 }

@@ -236,9 +236,18 @@ be failing, for the confirmation period, before it is down. Resolution lives in
 for N ≥ 3; `all`; `majority` = ⌊N/2⌋+1; an integer clamped to N.
 
 - **Legacy mode** (N ≤ 1, passive, or Q ≥ N): `ProcessCheckResult` reads each
-  result on its own exactly as before. This is every existing 1- and 2-region
-  check, and any explicit `all`. `TestQuorumLegacyEquivalence` replays one
-  timeline on a regionless check and on these, step by step.
+  result on its own. This is every 1- and 2-region check on the default, and
+  any explicit `all`. `TestQuorumLegacyEquivalence` pins that incidents open at
+  the same step as on a regionless check.
+- **Split** (legacy mode, 2+ regions, one failing while another passes on time,
+  i.e. within one period + timeout; `regionquorum.SplitOf`): results would
+  contradict each other, so the status comes from the regions. `validating`
+  until the split has lasted the confirmation period, then `warning` (at once
+  behind an open incident). Nothing opens; an open incident's recovery clock
+  runs whichever region reports. Keeping `validating` first matters: blips stay
+  at DEBUG and off the public page, and the confirmation hold of dependent
+  checks reads it. The regions are not queried for a passing result on an `up`
+  check.
 - **Quorum mode** (Q < N): the signal comes from `check_region_states` (newest
   real reading per check × region, written for non-passive checks with 2+
   regions, maintenance included). ≥ Q failing = failure; 0 < failing < Q =

@@ -361,11 +361,22 @@ func TestCheckDetailRegionalIssue(t *testing.T) {
 	r.NoError(err)
 	r.Nil(plain.RegionalIssue)
 
-	// With "all" there is no regional issue: the per-result machine applies.
+	// With "all", the disagreement is a regional issue only once the incident
+	// engine has settled it to `warning`.
 	_, err = w.svc.UpdateCheck(ctx, w.org.Slug, "api", &checks.UpdateCheckRequest{FailQuorum: quorumValue("all")})
 	r.NoError(err)
 
 	detail, err = w.svc.GetCheck(ctx, w.org.Slug, "api", checks.GetCheckOptions{IncludeRegionFreshness: true})
 	r.NoError(err)
 	r.Nil(detail.RegionalIssue)
+
+	r.NoError(w.db.UpdateCheckStatusAndClocks(
+		ctx, created.UID, models.CheckStatusWarning, 1, &now, models.IncidentClockUpdate{},
+	))
+
+	detail, err = w.svc.GetCheck(ctx, w.org.Slug, "api", checks.GetCheckOptions{IncludeRegionFreshness: true})
+	r.NoError(err)
+	r.NotNil(detail.RegionalIssue)
+	r.Equal([]string{"tokyo"}, detail.RegionalIssue.FailingRegions)
+	r.Equal(3, detail.RegionalIssue.FailQuorum)
 }
