@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { isLockedError, useStagedPublicStatusPage } from "@/api/hooks";
+import { StatusPageError } from "./status-page-error";
 import { StatusPageView } from "@/components/shared/status-page-view";
 import { UnlockForm } from "@/components/shared/unlock-form";
 import { useLanguageFromPage } from "@/hooks/useLanguageFromPage";
@@ -50,19 +51,8 @@ export function StatusPageRoute() {
     return <UnlockForm org={org} slug={slug} onUnlocked={() => refetch()} />;
   }
 
-  if (error || !page) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold" data-testid="status-page-not-found">
-            {t("statusPageNotFound")}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {t("statusPageNotFoundDescription")}
-          </p>
-        </div>
-      </div>
-    );
+  if (!page) {
+    return <StatusPageError error={error} onRetry={() => refetch()} />;
   }
 
   return <StatusPageView page={page} org={org} stages={stages} />;

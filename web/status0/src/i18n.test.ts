@@ -1,6 +1,19 @@
 import { describe, expect, it } from "bun:test";
 import i18next from "i18next";
 import { i18nOptions } from "./i18n";
+import enStatus from "./locales/en/status.json";
+import frStatus from "./locales/fr/status.json";
+import deStatus from "./locales/de/status.json";
+import esStatus from "./locales/es/status.json";
+import zhStatus from "./locales/zh/status.json";
+import ruStatus from "./locales/ru/status.json";
+import plStatus from "./locales/pl/status.json";
+import jaStatus from "./locales/ja/status.json";
+import koStatus from "./locales/ko/status.json";
+import itStatus from "./locales/it/status.json";
+import ukStatus from "./locales/uk/status.json";
+import ptBRStatus from "./locales/pt-BR/status.json";
+import ptPTStatus from "./locales/pt-PT/status.json";
 
 /**
  * Boots a throwaway i18next with the exact options the app initialises with and
@@ -85,4 +98,63 @@ describe("status0 i18n", () => {
   it("falls back to English for a language it does not ship", async () => {
     expect(await translate("sv-SE")).toBe("Operational");
   });
+});
+
+/**
+ * Every locale must carry the same keys as English (correction #9 of the
+ * remediation plan review): i18next silently falls back to English — or worse,
+ * renders the raw key — when a catalog lags behind, and status0 has no other
+ * parity guard. Structural comparison of deep key sets; values may differ.
+ */
+// i18next plural suffixes are language-specific (CJK has no `_one`; Slavic
+// languages add `_few`/`_many`), so parity compares the base keys: two
+// catalogs agree when their plurals cover the same message.
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+
+function keyPaths(obj: unknown, prefix = ""): string[] {
+  if (obj === null || typeof obj !== "object") return [prefix];
+  return Object.entries(obj as Record<string, unknown>).flatMap(([k, v]) => {
+    const path = prefix ? `${prefix}.${k}` : k;
+    // A base key with several plural forms normalises to one entry: use a Set.
+    return [...new Set(keyPaths(v, path.replace(PLURAL_SUFFIX, "")))];
+  });
+}
+
+const CATALOGS: Record<string, unknown> = {
+  en: enStatus,
+  fr: frStatus,
+  de: deStatus,
+  es: esStatus,
+  zh: zhStatus,
+  ru: ruStatus,
+  pl: plStatus,
+  ja: jaStatus,
+  ko: koStatus,
+  it: itStatus,
+  uk: ukStatus,
+  "pt-BR": ptBRStatus,
+  "pt-PT": ptPTStatus,
+};
+
+describe("status0 locale key parity", () => {
+  const enKeys = [...new Set(keyPaths(enStatus))].sort();
+
+  it("English has the public failure-state keys", () => {
+    for (const key of [
+      "temporarilyUnavailable",
+      "temporarilyUnavailableDescription",
+      "retry",
+      "historyLoadError",
+      "subscribe.errorInvalid",
+    ]) {
+      expect(enKeys).toContain(key);
+    }
+  });
+
+  for (const [lng, catalog] of Object.entries(CATALOGS)) {
+    if (lng === "en") continue;
+    it(`${lng} has the same keys as en`, () => {
+      expect([...new Set(keyPaths(catalog))].sort()).toEqual(enKeys);
+    });
+  }
 });
