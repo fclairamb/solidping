@@ -18,7 +18,11 @@
     "allPages": "Todas las páginas",
     "allSections": "Todas las secciones",
     "allChecks": "Todos los checks",
-    "allKinds": "Todos los tipos"
+    "allKinds": "Todos los tipos",
+    "page": "Página de estado",
+    "section": "Sección",
+    "check": "Check",
+    "kind": "Tipo de actualización"
   },
   "kinds": {
     "investigating": "Investigando",

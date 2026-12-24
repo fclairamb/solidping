@@ -312,6 +312,7 @@
       "user": "User",
       "viewer": "Viewer"
     },
+    "roleFor": "Role for {{name}}",
     "empty": "No members yet — invite your first teammate.",
     "cannotEditSelf": "Use your profile settings to change your own membership.",
     "remove": "Remove",

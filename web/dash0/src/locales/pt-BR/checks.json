@@ -257,6 +257,7 @@
     "regionsHint": "Cada região selecionada executa o monitor a cada {{period}}.",
     "regionsHintSpread": "Cada região selecionada executa o monitor a cada {{period}}, com defasagem de {{spread}}.",
     "regionSpread": "Defasagem entre regiões",
+    "regionSpreadUnit": "Unidade de defasagem entre regiões",
     "regionSpreadHelp": "Substitui a defasagem automática entre regiões. Deixe vazio para manter o espaçamento automático.",
     "regionSpreadAutomatic": "Automática: {{spread}} (período / {{count}} regiões)",
     "regionSpreadRangeError": "A defasagem entre regiões deve ser pelo menos 0 e menor que o período do monitor ({{period}}).",
@@ -1108,6 +1109,7 @@
       "regionCount_other": "{{count}} regiões",
       "perMinuteShort": "{{rate}}/min"
     },
+    "periodUnitLabel": "Unidade de intervalo",
     "periodUnit": {
       "seconds_one": "{{count}} segundo",
       "seconds_other": "{{count}} segundos",
@@ -1197,6 +1199,7 @@
   },
   "http": {
     "request": "Requisição",
+    "requestMethod": "Método da requisição",
     "expectedStatus": "Status esperado",
     "usernameOptionalBasicAuth": "Nome de usuário (opcional, Basic Auth)",
     "encryptedEnterNewValues": "(criptografado — insira novos valores para substituir)",
@@ -1423,6 +1426,9 @@
     "payloadReplySummary": "Envia um payload e espera uma resposta correspondente",
     "sendOptional": "Enviar (opcional)",
     "expectOptional": "Esperado (opcional)",
+    "expectModeLabel": "Modo de correspondência",
+    "sendEncoding": "Codificação do payload",
+    "expectEncoding": "Codificação da resposta esperada",
     "expectModeContains": "Contém",
     "expectModeRegex": "Corresponde à regex",
     "encoding_text": "Texto",

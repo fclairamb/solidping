@@ -265,6 +265,7 @@
     "regionsHint": "Каждый выбранный регион запускает проверку каждые {{period}}.",
     "regionsHintSpread": "Каждый выбранный регион запускает проверку каждые {{period}} со сдвигом {{spread}}.",
     "regionSpread": "Разброс по регионам",
+    "regionSpreadUnit": "Единица разброса по регионам",
     "regionSpreadHelp": "Переопределяет сдвиг между регионами. Оставьте пустым, чтобы использовать автоматический разброс.",
     "regionSpreadAutomatic": "Автоматически: {{spread}} (период / {{count}} регионов)",
     "regionSpreadRangeError": "Разброс по регионам должен быть не меньше 0 и меньше периода проверки ({{period}}).",
@@ -1150,6 +1151,7 @@
       "regionCount_other": "{{count}} региона",
       "perMinuteShort": "{{rate}}/мин"
     },
+    "periodUnitLabel": "Единица интервала",
     "periodUnit": {
       "seconds_one": "{{count}} секунда",
       "seconds_few": "{{count}} секунды",
@@ -1251,6 +1253,7 @@
   },
   "http": {
     "request": "Запрос",
+    "requestMethod": "Метод запроса",
     "expectedStatus": "Ожидаемый статус",
     "usernameOptionalBasicAuth": "Имя пользователя (необязательно, Basic Auth)",
     "encryptedEnterNewValues": "(зашифровано: введите новые значения для замены)",
@@ -1481,6 +1484,9 @@
     "payloadReplySummary": "Отправить полезную нагрузку и ждать соответствующий ответ",
     "sendOptional": "Отправить (необязательно)",
     "expectOptional": "Ожидать (необязательно)",
+    "expectModeLabel": "Режим сопоставления",
+    "sendEncoding": "Кодировка полезной нагрузки",
+    "expectEncoding": "Кодировка ожидаемого ответа",
     "expectModeContains": "Содержит",
     "expectModeRegex": "Совпадает с regex",
     "encoding_text": "Текст",

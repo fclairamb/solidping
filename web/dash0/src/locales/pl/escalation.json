@@ -67,7 +67,8 @@
     "user": "Użytkownik",
     "schedule": "Harmonogram dyżurów",
     "connection": "Połączenie powiadomień",
-    "all_admins": "Wszyscy administratorzy"
+    "all_admins": "Wszyscy administratorzy",
+    "typeLabel": "Typ celu"
   },
   "timeline": {
     "title": "Oś czasu eskalacji",

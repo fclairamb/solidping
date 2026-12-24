@@ -18,7 +18,11 @@
     "allPages": "모든 페이지",
     "allSections": "모든 섹션",
     "allChecks": "모든 체크",
-    "allKinds": "모든 종류"
+    "allKinds": "모든 종류",
+    "page": "상태 페이지",
+    "section": "섹션",
+    "check": "체크",
+    "kind": "업데이트 종류"
   },
   "kinds": {
     "investigating": "조사 중",

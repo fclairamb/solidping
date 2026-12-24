@@ -58,7 +58,8 @@
     "user": "用户",
     "schedule": "值班表",
     "connection": "通知渠道",
-    "all_admins": "所有管理员"
+    "all_admins": "所有管理员",
+    "typeLabel": "目标类型"
   },
   "timeline": {
     "title": "告警升级时间线",
