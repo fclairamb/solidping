@@ -67,6 +67,7 @@ Moved from the backend agent file. Read when changing organizations, slugs, para
 - `scheduled_at` - Next execution time
 - `lease_worker_uid` - Worker assigned to execute
 - `lease_expires_at` - Lease timeout
+- `lease_token` - Random ID of the claim that holds the lease; a release must present it
 - `lease_starts` - Execution attempt counter (0-1 normal, 10 indicates crash)
 
 **results** - Time-series monitoring data — both raw check executions and rollups

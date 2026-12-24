@@ -88,7 +88,7 @@ func exerciseRequestCheckRun(ctx context.Context, t *testing.T, dbSvc db.Service
 	// The release makes the job due at the request and clears it, with no
 	// ErrJobClaimedByAnother.
 	next := time.Now().Add(30 * time.Minute).UTC()
-	r.NoError(svc.ReleaseLeaseWithSchedulingState(ctx, job.UID, worker.UID, next, 10, 0, next, 0))
+	r.NoError(svc.ReleaseLeaseWithSchedulingState(ctx, leaseBy(job.UID, worker.UID), next, 10, 0, next, 0))
 
 	stored = loadJob(ctx, t, bunDB, job.UID)
 	r.Nil(stored.RunRequestedAt, "the release spends the request")
@@ -100,7 +100,7 @@ func exerciseRequestCheckRun(ctx context.Context, t *testing.T, dbSvc db.Service
 	r.Len(claimed, 1, "the second run is claimable at once")
 
 	// Control: with nothing parked, the release schedules the next period.
-	r.NoError(svc.ReleaseLease(ctx, job.UID, worker.UID, next))
+	r.NoError(svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), next))
 
 	stored = loadJob(ctx, t, bunDB, job.UID)
 	r.Nil(stored.RunRequestedAt)
@@ -156,7 +156,7 @@ func exerciseRunRequestReleaseVariants(ctx context.Context, t *testing.T, dbSvc 
 
 	parkedAt := time.Now().UTC().Truncate(time.Millisecond)
 	r.NoError(dbSvc.RequestCheckRun(ctx, job.UID, parkedAt))
-	r.NoError(svc.DeferLeaseRateLimited(ctx, job.UID, worker.UID, next))
+	r.NoError(svc.DeferLeaseRateLimited(ctx, leaseBy(job.UID, worker.UID), next))
 
 	stored := loadJob(ctx, t, bunDB, job.UID)
 	r.Nil(stored.RunRequestedAt)
@@ -172,11 +172,11 @@ func exerciseRunRequestReleaseVariants(ctx context.Context, t *testing.T, dbSvc 
 	r.Nil(loadJob(ctx, t, bunDB, job.UID).RunRequestedAt, "a fresh claim answers a leftover request")
 
 	// Another worker's release is refused as before (the control) ...
-	r.ErrorIs(svc.ReleaseLease(ctx, job.UID, uuid.New().String(), next), checkjobsvc.ErrJobClaimedByAnother)
+	r.ErrorIs(svc.ReleaseLease(ctx, leaseBy(job.UID, uuid.New().String()), next), checkjobsvc.ErrJobClaimedByAnother)
 
 	// ... while a job deleted under the lease is reported gone, not claimed.
 	r.NoError(dbSvc.DeleteCheckJob(ctx, job.UID))
-	r.ErrorIs(svc.ReleaseLease(ctx, job.UID, worker.UID, next), checkjobsvc.ErrJobGone)
+	r.ErrorIs(svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), next), checkjobsvc.ErrJobGone)
 }
 
 // TestRequestCheckRun runs the contract on SQLite.

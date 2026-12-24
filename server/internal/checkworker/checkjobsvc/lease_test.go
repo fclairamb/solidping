@@ -132,7 +132,7 @@ func TestLeaseExpiredBetweenClaimAndRelease(t *testing.T) {
 	region := "lease-test-region"
 	before := testutil.ToFloat64(prommetrics.CheckLeaseLost.WithLabelValues(region))
 
-	releaseErr := svc.ReleaseLease(ctx, job.UID, workerA.UID, time.Now().Add(10*time.Second))
+	releaseErr := svc.ReleaseLease(ctx, leaseBy(job.UID, workerA.UID), time.Now().Add(10*time.Second))
 	require.ErrorIs(t, releaseErr, checkjobsvc.ErrJobClaimedByAnother)
 
 	logs := &bytes.Buffer{}
@@ -157,7 +157,7 @@ func TestLeaseExpiredBetweenClaimAndRelease(t *testing.T) {
 
 	require.NotNil(t, peerJob)
 
-	peerErr := svc.ReleaseLease(ctx, job.UID, workerB.UID, time.Now().Add(10*time.Second))
+	peerErr := svc.ReleaseLease(ctx, leaseBy(job.UID, workerB.UID), time.Now().Add(10*time.Second))
 	require.NoError(t, peerErr)
 	checkjobsvc.ObserveRelease(ctx, slog.New(slog.NewTextHandler(logs, nil)), peerJob, region, peerErr)
 	require.InDelta(t, 1.0, testutil.ToFloat64(prommetrics.CheckLeaseLost.WithLabelValues(region))-before, 0)

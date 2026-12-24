@@ -79,12 +79,15 @@ func (s *Service) Heartbeat(
 
 // SubmitResultRequest is the input for SubmitResult.
 type SubmitResultRequest struct {
-	JobUID    string         `json:"jobUid"`
-	WorkerUID string         `json:"workerUid"`
-	Status    int            `json:"status"`
-	Duration  float32        `json:"duration"`
-	Metrics   map[string]any `json:"metrics,omitempty"`
-	Output    map[string]any `json:"output,omitempty"`
+	JobUID    string `json:"jobUid"`
+	WorkerUID string `json:"workerUid"`
+	// LeaseToken is the claimed job's LeaseToken. Empty when the executor does
+	// not send it back: the lease is then matched on the worker alone.
+	LeaseToken string         `json:"leaseToken,omitempty"`
+	Status     int            `json:"status"`
+	Duration   float32        `json:"duration"`
+	Metrics    map[string]any `json:"metrics,omitempty"`
+	Output     map[string]any `json:"output,omitempty"`
 	// Diagnostics carries the opt-in failure capture reported by the executor
 	// (spec 2026-08-20-01). Never written to the result row — it is handed to
 	// the incident pipeline, which persists it only on an open/reopen.
@@ -139,6 +142,12 @@ func (s *Service) SubmitResult(
 		Scan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrJobNotFound, err)
+	}
+
+	// The row now carries the lease of a newer run: the "Capture now" request on
+	// it is that run's, not this result's to answer.
+	if req.LeaseToken != "" && (job.LeaseToken == nil || *job.LeaseToken != req.LeaseToken) {
+		job.CaptureClaimedAt = nil
 	}
 
 	// The check carries the phase the next run is aligned on. Attached here, it
@@ -307,8 +316,10 @@ func (s *Service) afterSave(
 func (s *Service) releaseLease(
 	ctx context.Context, job *models.CheckJob, req *SubmitResultRequest, nextScheduledAt time.Time,
 ) error {
+	lease := checkjobsvc.Lease{JobUID: job.UID, WorkerUID: req.WorkerUID, Token: req.LeaseToken}
+
 	if !req.FromProbe {
-		return s.checkJobSvc.ReleaseLease(ctx, job.UID, req.WorkerUID, nextScheduledAt)
+		return s.checkJobSvc.ReleaseLease(ctx, lease, nextScheduledAt)
 	}
 
 	state := s.schedParams.PostExec(&scheduling.PostExecInput{
@@ -325,7 +336,7 @@ func (s *Service) releaseLease(
 	})
 
 	return s.checkJobSvc.ReleaseLeaseWithSchedulingState(
-		ctx, job.UID, req.WorkerUID, nextScheduledAt,
+		ctx, lease, nextScheduledAt,
 		state.CostEWMAMs, state.DelayEWMAMs, state.EffectiveScheduledAt, state.Lane,
 	)
 }

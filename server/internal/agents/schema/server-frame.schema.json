@@ -57,6 +57,9 @@
         "captureRequestedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "leaseToken": {
+          "type": "string"
         }
       },
       "type": "object",

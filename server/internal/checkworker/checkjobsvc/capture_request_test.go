@@ -99,7 +99,7 @@ func exerciseCaptureRequest(ctx context.Context, t *testing.T, dbSvc db.Service,
 	r.NoError(dbSvc.RequestCheckCapture(ctx, job.UID, time.Now().UTC()))
 
 	next := time.Now().Add(30 * time.Minute).UTC()
-	r.NoError(svc.ReleaseLeaseWithSchedulingState(ctx, job.UID, worker.UID, next, 10, 0, next, 0))
+	r.NoError(svc.ReleaseLeaseWithSchedulingState(ctx, leaseBy(job.UID, worker.UID), next, 10, 0, next, 0))
 
 	stored = loadJob(ctx, t, bunDB, job.UID)
 	r.Nil(stored.CaptureClaimedAt, "the release spends the lease's request")
@@ -114,7 +114,7 @@ func exerciseCaptureRequest(ctx context.Context, t *testing.T, dbSvc db.Service,
 
 	// A rate-limit deferral means the probe never ran: the lease's request
 	// goes back to pending rather than being lost.
-	r.NoError(svc.DeferLeaseRateLimited(ctx, job.UID, worker.UID, next))
+	r.NoError(svc.DeferLeaseRateLimited(ctx, leaseBy(job.UID, worker.UID), next))
 
 	stored = loadJob(ctx, t, bunDB, job.UID)
 	r.NotNil(stored.CaptureRequestedAt, "a deferred run's request is pending again")
@@ -136,7 +136,7 @@ func exerciseCaptureRequest(ctx context.Context, t *testing.T, dbSvc db.Service,
 	r.NotNil(claimed[0].CaptureRequestedAt)
 
 	// Control: once no request is pending, the release schedules normally.
-	r.NoError(svc.ReleaseLease(ctx, job.UID, worker.UID, next))
+	r.NoError(svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), next))
 
 	stored = loadJob(ctx, t, bunDB, job.UID)
 	r.Nil(stored.CaptureRequestedAt)

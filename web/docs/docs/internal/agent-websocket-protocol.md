@@ -361,6 +361,7 @@ once a minute.
 | Field | |
 |---|---|
 | `jobUid` | The `uid` of the job (a canonical UUID). Required. |
+| `leaseToken` | The `leaseToken` of the job, unchanged. Without it, a result that arrives after the worker claimed the same job again ends the newer run's claim, and the check can run twice at once. Optional. Since v0.78. |
 | `status` | `3` up, `4` down, `5` timeout, `6` error (the worker could not run the check), `7` degraded, `8` warning. |
 | `duration` | How long the check took, in **milliseconds** (a number, may be fractional). |
 | `metrics` | Numeric values that can be aggregated and charted, keyed by name (`*_ms` for times). |
@@ -464,6 +465,7 @@ fingerprint of the signing key, shown in the dashboard).
 | Job field | |
 |---|---|
 | `uid` | The job, to quote in `result.jobUid`. |
+| `leaseToken` | Names this claim of the job. Send it back in `result.leaseToken`. Since v0.78. |
 | `checkUid` | The check it belongs to. |
 | `type` | The check type. See [Check types](#check-types-config-and-results). |
 | `config` | The public part of the check's config. |

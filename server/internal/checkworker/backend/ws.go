@@ -609,12 +609,13 @@ func (b *WSBackend) SubmitResult(
 	// Sched block is deliberately not sent — the server recomputes the whole
 	// scheduling state from the result it just persisted.
 	frame := &agents.ClientFrame{
-		Type:     agents.MsgTypeResult,
-		JobUID:   job.UID,
-		Status:   req.Status,
-		Duration: req.Duration,
-		Metrics:  req.Metrics,
-		Output:   req.Output,
+		Type:       agents.MsgTypeResult,
+		JobUID:     job.UID,
+		LeaseToken: checkjobsvc.LeaseOf(job, "").Token,
+		Status:     req.Status,
+		Duration:   req.Duration,
+		Metrics:    req.Metrics,
+		Output:     req.Output,
 		// stashCapture is what keeps binary captures off this JSON channel: the
 		// bytes move into the agent's local cache and the frame carries only
 		// the `available`/`captureId` marker (spec 2026-08-21-05).

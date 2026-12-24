@@ -13,10 +13,10 @@ import (
 // ObserveRelease records the outcome of the release that ends a check run
 // (spec 2026-11-11-06): the claim-to-release time, when the job carries its
 // claim time, and a lost lease — the release refused with
-// ErrJobClaimedByAnother because the lease expired and a peer re-claimed the
-// job. The lost-lease log line carries what is needed to size
-// SP_CHECKERS_LEASE_MARGIN from it alone: when the lease expired, when the
-// release came, by how much it was missed, the check period and timeout.
+// ErrJobClaimedByAnother because the lease expired and another run, of a peer or
+// of this same worker, claimed the job. The lost-lease log line carries what is
+// needed to size SP_CHECKERS_LEASE_MARGIN from it alone: when the lease expired,
+// when the release came, by how much it was missed, the check period and timeout.
 //
 // region is the region of the result (the job's, falling back to the
 // worker's); an empty region is reported as such.
@@ -37,7 +37,8 @@ func ObserveRelease(ctx context.Context, logger *slog.Logger, job *models.CheckJ
 		logger = slog.Default()
 	}
 
-	attrs := leaseLostAttrs(job, region, now)
+	attrs := append(leaseLostAttrs(job, region, now), "same_worker", errors.Is(err, ErrJobReclaimedBySelf))
+	msg := "Check lease lost: the job was claimed again before this run released it"
 
 	// Only this process's claimed copy knows its own lease. A job rebuilt from
 	// the database at result time (the agent path) carries the row as it is
@@ -49,12 +50,15 @@ func ObserveRelease(ctx context.Context, logger *slog.Logger, job *models.CheckJ
 			"held", now.Sub(*job.ClaimedAt).String(),
 			"lease_window", job.LeaseExpiresAt.Sub(*job.ClaimedAt).String(),
 		)
+
+		// A lease lost before it expired was freed by something else (a new
+		// process of the same worker): a larger margin would change nothing.
+		if now.After(*job.LeaseExpiresAt) {
+			msg += " (raise SP_CHECKERS_LEASE_MARGIN for this region)"
+		}
 	}
 
-	logger.WarnContext(ctx,
-		"Check lease lost: another worker re-claimed the job before its release "+
-			"(raise SP_CHECKERS_LEASE_MARGIN for this region)",
-		attrs...)
+	logger.WarnContext(ctx, msg, attrs...)
 }
 
 // AgentRelease describes a release made by the server on behalf of a deported

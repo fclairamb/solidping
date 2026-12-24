@@ -97,6 +97,9 @@
         "jobUid": {
           "type": "string"
         },
+        "leaseToken": {
+          "type": "string"
+        },
         "status": {
           "type": "integer"
         },

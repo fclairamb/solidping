@@ -70,7 +70,7 @@ func TestPluginJobsOnlyReachCapableWorkers(t *testing.T) {
 		r.NoError(err)
 		r.False(jobUIDs(claimed)[cloudPlugin.UID], "a worker without the plugin claimed its job")
 		r.True(jobUIDs(claimed)[cloudHTTP.UID], "positive control: the built-in job is claimable")
-		r.NoError(svc.ReleaseLease(ctx, cloudHTTP.UID, worker.UID, due))
+		r.NoError(svc.ReleaseLease(ctx, leaseBy(cloudHTTP.UID, worker.UID), due))
 
 		express, err := svc.ClaimJobsForCheck(ctx, worker.UID, &cloud, cloudPlugin.CheckUID)
 		r.NoError(err)
@@ -82,7 +82,7 @@ func TestPluginJobsOnlyReachCapableWorkers(t *testing.T) {
 		r.False(jobUIDs(claimed)[cloudPlugin.UID], "another plugin's type does not qualify")
 
 		for _, job := range claimed {
-			r.NoError(svc.ReleaseLease(ctx, job.UID, worker.UID, due))
+			r.NoError(svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), due))
 		}
 	})
 
@@ -96,7 +96,7 @@ func TestPluginJobsOnlyReachCapableWorkers(t *testing.T) {
 		r.True(jobUIDs(claimed)[cloudHTTP.UID])
 
 		for _, job := range claimed {
-			r.NoError(svc.ReleaseLease(ctx, job.UID, worker.UID, due))
+			r.NoError(svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), due))
 		}
 	})
 

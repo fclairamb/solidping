@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
+	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
@@ -56,6 +57,11 @@ func TestRunnerLoopLogsReclaimedLeaseAsInfo(t *testing.T) {
 	logs := runTwoRejectedJobs(t, backend.ErrLeaseReclaimed)
 	require.Contains(t, logs, "Result recorded late: the job was re-claimed meanwhile")
 	require.Zero(t, countLevel(logs, "ERROR"))
+
+	// In process, the lost lease was logged by the release: no second line.
+	logs = runTwoRejectedJobs(t, checkjobsvc.ErrJobReclaimedBySelf)
+	require.Zero(t, countLevel(logs, "ERROR"))
+	require.Zero(t, countLevel(logs, "WARN"))
 
 	// Positive control: any other submit error is still an ERROR.
 	logs = runTwoRejectedJobs(t, backend.ErrServerError)

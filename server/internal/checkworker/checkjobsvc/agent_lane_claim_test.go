@@ -60,7 +60,7 @@ func TestAgentClaimCapsTheSlowLane(t *testing.T) {
 				slowN++
 			}
 
-			r.NoError(svc.ReleaseLease(ctx, job.UID, worker.UID, time.Now().Add(-3*time.Minute)))
+			r.NoError(svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), time.Now().Add(-3*time.Minute)))
 		}
 
 		return slowN, len(jobs) - slowN

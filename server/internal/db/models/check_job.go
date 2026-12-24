@@ -32,6 +32,10 @@ type CheckJob struct {
 	LeaseWorkerUID *string            `bun:"lease_worker_uid"`
 	LeaseExpiresAt *time.Time         `bun:"lease_expires_at"`
 	LeaseStarts    int                `bun:"lease_starts,notnull"`
+	// LeaseToken is the random ID of the claim that holds the lease. The
+	// runners of a worker share its UID, so only the token tells a run whether
+	// the lease is still its own. NULL when unleased.
+	LeaseToken *string `bun:"lease_token"`
 	// StickyWorkerUID is the worker that holds the kept connection of a
 	// broker check (an `mqtt` check with shareConnection, spec 2026-12-13-07).
 	// While it is set, only that worker may claim the job until scheduled_at

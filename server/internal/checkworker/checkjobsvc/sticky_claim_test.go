@@ -168,13 +168,13 @@ func runStickyScenario(ctx context.Context, t *testing.T, store stickyStore, pre
 	r.True(claimedUIDs(jobs)[agentSticky.UID], "the holding agent claims its sticky job")
 
 	// SetStickyWorker: only the lease holder may change it.
-	r.NoError(scn.svc.SetStickyWorker(ctx, freeJob.UID, holder.UID, &holder.UID))
+	r.NoError(scn.svc.SetStickyWorker(ctx, leaseBy(freeJob.UID, holder.UID), &holder.UID))
 	r.Nil(scn.stickyOf(freeJob.UID), "a worker that does not hold the lease cannot make a job stick")
 
-	r.NoError(scn.svc.SetStickyWorker(ctx, freeJob.UID, other.UID, &other.UID))
+	r.NoError(scn.svc.SetStickyWorker(ctx, leaseBy(freeJob.UID, other.UID), &other.UID))
 	r.Equal(other.UID, *scn.stickyOf(freeJob.UID))
 
-	r.NoError(scn.svc.SetStickyWorker(ctx, freeJob.UID, other.UID, nil))
+	r.NoError(scn.svc.SetStickyWorker(ctx, leaseBy(freeJob.UID, other.UID), nil))
 	r.Nil(scn.stickyOf(freeJob.UID), "nil frees the job")
 
 	// ClearStickyWorker frees every job of the worker, and only those.

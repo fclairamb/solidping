@@ -287,11 +287,16 @@ type ClientFrame struct {
 	Pool *PoolReport `json:"pool,omitempty"`
 
 	// result
-	JobUID   string         `json:"jobUid,omitempty"`
-	Status   int            `json:"status,omitempty"`
-	Duration float32        `json:"duration,omitempty"`
-	Metrics  map[string]any `json:"metrics,omitempty"`
-	Output   map[string]any `json:"output,omitempty"`
+	JobUID string `json:"jobUid,omitempty"`
+	// LeaseToken is the claimed job's leaseToken, sent back so that a result
+	// arriving after the job was claimed again does not end the newer run's
+	// lease. OPTIONAL: without it (an older agent) the server matches the lease
+	// on the agent alone.
+	LeaseToken string         `json:"leaseToken,omitempty"`
+	Status     int            `json:"status,omitempty"`
+	Duration   float32        `json:"duration,omitempty"`
+	Metrics    map[string]any `json:"metrics,omitempty"`
+	Output     map[string]any `json:"output,omitempty"`
 	// Diagnostics carries the opt-in failure capture (spec 2026-08-20-01) —
 	// what the probe actually received from a failing target. It rides NEXT TO
 	// Output rather than inside it precisely because Output is persisted on
@@ -366,6 +371,9 @@ type AgentJob struct {
 	// forces the capture and stamps its marker OnDemand. An agent predating the
 	// field ignores it and runs the job normally — no capture unless it fails.
 	CaptureRequestedAt *time.Time `json:"captureRequestedAt,omitempty"`
+	// LeaseToken names this claim of the job: the agent sends it back with the
+	// result. Set at dispatch only. An agent predating the field ignores it.
+	LeaseToken *string `json:"leaseToken,omitempty"`
 }
 
 // AgentJobTunnel is the SSH-tunnel endpoint attached to a dispatched job. It
@@ -586,6 +594,7 @@ func (j *AgentJob) ToCheckJob() *models.CheckJob {
 		Lane:         j.Lane,
 
 		CaptureRequestedAt: j.CaptureRequestedAt,
+		LeaseToken:         j.LeaseToken,
 	}
 
 	if j.CheckPeriod != "" {

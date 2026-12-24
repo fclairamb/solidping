@@ -85,7 +85,7 @@ func TestCloudLaneNeverClaimsPrivateRegionJobs(t *testing.T) {
 			r.True(sawCloud, "the cloud job must still be claimable by this worker")
 
 			// Release it so the next sub-case starts from the same queue state.
-			r.NoError(svc.ReleaseLease(ctx, cloudJob.UID, worker.UID, due))
+			r.NoError(svc.ReleaseLease(ctx, leaseBy(cloudJob.UID, worker.UID), due))
 		})
 	}
 }

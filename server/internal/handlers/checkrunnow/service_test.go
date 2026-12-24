@@ -439,7 +439,7 @@ func TestRunNowDuringInFlightRun(t *testing.T) {
 
 		next := time.Now().Add(time.Hour).UTC()
 		r.NoError(l.jobsvc.ReleaseLeaseWithSchedulingState(
-			t.Context(), job.UID, l.worker.UID, next, 10, 0, next, 0))
+			t.Context(), checkjobsvc.Lease{JobUID: job.UID, WorkerUID: l.worker.UID}, next, 10, 0, next, 0))
 
 		stored := l.jobs(t, l.check.UID)["eu"]
 		r.Nil(stored.RunRequestedAt)
@@ -458,7 +458,7 @@ func TestRunNowDuringInFlightRun(t *testing.T) {
 
 		next := time.Now().Add(time.Hour).UTC()
 		r.NoError(l.jobsvc.ReleaseLeaseWithSchedulingState(
-			t.Context(), job.UID, l.worker.UID, next, 10, 0, next, 0))
+			t.Context(), checkjobsvc.Lease{JobUID: job.UID, WorkerUID: l.worker.UID}, next, 10, 0, next, 0))
 
 		stored := l.jobs(t, l.check.UID)["eu"]
 		r.WithinDuration(next, *stored.ScheduledAt, time.Second)
@@ -510,7 +510,7 @@ func TestRunNowWorkerClaimsBetweenReadAndRequest(t *testing.T) {
 	r.NotNil(stored.RunRequestedAt, "the request is still recorded")
 
 	next := time.Now().Add(time.Hour).UTC()
-	r.NoError(l.jobsvc.ReleaseLease(t.Context(), claimed[0].UID, l.worker.UID, next))
+	r.NoError(l.jobsvc.ReleaseLease(t.Context(), checkjobsvc.Lease{JobUID: claimed[0].UID, WorkerUID: l.worker.UID}, next))
 
 	again, err := l.jobsvc.ClaimJobsForCheck(t.Context(), l.worker.UID, &l.region, l.check.UID)
 	r.NoError(err)
