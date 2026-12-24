@@ -41,6 +41,15 @@ describe("sourceHash", () => {
     expect(sourceHash("a\nb\n")).not.toBe(sourceHash("a\nc\n"));
     expect(sourceHash("a")).toMatch(/^sha256:[0-9a-f]{64}$/);
   });
+
+  test("ignores the SolidPing image tag, and only that", () => {
+    const page = (image: string) => `Pin \`${image}\` to stay on a version.\n`;
+    const pinned = sourceHash(page("ghcr.io/fclairamb/solidping:0.77"));
+    expect(sourceHash(page("ghcr.io/fclairamb/solidping:0.78"))).toBe(pinned);
+    expect(sourceHash(page("ghcr.io/fclairamb/solidping:0.78.1"))).toBe(pinned);
+    expect(sourceHash(page("ghcr.io/fclairamb/solidping:latest"))).not.toBe(pinned);
+    expect(sourceHash(page("ghcr.io/acme/other:0.77"))).not.toBe(pinned);
+  });
 });
 
 describe("translationFilePath", () => {
@@ -296,6 +305,11 @@ describe("compareTranslation", () => {
     const result = compareTranslation(source, translation, "fr");
     expect(result.fenceErrors).toHaveLength(1);
     expect(result.fenceErrors[0]).toContain("fenced code block #1 differs");
+  });
+
+  test("a code fence that only differs by the SolidPing image tag passes", () => {
+    const fence = (tag: string) => `\`\`\`yaml\nimage: ghcr.io/fclairamb/solidping:${tag}\n\`\`\`\n`;
+    expect(compareTranslation(fence("0.78"), fence("0.77"), "fr").fenceErrors).toEqual([]);
   });
 
   test("a missing or extra fence fails", () => {

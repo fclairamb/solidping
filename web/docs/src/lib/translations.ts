@@ -25,9 +25,23 @@ export function isTranslatableDocPath(relPath: string): boolean {
   return true;
 }
 
-/** CRLF is normalized so a Windows checkout does not invalidate every entry. */
+/** The SolidPing image tag, as matched by the custom manager of .github/renovate.json. */
+const SOLIDPING_IMAGE_TAG = /(ghcr\.io\/fclairamb\/solidping:)\d+\.\d+(?:\.\d+)?\b/g;
+
+/**
+ * Renovate bumps this tag in the English and translated pages at each release
+ * and cannot update the manifest: a new tag is not a content change.
+ */
+function ignoreImageTag(content: string): string {
+  return content.replace(SOLIDPING_IMAGE_TAG, "$1VERSION");
+}
+
+/**
+ * CRLF is normalized so a Windows checkout does not invalidate every entry, and
+ * the SolidPing image tag so that a version bump does not either.
+ */
 export function sourceHash(content: string): string {
-  const normalized = content.replace(/\r\n/g, "\n");
+  const normalized = ignoreImageTag(content.replace(/\r\n/g, "\n"));
   return `sha256:${createHash("sha256").update(normalized).digest("hex")}`;
 }
 
@@ -283,7 +297,7 @@ export function compareHeadings(source: string, translation: string): string[] {
  *   - link targets are identical (same-page `#anchors` excepted: Docusaurus
  *     derives them from the translated heading text, and `onBrokenAnchors`
  *     checks the result at build time),
- *   - fenced code blocks are byte-identical.
+ *   - fenced code blocks are byte-identical, the SolidPing image tag excepted.
  */
 export function compareTranslation(
   source: string,
@@ -305,8 +319,8 @@ export function compareTranslation(
   }
 
   const fenceErrors: string[] = [];
-  const expectedFences = extractCodeFences(source);
-  const actualFences = extractCodeFences(translation);
+  const expectedFences = extractCodeFences(ignoreImageTag(source));
+  const actualFences = extractCodeFences(ignoreImageTag(translation));
   const count = Math.max(expectedFences.length, actualFences.length);
   for (let i = 0; i < count; i += 1) {
     if (expectedFences[i] !== actualFences[i]) {
