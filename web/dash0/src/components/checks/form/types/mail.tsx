@@ -27,6 +27,7 @@ import {
   useShowTargetSwitch,
   type SocketTargetMode,
 } from "./socket-target";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 const hostRequired = (host: string): FieldErrors =>
   host ? [] : [{ name: "host", message: validationMessage("hostRequired") }];
@@ -333,7 +334,7 @@ function SmtpSendModeFields({
         <>
           <div className="space-y-2">
             <Label htmlFor="smtp-mail-from">{t("mail.mailFrom")}</Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "mail_from")}
               id="smtp-mail-from"
               type="text"
               placeholder="prober@example.com"
@@ -345,9 +346,7 @@ function SmtpSendModeFields({
               data-testid="check-smtp-mail-from-input"
             />
             {getFieldError(errors, "mail_from") && (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "mail_from")}
-              </p>
+              <p id={fieldErrorId("mail_from")} className="text-xs text-destructive">{getFieldError(errors, "mail_from")}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -397,9 +396,7 @@ function SmtpSendModeFields({
               </p>
             )}
             {getFieldError(errors, "delivery_to") && (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "delivery_to")}
-              </p>
+              <p id={fieldErrorId("delivery_to")} className="text-xs text-destructive">{getFieldError(errors, "delivery_to")}</p>
             )}
           </div>
         </>
@@ -460,7 +457,7 @@ function MailboxFields({
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="mail.example.com"
@@ -472,7 +469,7 @@ function MailboxFields({
             )}
             data-testid="check-host-input"
           />
-          <Input
+          <Input {...fieldErrorProps(errors, "port")}
             id="port"
             type="number"
             placeholder={state.tls ? implicitTLSPort : plaintextPort}
@@ -496,14 +493,10 @@ function MailboxFields({
           />
         </div>
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         {getFieldError(errors, "port") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "port")}
-          </p>
+          <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
         )}
       </div>
       <div className="space-y-2">

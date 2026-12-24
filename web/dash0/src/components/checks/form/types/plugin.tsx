@@ -109,7 +109,7 @@ function PluginFields({ state, onChange, errors }: CheckTypeFieldsProps<PluginSt
         data-testid="plugin-config-editor"
       />
       {shown.length > 0 && (
-        <ul className="space-y-1 text-xs text-destructive" data-testid="plugin-config-errors">
+        <ul id="plugin-config-errors" className="space-y-1 text-xs text-destructive" data-testid="plugin-config-errors">
           {shown.map((error) => (
             <li key={`${error.name}-${error.message}`}>{error.message}</li>
           ))}

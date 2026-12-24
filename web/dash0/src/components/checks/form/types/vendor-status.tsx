@@ -16,6 +16,7 @@ import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps } from "./common";
 import { getConfigField, validationMessage } from "./common";
 import { useCheckFormFields } from "./context";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 export interface VendorStatusState {
   url: string;
@@ -168,7 +169,7 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<VendorStatusSt
       {custom && (
         <div className="space-y-2">
           <Label htmlFor="vendor-status-url">{t("vendorStatus.url")}</Label>
-          <Input
+          <Input {...fieldErrorProps(errors, "url")}
             id="vendor-status-url"
             type="url"
             placeholder="https://status.acme.com"
@@ -181,13 +182,13 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<VendorStatusSt
         </div>
       )}
       {getFieldError(errors, "url") && (
-        <p className="text-xs text-destructive" data-testid="check-vendor-status-url-error">
+        <p id={fieldErrorId("url")} data-testid="check-vendor-status-url-error" className="text-xs text-destructive">
           {getFieldError(errors, "url")}
         </p>
       )}
 
       {unsupported !== "" && (
-        <p className="text-xs text-destructive" data-testid="check-vendor-status-unsupported-error">
+        <p id="check-vendor-status-unsupported-error" className="text-xs text-destructive" data-testid="check-vendor-status-unsupported-error">
           {unsupported}
         </p>
       )}
