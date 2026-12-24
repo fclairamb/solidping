@@ -163,6 +163,7 @@
     "groupOpenedTitle": "Some services are experiencing issues",
     "resolvedTitle": "{{name}} has recovered",
     "resolvedBody": "{{name}} is operating normally again. This incident is resolved.",
+    "resolvedGenericBody": "This incident is resolved.",
     "monitoringTitle": "{{name}} has recovered",
     "monitoringBody": "The affected component has recovered. We are monitoring the situation.",
     "relapseTitle": "{{name}} is experiencing issues again",

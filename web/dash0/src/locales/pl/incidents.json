@@ -417,6 +417,7 @@
       "groupOpenedTitle": "Niektóre usługi mają problemy",
       "resolvedTitle": "{{name}} znów działa",
       "resolvedBody": "{{name}} znów działa normalnie. Incydent został rozwiązany.",
+      "resolvedGenericBody": "Incydent został rozwiązany.",
       "monitoringTitle": "{{name}} znów działa",
       "monitoringBody": "Dotknięty komponent został przywrócony. Monitorujemy sytuację.",
       "relapseTitle": "{{name}}: problemy powróciły",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "Jeszcze niepubliczny: opublikuj go na stronie statusu.",
       "postUpdate": "Zamieść aktualizację dla klientów.",
-      "resolvePublication": "Kontrola znów działa: rozwiąż publikację.",
+      "resolvePublication": "Problem minął: rozwiąż publikację.",
       "resolveIncident": "Publikacja jest rozwiązana, ale incydent jest nadal aktywny: rozwiąż incydent.",
       "none": "Nic więcej do zrobienia."
     },
@@ -523,6 +524,12 @@
       "body": "Wiadomość (Markdown)",
       "submit": "Opublikuj aktualizację",
       "failed": "Nie udało się zamieścić aktualizacji."
+    },
+    "resolveOnPage": {
+      "button": "Rozwiąż na stronie statusu",
+      "hint": "Zamieszcza standardowy komunikat o rozwiązaniu dla klientów. Aby napisać własny, użyj „Zamieść aktualizację”.",
+      "done": "Rozwiązano na {{page}}. Klienci widzą komunikat o rozwiązaniu.",
+      "failed": "Nie udało się rozwiązać publikacji na {{page}}."
     },
     "standalone": {
       "title": "Samodzielne komunikaty",

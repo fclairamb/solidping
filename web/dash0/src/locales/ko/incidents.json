@@ -417,6 +417,7 @@
       "groupOpenedTitle": "일부 서비스에 문제가 발생했습니다",
       "resolvedTitle": "{{name}}이(가) 복구되었습니다",
       "resolvedBody": "{{name}}이(가) 정상 운영으로 복구되었습니다. 인시던트가 해결되었습니다.",
+      "resolvedGenericBody": "인시던트가 해결되었습니다.",
       "monitoringTitle": "{{name}}이(가) 복구되었습니다",
       "monitoringBody": "영향을 받은 구성 요소가 복구되었습니다. 상황을 모니터링하고 있습니다.",
       "relapseTitle": "{{name}}: 문제가 재발했습니다",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "아직 공개되지 않았습니다: 상태 페이지에 게시하세요.",
       "postUpdate": "고객을 위한 업데이트를 게시하세요.",
-      "resolvePublication": "체크가 정상으로 돌아왔습니다: 게시를 해결하세요.",
+      "resolvePublication": "문제가 끝났습니다: 게시를 해결하세요.",
       "resolveIncident": "게시는 해결되었지만 인시던트가 아직 활성입니다: 인시던트를 해결하세요.",
       "none": "남은 작업이 없습니다."
     },
@@ -523,6 +524,12 @@
       "body": "메시지 (Markdown)",
       "submit": "업데이트 게시",
       "failed": "업데이트를 게시할 수 없습니다."
+    },
+    "resolveOnPage": {
+      "button": "상태 페이지에서 해결",
+      "hint": "고객에게 표준 “해결됨” 메시지를 게시합니다. 직접 작성하려면 “업데이트 게시”를 사용하세요.",
+      "done": "{{page}}에서 해결했습니다. 고객에게 “해결됨” 메시지가 표시됩니다.",
+      "failed": "{{page}}의 게시를 해결할 수 없습니다."
     },
     "standalone": {
       "title": "독립 공지",

@@ -163,6 +163,7 @@
     "groupOpenedTitle": "Einige Dienste haben Probleme",
     "resolvedTitle": "{{name}} ist wiederhergestellt",
     "resolvedBody": "{{name}} funktioniert wieder normal. Die Störung ist behoben.",
+    "resolvedGenericBody": "Die Störung ist behoben.",
     "monitoringTitle": "{{name}} ist wiederhergestellt",
     "monitoringBody": "Die betroffene Komponente ist wiederhergestellt. Wir beobachten die Lage.",
     "relapseTitle": "{{name}} hat erneut Probleme",

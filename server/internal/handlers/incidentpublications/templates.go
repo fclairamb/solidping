@@ -43,6 +43,10 @@ const (
 	// keyResolvedTitle / keyResolvedBody close an untouched auto-publication.
 	keyResolvedTitle templateKey = "resolvedTitle"
 	keyResolvedBody  templateKey = "resolvedBody"
+	// keyResolvedGenericBody closes a publication a person resolved without
+	// writing a message, when "X is operating normally again" cannot be said:
+	// no component to name, or its check is not up.
+	keyResolvedGenericBody templateKey = "resolvedGenericBody"
 	// keyMonitoringTitle / keyMonitoringBody are posted instead of a resolve
 	// when a human has taken the narrative over (`if_untouched` policy): the
 	// automation reports the recovery and leaves the final word to them.
@@ -113,6 +117,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Some services are experiencing issues",
 		keyResolvedTitle:       "%s has recovered",
 		keyResolvedBody:        "%s is operating normally again. This incident is resolved.",
+		keyResolvedGenericBody: "This incident is resolved.",
 		keyMonitoringTitle:     "%s has recovered",
 		keyMonitoringBody:      "The affected component has recovered. We are monitoring the situation.",
 		keyRelapseTitle:        "%s is experiencing issues again",
@@ -129,6 +134,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Certains services rencontrent des difficultés",
 		keyResolvedTitle:       "%s a été rétabli",
 		keyResolvedBody:        "%s fonctionne de nouveau normalement. L'incident est résolu.",
+		keyResolvedGenericBody: "L'incident est résolu.",
 		keyMonitoringTitle:     "%s a été rétabli",
 		keyMonitoringBody:      "Le composant affecté a été rétabli. Nous surveillons la situation.",
 		keyRelapseTitle:        "%s rencontre de nouveau des difficultés",
@@ -145,6 +151,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Einige Dienste haben Probleme",
 		keyResolvedTitle:       "%s ist wiederhergestellt",
 		keyResolvedBody:        "%s funktioniert wieder normal. Die Störung ist behoben.",
+		keyResolvedGenericBody: "Die Störung ist behoben.",
 		keyMonitoringTitle:     "%s ist wiederhergestellt",
 		keyMonitoringBody:      "Die betroffene Komponente ist wiederhergestellt. Wir beobachten die Lage.",
 		keyRelapseTitle:        "%s hat erneut Probleme",
@@ -161,6 +168,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Algunos servicios están experimentando problemas",
 		keyResolvedTitle:       "%s se ha recuperado",
 		keyResolvedBody:        "%s vuelve a funcionar con normalidad. La incidencia está resuelta.",
+		keyResolvedGenericBody: "La incidencia está resuelta.",
 		keyMonitoringTitle:     "%s se ha recuperado",
 		keyMonitoringBody:      "El componente afectado se ha recuperado. Estamos supervisando la situación.",
 		keyRelapseTitle:        "%s vuelve a experimentar problemas",
@@ -177,6 +185,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Alcuni servizi riscontrano problemi",
 		keyResolvedTitle:       "%s funziona di nuovo",
 		keyResolvedBody:        "%s funziona di nuovo regolarmente. L'incidente è stato risolto.",
+		keyResolvedGenericBody: "L'incidente è stato risolto.",
 		keyMonitoringTitle:     "%s funziona di nuovo",
 		keyMonitoringBody:      "Il componente interessato è stato ripristinato. Stiamo monitorando la situazione.",
 		keyRelapseTitle:        "%s presenta di nuovo problemi",
@@ -193,6 +202,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Alguns serviços estão passando por problemas",
 		keyResolvedTitle:       "%s se recuperou",
 		keyResolvedBody:        "%s voltou a funcionar normalmente. Este incidente está resolvido.",
+		keyResolvedGenericBody: "Este incidente está resolvido.",
 		keyMonitoringTitle:     "%s se recuperou",
 		keyMonitoringBody:      "O componente afetado se recuperou. Estamos monitorando a situação.",
 		keyRelapseTitle:        "%s está passando por problemas novamente",
@@ -209,6 +219,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Alguns serviços estão a passar por problemas",
 		keyResolvedTitle:       "%s recuperou",
 		keyResolvedBody:        "%s voltou a funcionar normalmente. Este incidente está resolvido.",
+		keyResolvedGenericBody: "Este incidente está resolvido.",
 		keyMonitoringTitle:     "%s recuperou",
 		keyMonitoringBody:      "O componente afetado recuperou. Estamos a monitorizar a situação.",
 		keyRelapseTitle:        "%s está de novo a passar por problemas",
@@ -225,6 +236,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Деякі сервіси працюють з перебоями",
 		keyResolvedTitle:       "%s: роботу відновлено",
 		keyResolvedBody:        "%s знову працює у звичайному режимі. Інцидент вирішено.",
+		keyResolvedGenericBody: "Інцидент вирішено.",
 		keyMonitoringTitle:     "%s: роботу відновлено",
 		keyMonitoringBody:      "Зачеплений компонент відновлено. Ми спостерігаємо за ситуацією.",
 		keyRelapseTitle:        "%s: проблеми виникли знову",
@@ -241,6 +253,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "部分服务出现故障",
 		keyResolvedTitle:       "%s 已恢复",
 		keyResolvedBody:        "%s 已恢复正常运行。本次故障已解决。",
+		keyResolvedGenericBody: "本次故障已解决。",
 		keyMonitoringTitle:     "%s 已恢复",
 		keyMonitoringBody:      "受影响的组件已恢复。我们正在监控情况。",
 		keyRelapseTitle:        "%s 再次出现故障",
@@ -257,6 +270,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "一部のサービスで障害が発生しています",
 		keyResolvedTitle:       "%s は復旧しました",
 		keyResolvedBody:        "%s は正常に動作しています。インシデントは解決済みです。",
+		keyResolvedGenericBody: "インシデントは解決済みです。",
 		keyMonitoringTitle:     "%s は復旧しました",
 		keyMonitoringBody:      "影響を受けていたコンポーネントは復旧しました。状況を監視しています。",
 		keyRelapseTitle:        "%s で再び障害が発生しています",
@@ -273,6 +287,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Некоторые сервисы работают с перебоями",
 		keyResolvedTitle:       "%s: работа восстановлена",
 		keyResolvedBody:        "%s снова работает в обычном режиме. Инцидент устранён.",
+		keyResolvedGenericBody: "Инцидент устранён.",
 		keyMonitoringTitle:     "%s: работа восстановлена",
 		keyMonitoringBody:      "Затронутый компонент восстановлен. Мы наблюдаем за ситуацией.",
 		keyRelapseTitle:        "%s: проблемы возникли снова",
@@ -289,6 +304,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "Niektóre usługi mają problemy",
 		keyResolvedTitle:       "%s znów działa",
 		keyResolvedBody:        "%s znów działa normalnie. Incydent został rozwiązany.",
+		keyResolvedGenericBody: "Incydent został rozwiązany.",
 		keyMonitoringTitle:     "%s znów działa",
 		keyMonitoringBody:      "Dotknięty komponent został przywrócony. Monitorujemy sytuację.",
 		keyRelapseTitle:        "%s: problemy powróciły",
@@ -305,6 +321,7 @@ var publicTemplates = map[string]templateSet{
 		keyGroupOpenedTitle:    "일부 서비스에 문제가 발생했습니다",
 		keyResolvedTitle:       "%s이(가) 복구되었습니다",
 		keyResolvedBody:        "%s이(가) 정상 운영으로 복구되었습니다. 인시던트가 해결되었습니다.",
+		keyResolvedGenericBody: "인시던트가 해결되었습니다.",
 		keyMonitoringTitle:     "%s이(가) 복구되었습니다",
 		keyMonitoringBody:      "영향을 받은 구성 요소가 복구되었습니다. 상황을 모니터링하고 있습니다.",
 		keyRelapseTitle:        "%s: 문제가 재발했습니다",

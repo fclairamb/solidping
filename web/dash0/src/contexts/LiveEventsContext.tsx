@@ -194,7 +194,15 @@ const DEFAULT_QUERY_ROOTS: Record<LiveEntity, Partial<Record<string, QueryRoot[]
     // dependencyGraph rides along (spec 2026-12-06-01 §"Live updates"): the
     // tree overlays open-incident rings, so a new/resolved incident must
     // refresh it too — but never on "results" hints (volume guard above).
-    incidents: [orgRoot("incidents"), orgRoot("incident"), orgRoot("dependencyGraph")],
+    incidents: [
+      orgRoot("incidents"),
+      orgRoot("incident"),
+      orgRoot("dependencyGraph"),
+      // Status-page entries follow their incident (state, `stale`), and the
+      // server hints "incidents" on every publication change.
+      orgRoot("incidentPublications"),
+      orgRoot("incidentPublicationsForIncident"),
+    ],
   },
   events: {
     events: [orgRoot("events")],

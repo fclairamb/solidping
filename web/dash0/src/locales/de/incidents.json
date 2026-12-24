@@ -417,6 +417,7 @@
       "groupOpenedTitle": "Einige Dienste haben Probleme",
       "resolvedTitle": "{{name}} ist wiederhergestellt",
       "resolvedBody": "{{name}} funktioniert wieder normal. Die Störung ist behoben.",
+      "resolvedGenericBody": "Die Störung ist behoben.",
       "monitoringTitle": "{{name}} ist wiederhergestellt",
       "monitoringBody": "Die betroffene Komponente ist wiederhergestellt. Wir beobachten die Lage.",
       "relapseTitle": "{{name}} hat erneut Probleme",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "Noch nicht öffentlich: veröffentlichen Sie ihn auf einer Statusseite.",
       "postUpdate": "Posten Sie ein Update für Ihre Kunden.",
-      "resolvePublication": "Die Prüfung ist wieder erreichbar: lösen Sie die Veröffentlichung.",
+      "resolvePublication": "Das Problem ist vorbei: lösen Sie die Veröffentlichung.",
       "resolveIncident": "Die Veröffentlichung ist gelöst, der Vorfall aber noch aktiv: lösen Sie den Vorfall.",
       "none": "Nichts mehr zu tun."
     },
@@ -523,6 +524,12 @@
       "body": "Nachricht (Markdown)",
       "submit": "Update posten",
       "failed": "Das Update konnte nicht gepostet werden."
+    },
+    "resolveOnPage": {
+      "button": "Auf der Statusseite lösen",
+      "hint": "Postet Ihren Kunden eine Standardmeldung „gelöst“. Für einen eigenen Text nutzen Sie „Update posten“.",
+      "done": "Auf {{page}} gelöst. Ihre Kunden sehen eine Meldung „gelöst“.",
+      "failed": "Die Veröffentlichung auf {{page}} konnte nicht gelöst werden."
     },
     "standalone": {
       "title": "Eigenständige Hinweise",

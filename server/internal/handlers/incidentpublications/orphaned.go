@@ -19,6 +19,23 @@ const (
 	orphanSweepMaxCandidates = 10_000
 )
 
+// coversActiveSibling reports whether a consolidated entry (group or
+// aggregate) still speaks for a member that is down, other than the incident
+// it is linked to.
+func (s *Service) coversActiveSibling(
+	ctx context.Context, incident *models.Incident, pub *models.IncidentPublication,
+) bool {
+	var activeSiblings []*models.Incident
+	if groupUID := s.incidentGroupUID(ctx, incident); groupUID != nil {
+		activeSiblings = s.groupSiblingIncidents(ctx, incident, *groupUID, true)
+	}
+
+	activeSiblings = appendNewIncidents(activeSiblings,
+		s.aggregateSiblingIncidents(ctx, incident, pub.StatusPageUID, true))
+
+	return s.publicationCoversActiveSibling(ctx, incident, pub, activeSiblings)
+}
+
 // CloseOrphanedPublications resolves the open publications that nothing will
 // ever close (spec 2026-11-05-05): their incident is resolved and its check is
 // deleted (soft-deleted or gone), so OnIncidentResolved already fired, or never
@@ -48,15 +65,7 @@ func (s *Service) CloseOrphanedPublications(ctx context.Context) (int, error) {
 			continue
 		}
 
-		var activeSiblings []*models.Incident
-		if groupUID := s.incidentGroupUID(ctx, incident); groupUID != nil {
-			activeSiblings = s.groupSiblingIncidents(ctx, incident, *groupUID, true)
-		}
-
-		activeSiblings = appendNewIncidents(activeSiblings,
-			s.aggregateSiblingIncidents(ctx, incident, pub.StatusPageUID, true))
-
-		if s.publicationCoversActiveSibling(ctx, incident, pub, activeSiblings) {
+		if s.coversActiveSibling(ctx, incident, pub) {
 			continue
 		}
 

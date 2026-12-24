@@ -417,6 +417,7 @@
       "groupOpenedTitle": "Certains services rencontrent des difficultés",
       "resolvedTitle": "{{name}} a été rétabli",
       "resolvedBody": "{{name}} fonctionne de nouveau normalement. L'incident est résolu.",
+      "resolvedGenericBody": "L'incident est résolu.",
       "monitoringTitle": "{{name}} a été rétabli",
       "monitoringBody": "Le composant affecté a été rétabli. Nous surveillons la situation.",
       "relapseTitle": "{{name}} rencontre de nouveau des difficultés",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "Pas encore public : publiez-le sur une page de statut.",
       "postUpdate": "Postez une mise à jour pour vos clients.",
-      "resolvePublication": "La vérification est de nouveau en ligne : résolvez la publication.",
+      "resolvePublication": "Le problème est terminé : résolvez la publication.",
       "resolveIncident": "La publication est résolue mais l'incident est toujours actif : résolvez l'incident.",
       "none": "Plus rien à faire."
     },
@@ -523,6 +524,12 @@
       "body": "Message (Markdown)",
       "submit": "Poster la mise à jour",
       "failed": "Impossible de poster la mise à jour."
+    },
+    "resolveOnPage": {
+      "button": "Résoudre sur la page de statut",
+      "hint": "Publie un message standard « résolu » pour vos clients. Pour écrire le vôtre, utilisez « Poster une mise à jour ».",
+      "done": "Résolu sur {{page}}. Vos clients voient un message « résolu ».",
+      "failed": "Impossible de résoudre la publication sur {{page}}."
     },
     "standalone": {
       "title": "Avis indépendants",

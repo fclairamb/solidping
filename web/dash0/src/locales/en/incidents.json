@@ -417,6 +417,7 @@
       "groupOpenedTitle": "Some services are experiencing issues",
       "resolvedTitle": "{{name}} has recovered",
       "resolvedBody": "{{name}} is operating normally again. This incident is resolved.",
+      "resolvedGenericBody": "This incident is resolved.",
       "monitoringTitle": "{{name}} has recovered",
       "monitoringBody": "The affected component has recovered. We are monitoring the situation.",
       "relapseTitle": "{{name}} is experiencing issues again",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "Not public yet: publish it on a status page.",
       "postUpdate": "Post an update for your customers.",
-      "resolvePublication": "The check is up again: resolve the publication.",
+      "resolvePublication": "The problem is over: resolve the publication.",
       "resolveIncident": "The publication is resolved but the incident is still active: resolve the incident.",
       "none": "Nothing left to do."
     },
@@ -523,6 +524,12 @@
       "body": "Message (Markdown)",
       "submit": "Post update",
       "failed": "Could not post the update."
+    },
+    "resolveOnPage": {
+      "button": "Resolve on the status page",
+      "hint": "Posts a standard “resolved” message to your customers. To write your own, use “Post an update”.",
+      "done": "Resolved on {{page}}. Your customers see a “resolved” message.",
+      "failed": "Could not resolve the publication on {{page}}."
     },
     "standalone": {
       "title": "Standalone notices",

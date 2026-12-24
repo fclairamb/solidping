@@ -417,6 +417,7 @@
       "groupOpenedTitle": "Alguns serviços estão a passar por problemas",
       "resolvedTitle": "{{name}} recuperou",
       "resolvedBody": "{{name}} voltou a funcionar normalmente. Este incidente está resolvido.",
+      "resolvedGenericBody": "Este incidente está resolvido.",
       "monitoringTitle": "{{name}} recuperou",
       "monitoringBody": "O componente afetado recuperou. Estamos a monitorizar a situação.",
       "relapseTitle": "{{name}} está de novo a passar por problemas",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "Ainda não é público: publique-o numa página de estado.",
       "postUpdate": "Publique uma atualização para os seus clientes.",
-      "resolvePublication": "A verificação voltou: resolva a publicação.",
+      "resolvePublication": "O problema terminou: resolva a publicação.",
       "resolveIncident": "A publicação está resolvida, mas o incidente continua ativo: resolva o incidente.",
       "none": "Nada mais a fazer."
     },
@@ -523,6 +524,12 @@
       "body": "Mensagem (Markdown)",
       "submit": "Publicar atualização",
       "failed": "Não foi possível publicar a atualização."
+    },
+    "resolveOnPage": {
+      "button": "Resolver na página de estado",
+      "hint": "Publica uma mensagem padrão de “resolvido” para os seus clientes. Para escrever a sua, use “Publicar uma atualização”.",
+      "done": "Resolvido em {{page}}. Os seus clientes veem uma mensagem de “resolvido”.",
+      "failed": "Não foi possível resolver a publicação em {{page}}."
     },
     "standalone": {
       "title": "Avisos independentes",

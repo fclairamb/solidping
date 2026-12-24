@@ -169,6 +169,7 @@
     "groupOpenedTitle": "Niektóre usługi mają problemy",
     "resolvedTitle": "{{name}} znów działa",
     "resolvedBody": "{{name}} znów działa normalnie. Incydent został rozwiązany.",
+    "resolvedGenericBody": "Incydent został rozwiązany.",
     "monitoringTitle": "{{name}} znów działa",
     "monitoringBody": "Dotknięty komponent został przywrócony. Monitorujemy sytuację.",
     "relapseTitle": "{{name}}: problemy powróciły",

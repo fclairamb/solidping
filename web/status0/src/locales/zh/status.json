@@ -160,6 +160,7 @@
     "groupOpenedTitle": "部分服务出现故障",
     "resolvedTitle": "{{name}} 已恢复",
     "resolvedBody": "{{name}} 已恢复正常运行。本次故障已解决。",
+    "resolvedGenericBody": "本次故障已解决。",
     "monitoringTitle": "{{name}} 已恢复",
     "monitoringBody": "受影响的组件已恢复。我们正在监控情况。",
     "relapseTitle": "{{name}} 再次出现故障",

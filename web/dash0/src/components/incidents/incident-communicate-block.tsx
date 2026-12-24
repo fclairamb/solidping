@@ -13,6 +13,7 @@ import {
   type IncidentPublication,
 } from "@/api/hooks";
 import { IncidentPublicationsPanel } from "@/components/incidents/incident-publications-panel";
+import { ResolvePublicationButton } from "@/components/incidents/resolve-publication-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -369,8 +370,18 @@ export function IncidentCommunicateBlock({
                 </SelectContent>
               </Select>
             )}
+            {target?.stale && (
+              <ResolvePublicationButton
+                org={org}
+                publication={target}
+                pageName={
+                  pageOf(target.statusPageUid)?.name ?? target.statusPageUid
+                }
+              />
+            )}
             <Button
               type="button"
+              variant={target?.stale ? "outline" : "default"}
               disabled={!target}
               onClick={() => setDialogOpen(true)}
               data-testid="communicate-post-update"
@@ -397,6 +408,11 @@ export function IncidentCommunicateBlock({
               </span>
             )}
           </div>
+          {target?.stale && (
+            <p className="text-xs text-muted-foreground">
+              {t("communicate.resolveOnPage.hint")}
+            </p>
+          )}
         </CardContent>
       </Card>
 

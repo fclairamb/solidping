@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ResolvePublicationButton } from "@/components/incidents/resolve-publication-button";
 import type { StalePublication } from "@/api/hooks";
 import { groupStaleByPage } from "@/lib/stale-publications";
 import { localizeGenerated } from "@/lib/localized-text";
@@ -24,8 +25,8 @@ interface StalePublicationsBannerProps {
  * wonder why the TV is amber. The reported case sat unnoticed for ten days.
  *
  * A warning, never destructive: nothing is broken and nothing is lost, there
- * is simply a stale public claim, and closing it is a one-click action on the
- * route this banner links to. Renders nothing when every page is clean.
+ * is simply a stale public claim, and each entry has a one-click resolve here,
+ * next to the link to its own page. Renders nothing when every page is clean.
  */
 export function StalePublicationsBanner({
   org,
@@ -56,29 +57,40 @@ export function StalePublicationsBanner({
               })}
             </span>
             {/*
-              Straight to the entry when there is exactly one: that is the
-              click that fixes it. With several, each entry gets its own link,
+              Straight to the entry when there is exactly one. With several, each entry gets its own link,
               because dash0 has no list of a page's entries to send them to.
             */}
             {group.publications.length === 1 && (
-              <Button asChild variant="outline" size="sm">
-                <Link
-                  to="/orgs/$org/status-pages/$statusPageUid/incidents/$uid"
-                  params={{
-                    org,
-                    statusPageUid: group.pageUid,
-                    uid: group.publications[0].uid,
-                  }}
-                  data-testid="stale-publication-link"
-                >
-                  {t("statusPages:stalePublications.review")}
-                </Link>
-              </Button>
+              <>
+                <ResolvePublicationButton
+                  org={org}
+                  publication={group.publications[0]}
+                  pageName={group.pageName}
+                  variant="outline"
+                  size="sm"
+                />
+                <Button asChild variant="outline" size="sm">
+                  <Link
+                    to="/orgs/$org/status-pages/$statusPageUid/incidents/$uid"
+                    params={{
+                      org,
+                      statusPageUid: group.pageUid,
+                      uid: group.publications[0].uid,
+                    }}
+                    data-testid="stale-publication-link"
+                  >
+                    {t("statusPages:stalePublications.review")}
+                  </Link>
+                </Button>
+              </>
             )}
             {group.publications.length > 1 && (
-              <ul className="w-full list-disc space-y-1 pl-5">
+              <ul className="w-full space-y-2">
                 {group.publications.map((publication) => (
-                  <li key={publication.uid}>
+                  <li
+                    key={publication.uid}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                  >
                     <Link
                       to="/orgs/$org/status-pages/$statusPageUid/incidents/$uid"
                       params={{
@@ -94,6 +106,13 @@ export function StalePublicationsBanner({
                         field: "title",
                       })}
                     </Link>
+                    <ResolvePublicationButton
+                      org={org}
+                      publication={publication}
+                      pageName={group.pageName}
+                      variant="outline"
+                      size="sm"
+                    />
                   </li>
                 ))}
               </ul>

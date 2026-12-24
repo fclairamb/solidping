@@ -421,6 +421,8 @@ function IncidentDetailPage() {
   // on this page — covering Slack- and remote-authored comments without a
   // manual refresh. Falls back to plain polling when live updates are off.
   useLiveSubscription({ entity: "events" });
+  // A recovery flips the incident and its publications while the page is open.
+  useLiveSubscription({ entity: "incidents" });
 
   const { user } = useAuth();
   const canWrite = !user?.roles.includes("viewer");
@@ -506,29 +508,35 @@ function IncidentDetailPage() {
   };
 
   const doResolve = async (alsoResolvePublications: boolean) => {
-    try {
-      await resolveIncident.mutateAsync({ uid: incidentUid });
-      toast.success(t("actions.resolved"));
-      refetch();
-    } catch {
-      toast.error(t("actions.resolveFailed"));
-      return;
-    }
-    if (!alsoResolvePublications) return;
-    // Second call, reported on its own: the incident stays resolved.
-    for (const publication of openPublications) {
+    // Publications first: resolving the incident while an edited one is open
+    // makes the server post a "monitoring" note, so customers would get two
+    // messages. Each failure is reported on its own.
+    const failedPages: string[] = [];
+    const toResolve = alsoResolvePublications ? openPublications : [];
+    for (const publication of toResolve) {
       try {
         await resolvePublication.mutateAsync({
           statusPageUid: publication.statusPageUid,
           uid: publication.uid,
         });
       } catch {
-        toast.error(
-          t("communicate.resolve.publicationFailed", {
-            page: pageName(publication.statusPageUid),
-          }),
-        );
+        failedPages.push(pageName(publication.statusPageUid));
       }
+    }
+    try {
+      await resolveIncident.mutateAsync({ uid: incidentUid });
+      toast.success(t("actions.resolved"));
+      refetch();
+    } catch {
+      toast.error(
+        toResolve.length > failedPages.length
+          ? t("communicate.resolveIncidentFailed")
+          : t("actions.resolveFailed"),
+      );
+      return;
+    }
+    for (const page of failedPages) {
+      toast.error(t("communicate.resolve.publicationFailed", { page }));
     }
   };
 

@@ -160,6 +160,7 @@
     "groupOpenedTitle": "一部のサービスで障害が発生しています",
     "resolvedTitle": "{{name}} は復旧しました",
     "resolvedBody": "{{name}} は正常に動作しています。インシデントは解決済みです。",
+    "resolvedGenericBody": "インシデントは解決済みです。",
     "monitoringTitle": "{{name}} は復旧しました",
     "monitoringBody": "影響を受けていたコンポーネントは復旧しました。状況を監視しています。",
     "relapseTitle": "{{name}} で再び障害が発生しています",
