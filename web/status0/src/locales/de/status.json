@@ -159,5 +159,12 @@
     "degraded_performance": "Eingeschränkte Leistung",
     "partial_outage": "Teilausfall",
     "major_outage": "Schwerer Ausfall"
-  }
+  },
+  "availabilityBarSummary": "Verfügbarkeit in den letzten {{days}} Tagen: {{pct}}% Verfügbarkeit",
+  "availabilityBarSummaryHourly": "Verfügbarkeit in den letzten 24 Stunden: {{pct}}% Verfügbarkeit",
+  "availabilityBarSummaryNoData": "Verfügbarkeitsverlauf: keine Daten für diesen Zeitraum",
+  "availabilityHistoryCaption": "Verfügbarkeitsverlauf",
+  "availabilityTableDate": "Datum",
+  "availabilityTableStatus": "Status",
+  "availabilityTableUptime": "Verfügbarkeit"
 }

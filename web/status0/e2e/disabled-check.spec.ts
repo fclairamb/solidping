@@ -117,20 +117,26 @@ test.describe("Public status page - disabled checks", () => {
     );
   });
 
-  for (const target of ["resource-status-dot", "resource-status-badge"]) {
-    test(`hovering ${target} says the check is disabled`, async ({ page }) => {
-      await mock(page, [
-        section("core", "operational", {}, [
-          resource("Switched off", { disabled: true }),
-        ]),
-      ]);
+  test("hovering the status badge says the check is disabled", async ({
+    page,
+  }) => {
+    await mock(page, [
+      section("core", "operational", {}, [
+        resource("Switched off", { disabled: true }),
+      ]),
+    ]);
 
-      await row(page, "Switched off").getByTestId(target).hover();
-      await expect(page.getByRole("tooltip")).toHaveText(
-        "Disabled, last status: Outage",
-      );
-    });
-  }
+    const off = row(page, "Switched off");
+    // The animated dot is decorative; the tooltip lives on the badge.
+    await expect(off.getByTestId("resource-status-dot")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await off.getByTestId("resource-status-badge").hover();
+    await expect(page.getByRole("tooltip")).toHaveText(
+      "Disabled, last status: Outage",
+    );
+  });
 
   test("a section with only disabled checks reads 'No active checks' on a gray dot", async ({
     page,

@@ -159,5 +159,12 @@
     "degraded_performance": "Performances dégradées",
     "partial_outage": "Panne partielle",
     "major_outage": "Panne majeure"
-  }
+  },
+  "availabilityBarSummary": "Disponibilité sur les {{days}} derniers jours : {{pct}}% de disponibilité",
+  "availabilityBarSummaryHourly": "Disponibilité sur les 24 dernières heures : {{pct}}% de disponibilité",
+  "availabilityBarSummaryNoData": "Historique de disponibilité : aucune donnée pour cette période",
+  "availabilityHistoryCaption": "Historique de disponibilité",
+  "availabilityTableDate": "Date",
+  "availabilityTableStatus": "Statut",
+  "availabilityTableUptime": "Disponibilité"
 }

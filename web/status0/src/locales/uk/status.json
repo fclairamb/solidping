@@ -165,5 +165,12 @@
     "degraded_performance": "Знижена продуктивність",
     "partial_outage": "Частковий збій",
     "major_outage": "Значний збій"
-  }
+  },
+  "availabilityBarSummary": "Доступність за останні {{days}} дн.: {{pct}}% (аптайм)",
+  "availabilityBarSummaryHourly": "Доступність за останні 24 години: {{pct}}% (аптайм)",
+  "availabilityBarSummaryNoData": "Історія доступності: немає даних за цей період",
+  "availabilityHistoryCaption": "Історія доступності",
+  "availabilityTableDate": "Дата",
+  "availabilityTableStatus": "Статус",
+  "availabilityTableUptime": "Аптайм"
 }

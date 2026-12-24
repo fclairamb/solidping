@@ -156,5 +156,12 @@
     "degraded_performance": "性能低下",
     "partial_outage": "一部障害",
     "major_outage": "重大障害"
-  }
+  },
+  "availabilityBarSummary": "過去{{days}}日間の稼働率: {{pct}}%",
+  "availabilityBarSummaryHourly": "過去24時間の稼働率: {{pct}}%",
+  "availabilityBarSummaryNoData": "稼働率の履歴: この期間のデータはありません",
+  "availabilityHistoryCaption": "稼働率の履歴",
+  "availabilityTableDate": "日付",
+  "availabilityTableStatus": "状態",
+  "availabilityTableUptime": "稼働率"
 }

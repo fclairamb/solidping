@@ -159,5 +159,12 @@
     "degraded_performance": "Degraded performance",
     "partial_outage": "Partial outage",
     "major_outage": "Major outage"
-  }
+  },
+  "availabilityBarSummary": "Availability over the last {{days}} days: {{pct}}% uptime",
+  "availabilityBarSummaryHourly": "Availability over the last 24 hours: {{pct}}% uptime",
+  "availabilityBarSummaryNoData": "Availability history: no data for this period",
+  "availabilityHistoryCaption": "Availability history",
+  "availabilityTableDate": "Date",
+  "availabilityTableStatus": "Status",
+  "availabilityTableUptime": "Uptime"
 }

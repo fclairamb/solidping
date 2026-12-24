@@ -159,5 +159,12 @@
     "degraded_performance": "Prestazioni degradate",
     "partial_outage": "Interruzione parziale",
     "major_outage": "Interruzione grave"
-  }
+  },
+  "availabilityBarSummary": "Disponibilità negli ultimi {{days}} giorni: {{pct}}% di disponibilità",
+  "availabilityBarSummaryHourly": "Disponibilità nelle ultime 24 ore: {{pct}}% di disponibilità",
+  "availabilityBarSummaryNoData": "Cronologia della disponibilità: nessun dato per questo periodo",
+  "availabilityHistoryCaption": "Cronologia della disponibilità",
+  "availabilityTableDate": "Data",
+  "availabilityTableStatus": "Stato",
+  "availabilityTableUptime": "Disponibilità"
 }

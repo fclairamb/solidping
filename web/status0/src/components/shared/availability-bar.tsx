@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Tooltip,
@@ -26,6 +26,101 @@ const BAR_TOP_PX = 4;
 // value shifts nothing visually except the corner radius, and only until the
 // first measurement lands.
 const ASSUMED_ROW_WIDTH_PX = 1000;
+
+// Status words reuse the same statusStyle() label keys the badges and the
+// hero use — the sr-only table must agree with every other surface, not
+// invent a second vocabulary.
+function tableStatusKey(status: string) {
+  return statusStyle(status).labelKey;
+}
+
+// One row of the sr-only data table: the bucket's label, its status word and
+// its availability percentage (null when the bucket measured nothing).
+interface AvailabilityTableRow {
+  date: string;
+  status: string;
+  availabilityPct: number | null;
+}
+
+// Worst-status ranking for aggregating hourly buckets into daily table rows:
+// a day containing any failure reads as failed, the same way the eye reads
+// the drawn bar. Higher rank wins; maintenance / noData only surface when
+// nothing else was measured that day.
+const TABLE_STATUS_RANK: Record<string, number> = {
+  up: 0,
+  operational: 0,
+  warning: 1,
+  degraded: 2,
+  partial: 3,
+  down: 4,
+  error: 4,
+};
+
+/**
+ * The table's rows, bounded to at most one per day (≤ 96 rows on the widest
+ * window). The daily view already is one row per point; the 24h view
+ * aggregates its hourly buckets into daily rows so a page of 74 resources
+ * never grows a table of thousands of cells. Hourly detail stays in the
+ * pointer tooltip, which is the visual-only affordance; the table is the
+ * non-hover equivalent, and a day-level resolution keeps it equivalent
+ * without ballooning the DOM.
+ */
+function availabilityTableRows(
+  points: AvailabilityPoint[],
+  isHourly: boolean,
+): AvailabilityTableRow[] {
+  if (!isHourly) {
+    return points.map((point) => ({
+      date: point.date,
+      status: point.status,
+      // Maintenance-only buckets (and no-data) carry no measured percentage;
+      // the server leaves availabilityPct at its zero value 0 for them, which
+      // must not read as a total outage.
+      availabilityPct:
+        point.status === "noData" || point.status === "maintenance"
+          ? null
+          : point.availabilityPct,
+    }));
+  }
+
+  const byDay = new Map<string, AvailabilityPoint[]>();
+  for (const point of points) {
+    const bucket = byDay.get(point.date);
+    if (bucket) bucket.push(point);
+    else byDay.set(point.date, [point]);
+  }
+  return Array.from(byDay.entries(), ([date, buckets]) => {
+    // Maintenance hours are excluded from availability percentages by the
+    // server itself, so they must not dilute the day's mean.
+    const measured = buckets.filter(
+      (b) => b.status !== "noData" && b.status !== "maintenance",
+    );
+    if (measured.length === 0) {
+      return {
+        date,
+        status: buckets.some((b) => b.status === "maintenance")
+          ? "maintenance"
+          : buckets[0].status,
+        availabilityPct: null,
+      };
+    }
+    let worst = measured[0];
+    for (const b of measured) {
+      if (
+        (TABLE_STATUS_RANK[b.status] ?? 0) >
+        (TABLE_STATUS_RANK[worst.status] ?? 0)
+      ) {
+        worst = b;
+      }
+    }
+    // Simple mean of hourly percentages: per-bucket probe weights are not in
+    // the wire payload, so this is the closest bounded approximation.
+    const avgPct =
+      measured.reduce((sum, b) => sum + b.availabilityPct, 0) /
+      measured.length;
+    return { date, status: worst.status, availabilityPct: avgPct };
+  });
+}
 
 function getBarColor(status: string) {
   // noData keeps its distinct light-gray bar; every other status (including
@@ -63,6 +158,10 @@ export function AvailabilityBar({
   const { t, i18n } = useTranslation();
 
   const isHourly = bucketUnit === "hour";
+  const tableRows = useMemo(
+    () => availabilityTableRows(dailyAvailability, isHourly),
+    [dailyAvailability, isHourly],
+  );
 
   // Measure the row so the drawing's user units are CSS pixels — that keeps the
   // corner radius round and the geometry exact. Nothing breaks if the
@@ -115,7 +214,7 @@ export function AvailabilityBar({
   };
 
   return (
-    <div className="mt-2">
+    <div className="mt-2" data-testid="availability-bar">
       {/* `py-1` reserves room for the hover lift below so a grown segment is
           not clipped by the card's own overflow. */}
       <div
@@ -123,8 +222,23 @@ export function AvailabilityBar({
         className="relative py-1"
         onPointerLeave={() => setHovered(null)}
       >
-        {geometry && (
-          <svg
+        <svg
+            // role="img" + a summarized name: the drawn bar carries no
+            // per-segment semantics a screen reader could use, so the SVG
+            // announces one sentence and the sr-only table below carries the
+            // per-day data (the accessible-alternative pattern).
+            role="img"
+            aria-label={
+              overallAvailabilityPct != null
+                ? t(
+                    isHourly ? "availabilityBarSummaryHourly" : "availabilityBarSummary",
+                    {
+                      days: historyDays,
+                      pct: overallAvailabilityPct.toFixed(2),
+                    },
+                  )
+                : t("availabilityBarSummaryNoData", { days: historyDays })
+            }
             width="100%"
             height={BAR_HEIGHT_PX}
             viewBox={`0 0 ${viewWidth} ${BAR_HEIGHT_PX}`}
@@ -133,7 +247,7 @@ export function AvailabilityBar({
             preserveAspectRatio="none"
             className="block"
           >
-            {dailyAvailability.map((point, index) => {
+            {geometry && dailyAvailability.map((point, index) => {
               const { fill, opacity } = getSegmentFill(point.status);
               return (
                 <rect
@@ -157,7 +271,6 @@ export function AvailabilityBar({
               );
             })}
           </svg>
-        )}
         {/* ONE tooltip per bar, anchored to an invisible box laid over the
             hovered segment. A Radix Tooltip per segment cost a 90-day page of
             74 resources ~6 600 tooltip roots and a second of formatting work
@@ -239,6 +352,48 @@ export function AvailabilityBar({
           </Tooltip>
         )}
       </div>
+      {/* Always-present, visually hidden data table: the non-hover,
+          non-pointer equivalent of the bar and its tooltip (WCAG 1.1.1).
+          Rendered even with no data so the caption and the "No data" row
+          still say something. translate="no" for the same poll-driven-text
+          reason as the tooltip above. */}
+      <table
+        className="sr-only"
+        data-testid="availability-data-table"
+        translate="no"
+      >
+        <caption>{t("availabilityHistoryCaption")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("availabilityTableDate")}</th>
+            <th scope="col">{t("availabilityTableStatus")}</th>
+            <th scope="col">{t("availabilityTableUptime")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tableRows.length === 0 ? (
+            <tr data-testid="availability-data-row">
+              <td colSpan={3}>{t("noData")}</td>
+            </tr>
+          ) : (
+            tableRows.map((row) => (
+              <tr key={row.date} data-testid="availability-data-row">
+                <td>{formatDate(row.date)}</td>
+                <td>
+                  {row.status === "noData"
+                    ? t("noData")
+                    : t(tableStatusKey(row.status))}
+                </td>
+                <td>
+                  {row.availabilityPct == null
+                    ? t("noData")
+                    : `${row.availabilityPct.toFixed(2)}%`}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
       <AvailabilityAxis
         isHourly={isHourly}
         historyDays={historyDays}

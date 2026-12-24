@@ -159,5 +159,12 @@
     "degraded_performance": "Desempenho degradado",
     "partial_outage": "Indisponibilidade parcial",
     "major_outage": "Indisponibilidade grave"
-  }
+  },
+  "availabilityBarSummary": "Disponibilidade nos últimos {{days}} dias: {{pct}}% de disponibilidade",
+  "availabilityBarSummaryHourly": "Disponibilidade nas últimas 24 horas: {{pct}}% de disponibilidade",
+  "availabilityBarSummaryNoData": "Histórico de disponibilidade: sem dados para este período",
+  "availabilityHistoryCaption": "Histórico de disponibilidade",
+  "availabilityTableDate": "Data",
+  "availabilityTableStatus": "Estado",
+  "availabilityTableUptime": "Disponibilidade"
 }

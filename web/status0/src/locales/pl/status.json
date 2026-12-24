@@ -165,5 +165,12 @@
     "degraded_performance": "Ograniczona wydajność",
     "partial_outage": "Częściowa awaria",
     "major_outage": "Poważna awaria"
-  }
+  },
+  "availabilityBarSummary": "Dostępność w ostatnich {{days}} dniach: {{pct}}% dostępności",
+  "availabilityBarSummaryHourly": "Dostępność w ciągu ostatnich 24 godzin: {{pct}}% dostępności",
+  "availabilityBarSummaryNoData": "Historia dostępności: brak danych dla tego okresu",
+  "availabilityHistoryCaption": "Historia dostępności",
+  "availabilityTableDate": "Data",
+  "availabilityTableStatus": "Status",
+  "availabilityTableUptime": "Dostępność"
 }
