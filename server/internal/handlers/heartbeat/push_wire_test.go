@@ -45,12 +45,25 @@ func (w *wireSetup) sendUDP(t *testing.T, payload string) []byte {
 }
 
 // sendUDPExpectReply is sendUDP for positive controls: it waits long enough
-// for a loaded machine to answer, since a reply is expected.
+// for a loaded machine to answer, since a reply is expected, and retransmits
+// when none comes. UDP may drop a datagram even on loopback (seen on macOS with
+// many packages testing in parallel: written by the client, never read by the
+// server). Retransmitting an SP2 beat that was in fact processed stays silent
+// (replay), so this cannot turn a rejection into an "OK".
 func (w *wireSetup) sendUDPExpectReply(t *testing.T, payload string) []byte {
 	t.Helper()
 
-	return w.sendUDPWithin(t, payload, 5*time.Second)
+	for range udpAttempts {
+		if reply := w.sendUDPWithin(t, payload, 2*time.Second); reply != nil {
+			return reply
+		}
+	}
+
+	return nil
 }
+
+// udpAttempts bounds the retransmissions of a datagram that must get through.
+const udpAttempts = 4
 
 func (w *wireSetup) sendUDPWithin(t *testing.T, payload string, wait time.Duration) []byte {
 	t.Helper()
