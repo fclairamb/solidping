@@ -13,5 +13,6 @@ Before the page loads, the app defines `window.solidpingApp` with one function, 
 - A page load resets the state to `menu-hidden`, without a message. Servers older than this bridge never send `menu-shown`, so the app's own button stays.
 - The entry is highlighted, with a dot on the menu button, until it was opened once.
 - In an app, the page uses `viewport-fit=cover`: it draws under the home indicator, and `--safe-bottom` (`index.css`) keeps controls off it. The app keeps the page clear of the top and the sides.
+- In an app, the dashboard has no link to the paid plans (`useEntitlements` drops `upgradeUrl`): Apple and Google restrict links to a payment outside the app.
 
 Code: `web/dash0/src/lib/native-app.ts`, `web/dash0/src/components/layout/app-settings-link.tsx`.
