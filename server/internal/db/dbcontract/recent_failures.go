@@ -9,6 +9,15 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
+// Checks of the recent failures fixture.
+const (
+	failMany     = "many"
+	failBroken   = "broken"
+	failPaused   = "paused"
+	failNothing  = "no-such-check"
+	statsTypeDNS = "dns"
+)
+
 // failureSpec is one check of the recent failures fixture.
 type failureSpec struct {
 	slug     string
@@ -44,7 +53,7 @@ func runsAt(status models.ResultStatus, ages ...time.Duration) []failedRun {
 // per check, the failed statuses only, the window, the check scope, the order
 // and the maintenance rule.
 //
-//nolint:funlen,cyclop // one fixture, then the assertions on it
+//nolint:funlen // one fixture, then the assertions on it
 func runRecentFailures(t *testing.T, fix *fixture) {
 	t.Helper()
 
@@ -69,7 +78,7 @@ func runRecentFailures(t *testing.T, fix *fixture) {
 	since := now.Add(-24 * time.Hour)
 	minutes := func(n int) time.Duration { return time.Duration(n) * time.Minute }
 
-	// "many" has 7 failures: down, timeout and error count; the other
+	// failMany has 7 failures: down, timeout and error count; the other
 	// statuses, the rollup row and the run before the window do not.
 	many := runsAt(models.ResultStatusDown, minutes(10), minutes(20), minutes(30))
 	many = append(many, runsAt(models.ResultStatusTimeout, minutes(40), minutes(50))...)
@@ -83,20 +92,20 @@ func runRecentFailures(t *testing.T, fix *fixture) {
 
 	specs := []failureSpec{
 		{
-			slug: "many", kind: statsTypeHTTP, status: models.CheckStatusUp, enabled: true, group: group, prod: true,
+			slug: failMany, kind: statsTypeHTTP, status: models.CheckStatusUp, enabled: true, group: group, prod: true,
 			runs: many,
 		},
 		{
 			// The latest failure of all, but with an active incident: listed last.
-			slug: "broken", kind: statsTypeTCP, status: models.CheckStatusDown, enabled: true,
+			slug: failBroken, kind: statsTypeTCP, status: models.CheckStatusDown, enabled: true,
 			runs: runsAt(models.ResultStatusDown, minutes(1)),
 		},
 		{
-			slug: "paused", kind: statsTypeHTTP, status: models.CheckStatusDown, enabled: false,
+			slug: failPaused, kind: statsTypeHTTP, status: models.CheckStatusDown, enabled: false,
 			runs: runsAt(models.ResultStatusDown, minutes(90)),
 		},
 		{
-			slug: "maint-only", kind: "dns", status: models.CheckStatusUp, enabled: true,
+			slug: "maint-only", kind: statsTypeDNS, status: models.CheckStatusUp, enabled: true,
 			runs: []failedRun{{status: models.ResultStatusDown, age: minutes(15), maintenance: true}},
 		},
 		{
@@ -145,7 +154,8 @@ func runRecentFailures(t *testing.T, fix *fixture) {
 			must.NoError(svc.SetCheckLabels(ctx, check.UID, []string{templateLabel.UID}))
 		}
 
-		for _, run := range spec.runs {
+		for i := range spec.runs {
+			run := &spec.runs[i]
 			result := models.NewResult(orgUID, check.UID, run.status, 10)
 			result.PeriodStart = now.Add(-run.age)
 			result.Maintenance = run.maintenance
@@ -171,7 +181,7 @@ func runRecentFailures(t *testing.T, fix *fixture) {
 		runs: runsAt(models.ResultStatusDown, minutes(1)),
 	})
 
-	incident := models.NewIncident(org.UID, uidOf["broken"], now.Add(-time.Minute), "broken is down")
+	incident := models.NewIncident(org.UID, uidOf[failBroken], now.Add(-time.Minute), "broken is down")
 	must.NoError(svc.CreateIncident(ctx, incident))
 
 	opts := func(limit int, excludeMaintenance bool) *models.RecentFailuresOptions {
@@ -191,7 +201,7 @@ func runRecentFailures(t *testing.T, fix *fixture) {
 	rows, total, err := svc.ListRecentFailures(ctx, org.UID, nil, opts(10, true))
 	must.NoError(err)
 	// Without an active incident first, by latest failure; then the others.
-	must.Equal([]string{"many", "paused", "broken"}, slugsOf(rows))
+	must.Equal([]string{failMany, failPaused, failBroken}, slugsOf(rows))
 	must.Equal(3, total)
 
 	must.Equal(7, rows[0].FailureCount)
@@ -199,7 +209,7 @@ func runRecentFailures(t *testing.T, fix *fixture) {
 
 	for i, age := range []int{10, 20, 30, 40, 50} {
 		must.WithinDuration(now.Add(-minutes(age)), rows[0].Failures[i].PeriodStart, time.Second)
-		must.Equal(uidOf["many"], rows[0].Failures[i].CheckUID)
+		must.Equal(uidOf[failMany], rows[0].Failures[i].CheckUID)
 	}
 
 	must.Equal(int(models.ResultStatusTimeout), *rows[0].Failures[3].Status)
@@ -208,13 +218,13 @@ func runRecentFailures(t *testing.T, fix *fixture) {
 	// Maintenance counts when the organization does not exclude it.
 	rows, total, err = svc.ListRecentFailures(ctx, org.UID, nil, opts(10, false))
 	must.NoError(err)
-	must.Equal([]string{"many", "maint-only", "paused", "broken"}, slugsOf(rows))
+	must.Equal([]string{failMany, "maint-only", failPaused, failBroken}, slugsOf(rows))
 	must.Equal(4, total)
 
 	// The total counts every check, not the page.
 	rows, total, err = svc.ListRecentFailures(ctx, org.UID, nil, opts(1, true))
 	must.NoError(err)
-	must.Equal([]string{"many"}, slugsOf(rows))
+	must.Equal([]string{failMany}, slugsOf(rows))
 	must.Equal(3, total)
 
 	// Each filter returns only checks ListChecks returns for it.
@@ -223,21 +233,25 @@ func runRecentFailures(t *testing.T, fix *fixture) {
 		filter *models.ListChecksFilter
 		want   []string
 	}{
-		{"group", &models.ListChecksFilter{CheckGroupUID: &group.UID}, []string{"many"}},
-		{"label", &models.ListChecksFilter{Labels: map[string]string{lblEnv: lblProd}}, []string{"many"}},
-		{"search", &models.ListChecksFilter{Query: "brok"}, []string{"broken"}},
-		{"type", &models.ListChecksFilter{Types: []string{statsTypeTCP}}, []string{"broken"}},
+		{"by group", &models.ListChecksFilter{CheckGroupUID: &group.UID}, []string{failMany}},
+		{"by label", &models.ListChecksFilter{Labels: map[string]string{lblEnv: lblProd}}, []string{failMany}},
+		{"search", &models.ListChecksFilter{Query: "brok"}, []string{failBroken}},
+		{"type", &models.ListChecksFilter{Types: []string{statsTypeTCP}}, []string{failBroken}},
 		{
 			"status", &models.ListChecksFilter{Statuses: []models.CheckStatus{models.CheckStatusDown}},
-			[]string{"broken"},
+			[]string{failBroken},
 		},
-		{"disabled", &models.ListChecksFilter{StatusDisabled: true}, []string{"paused"}},
-		{"excluded uid", &models.ListChecksFilter{ExcludeUIDs: []string{uidOf["many"]}}, []string{"paused", "broken"}},
-		{"internal switch ignored", &models.ListChecksFilter{Internal: new("all")}, []string{"many", "paused", "broken"}},
-		{"matches nothing", &models.ListChecksFilter{Query: "no-such-check"}, []string{}},
+		{"disabled", &models.ListChecksFilter{StatusDisabled: true}, []string{failPaused}},
+		{"excluded uid", &models.ListChecksFilter{ExcludeUIDs: []string{uidOf[failMany]}}, []string{failPaused, failBroken}},
+		{
+			"internal switch ignored", &models.ListChecksFilter{Internal: new("all")},
+			[]string{failMany, failPaused, failBroken},
+		},
+		{"matches nothing", &models.ListChecksFilter{Query: failNothing}, []string{}},
 	}
 
-	for _, tcase := range filters {
+	for i := range filters {
+		tcase := &filters[i]
 		rows, total, err = svc.ListRecentFailures(ctx, org.UID, tcase.filter, opts(10, true))
 		must.NoError(err, tcase.name)
 		must.Equal(tcase.want, slugsOf(rows), tcase.name)

@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"context"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -50,7 +49,7 @@ func TestListRecentFailuresUsesFailedIndex_SQLite(t *testing.T) {
 
 		// The last statement loads the picked rows by primary key.
 		if idx < 2 {
-			r.True(strings.Contains(sql, "status IN (4, 5, 6)"), sql)
+			r.Contains(sql, "status IN (4, 5, 6)")
 			r.Contains(plan, "results_raw_failed_idx", "plan:\n%s", plan)
 		}
 	}
