@@ -286,8 +286,7 @@
     "pendingDescription": "아직 수락되지 않은 초대입니다",
     "noPending": "대기 중인 초대가 없습니다",
     "emailPlaceholder": "colleague@example.com",
-    "expires": "만료",
-    "unexpectedError": "알 수 없는 오류가 발생했습니다"
+    "expires": "만료"
   },
   "members": {
     "title": "멤버",

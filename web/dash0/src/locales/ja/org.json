@@ -286,8 +286,7 @@
     "pendingDescription": "まだ受諾されていない招待",
     "noPending": "承認待ちの招待はありません",
     "emailPlaceholder": "colleague@example.com",
-    "expires": "有効期限",
-    "unexpectedError": "予期しないエラーが発生しました"
+    "expires": "有効期限"
   },
   "members": {
     "title": "メンバー",

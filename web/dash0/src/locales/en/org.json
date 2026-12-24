@@ -292,8 +292,7 @@
     "pendingDescription": "Invitations that haven't been accepted yet",
     "noPending": "No pending invitations",
     "emailPlaceholder": "colleague@example.com",
-    "expires": "Expires",
-    "unexpectedError": "An unexpected error occurred"
+    "expires": "Expires"
   },
   "members": {
     "title": "Members",

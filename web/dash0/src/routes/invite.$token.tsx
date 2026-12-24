@@ -20,6 +20,7 @@ import {
 import { ApiError, getToken } from "@/api/client";
 import { useInviteInfo, useAcceptInvite } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
+import { accountRefusal } from "@/lib/account-refusal";
 import { isInviteInvalidError } from "@/lib/invite-error";
 import { inviteReturnTo } from "@/lib/login-destination";
 import { oauthErrorMessage } from "@/lib/oauth-error";
@@ -102,10 +103,8 @@ function AcceptInvitePage() {
     } catch (err) {
       if (err instanceof ApiError && err.code === INVITE_EMAIL_MISMATCH) {
         setEmailMismatch(true);
-      } else if (err instanceof ApiError) {
-        setError(err.message);
       } else {
-        setError(t("auth:unexpectedError"));
+        setError(accountRefusal(t, err).message);
       }
     }
   };
@@ -156,10 +155,8 @@ function AcceptInvitePage() {
         goToLogin();
       } else if (err instanceof ApiError && err.code === INVITE_EMAIL_MISMATCH) {
         setEmailMismatch(true);
-      } else if (err instanceof ApiError) {
-        setError(err.message);
       } else {
-        setError(t("auth:unexpectedError"));
+        setError(accountRefusal(t, err).message);
       }
     }
   };

@@ -292,8 +292,7 @@
     "pendingDescription": "Inviti che non sono stati ancora accettati",
     "noPending": "Nessun invito in attesa",
     "emailPlaceholder": "colleague@example.com",
-    "expires": "Scade",
-    "unexpectedError": "Si è verificato un errore imprevisto"
+    "expires": "Scade"
   },
   "members": {
     "title": "Membri",

@@ -292,8 +292,7 @@
     "pendingDescription": "Invitaciones que aún no se han aceptado",
     "noPending": "No hay invitaciones pendientes",
     "emailPlaceholder": "colega@ejemplo.com",
-    "expires": "Caduca",
-    "unexpectedError": "Se ha producido un error inesperado"
+    "expires": "Caduca"
   },
   "members": {
     "title": "Miembros",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { useDocumentTitle } from "@/lib/use-document-title";
@@ -16,6 +16,7 @@ import { ApiError } from "@/api/client";
 import { useProviders, useRegister } from "@/api/hooks";
 import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
 import { SignupLegalNotice } from "@/components/auth/signup-legal-notice";
+import { accountRefusal } from "@/lib/account-refusal";
 import { signUpProviders } from "@/lib/sign-up-providers";
 import { clearSignupAttribution, readSignupAttribution } from "@/lib/attribution";
 import { browserTimezone } from "@/lib/languages";
@@ -34,13 +35,21 @@ function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const [success, setSuccess] = useState(false);
   // The card's title doubles as the page heading; mirror it in the tab title.
   useDocumentTitle(success ? t("auth:checkYourEmail") : t("auth:createAccount"));
 
+  // The input is disabled while the request runs: focus it once it is not.
+  useEffect(() => {
+    if (emailError && !register.isPending) emailRef.current?.focus();
+  }, [emailError, register.isPending]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setEmailError(null);
 
     if (password.length < 8) {
       setError(t("auth:passwordTooShort"));
@@ -73,10 +82,10 @@ function RegisterPage() {
           ? "auth:registrationTryAgainInAMinute"
           : "auth:registrationTooManyPending";
         setError(t(key));
-      } else if (err instanceof ApiError) {
-        setError(err.message);
       } else {
-        setError(t("auth:unexpectedError"));
+        const refusal = accountRefusal(t, err);
+        if (refusal.field === "email") setEmailError(refusal.message);
+        else setError(refusal.message);
       }
     }
   };
@@ -184,15 +193,31 @@ function RegisterPage() {
             <div className="space-y-2">
               <Label htmlFor="email">{t("common:email")}</Label>
               <Input
+                ref={emailRef}
                 id="email"
                 type="email"
                 autoComplete="email"
                 placeholder={t("auth:emailPlaceholder")}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailError(null);
+                }}
                 required
                 disabled={register.isPending}
+                aria-invalid={emailError ? true : undefined}
+                aria-describedby={emailError ? "email-error" : undefined}
               />
+              {emailError && (
+                <p
+                  id="email-error"
+                  role="alert"
+                  className="text-xs text-destructive"
+                  data-testid="register-email-error"
+                >
+                  {emailError}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">

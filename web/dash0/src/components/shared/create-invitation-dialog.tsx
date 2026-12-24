@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
@@ -29,11 +29,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ApiError } from "@/api/client";
 import {
   useCreateInvitation,
   type CreateInvitationResponse,
 } from "@/api/hooks";
+import { accountRefusal } from "@/lib/account-refusal";
 import { copyTextOrToast } from "@/lib/clipboard";
 
 interface CreateInvitationDialogProps {
@@ -49,12 +49,15 @@ export function CreateInvitationDialog({
 }: CreateInvitationDialogProps) {
   const { t } = useTranslation("org");
   const { t: tc } = useTranslation("common");
+  const { t: ta } = useTranslation("auth");
   const createInvitation = useCreateInvitation(org);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("user");
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<CreateInvitationResponse | null>(null);
   // The recipient email survives independently of the `email` field above,
   // which is cleared on success so a re-opened dialog starts blank — the
@@ -62,9 +65,15 @@ export function CreateInvitationDialog({
   const [sentEmail, setSentEmail] = useState("");
   const [copied, setCopied] = useState(false);
 
+  // The input is disabled while the request runs: focus it once it is not.
+  useEffect(() => {
+    if (emailError && !createInvitation.isPending) emailRef.current?.focus();
+  }, [emailError, createInvitation.isPending]);
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setEmailError(null);
     setResult(null);
 
     try {
@@ -75,11 +84,9 @@ export function CreateInvitationDialog({
       setRole("user");
       onCreated?.(created.inviteUrl);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError(t("invitations.unexpectedError"));
-      }
+      const refusal = accountRefusal(ta, err);
+      if (refusal.field === "email") setEmailError(refusal.message);
+      else setError(refusal.message);
     }
   };
 
@@ -92,6 +99,7 @@ export function CreateInvitationDialog({
   const handleDialogClose = () => {
     setDialogOpen(false);
     setError(null);
+    setEmailError(null);
     setResult(null);
     setSentEmail("");
     setEmail("");
@@ -205,15 +213,31 @@ export function CreateInvitationDialog({
               <div className="space-y-2">
                 <Label htmlFor="inviteEmail">{tc("email")}</Label>
                 <Input
+                  ref={emailRef}
                   id="inviteEmail"
                   data-testid="invitation-email-input"
                   type="email"
                   placeholder={t("invitations.emailPlaceholder")}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setEmailError(null);
+                  }}
                   required
                   disabled={createInvitation.isPending}
+                  aria-invalid={emailError ? true : undefined}
+                  aria-describedby={emailError ? "inviteEmail-error" : undefined}
                 />
+                {emailError && (
+                  <p
+                    id="inviteEmail-error"
+                    role="alert"
+                    className="text-xs text-destructive"
+                    data-testid="invitation-email-error"
+                  >
+                    {emailError}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
