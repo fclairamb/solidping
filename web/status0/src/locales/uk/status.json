@@ -179,6 +179,12 @@
     "partial_outage": "Частковий збій",
     "major_outage": "Значний збій"
   },
+  "availabilityBarSummary": "Доступність за останні {{days}} дн.: {{pct}}% (аптайм)",
+  "availabilityBarSummaryHourly": "Доступність за останні 24 години: {{pct}}% (аптайм)",
+  "availabilityBarSummaryNoData": "Історія доступності: немає даних за цей період",
+  "availabilityHistoryCaption": "Історія доступності",
+  "availabilityTableDate": "Дата",
+  "availabilityTableUptime": "Аптайм",
   "temporarilyUnavailable": "Сторінку статусу тимчасово недоступно",
   "temporarilyUnavailableDescription": "Не вдалося з'єднатися зі сторінкою статусу. Зазвичай це тимчасово — спробуйте ще раз.",
   "retry": "Повторити",

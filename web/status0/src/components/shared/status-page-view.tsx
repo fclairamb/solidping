@@ -230,15 +230,15 @@ function ResourceCard({
           "Application ...". The name keeps its own line instead. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex items-center gap-3 min-w-0">
-          <Tooltip>
-            <TooltipTrigger>
-              <span
-                data-testid="resource-status-dot"
-                className={`inline-block h-2.5 w-2.5 rounded-full ${swatch.color}`}
-              />
-            </TooltipTrigger>
-            <TooltipContent {...NO_TRANSLATE}>{statusTooltip}</TooltipContent>
-          </Tooltip>
+          {/* Decorative: the status word already lives in the row's badge, so
+              the dot needs no tooltip — and no focusable unnamed button in
+              the tab order, which the old Radix tooltip trigger put on every
+              resource row of the page. */}
+          <span
+            aria-hidden="true"
+            data-testid="resource-status-dot"
+            className={`inline-block h-2.5 w-2.5 rounded-full ${swatch.color}`}
+          />
           <span className="text-sm font-medium break-words sm:truncate">
             {name}
           </span>
