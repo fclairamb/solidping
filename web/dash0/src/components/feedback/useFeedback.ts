@@ -60,14 +60,17 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
     setIsCapturing(true);
     try {
       const restoreCanvases = await swapCanvasesForImages();
-      const restoreScroll = flattenInnerScroll();
       let blob: Blob | null;
       try {
-        // Capture exactly the viewport. The clone is rendered without any
-        // scroll, so the window scroll becomes a negative margin on the
-        // root: in-flow content moves up, fixed and sticky elements stay
-        // where the user sees them.
-        blob = await toBlob(document.documentElement, {
+        // Capture exactly the viewport. html-to-image (since 2.0) replays
+        // scroll positions in the clone itself. Inner containers are fine, but
+        // for the window it translates the whole <body>, which drags fixed
+        // elements (sidebar, toasts) out of the picture. So capture <body>,
+        // which never holds the window scroll, keep it at its live size, and
+        // shift it with a negative margin: in-flow content moves up, fixed
+        // elements stay where the user sees them.
+        const body = document.body;
+        blob = await toBlob(body, {
           cacheBust: true,
           imagePlaceholder: IMAGE_PLACEHOLDER,
           // Any other image that still fails to load is skipped, never fatal.
@@ -80,12 +83,14 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
           width: window.innerWidth,
           height: window.innerHeight,
           style: {
+            width: `${body.offsetWidth}px`,
+            // Never shorter than the viewport, so its background fills it.
+            height: `${Math.max(body.offsetHeight, window.innerHeight)}px`,
             marginTop: `${-window.scrollY}px`,
             marginLeft: `${-window.scrollX}px`,
           },
         });
       } finally {
-        restoreScroll();
         restoreCanvases();
       }
       setScreenshot(blob);
@@ -200,43 +205,6 @@ async function swapCanvasesForImages(): Promise<() => void> {
   }
 
   await Promise.all(pending);
-
-  return () => {
-    for (const fn of undo) fn();
-  };
-}
-
-// flattenInnerScroll makes scrolled inner containers (sidebar menu, a table
-// with overflow-auto, a scrolled panel) render at their current offset: the
-// clone is serialized without scroll positions, so each container is set to
-// scroll 0 and its children are translated by the old offset. Both changes
-// happen in the same task, so the page looks the same. The window scroll is
-// handled by the capture itself. The returned function undoes everything,
-// call it in a `finally`.
-function flattenInnerScroll(): () => void {
-  const undo: (() => void)[] = [];
-
-  for (const el of Array.from(document.body.querySelectorAll("*"))) {
-    const top = el.scrollTop;
-    const left = el.scrollLeft;
-    if (top === 0 && left === 0) continue;
-    const children = Array.from(el.children).filter(
-      (child): child is HTMLElement | SVGElement =>
-        (child instanceof HTMLElement || child instanceof SVGElement) &&
-        getComputedStyle(child).position !== "fixed",
-    );
-    if (children.length === 0) continue;
-
-    const previous = children.map((child) => child.style.translate);
-    for (const child of children) child.style.translate = `${-left}px ${-top}px`;
-    el.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    undo.push(() => {
-      children.forEach((child, index) => {
-        child.style.translate = previous[index];
-      });
-      el.scrollTo({ top, left, behavior: "instant" });
-    });
-  }
 
   return () => {
     for (const fn of undo) fn();
