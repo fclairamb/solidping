@@ -399,7 +399,7 @@ describe("contrast (acceptance criteria)", () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  // PR 7a: tinted badges read --primary on the bg-primary/10 composite. In
+  // Tinted badges read --primary on the bg-primary/10 composite. In
   // light mode that was 4.45:1 on the card (4.20:1 on the page background) —
   // just under the AA bar for the small badge text. --primary-strong is the
   // same hue/chroma blue darkened so the composite clears 4.5:1; dark's
