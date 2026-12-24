@@ -88,7 +88,9 @@ export function TunnelSelect({
   selectedRegions,
   value,
   onChange,
-}: TunnelSelectProps) {
+  error,
+  errorId,
+}: TunnelSelectProps & { error?: string; errorId?: string }) {
   const { t } = useTranslation("checks");
   return (
     <div className="space-y-2">
@@ -144,7 +146,12 @@ export function TunnelSelect({
             onChange(next === TUNNEL_NONE_VALUE ? "" : next)
           }
         >
-          <SelectTrigger id="check-tunnel" data-testid="check-tunnel-select">
+          <SelectTrigger
+            id="check-tunnel"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error && errorId ? errorId : undefined}
+            data-testid="check-tunnel-select"
+          >
             <SelectValue placeholder={t("tunnel.noneDirectConnection")} />
           </SelectTrigger>
           <SelectContent>

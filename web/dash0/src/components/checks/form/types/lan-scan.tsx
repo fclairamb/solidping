@@ -7,6 +7,7 @@ import { getFieldError } from "@/hooks/use-check-validation";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { validationMessage } from "./common";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 // ── LAN scan (spec 2026-12-19-05) ──
 //
@@ -83,7 +84,7 @@ function LanScanFields({ state, onChange, errors }: CheckTypeFieldsProps<LanScan
     <>
       <div className="space-y-2">
         <Label htmlFor="lan-scan-cidrs">{t("lanScan.cidrs")}</Label>
-        <Textarea
+        <Textarea {...fieldErrorProps(errors, "cidrs")}
           id="lan-scan-cidrs"
           rows={3}
           placeholder="192.168.1.0/24"
@@ -94,14 +95,14 @@ function LanScanFields({ state, onChange, errors }: CheckTypeFieldsProps<LanScan
         />
         <p className="text-xs text-muted-foreground">{t("lanScan.cidrsHelp")}</p>
         {getFieldError(errors, "cidrs") && (
-          <p className="text-xs text-destructive" data-testid="check-lan-scan-cidrs-error">
+          <p id={fieldErrorId("cidrs")} data-testid="check-lan-scan-cidrs-error" className="text-xs text-destructive">
             {getFieldError(errors, "cidrs")}
           </p>
         )}
       </div>
       <div className="space-y-2">
         <Label htmlFor="lan-scan-ports">{t("lanScan.ports")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "ports")}
           id="lan-scan-ports"
           type="text"
           placeholder="22, 80, 443"
@@ -112,7 +113,7 @@ function LanScanFields({ state, onChange, errors }: CheckTypeFieldsProps<LanScan
         />
         <p className="text-xs text-muted-foreground">{t("lanScan.portsHelp")}</p>
         {getFieldError(errors, "ports") && (
-          <p className="text-xs text-destructive" data-testid="check-lan-scan-ports-error">
+          <p id={fieldErrorId("ports")} data-testid="check-lan-scan-ports-error" className="text-xs text-destructive">
             {getFieldError(errors, "ports")}
           </p>
         )}

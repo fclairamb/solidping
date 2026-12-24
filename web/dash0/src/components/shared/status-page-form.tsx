@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Loader2, Wand2, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,9 @@ import type {
 } from "@/api/hooks";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LANGUAGES, supportedLanguage } from "@/lib/languages";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { LeaveConfirmDialog } from "@/components/shared/leave-confirm-dialog";
+import { snapshotsEqual } from "@/lib/form-snapshot";
 
 interface StatusPageFormData {
   name: string;
@@ -225,6 +228,68 @@ export function StatusPageForm({
   // remove itself.
   const [checkUids, setCheckUids] = useState<string[]>(initialCheckUids ?? []);
 
+  // ── Unsaved-changes guard ─────────────────────────────────────────────────
+  // The dirty check compares a snapshot of every persisted field against the
+  // state the form was seeded with (captured once, before any edit). Covered
+  // fields: name, slug, description, visibility, isDefault, enabled,
+  // showAvailability, showResponseTime, historyPeriod, refreshIntervalSeconds,
+  // language (as a change relative to the stored value, mirroring
+  // `submittedLanguage`), subscriptions/recent-updates/past-incidents
+  // visibility switches, hideBranding, unlock password (as typed),
+  // autoPublish + delay + autoResolve, the two maintenance horizons (after
+  // `parseDays`), the availability thresholds (raw input, edit mode),
+  // excludeMaintenance, and the attached checkUids. Ephemeral UI state
+  // (slugManuallyEdited, slugError, the wand) is excluded.
+  const buildFormSnapshot = (): Record<string, unknown> => ({
+    name,
+    slug,
+    description,
+    visibility,
+    isDefault,
+    enabled,
+    showAvailability,
+    showResponseTime,
+    historyPeriod,
+    refreshIntervalSeconds,
+    languageChanged: language !== initialLanguage,
+    showSubscriptions,
+    showRecentUpdates,
+    showPastIncidents,
+    hideBranding,
+    password: password.trim(),
+    autoPublish,
+    autoPublishDelaySeconds: Number.isFinite(Number(autoPublishDelayInput))
+      ? Math.max(0, Math.trunc(Number(autoPublishDelayInput)))
+      : 60,
+    autoResolve,
+    maintenanceUpcomingDays: parseDays(upcomingDaysInput),
+    maintenancePastDays: parseDays(pastDaysInput),
+    thresholdUp: thresholdUpInput.trim(),
+    thresholdDegraded: thresholdDegradedInput.trim(),
+    excludeMaintenance,
+    checkUids: [...checkUids],
+  });
+  const baselineSnapshot = useState(buildFormSnapshot)[0];
+  const snapshotDirty = !snapshotsEqual(
+    buildFormSnapshot(),
+    baselineSnapshot,
+  );
+  // A successful save navigates before the form can re-render its new state,
+  // so the submit handler flips this around `onSubmit` and the guard stays
+  // silent for that navigation. Reset when still mounted after the submit
+  // settles (failure, or a save that did not navigate) so the guard comes
+  // back for further edits.
+  const [savedBypass, setSavedBypass] = useState(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  const dirty = snapshotDirty && !savedBypass;
+  const { blocker } = useUnsavedChanges(dirty);
+
   // The wand only offers to fill a BLANK form — once the operator has typed a
   // name or attached a check (by hand or via a deep link), it steps aside.
   const showWand =
@@ -280,6 +345,7 @@ export function StatusPageForm({
           : undefined;
 
     setSlugError(undefined);
+    setSavedBypass(true);
     try {
       await submit(settings);
     } catch (err) {
@@ -296,6 +362,10 @@ export function StatusPageForm({
             ? t("form.createFailed")
             : t("form.updateFailed")
       );
+    } finally {
+      // After a successful save the route has already navigated (the guard
+      // stayed silent for it); only reset when the operator is still here.
+      if (mountedRef.current) setSavedBypass(false);
     }
   };
 
@@ -340,6 +410,7 @@ export function StatusPageForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
+      <LeaveConfirmDialog blocker={blocker} />
       <div className="flex flex-wrap items-center gap-4">
         <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label={t("common:back")}>
           <ArrowLeft className="h-4 w-4" />

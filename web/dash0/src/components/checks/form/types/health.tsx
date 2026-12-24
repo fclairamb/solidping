@@ -27,6 +27,7 @@ import {
   httpToConfig,
 } from "./http";
 import type { HttpState } from "./http";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 export const HEALTH_FORMATS = [
   "auto",
@@ -154,6 +155,7 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<HealthState>) 
       <div className="space-y-2">
         <Label htmlFor="health-max-age">{t("health.maxAge")}</Label>
         <Input
+          {...fieldErrorProps(errors, "maxAge")}
           id="health-max-age"
           placeholder="10m"
           value={state.maxAge}
@@ -162,7 +164,7 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<HealthState>) 
         />
         <p className="text-xs text-muted-foreground">{t("health.maxAgeHelp")}</p>
         {getFieldError(errors, "maxAge") && (
-          <p className="text-xs text-destructive">{getFieldError(errors, "maxAge")}</p>
+          <p id={fieldErrorId("maxAge")} className="text-xs text-destructive">{getFieldError(errors, "maxAge")}</p>
         )}
       </div>
       <div className="space-y-2">
