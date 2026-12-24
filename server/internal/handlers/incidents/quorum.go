@@ -19,6 +19,11 @@ import (
 // reads the two added fields reduces to its previous form with those values,
 // which is what keeps single- and dual-region incident timing unchanged.
 //
+// The exception is a split (split == true): the check needs every region to
+// fail, and its regions disagree. Read one by one, the results would flip the
+// status forever and keep an open incident from ever resolving. See
+// splitSignal.
+//
 // In quorum mode (spec 2026-09-25-10) it is derived from the per-region
 // states of the check's CURRENT regions instead:
 //
@@ -43,8 +48,13 @@ type resultSignal struct {
 	openable bool
 	// eval is the quorum evaluation behind the signal, kept so an incident
 	// opened (or escalated) on this result can snapshot the regions without a
-	// second ListCheckRegionStates query. Nil outside quorum mode.
+	// second ListCheckRegionStates query. Nil when the regions were not read.
 	eval *regionquorum.Evaluation
+	// split marks a legacy-mode check whose regions disagree. The status is
+	// then the same whichever region reported, and nothing opens.
+	split bool
+	// splitSettled is true once a split has lasted the confirmation period.
+	splitSettled bool
 }
 
 // known reports whether the result carries a status the state machine acts
@@ -124,8 +134,99 @@ func (s *Service) recordRegionState(
 	}
 }
 
+// withIncident adapts a split's signal to an open incident: fewer regions fail
+// than it takes to be down, so the recovery clock runs whichever region
+// reported, as in quorum mode.
+func (sig resultSignal) withIncident(incident *models.Incident) resultSignal {
+	if sig.split && incident != nil {
+		sig.isSuccess, sig.isFailure = true, false
+	}
+
+	return sig
+}
+
+// splitStatus is the visible status of a split. Until it has lasted the
+// confirmation period it is `validating`, so a blip in one region stays out of
+// the INFO log and off the public page, and dependent checks keep waiting. It
+// is a regional issue (`warning`) after that, or at once behind an incident.
+func (sig resultSignal) splitStatus(incident *models.Incident) models.CheckStatus {
+	if sig.splitSettled || incident != nil {
+		return models.CheckStatusWarning
+	}
+
+	return models.CheckStatusValidating
+}
+
+// failingRegions lists the regions behind a regional issue, nil otherwise.
+func (sig resultSignal) failingRegions() []string {
+	if (sig.regional || sig.split) && sig.eval != nil {
+		return sig.eval.Failing
+	}
+
+	return nil
+}
+
+// splitSignal is the legacy signal of a check with several regions, adjusted
+// when those regions disagree.
+//
+// With no incident open, the clocks still follow each result, which keeps the
+// moment an incident opens unchanged; only the opening itself waits for the
+// passing region to fail or go silent.
+//
+// The regions are not read for a passing result on a check that is `up`: a
+// failing region would have moved it off `up`. A healthy check pays nothing.
+func (s *Service) splitSignal(
+	ctx context.Context, check *models.Check, result *models.Result, status models.ResultStatus, quorum int,
+) resultSignal {
+	sig := legacySignal(status)
+
+	region := resultRegion(result)
+	if region == "" || !tracksRegionStates(check) ||
+		(!sig.isFailure && check.Status == models.CheckStatusUp) {
+		return sig
+	}
+
+	states, err := s.regionStates(ctx, check, &regionquorum.RegionState{
+		Region:       region,
+		Status:       status,
+		LastResultAt: resultTime(result, s.clock.Now()),
+	})
+	if err != nil {
+		// The per-result reading needs no region state: better a flip than a
+		// dropped result.
+		slog.WarnContext(ctx, "Failed to compare the check's regions",
+			"checkUID", check.UID, "error", err)
+
+		return sig
+	}
+
+	now := s.clock.Now()
+	eval := regionquorum.Evaluate(check.Regions, states, quorum, now, check.StaleThreshold())
+	sig.eval = &eval
+
+	onTimeWithin := time.Duration(check.Period) + check.TimeoutOrDefault(s.defaultCheckTimeout)
+
+	split := regionquorum.SplitOf(&eval, states, now, onTimeWithin)
+	if !split.Active {
+		return sig
+	}
+
+	confirmation := time.Duration(check.ConfirmationPeriodSeconds) * time.Second
+
+	sig.split = true
+	sig.splitSettled = now.Sub(split.FailingSince) >= confirmation
+	sig.openable = false
+	// A checker warning is a passing region here, so it clears the
+	// confirmation clock like any other pass.
+	sig.isSuccess = !sig.isFailure
+	sig.isWarning = false
+
+	return sig
+}
+
 // deriveSignal reads a result as a check-level signal: the result's own
-// status in legacy mode, the quorum over the current regions otherwise.
+// status in legacy mode (adjusted when the regions disagree), the quorum over
+// the current regions otherwise.
 func (s *Service) deriveSignal(
 	ctx context.Context, check *models.Check, result *models.Result, status models.ResultStatus,
 ) (resultSignal, error) {
@@ -136,7 +237,7 @@ func (s *Service) deriveSignal(
 
 	_, regionCount, quorum := regionquorum.ForCheck(check)
 	if !regionquorum.UsesQuorum(quorum, regionCount) {
-		return legacy, nil
+		return s.splitSignal(ctx, check, result, status, quorum), nil
 	}
 
 	// A result with no region cannot say which region it speaks for; read it
@@ -178,17 +279,52 @@ func (s *Service) deriveSignal(
 func (s *Service) evaluateQuorum(
 	ctx context.Context, check *models.Check, quorum int, current *regionquorum.RegionState,
 ) (regionquorum.Evaluation, error) {
-	stored, err := s.db.ListCheckRegionStates(ctx, check.UID)
+	states, err := s.regionStates(ctx, check, current)
 	if err != nil {
-		return regionquorum.Evaluation{}, fmt.Errorf("failed to list region states: %w", err)
-	}
-
-	states := regionquorum.StatesOf(stored)
-	if current != nil {
-		states = append(states, *current)
+		return regionquorum.Evaluation{}, err
 	}
 
 	return regionquorum.Evaluate(check.Regions, states, quorum, s.clock.Now(), check.StaleThreshold()), nil
+}
+
+// regionStates reads the stored readings, one per region, with `current` in
+// place of its own region's row unless that row already holds this reading or
+// a newer one (recordRegionState has normally just written it).
+func (s *Service) regionStates(
+	ctx context.Context, check *models.Check, current *regionquorum.RegionState,
+) ([]regionquorum.RegionState, error) {
+	stored, err := s.db.ListCheckRegionStates(ctx, check.UID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list region states: %w", err)
+	}
+
+	states := regionquorum.StatesOf(stored)
+	if current == nil {
+		return states, nil
+	}
+
+	for i := range states {
+		if states[i].Region != current.Region {
+			continue
+		}
+
+		if states[i].LastResultAt.Before(current.LastResultAt) {
+			// Also true of the row just written for this very result: the
+			// database rounds to the microsecond. Keep when the region
+			// entered this side, which only the row knows.
+			since := states[i].Since
+			sameSide := states[i].Status.IsFailure() == current.Status.IsFailure()
+			states[i] = *current
+
+			if sameSide && current.Since.IsZero() {
+				states[i].Since = since
+			}
+		}
+
+		return states, nil
+	}
+
+	return append(states, *current), nil
 }
 
 // Keys of the regions snapshot kept in incident.Details. They mirror the
@@ -205,10 +341,8 @@ const (
 // regions fail right now, out of how many, against which quorum. Nil for a
 // single-region or passive check (senders fall back to the result's region).
 //
-// `eval` is the evaluation deriveSignal already computed (quorum mode). When
-// it is nil and the check still has several regions (`all`, or `default` with
-// 2 regions), the regions are evaluated once here: one ListCheckRegionStates
-// query per incident open or escalation, never per result.
+// `eval` is the evaluation deriveSignal already computed. When it is nil and
+// the check still has several regions, the regions are evaluated once here.
 func (s *Service) regionsSnapshot(
 	ctx context.Context, check *models.Check, result *models.Result, eval *regionquorum.Evaluation,
 ) models.JSONMap {

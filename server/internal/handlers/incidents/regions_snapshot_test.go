@@ -4,7 +4,6 @@ import (
 	"context"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -154,20 +153,27 @@ func TestIncidentRegionsQueryOncePerOpen(t *testing.T) {
 
 	w, counting := newCountingQuorumWorld(t)
 
-	// `all` over 2 regions is not quorum mode: no per-result region query.
+	// `all` over 2 regions is not quorum mode: a passing result on a healthy
+	// check does not read the region states.
 	c := w.newCheck(t, "pair-all", []string{"eu-west", "us-east"}, strPtr("all"))
 
-	// Positive control: results flow and nothing queries the region states
-	// until the incident opens.
 	for range 4 {
-		c.round(t, down("eu-west"), down("us-east"))
-		w.clk.Advance(10 * time.Second)
+		c.round(t, up("eu-west"), up("us-east"))
 	}
 
-	if c.incident(t) == nil {
-		c.roundsUntilIncident(t, down("eu-west"), down("us-east"))
+	require.Zero(t, counting.listStates.Load(), "no region-state query while healthy")
+
+	// Every failing result compares the regions once; opening the incident
+	// reuses that evaluation.
+	submitted := int64(0)
+	for c.incident(t) == nil {
+		require.Less(t, submitted, int64(100), "the incident never opened")
+		c.submit(t, []string{"eu-west", "us-east"}[submitted%2], models.ResultStatusDown)
+		w.clk.Advance(quorumStep)
+
+		submitted++
 	}
 
-	require.EqualValues(t, 1, counting.listStates.Load(),
-		"one region-state query for the open, none per result")
+	require.Equal(t, submitted, counting.listStates.Load(),
+		"one region-state query per failing result, none for the open")
 }

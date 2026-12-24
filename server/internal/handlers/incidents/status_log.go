@@ -76,13 +76,20 @@ func statusChangeReason(current models.CheckStatus, result *models.Result) strin
 	}
 }
 
-// logStatusChange writes statusChangeLog's line, if any.
+// logStatusChange writes statusChangeLog's line, if any. failingRegions names
+// the regions behind a regional issue: the result that moved the status may
+// come from a healthy one.
 func logStatusChange(
 	ctx context.Context, check *models.Check, previous, current models.CheckStatus, result *models.Result,
+	failingRegions []string,
 ) {
 	level, msg, attrs, ok := statusChangeLog(check, previous, current, result)
 	if !ok {
 		return
+	}
+
+	if current == models.CheckStatusWarning && len(failingRegions) > 0 {
+		attrs = append(attrs, "failingRegions", failingRegions)
 	}
 
 	slog.Log(ctx, level, msg, attrs...)

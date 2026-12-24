@@ -835,8 +835,6 @@ func (s *Service) processCheckResult(ctx context.Context, check *models.Check, r
 		return nil // Skip initial or unknown statuses
 	}
 
-	isSuccess, isFailure, isWarning := sig.isSuccess, sig.isFailure, sig.isWarning
-
 	// Look up any active incident first — we need it to decide between
 	// `down` (incident open or threshold crossed) and `validating` (failures
 	// observed, threshold not crossed yet, no incident open).
@@ -845,7 +843,8 @@ func (s *Service) processCheckResult(ctx context.Context, check *models.Check, r
 		return fmt.Errorf("failed to find active incident: %w", lookupErr)
 	}
 
-	now := s.clock.Now()
+	sig, now := sig.withIncident(activeIncident), s.clock.Now()
+	isSuccess, isFailure, isWarning := sig.isSuccess, sig.isFailure, sig.isWarning
 
 	// The confirmation hold (spec 2026-08-31-06). Computed ONCE, here, because
 	// it needs the dependency graph and the ancestors' live rows — pickStatus
@@ -878,7 +877,7 @@ func (s *Service) processCheckResult(ctx context.Context, check *models.Check, r
 
 	// The status-change line is written here, after the write landed, from the
 	// in-memory row: the one INFO line a healthy check run can produce.
-	logStatusChange(ctx, check, check.Status, newStatus, result)
+	logStatusChange(ctx, check, check.Status, newStatus, result, sig.failingRegions())
 
 	if wasStale {
 		s.recordMonitoringResumed(ctx, check, activeIncident, now)
@@ -1029,7 +1028,7 @@ func (s *Service) establishStatusInMaintenance(
 	}
 
 	s.publishStatusHint(ctx, check.OrganizationUID, check.UID, true)
-	logStatusChange(ctx, check, check.Status, newStatus, result)
+	logStatusChange(ctx, check, check.Status, newStatus, result, nil)
 
 	if wasStale {
 		s.recordMonitoringResumed(ctx, check, activeIncident, now)
@@ -1264,9 +1263,19 @@ func deriveCheckStatus(
 	prevWasFailure := check.Status == models.CheckStatusDown ||
 		check.Status == models.CheckStatusValidating
 
-	newStreak, statusChangedAt := deriveStreakAndChange(check, sig, prevWasFailure, now)
-
 	newStatus := pickStatus(check, sig, activeIncident, holdConfirmation, now)
+
+	// A split's status does not depend on which region reported, so neither
+	// does its streak: it grows as long as the status holds.
+	if sig.split {
+		if newStatus == check.Status {
+			return newStatus, check.StatusStreak + 1, nil
+		}
+
+		return newStatus, 1, &now
+	}
+
+	newStreak, statusChangedAt := deriveStreakAndChange(check, sig, prevWasFailure, now)
 
 	// validating <-> down do not bump statusChangedAt: both are sub-states
 	// of "the check is failing right now". Warning is not a failure sub-state,
@@ -1326,6 +1335,9 @@ func pickStatus(
 	check *models.Check, sig resultSignal, activeIncident *models.Incident,
 	holdConfirmation bool, now time.Time,
 ) models.CheckStatus {
+	if sig.split {
+		return sig.splitStatus(activeIncident)
+	}
 	if sig.regional {
 		return models.CheckStatusWarning
 	}

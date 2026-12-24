@@ -170,9 +170,8 @@ func (s Setting) Resolve(n int) int {
 
 // UsesQuorum reports whether a check with n regions and an effective quorum q
 // is evaluated from its per-region states. Otherwise (one region, or a quorum
-// of every region) the per-result state machine applies unchanged: it IS the
-// "all regions agree" rule, and it keeps every existing single- and
-// dual-region check's incident timing exactly as it was.
+// of every region) the per-result state machine applies: it IS the "all
+// regions agree" rule while the regions agree. When they do not, see Split.
 func UsesQuorum(q, n int) bool {
 	return n >= 2 && q >= 1 && q < n
 }
@@ -328,6 +327,56 @@ func Evaluate(
 	}
 
 	return eval
+}
+
+// Split is the disagreement of a check that needs EVERY region to fail: some
+// of its current regions fail while another one, still reporting on time,
+// passes. The per-result state machine cannot read it, since each result
+// contradicts the previous one.
+type Split struct {
+	// Active is true while the regions disagree.
+	Active bool
+	// FailingSince is when the region that has been failing the longest
+	// started to. Zero when Active is false.
+	FailingSince time.Time
+}
+
+// SplitOf looks for a split in an evaluation and the states it was made from.
+//
+// Only a region that reported within onTimeWithin counts as passing: one that
+// went silent during an outage must not hold back the incident until its
+// reading is stale.
+func SplitOf(eval *Evaluation, states []RegionState, now time.Time, onTimeWithin time.Duration) Split {
+	var (
+		split   Split
+		passing bool
+	)
+
+	for i := range states {
+		state := &states[i]
+
+		switch {
+		case Contains(eval.Passing, state.Region):
+			passing = passing || (!state.Status.IsFailure() && now.Sub(state.LastResultAt) <= onTimeWithin)
+		case Contains(eval.Failing, state.Region) && state.Status.IsFailure():
+			since := state.Since
+			if since.IsZero() {
+				since = state.LastResultAt
+			}
+
+			if split.FailingSince.IsZero() || since.Before(split.FailingSince) {
+				split.FailingSince = since
+			}
+		}
+	}
+
+	if !passing || split.FailingSince.IsZero() {
+		return Split{}
+	}
+
+	split.Active = true
+
+	return split
 }
 
 // Contains reports whether region is one of the check's current regions.

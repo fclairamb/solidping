@@ -157,11 +157,16 @@ type RegionalIssueResponse struct {
 // BuildRegionalIssue evaluates the stored readings exactly as the incident
 // engine does and returns the regional-issue block, or nil. Shared with the
 // MCP diagnose tool.
+//
+// A check that needs every region to fail only becomes `warning` once its
+// regions have disagreed for the confirmation period. The engine wrote that
+// decision to the status, so it is read from there.
 func BuildRegionalIssue(
 	check *models.Check, rows []models.CheckRegionState, now time.Time,
 ) *RegionalIssueResponse {
 	_, regionCount, quorum := regionquorum.ForCheck(check)
-	if !regionquorum.UsesQuorum(quorum, regionCount) {
+	if regionCount < 2 ||
+		(!regionquorum.UsesQuorum(quorum, regionCount) && check.Status != models.CheckStatusWarning) {
 		return nil
 	}
 
