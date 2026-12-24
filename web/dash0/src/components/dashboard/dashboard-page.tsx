@@ -29,6 +29,7 @@ import {
   useCheckGroups,
   useCheckStatsAvailability,
   useCheckStatsCounts,
+  useRecentFailures,
   useIncidents,
   useInfiniteChecks,
   useOrgAvailabilityBucketsPages,
@@ -81,6 +82,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UptimeStrip, type UptimeBucket } from "@/components/ui/uptime-strip";
 import { MyOnCallWidget } from "@/components/dashboard/my-on-call";
+import { RecentFailuresCard } from "@/components/dashboard/recent-failures-card";
+import { SectionError } from "@/components/dashboard/section-error";
 import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
 import {
   checksFiltersLinkSearch,
@@ -290,6 +293,14 @@ export function OrgDashboardPage({
     filter: statsFilter,
     enabled: filterReady,
   });
+  // One row per check with a failed run lately (spec 2026-12-24-01), following
+  // the same filters as the checks card. Not refetched on each result hint: a
+  // poll bounds its staleness, status transitions invalidate it.
+  const recentFailuresQuery = useRecentFailures(org, {
+    refetchInterval: stretchWhileLive(RESULT_POLL_MS, checksLive),
+    filter: statsFilter,
+    enabled: filterReady,
+  });
   const incidentsQuery = useIncidents(org, {
     state: "active",
     size: 5,
@@ -396,6 +407,7 @@ export function OrgDashboardPage({
     availabilityQuery.refetch();
     incidentsQuery.refetch();
     hourlyResultsQuery.refetch();
+    recentFailuresQuery.refetch();
   };
 
   const isRefetching =
@@ -404,7 +416,8 @@ export function OrgDashboardPage({
     statsQuery.isRefetching ||
     availabilityQuery.isRefetching ||
     incidentsQuery.isRefetching ||
-    hourlyResultsQuery.isRefetching;
+    hourlyResultsQuery.isRefetching ||
+    recentFailuresQuery.isRefetching;
 
   const latestUpdate = Math.max(
     checksQuery.dataUpdatedAt || 0,
@@ -413,6 +426,7 @@ export function OrgDashboardPage({
     availabilityQuery.dataUpdatedAt || 0,
     incidentsQuery.dataUpdatedAt || 0,
     hourlyResultsQuery.dataUpdatedAt || 0,
+    recentFailuresQuery.dataUpdatedAt || 0,
   );
   const updatedLabel =
     latestUpdate > 0
@@ -667,6 +681,18 @@ export function OrgDashboardPage({
           ) : null}
 
           <MyOnCallWidget org={org} />
+
+          {/* Under a filter that matches no check, the no-match card already
+              says it. */}
+          {noMatch ? null : (
+            <RecentFailuresCard
+              org={org}
+              response={recentFailuresQuery.data}
+              isError={recentFailuresQuery.isError}
+              onRetry={() => recentFailuresQuery.refetch()}
+              tickNow={tickNow}
+            />
+          )}
 
           {/* Same as the availability tile: under no-match the query is
               disabled and would pend forever — the card's empty row is the
@@ -934,22 +960,6 @@ const BANNER_TONE = {
   warning: "border-status-warning/30 from-status-warning/15",
 } as const;
 const BANNER_LINK = "cursor-pointer transition-shadow hover:shadow-card-hover";
-
-interface SectionErrorProps {
-  onRetry: () => void;
-}
-
-function SectionError({ onRetry }: SectionErrorProps) {
-  const { t } = useTranslation("dashboard");
-  return (
-    <div className="flex items-center justify-between rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-      <span>{t("errors.section")}</span>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        {t("errors.retry")}
-      </Button>
-    </div>
-  );
-}
 
 // Height of one row of the checks card (py-2.5 around a 20px line, plus the
 // 1px divider). The rows are laid out with `content-visibility: auto`, so the

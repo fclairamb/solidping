@@ -1450,6 +1450,13 @@ type Service interface {
 	GetChecksAvailability(
 		ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
 	) ([]models.AvailabilityCounts, error)
+	// ListRecentFailures returns, one entry per check, the failed raw runs
+	// (down, timeout, error) of the non-deleted, non-internal checks matching
+	// filter since opts.Since, and the number of checks with one before
+	// opts.Limit (spec 2026-12-24-01).
+	ListRecentFailures(
+		ctx context.Context, orgUID string, filter *models.ListChecksFilter, opts *models.RecentFailuresOptions,
+	) ([]models.CheckRecentFailures, int, error)
 	// GetMatchingChecksAvailability is GetOrgAvailability restricted to the
 	// non-deleted, non-internal checks matching filter, through a sub-select
 	// on checks (spec 2026-12-18-12).

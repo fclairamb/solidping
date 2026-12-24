@@ -101,6 +101,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"history_reset", runHistoryReset},
 		{"check_samples", runCheckSamples},
 		{"check_stats_filters", runCheckStatsFilters},
+		{"recent_failures", runRecentFailures},
 		{"audit_streams", runAuditStreams},
 		{"system_audit_streams", runSystemAuditStreams},
 	}
