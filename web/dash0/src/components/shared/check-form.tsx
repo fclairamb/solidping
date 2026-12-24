@@ -28,6 +28,9 @@ import {
 } from "@/components/shared/browser-capability";
 import { isRegionOffline, offlineRegionNames } from "@/lib/region-outage";
 import { isPassiveCheckType } from "@/lib/check-scheduling";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { LeaveConfirmDialog } from "@/components/shared/leave-confirm-dialog";
+import { snapshotsEqual } from "@/lib/form-snapshot";
 import { lastPlacementSeed, pruneLastPlacement, type LastPlacement } from "@/lib/last-placement";
 import {
   FAIL_QUORUM_MAX,
@@ -1023,6 +1026,102 @@ const showSlugFromNameOffer =
   // Result inversion: off unless the check carries it. Unlike degradedEnabled
   // there is no rollout default — a boolean, always sent.
   const [inverted, setInverted] = useState(initialData?.inverted ?? false);
+
+  // ── Unsaved-changes guard ─────────────────────────────────────────────────
+  // The dirty check compares a snapshot of every persisted field against the
+  // state the form was seeded with. The baseline is captured once the two
+  // asynchronously seeded selections (notification channel bindings and staged
+  // dependencies) have landed, so an edit form never starts dirty. Covered
+  // fields: type, enabled, name, slug, description, checkGroupUid,
+  // escalationPolicyUid, period (normalized to seconds, from the passive
+  // value+unit or the raw HMS string), the full per-type config state (from
+  // which the submit payload's `config` is built), timeoutSeconds,
+  // tunnelCheckUid, discovery settings, ipVersion, placement / regionCount /
+  // selectedRegions, regionSpread (value + unit), tracerouteOnFailure,
+  // reminderInterval, failQuorum (mode + count), flapping tuning
+  // (reopenCooldownMultiplier, flappingWindowSeconds, flapBackoffFactor,
+  // maxRecoveryMultiplier), incident confirmation/recovery periods, degraded
+  // detection fields (enabled, failures, failuresWindow, slow, slowWindow,
+  // slowThresholdMs), inverted, the editable labels, the selected
+  // notification channels (order-insensitive) and the staged dependency edges
+  // (uid/kind/description, order-insensitive). Ephemeral UI state — errors,
+  // submitAttempts, touchedFields, open sections, type search, sample picker,
+  // secret mode UI — is excluded.
+  const buildFormSnapshot = (): Record<string, unknown> => ({
+    type,
+    enabled,
+    name,
+    slug,
+    description,
+    checkGroupUid,
+    escalationPolicyUid,
+    periodSeconds: hmsToSeconds(
+      isPassiveCheckType(type) ? formatPeriod(periodValue, periodUnit) : period,
+    ),
+    config: configState,
+    timeoutSeconds,
+    tunnelCheckUid,
+    discovery: discoverySettings,
+    ipVersion,
+    regions: {
+      placement,
+      regionCount,
+      selected: [...selectedRegions].sort(),
+    },
+    regionSpread: { value: regionSpreadValue, unit: regionSpreadUnit },
+    tracerouteOnFailure,
+    reminderInterval,
+    failQuorum: { mode: failQuorumModeValue, count: failQuorumCount },
+    flapping: {
+      reopenCooldownMultiplier,
+      flappingWindowSeconds,
+      flapBackoffFactor,
+      maxRecoveryMultiplier,
+    },
+    incident: {
+      confirmationPeriodSeconds,
+      recoveryPeriodSeconds,
+    },
+    degraded: {
+      degradedEnabled,
+      degradedFailures,
+      degradedFailuresWindow,
+      degradedSlow,
+      degradedSlowWindow,
+      slowThresholdMs,
+    },
+    inverted,
+    labels,
+    connections: [...(connectionUids ?? [])].sort(),
+    dependencies: (dependsOnParents ?? [])
+      .map((p) => ({ uid: p.uid, kind: p.kind, description: p.description }))
+      .sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0)),
+  });
+  // The baseline is the seeded state, computed once both asynchronously seeded
+  // selections (notification channel bindings and staged dependencies) have
+  // landed, so an edit form never starts dirty. The memo re-runs when either
+  // of those flags flips false→true, i.e. exactly once after seeding.
+  const bindingsLoaded = connectionUids !== null;
+  const depsLoaded = dependsOnParents !== null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately keyed on the seeding flags only; see comment above
+  const baselineSnapshot = useMemo(() => buildFormSnapshot(), [bindingsLoaded, depsLoaded]);
+  const snapshotDirty = !snapshotsEqual(
+    buildFormSnapshot(),
+    baselineSnapshot,
+  );
+  // Flipped around the submit call so the guard stays silent for the
+  // post-save navigation (which happens before this component re-renders);
+  // reset on failure so the guard comes back for further edits.
+  const [savedBypass, setSavedBypass] = useState(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  const dirty = snapshotDirty && !savedBypass;
+  const { blocker } = useUnsavedChanges(dirty);
   const [error, setError] = useState<string | null>(null);
   // Bumped on every submit attempt; collapsible sections that own a live
   // validation error read it via expandSignal to force-expand + scroll.
@@ -1694,7 +1793,9 @@ const showSlugFromNameOffer =
 
     try {
       let sealed = await sealFresh();
-      const submitWith = (sealedSecrets: SealedSecrets | null) => onSubmit({
+      const submitWith = (sealedSecrets: SealedSecrets | null) => {
+      setSavedBypass(true);
+      return onSubmit({
         ...(sealedSecrets ? { sealedSecrets } : {}),
         type: mode === "create" ? type : undefined,
         enabled,
@@ -1795,6 +1896,7 @@ const showSlugFromNameOffer =
             }
           : {}),
       });
+    };
       try {
         await submitWith(sealed);
       } catch (err) {
@@ -1805,6 +1907,7 @@ const showSlugFromNameOffer =
         await submitWith(sealed);
       }
     } catch (err) {
+      setSavedBypass(false);
       // One surface, one variant (spec 2026-09-07-02 §B.2): a refused demo
       // write already gets the deduplicated toast from api/client.ts. Setting
       // `error` here would render a second, redundant copy in the destructive
@@ -1843,6 +1946,10 @@ const showSlugFromNameOffer =
           mode === "create" ? t("form.failedToCreate") : t("form.failedToUpdate")
         );
       }
+    } finally {
+      // After a successful save the route has already navigated (the guard
+      // stayed silent for it); only reset when the operator is still here.
+      if (mountedRef.current) setSavedBypass(false);
     }
   };
 
@@ -2030,6 +2137,7 @@ const showSlugFromNameOffer =
       }}
     >
       <div className="space-y-6 max-w-2xl" ref={formRootRef}>
+        <LeaveConfirmDialog blocker={blocker} />
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={onCancel} aria-label={t("common:back")}>
             <ArrowLeft className="h-4 w-4" />
