@@ -164,8 +164,8 @@ test.describe("Element contrast", () => {
     const row = page.locator('[data-testid="glance-row"][data-check-name="Paused Job"]');
     await expect(row).toBeVisible();
 
-    // No whole-row opacity dimming (the old wrapper's opacity-60 dragged
-    // the badge to ~3.1:1); the paused look comes from desaturation.
+    // No whole-row opacity dimming (opacity-60 dragged rendered colors to
+    // ~3.1:1); the paused look never relies on opacity.
     const rows = await page.getByTestId("glance-row").evaluateAll((els) =>
       els.map((el) => ({
         opacity: getComputedStyle(el).opacity,
@@ -177,14 +177,25 @@ test.describe("Element contrast", () => {
       expect(r.cls).not.toContain("opacity-60");
     }
 
-    // The status badge still carries its full status color: >= 4.5:1.
+    // The paused look = desaturated uptime strip + muted text + neutral
+    // badge. The badge itself is NOT inside the grayscale subtree, so its
+    // computed colors are the rendered ones and genuinely clear 4.5:1.
     const badge = row.getByTestId("status-badge");
     await expect(badge).toBeVisible();
     const badgeContrast = await contrastOf(badge);
     expect(badgeContrast.ratio).toBeGreaterThanOrEqual(4.5);
+    // Neutral muted badge: bg-muted/text-muted-foreground override the
+    // status variant, and it must not sit under a grayscale filter (which
+    // would desaturate it without the computed style knowing).
+    await expect(badge).toHaveClass(/bg-muted/);
+    await expect(badge).toHaveClass(/text-muted-foreground/);
+    expect(
+      await badge.evaluate((el) => !!el.closest(".grayscale")),
+    ).toBe(false);
 
-    // The row stays visually distinct: desaturated (grayscale) and the
-    // check name reads muted foreground.
+    // Exactly one grayscale element per disabled row: the uptime-strip
+    // wrapper, so the bars desaturate while the badge keeps its real
+    // rendered contrast. The check name reads muted foreground.
     await expect(row.locator(".grayscale")).toHaveCount(1);
     await expect(row.getByTestId("glance-check-name")).toHaveClass(/text-muted-foreground/);
   });
