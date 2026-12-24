@@ -152,10 +152,13 @@
     "allShown_other": "すべての {{count}} 件のチェックを表示しています"
   },
   "activeIncidents": {
-    "title": "進行中のインシデント",
+    "title": "現在の問題",
     "footer": "すべてのインシデントを見る →",
-    "empty": "進行中のインシデントはありません",
-    "untitled": "タイトルなしのインシデント"
+    "empty": "現在の問題はありません",
+    "untitled": "タイトルなしのインシデント",
+    "publicState": "{{page}}: {{state}}",
+    "stillPublic": "{{page}} でまだ公開中です。インシデントは解決済みです",
+    "publicOnly": "{{page}} で宣言されました (インシデントなし)"
   },
   "errors": {
     "section": "読み込みに失敗しました。",

@@ -25,6 +25,20 @@ votre compte.
 
 Les sondes enregistrées pendant une [fenêtre de maintenance](./maintenance-windows.md#dashboard-availability) planifiée sont exclues par défaut des chiffres et des bandeaux de l'aperçu (un réglage dans les paramètres de l'organisation).
 
+## Problèmes en cours {#current-issues}
+
+*Depuis la v0.78.*
+
+La carte apparaît dès que quelque chose ne va pas, et liste au même endroit :
+
+- les incidents actifs, les cinq plus récents, chacun avec son état sur les
+  [pages de statut](./status-pages.md) où il est publié ;
+- les entrées encore ouvertes sur une page de statut sans incident actif :
+  l'incident est résolu mais son entrée est restée ouverte, ou l'entrée a été
+  déclarée directement sur la page. **Résoudre sur la page de statut** la ferme
+  avec un message « résolu » standard. Une confirmation est demandée quand
+  l'entrée a été déclarée sur la page.
+
 ## Filtres {#filters}
 
 *Depuis la v0.71.*
@@ -39,8 +53,8 @@ bien que le nombre de contrôles est toujours celui des lignes. Un badge
 **Filtré** à côté du nom de l'organisation rappelle que la page n'en montre
 qu'une partie.
 
-La carte et le compteur **Incidents actifs** ne suivent pas encore le filtre :
-ils portent sur tous les contrôles de l'organisation et l'indiquent (« tous les
+La carte **Problèmes en cours** et le compteur des incidents actifs ne suivent
+pas encore le filtre : ils portent sur tous les contrôles de l'organisation et l'indiquent (« tous les
 contrôles ») tant qu'un filtre est actif.
 
 Le filtre est dans l'adresse de la page (`?group=production&status=down`, les

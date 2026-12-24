@@ -529,7 +529,9 @@
       "button": "Résoudre sur la page de statut",
       "hint": "Publie un message standard « résolu » pour vos clients. Pour écrire le vôtre, utilisez « Poster une mise à jour ».",
       "done": "Résolu sur {{page}}. Vos clients voient un message « résolu ».",
-      "failed": "Impossible de résoudre la publication sur {{page}}."
+      "failed": "Impossible de résoudre la publication sur {{page}}.",
+      "confirmTitle": "Résoudre sur {{page}} ?",
+      "confirmDescription": "Vos clients reçoivent un message standard « résolu », qui ne peut pas être retiré."
     },
     "standalone": {
       "title": "Avis indépendants",

@@ -152,10 +152,13 @@
     "allShown_other": "已显示全部 {{count}} 个监控项"
   },
   "activeIncidents": {
-    "title": "未解决的故障",
+    "title": "当前问题",
     "footer": "查看所有故障 →",
-    "empty": "无未解决的故障",
-    "untitled": "未命名故障"
+    "empty": "当前没有问题",
+    "untitled": "未命名故障",
+    "publicState": "{{page}}：{{state}}",
+    "stillPublic": "在 {{page}} 上仍未关闭，故障已解决",
+    "publicOnly": "在 {{page}} 上声明，没有关联故障"
   },
   "errors": {
     "section": "加载失败。",

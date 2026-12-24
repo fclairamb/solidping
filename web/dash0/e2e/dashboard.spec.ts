@@ -182,6 +182,16 @@ async function mockDashboard(
     }),
   );
 
+  // The current-issues card also lists what the public pages still announce:
+  // the entries other specs leave open must not show up here.
+  await page.route("**/api/v1/orgs/*/status-pages", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: [] }),
+    }),
+  );
+
   // Answers for the requested checks only, as the server does, so a row
   // only gets its strip once its page's own request went out.
   await page.route("**/api/v1/orgs/*/availability/buckets*", (route) => {
@@ -825,6 +835,82 @@ test.describe("Dashboard", () => {
     expect(incidentBox).not.toBeNull();
     expect(glanceBox).not.toBeNull();
     expect(incidentBox!.y).toBeLessThan(glanceBox!.y);
+  });
+
+  test("the current-issues card shows the public state of incidents and resolves the entries left open", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const statusPageUid = "11111111-1111-1111-1111-111111111111";
+    const incidentUid = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+    const staleUid = "22222222-2222-2222-2222-222222222222";
+    const declaredUid = "33333333-3333-3333-3333-333333333333";
+    const publishedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+    await mockDashboard(page, {
+      checks: [
+        { uid: "cccccccc-cccc-cccc-cccc-cccccccccccc", name: "Watched Service", status: "up" },
+      ],
+      incidents: [
+        { uid: incidentUid, title: "Database latency spike", state: "active", startedAt: publishedAt },
+      ],
+    });
+
+    let open = [
+      { uid: "44444444-4444-4444-4444-444444444444", title: "Slow pages", state: "identified", incidentUid },
+      { uid: staleUid, title: "Checkout is slow", state: "monitoring", incidentUid: "55555555-5555-5555-5555-555555555555", stale: true },
+      { uid: declaredUid, title: "Provider outage", state: "investigating" },
+    ].map((p) => ({ statusPageUid, publishedAt, ...p }));
+    await page.route("**/api/v1/orgs/*/status-pages", (route) =>
+      route.fulfill({
+        json: { data: [{ uid: statusPageUid, name: "Acme status", slug: "acme" }] },
+      }),
+    );
+    await page.route(`**/api/v1/orgs/*/status-pages/${statusPageUid}/incidents?*`, (route) =>
+      route.fulfill({
+        json: {
+          data: route.request().url().includes("stale=true")
+            ? open.filter((p) => "stale" in p)
+            : open,
+        },
+      }),
+    );
+    const posted: unknown[] = [];
+    await page.route(`**/status-pages/${statusPageUid}/incidents/*/updates`, (route) => {
+      const uid = new URL(route.request().url()).pathname.split("/").at(-2);
+      posted.push({ uid, body: route.request().postDataJSON() });
+      open = open.filter((p) => p.uid !== uid);
+      return route.fulfill({ json: { uid, statusPageUid, state: "resolved" } });
+    });
+
+    await page.goto("orgs/test");
+    const card = page.getByTestId("active-incidents");
+    await expect(card.getByTestId("active-incident-public-state")).toHaveAttribute(
+      "data-state",
+      "identified",
+    );
+
+    // Only the entries with no active incident get a row of their own.
+    const rows = card.getByTestId("public-only-issue");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText("Checkout is slow");
+    await expect(rows.nth(1)).toContainText("Provider outage");
+
+    // Its incident is over: one click.
+    await rows.nth(0).getByTestId("resolve-publication-button").click();
+    await expect(rows).toHaveCount(1);
+
+    // Declared on the page, it may still be going on: asks first.
+    await rows.nth(0).getByTestId("resolve-publication-button").click();
+    await page.getByTestId("resolve-publication-cancel").click();
+    await expect(rows).toHaveCount(1);
+    await rows.nth(0).getByTestId("resolve-publication-button").click();
+    await page.getByTestId("resolve-publication-confirm").click();
+    await expect(rows).toHaveCount(0);
+    expect(posted).toEqual([
+      { uid: staleUid, body: { kind: "resolved" } },
+      { uid: declaredUid, body: { kind: "resolved" } },
+    ]);
   });
 
   test("active-incidents KPI shows the server-side total, not the truncated page", async ({

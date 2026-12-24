@@ -24,6 +24,20 @@ last 24 hours, 7 days and 30 days. The choice is saved on your account.
 
 Probes recorded during a planned [maintenance window](./maintenance-windows.md#dashboard-availability) are left out of the figures and of the glance strips by default (a setting in the organization settings).
 
+## Current issues
+
+*Since v0.78.*
+
+The card shows when something is wrong right now, and lists in one place:
+
+- the active incidents, the five most recent ones, each with its state on the
+  [status pages](./status-pages.md) it is published on;
+- the entries still open on a status page with no active incident: the
+  incident is resolved but its entry was left open, or the entry was declared
+  on the page directly. **Resolve on the status page** closes one with a
+  standard "resolved" message. It asks for a confirmation when the entry was
+  declared on the page.
+
 ## Filters
 
 *Since v0.71.*
@@ -37,9 +51,9 @@ the server, so the number of checks always equals the number of rows. A
 **Filtered** badge next to the organization name says the page shows part of
 it.
 
-The **Active incidents** card and counter do not follow the filter yet: they
-stay on every check of the organization and say "all checks" while a filter is
-active.
+The **Current issues** card and the active incidents counter do not follow the
+filter yet: they stay on every check of the organization and say "all checks"
+while a filter is active.
 
 The filter lives in the page address (`?group=production&status=down`, the
 same parameters as the checks page), so a filtered dashboard can be shared or

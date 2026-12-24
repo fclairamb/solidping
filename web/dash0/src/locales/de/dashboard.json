@@ -160,10 +160,13 @@
     "allShown_other": "Alle {{count}} Checks angezeigt"
   },
   "activeIncidents": {
-    "title": "Aktive Vorfälle",
+    "title": "Aktuelle Probleme",
     "footer": "Alle Vorfälle anzeigen →",
-    "empty": "Keine aktiven Vorfälle",
-    "untitled": "Vorfall ohne Titel"
+    "empty": "Keine aktuellen Probleme",
+    "untitled": "Vorfall ohne Titel",
+    "publicState": "{{page}}: {{state}}",
+    "stillPublic": "Auf {{page}} noch offen, der Vorfall ist gelöst",
+    "publicOnly": "Auf {{page}} gemeldet, ohne Vorfall"
   },
   "errors": {
     "section": "Laden fehlgeschlagen.",
