@@ -57,7 +57,8 @@
     "checkInbox": "もう少しです。受信箱を確認して購読を確定してください。",
     "error": "問題が発生しました。もう一度お試しください。",
     "feedLink": "RSS で購読",
-    "emailOnlyNote": "Webhook および Slack の通知はこのページの運営者が設定します。必要な場合は運営者にお問い合わせください。"
+    "emailOnlyNote": "Webhook および Slack の通知はこのページの運営者が設定します。必要な場合は運営者にお問い合わせください。",
+    "errorInvalid": "メールアドレスが正しくないようです。確認してもう一度お試しください。"
   },
   "servicesOperational": "{{total}} 個のサービスのうち {{ok}} 個が正常",
   "activeIncidents": "進行中のインシデント",
@@ -156,5 +157,9 @@
     "degraded_performance": "性能低下",
     "partial_outage": "一部障害",
     "major_outage": "重大障害"
-  }
+  },
+  "temporarilyUnavailable": "ステータスページは一時的に利用できません",
+  "temporarilyUnavailableDescription": "ステータスページに接続できませんでした。通常は一時的な問題です。もう一度お試しください。",
+  "retry": "再試行",
+  "historyLoadError": "インシデント履歴を読み込めませんでした。もう一度お試しください。"
 }

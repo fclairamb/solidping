@@ -57,7 +57,8 @@
     "checkInbox": "Prawie gotowe! Sprawdź skrzynkę e-mail, aby potwierdzić subskrypcję.",
     "error": "Coś poszło nie tak. Spróbuj ponownie.",
     "feedLink": "Subskrybuj przez RSS",
-    "emailOnlyNote": "Powiadomienia webhook i Slack są konfigurowane przez operatora tej strony - zapytaj go, jeśli ich potrzebujesz."
+    "emailOnlyNote": "Powiadomienia webhook i Slack są konfigurowane przez operatora tej strony - zapytaj go, jeśli ich potrzebujesz.",
+    "errorInvalid": "Ten adres e-mail wygląda na nieprawidłowy. Sprawdź go i spróbuj ponownie."
   },
   "servicesOperational": "{{ok}} z {{total}} usług działa",
   "activeIncidents": "Aktywne incydenty",
@@ -165,5 +166,9 @@
     "degraded_performance": "Ograniczona wydajność",
     "partial_outage": "Częściowa awaria",
     "major_outage": "Poważna awaria"
-  }
+  },
+  "temporarilyUnavailable": "Strona statusu tymczasowo niedostępna",
+  "temporarilyUnavailableDescription": "Nie udało się połączyć ze stroną statusu. Zwykle jest to tymczasowe — spróbuj ponownie.",
+  "retry": "Ponów próbę",
+  "historyLoadError": "Nie udało się wczytać historii incydentów. Spróbuj ponownie."
 }

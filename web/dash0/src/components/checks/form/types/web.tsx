@@ -7,6 +7,7 @@ import { getFieldError } from "@/hooks/use-check-validation";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, validationMessage } from "./common";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 // ── WebSocket ──
 export interface WebsocketState {
@@ -46,7 +47,7 @@ function WebsocketFields({
     <>
       <div className="space-y-2">
         <Label htmlFor="url">{t("form.url")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "url")}
           id="url"
           type="url"
           placeholder="wss://example.com/ws"
@@ -56,9 +57,7 @@ function WebsocketFields({
           data-testid="check-url-input"
         />
         {getFieldError(errors, "url") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "url")}
-          </p>
+          <p id={fieldErrorId("url")} className="text-xs text-destructive">{getFieldError(errors, "url")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -130,7 +129,7 @@ function BrowserFields({
     <>
       <div className="space-y-2">
         <Label htmlFor="url">{t("form.url")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "url")}
           id="url"
           type="url"
           placeholder="https://example.com"
@@ -140,9 +139,7 @@ function BrowserFields({
           data-testid="check-url-input"
         />
         {getFieldError(errors, "url") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "url")}
-          </p>
+          <p id={fieldErrorId("url")} className="text-xs text-destructive">{getFieldError(errors, "url")}</p>
         )}
       </div>
       <div className="space-y-2">

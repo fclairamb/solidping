@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Rss } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSubscribe } from "@/api/hooks";
+import { ApiError } from "@/api/client";
 import { PRIMARY_BUTTON_CLASSES } from "@/lib/primary-button";
 
 interface SubscribeWidgetProps {
@@ -64,13 +65,33 @@ export function SubscribeWidget({
                 placeholder={t("subscribe.emailPlaceholder")}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 disabled={subscribe.isPending}
+                aria-invalid={subscribe.isError}
+                aria-describedby={
+                  subscribe.isError ? "subscribe-error" : undefined
+                }
               />
               {subscribe.isError && (
                 // --destructive (not a hardcoded red-*) so this stays legible
                 // and on-brand in dark mode like every other destructive
-                // surface in the app.
-                <p className="mt-1 text-sm text-destructive">
-                  {t("subscribe.error")}
+                // surface in the app. role="alert" announces the failure
+                // without moving focus; aria-describedby on the input links
+                // it to what went wrong.
+                <p
+                  id="subscribe-error"
+                  role="alert"
+                  className="mt-1 text-sm text-destructive"
+                >
+                  {/* A 4xx from the server almost always means the address
+                      itself was rejected (format, disposable domain, blocked
+                      recipient): name the likely cause instead of a generic
+                      "something went wrong". Server trouble and network
+                      failures keep the generic message. */}
+                  {subscribe.error instanceof ApiError &&
+                  subscribe.error.status !== undefined &&
+                  subscribe.error.status >= 400 &&
+                  subscribe.error.status < 500
+                    ? t("subscribe.errorInvalid")
+                    : t("subscribe.error")}
                 </p>
               )}
             </div>

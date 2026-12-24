@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { useStagedPublicStatusPage } from "@/api/hooks";
+import { isLockedError, useStagedPublicStatusPage } from "@/api/hooks";
+import { StatusPageError } from "./status-page-error";
 import { StatusPageView } from "@/components/shared/status-page-view";
+import { UnlockForm } from "@/components/shared/unlock-form";
 import { useLanguageFromPage } from "@/hooks/useLanguageFromPage";
 import { readSpPage } from "@/lib/sp-page";
 
@@ -28,7 +30,7 @@ export function IndexPage() {
 // $org/$slug route's view exactly, but keeps the address bar on the custom host.
 function CustomDomainStatusPage({ org, slug }: { org: string; slug: string }) {
   const { t } = useTranslation();
-  const { page, isLoading, error, ...stages } =
+  const { page, isLoading, error, refetch, ...stages } =
     useStagedPublicStatusPage(org, slug);
 
   useLanguageFromPage(org, slug, page);
@@ -41,17 +43,14 @@ function CustomDomainStatusPage({ org, slug }: { org: string; slug: string }) {
     );
   }
 
-  if (error || !page) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold">{t("statusPageNotFound")}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {t("statusPageNotFoundDescription")}
-          </p>
-        </div>
-      </div>
-    );
+  // Same as the /$org/$slug route: a password-protected page answers 401
+  // STATUS_PAGE_LOCKED, which is not a missing/unavailable page.
+  if (isLockedError(error)) {
+    return <UnlockForm org={org} slug={slug} onUnlocked={() => refetch()} />;
+  }
+
+  if (!page) {
+    return <StatusPageError error={error} onRetry={() => refetch()} />;
   }
 
   return <StatusPageView page={page} org={org} stages={stages} />;

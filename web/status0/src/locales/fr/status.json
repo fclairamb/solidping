@@ -57,7 +57,8 @@
     "checkInbox": "Presque terminé ! Consultez votre boîte de réception pour confirmer votre abonnement.",
     "error": "Une erreur s'est produite. Veuillez réessayer.",
     "feedLink": "S'abonner via RSS",
-    "emailOnlyNote": "Les notifications par webhook et Slack sont configurées par l’exploitant de cette page — demandez-lui si vous en avez besoin."
+    "emailOnlyNote": "Les notifications par webhook et Slack sont configurées par l’exploitant de cette page — demandez-lui si vous en avez besoin.",
+    "errorInvalid": "Cette adresse e-mail semble incorrecte. Veuillez la vérifier et réessayer."
   },
   "servicesOperational": "{{ok}} service(s) opérationnel(s) sur {{total}}",
   "activeIncidents": "Incidents en cours",
@@ -159,5 +160,9 @@
     "degraded_performance": "Performances dégradées",
     "partial_outage": "Panne partielle",
     "major_outage": "Panne majeure"
-  }
+  },
+  "temporarilyUnavailable": "Page de statut temporairement indisponible",
+  "temporarilyUnavailableDescription": "Nous n'avons pas pu joindre la page de statut. C'est généralement temporaire — veuillez réessayer.",
+  "retry": "Réessayer",
+  "historyLoadError": "Impossible de charger l'historique des incidents. Veuillez réessayer."
 }

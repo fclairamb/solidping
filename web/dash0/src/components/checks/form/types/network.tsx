@@ -20,6 +20,7 @@ import { useCheckFormFields } from "./context";
 import { useLocalSocketOffered } from "../local-socket";
 import { PortChips, PortInput, PortRangeError } from "../port-input";
 import { applyHostInput } from "./ports";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 const hostRequired = (host: string): FieldErrors =>
   host ? [] : [{ name: "host", message: validationMessage("hostRequired") }];
@@ -217,7 +218,7 @@ function TcpFields({
       {socketMode ? (
         <div className="space-y-2">
           <Label htmlFor="tcpSocketPath">{t("network.socketPath")}</Label>
-          <Input
+          <Input {...fieldErrorProps(errors, "socket")}
             id="tcpSocketPath"
             type="text"
             placeholder="/run/app/app.sock"
@@ -233,7 +234,7 @@ function TcpFields({
             {t("network.socketHelp")}
           </p>
           {getFieldError(errors, "socket") && (
-            <p className="text-xs text-destructive" data-testid="tcp-socket-error">
+            <p id={fieldErrorId("socket")} data-testid="tcp-socket-error" className="text-xs text-destructive">
               {getFieldError(errors, "socket")}
             </p>
           )}
@@ -242,7 +243,7 @@ function TcpFields({
         <div className="space-y-2">
           <Label>{t("form.host")}</Label>
           <div className="flex gap-2">
-            <Input
+            <Input {...fieldErrorProps(errors, "host")}
               id="host"
               type="text"
               placeholder={type === "udp" ? "8.8.8.8" : "example.com"}
@@ -268,14 +269,10 @@ function TcpFields({
             onSelect={(port) => onChange({ ...state, port })}
           />
           {getFieldError(errors, "host") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "host")}
-            </p>
+            <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
           )}
           {getFieldError(errors, "port") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "port")}
-            </p>
+            <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
           )}
         </div>
       )}
@@ -435,7 +432,7 @@ function SshFields({
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="server.example.com"
@@ -456,14 +453,10 @@ function SshFields({
         </div>
         <PortRangeError value={state.port} />
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         {getFieldError(errors, "port") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "port")}
-          </p>
+          <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -589,7 +582,7 @@ function Socks5Fields({
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="proxy.example.com"
@@ -610,9 +603,7 @@ function Socks5Fields({
         </div>
         <PortRangeError value={state.port} />
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         <p className="text-xs text-muted-foreground">
           {t("network.socks5Help")}
@@ -643,7 +634,7 @@ function Socks5Fields({
         <Label htmlFor="socks5-test-target">
           {t("network.socks5TestTargetOptional")}
         </Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "testTarget")}
           id="socks5-test-target"
           type="text"
           placeholder="intranet.example.com:443"
@@ -655,9 +646,7 @@ function Socks5Fields({
           data-testid="check-socks5-test-target-input"
         />
         {getFieldError(errors, "testTarget") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "testTarget")}
-          </p>
+          <p id={fieldErrorId("testTarget")} className="text-xs text-destructive">{getFieldError(errors, "testTarget")}</p>
         )}
         <p className="text-xs text-muted-foreground">
           {t("network.socks5TestTargetHelp")}
@@ -1176,7 +1165,7 @@ function IcmpFields({
     <div className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="host">{t("form.host")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "host")}
           id="host"
           type="text"
           placeholder="example.com"
@@ -1186,9 +1175,7 @@ function IcmpFields({
           data-testid="check-host-input"
         />
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
       </div>
       <CollapsibleSection
@@ -1201,7 +1188,7 @@ function IcmpFields({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="icmp-count">{t("network.burstCount")}</Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "count")}
               id="icmp-count"
               type="number"
               min={1}
@@ -1215,16 +1202,14 @@ function IcmpFields({
               data-testid="check-icmp-count-input"
             />
             {getFieldError(errors, "count") && (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "count")}
-              </p>
+              <p id={fieldErrorId("count")} className="text-xs text-destructive">{getFieldError(errors, "count")}</p>
             )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="icmp-interval">
               {t("network.burstInterval")}
             </Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "interval")}
               id="icmp-interval"
               type="text"
               inputMode="decimal"
@@ -1240,9 +1225,7 @@ function IcmpFields({
               data-testid="check-icmp-interval-input"
             />
             {getFieldError(errors, "interval") ? (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "interval")}
-              </p>
+              <p id={fieldErrorId("interval")} className="text-xs text-destructive">{getFieldError(errors, "interval")}</p>
             ) : !intervalEnabled ? (
               <p className="text-xs text-muted-foreground">
                 {t("network.burstIntervalNeedsCount")}
@@ -1260,7 +1243,7 @@ function IcmpFields({
             <Label htmlFor="icmp-packet-size">
               {t("network.burstPacketSize")}
             </Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "packet_size")}
               id="icmp-packet-size"
               type="number"
               min={0}
@@ -1276,14 +1259,12 @@ function IcmpFields({
               data-testid="check-icmp-packet-size-input"
             />
             {getFieldError(errors, "packet_size") && (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "packet_size")}
-              </p>
+              <p id={fieldErrorId("packet_size")} className="text-xs text-destructive">{getFieldError(errors, "packet_size")}</p>
             )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="icmp-ttl">{t("network.burstTtl")}</Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "ttl")}
               id="icmp-ttl"
               type="number"
               min={1}
@@ -1298,14 +1279,12 @@ function IcmpFields({
               data-testid="check-icmp-ttl-input"
             />
             {getFieldError(errors, "ttl") && (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "ttl")}
-              </p>
+              <p id={fieldErrorId("ttl")} className="text-xs text-destructive">{getFieldError(errors, "ttl")}</p>
             )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="icmp-max-loss">{t("network.burstMaxLoss")}</Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "max_packet_loss_percent")}
               id="icmp-max-loss"
               type="number"
               min={0}
@@ -1319,14 +1298,12 @@ function IcmpFields({
               data-testid="check-icmp-max-loss-input"
             />
             {getFieldError(errors, "max_packet_loss_percent") && (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "max_packet_loss_percent")}
-              </p>
+              <p id={fieldErrorId("max_packet_loss_percent")} className="text-xs text-destructive">{getFieldError(errors, "max_packet_loss_percent")}</p>
             )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="icmp-max-avg-rtt">{t("network.burstMaxAvgRtt")}</Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "max_avg_rtt_ms")}
               id="icmp-max-avg-rtt"
               type="number"
               min={0}
@@ -1340,9 +1317,7 @@ function IcmpFields({
               data-testid="check-icmp-max-avg-rtt-input"
             />
             {getFieldError(errors, "max_avg_rtt_ms") && (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "max_avg_rtt_ms")}
-              </p>
+              <p id={fieldErrorId("max_avg_rtt_ms")} className="text-xs text-destructive">{getFieldError(errors, "max_avg_rtt_ms")}</p>
             )}
           </div>
         </div>

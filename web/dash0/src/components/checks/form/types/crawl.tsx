@@ -20,6 +20,7 @@ import { CRAWL_FINDING_TYPES } from "@/lib/crawl-findings";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, validationMessage } from "./common";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 const MAX_PAGES = 2000;
 const DEFAULT_MAX_PAGES = 200;
@@ -155,7 +156,7 @@ export const crawlModule: CheckTypeModule<CrawlState> = {
 
 function FieldError({ errors, name }: { errors: FieldErrors; name: string }) {
   const message = getFieldError(errors, name);
-  return message ? <p className="text-xs text-destructive">{message}</p> : null;
+  return message ? <p id={fieldErrorId(name)} className="text-xs text-destructive">{message}</p> : null;
 }
 
 function CrawlFields({ state, onChange, errors }: CheckTypeFieldsProps<CrawlState>) {
@@ -178,7 +179,7 @@ function CrawlFields({ state, onChange, errors }: CheckTypeFieldsProps<CrawlStat
     <>
       <div className="space-y-2">
         <Label htmlFor="crawlUrl">{t("crawl.url")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "url")}
           id="crawlUrl"
           type="url"
           placeholder="https://www.acme.com/"
@@ -192,7 +193,7 @@ function CrawlFields({ state, onChange, errors }: CheckTypeFieldsProps<CrawlStat
       </div>
       <div className="space-y-2">
         <Label htmlFor="crawlMaxPages">{t("crawl.maxPages")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "maxPages")}
           id="crawlMaxPages"
           type="number"
           min={1}
@@ -304,7 +305,7 @@ export function CrawlAdvancedFields({ state, onChange, errors }: CheckTypeFields
         </div>
         <div className="space-y-2">
           <Label htmlFor="crawlMaxRun">{t("crawl.maxRunDuration")}</Label>
-          <Input
+          <Input {...fieldErrorProps(errors, "maxRunDuration")}
             id="crawlMaxRun"
             type="number"
             min={MIN_RUN_MINUTES}
