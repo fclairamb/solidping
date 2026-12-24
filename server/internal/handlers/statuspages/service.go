@@ -1225,7 +1225,14 @@ type UpdateStatusPageRequest struct {
 	ShowResponseTime *bool   `json:"showResponseTime,omitempty"`
 	HistoryDays      *int    `json:"historyDays,omitempty"`
 	HistoryPeriod    *string `json:"historyPeriod,omitempty"`
-	Language         *string `json:"language,omitempty"`
+	// Language sets the page's default language: null or "" clears it (the
+	// public page then follows the visitor's browser), an omitted key leaves it
+	// untouched. See LanguageSet.
+	Language *string `json:"language,omitempty"`
+	// LanguageSet is populated by the handler from the raw body, NOT from
+	// JSON. It distinguishes "language omitted" from an explicit null.
+	// Internal callers leave it false and set Language directly.
+	LanguageSet bool `json:"-"`
 	// AutoPublish / AutoPublishDelaySeconds / AutoResolve configure the
 	// incident auto-publication pipeline (spec 2026-08-19-08).
 	AutoPublish             *bool   `json:"autoPublish,omitempty"`
@@ -1411,6 +1418,19 @@ func applyCreatePublicationFields(page *models.StatusPage, req *CreateStatusPage
 	}
 }
 
+// updatedLanguage resolves the three states of `language` on update into
+// models.StatusPageUpdate.Language: a value is passed on, an explicit null
+// (present key, nil value) becomes "" (clear), an omitted key stays nil.
+func updatedLanguage(req *UpdateStatusPageRequest) *string {
+	if req.Language == nil && req.LanguageSet {
+		empty := ""
+
+		return &empty
+	}
+
+	return req.Language
+}
+
 func applyCreateFields(page *models.StatusPage, req *CreateStatusPageRequest) {
 	page.ManagedBy = req.ManagedBy
 
@@ -1441,7 +1461,8 @@ func applyCreateFields(page *models.StatusPage, req *CreateStatusPageRequest) {
 		page.HistoryPeriod = string(models.PeriodFromDays(*req.HistoryDays))
 	}
 
-	if req.Language != nil {
+	// An empty language is "no language": leave the column NULL, never ''.
+	if req.Language != nil && *req.Language != "" {
 		page.Language = req.Language
 	}
 
@@ -1845,7 +1866,7 @@ func (s *Service) UpdateStatusPage(
 		ShowResponseTime:        req.ShowResponseTime,
 		HistoryDays:             req.HistoryDays,
 		HistoryPeriod:           req.HistoryPeriod,
-		Language:                req.Language,
+		Language:                updatedLanguage(req),
 		RefreshIntervalSeconds:  req.RefreshIntervalSeconds,
 		HideBranding:            req.HideBranding,
 		PasswordHash:            passwordHash,

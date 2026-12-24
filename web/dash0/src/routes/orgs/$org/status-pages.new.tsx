@@ -108,6 +108,7 @@ function StatusPageNewPage() {
           showResponseTime: data.showResponseTime,
           historyPeriod: data.historyPeriod,
           refreshIntervalSeconds: data.refreshIntervalSeconds,
+          language: data.language ?? undefined,
           hideBranding: data.hideBranding,
           password: data.password,
           autoPublish: data.autoPublish,

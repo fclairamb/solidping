@@ -752,7 +752,7 @@ export function StatusPageView({
             )}
           </div>
           <div className="flex items-center gap-2">
-            <LanguageSwitcher />
+            <LanguageSwitcher org={org} slug={page.slug} />
             <ThemeToggle />
           </div>
         </div>

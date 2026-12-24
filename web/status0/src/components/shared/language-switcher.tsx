@@ -6,14 +6,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LANGUAGES, resolveLang } from "@/lib/languages";
+import { saveLanguage } from "@/lib/language-preference";
+import { LANGUAGES, resolveLang, type LanguageCode } from "@/lib/languages";
 
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ org, slug }: { org: string; slug: string }) {
   const { i18n } = useTranslation();
   const currentLang = resolveLang(i18n.resolvedLanguage ?? i18n.language);
 
-  const switchLanguage = (code: string) => {
+  const switchLanguage = (code: LanguageCode) => {
     i18n.changeLanguage(code);
+    // The only write of the visitor's pick: detected languages are not picks.
+    saveLanguage(org, slug, code);
     const url = new URL(window.location.href);
     url.searchParams.set("lang", code);
     window.history.replaceState(null, "", url.toString());
