@@ -31,6 +31,7 @@ import {
   cellZoomWindow,
   CHART_PLOT_INSET_LEFT,
   CHART_PLOT_INSET_RIGHT,
+  CHART_TICK_FONT_SIZE,
   shouldRenderStrip,
   stripBucketSeconds,
 } from "@/lib/availability-strip";
@@ -1182,6 +1183,12 @@ export function ResponseTimeChart({
             <ResponsiveContainer width="100%" height={300}>
               <AreaChart
                 data={isMultiSeries ? undefined : chartData}
+                margin={{
+                  top: 5,
+                  right: CHART_PLOT_INSET_RIGHT,
+                  bottom: 5,
+                  left: 0,
+                }}
                 onClick={handleChartClick}
                 onMouseDown={handleSelectStart}
                 onMouseMove={handleSelectMove}
@@ -1249,8 +1256,10 @@ export function ResponseTimeChart({
                   ticks={ticks}
                   tickFormatter={(v) => adaptiveFormat(v, formatSpanMs, dateLocale)}
                   minTickGap={50}
-                  className="text-xs"
-                  tick={{ fill: "var(--muted-foreground)" }}
+                  tick={{
+                    fill: "var(--muted-foreground)",
+                    fontSize: CHART_TICK_FONT_SIZE,
+                  }}
                 />
                 {/* No `domain`: recharts rescales from the data, so merging
                     pass 2 (raw, at the right-hand edge) CAN move the y-axis.
@@ -1264,9 +1273,14 @@ export function ResponseTimeChart({
                     the rescale itself is deliberate. */}
                 <YAxis
                   tickFormatter={formatMs}
-                  className="text-xs"
-                  tick={{ fill: "var(--muted-foreground)" }}
-                  width={60}
+                  tick={{
+                    fill: "var(--muted-foreground)",
+                    fontSize: CHART_TICK_FONT_SIZE,
+                  }}
+                  tickLine={false}
+                  tickSize={0}
+                  tickMargin={4}
+                  width={CHART_PLOT_INSET_LEFT}
                 />
                 <Tooltip
                   content={({ active, payload }) => {
@@ -1643,8 +1657,8 @@ export function ResponseTimeChart({
           </div>
         )}
         {/* Availability strip, sharing the chart's x-scale, window, zoom and
-            region filter. Inset by the chart's own left gutter (YAxis width +
-            the AreaChart default margin) so a cell sits under the slice of the
+            region filter. Inset by the chart's own left gutter (the YAxis
+            width) and right margin so a cell sits under the slice of the
             plot it describes rather than under the y-axis labels.
 
             Not rendered below the 3h floor: the header figure above is the
