@@ -103,9 +103,11 @@ The pure logic lives in `src/lib/translations.ts` and is unit-tested by
   translation or English until someone updates it). Manifest/file
   inconsistencies are errors, and so are modified code fences, drifted link
   targets and changed headings on an up-to-date page. A stale page is not
-  compared to its English source, which has moved on (a Renovate tag bump in
-  a code block would otherwise fail every docs build); re-translating it
-  brings the comparison back.
+  compared to its English source, which has moved on; re-translating it brings
+  the comparison back.
+- The hashes and the code fence comparison ignore the tag of
+  `ghcr.io/fclairamb/solidping:<version>`: Renovate bumps it at each release,
+  without updating the manifest.
 - Adding a locale: add it to `ALLOWED_LOCALES` in `docusaurus.config.ts` (if
   new), run `write-translations --locale <code>`, translate, then add the
   `build:<locale>` script, update the CI step (both the build command and
