@@ -30,6 +30,8 @@ func seedRecentCheck(t *testing.T, dbSvc db.Service, orgUID, slug string) *model
 
 	check := models.NewCheck(orgUID, slug, "http")
 	check.Status = models.CheckStatusUp
+	name := "Check " + slug
+	check.Name = &name
 	require.NoError(t, dbSvc.CreateCheck(t.Context(), check))
 
 	return check
@@ -104,6 +106,9 @@ func TestGetRecentFailuresShape(t *testing.T) {
 
 	active := seedRecentCheck(t, dbSvc, org.UID, "active")
 	seedRecentRun(t, dbSvc, active, models.ResultStatusDown, 2*time.Minute)
+	// An older incident of the same check: the most recent one is reported.
+	older := 12 * time.Hour
+	seedRecentIncident(t, dbSvc, active, &older)
 	activeIncident := seedRecentIncident(t, dbSvc, active, nil)
 
 	resolved := seedRecentCheck(t, dbSvc, org.UID, "resolved")
@@ -138,6 +143,7 @@ func TestGetRecentFailuresShape(t *testing.T) {
 
 	row := bySlug["blip"]
 	r.Equal(blip.UID, row.CheckUID)
+	r.Equal("Check blip", row.CheckName)
 	r.Equal("http", row.CheckType)
 	r.Equal("up", row.CheckStatus)
 	r.True(row.CheckEnabled)
