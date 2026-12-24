@@ -58,7 +58,7 @@ export function StepTargetRow({ org, target, onChange }: Props) {
   return (
     <div className="flex gap-2 items-center text-sm">
       <Select value={target.type} onValueChange={(v) => onTypeChange(v as EscalationTargetType)}>
-        <SelectTrigger className="h-8 w-[180px]">
+        <SelectTrigger aria-label={t("escalation:targets.typeLabel")} className="h-8 w-[180px]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -93,7 +93,7 @@ function ScheduleSelect({
   const { data: schedules, isLoading } = useOnCallSchedules(org);
 
   if (isLoading) {
-    return <SelectShell placeholder={t("escalation:editor.loadingTargets")} />;
+    return <SelectShell placeholder={t("escalation:editor.loadingTargets")} label={t("escalation:targets.schedule")} />;
   }
 
   const list = (schedules ?? []).slice().sort((a, b) => a.name.localeCompare(b.name));
@@ -116,7 +116,7 @@ function ScheduleSelect({
   return (
     <div className="flex flex-1 items-center gap-2">
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="h-8 flex-1">
+        <SelectTrigger aria-label={t("escalation:targets.schedule")} className="h-8 flex-1">
           <SelectValue placeholder={t("escalation:editor.pickSchedule")} />
         </SelectTrigger>
         <SelectContent>
@@ -184,7 +184,7 @@ function UserSelect({
   const emailOnlyUsers = useEmailOnlyUserUids(org);
 
   if (isLoading) {
-    return <SelectShell placeholder={t("escalation:editor.loadingTargets")} />;
+    return <SelectShell placeholder={t("escalation:editor.loadingTargets")} label={t("escalation:targets.user")} />;
   }
 
   const list = (data?.data ?? [])
@@ -207,7 +207,7 @@ function UserSelect({
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="h-8 min-w-0 flex-1">
+        <SelectTrigger aria-label={t("escalation:targets.user")} className="h-8 min-w-0 flex-1">
           <SelectValue placeholder={t("escalation:editor.pickUser")} />
         </SelectTrigger>
         <SelectContent>
@@ -242,7 +242,7 @@ function ConnectionSelect({
   const { data: connections, isLoading } = useIntegrations(org);
 
   if (isLoading) {
-    return <SelectShell placeholder={t("escalation:editor.loadingTargets")} />;
+    return <SelectShell placeholder={t("escalation:editor.loadingTargets")} label={t("escalation:targets.connection")} />;
   }
 
   // Only a notification channel can be paged: a data source (Freebox,
@@ -269,7 +269,7 @@ function ConnectionSelect({
   return (
     <div className="flex flex-1 items-center gap-2">
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="h-8 flex-1">
+        <SelectTrigger aria-label={t("escalation:targets.connection")} className="h-8 flex-1">
           <SelectValue placeholder={t("escalation:editor.pickConnection")} />
         </SelectTrigger>
         <SelectContent>
@@ -295,10 +295,10 @@ function ConnectionSelect({
   );
 }
 
-function SelectShell({ placeholder }: { placeholder: string }) {
+function SelectShell({ placeholder, label }: { placeholder: string; label: string }) {
   return (
     <Select disabled value="">
-      <SelectTrigger className="h-8 flex-1">
+      <SelectTrigger aria-label={label} className="h-8 flex-1">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent />

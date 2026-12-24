@@ -324,6 +324,7 @@
       "user": "Użytkownik",
       "viewer": "Obserwator"
     },
+    "roleFor": "Rola użytkownika {{name}}",
     "empty": "Brak członków - zaproś pierwszego współpracownika.",
     "cannotEditSelf": "Użyj ustawień profilu, aby zmienić własne członkostwo.",
     "remove": "Usuń",

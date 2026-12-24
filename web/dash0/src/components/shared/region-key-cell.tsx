@@ -302,10 +302,22 @@ export function RegionKeyCell({ org, region }: { org: string; region: PrivateReg
                 >
                   {generated.identity}
                 </SecretText>
-                <Button variant="outline" size="icon" onClick={copy} data-testid="region-key-copy">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={copy}
+                  data-testid="region-key-copy"
+                  aria-label={copied ? t("common:copied") : t("common:copyToClipboard")}
+                >
                   {copied ? <CheckIcon className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </Button>
-                <Button variant="outline" size="icon" onClick={download} data-testid="region-key-download">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={download}
+                  data-testid="region-key-download"
+                  aria-label={t("common:download")}
+                >
                   <Download className="h-4 w-4" />
                 </Button>
               </div>

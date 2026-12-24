@@ -146,6 +146,7 @@ export function CreateInvitationDialog({
                       variant="outline"
                       size="icon"
                       onClick={() => handleCopy(result.inviteUrl)}
+                      aria-label={copied ? tc("copied") : tc("copyToClipboard")}
                     >
                       {copied ? (
                         <Check className="h-4 w-4" />
@@ -174,6 +175,7 @@ export function CreateInvitationDialog({
                     variant="outline"
                     size="icon"
                     onClick={() => handleCopy(result.inviteUrl)}
+                    aria-label={copied ? tc("copied") : tc("copyToClipboard")}
                   >
                     {copied ? (
                       <Check className="h-4 w-4" />
@@ -217,7 +219,7 @@ export function CreateInvitationDialog({
               <div className="space-y-2">
                 <Label htmlFor="inviteRole">{t("invitations.role")}</Label>
                 <Select value={role} onValueChange={setRole}>
-                  <SelectTrigger>
+                  <SelectTrigger id="inviteRole">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

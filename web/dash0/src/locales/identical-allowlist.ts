@@ -28,6 +28,9 @@ export type AllowlistLang = "fr" | "de" | "es" | "zh" | "ru" | "pl" | "ja" | "ko
 export type IdenticalAllowlist = Readonly<Record<string, readonly AllowlistLang[]>>;
 
 export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
+  // Status-updates filter label: "Check" is the product term these locales keep
+  // untranslated (same word as their "All checks" filters).
+  "statusUpdates:filters.check": ["de", "es", "fr"], // "Check"
   // Incident page Communicate block: same word / same format name in French.
   "incidents:communicate.incident.label": ["fr"], // "Incident"
   "incidents:communicate.dialog.body": ["fr"], // "Message (Markdown)"

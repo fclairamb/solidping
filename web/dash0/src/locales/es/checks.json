@@ -28,6 +28,8 @@
   "resultCountFiltered_one": "{{shown}} de {{count}} comprobación",
   "resultCountFiltered_other": "{{shown}} de {{count}} comprobaciones",
   "edit": "Editar",
+  "rowActionsFor": "Acciones para {{name}}",
+  "editSlug": "Editar slug",
   "userChecks": "Comprobaciones del usuario",
   "internalOnly": "Solo internas",
   "allChecks": "Todas las comprobaciones",
@@ -255,6 +257,7 @@
     "regionsHint": "Cada región seleccionada ejecuta la comprobación cada {{period}}.",
     "regionsHintSpread": "Cada región seleccionada ejecuta la comprobación cada {{period}}, escalonada {{spread}} entre sí.",
     "regionSpread": "Desfase entre regiones",
+    "regionSpreadUnit": "Unidad de desfase entre regiones",
     "regionSpreadHelp": "Anula el desfase entre regiones. Déjalo vacío para mantener el desfase automático.",
     "regionSpreadAutomatic": "Automático: {{spread}} (período / {{count}} regiones)",
     "regionSpreadRangeError": "El desfase entre regiones debe ser al menos 0 y menor que el período de comprobación ({{period}}).",
@@ -1106,6 +1109,7 @@
       "regionCount_other": "{{count}} regiones",
       "perMinuteShort": "{{rate}}/min"
     },
+    "periodUnitLabel": "Unidad de intervalo",
     "periodUnit": {
       "seconds_one": "{{count}} segundo",
       "seconds_other": "{{count}} segundos",
@@ -1195,6 +1199,7 @@
   },
   "http": {
     "request": "Solicitud",
+    "requestMethod": "Método de solicitud",
     "expectedStatus": "Estado esperado",
     "usernameOptionalBasicAuth": "Usuario (opcional, Basic Auth)",
     "encryptedEnterNewValues": "(cifrado — introduzca nuevos valores para reemplazar)",
@@ -1421,6 +1426,9 @@
     "payloadReplySummary": "Enviar una carga útil y esperar una respuesta coincidente",
     "sendOptional": "Enviar (opcional)",
     "expectOptional": "Esperar (opcional)",
+    "expectModeLabel": "Modo de coincidencia",
+    "sendEncoding": "Codificación del payload",
+    "expectEncoding": "Codificación de la respuesta esperada",
     "expectModeContains": "Contiene",
     "expectModeRegex": "Coincide con regex",
     "encoding_text": "Texto",

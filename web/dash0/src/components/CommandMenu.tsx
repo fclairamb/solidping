@@ -197,6 +197,20 @@ export function CommandMenu({ open: controlledOpen, onOpenChange }: CommandMenuP
   }, []);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  // Focus restoration: cmdk's Dialog wrapper does not forward Radix's
+  // onCloseAutoFocus and there is no Radix DialogTrigger to restore to, so
+  // the element focused when the palette opened (the ⌘K button) is captured
+  // here and focus returns to it when the palette closes — Escape, item
+  // selection or outside click alike.
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (open) {
+      previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
+    } else if (previouslyFocusedRef.current) {
+      previouslyFocusedRef.current.focus();
+      previouslyFocusedRef.current = null;
+    }
+  }, [open]);
   const navigate = useNavigate();
   const params = useParams({ strict: false });
   const org = (params as { org?: string }).org || "";
@@ -377,6 +391,7 @@ export function CommandMenu({ open: controlledOpen, onOpenChange }: CommandMenuP
       }}
     >
       <Command.Input
+        data-testid="command-menu-input"
         placeholder={t("command.searchPlaceholder")}
         value={search}
         onValueChange={setSearch}
@@ -527,16 +542,20 @@ export interface CommandMenuTriggerProps {
 
 export function CommandMenuTrigger({ onOpen }: CommandMenuTriggerProps) {
   const { t } = useTranslation("nav");
+  // The ⌘K hint is the button's only visible text, so the accessible name
+  // starts with it (speech-input users can say what they see) followed by the
+  // palette's translated description.
+  const hint = "⌘K";
   return (
     <button
       type="button"
       data-testid="command-menu-trigger"
       onClick={onOpen}
-      aria-label={t("command.searchPlaceholder")}
+      aria-label={`${hint} — ${t("command.searchPlaceholder")}`}
       className="inline-flex items-center gap-2 rounded-md border border-input bg-control px-2 sm:px-3 h-9 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground"
     >
       <Search className="h-4 w-4" />
-      <span className="hidden md:inline text-muted-foreground text-xs">⌘K</span>
+      <span className="hidden md:inline text-muted-foreground text-xs">{hint}</span>
     </button>
   );
 }

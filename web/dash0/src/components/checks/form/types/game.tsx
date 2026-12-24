@@ -164,7 +164,7 @@ function MinecraftFields({
           value={state.edition}
           onValueChange={(edition) => onChange({ ...state, edition })}
         >
-          <SelectTrigger>
+          <SelectTrigger id="edition">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

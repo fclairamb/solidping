@@ -18,7 +18,11 @@
     "allPages": "Все страницы",
     "allSections": "Все разделы",
     "allChecks": "Все проверки",
-    "allKinds": "Все типы"
+    "allKinds": "Все типы",
+    "page": "Страница статуса",
+    "section": "Раздел",
+    "check": "Проверка",
+    "kind": "Тип обновления"
   },
   "kinds": {
     "investigating": "Расследуется",

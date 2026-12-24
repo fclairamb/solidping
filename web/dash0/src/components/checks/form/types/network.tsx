@@ -144,11 +144,13 @@ function EncodingSelect({
   value,
   onValueChange,
   testId,
+  ariaLabel,
 }: {
   id: string;
   value: PayloadEncoding;
   onValueChange: (value: PayloadEncoding) => void;
   testId: string;
+  ariaLabel: string;
 }) {
   const { t } = useTranslation("checks");
   return (
@@ -156,7 +158,7 @@ function EncodingSelect({
       value={value}
       onValueChange={(next) => onValueChange(next as PayloadEncoding)}
     >
-      <SelectTrigger id={id} className="w-32" data-testid={testId}>
+      <SelectTrigger id={id} aria-label={ariaLabel} className="w-32" data-testid={testId}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -305,6 +307,7 @@ function TcpFields({
                 onChange({ ...state, sendEncoding })
               }
               testId="check-send-encoding-select"
+              ariaLabel={t("network.sendEncoding")}
             />
           </div>
         </div>
@@ -319,6 +322,7 @@ function TcpFields({
             >
               <SelectTrigger
                 id="expectMode"
+                aria-label={t("network.expectModeLabel")}
                 className="w-40"
                 data-testid="check-expect-mode-select"
               >
@@ -352,6 +356,7 @@ function TcpFields({
                   onChange({ ...state, expectEncoding })
                 }
                 testId="check-expect-encoding-select"
+                ariaLabel={t("network.expectEncoding")}
               />
             )}
           </div>

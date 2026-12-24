@@ -58,7 +58,8 @@
     "user": "ユーザー",
     "schedule": "オンコールスケジュール",
     "connection": "通知チャネル",
-    "all_admins": "すべての管理者"
+    "all_admins": "すべての管理者",
+    "typeLabel": "ターゲットの種類"
   },
   "timeline": {
     "title": "エスカレーションタイムライン",

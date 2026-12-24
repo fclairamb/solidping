@@ -34,6 +34,8 @@
   "resultCountFiltered_many": "{{shown}} з {{count}} перевірок",
   "resultCountFiltered_other": "{{shown}} з {{count}} перевірки",
   "edit": "Редагувати",
+  "rowActionsFor": "Дії для {{name}}",
+  "editSlug": "Змінити слаг",
   "userChecks": "Перевірки користувача",
   "internalOnly": "Лише внутрішні",
   "allChecks": "Усі перевірки",
@@ -263,6 +265,7 @@
     "regionsHint": "Кожен обраний регіон запускає перевірку кожні {{period}}.",
     "regionsHintSpread": "Кожен обраний регіон запускає перевірку кожні {{period}} зі зсувом {{spread}} між ними.",
     "regionSpread": "Зсув між регіонами",
+    "regionSpreadUnit": "Одиниця зсуву між регіонами",
     "regionSpreadHelp": "Перевизначає, наскільки зсунуті запуски між регіонами. Залиште порожнім, щоб лишити автоматичний розкид.",
     "regionSpreadAutomatic": "Автоматично: {{spread}} (період / {{count}} регіонів)",
     "regionSpreadRangeError": "Зсув між регіонами має бути не меншим за 0 і меншим за період перевірки ({{period}}).",
@@ -1148,6 +1151,7 @@
       "regionCount_other": "{{count}} регіона",
       "perMinuteShort": "{{rate}}/хв"
     },
+    "periodUnitLabel": "Одиниця інтервалу",
     "periodUnit": {
       "seconds_one": "{{count}} секунда",
       "seconds_few": "{{count}} секунди",
@@ -1249,6 +1253,7 @@
   },
   "http": {
     "request": "Запит",
+    "requestMethod": "Метод запиту",
     "expectedStatus": "Очікуваний статус",
     "usernameOptionalBasicAuth": "Ім'я користувача (необов'язково, Basic Auth)",
     "encryptedEnterNewValues": "(зашифровано - введіть нові значення, щоб замінити)",
@@ -1479,6 +1484,9 @@
     "payloadReplySummary": "Надіслати корисне навантаження і дочекатися відповіді, що йому відповідає",
     "sendOptional": "Надіслати (необов'язково)",
     "expectOptional": "Очікувати (необов'язково)",
+    "expectModeLabel": "Режим збігу",
+    "sendEncoding": "Кодування навантаження",
+    "expectEncoding": "Кодування очікуваної відповіді",
     "expectModeContains": "Містить",
     "expectModeRegex": "Відповідає регулярному виразу",
     "encoding_text": "Текст",

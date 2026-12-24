@@ -61,7 +61,8 @@
     "user": "User",
     "schedule": "On-call schedule",
     "connection": "Notification connection",
-    "all_admins": "All admins"
+    "all_admins": "All admins",
+    "typeLabel": "Target type"
   },
   "timeline": {
     "title": "Escalation timeline",

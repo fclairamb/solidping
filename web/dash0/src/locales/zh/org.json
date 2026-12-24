@@ -306,6 +306,7 @@
       "user": "用户",
       "viewer": "查看者"
     },
+    "roleFor": "{{name}}的角色",
     "empty": "还没有成员，邀请你的第一位成员。",
     "cannotEditSelf": "请在个人资料设置中更改你自己的成员身份。",
     "remove": "移除",

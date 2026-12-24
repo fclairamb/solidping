@@ -18,7 +18,11 @@
     "allPages": "所有页面",
     "allSections": "所有分区",
     "allChecks": "所有监控项",
-    "allKinds": "所有类型"
+    "allKinds": "所有类型",
+    "page": "状态页",
+    "section": "分区",
+    "check": "监控项",
+    "kind": "更新类型"
   },
   "kinds": {
     "investigating": "调查中",

@@ -315,7 +315,7 @@ export function StatusPageForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="button" variant="ghost" size="icon" onClick={onCancel}>
+        <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label={t("common:back")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
@@ -498,12 +498,12 @@ export function StatusPageForm({
 
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label>{t("form.defaultLabel")}</Label>
+              <Label htmlFor="default-status-page">{t("form.defaultLabel")}</Label>
               <p className="text-xs text-muted-foreground">
                 {t("form.defaultHint")}
               </p>
             </div>
-            <Switch checked={isDefault} onCheckedChange={setIsDefault} />
+            <Switch id="default-status-page" checked={isDefault} onCheckedChange={setIsDefault} />
           </div>
 
           {/* White label (spec 2026-08-21-07). The toggle is NEVER disabled,
@@ -537,12 +537,12 @@ export function StatusPageForm({
           {mode === "edit" && (
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label>{t("enabled")}</Label>
+                <Label htmlFor="status-page-enabled">{t("enabled")}</Label>
                 <p className="text-xs text-muted-foreground">
                   {t("form.enabledHint")}
                 </p>
               </div>
-              <Switch checked={enabled} onCheckedChange={setEnabled} />
+              <Switch id="status-page-enabled" checked={enabled} onCheckedChange={setEnabled} />
             </div>
           )}
         </CardContent>
@@ -558,12 +558,12 @@ export function StatusPageForm({
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label>{t("form.showAvailability")}</Label>
+              <Label htmlFor="show-availability">{t("form.showAvailability")}</Label>
               <p className="text-xs text-muted-foreground">
                 {t("form.showAvailabilityHint")}
               </p>
             </div>
-            <Switch checked={showAvailability} onCheckedChange={setShowAvailability} />
+            <Switch id="show-availability" checked={showAvailability} onCheckedChange={setShowAvailability} />
           </div>
 
           {mode === "edit" && (
@@ -621,12 +621,12 @@ export function StatusPageForm({
 
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label>{t("form.showResponseTime")}</Label>
+              <Label htmlFor="show-response-time">{t("form.showResponseTime")}</Label>
               <p className="text-xs text-muted-foreground">
                 {t("form.showResponseTimeHint")}
               </p>
             </div>
-            <Switch checked={showResponseTime} onCheckedChange={setShowResponseTime} />
+            <Switch id="show-response-time" checked={showResponseTime} onCheckedChange={setShowResponseTime} />
           </div>
 
           <div className="flex items-center justify-between">

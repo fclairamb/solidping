@@ -18,7 +18,11 @@
     "allPages": "Усі сторінки",
     "allSections": "Усі розділи",
     "allChecks": "Усі перевірки",
-    "allKinds": "Усі типи"
+    "allKinds": "Усі типи",
+    "page": "Сторінка статусу",
+    "section": "Розділ",
+    "check": "Перевірка",
+    "kind": "Тип оновлення"
   },
   "kinds": {
     "investigating": "Розслідується",
