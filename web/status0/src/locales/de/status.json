@@ -173,6 +173,12 @@
     "partial_outage": "Teilausfall",
     "major_outage": "Schwerer Ausfall"
   },
+  "availabilityBarSummary": "Verfügbarkeit in den letzten {{days}} Tagen: {{pct}}% Verfügbarkeit",
+  "availabilityBarSummaryHourly": "Verfügbarkeit in den letzten 24 Stunden: {{pct}}% Verfügbarkeit",
+  "availabilityBarSummaryNoData": "Verfügbarkeitsverlauf: keine Daten für diesen Zeitraum",
+  "availabilityHistoryCaption": "Verfügbarkeitsverlauf",
+  "availabilityTableDate": "Datum",
+  "availabilityTableUptime": "Verfügbarkeit",
   "temporarilyUnavailable": "Statusseite vorübergehend nicht verfügbar",
   "temporarilyUnavailableDescription": "Wir konnten die Statusseite nicht erreichen. Dies ist meist vorübergehend — bitte versuchen Sie es erneut.",
   "retry": "Erneut versuchen",

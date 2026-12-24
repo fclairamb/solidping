@@ -170,6 +170,12 @@
     "partial_outage": "一部障害",
     "major_outage": "重大障害"
   },
+  "availabilityBarSummary": "過去{{days}}日間の稼働率: {{pct}}%",
+  "availabilityBarSummaryHourly": "過去24時間の稼働率: {{pct}}%",
+  "availabilityBarSummaryNoData": "稼働率の履歴: この期間のデータはありません",
+  "availabilityHistoryCaption": "稼働率の履歴",
+  "availabilityTableDate": "日付",
+  "availabilityTableUptime": "稼働率",
   "temporarilyUnavailable": "ステータスページは一時的に利用できません",
   "temporarilyUnavailableDescription": "ステータスページに接続できませんでした。通常は一時的な問題です。もう一度お試しください。",
   "retry": "再試行",
