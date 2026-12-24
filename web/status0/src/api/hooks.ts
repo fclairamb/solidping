@@ -488,6 +488,20 @@ export function withInclude(
   return `${path}${separator}include=${sorted.join(",")}`;
 }
 
+/**
+ * Bounded retry policy for public reads: exactly one retry, and only for
+ * transient failures (5xx, timeout, dropped connection). Client errors — a
+ * 404, a locked page's 401 — are answers, not accidents: retrying them just
+ * delays the correct screen (not-found, unlock form) by another round trip.
+ *
+ * Without a bound React Query defaults to three retries with backoff, which
+ * keeps a hard 500 behind a spinner for ~8 s before the visitor sees anything.
+ */
+function retryTransientOnce(failureCount: number, error: unknown): boolean {
+  if (failureCount >= 1) return false;
+  return !(error instanceof ApiError && error.status !== undefined && error.status < 500);
+}
+
 export function usePublicIncidentHistory(
   org: string,
   slug: string,
@@ -507,6 +521,7 @@ export function usePublicIncidentHistory(
           options?.kioskToken,
         ),
       ),
+    retry: retryTransientOnce,
     refetchInterval: options?.refetchInterval,
     enabled: !!org && !!slug && (options?.enabled ?? true),
   });
@@ -539,6 +554,7 @@ export function usePublicStatusPage(
       options?.onFetched?.();
       return page;
     },
+    retry: retryTransientOnce,
     placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
     // The page's own refresh interval (30 s until the first payload); TV mode
     // passes its adaptive cadence, capped by the page's interval.

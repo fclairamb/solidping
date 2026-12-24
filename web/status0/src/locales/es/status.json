@@ -57,7 +57,8 @@
     "checkInbox": "¡Casi listo! Revisa tu bandeja de entrada para confirmar tu suscripción.",
     "error": "Algo salió mal. Inténtalo de nuevo.",
     "feedLink": "Suscribirse por RSS",
-    "emailOnlyNote": "Las notificaciones por webhook y Slack las configura quien gestiona esta página: pídeselas si las necesitas."
+    "emailOnlyNote": "Las notificaciones por webhook y Slack las configura quien gestiona esta página: pídeselas si las necesitas.",
+    "errorInvalid": "Esa dirección de correo no parece correcta. Revísala e inténtalo de nuevo."
   },
   "servicesOperational": "{{ok}} de {{total}} servicios operativos",
   "activeIncidents": "Incidencias activas",
@@ -159,5 +160,9 @@
     "degraded_performance": "Rendimiento degradado",
     "partial_outage": "Interrupción parcial",
     "major_outage": "Interrupción grave"
-  }
+  },
+  "temporarilyUnavailable": "Página de estado temporalmente no disponible",
+  "temporarilyUnavailableDescription": "No pudimos acceder a la página de estado. Suele ser temporal; inténtalo de nuevo.",
+  "retry": "Reintentar",
+  "historyLoadError": "No se pudo cargar el historial de incidentes. Inténtalo de nuevo."
 }
