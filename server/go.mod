@@ -29,7 +29,7 @@ require (
 	github.com/coder/websocket v1.8.17
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/crewjam/saml v0.6.5
-	github.com/dlclark/regexp2/v2 v2.16.1
+	github.com/dlclark/regexp2/v2 v2.16.2
 	github.com/docker/go-units v0.5.0
 	github.com/dop251/goja v0.0.0-20261224144934-61795315d335
 	github.com/dreamscached/minequery/v2 v2.5.0
@@ -98,7 +98,7 @@ require (
 	github.com/uptrace/bun/dialect/pgdialect v1.2.18
 	github.com/uptrace/bun/dialect/sqlitedialect v1.2.18
 	github.com/uptrace/bun/driver/pgdriver v1.2.18
-	github.com/urfave/cli/v3 v3.16.2
+	github.com/urfave/cli/v3 v3.16.3
 	github.com/vanng822/go-premailer v1.39.0
 	github.com/wneessen/go-mail v0.8.2
 	github.com/xdg-go/scram v1.4.1
