@@ -173,8 +173,8 @@ github.com/distribution/reference v0.6.0 h1:0IXCQ5g4/QMHHkarYzh5l+u8T3t73zM5Qvfr
 github.com/distribution/reference v0.6.0/go.mod h1:BbU0aIcezP1/5jX/8MP0YiH4SdvB5Y4f/wlDRiLyi3E=
 github.com/dlclark/regexp2 v1.12.0 h1:0j4c5qQmnC6XOWNjP3PIXURXN2gWx76rd3KvgdPkCz8=
 github.com/dlclark/regexp2 v1.12.0/go.mod h1:DHkYz0B9wPfa6wondMfaivmHpzrQ3v9q8cnmRbL6yW8=
-github.com/dlclark/regexp2/v2 v2.16.1 h1:jyhnfv1e//R3oKu5I35hx2k3BdCHfz/KpW6+B/a5WrY=
-github.com/dlclark/regexp2/v2 v2.16.1/go.mod h1:avUrQvPaLz2DrFNHJF0taWAFFX2C1GMSSoeiqFjcBmU=
+github.com/dlclark/regexp2/v2 v2.16.2 h1:P1XnX0qIUaqkMW/qq+FQG38AYC6jrqsYmHmRrlZq36A=
+github.com/dlclark/regexp2/v2 v2.16.2/go.mod h1:avUrQvPaLz2DrFNHJF0taWAFFX2C1GMSSoeiqFjcBmU=
 github.com/dnaeon/go-vcr v1.2.0 h1:zHCHvJYTMh1N7xnV7zf1m1GPBF9Ad0Jk/whtQ1663qI=
 github.com/dnaeon/go-vcr v1.2.0/go.mod h1:R4UdLID7HZT3taECzJs4YgbbH6PIGXB6W/sc5OLb6RQ=
 github.com/docker/go-connections v0.8.2 h1:9d9DEokx5W7qlr0shkFXIxEA7+TTD+llwzcykSlxMNc=
@@ -611,8 +611,8 @@ github.com/uptrace/bun/dialect/sqlitedialect v1.2.18 h1:Z33SY/U++XK9uGWqS4h8OZVx
 github.com/uptrace/bun/dialect/sqlitedialect v1.2.18/go.mod h1:1MVOS/Ncy4FZbkJcgUFH6OqYoQinYNjkEwsmNQEXz2A=
 github.com/uptrace/bun/driver/pgdriver v1.2.18 h1:Zojuc83ulApocXomBLEcx1DqCZweREafHCjPfyXo88I=
 github.com/uptrace/bun/driver/pgdriver v1.2.18/go.mod h1:ZRJcARw93nxbQ5WawTrc5EO+F+GygkcYgDLEnT17CcE=
-github.com/urfave/cli/v3 v3.16.2 h1:6jl8Dq8xa05mkEDehkV/PKqWxnI4Gks1kveHVu/7b5E=
-github.com/urfave/cli/v3 v3.16.2/go.mod h1:46u8vEChwARuHoD5yXzYNOFNgcle005IZDuzevnAdvo=
+github.com/urfave/cli/v3 v3.16.3 h1:vuiP53GHd6MihhpRNKZfCIE11Z0E14pfzMuxJorKrKc=
+github.com/urfave/cli/v3 v3.16.3/go.mod h1:46u8vEChwARuHoD5yXzYNOFNgcle005IZDuzevnAdvo=
 github.com/vanng822/css v1.0.1 h1:10yiXc4e8NI8ldU6mSrWmSWMuyWgPr9DZ63RSlsgDw8=
 github.com/vanng822/css v1.0.1/go.mod h1:tcnB1voG49QhCrwq1W0w5hhGasvOg+VQp9i9H1rCM1w=
 github.com/vanng822/go-premailer v1.39.0 h1:SunhWpY1+rlBQMOXYUDKs1EwStfgeVFvdKltQd51/8s=
