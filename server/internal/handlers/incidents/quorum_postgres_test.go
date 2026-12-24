@@ -51,6 +51,9 @@ func TestQuorum_Postgres(t *testing.T) {
 		{org: "quorum-stale", run: scenarioStaleRegionReadingIgnored},
 		{org: "quorum-legacy", run: scenarioLegacyEquivalence},
 		{org: "quorum-since", run: scenarioRegionStateStatusSince},
+		{org: "split-stable", run: scenarioSplitStatusIsStable},
+		{org: "split-recovery", run: scenarioSplitResolvesIncident},
+		{org: "split-no-confirm", run: scenarioSplitWithoutConfirmation},
 	}
 
 	for _, sc := range scenarios {

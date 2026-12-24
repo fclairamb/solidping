@@ -217,3 +217,53 @@ func TestEvaluate(t *testing.T) {
 	r.False(eval.QuorumFailing())
 	r.False(eval.RegionalIssue())
 }
+
+func TestSplitOf(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	state := func(region string, status models.ResultStatus, since, age time.Duration) regionquorum.RegionState {
+		return regionquorum.RegionState{
+			Region: region, Status: status, Since: now.Add(-since), LastResultAt: now.Add(-age),
+		}
+	}
+	failing := state("a", models.ResultStatusDown, time.Hour, 0)
+
+	tests := []struct {
+		name   string
+		states []regionquorum.RegionState
+		want   bool
+	}{
+		{name: "one fails, one passes", want: true, states: []regionquorum.RegionState{
+			failing, state("b", models.ResultStatusUp, time.Hour, time.Minute),
+		}},
+		{name: "a checker warning passes", want: true, states: []regionquorum.RegionState{
+			failing, state("b", models.ResultStatusWarning, time.Hour, time.Minute),
+		}},
+		{name: "the passing region is late", states: []regionquorum.RegionState{
+			failing, state("b", models.ResultStatusUp, time.Hour, 3*time.Minute),
+		}},
+		{name: "the other region never reported", states: []regionquorum.RegionState{failing}},
+		{name: "a region the check left does not count", states: []regionquorum.RegionState{
+			failing, state("old", models.ResultStatusUp, time.Hour, 0),
+		}},
+		{name: "all fail", states: []regionquorum.RegionState{
+			failing, state("b", models.ResultStatusTimeout, time.Minute, 0),
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			eval := regionquorum.Evaluate([]string{"a", "b"}, tt.states, 2, now, 5*time.Minute)
+			split := regionquorum.SplitOf(&eval, tt.states, now, 2*time.Minute)
+			r.Equal(tt.want, split.Active)
+
+			if tt.want {
+				r.Equal(now.Add(-time.Hour), split.FailingSince)
+			}
+		})
+	}
+}
