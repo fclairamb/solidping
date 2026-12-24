@@ -22,6 +22,7 @@ import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { durationStringToSeconds, getConfigField, validationMessage } from "./common";
 import { useCheckFormFields } from "./context";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 // ── SNMP ──
 export interface SnmpState {
@@ -73,7 +74,7 @@ function SnmpFields({
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="192.168.1.1"
@@ -85,7 +86,7 @@ function SnmpFields({
             )}
             data-testid="check-host-input"
           />
-          <Input
+          <Input {...fieldErrorProps(errors, "port")}
             id="port"
             type="number"
             placeholder="161"
@@ -99,19 +100,15 @@ function SnmpFields({
           />
         </div>
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         {getFieldError(errors, "port") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "port")}
-          </p>
+          <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
         )}
       </div>
       <div className="space-y-2">
         <Label htmlFor="oid">{t("snmp.oid")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "oid")}
           id="oid"
           type="text"
           placeholder=".1.3.6.1.2.1.1.1.0"
@@ -121,9 +118,7 @@ function SnmpFields({
           data-testid="check-oid-input"
         />
         {getFieldError(errors, "oid") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "oid")}
-          </p>
+          <p id={fieldErrorId("oid")} className="text-xs text-destructive">{getFieldError(errors, "oid")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -223,7 +218,7 @@ function DockerFields({
     <>
       <div className="space-y-2">
         <Label htmlFor="containerName">{t("docker.containerName")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "containerName")}
           id="containerName"
           type="text"
           placeholder="postgres"
@@ -237,9 +232,7 @@ function DockerFields({
           data-testid="check-container-name-input"
         />
         {getFieldError(errors, "containerName") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "containerName")}
-          </p>
+          <p id={fieldErrorId("containerName")} className="text-xs text-destructive">{getFieldError(errors, "containerName")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -821,7 +814,7 @@ function PrometheusFields({
         <Label htmlFor="prometheusUrl">
           {promql ? t("prometheus.serverUrl") : t("prometheus.metricsUrl")}
         </Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "url")}
           id="prometheusUrl"
           type="text"
           placeholder={
@@ -835,16 +828,14 @@ function PrometheusFields({
           data-testid="check-prometheus-url-input"
         />
         {getFieldError(errors, "url") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "url")}
-          </p>
+          <p id={fieldErrorId("url")} className="text-xs text-destructive">{getFieldError(errors, "url")}</p>
         )}
       </div>
 
       {promql ? (
         <div className="space-y-2">
           <Label htmlFor="prometheusQuery">{t("prometheus.promqlQuery")}</Label>
-          <Textarea
+          <Textarea {...fieldErrorProps(errors, "query")}
             id="prometheusQuery"
             rows={3}
             placeholder={'sum(rate(http_requests_total{code=~"5.."}[5m]))'}
@@ -860,16 +851,14 @@ function PrometheusFields({
             {t("prometheus.promqlQueryHelp")}
           </p>
           {getFieldError(errors, "query") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "query")}
-            </p>
+            <p id={fieldErrorId("query")} className="text-xs text-destructive">{getFieldError(errors, "query")}</p>
           )}
         </div>
       ) : (
         <>
           <div className="space-y-2">
             <Label htmlFor="prometheusMetric">{t("prometheus.metric")}</Label>
-            <Input
+            <Input {...fieldErrorProps(errors, "metric")}
               id="prometheusMetric"
               type="text"
               placeholder="process_open_fds"
@@ -885,9 +874,7 @@ function PrometheusFields({
               {t("prometheus.metricHelp")}
             </p>
             {getFieldError(errors, "metric") && (
-              <p className="text-xs text-destructive">
-                {getFieldError(errors, "metric")}
-              </p>
+              <p id={fieldErrorId("metric")} className="text-xs text-destructive">{getFieldError(errors, "metric")}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -944,7 +931,7 @@ function PrometheusFields({
             />
           </div>
           <div className="flex-1 min-w-0 space-y-1">
-            <Input
+            <Input {...fieldErrorProps(errors, "criticalValue")}
               id="prometheusCriticalValue"
               type="number"
               step="any"
@@ -964,9 +951,7 @@ function PrometheusFields({
           {t("prometheus.thresholdHelp")}
         </p>
         {getFieldError(errors, "criticalValue") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "criticalValue")}
-          </p>
+          <p id={fieldErrorId("criticalValue")} className="text-xs text-destructive">{getFieldError(errors, "criticalValue")}</p>
         )}
       </div>
 

@@ -26,6 +26,7 @@ import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, validationMessage } from "./common";
 import { useCheckFormFields } from "./context";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 const hostRequired = (host: string): FieldErrors =>
   host ? [] : [{ name: "host", message: validationMessage("hostRequired") }];
@@ -333,7 +334,7 @@ export function GrpcAdvancedFields({
           addLabel={t("grpc.addMetadata")}
         />
         {metadataError && (
-          <p className="text-xs text-destructive" data-testid="grpc-metadata-error">
+          <p id="grpc-metadata-error" className="text-xs text-destructive" data-testid="grpc-metadata-error">
             {metadataError}
           </p>
         )}
@@ -766,6 +767,8 @@ function MqttIntegrationPicker({
           <SelectTrigger
             id="mqttConnectionUid"
             className={cn(error && "border-destructive")}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "check-mqtt-connection-error" : undefined}
             data-testid="check-mqtt-connection-select"
           >
             <SelectValue placeholder={t("messaging.mqttIntegration")} />
@@ -783,7 +786,7 @@ function MqttIntegrationPicker({
           </SelectContent>
         </Select>
       )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p id="check-mqtt-connection-error" className="text-xs text-destructive">{error}</p>}
       <p className="text-xs text-muted-foreground">
         {t("messaging.mqttIntegrationHelp")}
       </p>
@@ -802,7 +805,7 @@ function MqttBrokerSettingsFields({
       <div className="space-y-2">
         <Label>{t("form.host")}</Label>
         <div className="flex gap-2">
-          <Input
+          <Input {...fieldErrorProps(errors, "host")}
             id="host"
             type="text"
             placeholder="broker.example.com"
@@ -814,7 +817,7 @@ function MqttBrokerSettingsFields({
             )}
             data-testid="check-host-input"
           />
-          <Input
+          <Input {...fieldErrorProps(errors, "port")}
             id="port"
             type="number"
             placeholder="1883"
@@ -828,14 +831,10 @@ function MqttBrokerSettingsFields({
           />
         </div>
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
         {getFieldError(errors, "port") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "port")}
-          </p>
+          <p id={fieldErrorId("port")} className="text-xs text-destructive">{getFieldError(errors, "port")}</p>
         )}
       </div>
       <div className="flex gap-4">
@@ -907,7 +906,7 @@ function MqttTopicFields({
             ? t("messaging.mqttSubscribeTopic")
             : t("messaging.topicOptional")}
         </Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "topic")}
           id="topic"
           type="text"
           placeholder={
@@ -919,9 +918,7 @@ function MqttTopicFields({
           data-testid="check-topic-input"
         />
         {getFieldError(errors, "topic") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "topic")}
-          </p>
+          <p id={fieldErrorId("topic")} className="text-xs text-destructive">{getFieldError(errors, "topic")}</p>
         )}
       </div>
       <div className="space-y-3 border-t pt-3">
@@ -1029,6 +1026,12 @@ function MqttTopicFields({
             onCheckedChange={(shareConnection) =>
               onChange({ ...state, shareConnection })
             }
+            aria-invalid={getFieldError(errors, "shareConnection") ? true : undefined}
+            aria-describedby={
+              getFieldError(errors, "shareConnection")
+                ? fieldErrorId("shareConnection")
+                : undefined
+            }
             data-testid="check-mqtt-share-connection-switch"
           />
           <Label htmlFor="mqtt-share-connection">
@@ -1040,6 +1043,7 @@ function MqttTopicFields({
         </p>
         {getFieldError(errors, "shareConnection") && (
           <p
+            id={fieldErrorId("shareConnection")}
             className="text-xs text-destructive"
             data-testid="check-mqtt-share-connection-error"
           >

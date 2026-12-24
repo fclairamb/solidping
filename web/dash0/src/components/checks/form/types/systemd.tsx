@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 import {
   Select,
   SelectContent,
@@ -78,6 +79,7 @@ function SystemdFields({
       <div className="space-y-2">
         <Label htmlFor="systemdUnit">{t("systemd.unit")}</Label>
         <Input
+          {...fieldErrorProps(errors, "unit")}
           id="systemdUnit"
           type="text"
           placeholder="nginx.service"
@@ -86,7 +88,7 @@ function SystemdFields({
           className={cn("font-mono", unitError && "border-destructive")}
           data-testid="check-systemd-unit-input"
         />
-        {unitError && <p className="text-xs text-destructive">{unitError}</p>}
+        {unitError && <p id={fieldErrorId("unit")} className="text-xs text-destructive">{unitError}</p>}
         <p className="text-xs text-muted-foreground">{t("systemd.unitHelp")}</p>
       </div>
       <div className="space-y-2">

@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getFieldError } from "@/hooks/use-check-validation";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, validationMessage } from "./common";
@@ -113,6 +114,7 @@ function HostFields({ state, onChange, errors }: CheckTypeFieldsProps<HostState>
       <div className="space-y-2">
         <Label htmlFor="hostDiskPath">{t("host.diskPath")}</Label>
         <Input
+          {...fieldErrorProps(errors, "diskPath")}
           id="hostDiskPath"
           type="text"
           placeholder="/"
@@ -121,7 +123,7 @@ function HostFields({ state, onChange, errors }: CheckTypeFieldsProps<HostState>
           className={cn("font-mono", pathError && "border-destructive")}
           data-testid="check-host-disk-path-input"
         />
-        {pathError && <p className="text-xs text-destructive">{pathError}</p>}
+        {pathError && <p id={fieldErrorId("diskPath")} className="text-xs text-destructive">{pathError}</p>}
         <p className="text-xs text-muted-foreground">{t("host.diskPathHelp")}</p>
       </div>
       {METRICS.map((metric) => {
@@ -138,6 +140,7 @@ function HostFields({ state, onChange, errors }: CheckTypeFieldsProps<HostState>
                   {t("host.warning")}
                 </Label>
                 <Input
+                  {...fieldErrorProps(errors, warnKey)}
                   id={`host-${metric}-warning`}
                   type="number"
                   min={0}
@@ -147,13 +150,14 @@ function HostFields({ state, onChange, errors }: CheckTypeFieldsProps<HostState>
                   className={cn(warnError && "border-destructive")}
                   data-testid={`check-host-${metric}-warning-input`}
                 />
-                {warnError && <p className="text-xs text-destructive">{warnError}</p>}
+                {warnError && <p id={fieldErrorId(warnKey)} className="text-xs text-destructive">{warnError}</p>}
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`host-${metric}-critical`} className="text-xs">
                   {t("host.critical")}
                 </Label>
                 <Input
+                  {...fieldErrorProps(errors, critKey)}
                   id={`host-${metric}-critical`}
                   type="number"
                   min={0}
@@ -163,7 +167,7 @@ function HostFields({ state, onChange, errors }: CheckTypeFieldsProps<HostState>
                   className={cn(critError && "border-destructive")}
                   data-testid={`check-host-${metric}-critical-input`}
                 />
-                {critError && <p className="text-xs text-destructive">{critError}</p>}
+                {critError && <p id={fieldErrorId(critKey)} className="text-xs text-destructive">{critError}</p>}
               </div>
             </div>
           </div>

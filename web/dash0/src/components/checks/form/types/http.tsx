@@ -32,6 +32,7 @@ import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, validationMessage } from "./common";
 import { useCheckFormFields } from "./context";
 import { useLocalSocketOffered } from "../local-socket";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 export type HttpVersion = "1.1" | "2" | "3";
 
@@ -416,7 +417,7 @@ export function HttpRequestLine({
               ))}
             </SelectContent>
           </Select>
-          <Input
+          <Input {...fieldErrorProps(errors, "url")}
             id="url"
             type="url"
             placeholder="https://example.com"
@@ -430,7 +431,7 @@ export function HttpRequestLine({
           />
         </div>
         {getFieldError(errors, "url") && (
-          <p className="text-xs text-destructive" data-testid="check-url-error">
+          <p id={fieldErrorId("url")} data-testid="check-url-error" className="text-xs text-destructive">
             {getFieldError(errors, "url")}
           </p>
         )}
@@ -461,6 +462,10 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<HttpState>) {
           onChange={(codes) =>
             onChange({ ...state, expectedStatusCodes: codes })
           }
+          aria-invalid={!!statusCodesError}
+          aria-describedby={
+            statusCodesError ? fieldErrorId("expected_status_codes") : undefined
+          }
           validate={isValidStatusPattern}
           normalize={normalizeStatusPattern}
           placeholder="2XX"
@@ -481,6 +486,7 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<HttpState>) {
         </p>
         {statusCodesError && (
           <p
+            id={fieldErrorId("expected_status_codes")}
             className="text-xs text-destructive"
             data-testid="check-expected-status-codes-error"
           >
@@ -735,7 +741,7 @@ export function HttpOptionsBody({
       {showSocket && (
         <div className="space-y-2">
           <Label htmlFor="http-unix-socket">{t("network.socketPath")}</Label>
-          <Input
+          <Input {...fieldErrorProps(errors, "unix_socket")}
             id="http-unix-socket"
             type="text"
             placeholder="/run/app/app.sock"
@@ -751,9 +757,7 @@ export function HttpOptionsBody({
             {t("network.socketHelp")}
           </p>
           {getFieldError(errors, "unix_socket") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "unix_socket")}
-            </p>
+            <p id={fieldErrorId("unix_socket")} className="text-xs text-destructive">{getFieldError(errors, "unix_socket")}</p>
           )}
         </div>
       )}
@@ -866,7 +870,7 @@ export function HttpOptionsBody({
           <Label htmlFor="http-expected-final-url">
             {t("http.expectedFinalUrl")}
           </Label>
-          <Input
+          <Input {...fieldErrorProps(errors, "expectedFinalUrl")}
             id="http-expected-final-url"
             type="url"
             placeholder="https://www.example.com/"
@@ -885,6 +889,7 @@ export function HttpOptionsBody({
           </p>
           {getFieldError(errors, "expectedFinalUrl") && (
             <p
+              id={fieldErrorId("expectedFinalUrl")}
               className="text-xs text-destructive"
               data-testid="check-expected-final-url-error"
             >

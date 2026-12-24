@@ -1524,6 +1524,41 @@ const showSlugFromNameOffer =
     }
   });
 
+  // After a failed submit, move keyboard/AT focus to the first invalid field
+  // (the same one the submit Alert names). The effect only runs on a submit
+  // attempt — never on initial render or while the form is pristine — and no-
+  // ops when nothing is invalid (a successful submit clears the errors).
+  //
+  // Collapsed sections unmount their children (Radix Presence), so an invalid
+  // control inside one does not exist in the DOM until that section's
+  // expandSignal opens it. Rather than probing the DOM for hidden controls,
+  // each section that can own a validation error bumps its expandSignal on
+  // submitAttempts, and this effect waits briefly for the expanded control to
+  // mount before focusing the first one in document order.
+  useEffect(() => {
+    if (submitAttempts === 0) return;
+    let raf = 0;
+    let cancelled = false;
+    const deadline = performance.now() + 500;
+    const tick = () => {
+      if (cancelled) return;
+      const root = formRootRef.current;
+      const first = root?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      if (first) {
+        first.focus();
+        return;
+      }
+      if (performance.now() < deadline) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [submitAttempts]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -2667,6 +2702,10 @@ const showSlugFromNameOffer =
                           value={regionSpreadValue}
                           onChange={(e) => setRegionSpreadValue(e.target.value)}
                           className={cn("w-24", regionSpreadError && "border-destructive")}
+                          aria-invalid={regionSpreadError ? true : undefined}
+                          aria-describedby={
+                            regionSpreadError ? "region-spread-error" : "region-spread-help"
+                          }
                           data-testid="check-region-spread-input"
                         />
                         <Select
@@ -2688,11 +2727,11 @@ const showSlugFromNameOffer =
                         </Select>
                       </div>
                       {regionSpreadError ? (
-                        <p className="text-xs text-destructive" data-testid="region-spread-error">
+                        <p id="region-spread-error" className="text-xs text-destructive" data-testid="region-spread-error">
                           {regionSpreadError}
                         </p>
                       ) : (
-                        <p className="text-xs text-muted-foreground" data-testid="region-spread-help">
+                        <p id="region-spread-help" className="text-xs text-muted-foreground" data-testid="region-spread-help">
                           {hasRegionSpreadInput
                             ? t("form.regionSpreadHelp", {
                                 defaultValue:
@@ -2716,6 +2755,7 @@ const showSlugFromNameOffer =
                     tunnelCheckUid !== "" &&
                     getFieldError(fieldErrors, "tunnelCheckUid") && (
                       <p
+                        id="region-tunnel-error"
                         className="text-xs text-destructive"
                         data-testid="region-tunnel-error"
                       >
@@ -2827,22 +2867,23 @@ const showSlugFromNameOffer =
 
               <div className="space-y-2">
                 <Label htmlFor="slug">{mode === "create" ? t("form.slugOptional") : t("form.slug")}</Label>
-                <Input id="slug" type="text" placeholder="my-check" value={slug} onChange={(e) => setSlug(e.target.value)} data-testid="check-slug-input" className={slugError || slugTakenError ? "border-destructive" : ""} />
+                <Input id="slug" type="text" placeholder="my-check" value={slug} onChange={(e) => setSlug(e.target.value)} data-testid="check-slug-input" className={slugError || slugTakenError ? "border-destructive" : ""} aria-invalid={slugError || slugTakenError ? true : undefined} aria-describedby={slugError ? "check-slug-error" : slugTakenError ? "check-slug-taken-error" : "check-slug-hint"} />
                 {slugError ? (
-                  <p className="text-xs text-destructive">{slugError}</p>
+                  <p id="check-slug-error" className="text-xs text-destructive">{slugError}</p>
                 ) : slugTakenError ? (
                   // Live collision (spec 2026-08-26-05). Advisory by nature —
                   // the slug can be claimed between this answer and the save,
                   // which is why creation still answers 409 — but seeing it
                   // while typing beats seeing it after a failed submit.
                   <p
+                    id="check-slug-taken-error"
                     className="text-xs text-destructive"
                     data-testid="check-slug-taken-error"
                   >
                     {slugTakenError.message}
                   </p>
                 ) : (
-                  <p className="text-xs text-muted-foreground">{t("form.slugHint")}</p>
+                  <p id="check-slug-hint" className="text-xs text-muted-foreground">{t("form.slugHint")}</p>
                 )}
               </div>
 
@@ -2956,6 +2997,7 @@ const showSlugFromNameOffer =
             summary={incidentSummary}
             customized={incidentCustomized}
             defaultOpen={sectionOpen("incident-tracking", incidentCustomized)}
+            expandSignal={failQuorumCountError ? submitAttempts : 0}
           >
             <div className="flex justify-end -mb-2">
               <DocsLink
@@ -3027,6 +3069,12 @@ const showSlugFromNameOffer =
                       step={1}
                       className="sm:w-28"
                       aria-label={t("form.failQuorumCountLabel")}
+                      aria-invalid={failQuorumCountError ? true : undefined}
+                      aria-describedby={
+                        failQuorumCountError
+                          ? "check-fail-quorum-error"
+                          : "check-fail-quorum-resolved"
+                      }
                       data-testid="check-fail-quorum-count"
                       value={failQuorumCount}
                       onChange={(e) => setFailQuorumCount(e.target.value)}
@@ -3034,11 +3082,11 @@ const showSlugFromNameOffer =
                   )}
                 </div>
                 {failQuorumCountError ? (
-                  <p className="text-xs text-destructive" data-testid="check-fail-quorum-error">
+                  <p id="check-fail-quorum-error" className="text-xs text-destructive" data-testid="check-fail-quorum-error">
                     {t("form.failQuorumCountError")}
                   </p>
                 ) : (
-                  <p className="text-xs text-muted-foreground" data-testid="check-fail-quorum-resolved">
+                  <p id="check-fail-quorum-resolved" className="text-xs text-muted-foreground" data-testid="check-fail-quorum-resolved">
                     {resolvedFailQuorum >= activeRegionCount
                       ? t("form.failQuorumResolvedAll", { count: activeRegionCount })
                       : t("form.failQuorumResolved", { quorum: resolvedFailQuorum, count: activeRegionCount })}
@@ -3338,7 +3386,19 @@ const showSlugFromNameOffer =
               summary={advancedSummary}
               customized={advancedCustomized}
               defaultOpen={sectionOpen("advanced", advancedCustomized || !!timeoutError)}
-              expandSignal={timeoutError ? submitAttempts : 0}
+              expandSignal={
+                timeoutError ||
+                getFieldError(fieldErrors, "tunnelCheckUid") ||
+                getFieldError(fieldErrors, "ipVersion") ||
+                // Fields rendered by the type's AdvancedTypeFields component.
+                getFieldError(fieldErrors, "expectedFinalUrl") ||
+                getFieldError(fieldErrors, "unix_socket") ||
+                getFieldError(fieldErrors, "maxAge") ||
+                getFieldError(fieldErrors, "maxPages") ||
+                getFieldError(fieldErrors, "maxRunDuration")
+                  ? submitAttempts
+                  : 0
+              }
             >
               <div className="space-y-2">
                 <Label htmlFor="check-timeout">{t("form.timeout")}</Label>
@@ -3352,12 +3412,16 @@ const showSlugFromNameOffer =
                   value={timeoutSeconds}
                   onChange={(e) => setTimeoutSeconds(e.target.value)}
                   className={cn(getFieldError(fieldErrors, "timeout") && "border-destructive")}
+                  aria-invalid={timeoutError ? true : undefined}
+                  aria-describedby={
+                    timeoutError ? "check-timeout-error" : "check-timeout-hint"
+                  }
                   data-testid="check-timeout-input"
                 />
                 {getFieldError(fieldErrors, "timeout") ? (
-                  <p className="text-xs text-destructive">{getFieldError(fieldErrors, "timeout")}</p>
+                  <p id="check-timeout-error" className="text-xs text-destructive">{getFieldError(fieldErrors, "timeout")}</p>
                 ) : (
-                  <p className="text-xs text-muted-foreground" data-testid="check-timeout-hint">
+                  <p id="check-timeout-hint" className="text-xs text-muted-foreground" data-testid="check-timeout-hint">
                     {t("form.timeoutHint")}
                   </p>
                 )}
@@ -3370,9 +3434,11 @@ const showSlugFromNameOffer =
                     selectedRegions={selectedRegions}
                     value={tunnelCheckUid}
                     onChange={setTunnelCheckUid}
+                    error={getFieldError(fieldErrors, "tunnelCheckUid")}
+                    errorId="check-tunnel-error"
                   />
                   {getFieldError(fieldErrors, "tunnelCheckUid") && (
-                    <p className="text-xs text-destructive">
+                    <p id="check-tunnel-error" className="text-xs text-destructive">
                       {getFieldError(fieldErrors, "tunnelCheckUid")}
                     </p>
                   )}
@@ -3384,9 +3450,11 @@ const showSlugFromNameOffer =
                     value={ipVersion}
                     onChange={setIpVersion}
                     tunneled={supportsTunnel && tunnelCheckUid !== ""}
+                    error={getFieldError(fieldErrors, "ipVersion")}
+                    errorId="check-ip-version-error"
                   />
                   {getFieldError(fieldErrors, "ipVersion") && (
-                    <p className="text-xs text-destructive">
+                    <p id="check-ip-version-error" className="text-xs text-destructive">
                       {getFieldError(fieldErrors, "ipVersion")}
                     </p>
                   )}
