@@ -292,8 +292,7 @@
     "pendingDescription": "Einladungen, die noch nicht angenommen wurden",
     "noPending": "Keine ausstehenden Einladungen",
     "emailPlaceholder": "kollege@example.com",
-    "expires": "Läuft ab",
-    "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten"
+    "expires": "Läuft ab"
   },
   "members": {
     "title": "Mitglieder",

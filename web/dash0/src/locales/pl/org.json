@@ -304,8 +304,7 @@
     "pendingDescription": "Zaproszenia, które nie zostały jeszcze zaakceptowane",
     "noPending": "Brak oczekujących zaproszeń",
     "emailPlaceholder": "colleague@example.com",
-    "expires": "Wygasa",
-    "unexpectedError": "Wystąpił nieoczekiwany błąd"
+    "expires": "Wygasa"
   },
   "members": {
     "title": "Członkowie",
