@@ -312,6 +312,7 @@
       "user": "Utente",
       "viewer": "Osservatore"
     },
+    "roleFor": "Ruolo di {{name}}",
     "empty": "Nessun membro per ora: invita il tuo primo compagno di team.",
     "cannotEditSelf": "Usa le impostazioni del tuo profilo per cambiare la tua stessa appartenenza.",
     "remove": "Rimuovi",

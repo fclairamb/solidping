@@ -379,6 +379,7 @@ function IncidentsIndexPage() {
           >
             <SelectTrigger
               className="w-[180px]"
+              aria-label={t("filterByState")}
               data-testid="incidents-state-filter"
             >
               <SelectValue placeholder={t("filterByState")} />
@@ -410,6 +411,7 @@ function IncidentsIndexPage() {
           >
             <SelectTrigger
               className="w-[160px]"
+              aria-label={t("kindFilter.placeholder")}
               data-testid="incidents-kind-filter"
             >
               <SelectValue placeholder={t("kindFilter.placeholder")} />

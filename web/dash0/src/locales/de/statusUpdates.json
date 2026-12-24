@@ -18,7 +18,11 @@
     "allPages": "Alle Seiten",
     "allSections": "Alle Abschnitte",
     "allChecks": "Alle Checks",
-    "allKinds": "Alle Arten"
+    "allKinds": "Alle Arten",
+    "page": "Statusseite",
+    "section": "Abschnitt",
+    "check": "Check",
+    "kind": "Art der Aktualisierung"
   },
   "kinds": {
     "investigating": "Untersuchung läuft",

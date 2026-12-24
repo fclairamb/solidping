@@ -28,6 +28,8 @@
   "resultCountFiltered_one": "{{shown}} of {{count}} check",
   "resultCountFiltered_other": "{{shown}} of {{count}} checks",
   "edit": "Edit",
+  "rowActionsFor": "Actions for {{name}}",
+  "editSlug": "Edit slug",
   "userChecks": "User checks",
   "internalOnly": "Internal only",
   "allChecks": "All checks",
@@ -255,6 +257,7 @@
     "regionsHint": "Each selected region runs the check every {{period}}.",
     "regionsHintSpread": "Each selected region runs the check every {{period}}, staggered {{spread}} apart.",
     "regionSpread": "Region Spread",
+    "regionSpreadUnit": "Region spread unit",
     "regionSpreadHelp": "Overrides how far apart regions are staggered. Leave empty to keep automatic spreading.",
     "regionSpreadAutomatic": "Automatic: {{spread}} (period / {{count}} regions)",
     "regionSpreadRangeError": "Region spread must be at least 0 and less than the check period ({{period}}).",
@@ -1106,6 +1109,7 @@
       "regionCount_other": "{{count}} regions",
       "perMinuteShort": "{{rate}}/min"
     },
+    "periodUnitLabel": "Interval unit",
     "periodUnit": {
       "seconds_one": "{{count}} second",
       "seconds_other": "{{count}} seconds",
@@ -1195,6 +1199,7 @@
   },
   "http": {
     "request": "Request",
+    "requestMethod": "Request method",
     "expectedStatus": "Expected Status",
     "usernameOptionalBasicAuth": "Username (optional, Basic Auth)",
     "encryptedEnterNewValues": "(encrypted — enter new values to replace)",
@@ -1421,6 +1426,9 @@
     "payloadReplySummary": "Send a payload and wait for a matching reply",
     "sendOptional": "Send (optional)",
     "expectOptional": "Expect (optional)",
+    "expectModeLabel": "Match mode",
+    "sendEncoding": "Payload encoding",
+    "expectEncoding": "Expected reply encoding",
     "expectModeContains": "Contains",
     "expectModeRegex": "Matches regex",
     "encoding_text": "Text",

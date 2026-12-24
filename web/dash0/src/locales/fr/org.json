@@ -312,6 +312,7 @@
       "user": "Utilisateur",
       "viewer": "Lecteur"
     },
+    "roleFor": "Rôle de {{name}}",
     "empty": "Aucun membre pour le moment — invitez votre premier coéquipier.",
     "cannotEditSelf": "Utilisez vos paramètres de profil pour modifier votre propre adhésion.",
     "remove": "Retirer",

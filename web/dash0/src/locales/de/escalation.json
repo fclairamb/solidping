@@ -61,7 +61,8 @@
     "user": "Benutzer",
     "schedule": "Bereitschaftsplan",
     "connection": "Benachrichtigungsverbindung",
-    "all_admins": "Alle Administratoren"
+    "all_admins": "Alle Administratoren",
+    "typeLabel": "Zieltyp"
   },
   "timeline": {
     "title": "Eskalations-Zeitleiste",

@@ -28,6 +28,8 @@
   "resultCountFiltered_one": "{{shown}} von {{count}} Check",
   "resultCountFiltered_other": "{{shown}} von {{count}} Checks",
   "edit": "Bearbeiten",
+  "rowActionsFor": "Aktionen für {{name}}",
+  "editSlug": "Slug bearbeiten",
   "userChecks": "Benutzerprüfungen",
   "internalOnly": "Nur intern",
   "allChecks": "Alle Checks",
@@ -255,6 +257,7 @@
     "regionsHint": "Jede ausgewählte Region führt den Check alle {{period}} aus.",
     "regionsHintSpread": "Jede ausgewählte Region führt den Check alle {{period}} aus, versetzt um {{spread}}.",
     "regionSpread": "Regionsversatz",
+    "regionSpreadUnit": "Regionsversatz-Einheit",
     "regionSpreadHelp": "Überschreibt den Versatz zwischen den Regionen. Leer lassen, um den automatischen Versatz beizubehalten.",
     "regionSpreadAutomatic": "Automatisch: {{spread}} (Intervall / {{count}} Regionen)",
     "regionSpreadRangeError": "Der Regionsversatz muss mindestens 0 und kleiner als das Check-Intervall ({{period}}) sein.",
@@ -1106,6 +1109,7 @@
       "regionCount_other": "{{count}} Regionen",
       "perMinuteShort": "{{rate}}/Min."
     },
+    "periodUnitLabel": "Intervalleinheit",
     "periodUnit": {
       "seconds_one": "{{count}} Sekunde",
       "seconds_other": "{{count}} Sekunden",
@@ -1195,6 +1199,7 @@
   },
   "http": {
     "request": "Anfrage",
+    "requestMethod": "Anfragemethode",
     "expectedStatus": "Erwarteter Status",
     "usernameOptionalBasicAuth": "Benutzername (optional, Basic Auth)",
     "encryptedEnterNewValues": "(verschlüsselt — neue Werte eingeben, um zu ersetzen)",
@@ -1421,6 +1426,9 @@
     "payloadReplySummary": "Nutzdaten senden und auf eine passende Antwort warten",
     "sendOptional": "Senden (optional)",
     "expectOptional": "Erwarten (optional)",
+    "expectModeLabel": "Vergleichsmodus",
+    "sendEncoding": "Payload-Kodierung",
+    "expectEncoding": "Kodierung der erwarteten Antwort",
     "expectModeContains": "Enthält",
     "expectModeRegex": "Entspricht Regex",
     "encoding_text": "Text",

@@ -130,6 +130,7 @@ function TokenRow({
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-destructive hover:text-destructive"
+          aria-label={tCommon("revoke")}
           onClick={() => onRevoke(token.uid)}
         >
           <Trash2 className="h-4 w-4" />
@@ -347,6 +348,7 @@ function TokensPage() {
                     size="icon"
                     className="shrink-0"
                     onClick={() => handleCopy(createdToken.token)}
+                    aria-label={copied ? tc("copied") : tc("copyToClipboard")}
                     data-testid="token-created-copy"
                   >
                     {copied ? (

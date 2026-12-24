@@ -328,6 +328,7 @@ function StatusUpdatesIndexPage() {
         <Select value={filterPageUid} onValueChange={handlePageChange}>
           <SelectTrigger
             className="w-44"
+            aria-label={t("statusUpdates:filters.page")}
             data-testid="status-updates-page-filter"
           >
             <SelectValue placeholder={t("statusUpdates:filters.allPages")} />
@@ -346,6 +347,7 @@ function StatusUpdatesIndexPage() {
           <Select value={filterSectionUid} onValueChange={handleSectionChange}>
             <SelectTrigger
               className="w-44"
+              aria-label={t("statusUpdates:filters.section")}
               data-testid="status-updates-section-filter"
             >
               <SelectValue placeholder={t("statusUpdates:filters.allSections")} />
@@ -365,6 +367,7 @@ function StatusUpdatesIndexPage() {
           <Select value={filterCheckUid} onValueChange={setFilterCheckUid}>
             <SelectTrigger
               className="w-44"
+              aria-label={t("statusUpdates:filters.check")}
               data-testid="status-updates-check-filter"
             >
               <SelectValue placeholder={t("statusUpdates:filters.allChecks")} />
@@ -383,6 +386,7 @@ function StatusUpdatesIndexPage() {
         <Select value={filterKind} onValueChange={setFilterKind}>
           <SelectTrigger
             className="w-36"
+            aria-label={t("statusUpdates:filters.kind")}
             data-testid="status-updates-kind-filter"
           >
             <SelectValue placeholder={t("statusUpdates:filters.allKinds")} />

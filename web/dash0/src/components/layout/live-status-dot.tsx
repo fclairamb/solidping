@@ -35,12 +35,22 @@ export function LiveStatusDot() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
+        {/* role="status" makes the sr-only text a real label (a plain span
+            cannot carry one) and announces live connection changes. The
+            colored dot itself is decorative; the color is duplicated by the
+            status text for color-blind users. */}
         <span
+          role="status"
           data-testid="live-status-dot"
           data-status={status}
-          aria-label={label}
-          className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-full", color)}
-        />
+          className="inline-block h-2.5 w-2.5 shrink-0"
+        >
+          <span
+            aria-hidden="true"
+            className={cn("inline-block h-2.5 w-2.5 rounded-full", color)}
+          />
+          <span className="sr-only">{label}</span>
+        </span>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>

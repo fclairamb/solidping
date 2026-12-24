@@ -7916,7 +7916,7 @@ function MaintenanceScheduleSection() {
             className="max-w-[7rem]"
           />
           <Select value={durationUnit} onValueChange={setDurationUnit}>
-            <SelectTrigger className="flex-1">
+            <SelectTrigger className="flex-1" aria-label="Duration unit">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -18,7 +18,11 @@
     "allPages": "すべてのページ",
     "allSections": "すべてのセクション",
     "allChecks": "すべてのチェック",
-    "allKinds": "すべての種類"
+    "allKinds": "すべての種類",
+    "page": "ステータスページ",
+    "section": "セクション",
+    "check": "チェック",
+    "kind": "更新の種類"
   },
   "kinds": {
     "investigating": "調査中",

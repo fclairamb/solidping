@@ -34,6 +34,8 @@
   "resultCountFiltered_many": "{{shown}} z {{count}} kontroli",
   "resultCountFiltered_other": "{{shown}} z {{count}} kontroli",
   "edit": "Edytuj",
+  "rowActionsFor": "Akcje dla {{name}}",
+  "editSlug": "Edytuj slug",
   "userChecks": "Kontrole użytkownika",
   "internalOnly": "Tylko wewnętrzne",
   "allChecks": "Wszystkie kontrole",
@@ -263,6 +265,7 @@
     "regionsHint": "Każdy wybrany region uruchamia kontrolę co {{period}}.",
     "regionsHintSpread": "Każdy wybrany region uruchamia kontrolę co {{period}}, z rozłożeniem co {{spread}}.",
     "regionSpread": "Rozłożenie regionów",
+    "regionSpreadUnit": "Jednostka rozłożenia regionów",
     "regionSpreadHelp": "Zastępuje automatyczne odstępy między regionami. Pozostaw puste, aby zachować automatyczne rozłożenie.",
     "regionSpreadAutomatic": "Automatycznie: {{spread}} (okres / liczba regionów: {{count}})",
     "regionSpreadRangeError": "Rozłożenie regionów musi wynosić co najmniej 0 i być mniejsze niż okres kontroli ({{period}}).",
@@ -1148,6 +1151,7 @@
       "regionCount_other": "{{count}} regionu",
       "perMinuteShort": "{{rate}}/min"
     },
+    "periodUnitLabel": "Jednostka interwału",
     "periodUnit": {
       "seconds_one": "{{count}} sekunda",
       "seconds_few": "{{count}} sekundy",
@@ -1249,6 +1253,7 @@
   },
   "http": {
     "request": "Żądanie",
+    "requestMethod": "Metoda żądania",
     "expectedStatus": "Oczekiwany status",
     "usernameOptionalBasicAuth": "Nazwa użytkownika (opcjonalnie, Basic Auth)",
     "encryptedEnterNewValues": "(zaszyfrowane - wprowadź nowe wartości, aby je zastąpić)",
@@ -1479,6 +1484,9 @@
     "payloadReplySummary": "Wyślij treść i czekaj na pasującą odpowiedź",
     "sendOptional": "Wyślij (opcjonalnie)",
     "expectOptional": "Oczekuj (opcjonalnie)",
+    "expectModeLabel": "Tryb dopasowania",
+    "sendEncoding": "Kodowanie ładunku",
+    "expectEncoding": "Kodowanie oczekiwanej odpowiedzi",
     "expectModeContains": "Zawiera",
     "expectModeRegex": "Pasuje do wyrażenia regularnego",
     "encoding_text": "Tekst",

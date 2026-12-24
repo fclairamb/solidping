@@ -71,6 +71,7 @@ function NewPublicationPage() {
           type="button"
           variant="ghost"
           size="icon"
+          aria-label={t("common:back")}
           onClick={backToPage}
           data-testid="new-publication-back"
         >

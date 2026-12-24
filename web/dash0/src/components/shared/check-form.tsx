@@ -1996,7 +1996,7 @@ const showSlugFromNameOffer =
     >
       <div className="space-y-6 max-w-2xl" ref={formRootRef}>
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={onCancel}>
+          <Button variant="ghost" size="icon" onClick={onCancel} aria-label={t("common:back")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="min-w-0 flex-1">
@@ -2077,6 +2077,7 @@ const showSlugFromNameOffer =
                     <Popover open={typeSearchOpen} onOpenChange={setTypeSearchOpen}>
                       <PopoverTrigger asChild>
                         <Button variant="outline" role="combobox" aria-expanded={typeSearchOpen}
+                          id="type"
                           className="flex-1 justify-between font-normal" data-testid="check-type-select">
                           <span>{selectedTypeLabel}</span>
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -2294,7 +2295,7 @@ const showSlugFromNameOffer =
                       onChange={(e) => setPeriodValue(parseInt(e.target.value, 10) || 1)}
                       className="w-24" data-testid="check-period-input" />
                     <Select value={periodUnit} onValueChange={(v) => setPeriodUnit(v as PeriodUnit)}>
-                      <SelectTrigger data-testid="check-period-unit-select" className="flex-1"><SelectValue /></SelectTrigger>
+                      <SelectTrigger data-testid="check-period-unit-select" aria-label={t("scheduling.periodUnitLabel")} className="flex-1"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {periodUnits.map((u) => (<SelectItem key={u.value} value={u.value}>{t(`form.unit${u.label}`)}</SelectItem>))}
                       </SelectContent>
@@ -2302,7 +2303,7 @@ const showSlugFromNameOffer =
                   </div>
                 ) : (
                   <Select value={period} onValueChange={setPeriod}>
-                    <SelectTrigger data-testid="check-period-select"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="period" data-testid="check-period-select"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {intervalOptions.map((opt) => (
                         <SelectItem key={opt.value} value={opt.value} data-testid={`check-period-option-${opt.value}`}>{opt.label}</SelectItem>
@@ -2674,6 +2675,7 @@ const showSlugFromNameOffer =
                         >
                           <SelectTrigger
                             data-testid="check-region-spread-unit-select"
+                            aria-label={t("form.regionSpreadUnit")}
                             className="min-w-[8rem] flex-1"
                           >
                             <SelectValue />
@@ -2879,7 +2881,7 @@ const showSlugFromNameOffer =
                       if (v === "") return;
                       setCheckGroupUid(v === "none" ? "" : v);
                     }}>
-                    <SelectTrigger className="flex-1" data-testid="check-group-select"><SelectValue placeholder={t("form.noGroup")} /></SelectTrigger>
+                    <SelectTrigger id="group" className="flex-1" data-testid="check-group-select"><SelectValue placeholder={t("form.noGroup")} /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">{t("form.noGroup")}</SelectItem>
                       <CheckGroupSelectItems groups={availableGroups} testIdPrefix="check-group-option-" />

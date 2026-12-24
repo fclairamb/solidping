@@ -286,7 +286,7 @@ function NtpFields({ state, onChange, errors }: CheckTypeFieldsProps<NtpState>) 
           value={state.version}
           onValueChange={(version) => onChange({ ...state, version })}
         >
-          <SelectTrigger data-testid="check-ntp-version-select">
+          <SelectTrigger id="ntpVersion" data-testid="check-ntp-version-select">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

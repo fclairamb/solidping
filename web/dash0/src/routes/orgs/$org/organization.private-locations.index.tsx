@@ -538,7 +538,13 @@ function TokenRevealDialog({
               >
                 {minted.token}
               </SecretText>
-              <Button variant="outline" size="icon" onClick={copy} data-testid="copy-token">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={copy}
+                data-testid="copy-token"
+                aria-label={copied ? t("common:copied") : t("common:copyToClipboard")}
+              >
                 {copied ? <CheckIcon className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>

@@ -25,6 +25,8 @@
   "resultCount_other": "체크 {{count}}개",
   "resultCountFiltered_other": "{{count}}개 중 {{shown}}개",
   "edit": "편집",
+  "rowActionsFor": "{{name}} 작업",
+  "editSlug": "슬러그 편집",
   "userChecks": "사용자 체크",
   "internalOnly": "내부만",
   "allChecks": "모든 체크",
@@ -251,6 +253,7 @@
     "regionsHint": "선택한 각 리전이 {{period}}마다 체크를 실행합니다.",
     "regionsHintSpread": "선택한 각 리전이 {{period}}마다 체크를 실행하며, 서로 {{spread}}씩 어긋나 실행합니다.",
     "regionSpread": "리전 분산",
+    "regionSpreadUnit": "리전 분산 단위",
     "regionSpreadHelp": "리전 간 실행 간격을 재정의합니다. 비워 두면 자동 분산을 유지합니다.",
     "regionSpreadAutomatic": "자동: {{spread}} (주기 ÷ {{count}}개 리전)",
     "regionSpreadRangeError": "리전 분산은 0 이상이고 체크 주기({{period}})보다 작아야 합니다.",
@@ -1085,6 +1088,7 @@
       "regionCount_other": "{{count}}개 리전",
       "perMinuteShort": "{{rate}}/분"
     },
+    "periodUnitLabel": "간격 단위",
     "periodUnit": {
       "seconds_other": "{{count}}초",
       "minutes_other": "{{count}}분",
@@ -1168,6 +1172,7 @@
   },
   "http": {
     "request": "요청",
+    "requestMethod": "요청 메서드",
     "expectedStatus": "기대 상태",
     "usernameOptionalBasicAuth": "사용자 이름 (선택 사항, Basic Auth)",
     "encryptedEnterNewValues": "(암호화됨 - 바꾸려면 새 값을 입력하세요)",
@@ -1392,6 +1397,9 @@
     "payloadReplySummary": "페이로드를 보내고 일치하는 응답을 기다립니다",
     "sendOptional": "보내기 (선택 사항)",
     "expectOptional": "기대 응답 (선택 사항)",
+    "expectModeLabel": "일치 모드",
+    "sendEncoding": "페이로드 인코딩",
+    "expectEncoding": "예상 응답 인코딩",
     "expectModeContains": "포함",
     "expectModeRegex": "정규식 일치",
     "encoding_text": "텍스트",

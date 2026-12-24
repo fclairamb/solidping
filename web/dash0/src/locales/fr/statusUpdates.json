@@ -18,7 +18,11 @@
     "allPages": "Toutes les pages",
     "allSections": "Toutes les sections",
     "allChecks": "Tous les checks",
-    "allKinds": "Tous les types"
+    "allKinds": "Tous les types",
+    "page": "Page de statut",
+    "section": "Rubrique",
+    "check": "Check",
+    "kind": "Type de mise à jour"
   },
   "kinds": {
     "investigating": "En cours d'investigation",
