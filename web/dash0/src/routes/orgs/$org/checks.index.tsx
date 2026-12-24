@@ -631,6 +631,8 @@ function CheckRow({
   const preview = useChecksPreview();
   const previewed = preview.active && preview.previewUid === check.uid;
 
+  const checkName = check.name || check.slug || check.uid?.slice(0, 8);
+
   return (
     <TableRow
       className={cn("hover:bg-muted/40 transition-colors", previewed && "bg-accent/60 hover:bg-accent/60")}
@@ -654,36 +656,41 @@ function CheckRow({
       </TableCell>
       <TableCell className="max-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Link
-            to="/orgs/$org/checks/$checkUid"
-            params={{ org, checkUid: check.uid }}
-            search={{ graphPeriod: undefined, graphFull: undefined, region: undefined }}
-            className="flex items-center gap-2 hover:underline font-medium min-w-0"
-            aria-current={previewed ? "true" : undefined}
-            onClick={(e) => {
-              // Split view: a plain click previews; Ctrl/Cmd/Shift/middle
-              // click still opens the check page.
-              if (!preview.active || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-              e.preventDefault();
-              preview.select(check.uid);
-            }}
-          >
-            {!check.template && (
-              <StatusDot
-                status={check.status ?? check.lastResult?.status}
-                enabled={check.enabled}
-                title={checkDotTitle(check, t)}
-              />
-            )}
-            <span
-              className="min-w-0 break-words sm:truncate"
-              data-testid="check-row-name"
-              title={check.name || check.slug || check.uid?.slice(0, 8)}
-              data-check-name={check.name || check.slug || check.uid?.slice(0, 8)}
-            >
-              {check.name || check.slug || check.uid?.slice(0, 8)}
-            </span>
-          </Link>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                to="/orgs/$org/checks/$checkUid"
+                params={{ org, checkUid: check.uid }}
+                search={{ graphPeriod: undefined, graphFull: undefined, region: undefined }}
+                className="flex items-center gap-2 hover:underline font-medium min-w-0"
+                aria-current={previewed ? "true" : undefined}
+                data-testid="check-row-name-link"
+                onClick={(e) => {
+                  // Split view: a plain click previews; Ctrl/Cmd/Shift/middle
+                  // click still opens the check page.
+                  if (!preview.active || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  preview.select(check.uid);
+                }}
+              >
+                {!check.template && (
+                  <StatusDot
+                    status={check.status ?? check.lastResult?.status}
+                    enabled={check.enabled}
+                    title={checkDotTitle(check, t)}
+                  />
+                )}
+                <span
+                  className="min-w-0 truncate"
+                  data-testid="check-row-name"
+                  data-check-name={checkName}
+                >
+                  {checkName}
+                </span>
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent data-testid="check-row-name-tooltip">{checkName}</TooltipContent>
+          </Tooltip>
           {check.template && <TemplateBadge className="shrink-0" />}
           {tunnelUid && (
             <Tooltip>
@@ -710,7 +717,7 @@ function CheckRow({
           {check.inverted && <InvertedBadge className="text-xs sm:hidden" />}
           {check.discovery?.goneAt && <GoneFromSourceBadge className="shrink-0 text-xs sm:hidden" />}
           {pausedSample && <CouldNotRunBadge />}
-          <span className="min-w-0 break-words sm:truncate font-mono text-xs text-muted-foreground" title={checkTargetOf(check.config) || check.slug}>{renderTarget()}</span>
+          <span className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={checkTargetOf(check.config) || check.slug}>{renderTarget()}</span>
           {interval && (
             <span
               className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"

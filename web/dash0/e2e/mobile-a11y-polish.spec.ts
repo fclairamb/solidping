@@ -4,7 +4,8 @@ import { test, expect, API_BASE, type Page } from "./fixtures";
 // empty-table-header polish. Per-element assertions (no global counts):
 // - checkbox/switch had no after: hit-area pseudo-element;
 // - the sidebar toggle measured 16x28 on mobile (h-7 w-7, no min-h/min-w);
-// - check names were `truncate` (clipped) with no `title` below sm;
+// - check names truncate with the full name revealed in a tooltip on hover
+//   and keyboard focus (no native title on the name span);
 // - the availability table's scroll wrapper was not focusable (no tabindex,
 //   no role, no label);
 // - card titles rendered as <h3> (heading-order skip under the page h1);
@@ -114,11 +115,11 @@ test.describe("Mobile a11y polish", () => {
     }
   });
 
-  test("check names wrap on mobile and carry a title for sm+ hover", async ({
+  test("long check names truncate and the full name shows in a tooltip", async ({
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    const longName = `A11y long name that never fits one column ${Date.now().toString().slice(-9)} trailing words to force wrapping on a 390px phone`;
+    const longName = `A11y long name that never fits one column ${Date.now().toString().slice(-9)} trailing words to force truncation on a 390px phone`;
     const token = await getAuthToken(page);
     const uid = await createCheck(page, token, longName);
     try {
@@ -127,11 +128,30 @@ test.describe("Mobile a11y polish", () => {
         await page.goto(`orgs/test/checks?q=A11y long name that never fits`);
         const nameSpan = page.getByTestId("check-row-name").first();
         await expect(nameSpan).toBeVisible();
-        // Below sm the name wraps (break-words) instead of clipping
-        // (truncate); from sm up it truncates with a title reveal.
-        await expect(nameSpan).toHaveClass(/break-words/);
-        const title = await nameSpan.getAttribute("title");
-        expect(title).toBe(longName);
+        // The name truncates (never break-words) and carries no native
+        // title; the full name is revealed by the tooltip instead.
+        await expect(nameSpan).toHaveClass(/(^|\s)truncate(\s|$)/);
+        await expect(nameSpan).not.toHaveClass(/break-words/);
+        await expect(nameSpan).not.toHaveAttribute("title");
+
+        // Hovering opens the tooltip with the full, untruncated name.
+        await nameSpan.hover();
+        const tooltip = page.getByTestId("check-row-name-tooltip");
+        await expect(tooltip).toBeVisible();
+        // Radix renders the visible text plus a visually-hidden role=tooltip
+        // span with the same name, so assert containment rather than exact text.
+        await expect(tooltip).toContainText(longName);
+
+        // Keyboard focus on the link also opens the tooltip. Reload first:
+        // the Radix tooltip lingers after the pointer leaves (close delay /
+        // focus state), so hover and focus checks must be independent.
+        await page.reload();
+        await expect(
+          page.getByTestId("check-row-name").first(),
+        ).toBeVisible();
+        await page.getByTestId("check-row-name-link").first().focus();
+        await expect(tooltip).toBeVisible();
+        await expect(tooltip).toContainText(longName);
       }
     } finally {
       await page.request.delete(`${API_BASE}/api/v1/orgs/test/checks/${uid}`, {
