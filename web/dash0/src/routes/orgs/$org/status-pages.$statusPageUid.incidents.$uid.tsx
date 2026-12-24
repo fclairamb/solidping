@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -97,6 +98,7 @@ function PublicationEditorPage() {
     error,
     refetch,
   } = useIncidentPublication(org, statusPageUid, uid);
+  useDocumentTitle(publication?.title ?? uid.slice(0, 8));
   const updatePublication = useUpdateIncidentPublication(
     org,
     statusPageUid,

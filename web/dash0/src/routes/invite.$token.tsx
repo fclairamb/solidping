@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,6 +58,10 @@ function AcceptInvitePage() {
     isRefetching: infoRefetching,
     refetch: refetchInviteInfo,
   } = useInviteInfo(token);
+  // Keep the tab title in step with the card's title.
+  useDocumentTitle(
+    inviteInfo?.orgName ? t("auth:invite.joinTitle", { orgName: inviteInfo.orgName }) : undefined,
+  );
   const acceptInvite = useAcceptInvite();
   const { acceptInviteSession, logout, user } = useAuth();
 
