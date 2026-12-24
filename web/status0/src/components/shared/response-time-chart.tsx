@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -37,6 +38,138 @@ function formatDuration(ms: number) {
     return `${(ms / 1000).toFixed(2)}s`;
   }
   return `${Math.round(ms)}ms`;
+}
+
+// The visually hidden data tables mirror the chart's own buckets, but a long
+// window can mean hundreds of points — too many rows to pour into the
+// accessibility tree. Both tables are therefore bounded to MAX_TABLE_ROWS by
+// merging consecutive buckets: response times average/peak within the group,
+// availability sums the probe counts and keeps the worst status. Below the
+// bound every row is preserved as-is.
+const MAX_TABLE_ROWS = 96;
+
+/** Splits `count` indices into consecutive groups, at most `maxGroups` of
+ * them. Each group is a list of indices into the source rows. */
+function consecutiveGroups(count: number, maxGroups: number): number[][] {
+  if (count === 0) return [];
+  if (count <= maxGroups) {
+    return Array.from({ length: count }, (_, i) => [i]);
+  }
+  const size = Math.ceil(count / maxGroups);
+  const groups: number[][] = [];
+  for (let start = 0; start < count; start += size) {
+    groups.push(
+      Array.from(
+        { length: Math.min(size, count - start) },
+        (_, i) => start + i,
+      ),
+    );
+  }
+  return groups;
+}
+
+function mean(values: number[]): number | undefined {
+  if (values.length === 0) return undefined;
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
+function max(values: number[]): number | undefined {
+  if (values.length === 0) return undefined;
+  return Math.max(...values);
+}
+
+function formatStamp(time: string, locale: string): string {
+  const when = new Date(time);
+  return `${when.toLocaleDateString(locale, { month: "short", day: "numeric" })} ${when.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}`;
+}
+
+/** The spoken form of an availability status, using the same words the rest
+ * of the page uses (badges, strip titles, availability bar). */
+function availabilityStatusWord(
+  status: AvailabilityStatus,
+  t: (key: string) => string,
+): string {
+  switch (status) {
+    case "up":
+      return t("status.up");
+    case "down":
+      return t("status.down");
+    case "degraded":
+      return t("degraded");
+    case "maintenance":
+      return t("scheduledMaintenance");
+    default:
+      return t("noData");
+  }
+}
+
+// Worst-first ranking for merging availability cells: a merged bucket must
+// report the least favourable state it contains (a window holding an outage is
+// not "up" because most of it was).
+const AVAILABILITY_SEVERITY: Record<AvailabilityStatus, number> = {
+  noData: 0,
+  up: 1,
+  maintenance: 2,
+  degraded: 3,
+  down: 4,
+};
+
+interface ResponseTableRow {
+  time: string;
+  avg?: number;
+  max?: number;
+}
+
+interface AvailabilityTableRow {
+  time: string;
+  status: AvailabilityStatus;
+  up: number;
+  total: number;
+  pct?: number;
+}
+
+function downsampleResponseRows(rows: ResponseTableRow[]): ResponseTableRow[] {
+  if (rows.length <= MAX_TABLE_ROWS) return rows;
+  return consecutiveGroups(rows.length, MAX_TABLE_ROWS).map((group) => ({
+    time: rows[group[0]].time,
+    avg: mean(
+      group.map((i) => rows[i].avg).filter((v): v is number => v != null),
+    ),
+    max: max(
+      group.map((i) => rows[i].max).filter((v): v is number => v != null),
+    ),
+  }));
+}
+
+function downsampleAvailabilityRows(
+  rows: AvailabilityTableRow[],
+): AvailabilityTableRow[] {
+  if (rows.length <= MAX_TABLE_ROWS) return rows;
+  return consecutiveGroups(rows.length, MAX_TABLE_ROWS).map((group) => {
+    const merged = group.reduce(
+      (acc, i) => {
+        acc.up += rows[i].up;
+        acc.total += rows[i].total;
+        if (
+          AVAILABILITY_SEVERITY[rows[i].status] >
+          AVAILABILITY_SEVERITY[acc.status]
+        ) {
+          acc.status = rows[i].status;
+        }
+        return acc;
+      },
+      {
+        time: rows[group[0]].time,
+        status: "noData" as AvailabilityStatus,
+        up: 0,
+        total: 0,
+      },
+    );
+    return {
+      ...merged,
+      pct: merged.total > 0 ? (merged.up / merged.total) * 100 : undefined,
+    };
+  });
 }
 
 // Themed via the same `--status-*` CSS custom properties as statusStyle()
@@ -126,12 +259,23 @@ function isolatedDot(rows: readonly unknown[], key: string, color: string) {
     const { cx, cy, index } = props;
     const i = index ?? -1;
     const isolated =
-      cx != null && cy != null && hasValue(i) && !hasValue(i - 1) && !hasValue(i + 1);
+      cx != null &&
+      cy != null &&
+      hasValue(i) &&
+      !hasValue(i - 1) &&
+      !hasValue(i + 1);
     // An empty <g>, not null: recharts expects an element back from a dot
     // renderer.
     if (!isolated) return <g key={props.key} />;
     return (
-      <circle key={props.key} cx={cx} cy={cy} r={2} fill={color} stroke="none" />
+      <circle
+        key={props.key}
+        cx={cx}
+        cy={cy}
+        r={2}
+        fill={color}
+        stroke="none"
+      />
     );
   };
 }
@@ -177,12 +321,17 @@ function AvailabilityStrip({
   noDataLabel,
   maintenanceLabel,
   testId,
+  ariaLabel,
 }: {
   cells: AvailabilityCell[];
   locale: string;
   noDataLabel: string;
   maintenanceLabel: string;
   testId: string;
+  /** Translated summary for the whole strip. The cells themselves stay
+   * `title`-only for mouse users; screen readers get this summary plus the
+   * per-bucket rows of the sr-only availability table. */
+  ariaLabel: string;
 }) {
   if (cells.length === 0) return null;
 
@@ -204,6 +353,8 @@ function AvailabilityStrip({
     <div
       className="ml-[50px] mr-[4px] mt-1 flex h-1.5 w-auto overflow-hidden rounded-sm"
       data-testid={testId}
+      role="img"
+      aria-label={ariaLabel}
     >
       {cells.map((cell, index) => {
         const { fill, opacity } = availabilityFill(cell.status);
@@ -233,6 +384,86 @@ function AvailabilityStrip({
         );
       })}
     </div>
+  );
+}
+
+function periodLabelFor(spanMs: number, t: TFunction): string {
+  const hours = spanMs / 3_600_000;
+  if (hours >= 48) {
+    return t("daysShort", { count: Math.round(spanMs / 86_400_000) });
+  }
+  return t("hoursShort", { count: Math.max(1, Math.round(hours)) });
+}
+
+/**
+ * The chart's non-visual equivalent: two always-rendered sr-only tables
+ * (response times, availability strip buckets) so screen readers get every
+ * value the pointer-only tooltips expose. The chart wrapper itself carries the
+ * `role="img"` summary label; Recharts does not forward arbitrary attributes
+ * onto the svg it generates, so the role and label live on a containing div
+ * rendered inline by each branch.
+ */
+function ChartAccessibleAlternative({
+  responseRows,
+  availabilityRows,
+  locale,
+}: {
+  responseRows: ResponseTableRow[];
+  availabilityRows: AvailabilityTableRow[];
+  locale: string;
+}) {
+  const { t } = useTranslation();
+  const noData = t("noData");
+
+  return (
+    <>
+      <table className="sr-only" data-testid="response-time-data-table">
+        <caption>{t("responseTimeHistoryCaption")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("responseTimeTableTimestamp")}</th>
+            <th scope="col">{t("responseTimeTableAvg")}</th>
+            <th scope="col">{t("responseTimeTableMax")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {responseRows.map((row, index) => (
+            <tr key={`${row.time}-${index}`}>
+              <td>{formatStamp(row.time, locale)}</td>
+              <td>{row.avg != null ? formatDuration(row.avg) : noData}</td>
+              <td>{row.max != null ? formatDuration(row.max) : noData}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <table className="sr-only" data-testid="response-time-availability-table">
+        <caption>{t("responseTimeAvailabilityCaption")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("responseTimeTableTimestamp")}</th>
+            <th scope="col">{t("availabilityTableStatus")}</th>
+            <th scope="col">{t("availabilityTablePct")}</th>
+            <th scope="col">{t("availabilityTableProbes")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {availabilityRows.length === 0 ? (
+            <tr>
+              <td colSpan={4}>{noData}</td>
+            </tr>
+          ) : (
+            availabilityRows.map((row, index) => (
+              <tr key={`${row.time}-${index}`}>
+                <td>{formatStamp(row.time, locale)}</td>
+                <td>{availabilityStatusWord(row.status, t)}</td>
+                <td>{formatAvailabilityPct(row.pct) ?? noData}</td>
+                <td>{row.total > 0 ? `${row.up}/${row.total}` : noData}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </>
   );
 }
 
@@ -284,64 +515,112 @@ export function ResponseTimeChart({
       pct: point.availabilityPct,
     }));
 
+    // Summary and sr-only table inputs are derived from the same rows the
+    // chart draws, so the spoken summary can never disagree with the picture.
+    const values = data
+      .map((d) => d.durationP95)
+      .filter((v): v is number => v != null);
+    const summaryAvg = mean(values);
+    const summaryMax = max(values);
+    const responseRows = downsampleResponseRows(
+      data.map((point) => ({
+        time: point.time,
+        avg: point.durationP95,
+        max: point.durationP95,
+      })),
+    );
+    const availabilityRows = downsampleAvailabilityRows(singleSeriesCells);
+    const period = periodLabelFor(spanMs, t);
+    const probes = singleSeriesCells.reduce(
+      (acc, cell) => ({ up: acc.up + cell.up, total: acc.total + cell.total }),
+      { up: 0, total: 0 },
+    );
+    const stripLabel = t("availabilityStripSummary", {
+      period,
+      pct:
+        probes.total > 0
+          ? (formatAvailabilityPct((probes.up / probes.total) * 100) ??
+            t("noData"))
+          : t("noData"),
+    });
+
     return (
       <div className="mt-3" data-testid="response-time-chart">
         <p className="mb-1 text-xs text-muted-foreground">
           {t("responseTime")}
         </p>
-        <ResponsiveContainer width="100%" height={PLOT_HEIGHT_PX}>
-          <AreaChart
-            data={data}
-            margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
-          >
-            <defs>
-              <linearGradient id="colorP95" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3} />
-                <stop
-                  offset="95%"
-                  stopColor="var(--primary)"
-                  stopOpacity={0.05}
-                />
-              </linearGradient>
-            </defs>
-            <XAxis
-              dataKey="ts"
-              type="number"
-              scale="time"
-              domain={axis.domain}
-              ticks={axis.ticks}
-              tickFormatter={(v) =>
-                formatAxisTick(Number(v), spanMs, displayLocale(i18n))
-              }
-              tick={{ fontSize: 10 }}
-              tickLine={false}
-              axisLine={false}
-            />
-            <YAxis
-              tickFormatter={formatDuration}
-              tick={{ fontSize: 10 }}
-              tickLine={false}
-              axisLine={false}
-              width={50}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Area
-              type="monotone"
-              dataKey="durationP95"
-              stroke="var(--primary)"
-              strokeWidth={1.5}
-              fill="url(#colorP95)"
-              connectNulls={false}
-              dot={isolatedDot(data, "durationP95", "var(--primary)")}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+        <div
+          role="img"
+          aria-label={t("responseTimeSummary", {
+            period,
+            avg: summaryAvg != null ? formatDuration(summaryAvg) : t("noData"),
+            max: summaryMax != null ? formatDuration(summaryMax) : t("noData"),
+          })}
+        >
+          <ResponsiveContainer width="100%" height={PLOT_HEIGHT_PX}>
+            <AreaChart
+              data={data}
+              margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
+            >
+              <defs>
+                <linearGradient id="colorP95" x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="5%"
+                    stopColor="var(--primary)"
+                    stopOpacity={0.3}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor="var(--primary)"
+                    stopOpacity={0.05}
+                  />
+                </linearGradient>
+              </defs>
+              <XAxis
+                dataKey="ts"
+                type="number"
+                scale="time"
+                domain={axis.domain}
+                ticks={axis.ticks}
+                tickFormatter={(v) =>
+                  formatAxisTick(Number(v), spanMs, displayLocale(i18n))
+                }
+                tick={{ fontSize: 10 }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis
+                tickFormatter={formatDuration}
+                tick={{ fontSize: 10 }}
+                tickLine={false}
+                axisLine={false}
+                width={50}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              <Area
+                type="monotone"
+                dataKey="durationP95"
+                stroke="var(--primary)"
+                strokeWidth={1.5}
+                fill="url(#colorP95)"
+                connectNulls={false}
+                dot={isolatedDot(data, "durationP95", "var(--primary)")}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
         <AvailabilityStrip
           cells={singleSeriesCells}
           locale={displayLocale(i18n)}
           noDataLabel={t("noData")}
           maintenanceLabel={t("scheduledMaintenance")}
           testId="response-time-chart-availability-strip"
+          ariaLabel={stripLabel}
+        />
+        <ChartAccessibleAlternative
+          responseRows={responseRows}
+          availabilityRows={availabilityRows}
+          locale={displayLocale(i18n)}
         />
       </div>
     );
@@ -401,128 +680,200 @@ export function ResponseTimeChart({
       t("unknownRegion", { defaultValue: "Unknown region" }),
     );
 
+  // Summary and sr-only table inputs, same rule as the single-region path:
+  // derived from the rows the chart actually draws. A merged slot's average
+  // spans the regions that reported in it; a gap row stays empty in the table.
+  const multiValues = chartRows.flatMap((row) =>
+    series
+      .map(
+        (_, index) =>
+          (row as Record<string, unknown>)[pointKey(index)] as
+            | number
+            | undefined,
+      )
+      .filter((v): v is number => v != null),
+  );
+  const summaryAvg = mean(multiValues);
+  const summaryMax = max(multiValues);
+  const responseRows = downsampleResponseRows(
+    chartRows.map((row) => {
+      const values = series
+        .map(
+          (_, index) =>
+            (row as Record<string, unknown>)[pointKey(index)] as
+              | number
+              | undefined,
+        )
+        .filter((v): v is number => v != null);
+      return {
+        time: row.time,
+        avg: mean(values),
+        max: max(values),
+      };
+    }),
+  );
+  const availabilityRows = downsampleAvailabilityRows(multiSeriesCells);
+  const period = periodLabelFor(spanMs, t);
+  const probes = multiSeriesCells.reduce(
+    (acc, cell) => ({ up: acc.up + cell.up, total: acc.total + cell.total }),
+    { up: 0, total: 0 },
+  );
+  const stripLabel = t("availabilityStripSummary", {
+    period,
+    pct:
+      probes.total > 0
+        ? (formatAvailabilityPct((probes.up / probes.total) * 100) ??
+          t("noData"))
+        : t("noData"),
+  });
+
   return (
     <div className="mt-3" data-testid="response-time-chart">
       <p className="mb-1 text-xs text-muted-foreground">{t("responseTime")}</p>
       <ChartLegend series={series} />
-      <ResponsiveContainer width="100%" height={PLOT_HEIGHT_PX}>
-        <AreaChart data={chartRows} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-          <defs>
-            {series.map((_, index) => (
-              <linearGradient
-                key={index}
-                id={`colorRegion${index}`}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="5%"
-                  stopColor={seriesColor(index)}
-                  stopOpacity={0.3}
-                />
-                <stop
-                  offset="95%"
-                  stopColor={seriesColor(index)}
-                  stopOpacity={0.05}
-                />
-              </linearGradient>
-            ))}
-          </defs>
-          <XAxis
-            dataKey="ts"
-            type="number"
-            scale="time"
-            domain={axis.domain}
-            ticks={axis.ticks}
-            tickFormatter={(v) =>
-              formatAxisTick(Number(v), spanMs, displayLocale(i18n))
-            }
-            tick={{ fontSize: 10 }}
-            tickLine={false}
-            axisLine={false}
-          />
-          <YAxis
-            tickFormatter={formatDuration}
-            tick={{ fontSize: 10 }}
-            tickLine={false}
-            axisLine={false}
-            width={50}
-          />
-          <Tooltip
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const row = payload[0]?.payload as CombinedRow | undefined;
-              if (!row) return null;
-              const date = new Date(row.time);
-              return (
-                <div className="rounded-md border bg-background px-3 py-2 text-sm shadow-md">
-                  <p className="font-medium">
-                    {date.toLocaleDateString(displayLocale(i18n), {
-                      month: "short",
-                      day: "numeric",
-                    })}{" "}
-                    {date.toLocaleTimeString(displayLocale(i18n), {
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </p>
-                  {series.map((s, index) => {
-                    const value = row[pointKey(index)];
-                    if (value == null) return null;
-                    const status = row[statusFieldKey(index)] as
-                      | string
-                      | undefined;
-                    return (
-                      <div
-                        key={index}
-                        className="mt-1 flex items-center gap-1.5 text-xs"
-                      >
-                        <span
-                          className="inline-block h-2 w-2 shrink-0 rounded-sm"
-                          style={{ backgroundColor: seriesColor(index) }}
-                          aria-hidden="true"
-                        />
-                        <span className="text-muted-foreground" translate="no">
-                          {regionLabel(s)}
-                        </span>
-                        <span>{formatDuration(value as number)}</span>
-                        {status && status !== "up" && (
-                          <span
-                            className="font-medium"
-                            style={{ color: statusColor(status) }}
-                          >
-                            {t(`status.${status}`, { defaultValue: status })}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            }}
-          />
-          {series.map((_, index) => (
-            <Area
-              key={index}
-              type="monotone"
-              dataKey={pointKey(index)}
-              stroke={seriesColor(index)}
-              strokeWidth={1.5}
-              fill={`url(#colorRegion${index})`}
-              connectNulls={false}
-              dot={isolatedDot(chartRows, pointKey(index), seriesColor(index))}
+      <div
+        role="img"
+        aria-label={t("responseTimeSummary", {
+          period,
+          avg: summaryAvg != null ? formatDuration(summaryAvg) : t("noData"),
+          max: summaryMax != null ? formatDuration(summaryMax) : t("noData"),
+        })}
+      >
+        <ResponsiveContainer width="100%" height={PLOT_HEIGHT_PX}>
+          <AreaChart
+            data={chartRows}
+            margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
+          >
+            <defs>
+              {series.map((_, index) => (
+                <linearGradient
+                  key={index}
+                  id={`colorRegion${index}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop
+                    offset="5%"
+                    stopColor={seriesColor(index)}
+                    stopOpacity={0.3}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor={seriesColor(index)}
+                    stopOpacity={0.05}
+                  />
+                </linearGradient>
+              ))}
+            </defs>
+            <XAxis
+              dataKey="ts"
+              type="number"
+              scale="time"
+              domain={axis.domain}
+              ticks={axis.ticks}
+              tickFormatter={(v) =>
+                formatAxisTick(Number(v), spanMs, displayLocale(i18n))
+              }
+              tick={{ fontSize: 10 }}
+              tickLine={false}
+              axisLine={false}
             />
-          ))}
-        </AreaChart>
-      </ResponsiveContainer>
+            <YAxis
+              tickFormatter={formatDuration}
+              tick={{ fontSize: 10 }}
+              tickLine={false}
+              axisLine={false}
+              width={50}
+            />
+            <Tooltip
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null;
+                const row = payload[0]?.payload as CombinedRow | undefined;
+                if (!row) return null;
+                const date = new Date(row.time);
+                return (
+                  <div className="rounded-md border bg-background px-3 py-2 text-sm shadow-md">
+                    <p className="font-medium">
+                      {date.toLocaleDateString(displayLocale(i18n), {
+                        month: "short",
+                        day: "numeric",
+                      })}{" "}
+                      {date.toLocaleTimeString(displayLocale(i18n), {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                    {series.map((s, index) => {
+                      const value = row[pointKey(index)];
+                      if (value == null) return null;
+                      const status = row[statusFieldKey(index)] as
+                        | string
+                        | undefined;
+                      return (
+                        <div
+                          key={index}
+                          className="mt-1 flex items-center gap-1.5 text-xs"
+                        >
+                          <span
+                            className="inline-block h-2 w-2 shrink-0 rounded-sm"
+                            style={{ backgroundColor: seriesColor(index) }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className="text-muted-foreground"
+                            translate="no"
+                          >
+                            {regionLabel(s)}
+                          </span>
+                          <span>{formatDuration(value as number)}</span>
+                          {status && status !== "up" && (
+                            <span
+                              className="font-medium"
+                              style={{ color: statusColor(status) }}
+                            >
+                              {t(`status.${status}`, { defaultValue: status })}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              }}
+            />
+            {series.map((_, index) => (
+              <Area
+                key={index}
+                type="monotone"
+                dataKey={pointKey(index)}
+                stroke={seriesColor(index)}
+                strokeWidth={1.5}
+                fill={`url(#colorRegion${index})`}
+                connectNulls={false}
+                dot={isolatedDot(
+                  chartRows,
+                  pointKey(index),
+                  seriesColor(index),
+                )}
+              />
+            ))}
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
       <AvailabilityStrip
         cells={multiSeriesCells}
         locale={displayLocale(i18n)}
         noDataLabel={t("noData")}
         maintenanceLabel={t("scheduledMaintenance")}
         testId="response-time-chart-availability-strip"
+        ariaLabel={stripLabel}
+      />
+      <ChartAccessibleAlternative
+        responseRows={responseRows}
+        availabilityRows={availabilityRows}
+        locale={displayLocale(i18n)}
       />
     </div>
   );
