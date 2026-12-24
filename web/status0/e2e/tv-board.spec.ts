@@ -743,3 +743,130 @@ test.describe("TV mode — what loads when", () => {
     await expect(page.getByTestId("tv-not-found")).toHaveCount(0);
   });
 });
+
+/**
+ * Reduced motion and the pause control (spec 2026-08-29-08 + §4 D3).
+ *
+ * The cycle is motion, so `prefers-reduced-motion: reduce` must pause it by
+ * default — but the preference is a default, not a cage: an explicit user
+ * resume overrides it. The clock is installed so the 10 s page hold can be
+ * crossed deterministically instead of by real waiting.
+ */
+test.describe("TV mode — reduced motion and pause control", () => {
+  const NOW = new Date("2026-08-30T12:00:00Z").getTime();
+  const CYCLE_MS = 10_000;
+
+  /** Three open incidents: one more than fits a page, so the board cycles. */
+  function threeIncidents() {
+    return ["Alpha outage", "Beta outage", "Gamma outage"].map((title, i) => ({
+      uid: `inc-${i + 1}`,
+      title,
+      state: "investigating",
+      severity: "minor",
+      startedAt: "2026-08-30T10:00:00Z",
+    }));
+  }
+
+  async function cyclingBoard(page: Page) {
+    await mock(page, {
+      overallStatus: "down",
+      activeIncidents: threeIncidents(),
+    });
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}/tv`);
+
+    const titles = page.getByTestId("tv-active-incident-title");
+    // Page 1: the first two, alphabetically the first two uids.
+    await expect(titles).toHaveText(["Alpha outage", "Beta outage"]);
+
+    return titles;
+  }
+
+  test("reduced motion stills the board's animations", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mock(page, { overallStatus: "operational" }, RESOLVED_LONG_AGO);
+
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}/tv`);
+
+    // The footer pulse (animate-pulse) collapsed to effectively zero
+    // (computed styles may serialize 0.01ms as "1e-05s").
+    const ms = await page
+      .getByTestId("tv-pulse")
+      .evaluate((el) => {
+        const d = getComputedStyle(el).animationDuration;
+        return d.endsWith("ms") ? parseFloat(d) : parseFloat(d) * 1000;
+      });
+    expect(ms).toBeLessThan(1);
+  });
+
+  test("reduced motion stills the status page hero animation", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mock(page, { overallStatus: "operational" }, RESOLVED_LONG_AGO);
+
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}`);
+
+    const ping = page
+      .getByTestId("overall-status-banner")
+      .locator(".animate-ping");
+    await expect(ping).toHaveCount(1);
+    const ms = await ping.evaluate((el) => {
+      const d = getComputedStyle(el).animationDuration;
+      return d.endsWith("ms") ? parseFloat(d) : parseFloat(d) * 1000;
+    });
+    expect(ms).toBeLessThan(1);
+  });
+
+  test("reduced motion pauses the cycle until the user explicitly resumes", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: NOW });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const titles = await cyclingBoard(page);
+    const toggle = page.getByTestId("tv-pause-toggle");
+
+    // Paused by the OS preference: the control reads "paused" (action label
+    // Resume), and a full page hold (plus slack) changes nothing.
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveText("Resume");
+    await page.clock.fastForward(CYCLE_MS + 2_000);
+    await expect(titles).toHaveText(["Alpha outage", "Beta outage"]);
+
+    // The explicit user action overrides the preference: now playing, the
+    // action label flips to Pause.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveText("Pause");
+    await page.clock.fastForward(CYCLE_MS + 2_000);
+    await expect(titles).toHaveText(["Gamma outage"]);
+  });
+
+  test("without reduced motion the cycle runs; pause stops it and resume continues", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: NOW });
+
+    const titles = await cyclingBoard(page);
+    const toggle = page.getByTestId("tv-pause-toggle");
+
+    // Playing by default, cycling across page holds.
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await page.clock.fastForward(CYCLE_MS + 2_000);
+    await expect(titles).toHaveText(["Gamma outage"]);
+
+    // Pause freezes the cycle; the currently shown page stays.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveText("Resume");
+    await page.clock.fastForward(CYCLE_MS + 2_000);
+    await expect(titles).toHaveText(["Gamma outage"]);
+
+    // Resume picks the cycle back up.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveText("Pause");
+    await page.clock.fastForward(CYCLE_MS + 2_000);
+    await expect(titles).toHaveText(["Alpha outage", "Beta outage"]);
+  });
+});

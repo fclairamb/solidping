@@ -112,6 +112,8 @@
   "unlockSubmitting": "A verificar…",
   "unlockGenericError": "Não foi possível verificar a palavra-passe. Por favor, tente novamente.",
   "tv": {
+    "pause": "Pausar",
+    "resume": "Retomar",
     "stale": "Dados indisponíveis",
     "staleSince": "Nenhuma atualização recebida desde {{time}}",
     "updatedAt": "atualizado {{time}}",

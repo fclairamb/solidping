@@ -112,6 +112,8 @@
   "unlockSubmitting": "Wird geprüft…",
   "unlockGenericError": "Das Passwort konnte nicht geprüft werden. Bitte erneut versuchen.",
   "tv": {
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
     "stale": "Daten nicht verfügbar",
     "staleSince": "Seit {{time}} keine Aktualisierung erhalten",
     "updatedAt": "aktualisiert um {{time}}",

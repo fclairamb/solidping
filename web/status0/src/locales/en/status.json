@@ -112,6 +112,8 @@
   "unlockSubmitting": "Checking…",
   "unlockGenericError": "Could not check the password. Please try again.",
   "tv": {
+    "pause": "Pause",
+    "resume": "Resume",
     "stale": "Data Unavailable",
     "staleSince": "No update received since {{time}}",
     "updatedAt": "updated {{time}}",

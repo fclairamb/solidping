@@ -112,6 +112,8 @@
   "unlockSubmitting": "验证中…",
   "unlockGenericError": "无法校验密码。请重试。",
   "tv": {
+    "pause": "暂停",
+    "resume": "继续",
     "stale": "数据不可用",
     "staleSince": "自 {{time}} 起未收到更新",
     "updatedAt": "更新于 {{time}}",

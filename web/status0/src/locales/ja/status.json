@@ -112,6 +112,8 @@
   "unlockSubmitting": "確認中…",
   "unlockGenericError": "パスワードを確認できませんでした。もう一度お試しください。",
   "tv": {
+    "pause": "一時停止",
+    "resume": "再開",
     "stale": "データが利用できません",
     "staleSince": "{{time}} 以降、更新がありません",
     "updatedAt": "{{time}} に更新",

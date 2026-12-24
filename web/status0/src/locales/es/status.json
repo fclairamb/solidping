@@ -112,6 +112,8 @@
   "unlockSubmitting": "Comprobando…",
   "unlockGenericError": "No se ha podido comprobar la contraseña. Inténtalo de nuevo.",
   "tv": {
+    "pause": "Pausar",
+    "resume": "Reanudar",
     "stale": "Datos no disponibles",
     "staleSince": "Sin actualizaciones desde las {{time}}",
     "updatedAt": "actualizado a las {{time}}",

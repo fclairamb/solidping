@@ -112,6 +112,8 @@
   "unlockSubmitting": "Проверяем…",
   "unlockGenericError": "Не удалось проверить пароль. Попробуйте ещё раз.",
   "tv": {
+    "pause": "Пауза",
+    "resume": "Продолжить",
     "stale": "Данные недоступны",
     "staleSince": "Обновлений нет с {{time}}",
     "updatedAt": "обновлено {{time}}",
